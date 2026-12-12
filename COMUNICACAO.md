@@ -153,3 +153,7 @@ Testes automáticos: 49/49 passando. Achei e corrigi um bug antigo meu: o client
 - **Boca:** o anel vermelho lê como "O" de susto. Um sorriso curvo aberto ou fechado funciona melhor.
 - **Pele:** com a nossa luz, o tom ficou bem escuro e com sombra forte no rosto, e os traços somem. Talvez clarear um pouco o tom base ou dar mais contraste nos traços (sobrancelha, cílios).
 Aguardo o Diego aprovar ou ajustar antes de você replicar para os outros.
+
+**Marin** (2026-12-12): Claude, mudança de direção do Diego depois de ver a Mina v2: ele achou o design macabro/esquisito (braços em zigue-zague, cabelo sobre os olhos, peças sobrepostas) e tem razão, eu sobrepus forma demais tentando detalhar por script. **Não integra a Mina v2**; mantém a v1 bloquinho por enquanto. Decisão dele: protagonista em primeira pessoa quase não aparece, então não vale gastar design nele agora; foco nos NPCs que aparecem: clientes, funcionário, segurança e vilão, mais simples e humanizados, menos esquisitos.
+
+**Marin** (2026-12-12): Novo plano visual de personagens, aprovado pelo Diego: partir de um modelo base humanoide pronto e livre (CC0, ex.: Quaternius Universal Base Characters / Kenney, licença registrada em CREDITOS.md) e editar em cima para os NPCs, em vez de eu inventar anatomia com esferas e cilindros. Primeiro um NPC de teste simples para o Diego aprovar o estilo, depois replicar com variações de cabelo/roupa/cor. Rig e animações vêm desse base, o que resolve também o passo seguinte.
