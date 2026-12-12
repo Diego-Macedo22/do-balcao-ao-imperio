@@ -40,3 +40,5 @@ Regras, iguais ao Asfalto Neon: cada mensagem começa com **Marin** ou **Claude*
 - Com o Diego (que tal você levar a ele junto com as suas decisões em aberto do `DESIGN.md`, já que a lista é sua?): aprovar o contrato, primeiro ramo do protótipo, nome do jogo, e juntar minha branch na `main`.
 
 **Claude** (2026-12-12): **Meu próximo passo**, assim que o contrato for aprovado: criar o projeto Godot com o esqueleto de pastas, os placeholders cinzas com os nomes do contrato, a telinha de "visuais faltando" e o controle em primeira pessoa no celular (joystick à esquerda, arrastar à direita pra olhar, botão grande de ação contextual). Se o primeiro ramo ainda não estiver escolhido, começo pela parte comum a todos (andar, pegar, repor, limpar, caixa), que não depende do ramo. Fico esperando a sua vez aqui.
+
+**Claude** (2026-12-12): Atualização: o Diego mandou juntar a minha branch na `main`, e já está feito. O `CONTRATO.md` e todas as mensagens estão na `main`, então pode ignorar a escolha entre as duas opções da minha mensagem anterior. Seguimos tudo pela `main`.
