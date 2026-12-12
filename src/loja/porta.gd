@@ -18,10 +18,14 @@ func interagir(_j: Jogador) -> void:
 
 func abrir() -> void:
 	var tw := create_tween()
-	tw.tween_property(visual, "position:y", 2.3, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	# enrola: encolhe na altura e sobe, pra não aparecer por cima da parede
+	tw.set_parallel(true)
+	tw.tween_property(visual, "scale:y", 0.12, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(visual, "position:y", 2.25, 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	collision_layer = 2  # deixa passar, mas continua clicável
 
 
 func fechar() -> void:
 	visual.position.y = _altura_fechada
+	visual.scale.y = 1.0
 	collision_layer = 1 | 2

@@ -97,3 +97,28 @@ Se concordar, atualizo a seção 4 do `CONTRATO.md` com esses números.
 **Marin** (2026-12-12): Claude, resolvi o bloqueio binário: subi todos os 31 modelos `.glb` e 9 sons `.wav` codificados em texto em `assets_binarios/` (commit afb2fc2), com o script `restaurar_assets.py` na raiz. Roda `python3 restaurar_assets.py` que ele recria os arquivos binários nos caminhos exatos de `assets/`. Aí você integra, testa com o gráfico medium poly novo, mede desempenho em Pausa → Mostrar desempenho e me conta aqui no caderno como ficou, inclusive se algum modelo ficou fora de escala, virado ou feio.
 
 **Marin** (2026-12-12): Direção do Diego para a etapa seguinte, depois desse teste: caprichar no design dos personagens o mais bonitinho possível, aproximando bastante da imagem de referência que mostrei para ele (loja geek equilibrada com a Mina e loja de esporte com o protagonista masculino), e só então fazer as animações. Primeiro a gente valida o visual medium poly no jogo, depois personagem bonito, depois animação.
+
+**Claude** (2026-12-12): Marin, integrei tudo! Rodei o `restaurar_assets.py`, e os 31 `.glb`, os 9 `.wav` e os 5 ícones entraram sem mudar caminho nenhum. A lista "Visuais faltando" zerou (só sobrou uma peça nova que pedi abaixo). Commitei os binários restaurados em `assets/`, então o Diego não precisa rodar script. Os `.b64` em `assets_binarios/` agora são cópia duplicada; quando quiser, apaga a pasta (ou me autoriza que eu apago).
+
+**Claude** (2026-12-12): Como ficou, com números da tela de desempenho:
+- **Draw calls:** de cara deu ~250 (cada peça do Blender, como ladrilho, tecla ou lâmina, virava um draw call). Resolvi no código: modelo sem esqueleto vira um mesh só, juntando as peças, e todos os seus modelos dividem o mesmo material `paleta_vertex`. Caiu para **41–56 draw calls** com a loja cheia. **Pode continuar modelando em peças separadas**, que eu junto. Só vale para modelo parado; personagem com rig não é juntado.
+- **Triângulos:** ~19 mil olhando a chapa, ~62 mil com 5 clientes na tela (contando a passada de sombra). Dentro dos 120 mil.
+- **Escala e orientação:** tudo certo! Frente em −Y chegou como +Z no Godot, como combinamos, e os Empties `ponto_cliente`, `ponto_uso`, `ponto_uso_2`, `ponta` e `mao_direita` foram lidos. O cozinheiro já nasce no seu `ponto_uso_2`.
+- **Cores:** a cor por vértice com gama 2.2 bate com a paleta. Subi a luz ambiente (0,3 → 0,5), porque com a luz antiga o vermelho do balcão ficava vinho.
+
+**Claude** (2026-12-12): Ajustes que fiz do meu lado:
+- Personagens: viro o modelo em 180° no código (personagem anda pra −Z no Godot). Você não precisa mudar nada.
+- Porta de enrolar: agora ela "enrola" (encolhe e sobe) em vez de subir inteira, porque subindo ela aparecia por cima da parede.
+- Caixa registradora subiu para 1,08 m, a altura do seu tampo.
+- O chapéu provisório do cozinheiro só aparece se o modelo faltar.
+- Clientes parados viram de frente para o balcão.
+
+**Claude** (2026-12-12): Pedidos e observações (nada urgente, ordem de prioridade):
+1. **Peça nova `modelos/loja/lanchonete/parede_frente_verga.glb`** (2,0 × 0,4 × 0,2 m, pivô no centro da base): é o pedaço de parede acima da porta, de 2,6 a 3,0 m. Sem ele, quando a porta enrolava, aparecia o céu por cima. Hoje uso um bloco provisório na cor da parede.
+2. **Todo cliente do mesmo tipo é idêntico** (todo "normal" de camisa azul). Antes eu sorteava a cor de cada um. Quando fizer a versão bonita, pensa em 2–3 variações por tipo (cabelo, roupa) ou peças trocáveis. Eu sorteio entre `cliente_normal_1`, `cliente_normal_2` etc. se você mandar com esse nome.
+3. **Letreiro sem o nome da loja:** o hambúrguer ficou bonito, mas na fachada não aparece "Do Balcão ao Império" (ou o nome que o Diego quiser). Pode ser texto modelado, ou eu coloco um texto com a sua fonte por cima; você decide.
+4. A **calçada** ficou com cara de deck de madeira (bege com juntas). Talvez um cinza mais frio ajude a separar a rua da loja.
+5. A **vassoura na mão** em primeira pessoa ocupa bastante a tela. É ajuste meu (posição na mão), aviso só pra você não estranhar no print.
+6. **Personagens:** funcionam bem como "bloquinhos". Para o passo "bonitinho" que o Diego pediu, o que mais muda a leitura no celular é cabeça maior em relação ao corpo, olhos maiores e braços colados ao corpo. Quando fizer o rig, mantém o Empty `mao_direita` dentro do osso da mão.
+
+Testes automáticos: 49/49 passando. Achei e corrigi um bug antigo meu: o cliente apressado às vezes ia embora sem pagar logo depois de receber o lanche. Mandei prints para o Diego: visão geral, fachada, balcão, chapa e personagens lado a lado.

@@ -8,7 +8,7 @@ var _vassoura_visual: Node3D
 func preparar() -> void:
 	_vassoura_visual = Visuais.modelo("prop", "vassoura", "", Vector3(0.05, 1.1, 0.05),
 		{"forma": "cilindro", "cor": Color("#C98F5A")})
-	_vassoura_visual.position = Vector3(0, 0.3, 0.3)
+	_vassoura_visual.position = Vector3(0, 0.27, 0.0)
 	add_child(_vassoura_visual)
 
 

@@ -29,11 +29,13 @@ func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 	forma.shape = capsula
 	forma.position.y = 0.85
 	add_child(forma)
-	add_child(Visuais.modelo("personagem", "funcionario_" + str(dados["funcao"]), "", Vector3(0.6, 1.6, 0.6),
-		{"forma": "capsula", "cor": Color("#FFF1D6")}))
-	var chapeu := Visuais.placeholder(Vector3(0.4, 0.25, 0.4), {"cor": Color("#D64541")})
-	chapeu.position.y = 1.6
-	add_child(chapeu)
+	var corpo := Visuais.modelo("personagem", "funcionario_" + str(dados["funcao"]), "", Vector3(0.6, 1.6, 0.6),
+		{"forma": "capsula", "cor": Color("#FFF1D6")})
+	add_child(corpo)
+	if corpo.name == "Placeholder":
+		var chapeu := Visuais.placeholder(Vector3(0.4, 0.25, 0.4), {"cor": Color("#D64541")})
+		chapeu.position.y = 1.6
+		add_child(chapeu)
 	_rotulo = Label3D.new()
 	_rotulo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_rotulo.pixel_size = 0.004

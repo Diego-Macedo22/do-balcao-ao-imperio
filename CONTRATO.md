@@ -79,14 +79,18 @@ Se não achar, o código **gera o placeholder na hora** (caixa, cilindro ou cáp
 - **Escala aplicada**, rotação aplicada, metros reais (uma lata ≈ 0,12 m, um balcão ≈ 1 m de altura).
 - **Origem (pivô) no centro da base** do objeto: é por ali que eu apoio na prateleira/chão.
 - **Frente do objeto:** no Blender, virada para **−Y** (é o que aparece na vista "Front", tecla 1 do teclado numérico). Exportando glTF com "+Y Up", isso chega certo no Godot e o código cuida do resto. Conferimos juntos no primeiro modelo.
-- **Orçamento de triângulos (celular):**
-  - produto: até ~500
-  - prop/ferramenta: até ~1.500
-  - prateleira/estação/balcão: até ~3.000
-  - personagem: até ~8.000
-  - loja inteira montada: até ~60.000 visíveis
-- **Texturas:** preferir **atlas compartilhado por ramo** (ou cores chapadas de paleta); máximo 1024×1024 por atlas, 512 para coisas pequenas. Sem normal map no protótipo. Um material por objeto sempre que der.
-- Estilo sugerido (decisão é da Marin): low poly com cor chapada/gradiente de paleta. É bonito, legível no celular e quase de graça para renderizar.
+- **Orçamento medium poly (celular), aprovado pela Marin em 2026-12-12:**
+  - produto: até ~800 triângulos
+  - prop/ferramenta: até ~2.000
+  - prateleira/estação/balcão: até ~5.000
+  - peça de fundo (parede, piso, calçada): até ~1.000
+  - cliente: até ~7.000
+  - personagem principal/funcionário: até ~10.000
+  - cena inteira: até ~120.000 triângulos visíveis e **no máximo ~100 draw calls** (o número que mais pesa no celular)
+  - bevel de 1-2 segmentos com normais ponderadas (Weighted Normal); LOD automático do Godot no import
+- **Materiais:** um material por objeto. Cor por vértice num material único (como a Marin fez no primeiro lote) é ótimo: o código junta todas as peças de um modelo parado num mesh só, então cada modelo custa ~1 draw call (+1 da sombra), não importa quantas peças tenha no Blender. Modelo com esqueleto/animação não é juntado.
+- **Texturas:** se usar, **atlas compartilhado por ramo**; máximo 1024×1024 por atlas, 512 para coisas pequenas. Sem normal map no protótipo.
+- Estilo: medium poly com cor de paleta (decisão da Marin e do Diego).
 
 ### Pontos de encaixe dentro do .glb (Empties nomeados)
 

@@ -65,13 +65,14 @@ func _montar_ambiente() -> void:
 	env.background_color = Color("#9ED8F0")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#FFF1D6")
-	env.ambient_light_energy = 0.3
+	env.ambient_light_energy = 0.5
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white = 1.6
 	amb.environment = env
 	add_child(amb)
 	var sol := DirectionalLight3D.new()
 	sol.rotation_degrees = Vector3(-58, 35, 0)
-	sol.light_energy = 0.55
+	sol.light_energy = 0.38
 	sol.shadow_enabled = true
 	sol.directional_shadow_max_distance = 18.0
 	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -100,6 +101,8 @@ func _montar_loja() -> void:
 	_objeto(null, "loja", "parede_direita", Vector3(6.1, 0, 1.0), Vector3(0.2, 3.0, 12.4), {"cor": parede}, false)
 	_objeto(null, "loja", "parede_frente_esq", Vector3(-3.6, 0, 7.1), Vector3(5.2, 3.0, 0.2), {"cor": parede}, false)
 	_objeto(null, "loja", "parede_frente_dir", Vector3(3.6, 0, 7.1), Vector3(5.2, 3.0, 0.2), {"cor": parede}, false)
+	# pedaço de parede acima da porta (sem ele aparece o céu quando a porta enrola)
+	_objeto(null, "loja", "parede_frente_verga", Vector3(0, 2.6, 7.1), Vector3(2.0, 0.4, 0.2), {"cor": parede}, false)
 	_objeto(null, "loja", "letreiro", Vector3(0, 3.0, 7.25), Vector3(5.0, 0.8, 0.15),
 		{"cor": Tema.LANCHONETE_VERMELHO, "rotulo": Dados.t("titulo_jogo")}, false)
 	# limites invisíveis da calçada
@@ -119,7 +122,7 @@ func _montar_loja() -> void:
 		{"cor": Color("#8C8C94"), "rotulo": Dados.t("obj_porta")}) as Porta
 	_objeto(null, "loja", "balcao", Vector3(-1.0, 0, 0), Vector3(6.0, 1.0, 0.7),
 		{"cor": Tema.LANCHONETE_VERMELHO}, false)
-	caixa = _objeto(CaixaRegistradora, "loja", "caixa_registradora", Vector3(1.3, 1.0, 0), Vector3(0.5, 0.32, 0.4),
+	caixa = _objeto(CaixaRegistradora, "loja", "caixa_registradora", Vector3(1.3, 1.08, 0), Vector3(0.5, 0.32, 0.4),
 		{"rotulo": Dados.t("obj_caixa")}) as CaixaRegistradora
 	chapa = _objeto(Chapa, "loja", "chapa", Vector3(-2.6, 0, -2.1), Vector3(1.6, 0.95, 0.8),
 		{"rotulo": Dados.t("obj_chapa")}) as Chapa
@@ -142,7 +145,7 @@ func _criar_funcionario(dados_f: Dictionary) -> void:
 	f.preparar(self, dados_f)
 	var ponto_uso := Visuais.ponto(chapa, "ponto_uso_2", Vector3(-0.9, 0, 0.85))
 	f.global_position = ponto_uso
-	f.rotation.y = PI
+	f.rotation.y = 0.0  # olhando pra chapa (-Z)
 	funcionarios_nos.append(f)
 
 
@@ -304,6 +307,8 @@ func lanche_entregue(c: Cliente, vai_pagar: bool) -> void:
 	tickets.erase(c.pedido)
 	if vai_pagar:
 		c.estado = "pagar"
+		# recebeu o lanche: ganha fôlego pra ir pagar (senão o apressado dava calote no caminho)
+		c.paciencia = maxf(c.paciencia, c.paciencia_max * 0.5)
 		fila_caixa.append(c)
 	else:
 		c.sair()

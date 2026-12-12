@@ -45,6 +45,43 @@ func _ready() -> void:
 	loja.jogador.rotation.y = PI * 0.15
 	await _esperar(0.3)
 	await _print("04_vassoura")
+	# chapa de perto, com carne e lanche montando
+	loja.jogador.global_position = Vector3(-2.6, 0.05, -0.9)
+	loja.jogador.rotation.y = 0.0
+	await _esperar(0.3)
+	await _print("04b_chapa")
+	# visão geral de cima, com um cozinheiro contratado
+	Jogo.contratar(Jogo.gerar_candidato(RandomNumberGenerator.new()))
+	await _esperar(0.3)
+	var cam := Camera3D.new()
+	loja.add_child(cam)
+	cam.global_position = Vector3(7.5, 7.5, 11.5)
+	cam.look_at(Vector3(-0.5, 0, 0.5))
+	cam.fov = 60
+	cam.current = true
+	loja.ui.visible = false
+	await _esperar(0.3)
+	await _print("07_visao_geral")
+	cam.global_position = Vector3(0, 3.2, 14.5)
+	cam.look_at(Vector3(0, 1.6, 7))
+	await _esperar(0.2)
+	await _print("08_fachada")
+	# vitrine dos personagens
+	var vitrine := Node3D.new()
+	loja.add_child(vitrine)
+	var ids := ["mina", "protagonista_m", "cliente_normal", "cliente_apressado", "cliente_exigente", "funcionario_cozinheiro"]
+	for i in ids.size():
+		var m := Visuais.modelo("personagem", ids[i], "", Vector3(0.6, 1.6, 0.6))
+		vitrine.add_child(m)
+		m.position = Vector3(-2.5 + i * 1.0, 0, 3.5)
+		m.rotation.y = 0.0  # de frente pra câmera (+Z)
+	cam.global_position = Vector3(0, 1.4, 7.6)
+	cam.look_at(Vector3(0, 0.95, 3.5))
+	await _esperar(0.2)
+	await _print("09_personagens")
+	vitrine.queue_free()
+	cam.queue_free()
+	loja.ui.visible = true
 	loja.abrir_computador()
 	await _esperar(0.3)
 	await _print("05_computador")

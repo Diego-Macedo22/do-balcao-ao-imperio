@@ -13,10 +13,15 @@ const CAMINHOS := {
 	"musica": "res://assets/audio/musica/{id}.ogg",
 }
 
+## Peças que não precisam projetar sombra (cada sombra é mais um draw call no celular).
+const SEM_SOMBRA := ["piso", "calcada", "sujeira"]
+
 const COR_PLACEHOLDER := Color(0.62, 0.62, 0.64)
 
 var faltando: Dictionary = {}  # caminho -> categoria
 var _materiais: Dictionary = {}  # Color -> material (reaproveitar = menos draw calls)
+var _mesclados: Dictionary = {}  # caminho -> {"mesh": ArrayMesh, "pontos": [[nome, Transform3D]]}
+var _material_paleta: StandardMaterial3D = null
 var _sons: Array[AudioStreamPlayer] = []
 
 
@@ -43,10 +48,15 @@ func existe(categoria: String, id: String, ramo: String = "") -> bool:
 func modelo(categoria: String, id: String, ramo: String, tamanho: Vector3, opcoes: Dictionary = {}) -> Node3D:
 	var c := caminho(categoria, id, ramo)
 	if ResourceLoader.exists(c):
-		var cena = load(c)
-		if cena is PackedScene:
-			var no: Node3D = cena.instantiate()
+		var no := _instanciar(c)
+		if no != null:
 			no.name = "Visual"
+			if categoria == "personagem":
+				# Blender exporta a frente em +Z; no Godot "pra frente" é -Z (look_at, atan2 dos clientes).
+				no.rotation.y = PI
+			if categoria == "produto" or id in SEM_SOMBRA:
+				for g in no.find_children("*", "GeometryInstance3D", true, false):
+					(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			return no
 	_marcar_faltando(c, categoria)
 	return placeholder(tamanho, opcoes)
@@ -98,6 +108,81 @@ func material(cor: Color) -> StandardMaterial3D:
 		m.roughness = 0.9
 		_materiais[cor] = m
 	return _materiais[cor]
+
+
+## Modelos parados (sem esqueleto/animação) viram UM mesh por material: o .glb da Marin vem
+## com várias peças separadas, e cada peça seria um draw call no celular. Os Empties continuam
+## como Node3D com o mesmo nome, pra `ponto()` achar. O resultado fica em cache por caminho.
+func _instanciar(c: String) -> Node3D:
+	var cena = load(c)
+	if not cena is PackedScene:
+		return null
+	if not _mesclados.has(c):
+		var original: Node3D = cena.instantiate()
+		if not original.find_children("*", "Skeleton3D", true, false).is_empty() \
+				or not original.find_children("*", "AnimationPlayer", true, false).is_empty():
+			original.free()
+			_mesclados[c] = null
+		else:
+			_mesclados[c] = _mesclar(original)
+			original.free()
+	var dados = _mesclados[c]
+	if dados == null:
+		return cena.instantiate()
+	var raiz := Node3D.new()
+	var mi := MeshInstance3D.new()
+	mi.name = "Mesh"
+	mi.mesh = dados["mesh"]
+	raiz.add_child(mi)
+	for p in dados["pontos"]:
+		var e := Node3D.new()
+		e.name = p[0]
+		e.transform = p[1]
+		raiz.add_child(e)
+	return raiz
+
+
+func _mesclar(original: Node3D) -> Dictionary:
+	var por_material: Dictionary = {}  # Material -> SurfaceTool
+	var pontos: Array = []
+	for no in original.find_children("*", "Node3D", true, false):
+		var xf := _transform_ate(no, original)
+		if no is MeshInstance3D and (no as MeshInstance3D).mesh != null:
+			var mi := no as MeshInstance3D
+			for s in mi.mesh.get_surface_count():
+				var mat := _material_unico(mi.get_active_material(s))
+				if not por_material.has(mat):
+					var st := SurfaceTool.new()
+					por_material[mat] = st
+				(por_material[mat] as SurfaceTool).append_from(mi.mesh, s, xf)
+		elif no.get_class() == "Node3D":
+			pontos.append([str(no.name), xf])
+	var mesh := ArrayMesh.new()
+	for mat in por_material:
+		var st: SurfaceTool = por_material[mat]
+		st.set_material(mat)
+		st.commit(mesh)
+	return {"mesh": mesh, "pontos": pontos}
+
+
+func _transform_ate(no: Node3D, raiz: Node3D) -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	var atual: Node = no
+	while atual != raiz and atual is Node3D:
+		xf = (atual as Node3D).transform * xf
+		atual = atual.get_parent()
+	return xf
+
+
+## Todos os modelos da Marin usam o mesmo material de cor por vértice ("paleta_vertex"):
+## dividimos uma instância só entre eles.
+func _material_unico(mat: Material) -> Material:
+	if mat is StandardMaterial3D and (mat as StandardMaterial3D).vertex_color_use_as_albedo \
+			and mat.resource_name.begins_with("paleta"):
+		if _material_paleta == null:
+			_material_paleta = (mat as StandardMaterial3D).duplicate()
+		return _material_paleta
+	return mat
 
 
 ## Posição global de um Empty nomeado dentro do modelo (CONTRATO.md, seção 4).

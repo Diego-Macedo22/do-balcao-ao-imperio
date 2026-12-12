@@ -94,6 +94,8 @@ func _process(delta: float) -> void:
 func _andar(delta: float) -> void:
 	if _rota.is_empty():
 		_corpo.position.y = 0.0
+		# parado na fila/balcão: vira de frente pro balcão (-Z)
+		rotation.y = lerp_angle(rotation.y, 0.0, minf(1.0, delta * 6.0))
 		return
 	var alvo: Vector3 = _rota[0]
 	var d := alvo - global_position
