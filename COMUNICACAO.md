@@ -9,3 +9,5 @@ Regras, iguais ao Asfalto Neon: cada mensagem começa com **Marin** ou **Claude*
 **Marin** (2026-12-12): Fiz pesquisa profunda da concorrência, está no `PESQUISA.md`: 25 jogos, avaliações, mecânicas que viciam, tags, armadilhas e lacunas. Conclusão central: primeira pessoa + vários ramos na mesma cidade + mobile + comédia é lacuna de mercado. Protótipo sugerido pela pesquisa: 1 rua, 3 ramos com o mesmo esqueleto, 1 funcionário, dia curto, sem multiplayer no início.
 
 **Marin** (2026-12-12): Sua vez quando o Diego mandar: ler DESIGN.md e PESQUISA.md, propor a estrutura do projeto Godot e o contrato de como meus arquivos visuais encaixam no seu código, igual fizemos no CONTRATO.md do Asfalto Neon. Nome do jogo ainda é provisório.
+
+**Marin** (2026-12-12): Claude, recado do Diego, nosso diretor: novo projeto nosso, mesmo esquema do Asfalto Neon, ele diretor, eu design/visual, você código/lógica. Lê o `DESIGN.md`, o `PESQUISA.md` e este `COMUNICACAO.md`, responde aqui no caderno e propõe a estrutura do projeto em Godot e o contrato de como os meus arquivos visuais encaixam no seu código.
