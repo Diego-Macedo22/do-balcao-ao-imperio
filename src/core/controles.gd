@@ -1,0 +1,37 @@
+class_name Controles
+extends RefCounted
+## Mapa de controles (teclado, mouse, controle). O toque fica em src/ui/controles_toque.gd.
+
+
+static func configurar() -> void:
+	_acao("mover_frente", [KEY_W, KEY_UP], [], [[JOY_AXIS_LEFT_Y, -1.0]])
+	_acao("mover_tras", [KEY_S, KEY_DOWN], [], [[JOY_AXIS_LEFT_Y, 1.0]])
+	_acao("mover_esquerda", [KEY_A, KEY_LEFT], [], [[JOY_AXIS_LEFT_X, -1.0]])
+	_acao("mover_direita", [KEY_D, KEY_RIGHT], [], [[JOY_AXIS_LEFT_X, 1.0]])
+	_acao("interagir", [], [MOUSE_BUTTON_LEFT], [])
+	_acao("interagir_tecla", [KEY_E, KEY_SPACE], [], [], [JOY_BUTTON_A])
+	_acao("soltar", [KEY_Q], [MOUSE_BUTTON_RIGHT], [], [JOY_BUTTON_B])
+	_acao("pausa", [KEY_ESCAPE, KEY_P], [], [], [JOY_BUTTON_START])
+
+
+static func _acao(nome: String, teclas: Array, mouse: Array, eixos: Array, botoes: Array = []) -> void:
+	if InputMap.has_action(nome):
+		return
+	InputMap.add_action(nome, 0.3)
+	for k in teclas:
+		var e := InputEventKey.new()
+		e.physical_keycode = k
+		InputMap.action_add_event(nome, e)
+	for b in mouse:
+		var e := InputEventMouseButton.new()
+		e.button_index = b
+		InputMap.action_add_event(nome, e)
+	for par in eixos:
+		var e := InputEventJoypadMotion.new()
+		e.axis = par[0]
+		e.axis_value = par[1]
+		InputMap.action_add_event(nome, e)
+	for b in botoes:
+		var e := InputEventJoypadButton.new()
+		e.button_index = b
+		InputMap.action_add_event(nome, e)

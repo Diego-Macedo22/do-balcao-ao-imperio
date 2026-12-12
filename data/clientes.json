@@ -1,0 +1,27 @@
+{
+  "tipos": {
+    "normal":    { "paciencia": 75, "peso": 6, "gorjeta_mult": 1.0, "velocidade": 1.6 },
+    "apressado": { "paciencia": 45, "peso": 3, "gorjeta_mult": 1.4, "velocidade": 2.4 },
+    "exigente":  { "paciencia": 90, "peso": 2, "gorjeta_mult": 1.8, "velocidade": 1.3 }
+  },
+  "chance_modificacao": 0.35,
+  "falas_pedido": [
+    "Me vê um {item}, por favor!",
+    "Vou querer um {item}.",
+    "Um {item} caprichado aí, chefia!",
+    "Hmm... {item}. Isso. Um {item}.",
+    "Tô morrendo de fome. Um {item}, rapidinho!",
+    "Minha vó disse que o {item} daqui é bom. Prova pra mim."
+  ],
+  "falas_modificacao": [
+    "Sem {ing}!",
+    "Ah, e sem {ing}, tá?",
+    "Mas tira o {ing}, por favor.",
+    "Se vier {ing} eu choro."
+  ],
+  "falas_feliz": ["Perfeito!", "Isso sim é lanche!", "Volto amanhã!", "Vou contar pra todo mundo!"],
+  "falas_ok": ["Tá bom...", "Dá pro gasto.", "Hmm, quase."],
+  "falas_bravo": ["Isso não é o que eu pedi!", "Que coisa é essa?!", "Nunca mais piso aqui!"],
+  "falas_desistiu": ["Cansei de esperar!", "Vou comer no concorrente!", "Tô com fome, não com tempo!"],
+  "falas_calote": ["Esqueci a carteira... tchau!"]
+}

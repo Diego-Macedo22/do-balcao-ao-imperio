@@ -1,0 +1,8 @@
+{
+  "pao":    { "ramo": "lanchonete", "custo_caixa": 10, "unidades_caixa": 10, "cor_placeholder": "#E3B26B", "altura": 0.03 },
+  "carne":  { "ramo": "lanchonete", "custo_caixa": 28, "unidades_caixa": 10, "cor_placeholder": "#8A4B2F", "altura": 0.025 },
+  "queijo": { "ramo": "lanchonete", "custo_caixa": 14, "unidades_caixa": 10, "cor_placeholder": "#FFD23F", "altura": 0.01 },
+  "alface": { "ramo": "lanchonete", "custo_caixa": 7,  "unidades_caixa": 10, "cor_placeholder": "#4C956C", "altura": 0.012 },
+  "tomate": { "ramo": "lanchonete", "custo_caixa": 7,  "unidades_caixa": 10, "cor_placeholder": "#D64541", "altura": 0.012 },
+  "bacon":  { "ramo": "lanchonete", "custo_caixa": 22, "unidades_caixa": 10, "cor_placeholder": "#B5523B", "altura": 0.01 }
+}

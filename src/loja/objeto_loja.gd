@@ -1,0 +1,34 @@
+class_name ObjetoLoja
+extends StaticBody3D
+## Base de tudo que fica parado na loja: colisão em caixa + visual da Marin (ou placeholder).
+## Quem herda e quer ser interagível sobrescreve acao() e interagir().
+
+var loja: Node = null
+var tamanho: Vector3 = Vector3.ONE
+var visual: Node3D = null
+
+
+func montar(p_loja: Node, categoria: String, id: String, p_tamanho: Vector3, opcoes: Dictionary = {}, interagivel: bool = true) -> ObjetoLoja:
+	loja = p_loja
+	tamanho = p_tamanho
+	name = id.capitalize().replace(" ", "")
+	collision_layer = 1 | (2 if interagivel else 0)
+	collision_mask = 0
+	var forma := CollisionShape3D.new()
+	var caixa := BoxShape3D.new()
+	caixa.size = p_tamanho
+	forma.shape = caixa
+	forma.position.y = p_tamanho.y / 2.0
+	add_child(forma)
+	var ramo := Jogo.ramo if categoria == "loja" or categoria == "produto" else ""
+	visual = Visuais.modelo(categoria, id, ramo, p_tamanho, opcoes)
+	add_child(visual)
+	return self
+
+
+func acao(_jogador: Jogador) -> String:
+	return ""
+
+
+func interagir(_jogador: Jogador) -> void:
+	pass

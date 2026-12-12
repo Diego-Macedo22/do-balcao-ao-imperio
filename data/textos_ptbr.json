@@ -1,0 +1,72 @@
+{
+  "titulo_jogo": "Do Balcão ao Império",
+  "subtitulo": "protótipo: lanchonete",
+  "menu_continuar": "Continuar (dia {dia})",
+  "menu_novo": "Novo jogo",
+  "menu_escolha_personagem": "Quem é você?",
+  "personagem_mina": "Mina",
+  "personagem_masculino": "Personagem masculino\n(nome a definir)",
+  "intro": "Você está quebrado(a). Seu tio emprestou o ponto de uma lanchonetinha e um dinheiro pra começar.\n\nAnote o pedido, monte o lanche na chapa, entregue e cobre no caixa. No fim do dia vem a conta.",
+  "intro_botao": "Bora trabalhar",
+
+  "ing_pao": "Pão", "ing_carne": "Carne", "ing_queijo": "Queijo", "ing_alface": "Alface", "ing_tomate": "Tomate", "ing_bacon": "Bacon",
+  "receita_burger": "Burger", "receita_x_burger": "X-Burger", "receita_x_salada": "X-Salada", "receita_x_bacon": "X-Bacon",
+
+  "obj_porta": "Porta", "obj_chapa": "Chapa", "obj_caixa": "Caixa", "obj_geladeira": "Geladeira", "obj_computador": "Computador",
+  "obj_vassoura": "Vassoura", "obj_balcao": "Balcão", "obj_mesa": "Mesa",
+
+  "acao_abrir_loja": "Abrir a loja", "acao_loja_aberta": "!Loja aberta",
+  "acao_anotar": "Anotar pedido", "acao_entregar": "Entregar lanche", "acao_cobrar": "Cobrar R$ {valor}",
+  "acao_usar_chapa": "Usar a chapa", "acao_repor": "Repor {ing}", "acao_pegar_caixa": "Pegar caixa de {ing}",
+  "acao_geladeira_vazia": "!Geladeira vazia (compre no computador)", "acao_mao_cheia": "!Mãos ocupadas",
+  "acao_computador": "Usar o computador", "acao_pegar_vassoura": "Pegar a vassoura", "acao_guardar_vassoura": "Guardar a vassoura",
+  "acao_varrer": "Varrer ({n}/{total})", "acao_precisa_vassoura": "!Pegue a vassoura", "acao_acordar": "Acordar {nome}",
+  "acao_soltar": "Soltar", "acao_estacao_cheia": "!{ing} já está cheio",
+
+  "hud_dia": "Dia {dia}", "hud_fechada": "Loja fechada: abra a porta quando estiver pronto(a)",
+  "hud_fechando": "Fechando... atenda quem ficou", "hud_sem_pedidos": "Sem pedidos anotados",
+  "hud_pedido": "#{n} {texto}",
+
+  "montagem_titulo": "Chapa", "montagem_livre": "Nenhum pedido anotado: monte à vontade",
+  "montagem_colocar_carne": "Colocar carne ({n})", "montagem_tirar_carne": "Tirar carne",
+  "montagem_vazia": "(vazio)", "montagem_embrulhar": "Embrulhar", "montagem_lixo": "Jogar fora", "montagem_sair": "Sair",
+  "ponto_cru": "Crua", "ponto_ponto": "No ponto!", "ponto_queimado": "Queimou!", "ponto_vazia": "Chapa vazia",
+
+  "pc_titulo": "Computador da loja", "pc_estoque": "Comprar estoque", "pc_linha_estoque": "{ing}: chapa {est} · geladeira {res} cx",
+  "pc_comprar": "Caixa R$ {custo}", "pc_contratar": "Contratar cozinheiro(a)", "pc_contratacao_bloqueada": "Contratação libera no dia {dia}",
+  "pc_ja_tem_funcionario": "Equipe: {nome} ({trait})", "pc_candidato": "{nome}\n{trait}\nSalário: R$ {salario}/dia",
+  "pc_contratar_botao": "Contratar", "pc_outro_candidato": "Outro candidato", "pc_fechar": "Fechar",
+  "sem_dinheiro": "Dinheiro insuficiente!",
+
+  "trait_rapido_desastrado": "Rápido(a), mas desastrado(a)", "trait_lento_caprichoso": "Lento(a), mas caprichoso(a)",
+  "trait_dorme_em_pe": "Dorme em pé", "trait_cantor": "Canta enquanto trabalha",
+
+  "evento_contratou_titulo": "Primeira contratação!",
+  "evento_contratou": "{nome} agora trabalha com você.\n\nA partir de hoje você não é só funcionário(a): é patrão(oa).",
+  "evento_ok": "Bora!",
+
+  "aviso_pedido_anotado": "Pedido #{n} anotado",
+  "aviso_cliente_desistiu": "Um cliente desistiu de esperar",
+  "aviso_calote": "Cliente foi embora sem pagar!",
+  "aviso_recebeu": "+R$ {valor}",
+  "aviso_gorjeta": "Gorjeta R$ {valor}",
+  "aviso_sujeira_voou": "A sujeira foi parar no bairro vizinho!",
+  "aviso_funcionario_sem_estoque": "{nome}: acabou {ing}!",
+  "aviso_funcionario_dormiu": "{nome} dormiu em pé...",
+  "aviso_carne_queimando": "A carne vai queimar!",
+
+  "balanco_titulo": "Fim do dia {dia}",
+  "balanco_vendas": "Vendas", "balanco_gorjetas": "Gorjetas", "balanco_compras": "Estoque comprado hoje",
+  "balanco_aluguel": "Aluguel", "balanco_luz": "Luz", "balanco_salarios": "Salários",
+  "balanco_lucro": "Resultado do dia", "balanco_caixa": "Dinheiro no caixa",
+  "balanco_atendidos": "Clientes atendidos: {a} · perdidos: {p}", "balanco_reputacao": "Reputação: {estrelas}",
+  "balanco_sujeira": "Sujeira deixada: {n} (reputação caiu)",
+  "balanco_preco": "Preço do cardápio: {pct}%", "balanco_preco_dica": "Mais caro = mais lucro por lanche, mas menos clientes e menos paciência",
+  "balanco_proximo": "Próximo dia", "balanco_divida": "Você está devendo! O tio cobriu desta vez...",
+
+  "pausa_titulo": "Pausa", "pausa_continuar": "Continuar", "pausa_visuais": "Visuais faltando",
+  "pausa_toque": "Controles de toque: {estado}", "pausa_menu": "Sair para o menu", "pausa_desempenho": "Mostrar desempenho: {estado}", "ligado": "ligado", "desligado": "desligado",
+  "pausa_aviso_save": "O jogo salva no começo de cada dia.",
+  "visuais_titulo": "Visuais faltando ({n})", "visuais_dica": "Arquivos que o código procurou e não achou. Entregando com este nome, aparecem sozinhos.",
+  "visuais_nenhum": "Nada faltando!"
+}

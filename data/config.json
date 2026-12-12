@@ -1,0 +1,17 @@
+{
+  "versao_save": 1,
+  "dinheiro_inicial": 120,
+  "reputacao_inicial": 3.0,
+  "duracao_dia_segundos": 240,
+  "hora_abre": 8,
+  "hora_fecha": 20,
+  "intervalo_cliente_segundos": 13,
+  "max_clientes_na_loja": 7,
+  "max_sujeiras": 8,
+  "chance_sujeira_por_cliente": 0.5,
+  "intervalo_sujeira_segundos": 25,
+  "dia_libera_contratacao": 2,
+  "preco_mult_min": 0.7,
+  "preco_mult_max": 1.6,
+  "penalidade_reputacao_sujeira_noite": 0.08
+}

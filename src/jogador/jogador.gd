@@ -1,0 +1,194 @@
+class_name Jogador
+extends CharacterBody3D
+## Jogador em primeira pessoa: anda, olha, mira em algo interagível e segura um item na mão.
+## Qualquer objeto com os métodos acao(jogador) -> String e interagir(jogador) vira alvo do botão de ação.
+## Uma ação que começa com "!" é só dica (aparece apagada e não faz nada).
+
+const VELOCIDADE := 3.6
+const SENSIBILIDADE_MOUSE := 0.0025
+const SENSIBILIDADE_TOQUE := 0.0055
+const ALCANCE := 2.8
+
+var camera: Camera3D
+var mao: Node3D
+var loja: Node = null
+var segurando: Dictionary = {}  # {} = mão vazia; senão {"tipo": "lanche"|"caixa"|"vassoura", ...}
+var alvo: Node = null
+var acao_atual: String = ""
+var bloqueado: bool = false
+var mover_toque: Vector2 = Vector2.ZERO
+
+var _raio: RayCast3D
+var _esfera: ShapeCast3D
+var _pitch: float = 0.0
+var _balanco: float = 0.0
+
+
+func _ready() -> void:
+	collision_layer = 1
+	collision_mask = 1
+	var forma := CollisionShape3D.new()
+	var capsula := CapsuleShape3D.new()
+	capsula.radius = 0.3
+	capsula.height = 1.7
+	forma.shape = capsula
+	forma.position.y = 0.85
+	add_child(forma)
+
+	camera = Camera3D.new()
+	camera.position.y = 1.6
+	camera.fov = 72.0
+	camera.near = 0.05
+	add_child(camera)
+	camera.current = true
+
+	_raio = RayCast3D.new()
+	_raio.target_position = Vector3(0, 0, -ALCANCE)
+	_raio.collision_mask = 2
+	_raio.collide_with_areas = true
+	camera.add_child(_raio)
+
+	# ajuda de mira: se o raio fino errar por pouco, uma esfera pega o objeto (bom no celular)
+	_esfera = ShapeCast3D.new()
+	var s := SphereShape3D.new()
+	s.radius = 0.22
+	_esfera.shape = s
+	_esfera.target_position = Vector3(0, 0, -ALCANCE)
+	_esfera.collision_mask = 2
+	_esfera.collide_with_areas = true
+	_esfera.max_results = 4
+	camera.add_child(_esfera)
+
+	mao = Node3D.new()
+	mao.name = "Mao"
+	mao.position = Vector3(0.32, -0.34, -0.55)
+	camera.add_child(mao)
+
+
+func olhar(delta_px: Vector2, sensibilidade: float) -> void:
+	rotate_y(-delta_px.x * sensibilidade)
+	_pitch = clampf(_pitch - delta_px.y * sensibilidade, -1.35, 1.35)
+	camera.rotation.x = _pitch
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if bloqueado:
+		return
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		olhar(event.relative, SENSIBILIDADE_MOUSE)
+	elif event.is_action_pressed("interagir") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		interagir()
+	elif event.is_action_pressed("interagir_tecla"):
+		interagir()
+	elif event.is_action_pressed("soltar"):
+		soltar_item()
+
+
+func _physics_process(delta: float) -> void:
+	var dir2 := Vector2.ZERO
+	if not bloqueado:
+		dir2 = Input.get_vector("mover_esquerda", "mover_direita", "mover_frente", "mover_tras")
+		if mover_toque.length() > 0.05:
+			dir2 = mover_toque
+	var dir := transform.basis * Vector3(dir2.x, 0.0, dir2.y)
+	velocity.x = dir.x * VELOCIDADE
+	velocity.z = dir.z * VELOCIDADE
+	velocity.y = 0.0 if is_on_floor() else velocity.y - 9.8 * delta
+	move_and_slide()
+	# leve balanço da mão ao andar
+	_balanco += delta * 9.0 * dir2.length()
+	mao.position.y = -0.34 + sin(_balanco) * 0.012 * dir2.length()
+	_atualizar_alvo()
+
+
+func _atualizar_alvo() -> void:
+	var novo: Node = null
+	if not bloqueado:
+		if _raio.is_colliding():
+			novo = _interagivel_de(_raio.get_collider())
+		if novo == null and _esfera.is_colliding():
+			for i in _esfera.get_collision_count():
+				novo = _interagivel_de(_esfera.get_collider(i))
+				if novo != null:
+					break
+	alvo = novo
+	acao_atual = str(alvo.acao(self)) if alvo != null else ""
+
+
+func _interagivel_de(no: Object) -> Node:
+	var atual := no as Node
+	while atual != null:
+		if atual.has_method("acao") and atual.has_method("interagir"):
+			return atual
+		atual = atual.get_parent()
+	return null
+
+
+func interagir() -> void:
+	if bloqueado or alvo == null:
+		return
+	if acao_atual == "" or acao_atual.begins_with("!"):
+		return
+	alvo.interagir(self)
+
+
+func mao_vazia() -> bool:
+	return segurando.is_empty()
+
+
+func segura(tipo: String) -> bool:
+	return str(segurando.get("tipo", "")) == tipo
+
+
+func segurar(item: Dictionary) -> void:
+	segurando = item
+	_montar_visual_mao()
+	Eventos.mao_mudou.emit()
+
+
+## Tira o item da mão sem efeito colateral (quem chamou já tratou o item).
+func esvaziar_mao() -> Dictionary:
+	var item := segurando
+	segurando = {}
+	_montar_visual_mao()
+	Eventos.mao_mudou.emit()
+	return item
+
+
+## Botão "Soltar": devolve caixa à geladeira, vassoura ao suporte, lanche vai pro lixo.
+func soltar_item() -> void:
+	if mao_vazia():
+		return
+	var item := esvaziar_mao()
+	match str(item.get("tipo", "")):
+		"caixa":
+			Jogo.devolver_caixa_a_reserva(str(item["ingrediente"]))
+		"vassoura":
+			if loja != null:
+				loja.vassoura_devolvida()
+
+
+func _montar_visual_mao() -> void:
+	for filho in mao.get_children():
+		filho.queue_free()
+	match str(segurando.get("tipo", "")):
+		"lanche":
+			var v := LancheVisual.criar(segurando.get("ingredientes", []), Jogo.ramo)
+			v.scale = Vector3.ONE * 1.3
+			mao.add_child(v)
+		"caixa":
+			var ing := str(segurando["ingrediente"])
+			var caixa := Visuais.modelo("prop", "caixa_papelao", "", Vector3(0.32, 0.22, 0.26),
+				{"cor": Color("#B08A5A")})
+			caixa.position = Vector3(-0.2, -0.05, 0.0)
+			mao.add_child(caixa)
+			var etiqueta := Visuais.modelo("produto", ing, Jogo.ramo, Vector3(0.12, 0.03, 0.12),
+				{"forma": "cilindro", "cor": Color(str(Dados.produtos[ing].get("cor_placeholder", "#999999")))})
+			etiqueta.position = Vector3(-0.2, 0.17, 0.0)
+			mao.add_child(etiqueta)
+		"vassoura":
+			var vassoura := Visuais.modelo("prop", "vassoura", "", Vector3(0.04, 1.1, 0.04),
+				{"forma": "cilindro", "cor": Color("#C98F5A")})
+			vassoura.rotation_degrees = Vector3(-35, 0, 15)
+			vassoura.position = Vector3(0.05, -0.35, 0.05)
+			mao.add_child(vassoura)

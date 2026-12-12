@@ -1,0 +1,87 @@
+class_name TelaBalanco
+extends TelaBase
+## Acerto de contas do fim do dia + a decisão de gestão do ciclo (preço do cardápio).
+
+var sujeira_deixada := 0
+var _balanco: Dictionary
+var _rot_preco: Label
+
+
+func montar() -> void:
+	_balanco = Jogo.calcular_balanco()
+	titulo.text = Dados.t("balanco_titulo", {"dia": Jogo.dia})
+	painel.custom_minimum_size = Vector2(760, 0)
+	conteudo.add_theme_constant_override("separation", 6)
+	var grade := GridContainer.new()
+	grade.columns = 2
+	grade.add_theme_constant_override("h_separation", 40)
+	grade.columns = 2
+	conteudo.add_child(grade)
+	_item(grade, "balanco_vendas", _balanco["vendas"], 1)
+	_item(grade, "balanco_gorjetas", _balanco["gorjetas"], 1)
+	_item(grade, "balanco_compras", _balanco["compras"], -1)
+	_item(grade, "balanco_aluguel", _balanco["aluguel"], -1)
+	_item(grade, "balanco_luz", _balanco["luz"], -1)
+	if float(_balanco["salarios"]) > 0.0:
+		_item(grade, "balanco_salarios", _balanco["salarios"], -1)
+	conteudo.add_child(HSeparator.new())
+	var g2 := GridContainer.new()
+	g2.columns = 2
+	g2.add_theme_constant_override("h_separation", 40)
+	conteudo.add_child(g2)
+	_item(g2, "balanco_lucro", _balanco["lucro"], 0, 30)
+	_item(g2, "balanco_caixa", _balanco["caixa_final"], 0, 26)
+	var estrelas := "★".repeat(int(round(Jogo.reputacao))) + "☆".repeat(5 - int(round(Jogo.reputacao)))
+	conteudo.add_child(Tema.rotulo(Dados.t("balanco_atendidos", {"a": _balanco["atendidos"], "p": _balanco["perdidos"]}), 22))
+	conteudo.add_child(Tema.rotulo(Dados.t("balanco_reputacao", {"estrelas": estrelas}), 22))
+	if sujeira_deixada > 0:
+		conteudo.add_child(Tema.rotulo(Dados.t("balanco_sujeira", {"n": sujeira_deixada}), 22, Tema.ALERTA))
+	if float(_balanco["caixa_final"]) < 0.0:
+		conteudo.add_child(Tema.rotulo(Dados.t("balanco_divida"), 22, Tema.ALERTA))
+	_rot_preco = Tema.rotulo("", 24, Tema.DESTAQUE)
+	conteudo.add_child(_rot_preco)
+	var slider := HSlider.new()
+	slider.min_value = float(Dados.cfg("preco_mult_min", 0.7))
+	slider.max_value = float(Dados.cfg("preco_mult_max", 1.6))
+	slider.step = 0.05
+	slider.value = Jogo.preco_mult
+	slider.custom_minimum_size = Vector2(600, 36)
+	slider.value_changed.connect(_on_preco)
+	conteudo.add_child(slider)
+	conteudo.add_child(Tema.rotulo(Dados.t("balanco_preco_dica"), 18, Color(Tema.TEXTO, 0.7)))
+	_on_preco(Jogo.preco_mult)
+	var h := linha()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_child(Tema.botao(Dados.t("balanco_proximo"), _on_proximo, Vector2(300, 72)))
+
+
+func _item(grade: GridContainer, chave: String, valor, sinal: int, fonte: int = 22) -> void:
+	var nome := Tema.rotulo(Dados.t(chave), fonte)
+	nome.autowrap_mode = TextServer.AUTOWRAP_OFF
+	grade.add_child(nome)
+	var v := float(valor)
+	var cor := Tema.TEXTO
+	var texto := "R$ " + Dados.reais(absf(v))
+	if sinal < 0:
+		texto = "− " + texto
+		cor = Tema.ALERTA if v > 0.0 else Tema.TEXTO
+	elif sinal > 0:
+		texto = "+ " + texto
+		cor = Tema.SUCESSO if v > 0.0 else Tema.TEXTO
+	else:
+		cor = Tema.SUCESSO if v >= 0.0 else Tema.ALERTA
+		texto = ("− " if v < 0.0 else "") + texto
+	var l := Tema.rotulo(texto, fonte, cor)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grade.add_child(l)
+
+
+func _on_preco(v: float) -> void:
+	Jogo.preco_mult = v
+	_rot_preco.text = Dados.t("balanco_preco", {"pct": int(round(v * 100))})
+
+
+func _on_proximo() -> void:
+	loja.proximo_dia(_balanco)

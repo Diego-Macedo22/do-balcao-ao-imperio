@@ -8,7 +8,7 @@ A regra de ouro: **o código procura cada visual por um caminho previsível, mon
 
 ## 1. Engine e configurações fixas
 
-- **Godot 4.x estável** (a mais recente da série 4 no dia em que criarmos o projeto; todo mundo usa a mesma versão, anotada no `README.md`).
+- **Godot 4.8 estável** (todo mundo usa a mesma versão; está anotada no `README.md`).
 - **GDScript** (sem C#: exporta para Android/iOS sem dor de cabeça).
 - **Renderer Mobile.** Se aparelho fraco engasgar, testamos o Compatibility.
 - Tela em **paisagem**, base 1280×720, escala `canvas_items` + `expand` (funciona em celular comprido e no PC).
@@ -54,7 +54,6 @@ src/                       ← CLAUDE (cenas .tscn + scripts .gd, juntos por ass
   ui/                      HUD, balanço do dia, menus, joystick virtual
   ramos/<ramo>/            só o que for exclusivo do ramo
 
-assets/_placeholder/       ← CLAUDE: caixas cinzas com os mesmos nomes, usadas até a arte chegar
 tests/                     ← CLAUDE: testes de lógica (economia, save, pedido)
 ```
 
@@ -72,7 +71,7 @@ O autoload `Visuais` monta o caminho pelo id:
 | Prop/ferramenta | `assets/modelos/props/<id>.glb` |
 | Personagem | `assets/personagens/<id>.glb` |
 
-Se não achar, carrega `assets/_placeholder/` equivalente e escreve um aviso no console listando o que falta. Vou deixar também uma tela de depuração "**visuais faltando**", para a Marin ver o que ainda precisa entregar.
+Se não achar, o código **gera o placeholder na hora** (caixa, cilindro ou cápsula no tamanho certo, às vezes com uma cor de dica para dar para jogar) e anota o caminho que faltou. A lista aparece no jogo em **Pausa → Visuais faltando**. *(Mudança de 2026-12-12: antes era uma pasta `assets/_placeholder/` com arquivos; gerar por código dá o mesmo resultado sem arquivo extra.)*
 
 ## 4. Modelos 3D (.glb)
 
@@ -132,7 +131,6 @@ O código procura nós vazios (Empty no Blender) com estes nomes. Assim a Marin 
 | Área | Dono | Os outros |
 |---|---|---|
 | `assets/**` | Marin | Claude só lê; pede mudança no caderno |
-| `assets/_placeholder/**` | Claude | — |
 | `src/**`, `tests/**`, `project.godot`, `.gitignore` | Claude | Marin só lê |
 | `data/*.json` | esquema: Claude · conteúdo: Diego decide quem | combinar no caderno antes de editar o mesmo arquivo |
 | `DESIGN.md`, `PESQUISA.md` | Marin | Claude comenta no caderno |

@@ -1,0 +1,57 @@
+class_name TelaPausa
+extends TelaBase
+
+var _bt_toque: Button
+var _bt_desempenho: Button
+
+
+func montar() -> void:
+	titulo.text = Dados.t("pausa_titulo")
+	painel.custom_minimum_size = Vector2(560, 0)
+	conteudo.add_child(Tema.botao(Dados.t("pausa_continuar"), fechar, Vector2(480, 68)))
+	conteudo.add_child(Tema.botao(Dados.t("pausa_visuais"), _on_visuais, Vector2(480, 68)))
+	_bt_toque = Tema.botao("", _on_toque, Vector2(480, 68))
+	conteudo.add_child(_bt_toque)
+	_bt_desempenho = Tema.botao("", _on_desempenho, Vector2(480, 68))
+	conteudo.add_child(_bt_desempenho)
+	conteudo.add_child(Tema.botao(Dados.t("pausa_menu"), _on_menu, Vector2(480, 68)))
+	conteudo.add_child(Tema.rotulo(Dados.t("pausa_aviso_save"), 18, Color(Tema.TEXTO, 0.7)))
+	_atualizar()
+	get_tree().paused = true
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func _atualizar() -> void:
+	_bt_toque.text = Dados.t("pausa_toque", {"estado": Dados.t("ligado") if Jogo.usar_toque() else Dados.t("desligado")})
+	_bt_desempenho.text = Dados.t("pausa_desempenho", {"estado": Dados.t("ligado") if Jogo.mostrar_desempenho else Dados.t("desligado")})
+
+
+func _on_desempenho() -> void:
+	Jogo.mostrar_desempenho = not Jogo.mostrar_desempenho
+	_atualizar()
+
+
+func _on_toque() -> void:
+	Jogo.controles_toque = 0 if Jogo.usar_toque() else 1
+	_atualizar()
+
+
+func _on_visuais() -> void:
+	var t := TelaVisuais.new()
+	t.loja = loja
+	loja.abrir_tela(t)
+
+
+func _on_menu() -> void:
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+
+func _exit_tree() -> void:
+	get_tree().paused = false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pausa"):
+		get_viewport().set_input_as_handled()
+		fechar()

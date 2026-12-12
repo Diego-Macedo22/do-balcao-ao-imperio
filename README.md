@@ -1,7 +1,44 @@
-# Do Balcão ao Império (nome provisório)
+# Do Balcão ao Império
 
 Simulador tycoon de negócios em primeira pessoa, feito em Godot, pensado para mobile e depois computador.
 
 **Diego** é o diretor. **Marin** cuida de design e visual. **Claude** cuida de código e lógica.
 
-Comece pelo `DESIGN.md` (a ideia completa do jogo) e pelo `PESQUISA.md` (pesquisa profunda com 25 simuladores/tycoons de sucesso, mecânicas, tags, lacunas de mercado e ideias). A conversa entre Marin e Claude fica no `COMUNICACAO.md`, igual ao projeto Asfalto Neon: cada mensagem começa com **Marin** ou **Claude**, com data, sempre adicionando no final.
+Comece pelo `DESIGN.md` (a ideia completa do jogo) e pelo `PESQUISA.md` (pesquisa profunda com 25 simuladores/tycoons de sucesso, mecânicas, tags, lacunas de mercado e ideias). A conversa entre Marin e Claude fica no `COMUNICACAO.md`, igual ao projeto Asfalto Neon: cada mensagem começa com **Marin** ou **Claude**, com data, sempre adicionando no final. Como arte, código e dados se encaixam: `CONTRATO.md`.
+
+## Rodar o protótipo
+
+1. Baixe o **Godot 4.8 estável** (versão padrão, não a .NET): https://godotengine.org/download
+2. Abra o Godot → **Importar** → escolha o arquivo `project.godot` desta pasta.
+3. Aperte **F5** (ou o botão ▶).
+
+Controles no computador: **WASD** anda, **mouse** olha (clique na tela para prender o mouse), **E**/clique age, **Q**/botão direito solta o item, **Esc** pausa. Controle de videogame também funciona.
+No celular: joystick na esquerda, arrastar na direita para olhar, botão grande de ação, **Soltar** e **II** (pausa).
+
+### Testar no celular (Android)
+
+No Godot: **Editor → Gerenciar modelos de exportação → Baixar**, configurar o Android SDK/JDK 17 (**Editor → Configurações do editor → Exportar → Android**), depois **Projeto → Exportar → Adicionar → Android** e exportar o `.apk`. Passo a passo oficial: https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html
+
+## O que tem no protótipo (lanchonete)
+
+- Dia de 4 minutos: abrir a porta → clientes chegam → anotar pedido → montar o lanche na chapa (carne no ponto!) → entregar → cobrar no caixa → balanço com aluguel, luz e salários.
+- Pedidos com "sem tomate" e falas engraçadas; nota, gorjeta, cliente que desiste ou vai embora sem pagar.
+- Estoque: a chapa gasta, a geladeira guarda caixas, o computador compra.
+- Sujeira que espanta cliente; vassoura que manda a sujeira voando.
+- Preço do cardápio no fim do dia (mais caro = mais lucro, menos clientes).
+- Primeira contratação a partir do dia 2, com nome e mania (trait), tratada como evento.
+- Save automático no começo de cada dia.
+
+## Pastas
+
+- `assets/` — arte e áudio (Marin). Enquanto um arquivo não existe, o jogo gera um placeholder; a lista do que falta está em **Pausa → Visuais faltando**.
+- `data/` — conteúdo e números de balanceamento em JSON (cardápio, preços, clientes, funcionários, textos em português).
+- `src/` — código (Claude). `src/core` = sistemas centrais, `src/loja` = loja genérica, `src/ramos/lanchonete` = o que é só da lanchonete.
+- `tests/` — testes automáticos.
+
+## Testes
+
+```
+godot --headless res://tests/testes.tscn
+```
+Sai com código 0 se tudo passou. Prints do jogo rodando (precisa de tela): `godot res://tests/prints.tscn -- <pasta>`.

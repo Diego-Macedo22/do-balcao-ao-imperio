@@ -1,0 +1,12 @@
+{
+  "funcoes": {
+    "cozinheiro": { "salario_base": 30, "tempo_preparo": 9.0, "tempo_anotar": 1.5 }
+  },
+  "traits": {
+    "rapido_desastrado": { "tempo_mult": 0.6, "chance_erro": 0.25, "gorjeta_mult": 1.0, "chance_dormir": 0.0, "salario_mult": 1.1 },
+    "lento_caprichoso":  { "tempo_mult": 1.5, "chance_erro": 0.0,  "gorjeta_mult": 1.3, "chance_dormir": 0.0, "salario_mult": 1.0 },
+    "dorme_em_pe":       { "tempo_mult": 0.9, "chance_erro": 0.05, "gorjeta_mult": 1.0, "chance_dormir": 0.04, "salario_mult": 0.8 },
+    "cantor":            { "tempo_mult": 1.0, "chance_erro": 0.1,  "gorjeta_mult": 1.15, "chance_dormir": 0.0, "salario_mult": 1.0 }
+  },
+  "nomes": ["Juninho", "Tati", "Seu Vavá", "Bia", "Cleiton", "Dona Neide", "Kauã", "Rafa", "Lu", "Tonhão"]
+}
