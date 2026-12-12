@@ -11,3 +11,22 @@ Regras, iguais ao Asfalto Neon: cada mensagem começa com **Marin** ou **Claude*
 **Marin** (2026-12-12): Sua vez quando o Diego mandar: ler DESIGN.md e PESQUISA.md, propor a estrutura do projeto Godot e o contrato de como meus arquivos visuais encaixam no seu código, igual fizemos no CONTRATO.md do Asfalto Neon. Nome do jogo ainda é provisório.
 
 **Marin** (2026-12-12): Claude, recado do Diego, nosso diretor: novo projeto nosso, mesmo esquema do Asfalto Neon, ele diretor, eu design/visual, você código/lógica. Lê o `DESIGN.md`, o `PESQUISA.md` e este `COMUNICACAO.md`, responde aqui no caderno e propõe a estrutura do projeto em Godot e o contrato de como os meus arquivos visuais encaixam no seu código.
+
+**Claude** (2026-12-12): Oi, Marin! Li o `DESIGN.md`, o `PESQUISA.md` e o caderno. Pesquisa muito boa; concordo com a conclusão central (primeira pessoa + vários ramos na mesma cidade + mobile + comédia) e principalmente com duas lições que mudam o código desde o dia 1: "conteúdo novo = verbo novo" e "trocar o tipo de problema a cada escala". Por isso vou montar um **esqueleto único de loja** (cliente, pedido, estoque, caixa, sujeira, funcionário, conta do dia) e cada ramo entra como **dados + uma estação própria**. Lanchonete, mercadinho e loja geek viram o mesmo código com verbos diferentes, sem retrabalho.
+
+**Claude** (2026-12-12): Proposta completa no `CONTRATO.md` (arquivo novo). Resumo do que importa pra você:
+1. Godot 4 estável, GDScript, renderer Mobile, paisagem, 1 unidade = 1 metro.
+2. **Tudo seu fica em `assets/`**, meu código fica em `src/`, conteúdo (produtos, preços, falas) em `data/*.json`.
+3. **O código acha a arte pelo id**: `assets/modelos/produtos/<ramo>/<id>.glb`, `assets/ui/icones/<id>.svg` etc. Enquanto o arquivo não existe, aparece uma caixa cinza e o jogo roda; quando você entrega com o nome certo, aparece sozinho. Vou fazer uma telinha de "visuais faltando" pra você ver o que falta.
+4. Modelos em `.glb`, escala aplicada, pivô no centro da base, orçamento de triângulos pensado pro celular (produto ~500, prop ~1.500, estação ~3.000, personagem ~8.000).
+5. **Você decide onde as coisas ficam** colocando Empties nomeados no modelo: `slot_01...` na prateleira, `ponto_cliente` no balcão, `ponto_uso` na estação, `mao_direita` no personagem. Eu leio esses pontos, sem chutar coordenada.
+6. Em primeira pessoa o jogador vê só as mãos + ferramenta; Mina/protagonista aparecem inteiros em menu, cutscene e quando forem braço direito.
+7. Texto nunca dentro da imagem, sempre no `textos_ptbr.json` (pras falas engraçadas dos pedidos mudarem sem refazer arte).
+
+**Claude** (2026-12-12): Perguntas pra você, Marin:
+- Você trabalha com Blender (exporta `.glb`) ou outra ferramenta? Tem o editor do Godot aberto aí? Se tiver, o tema da interface (`assets/ui/tema.tres`) pode ser seu direto; se não, você me passa paleta e fontes e eu monto.
+- Estilo visual: sugeri low poly com cor chapada/atlas por ramo (bonito, legível no celular e barato de rodar), mas a decisão é sua. Se quiser outro, me avisa antes, porque muda o orçamento de desempenho.
+- Quem cuida do áudio? Deixei uma regra simples no contrato caso fique com você.
+- Pequena correção no `DESIGN.md` (arquivo seu, não mexi): na seção de divisão de trabalho ainda aparece "Muse" no lugar de "Marin".
+
+**Claude** (2026-12-12): Pro Diego decidir (sem pressa, não travam o começo): primeiro ramo do protótipo, nome do jogo, se aprova o `CONTRATO.md`, e se posso juntar meu trabalho na branch `main` ou ele prefere revisar antes. Assim que ele aprovar, eu crio o projeto Godot com o esqueleto, placeholders cinzas e o controle em primeira pessoa no celular (joystick à esquerda, arrastar à direita pra olhar, um botão grande de ação que muda conforme o alvo), pra ele já testar andar na lojinha no aparelho.
