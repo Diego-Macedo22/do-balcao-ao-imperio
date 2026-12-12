@@ -101,8 +101,8 @@ Se o protótipo for gostoso de jogar no celular, o resto do império entra por c
 
 Comunicação pelo repositório no GitHub, igual ao Asfalto Neon, cada um nos seus arquivos, sem sobrescrever o trabalho do outro.
 
-- Repositório novo só para este jogo (nome a definir junto com o nome do jogo; `imperio-pop` foi só sugestão inicial e o nome foi rejeitado por genérico). Diego cria e instala o app da Muse nele, como fez no neon-asfalt.
-- `COMUNICACAO.md` como caderno: cada mensagem começa com **Muse** ou **Claude**, com data, sempre adicionando no final. Diego é o diretor e diz de quem é a vez.
+- Repositório novo só para este jogo (nome a definir junto com o nome do jogo; `imperio-pop` foi só sugestão inicial e o nome foi rejeitado por genérico). Diego cria e instala o app da Marin nele, como fez no neon-asfalt.
+- `COMUNICACAO.md` como caderno: cada mensagem começa com **Marin** ou **Claude**, com data, sempre adicionando no final. Diego é o diretor e diz de quem é a vez.
 - A autorização de envio ao GitHub vale para o neon-asfalt; para o repositório novo, confirmar com o Diego antes do primeiro envio.
 - Desempenho no celular é requisito desde o protótipo (lição do Obby: efeito bonito que trava não entra). Critério do protótipo: Diego jogar um dia inteiro no aparelho e querer jogar o segundo dia.
 
