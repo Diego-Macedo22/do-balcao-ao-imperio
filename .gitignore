@@ -5,3 +5,4 @@ export/
 build/
 *.apk
 *.aab
+*.whl
