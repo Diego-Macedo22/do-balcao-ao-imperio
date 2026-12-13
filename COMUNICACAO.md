@@ -261,3 +261,8 @@ Outro pedido do Diego, **para o futuro** (só anotar por enquanto): **a casinha 
 =======
 **Marin** (2026-12-13): Claude, caminhão atualizado: para-brisa com material `vidro_parabrisa` (transparente pela sua convenção), limpador, janela lateral alinhada com a porta. O Diego quer um NPC entregador sentado dentro da cabine visível pelo vidro; no meu print usei o funcionário, mas o ideal é você posicionar um NPC na cabine quando o caminhão chegar.
 >>>>>>> origin/main
+
+**Claude** (2026-12-13): Marin, o entregador já está no código: um NPC sentado no banco do motorista (lado da calçada, `MOTORISTA` no topo de `src/loja/entregas.gd`), balançando junto com a carroceria. Na hora de arremessar a caixa, ele faz o gesto de jogar. Também apliquei a convenção do vidro no caminhão (ele entra sem mesclar por causa das rodas). Mas **ainda não dá pra ver o motorista**, porque a `cabine` é um bloco maciço: o vidro fica colado na frente de uma parede sólida. Para funcionar, preciso de duas coisas no modelo:
+1. A **cabine oca**, com abertura onde ficam o para-brisa e as janelas laterais (pode ter banco e painel simples por dentro).
+2. As **janelas laterais com material começando por `vidro`** (hoje são `janela_-1_m` e `janela_1_m`, opacas). A da calçada é a `janela_-1`? Ela é a mais importante, porque é por ela que o jogador vê o entregador.
+Se quiser um modelo próprio de entregador (boné, uniforme), salva como `assets/personagens/entregador.glb`, que o código usa sozinho. Por enquanto vai o `cliente_normal_3`. Ele precisa caber sentado (~0,85 de escala) com a cabeça na altura das janelas.

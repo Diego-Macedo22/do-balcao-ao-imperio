@@ -14,6 +14,7 @@ const X_ARREMESSO := 0.6  # onde ele joga a primeira caixa (mais caixas: um pouc
 const TAMANHOS := {"p": Vector3(0.45, 0.48, 0.5), "m": Vector3(0.7, 0.72, 0.75), "g": Vector3(1.0, 1.02, 1.05)}
 const RAIO_RODA := 0.4
 const ESCAPAMENTO := Vector3(-2.45, 0.32, 0.62)  # ponta do cano, no modelo da Marin
+const MOTORISTA := Vector3(1.15, 0.42, -0.36)  # banco do motorista (lado da calçada)
 const MOLA := 260.0  # balancinho elástico da carroceria (mola + amortecedor)
 const AMORTECE := 7.0
 
@@ -70,6 +71,8 @@ func _chamar_caminhao(ids: Array) -> void:
 	else:
 		no = Visuais.placeholder(Vector3(3.2, 1.8, 1.5), {"cor": Color("#E8B23A")})
 	no.name = "Caminhao"
+	Visuais.aplicar_vidros(no)
+	_motorista(no)
 	add_child(no)
 	no.position = Vector3(X_INICIO, 0, Z_RUA)
 	var motor := AudioStreamPlayer3D.new()
@@ -138,6 +141,21 @@ func _balancar(c: Dictionary, delta: float) -> void:
 		(p["no"] as Node3D).transform = giro * (p["base"] as Transform3D)
 
 
+## Entregador sentado na cabine, visto pelo vidro. Ele faz o gesto de arremessar quando joga a caixa.
+func _motorista(caminhao: Node3D) -> void:
+	var id := "entregador" if Visuais.existe("personagem", "entregador") else "cliente_normal_3"
+	var c := Visuais.caminho("personagem", id)
+	if not ResourceLoader.exists(c):
+		return
+	var m: Node3D = (load(c) as PackedScene).instantiate()
+	m.name = "Motorista"
+	m.position = MOTORISTA
+	m.rotation.y = PI / 2.0  # olhando pra frente (+X)
+	m.scale = Vector3.ONE * 0.85
+	caminhao.add_child(m)
+	Visuais.animar(m, "parado")
+
+
 ## Fumacinha cinza saindo do escapamento, ficando pra trás enquanto ele anda.
 func _fumaca(caminhao: Node3D) -> void:
 	var p := CPUParticles3D.new()
@@ -185,6 +203,9 @@ func _arremessar(id: String, caminhao: Node3D) -> void:
 		-_rng.randf_range(5.6, 6.8))
 	var giro := Vector3(_rng.randf_range(-9, 9), _rng.randf_range(-6, 6), _rng.randf_range(-9, 9))
 	criar_caixa(id, origem, vel, giro)
+	var motorista := caminhao.get_node_or_null("Motorista")
+	if motorista != null:
+		Visuais.animar(motorista, "interact-right", "parado")
 	Eventos.avisar(Dados.t("entrega_chegou", {"nome": loja.construcao.nome_peca(id)}), "bom")
 
 

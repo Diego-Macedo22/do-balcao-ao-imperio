@@ -206,6 +206,19 @@ func _cor_chapada(mat: Material) -> bool:
 		and m.emission_enabled == false
 
 
+## Para modelos instanciados crus (sem mesclar, ex.: o caminhão com rodas que giram):
+## aplica a convenção do vidro em cada superfície.
+func aplicar_vidros(raiz: Node) -> void:
+	for mi in raiz.find_children("*", "MeshInstance3D", true, false):
+		var m := (mi as MeshInstance3D).mesh
+		if m == null:
+			continue
+		for i in m.get_surface_count():
+			var mat := m.surface_get_material(i)
+			if _vidro(mat):
+				(mi as MeshInstance3D).set_surface_override_material(i, _material_vidro(mat))
+
+
 ## Convenção com a Marin: material com "vitrine" no nome ou começando com "vidro" fica transparente.
 func _vidro(mat: Material) -> bool:
 	if mat == null:
