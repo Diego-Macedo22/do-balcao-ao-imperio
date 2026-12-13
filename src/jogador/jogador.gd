@@ -231,8 +231,8 @@ func _montar_visual_mao() -> void:
 		filho.queue_free()
 	match str(segurando.get("tipo", "")):
 		"lanche":
-			var v := LancheVisual.criar(segurando.get("ingredientes", []), Jogo.ramo)
-			v.scale = Vector3.ONE * 1.3
+			var v := LancheVisual.criar(segurando.get("ingredientes", []), Jogo.ramo, true)
+			v.scale = Vector3.ONE * 0.6
 			mao.add_child(v)
 		"carne":
 			var cor := Chapa.COR_PRONTA

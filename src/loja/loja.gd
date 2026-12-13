@@ -622,6 +622,7 @@ func cobrar() -> void:
 	else:
 		Eventos.avisar(Dados.t("aviso_recebeu", {"valor": Dados.reais(valor)}), "bom")
 	Visuais.tocar("caixa_registradora")
+	caixa.animar_cobranca()
 	fila_caixa.erase(c)
 	c.sair()
 	_tempo_caixa_parado = 0.0

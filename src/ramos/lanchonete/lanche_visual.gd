@@ -1,23 +1,61 @@
 class_name LancheVisual
 extends RefCounted
-## Pilha de ingredientes (de baixo pra cima) usando os modelos de produto da Marin, ou discos coloridos.
+## Pilha de ingredientes (de baixo pra cima) com os modelos da Marin, ou discos coloridos.
+## Cada peça é empilhada pela altura real do modelo (a Marin fez tudo grande, estilo Overcooked).
+## O pão aparece cortado: a base (pao_baixo) embaixo e, com o lanche fechado, a tampa (pao_cima) em cima.
+
+## Na pilha, o ingrediente aparece já cortado/fatiado.
+const MODELO_NA_PILHA := {"pao": "pao_baixo", "tomate": "tomate_fatia", "cebola": "cebola_fatia"}
+## Quanto cada um "afunda" no de baixo (folha e queijo são molinhos).
+const ENCAIXE := {"alface": 0.45, "queijo": 0.5, "bacon": 0.4, "presunto": 0.4}
 
 
-static func criar(ingredientes: Array, ramo: String) -> Node3D:
+static func criar(ingredientes: Array, ramo: String, fechado: bool = false) -> Node3D:
 	var raiz := Node3D.new()
 	raiz.name = "Lanche"
 	var y := 0.0
-	for ing in ingredientes:
-		var dados: Dictionary = Dados.produtos.get(ing, {})
-		var altura := float(dados.get("altura", 0.02))
-		var largura := 0.11 if ing != "alface" else 0.125
-		var peca := Visuais.modelo("produto", str(ing), ramo, Vector3(largura, altura, largura),
-			{"forma": "cilindro", "cor": Color(str(dados.get("cor_placeholder", "#999999")))})
-		if ing == "carne":
-			# o modelo da carne vem cru (rosado); no lanche ela já passou pela chapa
-			for mi in peca.find_children("*", "MeshInstance3D", true, false):
-				(mi as MeshInstance3D).material_override = Visuais.material(Chapa.COR_PRONTA)
-		peca.position.y = y
+	var lista := ingredientes.duplicate()
+	if fechado and lista.has("pao"):
+		lista.append("pao_cima")
+	for ing in lista:
+		var peca := _peca(str(ing), ramo)
+		var caixa := _caixa(peca)
+		peca.position.y = y - caixa.position.y
 		raiz.add_child(peca)
-		y += altura
+		y += caixa.size.y * (1.0 - float(ENCAIXE.get(str(ing), 0.15)))
 	return raiz
+
+
+static func _peca(ing: String, ramo: String) -> Node3D:
+	var id: String = MODELO_NA_PILHA.get(ing, ing)
+	var dados: Dictionary = Dados.produtos.get(ing, Dados.produtos.get("pao", {}) if ing == "pao_cima" else {})
+	var altura := float(dados.get("altura", 0.02))
+	var largura := 0.11 if ing != "alface" else 0.125
+	var peca := Visuais.modelo("produto", id, ramo, Vector3(largura, altura, largura),
+		{"forma": "cilindro", "cor": Color(str(dados.get("cor_placeholder", "#999999")))})
+	if ing == "carne":
+		# o modelo da carne vem cru (rosado); no lanche ela já passou pela chapa
+		for mi in peca.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_override = Visuais.material(Chapa.COR_PRONTA)
+	return peca
+
+
+## Caixa que envolve o modelo (no espaço dele), pra empilhar certinho.
+static func _caixa(no: Node3D) -> AABB:
+	var total := AABB()
+	var primeiro := true
+	for mi in no.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		var a := _transform_ate(m, no) * m.get_aabb()
+		total = a if primeiro else total.merge(a)
+		primeiro = false
+	return total
+
+
+static func _transform_ate(n: Node3D, raiz: Node3D) -> Transform3D:
+	var t := Transform3D()
+	var atual: Node = n
+	while atual != null and atual != raiz:
+		t = (atual as Node3D).transform * t
+		atual = atual.get_parent()
+	return t

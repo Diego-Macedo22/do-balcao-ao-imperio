@@ -55,6 +55,32 @@ func _ready() -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(_saida.path_join("cozinha_2_virando.png"))
 	await get_tree().create_timer(1.0).timeout
+	# lanche montado na bancada (pão de baixo, carne, queijo, alface, tomate, bacon)
+	var b := loja.bancada
+	for ing in ["pao", "carne", "queijo", "alface", "tomate", "bacon"]:
+		Jogo.estoque_estacao[ing] = 5
+		if ing == "carne":
+			b.adicionar_carne("ponto")
+		else:
+			b.adicionar(ing)
+	await _foto(j.camera, "lanche_0_bancada", func():
+		j.global_position = b.global_position + Vector3(-0.2, 0.05, 1.1)
+		j.rotation.y = 0.0
+		j.camera.rotation.x = -0.6)
+	j.segurar(b.embrulhar())
+	await _foto(j.camera, "lanche_1_na_mao", func():
+		j.camera.rotation.x = -0.2)
+	j.esvaziar_mao()
+	# caixa registradora no balcão, abrindo
+	var pc := loja.caixa.global_position
+	await _foto(cam, "caixa_0_fechada", func():
+		cam.global_position = pc + Vector3(1.1, 0.8, -0.9)
+		cam.look_at(pc + Vector3(0, 0.3, 0)))
+	loja.caixa.animar_cobranca()
+	await get_tree().create_timer(0.1).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(_saida.path_join("caixa_1_aberta.png"))
+	await get_tree().create_timer(0.6).timeout
 	# calçada
 	await _foto(cam, "teto_2_fora", func():
 		cam.global_position = Vector3(-7.5, 2.2, 14.0)

@@ -15,7 +15,7 @@ const TAMANHOS := {"p": Vector3(0.47, 0.48, 0.55), "m": Vector3(0.72, 0.72, 0.8)
 	"tv": Vector3(1.12, 0.77, 0.35), "alta": Vector3(0.57, 1.32, 0.65)}
 const RAIO_RODA := 0.4
 const ESCAPAMENTO := Vector3(-2.45, 0.32, 0.62)  # ponta do cano, no modelo da Marin
-const MOTORISTA := Vector3(1.15, 0.42, -0.36)  # banco do motorista (lado da calçada)
+const MOTORISTA := Vector3(0.98, 0.66, 0.35)  # no banco que a Marin modelou, atrás do volante
 const MOLA := 260.0  # balancinho elástico da carroceria (mola + amortecedor)
 const AMORTECE := 7.0
 
