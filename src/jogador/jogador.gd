@@ -92,6 +92,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		soltar_item()
 	elif event.is_action_pressed("mover"):
 		mover()
+	elif event.is_action_pressed("vender"):
+		vender()
 
 
 func _physics_process(delta: float) -> void:
@@ -164,6 +166,21 @@ func mover() -> void:
 	if bloqueado or alvo_mover == null or acao_mover.begins_with("!"):
 		return
 	loja.construcao.levantar(alvo_mover, self)
+
+
+## Abre a venda do móvel na mão (venda rápida ou negociar).
+func vender() -> void:
+	if bloqueado or not segura("movel") or loja == null:
+		return
+	var motivo: String = loja.construcao.motivo_nao_vender()
+	if motivo != "":
+		Eventos.avisar(Dados.t(motivo), "ruim")
+		return
+	var tela := TelaVenda.new()
+	tela.loja = loja
+	tela.construcao = loja.construcao
+	tela.jogador = self
+	loja.abrir_tela(tela)
 
 
 func mao_vazia() -> bool:

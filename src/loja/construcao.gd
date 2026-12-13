@@ -144,6 +144,48 @@ func colocar(j: Jogador) -> bool:
 	return true
 
 
+## Por que o móvel na mão não pode ser vendido ("" = pode). Sem o principal de cada função a loja para.
+func motivo_nao_vender() -> String:
+	if not carregando():
+		return "venda_nada"
+	if objeto == null:
+		return ""  # móvel novo, ainda na caixa: pode
+	if not apoiados.is_empty():
+		return "venda_tem_coisa_em_cima"
+	if objeto in [loja.balcao, loja.chapa, loja.caixa, loja.porta, loja.suporte_vassoura]:
+		return "venda_essencial"
+	var iguais := 0
+	for o in loja.pecas:
+		if is_instance_valid(o) and o.id_peca == objeto.id_peca:
+			iguais += 1
+	if iguais <= 1 and str(Dados.peca(id).get("script", "")) in ["geladeira", "computador"]:
+		return "venda_essencial"
+	return ""
+
+
+func preco_compra() -> float:
+	return float(Dados.peca(id).get("preco", 0))
+
+
+## Vende o móvel na mão por `valor`: some da loja (ou da encomenda), dinheiro entra, todo mundo recalcula.
+func vender(j: Jogador, valor: float) -> bool:
+	if motivo_nao_vender() != "":
+		return false
+	if objeto != null:
+		loja.pecas.erase(objeto)
+		loja.layout["pecas"].erase(objeto.get_meta("dados", {}))
+		objeto.queue_free()
+	else:
+		loja.entregas.montada(id)  # tirou da caixa e vendeu: sai das encomendas
+	Jogo.receber(valor, "moveis")
+	Eventos.avisar(Dados.t("venda_feita", {"nome": nome_peca(id), "valor": Dados.reais(valor)}), "bom")
+	objeto = null
+	_limpar()
+	j.esvaziar_mao()
+	loja.layout_mudou()
+	return true
+
+
 ## Soltar/cancelar: a peça volta pro lugar (ou o móvel novo volta pra caixa).
 func cancelar() -> void:
 	if objeto != null:

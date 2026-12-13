@@ -51,7 +51,7 @@ func _ready() -> void:
 	_avisos.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_avisos)
 
-	_dica_teclado = Tema.rotulo("WASD andar · mouse olhar · E/clique agir · F mover móvel · Q soltar · Esc pausa", 18, Color(Tema.TEXTO, 0.7))
+	_dica_teclado = Tema.rotulo("WASD andar · mouse olhar · E/clique agir · F mover móvel · V vender · Q soltar · Esc pausa", 18, Color(Tema.TEXTO, 0.7))
 	_ancorar(_dica_teclado, Control.PRESET_BOTTOM_LEFT, Rect2(48, -50, 900, 30))
 	_dica_teclado.autowrap_mode = TextServer.AUTOWRAP_OFF
 	add_child(_dica_teclado)
@@ -125,6 +125,14 @@ func _process(_delta: float) -> void:
 	_toque.pode_soltar = not j.mao_vazia()
 	_toque.texto_soltar = Dados.t("acao_cancelar") if j.segura("movel") else Dados.t("acao_soltar")
 	var m := j.acao_mover
+	_toque.pode_vender = j.segura("movel")
+	if j.segura("movel"):
+		m = Dados.t("acao_vender")
+		_mover.text = "[V] " + m
+		_mover.modulate = Color.WHITE
+		_toque.pode_mover = false
+		_fim_fase()
+		return
 	_toque.pode_mover = m != "" and not m.begins_with("!")
 	if m == "":
 		_mover.text = ""
@@ -134,13 +142,7 @@ func _process(_delta: float) -> void:
 	else:
 		_mover.text = "[F] " + m
 		_mover.modulate = Color.WHITE
-	match Jogo.fase:
-		"fechada":
-			_fase.text = Dados.t("hud_fechada")
-		"fechando":
-			_fase.text = Dados.t("hud_fechando")
-		_:
-			_fase.text = ""
+	_fim_fase()
 
 
 func _atualizar_tickets() -> void:
@@ -170,3 +172,13 @@ func _on_aviso(texto: String, tipo: String) -> void:
 	tw.tween_interval(2.2)
 	tw.tween_property(l, "modulate:a", 0.0, 0.6)
 	tw.tween_callback(l.queue_free)
+
+
+func _fim_fase() -> void:
+	match Jogo.fase:
+		"fechada":
+			_fase.text = Dados.t("hud_fechada")
+		"fechando":
+			_fase.text = Dados.t("hud_fechando")
+		_:
+			_fase.text = ""

@@ -203,11 +203,13 @@ func calcular_balanco() -> Dictionary:
 	var aluguel := float(r.get("aluguel_dia", 0))
 	var luz := float(r.get("luz_dia", 0))
 	var contas := aluguel + luz + salarios
-	var entradas := float(registro["vendas"]) + float(registro["gorjetas"])
+	var moveis := float(registro.get("moveis", 0.0))  # móveis vendidos
+	var entradas := float(registro["vendas"]) + float(registro["gorjetas"]) + moveis
 	return {
 		"vendas": float(registro["vendas"]),
 		"gorjetas": float(registro["gorjetas"]),
 		"compras": float(registro["compras"]),
+		"moveis": moveis,
 		"aluguel": aluguel,
 		"luz": luz,
 		"salarios": salarios,

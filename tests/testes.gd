@@ -17,6 +17,8 @@ func _ready() -> void:
 	await _teste_clientes_nao_se_atravessam()
 	await _teste_mover_moveis()
 	await _teste_entrega()
+	_testes_negociacao()
+	await _teste_vender_movel()
 	print("\n%d/%d testes passaram" % [_total - _falhas, _total])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
 	get_tree().quit(1 if _falhas > 0 else 0)
@@ -467,4 +469,111 @@ func _teste_entrega() -> void:
 	loja2.queue_free()
 	Jogo.layout = {}
 	Jogo.encomendas = []
+	await _esperar(0.1)
+
+
+func _testes_negociacao() -> void:
+	print("Negociação de venda (estilo FIFA)")
+	checar(Negociacao.valor_rapido(120.0) == 60.0, "venda rápida paga 50%")
+	var rng := RandomNumberGenerator.new()
+	var ok_teto := true
+	var ok_sobe := true
+	var ok_fecha_abaixo := true
+	var ok_desiste := true
+	var ok_ofende := true
+	for semente in 200:
+		rng.seed = semente
+		var n := Negociacao.new(400.0, rng)
+		var teto := n._teto
+		if teto < 400.0 * 0.5 or teto > 400.0 * 0.95 + 5.0 or n.oferta > teto:
+			ok_teto = false
+		# pedir acima do teto: contraproposta sobe, nunca passa do teto
+		var antes := n.oferta
+		var r := n.propor(teto + 10.0)
+		if r["resultado"] == "contraproposta" and (r["valor"] < antes or r["valor"] > teto):
+			ok_sobe = false
+		# pedir dentro do teto: fecha pelo valor pedido
+		if n.estado == "aberta":
+			var r2 := n.propor(teto)
+			if r2["resultado"] != "aceitou" or r2["valor"] != teto:
+				ok_fecha_abaixo = false
+		# pedir absurdo sempre: acaba desistindo e não fecha mais
+		var m := Negociacao.new(400.0, rng)
+		var rodadas := 0
+		while m.estado == "aberta" and rodadas < 10:
+			m.propor(4000.0)
+			rodadas += 1
+		if m.estado != "desistiu" or m.propor(1.0)["resultado"] != "desistiu":
+			ok_desiste = false
+		# ofender gasta mais paciência que pedir um pouco acima
+		var a := Negociacao.new(400.0, rng)
+		var p0 := a.paciencia
+		a.propor(4000.0)
+		if p0 >= 3 and a.paciencia != p0 - 2:
+			ok_ofende = false
+	checar(ok_teto, "teto escondido entre 50% e 95% e primeira oferta abaixo dele")
+	checar(ok_sobe, "contraproposta sobe em direção ao teto sem passar")
+	checar(ok_fecha_abaixo, "pedido dentro do teto fecha no valor pedido")
+	checar(ok_desiste, "pedir absurdo esgota a paciência e ele vai embora")
+	checar(ok_ofende, "pedido absurdo ofende (gasta 2 de paciência)")
+
+
+func _teste_vender_movel() -> void:
+	print("Vender móvel")
+	var loja := _nova_loja()
+	await _esperar(0.1)
+	var j := loja.jogador
+	var c := loja.construcao
+	var mesa := _peca_em(loja, "mesa", 3.9)
+	var pecas_antes := loja.pecas.size()
+	var layout_antes: int = loja.layout["pecas"].size()
+	j.global_position = Vector3(3.9, 0.05, 1.6)
+	c.levantar(mesa, j)
+	checar(c.motivo_nao_vender() == "", "mesa pode ser vendida")
+	var dinheiro := Jogo.dinheiro
+	j.vender()
+	var tela := loja._tela_aberta as TelaVenda
+	checar(tela != null, "abre a tela de venda")
+	tela._vender_rapido()
+	await _esperar(0.05)
+	checar(is_equal_approx(Jogo.dinheiro, dinheiro + 60.0), "venda rápida: +R$ 60 (metade de 120)")
+	checar(loja.pecas.size() == pecas_antes - 1 and loja.layout["pecas"].size() == layout_antes - 1 and j.mao_vazia(),
+		"mesa some da loja e do save")
+	checar(float(Jogo.calcular_balanco()["moveis"]) == 60.0, "venda entra no balanço do dia")
+	# essenciais não vendem
+	c.levantar(loja.chapa, j)
+	checar(c.motivo_nao_vender() == "venda_essencial", "a chapa principal não pode ser vendida")
+	j.soltar_item()
+	var modulo := _peca_em(loja, "balcao", 1.1)
+	c.levantar(modulo, j)
+	checar(c.motivo_nao_vender() == "venda_tem_coisa_em_cima", "balcão com a caixa em cima não vende")
+	j.soltar_item()
+	# negociar: fecha acima da venda rápida aceitando a proposta dele
+	var outra := _peca_em(loja, "mesa", 3.9)
+	c.levantar(outra, j)
+	j.vender()
+	tela = loja._tela_aberta as TelaVenda
+	tela._chamar_comprador()
+	var oferta := tela.negociacao.oferta
+	dinheiro = Jogo.dinheiro
+	tela._aceitar()
+	await _esperar(0.05)
+	checar(is_equal_approx(Jogo.dinheiro, dinheiro + oferta) and j.mao_vazia(), "negociação: aceitou a proposta (%s)" % oferta)
+	# comprador que desiste: no mesmo dia só sobra a venda rápida
+	var m2 := _peca_em(loja, "mesa_computador", 3.8)
+	loja.layout["pecas"].append({"id": "geladeira", "pos": [-3.0, 0, -4.0]})
+	var g2 := loja.colocar_peca(loja.layout["pecas"][-1])
+	c.levantar(g2, j)
+	checar(c.motivo_nao_vender() == "", "segunda geladeira pode ser vendida")
+	j.vender()
+	tela = loja._tela_aberta as TelaVenda
+	tela._chamar_comprador()
+	while tela.negociacao.estado == "aberta":
+		tela.propor(99999.0)
+	checar(int(g2.get_meta("comprador_desistiu", -1)) == Jogo.dia and not j.mao_vazia(), "comprador foi embora; o móvel continua na mão")
+	loja.fechar_tela()
+	j.soltar_item()
+	checar(m2 != null, "computador continua")
+	loja.queue_free()
+	Jogo.layout = {}
 	await _esperar(0.1)

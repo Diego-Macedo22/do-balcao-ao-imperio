@@ -12,6 +12,7 @@ static func configurar() -> void:
 	_acao("interagir_tecla", [KEY_E, KEY_SPACE], [], [], [JOY_BUTTON_A])
 	_acao("soltar", [KEY_Q], [MOUSE_BUTTON_RIGHT], [], [JOY_BUTTON_B])
 	_acao("mover", [KEY_F], [], [], [JOY_BUTTON_Y])
+	_acao("vender", [KEY_V], [], [], [JOY_BUTTON_X])
 	_acao("pausa", [KEY_ESCAPE, KEY_P], [], [], [JOY_BUTTON_START])
 
 

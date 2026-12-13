@@ -1,0 +1,10 @@
+{
+  "_doc": "Venda de móveis. venda_rapida = fração do preço de compra paga na hora. Na negociação, cada comprador tem um perfil: teto = o máximo que ele paga (fração do preço, sorteado entre min e max, escondido do jogador); abre = a primeira oferta (fração do teto); paciencia = quantas propostas acima do teto ele aguenta; ofende = pedir mais que teto x (1 + ofende) gasta 2 de paciência.",
+  "venda_rapida": 0.5,
+  "perfis": {
+    "pao_duro": {"teto": [0.52, 0.66], "abre": [0.7, 0.8], "paciencia": 3, "ofende": 0.2},
+    "justo": {"teto": [0.62, 0.8], "abre": [0.75, 0.85], "paciencia": 3, "ofende": 0.3},
+    "colecionador": {"teto": [0.75, 0.95], "abre": [0.7, 0.8], "paciencia": 4, "ofende": 0.4}
+  },
+  "nomes": ["Seu Jairo", "Dona Cida", "Brenda", "Paulão", "Neusinha", "Wesley", "Dona Zuleide", "Marquinhos", "Tia Rosa", "Edinho"]
+}

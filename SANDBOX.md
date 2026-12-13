@@ -138,9 +138,17 @@ maior. Assim decorar não é só bonito, ajuda o negócio.
   **Cancelar** (o móvel volta, ou o novo volta pra caixa).
 - Ideia pro futuro (Diego): uma **empresa de correio** como tipo de estabelecimento.
 
-## Ainda em aberto
+## Vender móveis (decidido pelo Diego)
 
-1. Vender devolve **50%**? E existe **depósito** para guardar sem vender?
+- Carregando um móvel, **V** (ou X no controle) abre a tela de venda.
+- **Venda rápida:** 50% do que você pagou, na hora.
+- **Negociar:** chega um comprador (IA) com perfil (pão-duro, justo, colecionador), teto escondido e paciência. Você pede um valor com o controle deslizante; ele aceita, faz contraproposta ou perde a paciência. Pedido abusivo gasta paciência em dobro. Se ele desistir, só aparece outro comprador no dia seguinte.
+- Não dá para vender o essencial (balcão, chapa, caixa, porta, suporte da vassoura, último freezer e último computador) nem móvel com coisa em cima.
+- Números em `data/negociacao.json`.
+
+## Ideias para o futuro (bloco de notas)
+
+- **A casinha do personagem.** O protagonista começa numa kitnetzinha. Com o dinheiro do negócio, pode comprar outros apartamentos e decorar do jeito dele (mesma ferramenta de mover móveis da loja). A casa também é o **depósito**: os móveis que sobram da loja vão para lá, sem precisar vender. Isso dá profundidade ao mundo, porque o dinheiro passa a ter um uso pessoal além do negócio.
 
 ## Referências consultadas
 

@@ -8,6 +8,7 @@ var clientes: Dictionary = {}
 var funcionarios: Dictionary = {}
 var textos: Dictionary = {}
 var construcao: Dictionary = {}
+var negociacao: Dictionary = {}
 
 
 func _enter_tree() -> void:
@@ -22,6 +23,7 @@ func carregar() -> void:
 	funcionarios = _ler("res://data/funcionarios.json")
 	textos = _ler("res://data/textos_ptbr.json")
 	construcao = _ler("res://data/construcao.json")
+	negociacao = _ler("res://data/negociacao.json")
 
 
 ## Dados de uma peça do catálogo de construção (vazio se não existir).
