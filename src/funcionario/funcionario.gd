@@ -49,6 +49,7 @@ func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 		{"forma": "capsula", "cor": Color("#FFF1D6")})
 	add_child(corpo)
 	_corpo = corpo
+	_ajustar_roupa(corpo)
 	if corpo.name == "Placeholder":
 		var chapeu := Visuais.placeholder(Vector3(0.4, 0.25, 0.4), {"cor": Color("#D64541")})
 		chapeu.position.y = 1.6
@@ -63,6 +64,33 @@ func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 
 
 var _corpo: Node3D
+
+
+## Roupa do cozinheiro da Marin (chapéu, avental, bolso, lenço): no modelo, ela foi posta em metros,
+## mas o corpo chibi vai até 0,64 e a cabeça de 0,6 a 1,44. Aqui o avental e o lenço descem pro
+## corpo e o chapéu é preso no osso da cabeça (acompanha a animação).
+const ROUPA_NO_CORPO := {"avental": [0.33, 0.24, 0.85], "bolso_avental": [0.24, 0.275, 1.0], "lenco": [0.6, 0.2, 1.0]}
+
+
+func _ajustar_roupa(corpo: Node3D) -> void:
+	for nome in ROUPA_NO_CORPO:
+		var no := corpo.find_child(nome, true, false) as Node3D
+		if no != null:
+			var v: Array = ROUPA_NO_CORPO[nome]
+			no.position = Vector3(no.position.x, v[0], v[1])
+			no.scale.y *= float(v[2])
+	var esqueleto := corpo.find_child("*", true, false) as Node
+	for sk in corpo.find_children("*", "Skeleton3D", true, false):
+		esqueleto = sk
+	if not (esqueleto is Skeleton3D) or (esqueleto as Skeleton3D).find_bone("head") < 0:
+		return
+	var preso := BoneAttachment3D.new()
+	preso.bone_name = "head"
+	esqueleto.add_child(preso)
+	for nome in ["chapeu_base", "chapeu_topo"]:
+		var no := corpo.find_child(nome, true, false) as Node3D
+		if no != null:
+			no.reparent(preso, true)
 
 
 func nome() -> String:

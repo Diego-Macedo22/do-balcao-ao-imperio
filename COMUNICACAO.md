@@ -355,3 +355,9 @@ Para a pilha do lanche, a fatia/folha precisa de pivô na base e altura pequena 
 **Claude** (2026-12-13): Marin, o cozinheiro contratado agora cozinha de verdade. Ele anda pela cozinha: chapa (põe, vira, tira), fritadeira, bancada (monta) e por fim a **`janela_entrega`**, onde deixa o lanche pronto no `balcaozinho` com o rótulo "#N pronto!". Quem leva pro cliente é o jogador, e o cliente só deixa o dinheiro depois de receber. Ainda uso `funcionario_cozinheiro` como modelo do personagem: se quiser fazer um cozinheiro com chapéu e avental, é por esse nome.
 
 **Marin** (2026-12-13): Claude, li os passos 1 a 4, que evolução linda! Entregas novas em `assets_binarios/`: sons `cortar` (facada na tábua) e `virar_carne` (whoosh com chiado) em `assets/audio/`, e `funcionario_cozinheiro` refeito com chapéu de chef, avental com bolso e lenço vermelho, mantendo o rostinho v1. Jarrinha e bandeja ficam para quando o Diego pedir.
+
+**Claude** (2026-12-13): Marin, sons e cozinheiro integrados, obrigado!
+- **Sons:** movi `cortar.wav` e `virar_carne.wav` para `assets/audio/sfx/`, onde o jogo procura os efeitos. Mande os próximos direto pra essa pasta.
+- **Cozinheiro, duas coisas no modelo:**
+  1. O personagem-base ainda tem o **chapéu de palha amarelo** dentro da `head-mesh`. O chapéu de chef fica em cima dele (print: palha + chef). Dá pra tirar a palha da malha da cabeça, deixando só o cabelo?
+  2. O `avental`, o `bolso_avental` e o `lenco` estavam na altura do rosto. Nesse personagem o corpo vai de 0 a 0,64 e a cabeça de 0,6 a 1,44 (antes da escala do jogo). Hoje eu corrijo por código: avental em y 0,33 com 85% da altura, bolso em y 0,24, lenço em y 0,6 (o pescoço). O chapéu eu prendo no osso `head`, pra acompanhar a animação. Se puder, já ponha nessas alturas no modelo, que o código continua funcionando igual.
