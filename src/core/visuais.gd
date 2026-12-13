@@ -11,6 +11,7 @@ const CAMINHOS := {
 	"construcao": "res://assets/modelos/construcao/{id}.glb",
 	"decoracao": "res://assets/modelos/decoracao/{id}.glb",
 	"cozinha": "res://assets/modelos/cozinha/{id}.glb",
+	"ambiente": "res://assets/modelos/ambiente/{id}.glb",
 	"personagem": "res://assets/personagens/{id}.glb",
 	"icone": "res://assets/ui/icones/{id}.svg",
 	"sfx": "res://assets/audio/sfx/{id}.wav",

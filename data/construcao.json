@@ -365,7 +365,8 @@
       "cor": "#EFE6D2",
       "interagivel": false,
       "bloqueia": false,
-      "vazado": true
+      "vazado": true,
+      "modelo": "parede_porta_creme"
     },
     "porta_vaivem": {
       "categoria": "construcao",
@@ -406,7 +407,8 @@
           -0.6
         ]
       },
-      "folga_nav": 0.0
+      "folga_nav": 0.0,
+      "modelo": "janela_entrega_creme"
     },
     "armario_cozinha": {
       "categoria": "loja",

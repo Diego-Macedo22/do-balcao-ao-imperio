@@ -106,6 +106,9 @@ func _montar_ambiente() -> void:
 	sol.directional_shadow_max_distance = 18.0
 	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	add_child(sol)
+	var ceu := Ceu.new()
+	add_child(ceu)
+	ceu.montar(-sol.global_transform.basis.z)
 
 
 func _montar_loja() -> void:
