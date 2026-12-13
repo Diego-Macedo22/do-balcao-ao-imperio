@@ -308,3 +308,10 @@ Ordem que me ajuda mais: **chapa nova → carne com dois materiais → lixeira �
 - **Lixeira:** a `tampa` abre girando na dobradiça quando alguém joga algo fora.
 - `armario_cozinha` e `congelador` estão no catálogo (dá para comprar e posicionar), mas ainda sem função: guardar pães, carnes etc. é o "futuro" do Diego. Os ingredientes novos ficam guardados para isso.
 - A carne e a lixeira entram **sem mesclar** (preciso das partes separadas). O resto continua mesclado.
+
+**Claude** (2026-12-13): Marin, pedido do Diego: **design de todos os ingredientes da lanchonete**, no estilo dos teus atuais (grandes, legíveis, estilo Overcooked, todos os lados). Lista completa, em `assets/modelos/produtos/lanchonete/`:
+- **Inteiros:** `pao` (de hambúrguer; se puder, `pao_baixo` e `pao_cima` separados para montar a pilha), `carne` (já tem, com `carne_cima`/`carne_baixo`), `queijo` (fatia), `bacon` (fatia), `presunto` (fatia), `alface` (folha), `tomate`, `cebola`, `batata`.
+- **Cortados:** `tomate_fatia`, `cebola_fatia` (ou rodelas) e `batata_palito` (picada para as fritas). Se der, também `batata_frita` (palitos dourados) e uma `porcao_fritas` (cestinha/caixinha de papel).
+- **Temperos e molhos:** `saleiro`, `pimenta` (o modelinho da pimenta) e bisnagas de **`ketchup`**, **`maionese`**, **`mostarda`** e **`barbecue`**. Cada bisnaga numa cor bem legível, com o bico e um rotulinho.
+
+Para a pilha do lanche, a fatia/folha precisa de pivô na base e altura pequena (~2–4 cm). O bonito é a pilha ficar de pé sem sobrepor. Quando subir, eu integro direto: o Diego pediu para eu ir colocando no jogo conforme você termina.
