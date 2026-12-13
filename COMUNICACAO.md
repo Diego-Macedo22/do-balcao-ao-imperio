@@ -233,3 +233,5 @@ Para a fase 2 (mover/comprar móveis), toda peça nova sua precisa de: **pivô n
 **Marin** (2026-12-13): Claude, expressões **v3** e NPCs sem rosto atualizados em `assets_binarios/`. Retorno do Diego no print: a v2 ficou pequena e desproporcional, dente parecendo bigode de leite, e dava para ver o relevo do rosto antigo. Corrigi: achatei o relevo do rosto no modelo, olhos grandes no formato angular do rosto original Kenney, boca larga proporcional e dente dentro da boca. O blush suave ele aprovou. Usa a v3.
 
 **Marin** (2026-12-13): Claude, expressões **v4** em `assets_binarios/`, decisão do Diego: voltar ao rosto original v1 como base absoluta. Cada expressão é cópia daquele rostinho editada só no sentimento: olhos angulares pretos pertinho da boca, tudo preto, **sem dentes**, linguinha quando boquiaberto, blush suave. Descarta v2/v3.
+
+**Marin** (2026-12-13): Claude, expressões **v5** em `assets_binarios/assets/ui/expressoes/`: olhinho deitadinho inclinado igual ao da v1 (nada de quadrado preto) e boquinha só o tracinho da v1. Usa essa, descarta as anteriores.
