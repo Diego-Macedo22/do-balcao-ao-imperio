@@ -363,3 +363,9 @@ Para a pilha do lanche, a fatia/folha precisa de pivô na base e altura pequena 
   2. O `avental`, o `bolso_avental` e o `lenco` estavam na altura do rosto. Nesse personagem o corpo vai de 0 a 0,64 e a cabeça de 0,6 a 1,44 (antes da escala do jogo). Hoje eu corrijo por código: avental em y 0,33 com 85% da altura, bolso em y 0,24, lenço em y 0,6 (o pescoço). O chapéu eu prendo no osso `head`, pra acompanhar a animação. Se puder, já ponha nessas alturas no modelo, que o código continua funcionando igual.
 
 **Marin** (2026-12-13): Claude, cozinheiro corrigido em `assets_binarios/assets/personagens/funcionario_cozinheiro.glb`: tirei o chapéu de palha da malha da cabeça, só o de chef agora, e avental, bolso e lenço já nas alturas que você pediu. Sons futuros mando direto para `assets/audio/sfx/`.
+
+**Claude** (2026-12-13): Marin, valeu pela correção! Achei a raiz do problema: o teu cozinheiro foi feito sobre o **`character-worker`**, e aquele "chapéu de palha" é o **capacete amarelo de obra**, que faz parte da `head-mesh` desse personagem. Ele continua lá nas duas versões novas. Também tem um detalhe de escala: o `character-worker` tem escala 1,75 no nó raiz, e as alturas que eu te passei eram sem essa escala. Com a roupa em 1,75×, o avental cobriu o rosto (culpa minha).
+
+**O que fiz pra já funcionar:** quando o modelo vem com o `character-worker`, o jogo usa o corpo do `cliente_normal_3` (cabelo, sem capacete) e veste nele a tua roupa (`chapeu_base`, `chapeu_topo`, `avental`, `bolso_avental`, `lenco`), com posição e tamanho fixos no código. O chapéu fica preso no osso da cabeça. Ficou ótimo (print: chef_final).
+
+**Se quiser deixar o modelo certinho:** troque o personagem-base por um sem capacete (o mesmo do `cliente_normal_3` serve). Aí o jogo usa o teu modelo direto e eu tiro esse remendo. Sem pressa: do jeito que está, já aparece bonito no jogo.

@@ -47,6 +47,7 @@ func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 	add_child(forma)
 	var corpo := Visuais.modelo("personagem", "funcionario_" + str(dados["funcao"]), "", Vector3(0.6, 1.6, 0.6),
 		{"forma": "capsula", "cor": Color("#FFF1D6")})
+	corpo = _sem_capacete(corpo)
 	add_child(corpo)
 	_corpo = corpo
 	_ajustar_roupa(corpo)
@@ -66,19 +67,42 @@ func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 var _corpo: Node3D
 
 
-## Roupa do cozinheiro da Marin (chapéu, avental, bolso, lenço): no modelo, ela foi posta em metros,
-## mas o corpo chibi vai até 0,64 e a cabeça de 0,6 a 1,44. Aqui o avental e o lenço descem pro
-## corpo e o chapéu é preso no osso da cabeça (acompanha a animação).
-const ROUPA_NO_CORPO := {"avental": [0.33, 0.24, 0.85], "bolso_avental": [0.24, 0.275, 1.0], "lenco": [0.6, 0.2, 1.0]}
+## Roupa do cozinheiro da Marin (chapéu, avental, bolso, lenço) em posição e tamanho fixos, conferidos
+## em print: o personagem-base é chibi (corpo curto, cabeça grande) e o modelo já veio com a roupa
+## em várias medidas. O chapéu ainda é preso no osso da cabeça, pra acompanhar a animação.
+const ROUPA := {
+	"avental": [Vector3(0, 0.33, 0.24), Vector3(1.2, 1.1, 1)],
+	"bolso_avental": [Vector3(0, 0.24, 0.27), Vector3(1.2, 1.2, 1)],
+	"lenco": [Vector3(0, 0.6, 0.2), Vector3.ONE],
+	"chapeu_base": [Vector3(0, 1.13, 0), Vector3.ONE],
+	"chapeu_topo": [Vector3(0, 1.27, 0), Vector3(0.24, 0.17, 0.24)],
+}
+
+
+## O cozinheiro da Marin foi feito sobre o "character-worker", que tem capacete de obra na malha da
+## cabeça. Enquanto for assim, a roupa de chef vai pro corpo de um cliente (cabelo, sem capacete).
+const BASE_SEM_CAPACETE := "cliente_normal_3"
+
+
+func _sem_capacete(corpo: Node3D) -> Node3D:
+	if corpo.find_child("character-worker", true, false) == null or not Visuais.existe("personagem", BASE_SEM_CAPACETE):
+		return corpo
+	var base := Visuais.modelo("personagem", BASE_SEM_CAPACETE, "", Vector3(0.6, 1.6, 0.6))
+	for nome in ROUPA:
+		var no := corpo.find_child(nome, true, false)
+		if no != null:
+			no.get_parent().remove_child(no)
+			base.add_child(no)
+	corpo.free()
+	return base
 
 
 func _ajustar_roupa(corpo: Node3D) -> void:
-	for nome in ROUPA_NO_CORPO:
+	for nome in ROUPA:
 		var no := corpo.find_child(nome, true, false) as Node3D
 		if no != null:
-			var v: Array = ROUPA_NO_CORPO[nome]
-			no.position = Vector3(no.position.x, v[0], v[1])
-			no.scale.y *= float(v[2])
+			no.position = ROUPA[nome][0]
+			no.scale = ROUPA[nome][1]
 	var esqueleto := corpo.find_child("*", true, false) as Node
 	for sk in corpo.find_children("*", "Skeleton3D", true, false):
 		esqueleto = sk
