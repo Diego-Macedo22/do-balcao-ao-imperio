@@ -51,9 +51,9 @@
     "chapa": {
       "categoria": "loja",
       "tamanho": [
-        1.1,
+        1.2,
         0.85,
-        0.75
+        0.8
       ],
       "script": "chapa",
       "rotulo": "obj_chapa",
@@ -63,7 +63,7 @@
         "ponto_uso": [
           0,
           0,
-          0.75
+          0.65
         ],
         "ponto_uso_2": [
           -0.8,
@@ -74,7 +74,6 @@
       "movel": true,
       "preco": 600,
       "caixa": "g",
-      "modelo": "chapa_nova",
       "cor": "#B8BEC4"
     },
     "geladeira": {
@@ -247,7 +246,6 @@
         0.85,
         0.815
       ],
-      "modelo": "chapa",
       "rotulo": "obj_fogao",
       "interagivel": false,
       "bloqueia": true,
@@ -258,9 +256,9 @@
     "bancada_montagem": {
       "categoria": "loja",
       "tamanho": [
-        1.2,
+        1.25,
         0.85,
-        0.7
+        0.75
       ],
       "cor": "#C9CED3",
       "script": "bancada",
@@ -271,7 +269,7 @@
         "ponto_uso": [
           0,
           0,
-          0.7
+          0.6
         ]
       },
       "movel": true,
@@ -281,9 +279,9 @@
     "lixeira": {
       "categoria": "loja",
       "tamanho": [
-        0.45,
-        0.7,
-        0.45
+        0.48,
+        0.71,
+        0.6
       ],
       "cor": "#3E7D5A",
       "script": "lixeira",
@@ -292,7 +290,8 @@
       "papel": "lixeira",
       "movel": true,
       "preco": 60,
-      "caixa": "p"
+      "caixa": "p",
+      "cru": true
     },
     "parede": {
       "categoria": "construcao",
@@ -368,6 +367,34 @@
         ]
       },
       "folga_nav": 0.0
+    },
+    "armario_cozinha": {
+      "categoria": "loja",
+      "tamanho": [
+        1.0,
+        1.5,
+        0.6
+      ],
+      "rotulo": "obj_armario",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 220,
+      "caixa": "alta"
+    },
+    "congelador": {
+      "categoria": "loja",
+      "tamanho": [
+        1.22,
+        0.97,
+        0.67
+      ],
+      "rotulo": "obj_congelador",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 550,
+      "caixa": "g"
     }
   }
 }

@@ -69,7 +69,8 @@ func existe(categoria: String, id: String, ramo: String = "") -> bool:
 func modelo(categoria: String, id: String, ramo: String, tamanho: Vector3, opcoes: Dictionary = {}) -> Node3D:
 	var c := caminho(categoria, id, ramo)
 	if ResourceLoader.exists(c):
-		var no := _instanciar(c)
+		# "cru": sem mesclar, quando o código mexe em partes do modelo (tampa, lados da carne)
+		var no: Node3D = (load(c) as PackedScene).instantiate() if opcoes.get("cru", false) else _instanciar(c)
 		if no != null:
 			no.name = "Visual"
 			if categoria == "personagem":

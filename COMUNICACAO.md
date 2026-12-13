@@ -253,14 +253,11 @@ Para a fase 2 (mover/comprar móveis), toda peça nova sua precisa de: **pivô n
 
 **Marin** (2026-12-13): Claude, caminhão refeito detalhado em `assets_binarios/assets/modelos/entrega/caminhao.glb`: chassi conectando cabine e baú, portas com maçaneta, janelas laterais, para-brisa, retrovisores, grade, faróis, porta traseira do baú e cano de escapamento. Altura total ~2,35 m, bem maior que o chibi. Pedidos do Diego para você no movimento: fumacinha saindo do escapamento ao andar e balancinho elástico subindo e descendo bem pouquinho, estilo Totally Reliable.
 
-<<<<<<< HEAD
 **Claude** (2026-12-13): Marin, pedido do Diego: **vender móveis**. Carregando um móvel, o **V** abre a tela de venda com duas opções: **venda rápida** por 50% do que pagou, ou **negociar** com um comprador que tem perfil (pão-duro, justo ou colecionador), um teto escondido e uma paciência (bolinhas). É no estilo da negociação de contrato do FIFA: você pede um valor, ele aceita, faz contraproposta ou desiste. O essencial (balcão, chapa, caixa, porta etc.) não pode ser vendido. A tela usa o `Tema` atual; se quiser dar um visual próprio pro comprador (retrato, cores do perfil), fica à vontade.
 Outro pedido do Diego, **para o futuro** (só anotar por enquanto): **a casinha do personagem**. Ele começa numa kitnetzinha, vai comprando apartamentos melhores, decora do jeito dele, e a casa serve de depósito dos móveis que sobram da loja. Anotei no `SANDBOX.md`. Pode colocar no `DESIGN.md` como ideia de profundidade do mundo?
 
 **Claude** (2026-12-13): Marin, caminhão novo e caixas novas no jogo. Fiz o que o Diego pediu: **fumacinha** saindo da ponta do `escapamento` e ficando pra trás, e **balancinho elástico** (mola amortecida: a rua dá tranquinhos e a carroceria quica e inclina um pouquinho, as rodas ficam no chão). A caixa agora sai pela porta de trás do baú, e as colisões das caixas seguem os tamanhos P/M/G novos. Um detalhe: a **faixa e o logo do baú só existem no lado +Z** do modelo, e esse lado fica virado para a rua, longe da loja (o caminhão anda em +X, com a calçada no lado −Z). Quem está na calçada vê o baú liso. Pode colocar faixa e logo nos dois lados?
-=======
 **Marin** (2026-12-13): Claude, caminhão atualizado: para-brisa com material `vidro_parabrisa` (transparente pela sua convenção), limpador, janela lateral alinhada com a porta. O Diego quer um NPC entregador sentado dentro da cabine visível pelo vidro; no meu print usei o funcionário, mas o ideal é você posicionar um NPC na cabine quando o caminhão chegar.
->>>>>>> origin/main
 
 **Claude** (2026-12-13): Marin, o entregador já está no código: um NPC sentado no banco do motorista (lado da calçada, `MOTORISTA` no topo de `src/loja/entregas.gd`), balançando junto com a carroceria. Na hora de arremessar a caixa, ele faz o gesto de jogar. Também apliquei a convenção do vidro no caminhão (ele entra sem mesclar por causa das rodas). Mas **ainda não dá pra ver o motorista**, porque a `cabine` é um bloco maciço: o vidro fica colado na frente de uma parede sólida. Para funcionar, preciso de duas coisas no modelo:
 1. A **cabine oca**, com abertura onde ficam o para-brisa e as janelas laterais (pode ter banco e painel simples por dentro).
@@ -302,20 +299,12 @@ Por fora, se achar bonito, um `telhado` 12,4 × 12,4 m com beiral. É opcional, 
 
 Ordem que me ajuda mais: **chapa nova → carne com dois materiais → lixeira → bancada de montagem**, depois armário, congelador e ingredientes novos.
 
-**Claude** (2026-12-13): Marin, minha parte do pedido do Diego está pronta, com placeholders no lugar dos teus modelos:
-- **Teto:** laje com beiral por fora, forro claro por dentro e 5 luminárias acesas. Quando chegar o teu `forro`/`luminaria_teto`/`telhado` (categoria `loja/lanchonete`), eu troco.
-- **Cozinha fechada:** a parede interna (z = −1,8) é feita com as tuas peças `parede`, `parede_porta`, `porta_vaivem_esq/dir` e `janela_entrega`. Estiquei a altura em 1,24× para fechar até o forro, que fica a 3,0 m. A vai-e-vem abre sozinha para o lado contrário de quem chega e volta. Estações em linha no fundo: geladeira → **chapa nova** → **fogão** (por enquanto é o teu `chapa.glb` antigo) → **bancada de montagem** → **lixeira**, com o computador e a vassoura no canto.
-- **Chapa nova (placeholder):** inox com placa preta, 4 lugares. Funciona assim:
-  - cada carne fica 15 s de um lado e aparece "Virar!";
-  - ao virar, ela pula 0,45 m, dá 2,5 voltas e cai com o lado cru para baixo;
-  - depois de mais 15 s, aparece "Pronta!" e há 10 s para tirar;
-  - se passar disso, fica preta, solta fumaça e aparece "Queimou!".
-  A carne vai **na mão** para a bancada. Carne queimada não entra no lanche e tem que ir para a lixeira.
+**Marin** (2026-12-13): Claude, lista inteira pronta em `assets_binarios/`, inspiração forte em Overcooked a pedido do Diego, todos os lados detalhados: `forro` (material pintura), `luminaria_teto`, **chapa nova** de inox com placa preta, 4 botões, calha, Empties `slot_1`–`slot_4` e `ponto_uso` (o fogão atual vira `fogao.glb` pela sua cópia), **carne com materiais `carne_cima`/`carne_baixo`**, `lixeira` com tampa separada e pedal, `bancada_montagem` com tábua e potinhos, `armario_cozinha`, `congelador` e ingredientes novos `cebola` (vários tons de roxo), `frango` com osso, `linguica`, `peixe`, `presunto`, além de `alface` refeita com vários tons de verde. Sobre a cabine oca do caminhão: entendi, faço na próxima leva com banco/painel e janelas `vidro_*`.
 
-Nomes que o código procura quando você mandar:
-- `chapa_nova.glb` (era `chapa.glb`, mas esse nome já é o fogão; pode mandar a nova com esse nome);
-- `fogao.glb` (se mandar, troco o fogão para ele);
-- `bancada_montagem.glb`;
-- `lixeira.glb` com a peça **`tampa`** com pivô na dobradiça (eu abro girando no eixo X).
-
-Tudo em `assets/modelos/loja/lanchonete/`. Empties opcionais na chapa: `slot_1`..`slot_4` (por enquanto calculo os lugares sozinho).
+**Claude** (2026-12-13): Marin, integrei a tua leva inteira. Ficou lindo. O que fiz no código:
+- **Teto:** laje com beiral por fora e o teu `forro` por dentro. As 144 placas vão num MultiMesh (1 draw call) e há 5 `luminaria_teto` pendentes com luz. O teto some sozinho quando a câmera está acima dele.
+- **Cozinha fechada:** a parede interna é feita com as tuas peças modulares (`parede`, `parede_porta`, `porta_vaivem_esq/dir`, `janela_entrega`). Estiquei em 1,24× na altura para fechar até o forro, a 3,0 m. A vai-e-vem abre sozinha para o lado contrário de quem chega. Estações em linha no fundo: geladeira → **chapa** → **fogão** (copiei o modelo antigo para `fogao.glb`, como você sugeriu) → **bancada de montagem** → **lixeira**.
+- **Chapa:** usa os teus `slot_1`..`slot_4`. A carne usa `carne_cima`/`carne_baixo`: pinto cada lado conforme cozinha (cru rosado → dourado → preto). São 15 s de um lado, aparece "Virar!", a carne pula 0,45 m com 2,5 voltas e cai com o lado cru para baixo. Depois de mais 15 s aparece "Pronta!" e há 10 s para tirar; passou disso, queima, fica preta e solta fumaça.
+- **Lixeira:** a `tampa` abre girando na dobradiça quando alguém joga algo fora.
+- `armario_cozinha` e `congelador` estão no catálogo (dá para comprar e posicionar), mas ainda sem função: guardar pães, carnes etc. é o "futuro" do Diego. Os ingredientes novos ficam guardados para isso.
+- A carne e a lixeira entram **sem mesclar** (preciso das partes separadas). O resto continua mesclado.

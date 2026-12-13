@@ -13,6 +13,10 @@ static func criar(ingredientes: Array, ramo: String) -> Node3D:
 		var largura := 0.11 if ing != "alface" else 0.125
 		var peca := Visuais.modelo("produto", str(ing), ramo, Vector3(largura, altura, largura),
 			{"forma": "cilindro", "cor": Color(str(dados.get("cor_placeholder", "#999999")))})
+		if ing == "carne":
+			# o modelo da carne vem cru (rosado); no lanche ela já passou pela chapa
+			for mi in peca.find_children("*", "MeshInstance3D", true, false):
+				(mi as MeshInstance3D).material_override = Visuais.material(Chapa.COR_PRONTA)
 		peca.position.y = y
 		raiz.add_child(peca)
 		y += altura

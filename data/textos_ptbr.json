@@ -112,5 +112,6 @@
   "aviso_carne_queimada_lixo": "Carne queimada não vai no lanche: jogue no lixo",
   "aviso_jogue_no_lixo": "Isso vai na lixeira da cozinha",
   "montagem_na_chapa": "Na chapa:",
-  "item_carne": "Carne ({ponto})"
+  "item_carne": "Carne ({ponto})",
+  "obj_armario": "Armário de pães", "obj_congelador": "Congelador", "peca_armario_cozinha": "Armário de pães", "peca_congelador": "Congelador"
 }

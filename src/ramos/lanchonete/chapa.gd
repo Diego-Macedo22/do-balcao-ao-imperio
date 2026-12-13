@@ -11,6 +11,7 @@ const ALTURA_PULO := 0.45
 const TEMPO_VIRADA := 0.7
 const VOLTAS := 2.5  # duas voltinhas e meia: cai com o outro lado pra baixo
 const TAMANHO_CARNE := Vector3(0.2, 0.05, 0.2)
+const ESCALA_CARNE := 0.8  # a carne da Marin tem 28 cm; os lugares da chapa, 24 cm
 const COR_CRUA := Color("#D98A80")
 const COR_PRONTA := Color("#8A4A2A")
 const COR_QUEIMADA := Color("#241812")
@@ -166,7 +167,9 @@ func colocar_carne() -> bool:
 	if lugar < 0 or not Jogo.usar_da_estacao("carne"):
 		return false
 	var no := Visuais.modelo("produto", "carne", Jogo.ramo, TAMANHO_CARNE,
-		{"forma": "cilindro", "cor": COR_CRUA})
+		{"forma": "cilindro", "cor": COR_CRUA, "cru": true})
+	if no.name != "Placeholder":
+		no.scale = Vector3.ONE * ESCALA_CARNE
 	no.position = _posicao_lugar(lugar)
 	add_child(no)
 	var etiqueta := Label3D.new()
@@ -223,7 +226,11 @@ func tirar(c: Dictionary) -> Dictionary:
 	return {"tipo": "carne", "ponto": p}
 
 
+## Centro do lugar `lugar` (0..3) no tampo: Empty slot_N da chapa da Marin, ou calculado.
 func _posicao_lugar(lugar: int) -> Vector3:
+	var slot := visual.find_child("slot_%d" % (lugar + 1), true, false) as Node3D
+	if slot != null:
+		return visual.transform * slot.position
 	var passo := (tamanho.x - 0.2) / float(LUGARES)
 	return Vector3(-(tamanho.x - 0.2) / 2.0 + passo * (lugar + 0.5), tamanho.y + 0.045, -0.02)
 
@@ -261,12 +268,16 @@ func _pintar(c: Dictionary) -> void:
 	var m := margem()
 	var cima := cor_do_lado(float(c["lados"][1 - int(c["baixo"])]), lado, m)
 	var baixo := cor_do_lado(float(c["lados"][c["baixo"]]), lado, m)
-	var cor := cima.lerp(baixo, 0.25)
-	if ponto(c) == "queimado":
-		cor = cor.lerp(COR_QUEIMADA, 0.85)  # queimou: preta dos dois lados
-	cor = Color(snappedf(cor.r, 0.04), snappedf(cor.g, 0.04), snappedf(cor.b, 0.04))
-	for mi in (c["no"] as Node).find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).material_override = Visuais.material(cor)
+	if ponto(c) == "queimado":  # queimou: preta dos dois lados
+		cima = cima.lerp(COR_QUEIMADA, 0.85)
+		baixo = baixo.lerp(COR_QUEIMADA, 0.85)
+	var malhas := (c["no"] as Node).find_children("*", "MeshInstance3D", true, false)
+	var dois_lados := malhas.any(func(m): return str(m.name).begins_with("carne_cima"))
+	for mi in malhas:
+		var cor := cima.lerp(baixo, 0.25)  # placeholder: um lado só, com um pouco do de baixo
+		if dois_lados:
+			cor = baixo if str(mi.name).begins_with("carne_baixo") else cima
+		(mi as MeshInstance3D).material_override = Visuais.material(_arredondar(cor))
 	var et: Label3D = c["etiqueta"]
 	var p := ponto(c)
 	if p == "queimado":
@@ -281,6 +292,11 @@ func _pintar(c: Dictionary) -> void:
 	else:
 		et.text = _barra(float(c["lados"][c["baixo"]]) / lado)
 		et.modulate = Color.WHITE
+
+
+## Cores arredondadas: Visuais.material guarda um material por cor, não um por quadro.
+static func _arredondar(cor: Color) -> Color:
+	return Color(snappedf(cor.r, 0.04), snappedf(cor.g, 0.04), snappedf(cor.b, 0.04))
 
 
 static func _barra(frac: float) -> String:

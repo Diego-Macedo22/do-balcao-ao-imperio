@@ -145,20 +145,17 @@ func _montar_teto() -> void:
 	laje.collision_layer = 0  # nada colide com o teto (o jogador nunca chega lá)
 	teto.add_child(laje)
 	laje.position = centro + Vector3(0, 3.0, 0)
-	var forro := ObjetoLoja.new()
-	forro.montar(self, "loja", "forro", Vector3(lote.size.x - 0.4, 0.04, lote.size.y - 0.4), {"cor": Color("#F3EBDD")}, false)
-	forro.collision_layer = 0
-	teto.add_child(forro)
-	forro.position = centro + Vector3(0, 2.96, 0)
+	_montar_forro(Rect2(-6.0, -5.0, 12.0, 12.0))
 	# luminárias: salão (2), balcão e cozinha
 	for p in [Vector3(-3.0, 0, 3.8), Vector3(3.0, 0, 3.8), Vector3(0, 0, 0.2), Vector3(-2.8, 0, -3.3), Vector3(2.8, 0, -3.3)]:
 		var lum := Node3D.new()
 		lum.name = "Luminaria"
-		var v := Visuais.modelo("loja", "luminaria_teto", "", Vector3(0.5, 0.08, 0.5), {"forma": "cilindro", "cor": Color("#FFF6D8")})
-		v.position.y = -0.08
+		var v := Visuais.modelo("loja", "luminaria_teto", Jogo.ramo, Vector3(0.5, 0.08, 0.5), {"forma": "cilindro", "cor": Color("#FFF6D8")})
+		var pendente := v.name != "Placeholder"
+		v.position.y = -0.72 if pendente else -0.08  # a da Marin é pendente: o fio sobe até o forro
 		lum.add_child(v)
 		var mi := v.find_child("*", true, false)
-		if mi is MeshInstance3D:
+		if mi is MeshInstance3D and not pendente:
 			var m := StandardMaterial3D.new()
 			m.albedo_color = Color("#FFF6D8")
 			m.emission_enabled = true
@@ -166,13 +163,40 @@ func _montar_teto() -> void:
 			m.emission_energy_multiplier = 1.4
 			(mi as MeshInstance3D).material_override = m
 		var luz := OmniLight3D.new()
-		luz.position.y = -0.3
+		luz.position.y = -0.9 if pendente else -0.3
 		luz.omni_range = 6.5
 		luz.light_energy = 0.55
 		luz.light_color = Color("#FFF1D6")
 		lum.add_child(luz)
 		teto.add_child(lum)
 		lum.position = p + Vector3(0, 2.94, 0)
+
+
+## Forro de placas 1 × 1 m (modelo `forro` da Marin) num MultiMesh: 144 placas, 1 draw call.
+func _montar_forro(area: Rect2) -> void:
+	var v := Visuais.modelo("loja", "forro", Jogo.ramo, Vector3(1, 0.05, 1), {"cor": Color("#F3EBDD")})
+	var mi := v.find_child("*", true, false) as MeshInstance3D
+	if mi == null:
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mi.mesh
+	var nx := int(area.size.x)
+	var nz := int(area.size.y)
+	mm.instance_count = nx * nz
+	var off := mi.position.y
+	for i in nx:
+		for k in nz:
+			mm.set_instance_transform(i * nz + k, Transform3D(Basis(),
+				Vector3(area.position.x + 0.5 + i, 2.95 + off, area.position.y + 0.5 + k)))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "Forro"
+	mmi.multimesh = mm
+	if mi.material_override != null:
+		mmi.material_override = mi.material_override
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	teto.add_child(mmi)
+	v.free()
 
 
 func _atualizar_teto() -> void:
@@ -194,6 +218,8 @@ func opcoes_peca(cat: Dictionary) -> Dictionary:
 	var opcoes := {}
 	if cat.has("cor"):
 		opcoes["cor"] = Color(str(cat["cor"]))
+	if cat.get("cru", false):
+		opcoes["cru"] = true
 	if cat.has("escala"):
 		var e: Array = cat["escala"]
 		opcoes["escala"] = Vector3(e[0], e[1], e[2])

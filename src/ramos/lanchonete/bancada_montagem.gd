@@ -102,5 +102,7 @@ func _atualizar_pilha() -> void:
 	if _pilha_visual != null:
 		_pilha_visual.queue_free()
 	_pilha_visual = LancheVisual.criar(montagem, Jogo.ramo)
-	_pilha_visual.position = Vector3(0.2, tamanho.y + 0.03, 0.05)
+	# em cima da tábua (na bancada da Marin ela fica à esquerda; no placeholder, à direita)
+	var x := 0.2 if visual.name == "Placeholder" else -0.22
+	_pilha_visual.position = Vector3(x, tamanho.y + 0.03, 0.05)
 	add_child(_pilha_visual)
