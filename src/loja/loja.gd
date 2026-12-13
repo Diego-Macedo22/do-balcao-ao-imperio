@@ -11,6 +11,11 @@ const ESPERA := [Vector3(-1.8, 0, 1.1), Vector3(-0.6, 0, 1.1), Vector3(-1.8, 0, 
 	Vector3(-1.2, 0, 3.5), Vector3(-0.0, 0, 3.5)]
 const CAIXA_FRENTE := Vector3(1.3, 0, 1.1)
 const ESPACO_FILA := 1.1
+## Mundo ajustado aos personagens chibi (~1,4 m): balcão e chapa mais baixos, móveis um pouco menores.
+const ALTURA_BALCAO := 0.78
+const ESCALA_BALCAO := Vector3(1.0, 0.78 / 1.08, 1.0)  # balcão da Marin tem 1,08 m com o tampo
+const ESCALA_CHAPA := Vector3(1.0, 0.78 / 0.94, 1.0)  # chapa: superfície a 0,94 m no modelo
+const ESCALA_MOVEL := Vector3(0.85, 0.85, 0.85)
 const AREA_SUJEIRA := Rect2(-4.5, 1.8, 9.0, 4.4)  # x, z, largura, profundidade (lado do cliente)
 
 var jogador: Jogador
@@ -120,22 +125,22 @@ func _montar_loja() -> void:
 
 	porta = _objeto(Porta, "loja", "porta", PORTA, Vector3(2.0, 2.6, 0.15),
 		{"cor": Color("#8C8C94"), "rotulo": Dados.t("obj_porta")}) as Porta
-	_objeto(null, "loja", "balcao", Vector3(-1.0, 0, 0), Vector3(6.0, 1.0, 0.7),
-		{"cor": Tema.LANCHONETE_VERMELHO}, false)
-	caixa = _objeto(CaixaRegistradora, "loja", "caixa_registradora", Vector3(1.3, 1.08, 0), Vector3(0.5, 0.32, 0.4),
+	_objeto(null, "loja", "balcao", Vector3(-1.0, 0, 0), Vector3(6.0, ALTURA_BALCAO, 0.7),
+		{"cor": Tema.LANCHONETE_VERMELHO, "escala": ESCALA_BALCAO}, false)
+	caixa = _objeto(CaixaRegistradora, "loja", "caixa_registradora", Vector3(1.3, ALTURA_BALCAO, 0), Vector3(0.5, 0.32, 0.4),
 		{"rotulo": Dados.t("obj_caixa")}) as CaixaRegistradora
-	chapa = _objeto(Chapa, "loja", "chapa", Vector3(-2.6, 0, -2.1), Vector3(1.6, 0.95, 0.8),
-		{"rotulo": Dados.t("obj_chapa")}) as Chapa
+	chapa = _objeto(Chapa, "loja", "chapa", Vector3(-2.6, 0, -2.1), Vector3(1.6, ALTURA_BALCAO, 0.8),
+		{"rotulo": Dados.t("obj_chapa"), "escala": ESCALA_CHAPA}) as Chapa
 	chapa.preparar()
-	_objeto(Geladeira, "loja", "geladeira", Vector3(-5.3, 0, -3.9), Vector3(1.0, 2.0, 0.9),
-		{"cor": Color("#E8EEF2"), "rotulo": Dados.t("obj_geladeira")})
-	_objeto(Computador, "loja", "mesa_computador", Vector3(3.8, 0, -4.3), Vector3(1.4, 0.8, 0.7),
-		{"rotulo": Dados.t("obj_computador")})
+	_objeto(Geladeira, "loja", "geladeira", Vector3(-5.3, 0, -3.9), Vector3(0.85, 1.7, 0.77),
+		{"cor": Color("#E8EEF2"), "rotulo": Dados.t("obj_geladeira"), "escala": ESCALA_MOVEL})
+	_objeto(Computador, "loja", "mesa_computador", Vector3(3.8, 0, -4.3), Vector3(1.2, 0.68, 0.6),
+		{"rotulo": Dados.t("obj_computador"), "escala": ESCALA_MOVEL})
 	suporte_vassoura = _objeto(SuporteVassoura, "loja", "suporte_vassoura", Vector3(5.5, 0, -1.5), Vector3(0.4, 0.3, 0.4),
 		{"rotulo": Dados.t("obj_vassoura")}) as SuporteVassoura
 	suporte_vassoura.preparar()
 	for pos in [Vector3(3.9, 0, 3.4), Vector3(3.9, 0, 5.6)]:
-		_objeto(null, "loja", "mesa", pos, Vector3(1.0, 0.75, 1.0), {"cor": Tema.MADEIRA}, false)
+		_objeto(null, "loja", "mesa", pos, Vector3(0.85, 0.64, 0.85), {"cor": Tema.MADEIRA, "escala": ESCALA_MOVEL}, false)
 
 
 func _criar_funcionario(dados_f: Dictionary) -> void:

@@ -32,6 +32,7 @@ func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 	var corpo := Visuais.modelo("personagem", "funcionario_" + str(dados["funcao"]), "", Vector3(0.6, 1.6, 0.6),
 		{"forma": "capsula", "cor": Color("#FFF1D6")})
 	add_child(corpo)
+	_corpo = corpo
 	if corpo.name == "Placeholder":
 		var chapeu := Visuais.placeholder(Vector3(0.4, 0.25, 0.4), {"cor": Color("#D64541")})
 		chapeu.position.y = 1.6
@@ -41,8 +42,11 @@ func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 	_rotulo.pixel_size = 0.004
 	_rotulo.font_size = 36
 	_rotulo.outline_size = 12
-	_rotulo.position.y = 2.15
+	_rotulo.position.y = 1.8
 	add_child(_rotulo)
+
+
+var _corpo: Node3D
 
 
 func nome() -> String:
@@ -51,6 +55,8 @@ func nome() -> String:
 
 func _process(delta: float) -> void:
 	_tempo -= delta
+	# cozinhando/anotando: repete o gesto de pegar; senão fica parado
+	Visuais.animar(_corpo, "pegando" if estado in ["cozinhando", "anotando"] else "parado")
 	match estado:
 		"livre":
 			_rotulo.text = nome()

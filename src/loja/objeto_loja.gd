@@ -22,6 +22,8 @@ func montar(p_loja: Node, categoria: String, id: String, p_tamanho: Vector3, opc
 	add_child(forma)
 	var ramo := Jogo.ramo if categoria == "loja" or categoria == "produto" else ""
 	visual = Visuais.modelo(categoria, id, ramo, p_tamanho, opcoes)
+	if visual.name != "Placeholder" and opcoes.has("escala"):
+		visual.scale = opcoes["escala"]  # modelo feito na escala antiga (adulto); encolhido pro mundo chibi
 	add_child(visual)
 	return self
 

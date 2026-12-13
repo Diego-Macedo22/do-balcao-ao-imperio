@@ -36,7 +36,7 @@ func _ready() -> void:
 	add_child(forma)
 
 	camera = Camera3D.new()
-	camera.position.y = 1.6
+	camera.position.y = 1.35  # altura de olho no mundo chibi (clientes ~1,4 m)
 	camera.fov = 72.0
 	camera.near = 0.05
 	add_child(camera)

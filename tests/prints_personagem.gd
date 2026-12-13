@@ -4,7 +4,7 @@ extends Node
 ## godot --rendering-method gl_compatibility res://tests/prints_personagem.tscn -- <pasta_saida> <id>
 
 var _saida := "user://prints"
-var _id := "mina"
+var _id := "cliente_normal"
 
 
 func _ready() -> void:
@@ -44,17 +44,17 @@ func _ready() -> void:
 	await _print(_id + "_rosto")
 	suporte.queue_free()
 	# ao lado dos outros
-	var ids := ["mina", "protagonista_m", "cliente_normal", "cliente_apressado", "cliente_exigente", "funcionario_cozinheiro"]
+	var ids := ["cliente_normal", "cliente_normal_2", "cliente_normal_3", "cliente_apressado", "cliente_exigente", "funcionario_cozinheiro", "seguranca", "vilao"]
 	var vitrine := Node3D.new()
 	loja.add_child(vitrine)
 	for i in ids.size():
 		var m := Visuais.modelo("personagem", ids[i], "", Vector3(0.6, 1.6, 0.6))
 		vitrine.add_child(m)
-		m.position = Vector3(-2.5 + i * 1.0, 0, 2.5)
+		m.position = Vector3(-3.5 + i * 1.0, 0, 1.0)
 		m.rotation.y = 0.0  # anula a virada do Visuais: frente pra câmera (+Z)
 	cam.fov = 60
-	cam.global_position = Vector3(0, 1.35, 6.2)
-	cam.look_at(Vector3(0, 0.95, 2.5))
+	cam.global_position = Vector3(0, 1.5, 5.2)
+	cam.look_at(Vector3(0, 0.8, 0.5))
 	await _esperar(0.15)
 	await _print("todos_lado_a_lado")
 	vitrine.queue_free()

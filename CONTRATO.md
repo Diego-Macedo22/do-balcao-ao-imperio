@@ -76,7 +76,8 @@ Se não achar, o código **gera o placeholder na hora** (caixa, cilindro ou cáp
 ## 4. Modelos 3D (.glb)
 
 - Formato: **glTF 2.0 binário (`.glb`)**, exportado do Blender (ou outra ferramenta que exporte glTF).
-- **Escala aplicada**, rotação aplicada, metros reais (uma lata ≈ 0,12 m, um balcão ≈ 1 m de altura).
+- **Escala aplicada**, rotação aplicada, em metros.
+- **Mundo chibi (desde 2026-12-13, aprovado pelo Diego):** os personagens são a base Kenney Mini Characters, que o código mostra com ~1,4 m. O resto do mundo segue eles: **balcão e chapa com 0,78 m** de altura, mesa ~0,64 m, geladeira ~1,7 m, porta 2,6 m, olho do jogador a 1,35 m. Os modelos antigos de loja (feitos para adulto) estão sendo encolhidos no código (`escala` em `loja.gd`); os próximos já podem vir nessas medidas.
 - **Origem (pivô) no centro da base** do objeto: é por ali que eu apoio na prateleira/chão.
 - **Frente do objeto:** no Blender, virada para **−Y** (é o que aparece na vista "Front", tecla 1 do teclado numérico). Exportando glTF com "+Y Up", isso chega certo no Godot e o código cuida do resto. Conferimos juntos no primeiro modelo.
 - **Orçamento medium poly (celular), aprovado pela Marin em 2026-12-12:**

@@ -16,6 +16,25 @@ const CAMINHOS := {
 ## Peças que não precisam projetar sombra (cada sombra é mais um draw call no celular).
 const SEM_SOMBRA := ["piso", "calcada", "sujeira"]
 
+## Personagens chibi (Kenney) medem ~1,2 m; o mundo foi ajustado para eles com esta escala (~1,4 m).
+const ESCALA_PERSONAGEM := 1.15
+
+## Nome do contrato -> nomes aceitos dentro do .glb (o primeiro que existir toca).
+## Assim funciona com as animações renomeadas pela Marin ou com os nomes originais do Kenney.
+const ANIMACOES := {
+	"parado": ["parado", "idle"],
+	"andando": ["andando", "walk"],
+	"correndo": ["correndo", "sprint"],
+	"pegando": ["pegando", "interact-right"],
+	"entregando": ["entregando", "interact-right"],
+	"segurando": ["segurando", "holding-right"],
+	"feliz": ["feliz", "emote-yes"],
+	"bravo": ["bravo", "emote-no"],
+	"escorregando": ["escorregando", "fall"],
+	"esperando_impaciente": ["esperando_impaciente", "emote-no", "idle"],
+}
+const ANIMACOES_EM_LOOP := ["parado", "andando", "correndo", "segurando", "esperando_impaciente"]
+
 const COR_PLACEHOLDER := Color(0.62, 0.62, 0.64)
 
 var faltando: Dictionary = {}  # caminho -> categoria
@@ -54,6 +73,8 @@ func modelo(categoria: String, id: String, ramo: String, tamanho: Vector3, opcoe
 			if categoria == "personagem":
 				# Blender exporta a frente em +Z; no Godot "pra frente" é -Z (look_at, atan2 dos clientes).
 				no.rotation.y = PI
+				no.scale = Vector3.ONE * ESCALA_PERSONAGEM
+				animar(no, "parado")
 			if categoria == "produto" or id in SEM_SOMBRA:
 				for g in no.find_children("*", "GeometryInstance3D", true, false):
 					(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -183,6 +204,29 @@ func _material_unico(mat: Material) -> Material:
 			_material_paleta = (mat as StandardMaterial3D).duplicate()
 		return _material_paleta
 	return mat
+
+
+## Toca uma animação pelo nome do contrato. Devolve false se o modelo não tem (placeholder).
+## `depois`: animação que entra quando uma não-loop terminar (ex.: "feliz" e volta a "parado").
+func animar(modelo: Node, nome: String, depois: String = "") -> bool:
+	if modelo == null:
+		return false
+	var lista := modelo.find_children("*", "AnimationPlayer", true, false)
+	if lista.is_empty():
+		return false
+	var ap: AnimationPlayer = lista[0]
+	for candidato in ANIMACOES.get(nome, [nome]):
+		if ap.has_animation(candidato):
+			var anim := ap.get_animation(candidato)
+			anim.loop_mode = Animation.LOOP_LINEAR if nome in ANIMACOES_EM_LOOP else Animation.LOOP_NONE
+			if ap.current_animation == candidato and ap.is_playing():
+				return true
+			ap.play(candidato, 0.15)
+			if depois != "" and not nome in ANIMACOES_EM_LOOP:
+				var proxima: String = depois
+				ap.animation_finished.connect(func(_n): animar(modelo, proxima), CONNECT_ONE_SHOT)
+			return true
+	return false
 
 
 ## Posição global de um Empty nomeado dentro do modelo (CONTRATO.md, seção 4).

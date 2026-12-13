@@ -25,6 +25,8 @@ var _fala_temporaria := ""
 var _tempo_fala := 0.0
 var _passo := 0.0
 var _corpo: Node3D
+var _animado := false  # o modelo tem esqueleto/animações (senão balança o placeholder)
+var _andando := false
 
 
 func preparar(p_loja: Node, p_numero: int, p_tipo: String, p_pedido: Pedido, rng: RandomNumberGenerator) -> void:
@@ -46,7 +48,8 @@ func preparar(p_loja: Node, p_numero: int, p_tipo: String, p_pedido: Pedido, rng
 	forma.position.y = 0.85
 	add_child(forma)
 	var cor := Color(str(CORES[rng.randi() % CORES.size()]))
-	_corpo = Visuais.modelo("personagem", "cliente_" + tipo, "", Vector3(0.6, 1.6, 0.6), {"forma": "capsula", "cor": cor})
+	_corpo = Visuais.modelo("personagem", _sortear_modelo(rng), "", Vector3(0.6, 1.6, 0.6), {"forma": "capsula", "cor": cor})
+	_animado = Visuais.animar(_corpo, "parado")
 	add_child(_corpo)
 	var cabeca := Visuais.placeholder(Vector3(0.36, 0.3, 0.3), {"cor": Color("#E8B796")})
 	cabeca.position.y = 1.45
@@ -54,8 +57,8 @@ func preparar(p_loja: Node, p_numero: int, p_tipo: String, p_pedido: Pedido, rng
 		add_child(cabeca)
 	else:
 		cabeca.free()
-	_balao = _criar_label(2.2, 34)
-	_barra = _criar_label(1.95, 40)
+	_balao = _criar_label(1.95, 34)
+	_barra = _criar_label(1.72, 40)
 
 
 func _criar_label(altura: float, tamanho_fonte: int) -> Label3D:
@@ -94,6 +97,9 @@ func _process(delta: float) -> void:
 func _andar(delta: float) -> void:
 	if _rota.is_empty():
 		_corpo.position.y = 0.0
+		if _andando:
+			_andando = false
+			Visuais.animar(_corpo, "parado")
 		# parado na fila/balcão: vira de frente pro balcão (-Z)
 		rotation.y = lerp_angle(rotation.y, 0.0, minf(1.0, delta * 6.0))
 		return
@@ -112,8 +118,12 @@ func _andar(delta: float) -> void:
 		return
 	global_position += d.normalized() * passo
 	rotation.y = atan2(-d.x, -d.z)
-	_passo += delta * 10.0
-	_corpo.position.y = absf(sin(_passo)) * 0.05
+	if not _andando:
+		_andando = true
+		Visuais.animar(_corpo, "correndo" if tipo == "apressado" and estado == "saindo" else "andando")
+	if not _animado:
+		_passo += delta * 10.0
+		_corpo.position.y = absf(sin(_passo)) * 0.05
 
 
 func _atualizar_paciencia(delta: float) -> void:
@@ -195,6 +205,8 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 	Jogo.registrar_atendimento(nota)
 	var chave := "falas_feliz" if nota >= 4.0 else ("falas_ok" if nota >= 1.5 else "falas_bravo")
 	falar(_sortear(chave))
+	_andando = false
+	Visuais.animar(_corpo, "feliz" if nota >= 4.0 else ("parado" if nota >= 1.5 else "bravo"), "parado")
 	loja.lanche_entregue(self, bool(pagamento["paga"]))
 
 
@@ -205,10 +217,24 @@ func valor_a_pagar() -> float:
 func sair(chave_fala: String = "") -> void:
 	if chave_fala != "":
 		falar(_sortear(chave_fala), 3.0)
+		_andando = false
+		Visuais.animar(_corpo, "bravo", "andando")
 	estado = "saindo"
 	_rota.clear()
 	_rota.append(loja.PORTA)
 	_rota.append(loja.SPAWN)
+
+
+## Cliente "normal" sorteia entre as variações que a Marin fez (cliente_normal, _2, _3...).
+func _sortear_modelo(rng: RandomNumberGenerator) -> String:
+	var base := "cliente_" + tipo
+	var opcoes: Array[String] = [base]
+	for i in range(2, 10):
+		var id := "%s_%d" % [base, i]
+		if not ResourceLoader.exists(Visuais.caminho("personagem", id)):
+			break
+		opcoes.append(id)
+	return opcoes[rng.randi() % opcoes.size()]
 
 
 func _sortear(chave: String) -> String:

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bm8bde3cvlknj"
-path="res://.godot/imported/mina.glb-a17f71d1ddc71e01599634befc6e58f9.scn"
+uid="uid://dqxpsmpx5ji5d"
+path="res://.godot/imported/cliente_normal_3.glb-b034de1760b2fe9465ce4148ae65bb82.scn"
 
 [deps]
 
-source_file="res://assets/personagens/mina.glb"
-dest_files=["res://.godot/imported/mina.glb-a17f71d1ddc71e01599634befc6e58f9.scn"]
+source_file="res://assets/personagens/cliente_normal_3.glb"
+dest_files=["res://.godot/imported/cliente_normal_3.glb-b034de1760b2fe9465ce4148ae65bb82.scn"]
 
 [params]
 
