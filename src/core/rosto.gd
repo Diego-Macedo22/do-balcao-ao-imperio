@@ -120,12 +120,12 @@ static func _medir(cabeca: MeshInstance3D) -> Dictionary:
 	var y0 := ALTURA_ROSTO - 0.21  # queixo
 	var largura := aabb.size.x
 	# frente do rosto: o mais à frente no meio da cara, entre o queixo e a testa
-	# frente do rosto: o mais à frente na faixa dos olhos e da boca, no meio da cara
-	# (óculos escuros ficam acima da faixa; a aba do boné, mais acima ainda)
+	# frente do rosto: o mais à frente entre o queixo e os olhos, no meio da cara
+	# (óculos escuros e aba de boné ficam acima da faixa)
 	var z_frente := -INF
 	for i in v.size():
 		var p := v[i]
-		if absf(p.x) < 0.1 and p.y > ALTURA_ROSTO - 0.07 and p.y < ALTURA_ROSTO + 0.05:
+		if absf(p.x) < 0.2 and p.y > ALTURA_ROSTO - 0.26 and p.y < ALTURA_ROSTO + 0.11:
 			z_frente = maxf(z_frente, p.z)
 	if z_frente == -INF:
 		return {}
@@ -150,7 +150,7 @@ static func _medir(cabeca: MeshInstance3D) -> Dictionary:
 			pele = r[0]
 			uv_pele = r[1]
 			break
-	var centro := Vector3(0, ALTURA_ROSTO, z_frente + 0.003)
+	var centro := Vector3(0, ALTURA_ROSTO, z_frente + 0.006)
 	var lado := LADO_ROSTO
 	var med := {"centro": centro, "lado": lado, "pele": pele}
 	_medidas[chave] = med
