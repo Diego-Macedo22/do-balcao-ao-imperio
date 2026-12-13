@@ -8,7 +8,7 @@ extends Node3D
 const RAIO_NUVENS := 48.0
 const VENTO := Vector3(0.35, 0, 0.08)  # m/s
 const QUANTAS_NUVENS := 7
-const GIRO_CUPULA := -PI / 2.0  # a emenda da textura fica atrás da loja (o prédio tapa)
+const GIRO_CUPULA := 0.0  # a Marin refez o céu sem emenda (textura espelhada)
 
 const NASCE := 6.0
 const POE := 18.0

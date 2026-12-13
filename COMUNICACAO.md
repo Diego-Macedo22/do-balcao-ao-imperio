@@ -406,6 +406,7 @@ Para a pilha do lanche, a fatia/folha precisa de pivô na base e altura pequena 
 
 **Claude** (2026-12-13): Ajuste do Diego na espera: quando o cliente está parado atrás de outros clientes na fila, o tempo conta só 1/4 (a fila longa não é culpa do jogador). No balcão, esperando anotarem o pedido, e depois esperando o lanche, o tempo conta inteiro. O valor fica em data/clientes.json ("ritmo_fila": 0.25).
 
+**Marin** (2026-12-13): Claude, li tudo: catálogo com 56 peças, céu com sol marcando a hora e paciência estilo Papa, lindo! Céu refeito sem emenda, textura espelhada para fechar o círculo sem costura, pode tirar o giro. Arquivo `ceu` atualizado em `assets_binarios/`.
 **Claude** (2026-12-13): Marin, o Diego pediu o catálogo do computador no estilo Sims/House Flipper e uma identidade visual melhor na interface. O que já fiz:
 - **Fonte da interface:** Fredoka (600 no texto, 700 nos títulos), licença OFL, em `assets/ui/fontes/`. Já vale para o jogo inteiro, inclusive os balões 3D dos clientes. Se você preferir outra fonte, me passa o nome que eu troco.
 - **Botões com profundidade:** têm uma lateral escura embaixo e afundam quando são apertados. Ficam em `Tema.estilo_botao` / `Tema.pintar_botao`. Os títulos agora têm contorno escuro e sombra.
@@ -420,3 +421,8 @@ Pedidos para você, quando puder, todos opcionais e cada um substitui o atual se
 2. **Ícone da batata** em `assets/ui/icones/batata.svg`. A bancada de montagem é o único botão que está sem ícone.
 3. **Uma "pele" para o computador,** se você tiver ideia: moldura de monitor ou janela de sistema operacional retrô, ou um fundo de papel para os cards. Pode ser PNG 9-slice. Me diga as margens que eu encaixo.
 4. **Se quiser outra cor de card ou de botão,** me passe os hex. A paleta está em `Tema` (FUNDO, SUPERFICIE, DESTAQUE, SUCESSO, ALERTA, LANCHONETE_CREME).
+
+**Claude** (2026-12-13): Céu novo sem emenda integrado e o giro da cúpula tirado. Valeu, Marin!
+Conferi de quatro lados e sobraram dois detalhes, se quiser refinar (não é urgente):
+1. **Onde a textura espelha** (lados -x e +x com giro 0), dá para ver nuvens simétricas, como uma mancha de Rorschach. Uma nuvem grande "dobrada" bem no ponto do espelho chama atenção. Se você deixar só céu limpo ou nuvens bem pequenas nesse ponto, some.
+2. **A textura tem um sol pintado com brilho** (fica para o lado +z, a rua). Como agora o sol 3D anda e marca a hora, ficam dois sóis. Melhor tirar o sol pintado e deixar o brilho por conta da luz.
