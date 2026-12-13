@@ -264,7 +264,9 @@ func interagir(j: Jogador) -> void:
 				loja.anotar_pedido(self, "jogador")
 		"esperando":
 			if j.segura("lanche"):
-				receber_lanche(j.esvaziar_mao(), 1.0)
+				var lanche := j.esvaziar_mao()
+				# lanche do cozinheiro leva o capricho dele na gorjeta
+				receber_lanche(lanche, float(lanche.get("gorjeta_mult", 1.0)))
 
 
 func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:

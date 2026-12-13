@@ -39,6 +39,7 @@ var entregas: Entregas
 var fila_pedido: Array = []
 var esperando: Array = []
 var dinheiros: Array = []  # DinheiroBalcao esperando o jogador levar pro caixa
+var lanches_prontos: Array = []  # LanchePronto que o cozinheiro deixou na janela de entrega
 var clientes: Array = []
 var sujeiras: Array = []
 var tickets: Array = []  # pedidos anotados pelo jogador e ainda não entregues
@@ -457,6 +458,10 @@ func _preparar_dia() -> void:
 	fila_pedido.clear()
 	esperando.clear()
 	tickets.clear()
+	for l in lanches_prontos:
+		if is_instance_valid(l):
+			l.queue_free()
+	lanches_prontos.clear()
 	for s in sujeiras:
 		s.queue_free()
 	sujeiras.clear()
@@ -597,6 +602,44 @@ func lanche_entregue(c: Cliente, vai_pagar: bool) -> void:
 	c.sair()
 	_atualizar_filas()
 	Eventos.pedidos_mudaram.emit()
+
+
+# --- Lanche pronto do cozinheiro ---------------------------------------------
+
+const ALTURA_BALCAOZINHO := 1.0  # tampo da janela de entrega (0.81 do modelo × 1.24)
+const VAGAS_JANELA := [-0.25, 0.25, 0.0]
+
+
+## Janela de entrega (passa-prato entre cozinha e salão), ou null se não tiver.
+func janela_entrega() -> ObjetoLoja:
+	for o in pecas:
+		if is_instance_valid(o) and o.id_peca == "janela_entrega":
+			return o
+	return null
+
+
+## O cozinheiro deixa o lanche na janela de entrega; o jogador leva pro cliente.
+func deixar_lanche_pronto(lanche: Dictionary) -> LanchePronto:
+	var l := LanchePronto.new()
+	add_child(l)
+	var janela := janela_entrega()
+	var i := lanches_prontos.size()
+	if janela != null:
+		var x: float = VAGAS_JANELA[i % VAGAS_JANELA.size()]
+		l.global_position = janela.to_global(Vector3(x, ALTURA_BALCAOZINHO + 0.3 * int(i / VAGAS_JANELA.size()), 0))
+		l.rotation.y = janela.rotation.y
+	elif bancada != null:
+		l.global_position = bancada.to_global(Vector3(0.3 * i, bancada.tamanho.y + 0.03, 0.15))
+	l.preparar(self, lanche)
+	lanches_prontos.append(l)
+	Eventos.avisar(Dados.t("aviso_lanche_pronto", {"n": int(lanche.get("numero", 0))}), "bom")
+	Visuais.tocar("sininho")
+	return l
+
+
+func lanche_pronto_retirado(l: LanchePronto) -> void:
+	lanches_prontos.erase(l)
+	l.queue_free()
 
 
 # --- Dinheiro no balcão e caixa -----------------------------------------------

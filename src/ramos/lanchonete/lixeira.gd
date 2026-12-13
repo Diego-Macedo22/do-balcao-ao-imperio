@@ -35,6 +35,11 @@ func interagir(j: Jogador) -> void:
 	if not str(j.segurando.get("tipo", "")) in ACEITA:
 		return
 	j.esvaziar_mao()
+	jogar_fora()
+
+
+## Abre a tampa, cai lá dentro, fecha (jogador ou cozinheiro).
+func jogar_fora() -> void:
 	Visuais.tocar("lixo")
 	var tw := create_tween()
 	tw.tween_property(_tampa, "rotation:x", -1.3, 0.12)

@@ -223,10 +223,40 @@ func _teste_funcionario() -> void:
 	var loja := _nova_loja()
 	Jogo.contratar({"nome": "Tati", "trait": "lento_caprichoso", "funcao": "cozinheiro", "salario": 30.0})
 	checar(loja.funcionarios_nos.size() == 1, "contratar coloca o funcionário na loja")
+	var f: Funcionario = loja.funcionarios_nos[0]
 	loja.abrir_loja()
-	await _esperar(70.0)
-	checar(int(Jogo.registro["atendidos"]) >= 1, "funcionário atende sozinho (%d)" % int(Jogo.registro["atendidos"]))
-	checar(float(Jogo.registro["vendas"]) > 0.0, "e o caixa cobra sozinho")
+	# espera ele anotar e pôr a carne na chapa
+	var t := 0.0
+	var viu_carne := false
+	var viu_virar := false
+	while t < 90.0 and loja.lanches_prontos.is_empty():
+		for c in loja.chapa.carnes:
+			if c.get("dono") == f:
+				viu_carne = true
+				if int(c["baixo"]) == 1:
+					viu_virar = true
+		await _esperar(0.25)
+		t += 0.25
+	checar(viu_carne, "cozinheiro põe a carne na chapa")
+	checar(viu_virar, "cozinheiro vira a carne")
+	checar(loja.lanches_prontos.size() >= 1, "lanche pronto na janela de entrega (%.0f s)" % t)
+	checar(int(Jogo.registro["atendidos"]) == 0, "cliente não recebe sozinho: espera o jogador entregar")
+	if not loja.lanches_prontos.is_empty():
+		var lp: LanchePronto = loja.lanches_prontos[0]
+		var j := loja.jogador
+		checar(lp.global_position.y > 0.9, "lanche fica no balcãozinho da janela")
+		lp.interagir(j)
+		checar(j.segura("lanche") and str(j.segurando["pontos_carne"][0]) == "ponto", "pega o lanche com a carne no ponto")
+		var dono: Cliente = null
+		for c in loja.clientes:
+			if c.numero == int(j.segurando["numero"]):
+				dono = c
+		checar(dono != null and dono.estado == "esperando", "o cliente do número está esperando")
+		if dono != null:
+			dono.interagir(j)
+			checar(int(Jogo.registro["atendidos"]) >= 1 and loja.dinheiros.size() >= 1, "entregou: o cliente deixa o dinheiro no balcão")
+			await _esperar(6.0)
+			checar(float(Jogo.registro["vendas"]) > 0.0, "e o funcionário leva o dinheiro pro caixa")
 	loja.queue_free()
 	Engine.time_scale = 1.0
 

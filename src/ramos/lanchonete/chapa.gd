@@ -97,10 +97,11 @@ func lugar_livre() -> int:
 
 ## A carne que mais precisa do jogador agora: a mais perto de queimar entre as que dá pra virar ou tirar;
 ## depois as queimadas (já era, só ocupam lugar).
-func mais_urgente() -> Dictionary:
+## dono: de quem (null = do jogador). O jogador não mexe nas carnes do cozinheiro, e vice-versa.
+func mais_urgente(dono: Node = null) -> Dictionary:
 	var melhor: Dictionary = {}
 	for c in carnes:
-		if c["virando"]:
+		if c["virando"] or c.get("dono") != dono:
 			continue
 		var p := ponto(c)
 		if p == "ponto" or precisa_virar(c):
@@ -109,7 +110,7 @@ func mais_urgente() -> Dictionary:
 	if not melhor.is_empty():
 		return melhor
 	for c in carnes:
-		if not c["virando"] and ponto(c) == "queimado":
+		if not c["virando"] and ponto(c) == "queimado" and c.get("dono") == dono:
 			return c
 	return {}
 
@@ -163,7 +164,8 @@ func interagir(j: Jogador) -> void:
 
 # --- Ações (jogador, testes e quem mais usar) --------------------------------------
 
-func colocar_carne() -> bool:
+## dono: quem pôs (null = jogador); o cozinheiro só mexe nas dele.
+func colocar_carne(dono: Node = null) -> bool:
 	var lugar := lugar_livre()
 	if lugar < 0 or not Jogo.usar_da_estacao("carne"):
 		return false
@@ -182,7 +184,7 @@ func colocar_carne() -> bool:
 	etiqueta.position = _posicao_lugar(lugar) + Vector3(0, 0.14 + 0.09 * (lugar % 2), 0.04)  # alterna a altura: não se encostam
 	add_child(etiqueta)
 	var c := {"lugar": lugar, "lados": [0.0, 0.0], "baixo": 0, "virando": false, "no": no,
-		"etiqueta": etiqueta, "fumaca": null}
+		"etiqueta": etiqueta, "fumaca": null, "dono": dono}
 	carnes.append(c)
 	_pintar(c)
 	_avisou_queimando = false

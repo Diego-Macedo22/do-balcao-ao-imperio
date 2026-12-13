@@ -1,17 +1,33 @@
 class_name Funcionario
 extends StaticBody3D
-## Cozinheiro(a) contratado(a): anota, prepara e entrega sozinho(a), no ritmo do trait.
-## Leva pro caixa o dinheiro esquecido no balcão depois de alguns segundos. Gasta o estoque da chapa igual ao jogador.
+## Cozinheiro(a) contratado(a): anota o pedido e cozinha de verdade, andando pela cozinha:
+## põe a carne na chapa, vira, tira no ponto, frita a batata se o pedido tiver fritas, monta na
+## bancada e deixa o lanche na janela de entrega. Quem leva pro cliente é o jogador: o cliente só
+## paga quando recebe. Distraído (chance_erro do trait), demora pra virar/tirar e pode queimar:
+## aí joga no lixo e começa outra. Leva pro caixa o dinheiro esquecido no balcão.
 
 var loja: Node = null
 var dados: Dictionary = {}  # {nome, trait, funcao, salario}
 var trait_dados: Dictionary = {}
 var funcao_dados: Dictionary = {}
-var estado := "livre"  # livre, anotando, cozinhando, sem_estoque, dormindo
+var estado := "livre"  # livre, anotando, preparando, sem_estoque, dormindo
+const VELOCIDADE := 2.0  # m/s (dividida pelo tempo_mult do trait)
 var cliente: Cliente = null
 var _tempo := 0.0
 var _rotulo: Label3D
 var _rng := RandomNumberGenerator.new()
+# preparo do pedido atual
+var _carnes_faltam := 0  # carnes que ainda precisam ir pra chapa
+var _carnes: Array = []  # entradas da chapa que são dele (deste pedido)
+var _pontos: Array = []  # ponto de cada carne já tirada
+var _quer_fritas := false
+var _fritas := ""  # ponto das fritas já tiradas
+var _segurando := ""  # "carne"/"fritas" queimadas indo pro lixo
+var _montar := -1.0  # segundos de montagem na bancada (>= 0: montando)
+var _pronto := false  # lanche montado, indo pra janela
+var _rota: Array[Vector3] = []
+var _ao_chegar: Callable
+var _espera := 0.0  # distraído
 
 
 func preparar(p_loja: Node, p_dados: Dictionary) -> void:
@@ -55,8 +71,11 @@ func nome() -> String:
 
 func _process(delta: float) -> void:
 	_tempo -= delta
-	# cozinhando/anotando: repete o gesto de pegar; senão fica parado
-	Visuais.animar(_corpo, "pegando" if estado in ["cozinhando", "anotando"] else "parado")
+	var andando := not _rota.is_empty()
+	if andando:
+		_andar(delta)
+	var anim := "andando" if andando else ("pegando" if estado in ["preparando", "anotando"] and _parado_fazendo() else "parado")
+	Visuais.animar(_corpo, anim)
 	match estado:
 		"livre":
 			_rotulo.text = nome()
@@ -85,17 +104,20 @@ func _process(delta: float) -> void:
 				_largar()
 			elif _tempo <= 0.0:
 				_tentar_cozinhar()
-		"cozinhando":
-			_rotulo.text = nome() + ("\n♪" if str(dados["trait"]) == "cantor" else "\n…")
+		"preparando":
+			_rotulo.text = nome() + ("\n♪" if str(dados["trait"]) == "cantor" else "\n#%d" % cliente.numero if is_instance_valid(cliente) else "")
 			if not _cliente_valido(["esperando"]):
-				_largar()
-			elif _tempo <= 0.0:
-				cliente.receber_lanche(_fazer_lanche(), float(trait_dados.get("gorjeta_mult", 1.0)))
-				_largar()
+				_desistir_do_pedido()
+			elif not andando:
+				_preparar(delta)
 		"dormindo":
 			_rotulo.text = nome() + "\nZzz"
 			if _tempo <= 0.0:
 				acordar()
+
+
+func _parado_fazendo() -> bool:
+	return _montar >= 0.0 or estado == "anotando"
 
 
 func _cliente_valido(estados: Array) -> bool:
@@ -107,6 +129,23 @@ func _largar() -> void:
 		cliente.reservado = false
 	cliente = null
 	estado = "livre"
+	_carnes.clear()
+	_pontos.clear()
+	_fritas = ""
+	_quer_fritas = false
+	_montar = -1.0
+	_pronto = false
+	_segurando = ""
+
+
+## O cliente foi embora no meio: o que está na chapa/fritadeira passa a ser do jogador.
+func _desistir_do_pedido() -> void:
+	for c in _carnes:
+		c["dono"] = null
+	if loja.fritadeira != null and loja.fritadeira.dono == self:
+		loja.fritadeira.dono = null
+	_rota.clear()
+	_largar()
 
 
 func _tentar_cozinhar() -> void:
@@ -122,23 +161,191 @@ func _tentar_cozinhar() -> void:
 			estado = "sem_estoque"
 			_tempo = 1.0
 			return
+	# carne e batata saem do estoque quando vão pra chapa/fritadeira; o resto, agora
 	for ing in conta:
-		Jogo.usar_da_estacao(ing, int(conta[ing]))
-	estado = "cozinhando"
-	_tempo = float(funcao_dados.get("tempo_preparo", 9.0)) * float(trait_dados.get("tempo_mult", 1.0))
+		if ing != "carne" and ing != "batata":
+			Jogo.usar_da_estacao(ing, int(conta[ing]))
+	estado = "preparando"
+	_carnes_faltam = int(conta.get("carne", 0))
+	_carnes.clear()
+	_pontos.clear()
+	_quer_fritas = cliente.pedido.fritas and loja.fritadeira != null
+	_fritas = ""
+	_montar = -1.0
+	_pronto = false
+
+
+## Decide o próximo passo do preparo e vai até a estação (a ação acontece ao chegar).
+func _preparar(delta: float) -> void:
+	var ch: Chapa = loja.chapa
+	var fr: Fritadeira = loja.fritadeira
+	if _espera > 0.0:
+		_espera -= delta
+		return
+	# algo queimado na mão: lixo
+	if _segurando != "":
+		_ir(_ponto_de(loja.lixeira), func():
+			loja.lixeira.jogar_fora()
+			_segurando = "")
+		return
+	# carnes dele que sumiram da chapa (o jogador mexeu?): repõe
+	for c in _carnes.duplicate():
+		if not ch.carnes.has(c):
+			_carnes.erase(c)
+			_carnes_faltam += 1
+	# chapa: tirar/virar o que precisa (distraído demora um pouco, uma vez por carne)
+	var c := ch.mais_urgente(self)
+	if not c.is_empty():
+		if not c.get("distraiu", false):
+			c["distraiu"] = true
+			if _rng.randf() < float(trait_dados.get("chance_erro", 0.0)):
+				_espera = _rng.randf_range(4.0, 9.0)
+				return
+		_ir(_ponto_chapa(), func():
+			if not ch.carnes.has(c):
+				return
+			if ch.precisa_virar(c):
+				ch.virar(c)
+			elif ch.ponto(c) != "cru":
+				var p := str(ch.tirar(c)["ponto"])
+				_carnes.erase(c)
+				if p == "queimado":
+					_carnes_faltam += 1
+					_segurando = "carne"
+					Eventos.avisar(Dados.t("aviso_funcionario_queimou", {"nome": nome()}), "ruim")
+				else:
+					_pontos.append(p))
+		return
+	# fritas prontas (ou queimadas): tira
+	if _quer_fritas and fr != null and fr.dono == self and fr.ponto() != "cru":
+		_ir(_ponto_de(fr), func():
+			if fr.dono != self or fr.ponto() == "cru":
+				return
+			var p := str(fr.tirar()["ponto"])
+			if p == "queimado":
+				_segurando = "fritas"
+			else:
+				_fritas = p)
+		return
+	# põe carne na chapa
+	if _carnes_faltam > 0 and ch.lugar_livre() >= 0:
+		if not Jogo.tem_na_estacao("carne"):
+			estado = "sem_estoque"
+			_tempo = 1.0
+			return
+		_ir(_ponto_chapa(), func():
+			if _carnes_faltam > 0 and ch.colocar_carne(self):
+				_carnes.append(ch.carnes[-1])
+				_carnes_faltam -= 1)
+		return
+	# põe batata no cesto (se a fritadeira estiver livre)
+	if _quer_fritas and _fritas == "" and fr != null and not fr.fritando:
+		_ir(_ponto_de(fr), func():
+			if not fr.fritando:
+				fr.por_batata(self))
+		return
+	# tudo pronto: monta na bancada e leva pra janela
+	var tudo := _carnes_faltam == 0 and _carnes.is_empty() and (not _quer_fritas or _fritas != "")
+	if not tudo:
+		_ir(_ponto_chapa(), func(): pass)  # espera perto da chapa
+		return
+	if not _pronto:
+		if _montar < 0.0:
+			_ir(_ponto_de(loja.bancada), func():
+				_montar = float(funcao_dados.get("tempo_montar", 3.0)) * float(trait_dados.get("tempo_mult", 1.0)))
+			return
+		_montar -= delta
+		if _montar <= 0.0:
+			_montar = -1.0
+			_pronto = true
+		return
+	var janela: ObjetoLoja = loja.janela_entrega()
+	var destino := _ponto_de(janela) if janela != null else _ponto_de(loja.bancada)
+	_ir(destino, func():
+		if _cliente_valido(["esperando"]):
+			loja.deixar_lanche_pronto(_fazer_lanche())
+			cliente.reservado = false
+		_largar())
 
 
 func _fazer_lanche() -> Dictionary:
 	var ingredientes: Array = cliente.pedido.esperado(Dados.ramo(Jogo.ramo))
-	var pontos := ["ponto"]
-	if _rng.randf() < float(trait_dados.get("chance_erro", 0.0)):
-		# erro de desastrado: esquece um ingrediente ou passa a carne do ponto
-		if _rng.randf() < 0.5 and ingredientes.size() > 2:
-			ingredientes.remove_at(ingredientes.size() - 1)
-		else:
-			pontos = ["queimado"]
-	return {"tipo": "lanche", "ingredientes": ingredientes, "pontos_carne": pontos,
-		"fritas": "ponto" if cliente.pedido.fritas else ""}
+	if _rng.randf() < float(trait_dados.get("chance_erro", 0.0)) * 0.5 and ingredientes.size() > 2:
+		ingredientes.remove_at(ingredientes.size() - 1)  # desastrado: esquece o último
+	return {"tipo": "lanche", "ingredientes": ingredientes, "pontos_carne": _pontos.duplicate(),
+		"fritas": _fritas, "numero": cliente.numero, "gorjeta_mult": float(trait_dados.get("gorjeta_mult", 1.0))}
+
+
+# --- Andando pela cozinha -----------------------------------------------------------
+
+func _ponto_chapa() -> Vector3:
+	return _no_chao(loja.ponto_da_peca(loja.chapa, "ponto_uso_2"))
+
+
+## Onde ficar pra usar a peça: o Empty ponto_uso dela, ou na frente.
+func _ponto_de(obj: ObjetoLoja) -> Vector3:
+	var pontos: Dictionary = Dados.peca(obj.id_peca).get("pontos", {})
+	if pontos.has("ponto_uso") or obj.visual.find_child("ponto_uso", true, false) != null:
+		return _no_chao(loja.ponto_da_peca(obj, "ponto_uso"))
+	return _no_chao(obj.to_global(Vector3(0, 0, obj.tamanho.z / 2.0 + 0.45)))
+
+
+static func _no_chao(p: Vector3) -> Vector3:
+	return Vector3(p.x, 0.0, p.z)
+
+
+## Vai até `alvo` e faz `ao_chegar` lá (se já está lá, faz agora).
+func _ir(alvo: Vector3, ao_chegar: Callable) -> void:
+	_ao_chegar = ao_chegar
+	if Vector2(alvo.x - global_position.x, alvo.z - global_position.z).length() < 0.15:
+		_rota.clear()
+		_chegou(alvo)
+		return
+	_rota = loja.caminho(global_position, alvo)
+	if _rota.is_empty() or _rota[-1].distance_to(alvo) > 0.05:
+		_rota.append(alvo)
+
+
+func _andar(delta: float) -> void:
+	var vel := VELOCIDADE / float(trait_dados.get("tempo_mult", 1.0))
+	var alvo: Vector3 = _rota[0]
+	alvo.y = global_position.y
+	var dif := alvo - global_position
+	var passo := vel * delta
+	if dif.length() > 0.01:
+		var giro := atan2(-dif.x, -dif.z)
+		rotation.y = lerp_angle(rotation.y, giro, minf(1.0, delta * 12.0))
+	if dif.length() <= passo:
+		global_position = alvo
+		_rota.remove_at(0)
+		if _rota.is_empty():
+			_chegou(alvo)
+	else:
+		global_position += dif.normalized() * passo
+
+
+func _chegou(alvo: Vector3) -> void:
+	# olha pra estação mais perto (a ação é sempre no que está à frente)
+	var estacao := _estacao_perto(alvo)
+	if estacao != null:
+		var d := estacao.global_position - global_position
+		rotation.y = atan2(-d.x, -d.z)
+	var f := _ao_chegar
+	_ao_chegar = Callable()
+	if f.is_valid():
+		f.call()
+
+
+func _estacao_perto(p: Vector3) -> Node3D:
+	var melhor: Node3D = null
+	var menor := 1.6
+	for o in [loja.chapa, loja.fritadeira, loja.bancada, loja.lixeira, loja.janela_entrega()]:
+		if o != null and is_instance_valid(o):
+			var dd := Vector2(o.global_position.x - p.x, o.global_position.z - p.z).length()
+			if dd < menor:
+				menor = dd
+				melhor = o
+	return melhor
 
 
 func acao(_j: Jogador) -> String:

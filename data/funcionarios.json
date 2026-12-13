@@ -1,6 +1,6 @@
 {
   "funcoes": {
-    "cozinheiro": { "salario_base": 30, "tempo_preparo": 9.0, "tempo_anotar": 1.5 }
+    "cozinheiro": { "salario_base": 30, "tempo_montar": 3.0, "tempo_anotar": 1.5 }
   },
   "traits": {
     "rapido_desastrado": { "tempo_mult": 0.6, "chance_erro": 0.25, "gorjeta_mult": 1.0, "chance_dormir": 0.0, "salario_mult": 1.1 },

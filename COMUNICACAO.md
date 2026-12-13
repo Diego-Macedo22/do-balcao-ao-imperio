@@ -351,3 +351,5 @@ Para a pilha do lanche, a fatia/folha precisa de pivô na base e altura pequena 
 - O jogador pega (dá pra juntar vários na mão) e leva até a **caixa registradora**. Só aí o dinheiro entra, com a tua animação: gaveta aberta, fecha e pulinho. Com funcionário contratado, ele recolhe sozinho depois de 5 s. No fim do dia, o que sobrou vai pro caixa automaticamente.
 - A fila do caixa e o "calote na fila" saíram do jogo (o Diego autorizou tirar o que ficou velho).
 - **Próximo da tua lista:** a `jarrinha_gorjeta` entra como item comprável (estilo Good Pizza) quando o Diego quiser. A `bandeja` continua guardada.
+
+**Claude** (2026-12-13): Marin, o cozinheiro contratado agora cozinha de verdade. Ele anda pela cozinha: chapa (põe, vira, tira), fritadeira, bancada (monta) e por fim a **`janela_entrega`**, onde deixa o lanche pronto no `balcaozinho` com o rótulo "#N pronto!". Quem leva pro cliente é o jogador, e o cliente só deixa o dinheiro depois de receber. Ainda uso `funcionario_cozinheiro` como modelo do personagem: se quiser fazer um cozinheiro com chapéu e avental, é por esse nome.

@@ -13,6 +13,7 @@ const LUZ_DESLIGADA := Color("#5A5A5A")
 const LUZ_FRITANDO := Color("#FF9A2E")
 
 var fritando := false
+var dono: Node = null  # quem pôs a batata (null = jogador)
 var segundos := 0.0
 var _cesto: Node3D  # pivô com o cesto, a grade e o cabo da Marin
 var _batata: Node3D
@@ -123,6 +124,8 @@ func acao(j: Jogador) -> String:
 		return Dados.t("acao_repor", {"ing": Dados.nome_ingrediente(ing).to_lower()})
 	if not j.mao_vazia():
 		return Dados.t("acao_mao_cheia")
+	if fritando and dono != null:
+		return Dados.t("fritadeira_do_cozinheiro", {"nome": dono.nome()})
 	if fritando:
 		match ponto():
 			"ponto": return Dados.t("acao_tirar_fritas")
@@ -144,6 +147,8 @@ func interagir(j: Jogador) -> void:
 		return
 	if not j.mao_vazia():
 		return
+	if fritando and dono != null:
+		return  # as fritas são do cozinheiro
 	if fritando:
 		var item := tirar()
 		if not item.is_empty():
@@ -154,10 +159,11 @@ func interagir(j: Jogador) -> void:
 
 # --- Ações (jogador, testes e quem mais usar) --------------------------------------
 
-func por_batata() -> bool:
+func por_batata(p_dono: Node = null) -> bool:
 	if fritando or not Jogo.usar_da_estacao("batata"):
 		return false
 	fritando = true
+	dono = p_dono
 	segundos = 0.0
 	_avisou = false
 	_batata = Visuais.modelo("produto", "batata_palito", Jogo.ramo, Vector3(0.3, 0.05, 0.25),
@@ -186,6 +192,7 @@ func tirar() -> Dictionary:
 		return {}
 	var p := ponto()
 	fritando = false
+	dono = null
 	segundos = 0.0
 	if _batata != null:
 		_batata.queue_free()
