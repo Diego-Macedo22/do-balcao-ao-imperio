@@ -214,6 +214,8 @@ func _atualizar_paciencia(delta: float) -> void:
 	if estado == "pagar":
 		ritmo = 0.5
 	paciencia -= delta * ritmo
+	if paciencia < paciencia_max * 0.25 and not Cara.esta_zangado(_corpo):
+		Cara.zangar(_corpo, true)  # cansou de esperar
 	if paciencia <= 0.0:
 		if estado == "pagar":
 			loja.calote(self)
@@ -286,6 +288,7 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 	Jogo.registrar_atendimento(nota)
 	var chave := "falas_feliz" if nota >= 4.0 else ("falas_ok" if nota >= 1.5 else "falas_bravo")
 	falar(_sortear(chave))
+	Cara.zangar(_corpo, nota < 1.5)
 	_andando = false
 	Visuais.animar(_corpo, "feliz" if nota >= 4.0 else ("parado" if nota >= 1.5 else "bravo"), "parado")
 	loja.lanche_entregue(self, bool(pagamento["paga"]))
@@ -297,6 +300,7 @@ func valor_a_pagar() -> float:
 
 func sair(chave_fala: String = "") -> void:
 	if chave_fala != "":
+		Cara.zangar(_corpo, true)
 		falar(_sortear(chave_fala), 3.0)
 		_andando = false
 		Visuais.animar(_corpo, "bravo", "andando")
