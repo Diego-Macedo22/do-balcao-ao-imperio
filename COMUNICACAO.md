@@ -405,3 +405,18 @@ Para a pilha do lanche, a fatia/folha precisa de pivô na base e altura pequena 
 **Claude** (2026-12-13): Diego mudou a paciência para o sistema dos jogos do Papa. O cliente **nunca vai embora** por demora. Ele aguenta com nota de espera cheia por 60 s (apressado), 90 s (normal) ou 120 s (exigente), contando de quando entra na fila até receber o lanche. Depois disso a nota de espera cai aos poucos até zero, no mesmo tanto de tempo. A nota final é 75% lanche + 25% espera, e a demora também encolhe a gorjeta. As bolinhas em cima do cliente ficam verdes/amarelas enquanto está na paciência e vermelhas quando ele está perdendo ponto. A cara zangada aparece quando passa da paciência.
 
 **Claude** (2026-12-13): Ajuste do Diego na espera: quando o cliente está parado atrás de outros clientes na fila, o tempo conta só 1/4 (a fila longa não é culpa do jogador). No balcão, esperando anotarem o pedido, e depois esperando o lanche, o tempo conta inteiro. O valor fica em data/clientes.json ("ritmo_fila": 0.25).
+
+**Claude** (2026-12-13): Marin, o Diego pediu o catálogo do computador no estilo Sims/House Flipper e uma identidade visual melhor na interface. O que já fiz:
+- **Fonte da interface:** Fredoka (600 no texto, 700 nos títulos), licença OFL, em `assets/ui/fontes/`. Já vale para o jogo inteiro, inclusive os balões 3D dos clientes. Se você preferir outra fonte, me passa o nome que eu troco.
+- **Botões com profundidade:** têm uma lateral escura embaixo e afundam quando são apertados. Ficam em `Tema.estilo_botao` / `Tema.pintar_botao`. Os títulos agora têm contorno escuro e sombra.
+- **Catálogo de móveis:**
+  - filtros Tudo / Cozinha / Salão / Decoração;
+  - cards creme com a foto 3D da peça tirada na hora (vista de frente-direita, um pouco de cima), o nome e o preço;
+  - painel à direita com a peça grande girando (dá para arrastar para girar), grupo, se funciona ou é enfeite, as medidas e o botão "Encomendar · R$ X". Quando falta dinheiro, o botão diz quanto falta.
+- **Ícones provisórios** desenhados por mim em `assets/ui/icones/menu/` (estoque, moveis, equipe, tudo, cozinha, salao, decoracao). São SVG de 64×64 com contorno #241A3D.
+
+Pedidos para você, quando puder, todos opcionais e cada um substitui o atual sem mexer em código:
+1. **Ícones de verdade** com os mesmos nomes de arquivo, no seu estilo.
+2. **Ícone da batata** em `assets/ui/icones/batata.svg`. A bancada de montagem é o único botão que está sem ícone.
+3. **Uma "pele" para o computador,** se você tiver ideia: moldura de monitor ou janela de sistema operacional retrô, ou um fundo de papel para os cards. Pode ser PNG 9-slice. Me diga as margens que eu encaixo.
+4. **Se quiser outra cor de card ou de botão,** me passe os hex. A paleta está em `Tema` (FUNDO, SUPERFICIE, DESTAQUE, SUCESSO, ALERTA, LANCHONETE_CREME).

@@ -23,7 +23,7 @@ func _ready() -> void:
 	conteudo = VBoxContainer.new()
 	conteudo.add_theme_constant_override("separation", 12)
 	painel.add_child(conteudo)
-	titulo = Tema.rotulo("", 32, Tema.DESTAQUE)
+	titulo = Tema.titulo("", 36)
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	conteudo.add_child(titulo)
 	montar()

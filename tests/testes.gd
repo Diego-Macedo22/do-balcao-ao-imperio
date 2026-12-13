@@ -893,6 +893,30 @@ func _teste_catalogo() -> void:
 	print("Catálogo de móveis e decoração")
 	var loja := _nova_loja()
 	await _esperar(0.1)
+	# tela do computador: cards com foto, filtro por grupo, detalhe e encomendar
+	Jogo.dinheiro = 100.0
+	var pc := TelaComputador.new()
+	pc.loja = loja
+	pc.aba_inicial = "moveis"
+	loja.abrir_tela(pc)
+	await _esperar(0.1)
+	var a_venda := TelaComputador.pecas_do_grupo("tudo")
+	checar(pc._cards.size() == a_venda.size() and a_venda.size() > 40, "catálogo mostra um card por peça à venda (%d)" % a_venda.size())
+	checar(pc.find_child("Card_mesa", true, false) != null, "card da mesa existe")
+	pc._filtrar("cozinha")
+	checar(pc._cards.keys().all(func(i): return str(Dados.peca(i).get("grupo", "")) == "cozinha"), "filtro cozinha só mostra cozinha")
+	checar(pc.find_child("Card_lixeira", true, false) != null, "card recriado com o mesmo nome depois de filtrar")
+	pc._escolher("lixeira")
+	checar(pc._det_nome.text == loja.construcao.nome_peca("lixeira") and pc._det_comprar.visible, "detalhe mostra a peça escolhida")
+	await _esperar(0.05)
+	checar(not pc._det_comprar.disabled, "dá pra comprar com dinheiro")
+	pc._encomendar("lixeira")
+	checar(Jogo.encomendas.has("lixeira") and is_equal_approx(Jogo.dinheiro, 100.0 - float(Dados.peca("lixeira")["preco"])), "encomendar pelo card")
+	pc._escolher("chapa_grande")
+	await _esperar(0.05)
+	checar(pc._det_comprar.disabled, "sem dinheiro o botão desliga e diz quanto falta")
+	loja.fechar_tela()
+	Jogo.encomendas.clear()
 	var pecas: Dictionary = Dados.construcao["pecas"]
 	var sem_modelo: Array = []
 	var sem_nome: Array = []
