@@ -12,6 +12,7 @@ const CAMINHOS := {
 	"decoracao": "res://assets/modelos/decoracao/{id}.glb",
 	"cozinha": "res://assets/modelos/cozinha/{id}.glb",
 	"ambiente": "res://assets/modelos/ambiente/{id}.glb",
+	"kaykit": "res://assets/modelos/kaykit/{id}.gltf",  # KayKit Restaurant Bits (CC0, Kay Lousberg)
 	"personagem": "res://assets/personagens/{id}.glb",
 	"icone": "res://assets/ui/icones/{id}.svg",
 	"sfx": "res://assets/audio/sfx/{id}.wav",

@@ -1143,6 +1143,262 @@
       "caixa": "tv",
       "livre": true,
       "vazado": true
+    },
+    "kk_bancada": {
+      "categoria": "kaykit",
+      "modelo": "kitchencounter_straight_A",
+      "tamanho": [
+        1.5,
+        0.75,
+        1.53
+      ],
+      "escala": [
+        0.75,
+        0.75,
+        0.75
+      ],
+      "grupo": "cozinha",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 180,
+      "caixa": "alta",
+      "kaykit": true
+    },
+    "kk_bancada_pia": {
+      "categoria": "kaykit",
+      "modelo": "kitchencounter_sink",
+      "tamanho": [
+        1.5,
+        1.35,
+        1.53
+      ],
+      "escala": [
+        0.75,
+        0.75,
+        0.75
+      ],
+      "grupo": "cozinha",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 200,
+      "caixa": "alta",
+      "kaykit": true
+    },
+    "kk_fogao": {
+      "categoria": "kaykit",
+      "modelo": "stove_multi",
+      "tamanho": [
+        1.5,
+        0.9,
+        1.72
+      ],
+      "escala": [
+        0.75,
+        0.75,
+        0.75
+      ],
+      "grupo": "cozinha",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 260,
+      "caixa": "alta",
+      "kaykit": true,
+      "rotulo": "obj_fogao"
+    },
+    "kk_forno": {
+      "categoria": "kaykit",
+      "modelo": "oven",
+      "tamanho": [
+        1.5,
+        1.52,
+        1.76
+      ],
+      "escala": [
+        0.75,
+        0.75,
+        0.75
+      ],
+      "grupo": "cozinha",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 300,
+      "caixa": "alta",
+      "kaykit": true
+    },
+    "kk_mesa_inox": {
+      "categoria": "kaykit",
+      "modelo": "kitchentable_A",
+      "tamanho": [
+        1.5,
+        0.75,
+        1.5
+      ],
+      "escala": [
+        0.75,
+        0.75,
+        0.75
+      ],
+      "grupo": "cozinha",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 140,
+      "caixa": "alta",
+      "kaykit": true
+    },
+    "kk_geladeira": {
+      "categoria": "kaykit",
+      "modelo": "fridge_A",
+      "tamanho": [
+        1.5,
+        1.88,
+        1.68
+      ],
+      "escala": [
+        0.75,
+        0.75,
+        0.75
+      ],
+      "grupo": "cozinha",
+      "interagivel": true,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 520,
+      "caixa": "alta",
+      "kaykit": true,
+      "script": "geladeira",
+      "rotulo": "obj_geladeira",
+      "papel": "geladeira"
+    },
+    "kk_mesa_redonda": {
+      "categoria": "kaykit",
+      "modelo": "table_round_A_small",
+      "tamanho": [
+        1.2,
+        0.8,
+        1.2
+      ],
+      "escala": [
+        0.8,
+        0.8,
+        0.8
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 110,
+      "caixa": "p",
+      "kaykit": true
+    },
+    "kk_cadeira_a": {
+      "categoria": "kaykit",
+      "modelo": "chair_A",
+      "tamanho": [
+        0.6,
+        0.97,
+        0.64
+      ],
+      "escala": [
+        0.8,
+        0.8,
+        0.8
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 45,
+      "caixa": "p",
+      "kaykit": true
+    },
+    "kk_cadeira_b": {
+      "categoria": "kaykit",
+      "modelo": "chair_B",
+      "tamanho": [
+        0.6,
+        0.97,
+        0.64
+      ],
+      "escala": [
+        0.8,
+        0.8,
+        0.8
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 45,
+      "caixa": "p",
+      "kaykit": true
+    },
+    "kk_banqueta": {
+      "categoria": "kaykit",
+      "modelo": "chair_stool",
+      "tamanho": [
+        0.6,
+        0.4,
+        0.6
+      ],
+      "escala": [
+        0.8,
+        0.8,
+        0.8
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 30,
+      "caixa": "p",
+      "kaykit": true
+    },
+    "kk_caixote_paes": {
+      "categoria": "kaykit",
+      "modelo": "crate_buns",
+      "tamanho": [
+        0.8,
+        0.32,
+        0.8
+      ],
+      "escala": [
+        0.4,
+        0.4,
+        0.4
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 35,
+      "caixa": "p",
+      "kaykit": true
+    },
+    "kk_escorredor": {
+      "categoria": "kaykit",
+      "modelo": "dishrack_plates",
+      "tamanho": [
+        0.6,
+        0.55,
+        0.6
+      ],
+      "escala": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "bloqueia": false,
+      "movel": true,
+      "preco": 30,
+      "caixa": "p",
+      "kaykit": true
     }
   }
 }

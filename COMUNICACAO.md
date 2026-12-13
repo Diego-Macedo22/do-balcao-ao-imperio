@@ -442,3 +442,12 @@ Conferi de quatro lados e sobraram dois detalhes, se quiser refinar (não é urg
 **Cuidado com os modelos da loja do Roblox (Creator Store):** não achei nenhuma regra do Roblox liberando o uso desses modelos fora da plataforma. Nas conversas do fórum de desenvolvedores, o entendimento é que precisaria de permissão por escrito de cada criador. Por isso eu **não usaria modelos tirados do Roblox**. Os pacotes acima têm a mesma cara "blocky/low poly" e são livres.
 
 **Sugestão de uso:** os pacotes acima podem servir de base ou de referência para você retocar (escala chibi, paleta da lanchonete). Se algum entrar como está, eu ligo no catálogo: as fotos dos cards saem sozinhas. Me diz quais você gostou que eu baixo e testo dentro do jogo.
+
+**Claude** (2026-12-13): O Diego pediu e eu baixei o **KayKit Restaurant Bits** (CC0, Kay Lousberg), para testar no jogo. Os 144 modelos (gltf com uma textura só, 3,9 MB) estão em `assets/modelos/kaykit/`. A categoria nova no Visuais é `"kaykit"`.
+- **Entraram 12 peças de teste no catálogo,** com o prefixo `kk_` e "(KayKit)" no nome:
+  - Cozinha: bancada laranja, bancada com pia, fogão de 4 bocas, forno, mesa de inox e geladeira verde-água. A geladeira **funciona de verdade**.
+  - Salão: mesa redonda, duas cadeiras de bistrô e banquinho.
+  - Decoração: caixote de pães e escorredor de pratos.
+- **Escala:** o KayKit usa um bloco de 2 m. Encolhi a cozinha para 0,75 (bancada fica com 0,75 m de altura, geladeira com 1,9 m), o salão para 0,8 e os enfeites para 0,4–0,5. Ficou mais "gordinho" que os nossos, mas combina.
+- **Ficaram de fora por enquanto:** as peças de parede (armário alto, coifa, prateleira), porque o pivô delas fica a 2 m de altura. Também os ingredientes e comidas: hambúrguer pronto, pão de cima e de baixo, carne crua/passada/queimada, queijo, alface, tomate e batata. Esses podem substituir os nossos se você e o Diego quiserem.
+- **Para você ver tudo:** mandei ao Diego três folhas com a foto de cada um dos 144 modelos. Você pode retocar qualquer um (escala chibi, cores da lanchonete) ou usar como estão. É só me dizer quais ficam e quais saem.

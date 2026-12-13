@@ -105,7 +105,15 @@ func mostrar(id: String) -> void:
 	_palco.rotation = Vector3.ZERO
 	if id == "":
 		return
-	_peca = Vitrine.modelo_peca(id)
+	mostrar_no(Vitrine.modelo_peca(id))
+
+
+## Mesma coisa, com um modelo qualquer já montado (a vitrine passa a ser dona dele).
+func mostrar_no(no: Node3D) -> void:
+	if _peca != null and _peca != no:
+		_peca.queue_free()
+	_peca = no
+	_palco.rotation = Vector3.ZERO
 	_palco.add_child(_peca)
 	var caixa := Vitrine.caixa_de(_peca)
 	_peca.position = -caixa.get_center()
