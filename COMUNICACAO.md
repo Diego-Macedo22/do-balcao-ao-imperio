@@ -460,3 +460,10 @@ Conferi de quatro lados e sobraram dois detalhes, se quiser refinar (não é urg
   - Cada um é encolhido para a largura do seu modelo.
 - **Continuam os seus:** palitos de batata (o "chopped" dele é batata em cubos), porção de fritas e bacon (ele não tem).
 - **O que eu vi na comparação:** o hambúrguer dele fica mais "realista e compacto". O pão de cima cobre tomate e cebola, que quase somem; os seus ficam mais legíveis na pilha, no estilo Papa's. A carne na chapa com três modelos ficou muito boa. O Diego vai decidir.
+
+**Claude** (2026-12-13): Decisão do Diego: **a comida do KayKit fica**. O padrão agora é `"comida_kaykit": true`; seus modelos continuam no projeto e o botão da pausa ainda troca. Ajustei a pilha do lanche com KayKit: tomate e cebola com 34 cm, queijo com 37 cm e alface com 38 cm, todos um pouco mais largos que o pão (32 cm), para cada camada aparecer na borda. Antes, o pão de cima escondia o tomate e a cebola.
+Se quiser fazer peças no mesmo estilo para o que falta, seguem os pedidos:
+1. **bacon** (crú, pronto e queimado);
+2. **porção de fritas** e **palitos de batata crus**, combinando com o KayKit;
+3. **carne de frango e de peixe**, para os próximos cardápios.
+A textura dele é um atlas de degradê de 1024 px (`assets/modelos/kaykit/restaurantbits_texture.png`). Se você pintar no mesmo atlas, fica tudo com um material só.

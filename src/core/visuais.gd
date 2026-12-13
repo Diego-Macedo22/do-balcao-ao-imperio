@@ -58,6 +58,9 @@ const COMIDA_KAYKIT := {
 }
 ## Com que modelo nosso comparar o tamanho (a carne pronta/queimada mede como a crua).
 const REFERENCIA_KAYKIT := {"carne_pronta": "carne", "carne_queimada": "carne"}
+## Largura fixa (m) de quem vai na pilha do lanche: tudo um pouco mais largo que o pão (32 cm), em
+## degraus, pra cada camada aparecer na borda — senão a cúpula do pão tampa tomate e cebola.
+const LARGURA_KAYKIT := {"queijo": 0.37, "alface": 0.38, "tomate_fatia": 0.34, "cebola_fatia": 0.34}
 
 var comida_kaykit := false
 var _escalas_kaykit: Dictionary = {}  # id -> escala
@@ -125,7 +128,10 @@ func _comida_kaykit(id: String, ramo: String, cru: bool) -> Node3D:
 		var ref_id: String = REFERENCIA_KAYKIT.get(id, id)
 		var ref_c := caminho("produto", ref_id, ramo)
 		var escala := 0.12
-		if ResourceLoader.exists(ref_c):
+		if LARGURA_KAYKIT.has(id):
+			var b0 := Vitrine.caixa_de(dentro)
+			escala = float(LARGURA_KAYKIT[id]) / maxf(maxf(b0.size.x, b0.size.z), 0.001)
+		elif ResourceLoader.exists(ref_c):
 			var ref := _instanciar(ref_c)
 			var a := Vitrine.caixa_de(ref)
 			var b := Vitrine.caixa_de(dentro)
