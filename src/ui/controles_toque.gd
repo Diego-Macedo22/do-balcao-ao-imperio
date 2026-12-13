@@ -14,6 +14,8 @@ var ativo := false:
 			_soltar_tudo()
 var texto_acao := ""
 var pode_soltar := false
+var texto_soltar := "Soltar"
+var pode_mover := false
 
 var _joy_idx := -1
 var _joy_centro := Vector2.ZERO
@@ -37,6 +39,10 @@ func _rect_soltar() -> Rect2:
 	return Rect2(size.x - 420, size.y - 130, 150, 90)
 
 
+func _rect_mover() -> Rect2:
+	return Rect2(size.x - 420, size.y - 240, 150, 90)
+
+
 func _rect_pausa() -> Rect2:
 	return Rect2(size.x - 120, 24, 90, 70)
 
@@ -52,6 +58,8 @@ func _input(event: InputEvent) -> void:
 				loja.jogador.interagir()
 			elif pode_soltar and _rect_soltar().has_point(p):
 				loja.jogador.soltar_item()
+			elif pode_mover and _rect_mover().has_point(p):
+				loja.jogador.mover()
 			elif _rect_pausa().has_point(p):
 				loja.abrir_pausa()
 			elif p.x < size.x * 0.45 and _joy_idx == -1:
@@ -115,7 +123,11 @@ func _draw() -> void:
 	if pode_soltar:
 		var r := _rect_soltar()
 		draw_rect(r, Color(Tema.SUPERFICIE, 0.85))
-		_texto_centralizado(Dados.t("acao_soltar"), r.get_center(), r.size.x - 10, Tema.TEXTO)
+		_texto_centralizado(texto_soltar, r.get_center(), r.size.x - 10, Tema.TEXTO)
+	if pode_mover:
+		var rm := _rect_mover()
+		draw_rect(rm, Color(Tema.SUPERFICIE, 0.85))
+		_texto_centralizado(Dados.t("botao_mover"), rm.get_center(), rm.size.x - 10, Tema.TEXTO)
 	# pausa
 	var rp := _rect_pausa()
 	draw_rect(rp, Color(Tema.SUPERFICIE, 0.7))

@@ -7,6 +7,7 @@ const CAMINHOS := {
 	"loja": "res://assets/modelos/loja/{ramo}/{id}.glb",
 	"prop": "res://assets/modelos/props/{id}.glb",
 	"rua": "res://assets/modelos/rua/{id}.glb",
+	"entrega": "res://assets/modelos/entrega/{id}.glb",
 	"personagem": "res://assets/personagens/{id}.glb",
 	"icone": "res://assets/ui/icones/{id}.svg",
 	"sfx": "res://assets/audio/sfx/{id}.wav",

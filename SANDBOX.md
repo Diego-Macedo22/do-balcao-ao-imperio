@@ -104,10 +104,9 @@ maior. Assim decorar não é só bonito, ajuda o negócio.
 
 ## Ordem de construção que eu sugiro
 
-1. **2a: Mover o que já existe.** Com a loja fechada: "Mover" num móvel → fantasma verde/vermelho →
-   girar (↺ ↻ / R) → "Colocar". Inclui todas as regras de vermelho. **É o coração; testável sem arte nova.**
-2. **2b: Encomendar e receber.** Aba de móveis no computador, caminhãozinho, caixas na calçada, carregar
-   e posicionar. Vender/guardar no depósito.
+1. **2a: Mover o que já existe.** ✅ Feito (giro pela mira, encaixes, vermelho com motivo, loja aberta ou fechada).
+2. **2b: Encomendar e receber.** ✅ Aba Móveis no computador, caminhão, caixa física na calçada, abrir e montar.
+   Falta: vender/guardar no depósito (esperando o Diego).
 3. **2c: Decoração.** Itens de chão, de apoiar e de parede, mais o "charme" somando na nota.
 4. **Depois:** paredes/piso/pintura (fase 3), zonas e cozinha reservada (fase 4), lote crescendo (fase 5).
 
@@ -120,13 +119,28 @@ maior. Assim decorar não é só bonito, ajuda o negócio.
 - Efeito de "puf" quando o item sai da caixa (pode ser 2D).
 - Para o fantasma eu uso o próprio modelo com material transparente verde/vermelho, sem arte extra.
 
-## Perguntas para o Diego
+## Decisões do Diego (2026-12-13) e o que já está no jogo
 
-1. Entrega: **~20 s com a loja fechada e no dia seguinte se encomendar aberto**, ou sempre instantâneo?
-2. Pode **mexer nos móveis com a loja aberta** (clientes dentro)? Sugiro **não** no começo, porque evita cliente preso
-   e deixa o "entre dias" com cara de momento de planejar.
-3. Girar: o passo de **45°** por toque está bom, ou prefere 90° (mais simples) ou 15° (mais fino)?
-4. Vender devolve **50%**? E existe "depósito" para guardar sem vender?
+- **Entrega em ~10 s**, com a loja aberta ou fechada. O caminhãozinho **passa na rua sem parar e arremessa a caixa**
+  na calçada, de qualquer jeito: ela voa girando, quica, rola e faz barulho de caixa batendo
+  (inspiração: Totally Reliable Delivery). Feito em `src/loja/entregas.gd` + `src/loja/caixa_entrega.gd`.
+- **Giro 360° livre, pela mira**: o móvel vem virado pro jogador e acompanha o giro dele. Sem botão de girar.
+  Perto de um eixo da loja ou de um móvel igual (±12°), ele **encaixa reto**; perto do lado de um móvel igual
+  (balcão com balcão, mesa com mesa), **encosta alinhado**; perto da parede, **encosta na parede**.
+  Feito em `src/loja/construcao.gd`.
+- **Pode editar com a loja aberta.** Não dá pra **levantar** o que um cliente está usando (cliente a menos de
+  0,8 m da peça) nem **colocar** em cima de alguém. Depois de colocar, os clientes recalculam o caminho na hora.
+- Vermelho, com o motivo na tela: fora da loja, não cabe (em cima de outro móvel), na frente da porta,
+  tem alguém aí, fecha a passagem (cliente não chega ao balcão/caixa ou o jogador não alcança uma estação),
+  entre na loja pra montar (de fora, pela parede, não).
+- O que está em cima vai junto: levantar o balcão leva a caixa registradora.
+- Controles: **F** (teclado) / **Y** (controle) / botão **Mover** (celular) levanta; a ação coloca; **Soltar** vira
+  **Cancelar** (o móvel volta, ou o novo volta pra caixa).
+- Ideia pro futuro (Diego): uma **empresa de correio** como tipo de estabelecimento.
+
+## Ainda em aberto
+
+1. Vender devolve **50%**? E existe **depósito** para guardar sem vender?
 
 ## Referências consultadas
 

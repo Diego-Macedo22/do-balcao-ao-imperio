@@ -21,7 +21,12 @@
   "acao_geladeira_vazia": "!Geladeira vazia (compre no computador)", "acao_mao_cheia": "!Mãos ocupadas",
   "acao_computador": "Usar o computador", "acao_pegar_vassoura": "Pegar a vassoura", "acao_guardar_vassoura": "Guardar a vassoura",
   "acao_varrer": "Varrer ({n}/{total})", "acao_precisa_vassoura": "!Pegue a vassoura", "acao_acordar": "Acordar {nome}",
-  "acao_soltar": "Soltar", "acao_estacao_cheia": "!{ing} já está cheio",
+  "acao_soltar": "Soltar", "acao_cancelar": "Cancelar", "botao_mover": "Mover",
+  "acao_mover": "Mover {nome}", "acao_colocar": "Colocar {nome}", "acao_movel_ocupado": "{nome} em uso",
+  "motivo_fora": "Fora da loja", "motivo_entre": "Entre na loja pra montar", "motivo_ocupado": "Não cabe aqui", "motivo_porta": "Na frente da porta",
+  "motivo_pessoa": "Tem alguém aí", "motivo_caminho": "Fecha a passagem",
+  "peca_balcao": "Balcão", "peca_chapa": "Chapa", "peca_geladeira": "Geladeira", "peca_mesa_computador": "Computador",
+  "peca_suporte_vassoura": "Suporte da vassoura", "peca_mesa": "Mesa", "acao_estacao_cheia": "!{ing} já está cheio",
 
   "hud_dia": "Dia {dia}", "hud_fechada": "Loja fechada: abra a porta quando estiver pronto(a)",
   "hud_fechando": "Fechando... atenda quem ficou", "hud_sem_pedidos": "Sem pedidos anotados",
@@ -32,6 +37,9 @@
   "montagem_vazia": "(vazio)", "montagem_embrulhar": "Embrulhar", "montagem_lixo": "Jogar fora", "montagem_sair": "Sair",
   "ponto_cru": "Crua", "ponto_ponto": "No ponto!", "ponto_queimado": "Queimou!", "ponto_vazia": "Chapa vazia",
 
+  "pc_aba_estoque": "Estoque", "pc_aba_moveis": "Móveis", "pc_aba_equipe": "Equipe", "pc_encomendar": "R$ {preco}",
+  "pc_moveis_dica": "Chega de caminhão em uns 10 segundos, na calçada.", "pc_a_caminho": "Esperando entrega: {n}",
+  "entrega_chegou": "Chegou: {nome}! (do jeito deles)", "acao_abrir_caixa": "Abrir caixa: {nome}",
   "pc_titulo": "Computador da loja", "pc_estoque": "Comprar estoque", "pc_linha_estoque": "{ing}: chapa {est} · geladeira {res} cx",
   "pc_comprar": "Caixa R$ {custo}", "pc_contratar": "Contratar cozinheiro(a)", "pc_contratacao_bloqueada": "Contratação libera no dia {dia}",
   "pc_ja_tem_funcionario": "Equipe: {nome} ({trait})", "pc_candidato": "{nome}\n{trait}\nSalário: R$ {salario}/dia",

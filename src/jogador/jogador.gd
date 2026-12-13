@@ -15,10 +15,13 @@ var loja: Node = null
 var segurando: Dictionary = {}  # {} = mão vazia; senão {"tipo": "lanche"|"caixa"|"vassoura", ...}
 var alvo: Node = null
 var acao_atual: String = ""
+var alvo_mover: ObjetoLoja = null  # móvel na mira que dá pra levantar (tecla F / botão Mover)
+var acao_mover: String = ""
 var bloqueado: bool = false
 var mover_toque: Vector2 = Vector2.ZERO
 
 var _raio: RayCast3D
+var _raio_mover: RayCast3D
 var _esfera: ShapeCast3D
 var _pitch: float = 0.0
 var _balanco: float = 0.0
@@ -26,7 +29,7 @@ var _balanco: float = 0.0
 
 func _ready() -> void:
 	collision_layer = 1
-	collision_mask = 1
+	collision_mask = 1 | Loja.LIMITE_JOGADOR
 	var forma := CollisionShape3D.new()
 	var capsula := CapsuleShape3D.new()
 	capsula.radius = 0.3
@@ -47,6 +50,11 @@ func _ready() -> void:
 	_raio.collision_mask = 2
 	_raio.collide_with_areas = true
 	camera.add_child(_raio)
+
+	_raio_mover = RayCast3D.new()
+	_raio_mover.target_position = Vector3(0, 0, -ALCANCE - 0.7)
+	_raio_mover.collision_mask = Construcao.CAMADA_MOVEL
+	camera.add_child(_raio_mover)
 
 	# ajuda de mira: se o raio fino errar por pouco, uma esfera pega o objeto (bom no celular)
 	_esfera = ShapeCast3D.new()
@@ -82,6 +90,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		interagir()
 	elif event.is_action_pressed("soltar"):
 		soltar_item()
+	elif event.is_action_pressed("mover"):
+		mover()
 
 
 func _physics_process(delta: float) -> void:
@@ -102,6 +112,18 @@ func _physics_process(delta: float) -> void:
 
 
 func _atualizar_alvo() -> void:
+	alvo_mover = null
+	acao_mover = ""
+	if segura("movel") and loja != null:
+		loja.construcao.atualizar(self, get_physics_process_delta_time())
+		alvo = null
+		acao_atual = loja.construcao.acao_colocar()
+		return
+	if not bloqueado and mao_vazia() and loja != null and _raio_mover.is_colliding():
+		alvo_mover = _raio_mover.get_collider() as ObjetoLoja
+		acao_mover = loja.construcao.acao_levantar(alvo_mover)
+		if acao_mover == "":
+			alvo_mover = null
 	var novo: Node = null
 	if not bloqueado:
 		if _raio.is_colliding():
@@ -125,11 +147,23 @@ func _interagivel_de(no: Object) -> Node:
 
 
 func interagir() -> void:
-	if bloqueado or alvo == null:
+	if bloqueado:
+		return
+	if segura("movel"):
+		loja.construcao.colocar(self)
+		return
+	if alvo == null:
 		return
 	if acao_atual == "" or acao_atual.begins_with("!"):
 		return
 	alvo.interagir(self)
+
+
+## Levanta o móvel na mira pra mudar de lugar.
+func mover() -> void:
+	if bloqueado or alvo_mover == null or acao_mover.begins_with("!"):
+		return
+	loja.construcao.levantar(alvo_mover, self)
 
 
 func mao_vazia() -> bool:
@@ -166,6 +200,9 @@ func soltar_item() -> void:
 		"vassoura":
 			if loja != null:
 				loja.vassoura_devolvida()
+		"movel":
+			if loja != null:
+				loja.construcao.cancelar()
 
 
 func _montar_visual_mao() -> void:

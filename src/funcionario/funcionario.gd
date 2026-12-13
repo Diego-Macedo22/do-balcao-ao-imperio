@@ -33,6 +33,7 @@ func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 		{"forma": "capsula", "cor": Color("#FFF1D6")})
 	add_child(corpo)
 	_corpo = corpo
+	Rosto.colocar(corpo)
 	if corpo.name == "Placeholder":
 		var chapeu := Visuais.placeholder(Vector3(0.4, 0.25, 0.4), {"cor": Color("#D64541")})
 		chapeu.position.y = 1.6

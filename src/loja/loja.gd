@@ -9,6 +9,7 @@ const ESPACO_FILA := 1.1
 ## Mundo ajustado aos personagens chibi (~1,4 m): balcão e chapa mais baixos (as medidas e
 ## escalas de cada peça ficam no catálogo data/construcao.json).
 const ALTURA_BALCAO := 0.84
+const LIMITE_JOGADOR := 8  # camada das paredes invisíveis da calçada
 
 ## Layout em uso: {"lote", "rua", "pecas": [{id, pos, rot}]} (vem do save ou de data/layouts).
 var layout: Dictionary = {}
@@ -29,6 +30,8 @@ var porta: Porta
 var caixa: CaixaRegistradora
 var suporte_vassoura: SuporteVassoura
 var funcionarios_nos: Array = []
+var construcao: Construcao
+var entregas: Entregas
 
 var fila_pedido: Array = []
 var esperando: Array = []
@@ -53,6 +56,14 @@ func _ready() -> void:
 	_rng.randomize()
 	_montar_ambiente()
 	_montar_loja()
+	construcao = Construcao.new()
+	construcao.name = "Construcao"
+	construcao.loja = self
+	add_child(construcao)
+	entregas = Entregas.new()
+	entregas.name = "Entregas"
+	entregas.loja = self
+	add_child(entregas)
 	jogador = Jogador.new()
 	jogador.name = "Jogador"
 	jogador.loja = self
@@ -93,7 +104,9 @@ func _montar_loja() -> void:
 	# chão de dentro e calçada de fora (por enquanto fixos; piso por célula vem na etapa 3)
 	_peca_fixa("loja", "piso", Vector3(0, -0.2, 1.0), Vector3(12, 0.2, 12), Color("#A8916E"))
 	_peca_fixa("rua", "calcada", Vector3(0, -0.2, 10.0), Vector3(20, 0.2, 6), Color("#9A9A9A"))
-	# limites invisíveis da calçada
+	_peca_fixa("rua", "asfalto", Vector3(0, -0.3, 15.6), Vector3(60, 0.2, 5.2), Color("#4A4A50"))
+	_peca_fixa("rua", "meio_fio", Vector3(0, -0.3, 13.0), Vector3(60, 0.3, 0.12), Color("#C9C9C9"))
+	# limites invisíveis da calçada (só pro jogador: a caixa voando do caminhão passa por cima)
 	for dados_limite in [[Vector3(0, 0, 13.2), Vector3(20, 3, 0.2)], [Vector3(-10.1, 0, 10), Vector3(0.2, 3, 6)],
 			[Vector3(10.1, 0, 10), Vector3(0.2, 3, 6)]]:
 		var limite := StaticBody3D.new()
@@ -103,6 +116,7 @@ func _montar_loja() -> void:
 		cs.shape = b
 		cs.position.y = 1.5
 		limite.add_child(cs)
+		limite.collision_layer = LIMITE_JOGADOR
 		add_child(limite)
 		limite.position = dados_limite[0]
 	layout = Jogo.layout if not Jogo.layout.is_empty() else Dados.layout_inicial(Jogo.ramo)
@@ -118,14 +132,8 @@ func _peca_fixa(categoria: String, id: String, pos: Vector3, tam: Vector3, cor: 
 	obj.position = pos
 
 
-## Cria uma peça do catálogo na loja a partir de {id, pos, rot}.
-func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
-	var id := str(dados_peca["id"])
-	var cat: Dictionary = Dados.peca(id)
-	if cat.is_empty():
-		push_error("Loja: peça '%s' não está em data/construcao.json" % id)
-		return null
-	var obj := _nova_peca(str(cat.get("script", "")))
+## Opções visuais de uma peça do catálogo (cor, escala, rótulo), iguais pro móvel e pro fantasma.
+func opcoes_peca(cat: Dictionary) -> Dictionary:
 	var opcoes := {}
 	if cat.has("cor"):
 		opcoes["cor"] = Color(str(cat["cor"]))
@@ -136,15 +144,29 @@ func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
 		opcoes["rotulo"] = Dados.t(str(cat["rotulo"]))
 	if cat.get("rotulo_titulo", false):
 		opcoes["rotulo"] = Dados.t("titulo_jogo")
+	return opcoes
+
+
+## Cria uma peça do catálogo na loja a partir de {id, pos, giro (graus)} (ou "rot" em quartos de volta).
+func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
+	var id := str(dados_peca["id"])
+	var cat: Dictionary = Dados.peca(id)
+	if cat.is_empty():
+		push_error("Loja: peça '%s' não está em data/construcao.json" % id)
+		return null
+	var obj := _nova_peca(str(cat.get("script", "")))
 	var t: Array = cat["tamanho"]
-	obj.montar(self, str(cat.get("categoria", "loja")), id, Vector3(t[0], t[1], t[2]), opcoes,
+	obj.montar(self, str(cat.get("categoria", "loja")), id, Vector3(t[0], t[1], t[2]), opcoes_peca(cat),
 		bool(cat.get("interagivel", true)))
 	obj.id_peca = id
 	obj.bloqueia = bool(cat.get("bloqueia", true))
+	if cat.get("movel", false):
+		obj.collision_layer |= Construcao.CAMADA_MOVEL
+	obj.set_meta("dados", dados_peca)  # a mesma entrada de layout["pecas"]: mover a peça atualiza o save
 	add_child(obj)
 	var p: Array = dados_peca.get("pos", [0, 0, 0])
 	obj.position = Vector3(p[0], p[1], p[2])
-	obj.rotation.y = int(dados_peca.get("rot", 0)) * PI / 2.0
+	obj.rotation.y = giro_da_entrada(dados_peca)
 	pecas.append(obj)
 	# com várias peças do mesmo papel (ex.: 3 módulos de balcão), a primeira do layout é a "principal"
 	match str(cat.get("papel", "")):
@@ -156,6 +178,12 @@ func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
 	if obj.has_method("preparar"):
 		obj.preparar()
 	return obj
+
+
+static func giro_da_entrada(dados_peca: Dictionary) -> float:
+	if dados_peca.has("giro"):
+		return deg_to_rad(float(dados_peca["giro"]))
+	return int(dados_peca.get("rot", 0)) * PI / 2.0
 
 
 func _nova_peca(script: String) -> ObjetoLoja:
@@ -180,17 +208,9 @@ func ponto_da_peca(obj: ObjetoLoja, nome: String) -> Vector3:
 
 ## Refaz a grade de caminhada e os pontos de fila a partir das peças (chamar depois de mexer no layout).
 func reconstruir_navegacao() -> void:
-	var lote: Dictionary = layout.get("lote", {"x": [-6, 6], "z": [-5, 7]})
 	var rua: Dictionary = layout.get("rua", {"x": [-10, 10], "z": [7.2, 13], "nascer": [0, 0, 11]})
-	var r_lote := Rect2(lote["x"][0], lote["z"][0], lote["x"][1] - lote["x"][0], lote["z"][1] - lote["z"][0])
-	var r_rua := Rect2(rua["x"][0], rua["z"][0], rua["x"][1] - rua["x"][0], rua["z"][1] - rua["z"][0])
-	var tudo := r_lote.merge(r_rua).grow(0.5)
-	nav = Navegacao.new(tudo, float(Dados.construcao.get("grade", 0.5)))
-	# a faixa entre a loja e a calçada (a parede da frente) entra como andável; as paredes bloqueiam
-	nav.limitar_a([r_lote.grow_individual(0, 0, 0, 0.5), r_rua.grow_individual(0, 0.5, 0, 0)])
-	for obj in pecas:
-		if obj.bloqueia and is_instance_valid(obj):
-			nav.bloquear(obj.global_position, obj.tamanho, obj.rotation.y)
+	var r_lote := retangulo_lote()
+	nav = montar_nav()
 	var n: Array = rua.get("nascer", [0, 0, 11])
 	nascer = Vector3(n[0], 0, n[2])
 	porta_entrada = ponto_da_peca(porta, "porta_entrada") if porta != null else Vector3(0, 0, r_lote.end.y)
@@ -208,6 +228,30 @@ func reconstruir_navegacao() -> void:
 		# só no lado do cliente: na frente do balcão
 		if balcao == null or (c - balcao.global_position).dot(frente_balcao) > 1.2:
 			_area_sujeira.append(c)
+
+
+func retangulo_lote() -> Rect2:
+	var lote: Dictionary = layout.get("lote", {"x": [-6, 6], "z": [-5, 7]})
+	return Rect2(lote["x"][0], lote["z"][0], lote["x"][1] - lote["x"][0], lote["z"][1] - lote["z"][0])
+
+
+## Grade de caminhada com as peças como estão; ou com `trocada` posta em `xf` (simular antes de colocar).
+## `ignorar` = peças fora do jogo agora (ex.: a que está na mão do jogador).
+func montar_nav(trocada: ObjetoLoja = null, xf := Transform3D(), ignorar: Array = []) -> Navegacao:
+	var rua: Dictionary = layout.get("rua", {"x": [-10, 10], "z": [7.2, 13], "nascer": [0, 0, 11]})
+	var r_lote := retangulo_lote()
+	var r_rua := Rect2(rua["x"][0], rua["z"][0], rua["x"][1] - rua["x"][0], rua["z"][1] - rua["z"][0])
+	var n := Navegacao.new(r_lote.merge(r_rua).grow(0.5), float(Dados.construcao.get("grade", 0.5)))
+	# a faixa entre a loja e a calçada (a parede da frente) entra como andável; as paredes bloqueiam
+	n.limitar_a([r_lote.grow_individual(0, 0, 0, 0.5), r_rua.grow_individual(0, 0.5, 0, 0)])
+	for obj in pecas:
+		if not is_instance_valid(obj) or not obj.bloqueia or obj in ignorar:
+			continue
+		if obj == trocada:
+			n.bloquear(xf.origin, obj.tamanho, xf.basis.get_euler().y)
+		else:
+			n.bloquear(obj.global_position, obj.tamanho, obj.rotation.y)
+	return n
 
 
 ## Lugares pra esperar o lanche: células livres na frente do balcão, fora das duas filas,
@@ -274,10 +318,27 @@ func _criar_funcionario(dados_f: Dictionary) -> void:
 	f.name = "Funcionario"
 	add_child(f)
 	f.preparar(self, dados_f)
+	_posicionar_funcionario(f)
+	funcionarios_nos.append(f)
+
+
+func _posicionar_funcionario(f: Node3D) -> void:
 	f.global_position = ponto_da_peca(chapa, "ponto_uso_2")
 	f.global_position.y = 0.0
-	f.rotation.y = chapa.rotation.y  # olhando pra chapa
-	funcionarios_nos.append(f)
+	f.rotation.y = chapa.rotation.y  # olhando pra chapa (frente do personagem = -Z)
+
+
+## Um móvel mudou de lugar: refaz caminhos e filas, todo mundo recalcula a rota, e salva.
+func layout_mudou() -> void:
+	Jogo.layout = layout
+	reconstruir_navegacao()
+	_atualizar_filas()
+	for c in clientes:
+		if is_instance_valid(c):
+			c.recalcular_rota()
+	for f in funcionarios_nos:
+		_posicionar_funcionario(f)
+	Jogo.salvar()
 
 
 func _on_contratado(dados_f: Dictionary) -> void:
@@ -424,6 +485,7 @@ func anotar_pedido(c: Cliente, quem: String) -> void:
 	fila_pedido.erase(c)
 	esperando.append(c)
 	c.estado = "esperando"
+	c.expressar("falando", 1.8)  # fazendo o pedido
 	if quem == "jogador":
 		tickets.append(c.pedido)
 		Eventos.avisar(Dados.t("aviso_pedido_anotado", {"n": c.numero}))

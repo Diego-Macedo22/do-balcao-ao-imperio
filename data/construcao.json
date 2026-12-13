@@ -1,5 +1,5 @@
 {
-  "_doc": "Catálogo de peças que podem ficar na loja. tamanho = caixa de colisão [largura, altura, profundidade] em metros (sem girar). escala = encolhe um modelo antigo (feito pra adulto) pro mundo chibi; os novos da Marin já vêm na medida. bloqueia = cliente desvia. papel = o código procura essa peça pelo papel (balcao, chapa, caixa...). pontos = posição local padrão de um Empty, usada se o modelo não tiver.",
+  "_doc": "Catálogo de peças que podem ficar na loja. tamanho = caixa de colisão [largura, altura, profundidade] em metros (sem girar). escala = encolhe um modelo antigo (feito pra adulto) pro mundo chibi; os novos da Marin já vêm na medida. bloqueia = cliente desvia. papel = o código procura essa peça pelo papel (balcao, chapa, caixa...). pontos = posição local padrão de um Empty, usada se o modelo não tiver. movel = o jogador pode levantar e mudar de lugar (src/loja/construcao.gd). preco = encomenda pelo computador; caixa = tamanho da caixa de entrega (p, m, g).",
   "grade": 0.5,
   "pecas": {
     "balcao": {
@@ -24,7 +24,10 @@
           0,
           0.9
         ]
-      }
+      },
+      "movel": true,
+      "preco": 250,
+      "caixa": "g"
     },
     "caixa_registradora": {
       "categoria": "loja",
@@ -67,7 +70,10 @@
           0,
           0.75
         ]
-      }
+      },
+      "movel": true,
+      "preco": 600,
+      "caixa": "g"
     },
     "geladeira": {
       "categoria": "loja",
@@ -80,7 +86,10 @@
       "script": "geladeira",
       "rotulo": "obj_geladeira",
       "bloqueia": true,
-      "papel": "geladeira"
+      "papel": "geladeira",
+      "movel": true,
+      "preco": 500,
+      "caixa": "g"
     },
     "mesa_computador": {
       "categoria": "loja",
@@ -97,7 +106,10 @@
       "script": "computador",
       "rotulo": "obj_computador",
       "bloqueia": true,
-      "papel": "computador"
+      "papel": "computador",
+      "movel": true,
+      "preco": 300,
+      "caixa": "m"
     },
     "suporte_vassoura": {
       "categoria": "loja",
@@ -109,7 +121,10 @@
       "script": "suporte_vassoura",
       "rotulo": "obj_vassoura",
       "bloqueia": true,
-      "papel": "suporte_vassoura"
+      "papel": "suporte_vassoura",
+      "movel": true,
+      "preco": 40,
+      "caixa": "p"
     },
     "mesa": {
       "categoria": "loja",
@@ -120,7 +135,10 @@
       ],
       "cor": "#C98F5A",
       "interagivel": false,
-      "bloqueia": true
+      "bloqueia": true,
+      "movel": true,
+      "preco": 120,
+      "caixa": "m"
     },
     "porta": {
       "categoria": "loja",

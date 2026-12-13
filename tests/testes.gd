@@ -15,6 +15,8 @@ func _ready() -> void:
 	await _teste_funcionario()
 	await _teste_layout_e_caminhos()
 	await _teste_clientes_nao_se_atravessam()
+	await _teste_mover_moveis()
+	await _teste_entrega()
 	print("\n%d/%d testes passaram" % [_total - _falhas, _total])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
 	get_tree().quit(1 if _falhas > 0 else 0)
@@ -315,4 +317,154 @@ func _teste_clientes_nao_se_atravessam() -> void:
 	checar(frac < 0.003, "clientes quase nunca ficam um dentro do outro (%.1f%%)" % (frac * 100.0))
 	checar(loja.clientes.size() < 30, "ninguém ficou travado acumulando")
 	loja.queue_free()
+	await _esperar(0.1)
+
+
+func _peca_em(loja: Loja, id: String, x: float) -> ObjetoLoja:
+	for o in loja.pecas:
+		if o.id_peca == id and absf(o.position.x - x) < 0.01:
+			return o
+	return null
+
+
+func _teste_mover_moveis() -> void:
+	print("Mover móveis (posicionamento livre)")
+	var loja := _nova_loja()
+	await _esperar(0.1)
+	var j := loja.jogador
+	var c := loja.construcao
+	var mesa := _peca_em(loja, "mesa", 3.9)
+	# mirar na mesa acha o "Mover"
+	j.global_position = Vector3(3.9, 0.05, 1.6)
+	j.rotation.y = PI  # olhando pra +Z
+	j.olhar(Vector2(0, 160), 0.0025)  # olha um pouco pra baixo
+	await _esperar(0.15)
+	checar(j.alvo_mover != null and j.acao_mover.begins_with(Dados.t("peca_mesa").substr(0, 0)) and j.acao_mover != "",
+		"mirando na mesa aparece a ação de mover (%s)" % j.acao_mover)
+	checar(c.acao_levantar(_peca_em(loja, "geladeira", -5.3)) != "", "geladeira é móvel")
+	checar(c.acao_levantar(loja.porta) == "", "porta não é móvel")
+	# levantar
+	checar(c.levantar(mesa, j), "levanta a mesa")
+	checar(j.segura("movel") and not mesa.visible and mesa.collision_layer == 0, "mesa some do lugar e vai pra mão")
+	# gira 360° acompanhando o jogador
+	j.global_position = Vector3(-2.0, 0.05, 3.5)
+	j.rotation.y = PI + 0.6
+	c.atualizar(j, 0.0, true)
+	var giro := c.transform_alvo.basis.get_euler().y
+	checar(Construcao._diferenca_mod(giro, PI + 0.6, TAU) < 0.01, "móvel acompanha o giro do jogador (livre)")
+	j.rotation.y = PI + 0.12
+	c.atualizar(j, 0.0, true)
+	giro = c.transform_alvo.basis.get_euler().y
+	checar(Construcao._diferenca_mod(giro, PI, TAU) < 0.01, "perto do eixo, encaixa reto")
+	var frente := -j.global_transform.basis.z
+	checar((c.transform_alvo.origin - j.global_position).dot(frente) > 0.9, "fantasma fica na frente do jogador")
+	# motivos de não poder
+	var outra := _peca_em(loja, "mesa", 3.9)
+	for o in loja.pecas:
+		if o.id_peca == "mesa" and o != mesa:
+			outra = o
+	j.global_position = outra.global_position + Vector3(0.3, 0.05, -2.0)  # perto (de longe não monta)
+	checar(c.validar(Transform3D(Basis(), outra.global_position + Vector3(0.3, 0, 0))) == "motivo_ocupado",
+		"em cima de outra mesa: não cabe")
+	j.global_position = Vector3(0, 0.05, 4.3)
+	checar(c.validar(Transform3D(Basis(), Vector3(0, 0, 6.3))) == "motivo_porta", "na frente da porta: não pode")
+	checar(c.validar(Transform3D(Basis(), Vector3(-5.8, 0, 3))) == "motivo_fora", "atravessando a parede: fora da loja")
+	checar(c.validar(Transform3D(Basis(), j.global_position)) == "motivo_pessoa", "em cima do jogador: tem alguém")
+	checar(c.validar(Transform3D(Basis(), Vector3(-2.0, 0, 5.0))) == "", "lugar livre: pode")
+	checar(c.validar(Transform3D(Basis(), Vector3(-4.0, 0, -3.0))) == "motivo_fora", "longe do jogador: não monta")
+	# colocar
+	c.transform_alvo = Transform3D(Basis(Vector3.UP, 0.4), Vector3(-2.0, 0, 5.0))
+	checar(c.colocar(j), "coloca a mesa")
+	checar(j.mao_vazia() and mesa.visible and mesa.global_position.distance_to(Vector3(-2, 0, 5)) < 0.01, "mesa aparece no lugar novo")
+	checar(not loja.nav.livre(Vector3(-2, 0, 5)), "clientes desviam da mesa no lugar novo")
+	var entrada: Dictionary = mesa.get_meta("dados")
+	checar(absf(float(entrada.get("giro", 0)) - rad_to_deg(0.4)) < 0.2 and Jogo.layout == loja.layout,
+		"posição e giro vão pro save")
+	# alinhar com outra igual
+	c.levantar(mesa, j)
+	j.global_position = outra.global_position + Vector3(-1.1 - j.camera.global_position.y / tan(0.4), 0.05, 0.25)
+	j.rotation.y = -PI / 2.0 + 0.1  # olhando pra +X, quase reto (a mira, 0,4 rad pra baixo, toca o chão ~3 m à frente)
+	c.atualizar(j, 0.0, true)
+	var lado := outra.global_position + Vector3(-1.1, 0, 0)
+	checar(c.transform_alvo.origin.distance_to(lado) < 0.01, "encaixa do lado da outra mesa (%s)" % c.transform_alvo.origin)
+	# cancelar devolve
+	j.soltar_item()
+	checar(j.mao_vazia() and mesa.visible and mesa.global_position.distance_to(Vector3(-2, 0, 5)) < 0.01, "soltar cancela e a mesa volta")
+	# fechar a passagem: chapa virada pra parede
+	var chapa := loja.chapa
+	c.levantar(chapa, j)
+	j.global_position = Vector3(-2.6, 0.05, -2.55)
+	checar(c.validar(Transform3D(Basis(Vector3.UP, PI), Vector3(-2.6, 0, -4.55))) == "motivo_caminho",
+		"chapa de frente pra parede: fecha a passagem")
+	j.soltar_item()
+	# balcão leva a caixa registradora junto
+	var modulo := _peca_em(loja, "balcao", 1.1)
+	j.global_position = Vector3(0, 0.05, -3.0)
+	checar(c.levantar(modulo, j) and c.apoiados.has(loja.caixa), "levantar o balcão leva o que está em cima")
+	c.transform_alvo = Transform3D(Basis(), Vector3(1.1, 0, -0.5))
+	checar(c.colocar(j), "coloca o balcão mais pra trás")
+	checar(loja.caixa.global_position.distance_to(Vector3(1.3, 0.84, -0.5)) < 0.01, "a caixa registradora foi junto")
+	checar(loja.caixa_frente.distance_to(Vector3(1.3, 0, 0.6)) < 0.01, "a fila do caixa acompanha")
+	# ocupado: cliente usando a mesa
+	loja._novo_cliente()
+	var cli: Cliente = loja.clientes[-1]
+	cli.global_position = mesa.global_position + Vector3(0.9, 0, 0)
+	checar(c.acao_levantar(mesa).begins_with("!") and not c.levantar(mesa, j), "mesa com cliente do lado não sai")
+	loja.queue_free()
+	Jogo.layout = {}
+	await _esperar(0.1)
+
+
+func _teste_entrega() -> void:
+	print("Encomenda de móvel (caminhão joga a caixa)")
+	var loja := _nova_loja()
+	await _esperar(0.1)
+	var j := loja.jogador
+	var pecas_antes := loja.pecas.size()
+	Jogo.dinheiro = 500.0
+	checar(loja.entregas.encomendar("mesa"), "compra a mesa no computador")
+	checar(is_equal_approx(Jogo.dinheiro, 380.0) and Jogo.encomendas == ["mesa"], "paga R$ 120 e a encomenda fica registrada")
+	checar(absf(loja.entregas.a_caminho[0]["t"] - Entregas.ESPERA) < 0.01 and Entregas.ESPERA == 10.0, "caminhão sai em 10 s")
+	Jogo.dinheiro = 10.0
+	checar(not loja.entregas.encomendar("chapa"), "sem dinheiro não compra")
+	loja.entregas.a_caminho[0]["t"] = 0.05  # pula a espera
+	await _esperar(0.3)
+	checar(loja.entregas.caminhoes.size() == 1, "caminhão aparece na rua")
+	await _esperar(6.8)
+	checar(loja.entregas.caminhoes.is_empty(), "caminhão vai embora sem parar")
+	checar(loja.entregas.caixas.size() == 1, "jogou uma caixa")
+	var cx: CaixaEntrega = loja.entregas.caixas[0]
+	var p := cx.global_position
+	checar(p.z > 7.2 and p.z < 13.2 and absf(p.x) < 10.0 and p.y < 0.8, "caixa caiu na calçada (%.1f, %.1f, %.1f)" % [p.x, p.y, p.z])
+	# abrir, desistir, abrir de novo e montar
+	j.global_position = Vector3(p.x, 0.05, p.z - 1.0)
+	checar(cx.acao(j).begins_with(Dados.t("acao_abrir_caixa", {"nome": ""}).substr(0, 5)), "mirando na caixa: abrir")
+	cx.interagir(j)
+	await _esperar(0.05)
+	j.global_position = Vector3(2.0, 0.05, 9.0)  # na calçada
+	checar(loja.construcao.validar(Transform3D(Basis(), Vector3(2.0, 0, 6.0))) == "motivo_entre", "de fora da loja não monta pela parede")
+	checar(j.segura("movel") and loja.construcao.id == "mesa" and loja.entregas.caixas.is_empty(), "abriu: a mesa vai pra mão")
+	j.soltar_item()
+	await _esperar(0.05)
+	checar(j.mao_vazia() and loja.entregas.caixas.size() == 1 and Jogo.encomendas == ["mesa"], "desistiu: volta pra caixa")
+	loja.entregas.caixas[0].interagir(j)
+	j.global_position = Vector3(-2.0, 0.05, 3.0)
+	loja.construcao.transform_alvo = Transform3D(Basis(), Vector3(-2.0, 0, 5.0))
+	checar(loja.construcao.colocar(j), "monta a mesa nova")
+	checar(loja.pecas.size() == pecas_antes + 1 and Jogo.encomendas.is_empty(), "mesa nova na loja e encomenda baixada")
+	checar(Jogo.layout["pecas"][-1]["id"] == "mesa", "mesa nova vai pro save")
+	# encomenda não montada volta do save como caixa
+	Jogo.dinheiro = 500.0
+	loja.entregas.encomendar("mesa")
+	Jogo.salvar()
+	loja.queue_free()
+	await _esperar(0.1)
+	Jogo.encomendas = []
+	Jogo.carregar()
+	var loja2 := Loja.new()
+	add_child(loja2)
+	checar(loja2.entregas.caixas.size() == 1 and loja2.pecas.size() == pecas_antes + 1, "carregou: caixa na calçada e mesa montada")
+	loja2.queue_free()
+	Jogo.layout = {}
+	Jogo.encomendas = []
 	await _esperar(0.1)

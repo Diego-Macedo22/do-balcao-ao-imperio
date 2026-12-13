@@ -1,0 +1,435 @@
+class_name Construcao
+extends Node3D
+## Mover e colocar móveis, livre (sem grade), com a loja aberta ou fechada.
+## O jogador "levanta" um móvel (ou tira um da caixa de entrega) e um fantasma aparece no chão
+## onde ele mira. O móvel gira 360° junto com o jogador (vem virado pra ele) e "puxa" pra:
+## os eixos da loja, a parede, e o lado de outro móvel igual (alinhar balcões, mesas...).
+## Verde = pode colocar; vermelho = não pode, e a ação diz o motivo.
+## Ver SANDBOX.md.
+
+const CAMADA_MOVEL := 4  # camada de colisão das peças que dá pra mover (o jogador mira com outro raio)
+const PUXAR_GIRO := deg_to_rad(12.0)  # perto disso de um eixo/de um vizinho igual, encaixa
+const PUXAR_POSICAO := 0.4  # perto disso do lado de um vizinho igual, encaixa
+const PUXAR_PAREDE := 0.3  # perto disso da parede, encosta
+const FOLGA_SOBREPOR := 0.02  # encostar não é sobrepor
+const RAIO_PESSOA := 0.3
+const OCUPADO := 0.8  # cliente a menos disso da peça = está usando (não dá pra levantar)
+const DIST_MIN := 0.9  # o fantasma fica pelo menos isso à frente do jogador (+ metade do móvel)
+const DIST_MAX := 3.2
+const INTERVALO_VALIDAR := 0.1
+const REVALIDAR_PARADO := 0.25  # mesmo com a mira parada: um cliente pode entrar na frente
+
+var loja: Loja
+var id := ""  # o que está na mão ("" = nada)
+var objeto: ObjetoLoja = null  # a peça levantada (null = móvel novo, saindo da caixa)
+var apoiados: Array = []  # o que está em cima dela (ex.: a caixa registradora no balcão)
+var transform_alvo := Transform3D()  # onde vai ficar se colocar agora
+var motivo := ""  # "" = pode colocar; senão chave de texto do porquê não
+var tamanho := Vector3.ONE
+
+var _fantasma: Node3D
+var _mat_ok: StandardMaterial3D
+var _mat_ruim: StandardMaterial3D
+var _relogio := 0.0
+var _ultimo_validado := Transform3D()
+
+
+func _ready() -> void:
+	_mat_ok = _material(Color(0.3, 1.0, 0.4, 0.58))
+	_mat_ruim = _material(Color(1.0, 0.22, 0.18, 0.58))
+
+
+func carregando() -> bool:
+	return id != ""
+
+
+func nome_peca(p_id: String) -> String:
+	return Dados.t("peca_" + p_id)
+
+
+## Texto da ação de levantar quando o jogador mira numa peça móvel ("" se não dá pra mover).
+func acao_levantar(obj: ObjetoLoja) -> String:
+	if obj == null or not Dados.peca(obj.id_peca).get("movel", false):
+		return ""
+	if _ocupada(obj):
+		return "!" + Dados.t("acao_movel_ocupado", {"nome": nome_peca(obj.id_peca)})
+	return Dados.t("acao_mover", {"nome": nome_peca(obj.id_peca)})
+
+
+func levantar(obj: ObjetoLoja, j: Jogador) -> bool:
+	if carregando() or not j.mao_vazia() or acao_levantar(obj).begins_with("!") or acao_levantar(obj) == "":
+		return false
+	objeto = obj
+	id = obj.id_peca
+	tamanho = obj.tamanho
+	apoiados = _em_cima_de(obj)
+	for o in [obj] + apoiados:
+		o.visible = false
+		o.set_meta("camada", o.collision_layer)
+		o.collision_layer = 0
+	_criar_fantasma()
+	j.segurar({"tipo": "movel", "id": id})
+	atualizar(j, 0.0, true)
+	return true
+
+
+## Pega um móvel novo (da caixa de entrega) pra colocar.
+func pegar_novo(p_id: String, j: Jogador) -> bool:
+	if carregando() or not j.mao_vazia() or Dados.peca(p_id).is_empty():
+		return false
+	objeto = null
+	id = p_id
+	var t: Array = Dados.peca(p_id)["tamanho"]
+	tamanho = Vector3(t[0], t[1], t[2])
+	apoiados = []
+	_criar_fantasma()
+	j.segurar({"tipo": "movel", "id": id, "novo": true})
+	atualizar(j, 0.0, true)
+	return true
+
+
+## Chamado todo frame pelo jogador enquanto segura um móvel: posiciona o fantasma e valida.
+func atualizar(j: Jogador, delta: float, forcar := false) -> void:
+	if not carregando():
+		return
+	transform_alvo = _pose_desejada(j)
+	_fantasma.global_transform = transform_alvo
+	_relogio += delta
+	var mudou := not transform_alvo.is_equal_approx(_ultimo_validado)
+	if forcar or (mudou and _relogio >= INTERVALO_VALIDAR) or _relogio >= REVALIDAR_PARADO:
+		_relogio = 0.0
+		_ultimo_validado = transform_alvo
+		motivo = validar(transform_alvo)
+		_pintar(motivo == "")
+
+
+func acao_colocar() -> String:
+	if motivo != "":
+		return "!" + Dados.t(motivo)
+	return Dados.t("acao_colocar", {"nome": nome_peca(id)})
+
+
+## Põe o móvel onde o fantasma está. Devolve true se colocou.
+func colocar(j: Jogador) -> bool:
+	if not carregando():
+		return false
+	motivo = validar(transform_alvo)  # valida de novo: alguém pode ter entrado na frente
+	if motivo != "":
+		_pintar(false)
+		return false
+	var pos := transform_alvo.origin
+	var giro := transform_alvo.basis.get_euler().y
+	var dados: Dictionary
+	if objeto != null:
+		var antes := objeto.global_transform
+		objeto.global_position = pos
+		objeto.rotation.y = giro
+		for o in apoiados:  # o que estava em cima vai junto, no mesmo lugar relativo
+			var rel: Transform3D = antes.affine_inverse() * o.global_transform
+			o.global_transform = objeto.global_transform * rel
+			_atualizar_entrada(o)
+		for o in [objeto] + apoiados:
+			o.visible = true
+			o.collision_layer = int(o.get_meta("camada", 1))
+		_atualizar_entrada(objeto)
+	else:
+		loja.entregas.montada(id)
+		dados = {"id": id, "pos": [snappedf(pos.x, 0.01), 0.0, snappedf(pos.z, 0.01)],
+			"giro": snappedf(rad_to_deg(giro), 0.1)}
+		loja.layout["pecas"].append(dados)
+		loja.colocar_peca(dados)
+	_limpar()
+	j.esvaziar_mao()
+	loja.layout_mudou()
+	return true
+
+
+## Soltar/cancelar: a peça volta pro lugar (ou o móvel novo volta pra caixa).
+func cancelar() -> void:
+	if objeto != null:
+		for o in [objeto] + apoiados:
+			o.visible = true
+			o.collision_layer = int(o.get_meta("camada", 1))
+	elif id != "":
+		loja.entregas.devolver(id)  # móvel novo volta pra caixa
+	_limpar()
+
+
+# --- Validação --------------------------------------------------------------------
+
+## "" se dá pra colocar a peça em `xf`; senão a chave do texto do motivo.
+func validar(xf: Transform3D) -> String:
+	var centro := xf.origin
+	var giro := xf.basis.get_euler().y
+	var meia := Vector2(tamanho.x, tamanho.z) / 2.0
+	# 1) dentro da loja (e perto do jogador: não dá pra montar lá de fora, pela parede)
+	var jp := loja.jogador.global_position
+	if not loja.retangulo_lote().has_point(Vector2(jp.x, jp.z)):
+		return "motivo_entre"  # de fora, pela parede, não
+	if Vector2(centro.x - jp.x, centro.z - jp.z).length() > DIST_MAX + maxf(tamanho.x, tamanho.z) / 2.0 + 0.5:
+		return "motivo_fora"
+	var r_lote := loja.retangulo_lote().grow(0.01)
+	for canto in _cantos(centro, meia, giro):
+		if not r_lote.has_point(canto):
+			return "motivo_fora"
+	# 2) em cima de outra peça, ou na frente da porta
+	var ignorar: Array = [objeto] + apoiados
+	for outra in loja.pecas:
+		if outra in ignorar or not is_instance_valid(outra) or not outra.visible:
+			continue
+		if outra.position.y > 0.3:
+			continue  # está em cima de algo (caixa no balcão), letreiro, verga
+		if outra == loja.porta:
+			var meia_porta := Vector2(outra.tamanho.x / 2.0 + 0.2, 1.3)
+			if _sobrepoe(centro, meia, giro, outra.global_position, meia_porta, outra.rotation.y):
+				return "motivo_porta"
+			continue
+		var m2 := Vector2(outra.tamanho.x, outra.tamanho.z) / 2.0 - Vector2.ONE * FOLGA_SOBREPOR
+		if _sobrepoe(centro, meia - Vector2.ONE * FOLGA_SOBREPOR, giro, outra.global_position, m2, outra.rotation.y):
+			return "motivo_ocupado"
+	# 3) alguém em pé ali
+	var pessoas: Array = [loja.jogador] + loja.clientes
+	if objeto == null or objeto != loja.chapa:
+		pessoas += loja.funcionarios_nos  # mexendo na chapa, o cozinheiro vai junto
+	for p in pessoas:
+		if is_instance_valid(p) and _dentro(p.global_position, centro, meia + Vector2.ONE * RAIO_PESSOA, giro):
+			return "motivo_pessoa"
+	# 4) não pode fechar o caminho de ninguém
+	var n := loja.montar_nav(objeto, xf, apoiados)
+	if objeto == null:
+		n.bloquear(centro, tamanho, giro)
+	var pedido := _ponto_simulado(loja.balcao, "ponto_pedido", xf)
+	var caixa_f := _ponto_simulado(loja.caixa, "ponto_cliente", xf)
+	for p in [pedido, caixa_f]:
+		if not n.livre(p) or not n.existe_caminho(loja.nascer, p):
+			return "motivo_caminho"
+	# o jogador (e o cozinheiro) precisam alcançar a frente de cada estação
+	var de := loja.jogador.global_position
+	for outra in loja.pecas + ([] if objeto != null else [null]):
+		var pecas_pontos: Dictionary = Dados.peca(id if outra == null else outra.id_peca).get("pontos", {})
+		for nome_ponto in ["ponto_uso", "ponto_uso_2"]:
+			if not pecas_pontos.has(nome_ponto):
+				continue
+			var ponto: Vector3
+			if outra == null:
+				var l: Array = pecas_pontos[nome_ponto]
+				ponto = xf * Vector3(l[0], 0, l[2])
+			else:
+				ponto = _ponto_simulado(outra, nome_ponto, xf)
+			ponto.y = 0.0
+			if not n.livre(ponto) or not n.existe_caminho(de, ponto):
+				return "motivo_caminho"
+	return ""
+
+
+## Ponto de uma peça, considerando que `objeto` (se for ela ou o suporte dela) iria pra `xf`.
+func _ponto_simulado(obj: ObjetoLoja, nome: String, xf: Transform3D) -> Vector3:
+	if obj == null:
+		return Vector3.ZERO
+	var p := loja.ponto_da_peca(obj, nome)
+	if objeto != null and (obj == objeto or obj in apoiados):
+		p = xf * (objeto.global_transform.affine_inverse() * p)
+	p.y = 0.0
+	return p
+
+
+func _ocupada(obj: ObjetoLoja) -> bool:
+	var meia := Vector2(obj.tamanho.x, obj.tamanho.z) / 2.0 + Vector2.ONE * OCUPADO
+	for c in loja.clientes:
+		if is_instance_valid(c) and c.estado != "saindo" \
+				and _dentro(c.global_position, obj.global_position, meia, obj.rotation.y):
+			return true
+	return false
+
+
+func _em_cima_de(obj: ObjetoLoja) -> Array:
+	var res := []
+	var meia := Vector2(obj.tamanho.x, obj.tamanho.z) / 2.0
+	for o in loja.pecas:
+		if o != obj and is_instance_valid(o) and o.position.y > 0.05 and o.position.y <= obj.tamanho.y + 0.05 \
+				and _dentro(o.global_position, obj.global_position, meia, obj.rotation.y):
+			res.append(o)
+	return res
+
+
+# --- Pose: mira, giro 360° e encaixes -----------------------------------------------
+
+func _pose_desejada(j: Jogador) -> Transform3D:
+	var frente := -j.global_transform.basis.z
+	frente.y = 0.0
+	frente = frente.normalized()
+	var meia_prof := maxf(tamanho.x, tamanho.z) / 2.0
+	var d_min := DIST_MIN + meia_prof * 0.6
+	var d_max := DIST_MAX + meia_prof * 0.4
+	var dist := d_max
+	# onde a mira toca o chão
+	var cam := j.camera.global_transform
+	var raio := -cam.basis.z
+	if raio.y < -0.05:
+		var t := -cam.origin.y / raio.y
+		var toque := cam.origin + raio * t
+		dist = Vector2(toque.x - j.global_position.x, toque.z - j.global_position.z).length()
+	dist = clampf(dist, d_min, d_max)
+	var pos := j.global_position + frente * dist
+	pos.y = 0.0
+	# vem virado pro jogador e acompanha o giro dele
+	var giro := j.rotation.y
+	var encaixou_vizinho := false
+	var vizinho := _vizinho_igual(pos)
+	if vizinho != null and _diferenca_mod(giro, vizinho.rotation.y, PI / 2.0) < PUXAR_GIRO:
+		giro = _mais_perto_mod(giro, vizinho.rotation.y, PI / 2.0)
+		# encosta do lado dele (girado 90°, a largura e a profundidade trocam)
+		var minha := Vector2(tamanho.x, tamanho.z)
+		if _diferenca_mod(giro, vizinho.rotation.y, PI) > 0.01:
+			minha = Vector2(tamanho.z, tamanho.x)
+		var vb := vizinho.global_transform.basis
+		for lado in [vb.x * (vizinho.tamanho.x + minha.x) / 2.0, -vb.x * (vizinho.tamanho.x + minha.x) / 2.0,
+				vb.z * (vizinho.tamanho.z + minha.y) / 2.0, -vb.z * (vizinho.tamanho.z + minha.y) / 2.0]:
+			var cand: Vector3 = vizinho.global_position + lado
+			cand.y = 0.0
+			if cand.distance_to(pos) < PUXAR_POSICAO:
+				pos = cand
+				encaixou_vizinho = true
+				break
+	elif _diferenca_mod(giro, 0.0, PI / 2.0) < PUXAR_GIRO:
+		giro = _mais_perto_mod(giro, 0.0, PI / 2.0)
+	if not encaixou_vizinho:
+		pos = _encostar_na_parede(pos, giro)
+	return Transform3D(Basis(Vector3.UP, giro), pos)
+
+
+func _vizinho_igual(pos: Vector3) -> ObjetoLoja:
+	var melhor: ObjetoLoja = null
+	var melhor_d := maxf(tamanho.x, tamanho.z) + 1.0
+	for o in loja.pecas:
+		if o == objeto or not is_instance_valid(o) or o.id_peca != id or not o.visible:
+			continue
+		var d := Vector2(o.global_position.x - pos.x, o.global_position.z - pos.z).length()
+		if d < melhor_d:
+			melhor_d = d
+			melhor = o
+	return melhor
+
+
+## Mantém dentro da loja e, se estiver perto, encosta na parede.
+func _encostar_na_parede(pos: Vector3, giro: float) -> Vector3:
+	var c := absf(cos(giro))
+	var s := absf(sin(giro))
+	var hx := c * tamanho.x / 2.0 + s * tamanho.z / 2.0
+	var hz := s * tamanho.x / 2.0 + c * tamanho.z / 2.0
+	var r := loja.retangulo_lote()
+	if pos.x - hx < r.position.x + PUXAR_PAREDE:
+		pos.x = r.position.x + hx
+	elif pos.x + hx > r.end.x - PUXAR_PAREDE:
+		pos.x = r.end.x - hx
+	if pos.z - hz < r.position.y + PUXAR_PAREDE:
+		pos.z = r.position.y + hz
+	elif pos.z + hz > r.end.y - PUXAR_PAREDE:
+		pos.z = r.end.y - hz
+	return pos
+
+
+static func _diferenca_mod(a: float, b: float, passo: float) -> float:
+	var d := fposmod(a - b, passo)
+	return minf(d, passo - d)
+
+
+static func _mais_perto_mod(a: float, b: float, passo: float) -> float:
+	return b + roundf((a - b) / passo) * passo
+
+
+# --- Geometria 2D (plano XZ) ----------------------------------------------------------
+
+## Eixos locais de uma peça girada em Y, no plano (x, z).
+static func _eixos(giro: float) -> Array[Vector2]:
+	return [Vector2(cos(giro), -sin(giro)), Vector2(sin(giro), cos(giro))]
+
+
+static func _cantos(centro: Vector3, meia: Vector2, giro: float) -> Array[Vector2]:
+	var e := _eixos(giro)
+	var c := Vector2(centro.x, centro.z)
+	var res: Array[Vector2] = []
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			res.append(c + e[0] * meia.x * sx + e[1] * meia.y * sz)
+	return res
+
+
+static func _dentro(p: Vector3, centro: Vector3, meia: Vector2, giro: float) -> bool:
+	var e := _eixos(giro)
+	var rel := Vector2(p.x - centro.x, p.z - centro.z)
+	return absf(rel.dot(e[0])) <= meia.x and absf(rel.dot(e[1])) <= meia.y
+
+
+## Duas caixas giradas se sobrepõem? (teorema do eixo separador)
+static func _sobrepoe(c1: Vector3, m1: Vector2, g1: float, c2: Vector3, m2: Vector2, g2: float) -> bool:
+	var e1 := _eixos(g1)
+	var e2 := _eixos(g2)
+	var d := Vector2(c2.x - c1.x, c2.z - c1.z)
+	for eixo in [e1[0], e1[1], e2[0], e2[1]]:
+		var r1 := m1.x * absf(e1[0].dot(eixo)) + m1.y * absf(e1[1].dot(eixo))
+		var r2 := m2.x * absf(e2[0].dot(eixo)) + m2.y * absf(e2[1].dot(eixo))
+		if absf(d.dot(eixo)) >= r1 + r2:
+			return false
+	return true
+
+
+# --- Fantasma ---------------------------------------------------------------------------
+
+func _criar_fantasma() -> void:
+	if _fantasma != null:
+		_fantasma.queue_free()
+	_fantasma = Node3D.new()
+	_fantasma.name = "Fantasma"
+	add_child(_fantasma)
+	var cat := Dados.peca(id)
+	var opcoes := loja.opcoes_peca(cat)
+	var v := Visuais.modelo(str(cat.get("categoria", "loja")), id, Jogo.ramo, tamanho, opcoes)
+	if v.name != "Placeholder" and opcoes.has("escala"):
+		v.scale = opcoes["escala"]
+	_fantasma.add_child(v)
+	# a "pegada" no chão, pra ver bem onde encosta
+	var base := MeshInstance3D.new()
+	var caixa := BoxMesh.new()
+	caixa.size = Vector3(tamanho.x, 0.02, tamanho.z)
+	base.mesh = caixa
+	base.position.y = 0.012
+	_fantasma.add_child(base)
+	_pintar(true)
+
+
+func _pintar(ok: bool) -> void:
+	if _fantasma == null:
+		return
+	var mat := _mat_ok if ok else _mat_ruim
+	for g in _fantasma.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).material_override = mat
+		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _material(cor: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = cor
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.no_depth_test = false
+	return m
+
+
+func _limpar() -> void:
+	if _fantasma != null:
+		_fantasma.queue_free()
+		_fantasma = null
+	id = ""
+	objeto = null
+	apoiados = []
+	motivo = ""
+
+
+func _atualizar_entrada(o: ObjetoLoja) -> void:
+	if not o.has_meta("dados"):
+		return
+	var d: Dictionary = o.get_meta("dados")
+	d["pos"] = [snappedf(o.global_position.x, 0.01), snappedf(o.global_position.y, 0.01), snappedf(o.global_position.z, 0.01)]
+	d["giro"] = snappedf(rad_to_deg(o.rotation.y), 0.1)
+	d.erase("rot")

@@ -7,6 +7,7 @@ var loja: Loja
 var _info: Label
 var _tickets: VBoxContainer
 var _acao: Label
+var _mover: Label
 var _mira: Label
 var _fase: Label
 var _avisos: VBoxContainer
@@ -41,6 +42,7 @@ func _ready() -> void:
 	add_child(_mira)
 
 	_acao = _rotulo_centro(Vector2(-400, 40), 30)
+	_mover = _rotulo_centro(Vector2(-400, 84), 24)
 	_fase = _rotulo_centro(Vector2(-400, -170), 26)
 	_fase.add_theme_color_override("font_color", Tema.DESTAQUE)
 
@@ -49,7 +51,7 @@ func _ready() -> void:
 	_avisos.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_avisos)
 
-	_dica_teclado = Tema.rotulo("WASD andar · mouse olhar · E/clique agir · Q soltar · Esc pausa", 18, Color(Tema.TEXTO, 0.7))
+	_dica_teclado = Tema.rotulo("WASD andar · mouse olhar · E/clique agir · F mover móvel · Q soltar · Esc pausa", 18, Color(Tema.TEXTO, 0.7))
 	_ancorar(_dica_teclado, Control.PRESET_BOTTOM_LEFT, Rect2(48, -50, 900, 30))
 	_dica_teclado.autowrap_mode = TextServer.AUTOWRAP_OFF
 	add_child(_dica_teclado)
@@ -95,6 +97,7 @@ func mostrar_controles(visivel: bool) -> void:
 	_dica_teclado.visible = visivel and not toque
 	_mira.visible = visivel
 	_acao.visible = visivel
+	_mover.visible = visivel and not toque
 
 
 func _process(_delta: float) -> void:
@@ -120,6 +123,17 @@ func _process(_delta: float) -> void:
 		_mira.modulate = Tema.DESTAQUE
 	_toque.texto_acao = "" if a.begins_with("!") else a
 	_toque.pode_soltar = not j.mao_vazia()
+	_toque.texto_soltar = Dados.t("acao_cancelar") if j.segura("movel") else Dados.t("acao_soltar")
+	var m := j.acao_mover
+	_toque.pode_mover = m != "" and not m.begins_with("!")
+	if m == "":
+		_mover.text = ""
+	elif m.begins_with("!"):
+		_mover.text = m.substr(1)
+		_mover.modulate = Color(1, 1, 1, 0.55)
+	else:
+		_mover.text = "[F] " + m
+		_mover.modulate = Color.WHITE
 	match Jogo.fase:
 		"fechada":
 			_fase.text = Dados.t("hud_fechada")
