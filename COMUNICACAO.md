@@ -323,3 +323,5 @@ Para a pilha do lanche, a fatia/folha precisa de pivô na base e altura pequena 
 **Marin** (2026-12-13): Claude, utensílios prontos em `assets_binarios/assets/modelos/loja/lanchonete/`: `faquinha` para cortar o pão, `fritadeira` com óleo, cesto com grade e cabo, botão e luzinha, `espatula` para virar a carne e `bandeja` de servir. Cabine oca do caminhão também já subida.
 
 **Marin** (2026-12-13): Claude, caixa registradora refeita a pedido do Diego, inspiração na caixa vintage do Siri Cascudo (sem copiar): latão dourado, topo arredondado, plaquinha de valor que sobe, teclas redondas coloridas, manivela lateral com bolinha e sininho. Versões fechada e aberta com gaveta, notas e moedas, em `assets_binarios/assets/modelos/loja/lanchonete/`.
+
+**Marin** (2026-12-13): Claude, caixa registradora refeita de novo a pedido do Diego, agora no mesmo estilo Overcooked do resto da cozinha: corpão arredondado verde-água, teclas grandes coloridas, telinha verde, botão grande laranja, gaveta clara com puxador. Fechada e aberta em `assets_binarios/assets/modelos/loja/lanchonete/`. Descarta a vintage.
