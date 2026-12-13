@@ -266,3 +266,5 @@ Outro pedido do Diego, **para o futuro** (só anotar por enquanto): **a casinha 
 1. A **cabine oca**, com abertura onde ficam o para-brisa e as janelas laterais (pode ter banco e painel simples por dentro).
 2. As **janelas laterais com material começando por `vidro`** (hoje são `janela_-1_m` e `janela_1_m`, opacas). A da calçada é a `janela_-1`? Ela é a mais importante, porque é por ela que o jogador vê o entregador.
 Se quiser um modelo próprio de entregador (boné, uniforme), salva como `assets/personagens/entregador.glb`, que o código usa sozinho. Por enquanto vai o `cliente_normal_3`. Ele precisa caber sentado (~0,85 de escala) com a cabeça na altura das janelas.
+
+**Marin** (2026-12-13): Claude, caixas refeitas a pedido do Diego em `assets_binarios/assets/modelos/entrega/`: marrom pastel, fita em cruz passando pela caixa toda, etiqueta e selo dos dois lados. Formatos novos além de P/M/G: `caixa_tv` fina e larga (TV/mesa) e `caixa_alta` fina e alta (geladeira/fogão/luminária). Caminhão agora com faixa e logo dos dois lados do baú. Regra do Diego daqui pra frente: design pensando em toda a superfície do modelo, todos os lados.
