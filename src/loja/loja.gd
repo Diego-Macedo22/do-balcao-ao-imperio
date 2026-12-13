@@ -46,6 +46,7 @@ var sujeiras: Array = []
 var tickets: Array = []  # pedidos anotados pelo jogador e ainda não entregues
 
 var tempo_dia := 0.0
+var ceu: Ceu
 var _proximo_cliente := 3.0
 var _proxima_sujeira := 20.0
 var _numero_cliente := 0
@@ -106,9 +107,10 @@ func _montar_ambiente() -> void:
 	sol.directional_shadow_max_distance = 18.0
 	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	add_child(sol)
-	var ceu := Ceu.new()
+	ceu = Ceu.new()
 	add_child(ceu)
-	ceu.montar(-sol.global_transform.basis.z)
+	ceu.montar(sol, env)
+	ceu.definir_hora(hora_atual())
 
 
 func _montar_loja() -> void:
@@ -495,16 +497,23 @@ func abrir_loja() -> void:
 	Jogo.mudar_fase("aberta")
 
 
-func hora_do_dia() -> String:
+## Hora do relógio da loja (8.0 abre ... 20.0 fecha), contínua.
+func hora_atual() -> float:
 	var abre := float(Dados.cfg("hora_abre", 8))
 	var fecha := float(Dados.cfg("hora_fecha", 20))
 	var frac := clampf(tempo_dia / float(Dados.cfg("duracao_dia_segundos", 240)), 0.0, 1.0)
-	var horas := abre + (fecha - abre) * frac
+	return abre + (fecha - abre) * frac
+
+
+func hora_do_dia() -> String:
+	var horas := hora_atual()
 	return "%02d:%02d" % [int(horas), int(fmod(horas, 1.0) * 60.0) / 10 * 10]
 
 
 func _process(delta: float) -> void:
 	_atualizar_teto()
+	if ceu != null:
+		ceu.definir_hora(hora_atual())
 	match Jogo.fase:
 		"aberta":
 			tempo_dia += delta
