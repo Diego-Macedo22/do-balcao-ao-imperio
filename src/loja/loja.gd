@@ -29,6 +29,8 @@ var chapa: Chapa
 var porta: Porta
 var caixa: CaixaRegistradora
 var suporte_vassoura: SuporteVassoura
+var bancada: BancadaMontagem
+var lixeira: Lixeira
 var funcionarios_nos: Array = []
 var construcao: Construcao
 var entregas: Entregas
@@ -50,6 +52,7 @@ var _rng := RandomNumberGenerator.new()
 var ui: CanvasLayer
 var hud: Hud
 var _tela_aberta: Control = null
+var teto: Node3D
 
 
 func _ready() -> void:
@@ -68,7 +71,7 @@ func _ready() -> void:
 	jogador.name = "Jogador"
 	jogador.loja = self
 	add_child(jogador)
-	jogador.global_position = Vector3(0, 0.05, -3.0)
+	jogador.global_position = Vector3(-1.5, 0.05, -1.0)  # atrás do balcão, entre ele e a cozinha
 	jogador.rotation.y = PI  # olhando para o balcão
 	for f in Jogo.funcionarios:
 		_criar_funcionario(f)
@@ -119,10 +122,64 @@ func _montar_loja() -> void:
 		limite.collision_layer = LIMITE_JOGADOR
 		add_child(limite)
 		limite.position = dados_limite[0]
-	layout = Jogo.layout if not Jogo.layout.is_empty() else Dados.layout_inicial(Jogo.ramo)
+	_montar_teto()
+	var inicial := Dados.layout_inicial(Jogo.ramo)
+	layout = Jogo.layout
+	if layout.is_empty() or int(layout.get("versao", 1)) < int(inicial.get("versao", 1)):
+		layout = inicial  # save com a loja antiga (antes da cozinha fechada): começa da nova
 	for dados_peca in layout.get("pecas", []):
 		colocar_peca(dados_peca)
 	reconstruir_navegacao()
+
+
+## Teto: laje por fora (com beiral), forro claro por dentro e luminárias acesas.
+## Some sozinho quando a câmera está acima dele (câmeras de cima, prints, construção vista de cima).
+func _montar_teto() -> void:
+	teto = Node3D.new()
+	teto.name = "Teto"
+	add_child(teto)
+	var lote := Rect2(-6.2, -5.2, 12.4, 12.4)  # por fora das paredes
+	var centro := Vector3(lote.get_center().x, 0, lote.get_center().y)
+	var laje := ObjetoLoja.new()
+	laje.montar(self, "loja", "teto", Vector3(lote.size.x + 0.5, 0.18, lote.size.y + 0.5), {"cor": Color("#8E3B32")}, false)
+	laje.collision_layer = 0  # nada colide com o teto (o jogador nunca chega lá)
+	teto.add_child(laje)
+	laje.position = centro + Vector3(0, 3.0, 0)
+	var forro := ObjetoLoja.new()
+	forro.montar(self, "loja", "forro", Vector3(lote.size.x - 0.4, 0.04, lote.size.y - 0.4), {"cor": Color("#F3EBDD")}, false)
+	forro.collision_layer = 0
+	teto.add_child(forro)
+	forro.position = centro + Vector3(0, 2.96, 0)
+	# luminárias: salão (2), balcão e cozinha
+	for p in [Vector3(-3.0, 0, 3.8), Vector3(3.0, 0, 3.8), Vector3(0, 0, 0.2), Vector3(-2.8, 0, -3.3), Vector3(2.8, 0, -3.3)]:
+		var lum := Node3D.new()
+		lum.name = "Luminaria"
+		var v := Visuais.modelo("loja", "luminaria_teto", "", Vector3(0.5, 0.08, 0.5), {"forma": "cilindro", "cor": Color("#FFF6D8")})
+		v.position.y = -0.08
+		lum.add_child(v)
+		var mi := v.find_child("*", true, false)
+		if mi is MeshInstance3D:
+			var m := StandardMaterial3D.new()
+			m.albedo_color = Color("#FFF6D8")
+			m.emission_enabled = true
+			m.emission = Color("#FFE9B0")
+			m.emission_energy_multiplier = 1.4
+			(mi as MeshInstance3D).material_override = m
+		var luz := OmniLight3D.new()
+		luz.position.y = -0.3
+		luz.omni_range = 6.5
+		luz.light_energy = 0.55
+		luz.light_color = Color("#FFF1D6")
+		lum.add_child(luz)
+		teto.add_child(lum)
+		lum.position = p + Vector3(0, 2.94, 0)
+
+
+func _atualizar_teto() -> void:
+	if teto == null:
+		return
+	var cam := get_viewport().get_camera_3d()
+	teto.visible = cam == null or cam.global_position.y < 2.9
 
 
 func _peca_fixa(categoria: String, id: String, pos: Vector3, tam: Vector3, cor: Color) -> void:
@@ -156,9 +213,13 @@ func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
 		return null
 	var obj := _nova_peca(str(cat.get("script", "")))
 	var t: Array = cat["tamanho"]
-	obj.montar(self, str(cat.get("categoria", "loja")), id, Vector3(t[0], t[1], t[2]), opcoes_peca(cat),
-		bool(cat.get("interagivel", true)))
+	# "modelo": usa o .glb de outro id (ex.: o fogão usa o modelo antigo da chapa)
+	obj.montar(self, str(cat.get("categoria", "loja")), str(cat.get("modelo", id)), Vector3(t[0], t[1], t[2]),
+		opcoes_peca(cat), bool(cat.get("interagivel", true)))
 	obj.id_peca = id
+	obj.name = id.capitalize().replace(" ", "")
+	if cat.get("vazado", false):
+		obj.collision_layer = 0  # porta vai-e-vem e batente: dá pra passar
 	obj.bloqueia = bool(cat.get("bloqueia", true))
 	if cat.get("movel", false):
 		obj.collision_layer |= Construcao.CAMADA_MOVEL
@@ -174,6 +235,8 @@ func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
 		"caixa": caixa = obj as CaixaRegistradora if caixa == null else caixa
 		"chapa": chapa = obj as Chapa if chapa == null else chapa
 		"suporte_vassoura": suporte_vassoura = obj as SuporteVassoura if suporte_vassoura == null else suporte_vassoura
+		"bancada": bancada = obj as BancadaMontagem if bancada == null else bancada
+		"lixeira": lixeira = obj as Lixeira if lixeira == null else lixeira
 		"balcao": balcao = obj if balcao == null else balcao
 	if obj.has_method("preparar"):
 		obj.preparar()
@@ -194,6 +257,9 @@ func _nova_peca(script: String) -> ObjetoLoja:
 		"geladeira": return Geladeira.new()
 		"computador": return Computador.new()
 		"suporte_vassoura": return SuporteVassoura.new()
+		"bancada": return BancadaMontagem.new()
+		"lixeira": return Lixeira.new()
+		"porta_vaivem": return PortaVaivem.new()
 	return ObjetoLoja.new()
 
 
@@ -247,10 +313,11 @@ func montar_nav(trocada: ObjetoLoja = null, xf := Transform3D(), ignorar: Array 
 	for obj in pecas:
 		if not is_instance_valid(obj) or not obj.bloqueia or obj in ignorar:
 			continue
+		var folga := float(Dados.peca(obj.id_peca).get("folga_nav", Navegacao.FOLGA))
 		if obj == trocada:
-			n.bloquear(xf.origin, obj.tamanho, xf.basis.get_euler().y)
+			n.bloquear(xf.origin, obj.tamanho, xf.basis.get_euler().y, folga)
 		else:
-			n.bloquear(obj.global_position, obj.tamanho, obj.rotation.y)
+			n.bloquear(obj.global_position, obj.tamanho, obj.rotation.y, folga)
 	return n
 
 
@@ -388,6 +455,7 @@ func hora_do_dia() -> String:
 
 
 func _process(delta: float) -> void:
+	_atualizar_teto()
 	match Jogo.fase:
 		"aberta":
 			tempo_dia += delta
@@ -623,9 +691,9 @@ func vassoura_devolvida() -> void:
 
 # --- Telas --------------------------------------------------------------------
 
-func abrir_montagem(p_chapa: Chapa) -> void:
+func abrir_montagem(p_bancada: BancadaMontagem) -> void:
 	var tela := TelaMontagem.new()
-	tela.chapa = p_chapa
+	tela.bancada = p_bancada
 	tela.loja = self
 	abrir_tela(tela)
 

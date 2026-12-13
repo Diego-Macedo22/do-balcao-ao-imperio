@@ -1,13 +1,12 @@
 class_name TelaMontagem
 extends TelaBase
-## Estação da lanchonete: carne na chapa (ponto certo!) + montar o lanche na ordem que quiser + embrulhar.
+## Bancada de montagem: monta o lanche na ordem que quiser e embrulha. A carne vem da chapa, na mão
+## (aqui só aparece como anda cada carne na chapa, pra não deixar queimar).
 
-var chapa: Chapa
+var bancada: BancadaMontagem
 var _indice_ticket := 0
 var _rot_ticket: Label
 var _rot_ponto: Label
-var _barra: ProgressBar
-var _bt_carne: Button
 var _bts_ing: Dictionary = {}
 var _rot_montagem: Label
 var _bt_embrulhar: Button
@@ -32,14 +31,10 @@ func montar() -> void:
 	var col_chapa := VBoxContainer.new()
 	col_chapa.custom_minimum_size = Vector2(280, 0)
 	meio.add_child(col_chapa)
-	_rot_ponto = Tema.rotulo("", 26)
+	col_chapa.add_child(Tema.rotulo(Dados.t("montagem_na_chapa"), 22, Tema.LANCHONETE_CREME))
+	_rot_ponto = Tema.rotulo("", 22)
+	_rot_ponto.autowrap_mode = TextServer.AUTOWRAP_WORD
 	col_chapa.add_child(_rot_ponto)
-	_barra = ProgressBar.new()
-	_barra.show_percentage = false
-	_barra.custom_minimum_size = Vector2(260, 28)
-	col_chapa.add_child(_barra)
-	_bt_carne = Tema.botao("", _on_carne, Vector2(260, 80))
-	col_chapa.add_child(_bt_carne)
 	# grade de ingredientes
 	var grade := GridContainer.new()
 	grade.columns = 2
@@ -85,49 +80,39 @@ func _process(_delta: float) -> void:
 		for ing in p.esperado(Dados.ramo(Jogo.ramo)):
 			nomes.append(Dados.nome_ingrediente(ing))
 		_rot_ticket.text = "#%d %s\n%s" % [p.numero, p.resumo(), " + ".join(nomes)]
-	# chapa
-	var ponto := chapa.ponto_atual()
-	var lim := chapa.limites()
-	_barra.max_value = float(lim["queima_depois"]) * 1.25
-	_barra.value = chapa.tempo_carne if chapa.carne_na_chapa else 0.0
-	var cor := Tema.TEXTO
-	match ponto:
-		"cru":
-			cor = Color("#E8A09A")
-		"ponto":
-			cor = Tema.SUCESSO
-		"queimado":
-			cor = Tema.ALERTA
-	_rot_ponto.text = Dados.t("ponto_" + ponto) if ponto != "" else Dados.t("ponto_vazia")
-	_rot_ponto.add_theme_color_override("font_color", cor)
-	_barra.modulate = cor
-	if chapa.carne_na_chapa:
-		_bt_carne.text = Dados.t("montagem_tirar_carne")
-		_bt_carne.disabled = false
+	# como anda cada carne na chapa
+	var chapa: Chapa = loja.chapa
+	if chapa == null or chapa.carnes.is_empty():
+		_rot_ponto.text = Dados.t("ponto_vazia")
 	else:
-		var n := int(Jogo.estoque_estacao.get("carne", 0))
-		_bt_carne.text = Dados.t("montagem_colocar_carne", {"n": n})
-		_bt_carne.disabled = n <= 0
+		var linhas_chapa: Array = []
+		for c in chapa.carnes:
+			var p := chapa.ponto(c)
+			var txt := Dados.t("ponto_" + p)
+			if p == "cru":
+				txt = Dados.t("chapa_virar") if chapa.precisa_virar(c) else Dados.t("ponto_cru")
+			linhas_chapa.append("%d. %s" % [int(c["lugar"]) + 1, txt])
+		_rot_ponto.text = "\n".join(linhas_chapa)
 	for ing in _bts_ing:
 		var n := int(Jogo.estoque_estacao.get(ing, 0))
 		var b: Button = _bts_ing[ing]
 		b.text = "%s (%d)" % [Dados.nome_ingrediente(ing), n]
 		b.disabled = n <= 0
 	# montagem
-	if chapa.montagem.is_empty():
+	if bancada.montagem.is_empty():
 		_rot_montagem.text = Dados.t("montagem_vazia")
 	else:
 		var linhas: Array = []
 		var i_carne := 0
-		for ing in chapa.montagem:
+		for ing in bancada.montagem:
 			var nome := Dados.nome_ingrediente(ing)
 			if ing == "carne":
-				nome += " (" + Dados.t("ponto_" + str(chapa.pontos_carne[i_carne])).to_lower().trim_suffix("!") + ")"
+				nome += " (" + Dados.t("ponto_" + str(bancada.pontos_carne[i_carne])).to_lower().trim_suffix("!") + ")"
 				i_carne += 1
 			linhas.append(nome)
 		linhas.reverse()
 		_rot_montagem.text = "\n".join(linhas)
-	_bt_embrulhar.disabled = chapa.montagem.is_empty()
+	_bt_embrulhar.disabled = bancada.montagem.is_empty()
 
 
 func _trocar_ticket(d: int) -> void:
@@ -136,25 +121,18 @@ func _trocar_ticket(d: int) -> void:
 		_indice_ticket = posmod(_indice_ticket, loja.tickets.size())
 
 
-func _on_carne() -> void:
-	if chapa.carne_na_chapa:
-		chapa.tirar_carne()
-	else:
-		chapa.colocar_carne()
-
-
 func _on_ingrediente(ing: String) -> void:
-	chapa.adicionar(ing)
+	bancada.adicionar(ing)
 
 
 func _on_lixo() -> void:
-	chapa.descartar()
+	bancada.descartar()
 
 
 func _on_embrulhar() -> void:
-	if chapa.montagem.is_empty():
+	if bancada.montagem.is_empty():
 		return
-	loja.jogador.segurar(chapa.embrulhar())
+	loja.jogador.segurar(bancada.embrulhar())
 	Visuais.tocar("embrulhar")
 	fechar()
 

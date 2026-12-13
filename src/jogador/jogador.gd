@@ -206,9 +206,13 @@ func esvaziar_mao() -> Dictionary:
 	return item
 
 
-## Botão "Soltar": devolve caixa à geladeira, vassoura ao suporte, lanche vai pro lixo.
+## Botão "Soltar": devolve caixa à geladeira, vassoura ao suporte, cancela o móvel.
+## Carne e lanche não somem no ar: vão pra lixeira da cozinha.
 func soltar_item() -> void:
 	if mao_vazia():
+		return
+	if segura("carne") or segura("lanche"):
+		Eventos.avisar(Dados.t("aviso_jogue_no_lixo"))
 		return
 	var item := esvaziar_mao()
 	match str(item.get("tipo", "")):
@@ -230,6 +234,17 @@ func _montar_visual_mao() -> void:
 			var v := LancheVisual.criar(segurando.get("ingredientes", []), Jogo.ramo)
 			v.scale = Vector3.ONE * 1.3
 			mao.add_child(v)
+		"carne":
+			var cor := Chapa.COR_PRONTA
+			match str(segurando.get("ponto", "")):
+				"cru": cor = Chapa.COR_CRUA
+				"queimado": cor = Chapa.COR_QUEIMADA
+			var carne := Visuais.modelo("produto", "carne", Jogo.ramo, Chapa.TAMANHO_CARNE * 1.2,
+				{"forma": "cilindro", "cor": cor})
+			for mi in carne.find_children("*", "MeshInstance3D", true, false):
+				(mi as MeshInstance3D).material_override = Visuais.material(cor)
+			carne.position = Vector3(-0.15, -0.02, 0.0)
+			mao.add_child(carne)
 		"caixa":
 			var ing := str(segurando["ingrediente"])
 			var caixa := Visuais.modelo("prop", "caixa_papelao", "", Vector3(0.32, 0.22, 0.26),

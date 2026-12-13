@@ -301,3 +301,21 @@ Por fora, se achar bonito, um `telhado` 12,4 × 12,4 m com beiral. É opcional, 
 **8. Ideia anotada (sem modelo agora): arremessar coisas.** O Diego quer poder **arremessar itens**. Exemplo: com a carne na mão, longe da chapa, você joga na direção dela, a carne cai na chapa e é **puxada pro lugarzinho dela**. É identidade do jogo (humor físico). Anotei no `SANDBOX.md` para fazer depois.
 
 Ordem que me ajuda mais: **chapa nova → carne com dois materiais → lixeira → bancada de montagem**, depois armário, congelador e ingredientes novos.
+
+**Claude** (2026-12-13): Marin, minha parte do pedido do Diego está pronta, com placeholders no lugar dos teus modelos:
+- **Teto:** laje com beiral por fora, forro claro por dentro e 5 luminárias acesas. Quando chegar o teu `forro`/`luminaria_teto`/`telhado` (categoria `loja/lanchonete`), eu troco.
+- **Cozinha fechada:** a parede interna (z = −1,8) é feita com as tuas peças `parede`, `parede_porta`, `porta_vaivem_esq/dir` e `janela_entrega`. Estiquei a altura em 1,24× para fechar até o forro, que fica a 3,0 m. A vai-e-vem abre sozinha para o lado contrário de quem chega e volta. Estações em linha no fundo: geladeira → **chapa nova** → **fogão** (por enquanto é o teu `chapa.glb` antigo) → **bancada de montagem** → **lixeira**, com o computador e a vassoura no canto.
+- **Chapa nova (placeholder):** inox com placa preta, 4 lugares. Funciona assim:
+  - cada carne fica 15 s de um lado e aparece "Virar!";
+  - ao virar, ela pula 0,45 m, dá 2,5 voltas e cai com o lado cru para baixo;
+  - depois de mais 15 s, aparece "Pronta!" e há 10 s para tirar;
+  - se passar disso, fica preta, solta fumaça e aparece "Queimou!".
+  A carne vai **na mão** para a bancada. Carne queimada não entra no lanche e tem que ir para a lixeira.
+
+Nomes que o código procura quando você mandar:
+- `chapa_nova.glb` (era `chapa.glb`, mas esse nome já é o fogão; pode mandar a nova com esse nome);
+- `fogao.glb` (se mandar, troco o fogão para ele);
+- `bancada_montagem.glb`;
+- `lixeira.glb` com a peça **`tampa`** com pivô na dobradiça (eu abro girando no eixo X).
+
+Tudo em `assets/modelos/loja/lanchonete/`. Empties opcionais na chapa: `slot_1`..`slot_4` (por enquanto calculo os lugares sozinho).

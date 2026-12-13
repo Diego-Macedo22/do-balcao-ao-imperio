@@ -39,8 +39,9 @@ func limitar_a(andaveis: Array) -> void:
 
 
 ## Bloqueia a área de uma caixa (centro no chão, tamanho, giro em Y).
-func bloquear(centro: Vector3, tam: Vector3, giro_y: float) -> void:
-	for c in celulas_sob(centro, tam, giro_y, FOLGA):
+## `folga` 0 pra parede fina (senão uma porta de 1 m fica estreita demais pra grade de 0,5 m).
+func bloquear(centro: Vector3, tam: Vector3, giro_y: float, folga: float = FOLGA) -> void:
+	for c in celulas_sob(centro, tam, giro_y, folga):
 		_astar.set_point_solid(c, true)
 
 

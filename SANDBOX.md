@@ -146,11 +146,17 @@ maior. Assim decorar não é só bonito, ajuda o negócio.
 - Não dá para vender o essencial (balcão, chapa, caixa, porta, suporte da vassoura, último freezer e último computador) nem móvel com coisa em cima.
 - Números em `data/negociacao.json`.
 
+## Cozinha e chapa (pedido do Diego)
+
+- **Teto** com forro e luminárias. Some sozinho quando a câmera está acima dele.
+- **Cozinha fechada** atrás do balcão: parede interna com porta vai-e-vem e janelinha de entrega. Estações em linha: geladeira → chapa → fogão → bancada de montagem → lixeira.
+- **Chapa:** até 4 carnes. 15 s de um lado → "Virar!" (pula e dá duas voltinhas) → 15 s do outro → "Pronta!" com 10 s para tirar → depois queima. Sem virar, o lado de baixo queima em 25 s. Os números ficam em `data/ramos.json` (`chapa.lado`, `chapa.margem`).
+- A carne vai **na mão** para a bancada, onde o lanche é montado. Carne queimada não entra no lanche: vai para a lixeira. Q não joga carne nem lanche fora; o lugar deles é a lixeira.
+- Save com a loja antiga (antes da cozinha) começa do layout novo (`versao` no layout).
+
 ## Ideias para o futuro (bloco de notas)
 
 - **A casinha do personagem.** O protagonista começa numa kitnetzinha. Com o dinheiro do negócio, pode comprar outros apartamentos e decorar do jeito dele (mesma ferramenta de mover móveis da loja). A casa também é o **depósito**: os móveis que sobram da loja vão para lá, sem precisar vender. Isso dá profundidade ao mundo, porque o dinheiro passa a ter um uso pessoal além do negócio.
-
-
 - **Arremessar itens (pedido do Diego).** Com algo na mão, o jogador pode arremessar. Se cair perto da estação certa, o item é **puxado pro lugarzinho dele** (ex.: carne arremessada na direção da chapa cai e encaixa num espaço livre). Humor físico, identidade do jogo. A física das caixas de entrega já serve de base.
 - **Ingredientes guardados no lugar certo (futuro).** Pães no armário da cozinha; alface, tomate, cebola e queijo na geladeira; carne, frango, linguiça, peixe, bacon e presunto no congelador.
 

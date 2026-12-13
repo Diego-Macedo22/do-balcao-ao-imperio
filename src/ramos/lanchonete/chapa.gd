@@ -1,57 +1,118 @@
 class_name Chapa
 extends ObjetoLoja
-## Estação própria da lanchonete. A carne continua fritando mesmo com o jogador longe (pode queimar).
-## A montagem em andamento também fica guardada aqui.
+## Chapa da lanchonete: até 4 carnes ao mesmo tempo, cada uma no seu lugar.
+## Cada lado precisa de `lado` segundos (data/ramos.json → chapa). O jogador vira a carne: ela pula,
+## dá duas voltinhas no ar e cai com o lado cru pra baixo. Com os dois lados prontos, há `margem`
+## segundos pra tirar; depois queima (fica preta) e só serve pro lixo. Sem virar, o lado de baixo
+## também queima depois de lado + margem. Continua fritando com o jogador longe.
 
-var carne_na_chapa := false
-var tempo_carne := 0.0
-var montagem: Array = []  # ingredientes de baixo pra cima
-var pontos_carne: Array = []  # ponto de cada carne colocada na montagem
-var _carne_visual: Node3D
-var _pilha_visual: Node3D
+const LUGARES := 4
+const ALTURA_PULO := 0.45
+const TEMPO_VIRADA := 0.7
+const VOLTAS := 2.5  # duas voltinhas e meia: cai com o outro lado pra baixo
+const TAMANHO_CARNE := Vector3(0.2, 0.05, 0.2)
+const COR_CRUA := Color("#D98A80")
+const COR_PRONTA := Color("#8A4A2A")
+const COR_QUEIMADA := Color("#241812")
+
+## Uma entrada por carne na chapa:
+## {lugar, lados: [s_a, s_b] (segundos de cada lado), baixo: 0/1 (lado na chapa), virando, no, etiqueta, fumaca}
+var carnes: Array = []
 var _avisou_queimando := false
 
 
 func preparar() -> void:
-	_carne_visual = Visuais.modelo("produto", "carne", Jogo.ramo, Vector3(0.13, 0.03, 0.13),
-		{"forma": "cilindro", "cor": Color(str(Dados.produtos["carne"]["cor_placeholder"]))})
-	_carne_visual.position = Vector3(-0.35, tamanho.y, 0.05)
-	_carne_visual.visible = false
-	add_child(_carne_visual)
-	Eventos.estoque_mudou.connect(_atualizar_pilha)
+	if visual.name == "Placeholder":
+		_placeholder_chapa()
+		for rot in visual.find_children("*", "Label3D", false, false):
+			rot.queue_free()  # o nome em cima atrapalha as etiquetas das carnes
 
+
+## Placeholder enquanto a Marin não manda a chapa nova: bancada de inox com a placa preta em cima.
+func _placeholder_chapa() -> void:
+	var placa := MeshInstance3D.new()
+	var m := BoxMesh.new()
+	m.size = Vector3(tamanho.x - 0.08, 0.04, tamanho.z - 0.12)
+	placa.mesh = m
+	placa.material_override = Visuais.material(Color("#2A2A2E"))
+	placa.position = Vector3(0, tamanho.y + 0.02, -0.02)
+	visual.add_child(placa)
+	var botao := MeshInstance3D.new()
+	var b := CylinderMesh.new()
+	b.top_radius = 0.035
+	b.bottom_radius = 0.035
+	b.height = 0.04
+	botao.mesh = b
+	botao.material_override = Visuais.material(Color("#D64541"))
+	botao.rotation.x = PI / 2.0
+	botao.position = Vector3(tamanho.x * 0.35, tamanho.y - 0.15, tamanho.z / 2.0 + 0.02)
+	visual.add_child(botao)
+
+
+# --- Regras ------------------------------------------------------------------------
 
 func limites() -> Dictionary:
-	return Dados.ramo(Jogo.ramo).get("chapa", {"cru_ate": 4.0, "queima_depois": 9.0})
+	return Dados.ramo(Jogo.ramo).get("chapa", {})
 
 
-func ponto_atual() -> String:
-	if not carne_na_chapa:
-		return ""
-	var lim := limites()
-	if tempo_carne < float(lim["cru_ate"]):
-		return "cru"
-	if tempo_carne <= float(lim["queima_depois"]):
+func tempo_lado() -> float:
+	return float(limites().get("lado", 15.0))
+
+
+func margem() -> float:
+	return float(limites().get("margem", 10.0))
+
+
+## "cru" (falta algum lado), "ponto" (os dois lados prontos) ou "queimado" (algum lado passou da margem).
+static func ponto_de(lados: Array, lado: float, margem_s: float) -> String:
+	if float(lados[0]) > lado + margem_s or float(lados[1]) > lado + margem_s:
+		return "queimado"
+	if float(lados[0]) >= lado and float(lados[1]) >= lado:
 		return "ponto"
-	return "queimado"
+	return "cru"
 
 
-func _process(delta: float) -> void:
-	if not carne_na_chapa:
-		return
-	tempo_carne += delta
-	var lim := limites()
-	var t := clampf(tempo_carne / float(lim["queima_depois"]), 0.0, 1.3)
-	var cor := Color("#C77B6B").lerp(Color("#7A4128"), minf(t, 1.0))
-	if t > 1.0:
-		cor = Color("#2B1A12")
-	var mi := _carne_visual.find_child("*", true, false)
-	if mi is MeshInstance3D:
-		(mi as MeshInstance3D).material_override = Visuais.material(Color(snappedf(cor.r, 0.05), snappedf(cor.g, 0.05), snappedf(cor.b, 0.05)))
-	if not _avisou_queimando and tempo_carne > float(lim["queima_depois"]) - 1.5 and not loja.montagem_aberta():
-		_avisou_queimando = true
-		Eventos.avisar(Dados.t("aviso_carne_queimando"), "ruim")
+func ponto(c: Dictionary) -> String:
+	return ponto_de(c["lados"], tempo_lado(), margem())
 
+
+func precisa_virar(c: Dictionary) -> bool:
+	return not c["virando"] and ponto(c) == "cru" and float(c["lados"][c["baixo"]]) >= tempo_lado()
+
+
+## Segundos até essa carne queimar (pelo lado que está na chapa).
+func tempo_ate_queimar(c: Dictionary) -> float:
+	return tempo_lado() + margem() - float(c["lados"][c["baixo"]])
+
+
+func lugar_livre() -> int:
+	var ocupados := carnes.map(func(c): return c["lugar"])
+	for i in LUGARES:
+		if not ocupados.has(i):
+			return i
+	return -1
+
+
+## A carne que mais precisa do jogador agora: a mais perto de queimar entre as que dá pra virar ou tirar;
+## depois as queimadas (já era, só ocupam lugar).
+func mais_urgente() -> Dictionary:
+	var melhor: Dictionary = {}
+	for c in carnes:
+		if c["virando"]:
+			continue
+		var p := ponto(c)
+		if p == "ponto" or precisa_virar(c):
+			if melhor.is_empty() or tempo_ate_queimar(c) < tempo_ate_queimar(melhor):
+				melhor = c
+	if not melhor.is_empty():
+		return melhor
+	for c in carnes:
+		if not c["virando"] and ponto(c) == "queimado":
+			return c
+	return {}
+
+
+# --- Interação ---------------------------------------------------------------------
 
 func acao(j: Jogador) -> String:
 	if j.segura("caixa"):
@@ -59,9 +120,23 @@ func acao(j: Jogador) -> String:
 		if Jogo.estacao_cheia(ing):
 			return Dados.t("acao_estacao_cheia", {"ing": Dados.nome_ingrediente(ing)})
 		return Dados.t("acao_repor", {"ing": Dados.nome_ingrediente(ing).to_lower()})
-	if j.mao_vazia():
-		return Dados.t("acao_usar_chapa")
-	return Dados.t("acao_mao_cheia")
+	if not j.mao_vazia():
+		return Dados.t("acao_mao_cheia")
+	var c := mais_urgente()
+	if not c.is_empty():
+		match ponto(c):
+			"ponto":
+				return Dados.t("acao_tirar_carne")
+			"queimado":
+				return Dados.t("acao_tirar_queimada")
+			_:
+				return Dados.t("acao_virar_carne")
+	if lugar_livre() < 0:
+		return Dados.t("acao_chapa_cheia")
+	var n := int(Jogo.estoque_estacao.get("carne", 0))
+	if n <= 0:
+		return Dados.t("acao_sem_carne")
+	return Dados.t("acao_por_carne", {"n": n})
 
 
 func interagir(j: Jogador) -> void:
@@ -71,56 +146,178 @@ func interagir(j: Jogador) -> void:
 			j.esvaziar_mao()
 			Jogo.repor_estacao(ing)
 			Visuais.tocar("repor")
-	elif j.mao_vazia():
-		loja.abrir_montagem(self)
+		return
+	if not j.mao_vazia():
+		return
+	var c := mais_urgente()
+	if not c.is_empty():
+		if precisa_virar(c):
+			virar(c)
+		else:
+			j.segurar(tirar(c))
+		return
+	colocar_carne()
 
 
-# --- Ações usadas pela tela de montagem ---------------------------------------
+# --- Ações (jogador, testes e quem mais usar) --------------------------------------
 
 func colocar_carne() -> bool:
-	if carne_na_chapa or not Jogo.usar_da_estacao("carne"):
+	var lugar := lugar_livre()
+	if lugar < 0 or not Jogo.usar_da_estacao("carne"):
 		return false
-	carne_na_chapa = true
-	tempo_carne = 0.0
+	var no := Visuais.modelo("produto", "carne", Jogo.ramo, TAMANHO_CARNE,
+		{"forma": "cilindro", "cor": COR_CRUA})
+	no.position = _posicao_lugar(lugar)
+	add_child(no)
+	var etiqueta := Label3D.new()
+	etiqueta.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	etiqueta.pixel_size = 0.0018
+	etiqueta.font_size = 30
+	etiqueta.outline_size = 9
+	etiqueta.no_depth_test = true
+	etiqueta.position = _posicao_lugar(lugar) + Vector3(0, 0.14 + 0.09 * (lugar % 2), 0.04)  # alterna a altura: não se encostam
+	add_child(etiqueta)
+	var c := {"lugar": lugar, "lados": [0.0, 0.0], "baixo": 0, "virando": false, "no": no,
+		"etiqueta": etiqueta, "fumaca": null}
+	carnes.append(c)
+	_pintar(c)
 	_avisou_queimando = false
-	_carne_visual.visible = true
 	Visuais.tocar("chapa_chiando")
 	return true
 
 
-func tirar_carne() -> void:
-	if not carne_na_chapa:
+## Vira a carne: pulinho com duas voltinhas, e o lado de cima passa a ficar na chapa.
+func virar(c: Dictionary) -> void:
+	if c["virando"] or not carnes.has(c):
 		return
-	montagem.append("carne")
-	pontos_carne.append(ponto_atual())
-	carne_na_chapa = false
-	_carne_visual.visible = false
-	_atualizar_pilha()
+	c["virando"] = true
+	var no: Node3D = c["no"]
+	var base := _posicao_lugar(int(c["lugar"]))
+	var tw := create_tween()
+	tw.tween_method(func(t: float):
+		if is_instance_valid(no):
+			no.position = base + Vector3(0, 4.0 * ALTURA_PULO * t * (1.0 - t), 0)
+			no.rotation.x = t * VOLTAS * TAU, 0.0, 1.0, TEMPO_VIRADA)
+	tw.tween_callback(func():
+		if not carnes.has(c):
+			return
+		c["virando"] = false
+		c["baixo"] = 1 - int(c["baixo"])
+		no.rotation.x = 0.0
+		no.position = base
+		_pintar(c)
+		Visuais.tocar("chapa_chiando"))
+	Visuais.tocar("virar_carne")
 
 
-func adicionar(ing: String) -> bool:
-	if not Jogo.usar_da_estacao(ing):
-		return false
-	montagem.append(ing)
-	_atualizar_pilha()
-	return true
+## Tira a carne da chapa e devolve o item pra mão ({"tipo": "carne", "ponto": ...}).
+func tirar(c: Dictionary) -> Dictionary:
+	if not carnes.has(c):
+		return {}
+	var p := ponto(c)
+	carnes.erase(c)
+	(c["no"] as Node).queue_free()
+	(c["etiqueta"] as Node).queue_free()
+	if c["fumaca"] != null:
+		(c["fumaca"] as Node).queue_free()
+	return {"tipo": "carne", "ponto": p}
 
 
-func descartar() -> void:
-	montagem.clear()
-	pontos_carne.clear()
-	_atualizar_pilha()
+func _posicao_lugar(lugar: int) -> Vector3:
+	var passo := (tamanho.x - 0.2) / float(LUGARES)
+	return Vector3(-(tamanho.x - 0.2) / 2.0 + passo * (lugar + 0.5), tamanho.y + 0.045, -0.02)
 
 
-func embrulhar() -> Dictionary:
-	var lanche := {"tipo": "lanche", "ingredientes": montagem.duplicate(), "pontos_carne": pontos_carne.duplicate()}
-	descartar()
-	return lanche
+# --- Fritando --------------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	for c in carnes:
+		if c["virando"]:
+			continue
+		var antes := ponto(c)
+		c["lados"][c["baixo"]] = float(c["lados"][c["baixo"]]) + delta
+		var agora := ponto(c)
+		if agora == "queimado" and antes != "queimado":
+			_queimou(c)
+		_pintar(c)
+		if not _avisou_queimando and agora != "queimado" and tempo_ate_queimar(c) < 3.0 \
+				and not (loja != null and loja.montagem_aberta()):
+			_avisou_queimando = true
+			Eventos.avisar(Dados.t("aviso_carne_queimando"), "ruim")
 
 
-func _atualizar_pilha() -> void:
-	if _pilha_visual != null:
-		_pilha_visual.queue_free()
-	_pilha_visual = LancheVisual.criar(montagem, Jogo.ramo)
-	_pilha_visual.position = Vector3(0.35, tamanho.y, 0.05)
-	add_child(_pilha_visual)
+static func cor_do_lado(segundos: float, lado: float, margem_s: float) -> Color:
+	if segundos < lado:
+		return COR_CRUA.lerp(COR_PRONTA, segundos / lado)
+	if segundos <= lado + margem_s:
+		return COR_PRONTA.lerp(COR_PRONTA.darkened(0.35), (segundos - lado) / margem_s)
+	return COR_QUEIMADA
+
+
+## A carne mostra a cor do lado de cima (e um pouco do de baixo, que vai cozinhando por dentro).
+## A etiqueta em cima diz o que fazer: barrinha cozinhando, "Virar!", "Pronta!" ou "Queimou!".
+func _pintar(c: Dictionary) -> void:
+	var lado := tempo_lado()
+	var m := margem()
+	var cima := cor_do_lado(float(c["lados"][1 - int(c["baixo"])]), lado, m)
+	var baixo := cor_do_lado(float(c["lados"][c["baixo"]]), lado, m)
+	var cor := cima.lerp(baixo, 0.25)
+	if ponto(c) == "queimado":
+		cor = cor.lerp(COR_QUEIMADA, 0.85)  # queimou: preta dos dois lados
+	cor = Color(snappedf(cor.r, 0.04), snappedf(cor.g, 0.04), snappedf(cor.b, 0.04))
+	for mi in (c["no"] as Node).find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = Visuais.material(cor)
+	var et: Label3D = c["etiqueta"]
+	var p := ponto(c)
+	if p == "queimado":
+		et.text = Dados.t("chapa_queimou")
+		et.modulate = Tema.ALERTA
+	elif p == "ponto":
+		et.text = Dados.t("chapa_pronta") + " " + _barra(1.0 - (float(c["lados"][c["baixo"]]) - lado) / m)
+		et.modulate = Tema.SUCESSO
+	elif precisa_virar(c):
+		et.text = Dados.t("chapa_virar") + " " + _barra(1.0 - (float(c["lados"][c["baixo"]]) - lado) / m)
+		et.modulate = Color("#FFC94A")
+	else:
+		et.text = _barra(float(c["lados"][c["baixo"]]) / lado)
+		et.modulate = Color.WHITE
+
+
+static func _barra(frac: float) -> String:
+	var n := clampi(int(round(clampf(frac, 0.0, 1.0) * 5.0)), 0, 5)
+	return "●".repeat(n) + "○".repeat(5 - n)
+
+
+func _queimou(c: Dictionary) -> void:
+	var p := CPUParticles3D.new()
+	p.amount = 10
+	p.lifetime = 1.2
+	p.direction = Vector3.UP
+	p.spread = 15.0
+	p.initial_velocity_min = 0.25
+	p.initial_velocity_max = 0.45
+	p.gravity = Vector3(0, 0.15, 0)
+	p.scale_amount_min = 0.6
+	var curva := Curve.new()
+	curva.add_point(Vector2(0, 0.5))
+	curva.add_point(Vector2(1, 1.8))
+	p.scale_amount_curve = curva
+	var cor := Gradient.new()
+	cor.set_color(0, Color(0.25, 0.24, 0.24, 0.85))
+	cor.set_color(1, Color(0.45, 0.45, 0.45, 0.0))
+	p.color_ramp = cor
+	var m := SphereMesh.new()
+	m.radius = 0.05
+	m.height = 0.1
+	m.radial_segments = 6
+	m.rings = 3
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.material = mat
+	p.mesh = m
+	p.position = _posicao_lugar(int(c["lugar"])) + Vector3(0, 0.04, 0)
+	add_child(p)
+	c["fumaca"] = p
+	Eventos.avisar(Dados.t("aviso_carne_queimou"), "ruim")

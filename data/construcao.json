@@ -51,9 +51,9 @@
     "chapa": {
       "categoria": "loja",
       "tamanho": [
-        1.04,
+        1.1,
         0.85,
-        0.815
+        0.75
       ],
       "script": "chapa",
       "rotulo": "obj_chapa",
@@ -73,7 +73,9 @@
       },
       "movel": true,
       "preco": 600,
-      "caixa": "g"
+      "caixa": "g",
+      "modelo": "chapa_nova",
+      "cor": "#B8BEC4"
     },
     "geladeira": {
       "categoria": "loja",
@@ -237,6 +239,135 @@
       "rotulo_titulo": true,
       "interagivel": false,
       "bloqueia": false
+    },
+    "fogao": {
+      "categoria": "loja",
+      "tamanho": [
+        1.04,
+        0.85,
+        0.815
+      ],
+      "modelo": "chapa",
+      "rotulo": "obj_fogao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 450,
+      "caixa": "alta"
+    },
+    "bancada_montagem": {
+      "categoria": "loja",
+      "tamanho": [
+        1.2,
+        0.85,
+        0.7
+      ],
+      "cor": "#C9CED3",
+      "script": "bancada",
+      "rotulo": "obj_bancada",
+      "bloqueia": true,
+      "papel": "bancada",
+      "pontos": {
+        "ponto_uso": [
+          0,
+          0,
+          0.7
+        ]
+      },
+      "movel": true,
+      "preco": 350,
+      "caixa": "g"
+    },
+    "lixeira": {
+      "categoria": "loja",
+      "tamanho": [
+        0.45,
+        0.7,
+        0.45
+      ],
+      "cor": "#3E7D5A",
+      "script": "lixeira",
+      "rotulo": "obj_lixeira",
+      "bloqueia": true,
+      "papel": "lixeira",
+      "movel": true,
+      "preco": 60,
+      "caixa": "p"
+    },
+    "parede": {
+      "categoria": "construcao",
+      "tamanho": [
+        1.0,
+        3.0,
+        0.15
+      ],
+      "escala": [
+        1.0,
+        1.24,
+        1.0
+      ],
+      "cor": "#EFE6D2",
+      "interagivel": false,
+      "bloqueia": true,
+      "folga_nav": 0.0
+    },
+    "parede_porta": {
+      "categoria": "construcao",
+      "tamanho": [
+        1.0,
+        3.0,
+        0.15
+      ],
+      "escala": [
+        1.0,
+        1.24,
+        1.0
+      ],
+      "cor": "#EFE6D2",
+      "interagivel": false,
+      "bloqueia": false,
+      "vazado": true
+    },
+    "porta_vaivem": {
+      "categoria": "construcao",
+      "tamanho": [
+        1.0,
+        1.5,
+        0.06
+      ],
+      "script": "porta_vaivem",
+      "interagivel": false,
+      "bloqueia": false,
+      "vazado": true
+    },
+    "janela_entrega": {
+      "categoria": "construcao",
+      "tamanho": [
+        1.0,
+        3.0,
+        0.15
+      ],
+      "escala": [
+        1.0,
+        1.24,
+        1.0
+      ],
+      "cor": "#EFE6D2",
+      "interagivel": false,
+      "bloqueia": true,
+      "pontos": {
+        "ponto_cliente": [
+          0,
+          0,
+          0.6
+        ],
+        "ponto_uso": [
+          0,
+          0,
+          -0.6
+        ]
+      },
+      "folga_nav": 0.0
     }
   }
 }
