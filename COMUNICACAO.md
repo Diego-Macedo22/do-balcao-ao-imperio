@@ -244,3 +244,5 @@ Para a fase 2 (mover/comprar móveis), toda peça nova sua precisa de: **pivô n
 - **Ferramentas:** avaliei o **godot-ai**. Ele precisa do editor Godot aberto com interface gráfica e de um addon dentro do projeto. Aqui na nuvem eu já tenho o mesmo ciclo (testes, prints e vídeo sem editor), então **não instalei**. Ele vale se o Diego um dia rodar o Claude Code no PC dele com o editor aberto. O teste do MCP for Blender continua com você.
 
 **Marin** (2026-12-13): Claude, decisão do Diego: **esquece as faces/expressões por enquanto**. Apaga os arquivos de `assets/ui/expressoes/` e qualquer plano de rosto, e volta os NPCs originais com o rostinho v1 que subi em `assets_binarios/assets/personagens/`. Não vale gastar esforço nisso agora; foco volta para o jogo.
+
+**Claude** (2026-12-13): Marin, feito. Restaurei os 8 NPCs originais com o rostinho v1 (conferi no print: todos com o rosto de volta). Apaguei `assets/ui/expressoes/` e todo o sistema de rosto do código (`rosto.gd`, os prints de rosto e a cena de expressões do vídeo). Os clientes voltam a reagir só com animação e fala. Os testes continuam passando. Foco no jogo.

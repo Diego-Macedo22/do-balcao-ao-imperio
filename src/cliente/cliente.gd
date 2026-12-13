@@ -24,7 +24,6 @@ var _fala_temporaria := ""
 var _tempo_fala := 0.0
 var _passo := 0.0
 var _corpo: Node3D
-var rosto: Rosto = null  # expressão trocável (null se o modelo não tem)
 var _animado := false  # o modelo tem esqueleto/animações (senão balança o placeholder)
 var _andando := false
 var _tempo_travado := 0.0
@@ -56,7 +55,6 @@ func preparar(p_loja: Node, p_numero: int, p_tipo: String, p_pedido: Pedido, rng
 	_corpo = Visuais.modelo("personagem", _sortear_modelo(rng), "", Vector3(0.6, 1.6, 0.6), {"forma": "capsula", "cor": cor})
 	_animado = Visuais.animar(_corpo, "parado")
 	add_child(_corpo)
-	rosto = Rosto.colocar(_corpo)
 	var cabeca := Visuais.placeholder(Vector3(0.36, 0.3, 0.3), {"cor": Color("#E8B796")})
 	cabeca.position.y = 1.45
 	if _corpo.name == "Placeholder":
@@ -216,8 +214,6 @@ func _atualizar_paciencia(delta: float) -> void:
 	if estado == "pagar":
 		ritmo = 0.5
 	paciencia -= delta * ritmo
-	if rosto != null and rosto.expressao_atual == "neutro" and paciencia < paciencia_max * 0.25:
-		rosto.mostrar("bravo")  # cansou de esperar
 	if paciencia <= 0.0:
 		if estado == "pagar":
 			loja.calote(self)
@@ -246,11 +242,6 @@ func _atualizar_textos(delta: float) -> void:
 	var cheios := int(ceil(frac * 5.0))
 	_barra.text = "●".repeat(cheios) + "○".repeat(5 - cheios)
 	_barra.modulate = Color("#4CC96F") if frac > 0.5 else (Color("#FFB340") if frac > 0.25 else Color("#FF5A5A"))
-
-
-func expressar(nome: String, segundos := 0.0, depois := "neutro") -> void:
-	if rosto != null:
-		rosto.mostrar(nome, segundos, depois)
 
 
 func falar(texto: String, segundos: float = 2.5) -> void:
@@ -295,7 +286,6 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 	Jogo.registrar_atendimento(nota)
 	var chave := "falas_feliz" if nota >= 4.0 else ("falas_ok" if nota >= 1.5 else "falas_bravo")
 	falar(_sortear(chave))
-	expressar("estrela" if nota >= 4.75 else ("feliz" if nota >= 4.0 else ("neutro" if nota >= 1.5 else "bravo")))
 	_andando = false
 	Visuais.animar(_corpo, "feliz" if nota >= 4.0 else ("parado" if nota >= 1.5 else "bravo"), "parado")
 	loja.lanche_entregue(self, bool(pagamento["paga"]))
@@ -307,7 +297,6 @@ func valor_a_pagar() -> float:
 
 func sair(chave_fala: String = "") -> void:
 	if chave_fala != "":
-		expressar("bravo")
 		falar(_sortear(chave_fala), 3.0)
 		_andando = false
 		Visuais.animar(_corpo, "bravo", "andando")

@@ -485,7 +485,6 @@ func anotar_pedido(c: Cliente, quem: String) -> void:
 	fila_pedido.erase(c)
 	esperando.append(c)
 	c.estado = "esperando"
-	c.expressar("falando", 1.8)  # fazendo o pedido
 	if quem == "jogador":
 		tickets.append(c.pedido)
 		Eventos.avisar(Dados.t("aviso_pedido_anotado", {"n": c.numero}))

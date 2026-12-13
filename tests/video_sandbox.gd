@@ -13,7 +13,6 @@ func _ready() -> void:
 	Jogo.controles_toque = 0
 	_criar_titulo()
 	await _trecho_colisao()
-	await _trecho_expressoes()
 	await _trecho_entrega()
 	await _trecho_mover_aberta()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
@@ -36,29 +35,6 @@ func _trecho_colisao() -> void:
 		await get_tree().process_frame
 		t += get_process_delta_time()
 	Engine.time_scale = 1.0
-
-
-func _trecho_expressoes() -> void:
-	_nova_loja()
-	_mostrar_titulo("Expressões da Marin no rosto (neutro, falando, feliz, bravo, estrela)")
-	_camera()
-	_cam.fov = 50
-	var ids := ["cliente_normal", "cliente_normal_2", "cliente_normal_3", "cliente_apressado",
-		"cliente_exigente", "funcionario_cozinheiro", "seguranca", "vilao"]
-	var rostos: Array = []
-	for i in ids.size():
-		var m := Visuais.modelo("personagem", ids[i], "", Vector3(0.6, 1.6, 0.6))
-		loja.add_child(m)
-		m.position = Vector3(-3.5 + i * 1.0, 0, 3.0)
-		m.rotation.y = 0.0  # de frente pra câmera
-		rostos.append(Rosto.colocar(m))
-	_cam.global_position = Vector3(0, 1.3, 6.7)
-	_cam.look_at(Vector3(0, 0.9, 3.0))
-	for e in ["neutro", "falando", "feliz", "bravo", "estrela"]:
-		for i in rostos.size():
-			if rostos[i] != null:
-				rostos[i].mostrar(e)
-		await _esperar(1.3)
 
 
 func _trecho_entrega() -> void:
