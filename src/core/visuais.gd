@@ -293,7 +293,9 @@ func animar(modelo: Node, nome: String, depois: String = "") -> bool:
 			ap.play(candidato, 0.15)
 			if depois != "" and not nome in ANIMACOES_EM_LOOP:
 				var proxima: String = depois
-				ap.animation_finished.connect(func(_n): animar(modelo, proxima), CONNECT_ONE_SHOT)
+				ap.animation_finished.connect(func(_n):
+					if is_instance_valid(modelo):
+						animar(modelo, proxima), CONNECT_ONE_SHOT)
 			return true
 	return false
 
