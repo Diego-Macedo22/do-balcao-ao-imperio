@@ -9,6 +9,8 @@ const CAMINHOS := {
 	"rua": "res://assets/modelos/rua/{id}.glb",
 	"entrega": "res://assets/modelos/entrega/{id}.glb",
 	"construcao": "res://assets/modelos/construcao/{id}.glb",
+	"decoracao": "res://assets/modelos/decoracao/{id}.glb",
+	"cozinha": "res://assets/modelos/cozinha/{id}.glb",
 	"personagem": "res://assets/personagens/{id}.glb",
 	"icone": "res://assets/ui/icones/{id}.svg",
 	"sfx": "res://assets/audio/sfx/{id}.wav",

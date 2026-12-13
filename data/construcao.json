@@ -27,7 +27,8 @@
       },
       "movel": true,
       "preco": 250,
-      "caixa": "g"
+      "caixa": "g",
+      "grupo": "salao"
     },
     "caixa_registradora": {
       "categoria": "loja",
@@ -74,7 +75,8 @@
       "movel": true,
       "preco": 600,
       "caixa": "g",
-      "cor": "#B8BEC4"
+      "cor": "#B8BEC4",
+      "grupo": "cozinha"
     },
     "geladeira": {
       "categoria": "loja",
@@ -90,7 +92,8 @@
       "papel": "geladeira",
       "movel": true,
       "preco": 500,
-      "caixa": "alta"
+      "caixa": "alta",
+      "grupo": "cozinha"
     },
     "mesa_computador": {
       "categoria": "loja",
@@ -110,7 +113,8 @@
       "papel": "computador",
       "movel": true,
       "preco": 300,
-      "caixa": "m"
+      "caixa": "m",
+      "grupo": "salao"
     },
     "suporte_vassoura": {
       "categoria": "loja",
@@ -125,7 +129,8 @@
       "papel": "suporte_vassoura",
       "movel": true,
       "preco": 40,
-      "caixa": "p"
+      "caixa": "p",
+      "grupo": "salao"
     },
     "mesa": {
       "categoria": "loja",
@@ -139,7 +144,8 @@
       "bloqueia": true,
       "movel": true,
       "preco": 120,
-      "caixa": "tv"
+      "caixa": "tv",
+      "grupo": "salao"
     },
     "porta": {
       "categoria": "loja",
@@ -256,7 +262,8 @@
       "bloqueia": true,
       "movel": true,
       "preco": 450,
-      "caixa": "alta"
+      "caixa": "alta",
+      "grupo": "cozinha"
     },
     "bancada_montagem": {
       "categoria": "loja",
@@ -279,7 +286,8 @@
       },
       "movel": true,
       "preco": 350,
-      "caixa": "g"
+      "caixa": "g",
+      "grupo": "cozinha"
     },
     "lixeira": {
       "categoria": "loja",
@@ -296,7 +304,8 @@
       "movel": true,
       "preco": 60,
       "caixa": "p",
-      "cru": true
+      "cru": true,
+      "grupo": "cozinha"
     },
     "fritadeira": {
       "categoria": "loja",
@@ -320,7 +329,8 @@
       "movel": true,
       "preco": 350,
       "caixa": "m",
-      "cru": true
+      "cru": true,
+      "grupo": "cozinha"
     },
     "parede": {
       "categoria": "construcao",
@@ -410,7 +420,8 @@
       "bloqueia": true,
       "movel": true,
       "preco": 220,
-      "caixa": "alta"
+      "caixa": "alta",
+      "grupo": "cozinha"
     },
     "congelador": {
       "categoria": "loja",
@@ -424,7 +435,712 @@
       "bloqueia": true,
       "movel": true,
       "preco": 550,
+      "caixa": "g",
+      "grupo": "cozinha"
+    },
+    "bancada_madeira": {
+      "categoria": "cozinha",
+      "tamanho": [
+        1.3,
+        0.88,
+        0.77
+      ],
+      "grupo": "cozinha",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 160,
       "caixa": "g"
+    },
+    "bancada_retro": {
+      "categoria": "cozinha",
+      "tamanho": [
+        1.3,
+        0.88,
+        0.77
+      ],
+      "grupo": "cozinha",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 220,
+      "caixa": "g"
+    },
+    "bancada_inox": {
+      "categoria": "cozinha",
+      "tamanho": [
+        1.3,
+        0.88,
+        0.77
+      ],
+      "grupo": "cozinha",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 260,
+      "caixa": "g"
+    },
+    "fogao_simples": {
+      "categoria": "cozinha",
+      "tamanho": [
+        0.88,
+        1.17,
+        0.74
+      ],
+      "grupo": "cozinha",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 250,
+      "caixa": "alta",
+      "rotulo": "obj_fogao"
+    },
+    "fogao_retro": {
+      "categoria": "cozinha",
+      "tamanho": [
+        0.88,
+        1.17,
+        0.74
+      ],
+      "grupo": "cozinha",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 400,
+      "caixa": "alta",
+      "rotulo": "obj_fogao"
+    },
+    "fogao_inox": {
+      "categoria": "cozinha",
+      "tamanho": [
+        0.88,
+        1.17,
+        0.74
+      ],
+      "grupo": "cozinha",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 550,
+      "caixa": "alta",
+      "rotulo": "obj_fogao"
+    },
+    "pia_simples": {
+      "categoria": "cozinha",
+      "tamanho": [
+        1.08,
+        1.13,
+        0.69
+      ],
+      "grupo": "cozinha",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 150,
+      "caixa": "g"
+    },
+    "pia_retro": {
+      "categoria": "cozinha",
+      "tamanho": [
+        1.08,
+        1.13,
+        0.69
+      ],
+      "grupo": "cozinha",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 260,
+      "caixa": "g"
+    },
+    "pia_dupla": {
+      "categoria": "cozinha",
+      "tamanho": [
+        1.08,
+        1.13,
+        0.69
+      ],
+      "grupo": "cozinha",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 320,
+      "caixa": "g"
+    },
+    "armario_alto": {
+      "categoria": "cozinha",
+      "tamanho": [
+        0.94,
+        1.9,
+        0.58
+      ],
+      "grupo": "cozinha",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 280,
+      "caixa": "alta",
+      "rotulo": "obj_armario"
+    },
+    "congelador_vertical": {
+      "categoria": "cozinha",
+      "tamanho": [
+        0.86,
+        1.9,
+        0.78
+      ],
+      "grupo": "cozinha",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 600,
+      "caixa": "alta",
+      "rotulo": "obj_congelador"
+    },
+    "geladeira_retro": {
+      "categoria": "cozinha",
+      "tamanho": [
+        0.9,
+        1.9,
+        0.78
+      ],
+      "grupo": "cozinha",
+      "interagivel": true,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 580,
+      "caixa": "alta",
+      "script": "geladeira",
+      "rotulo": "obj_geladeira",
+      "papel": "geladeira"
+    },
+    "geladeira_inox": {
+      "categoria": "cozinha",
+      "tamanho": [
+        0.9,
+        1.9,
+        0.78
+      ],
+      "grupo": "cozinha",
+      "interagivel": true,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 650,
+      "caixa": "alta",
+      "script": "geladeira",
+      "rotulo": "obj_geladeira",
+      "papel": "geladeira"
+    },
+    "geladeira_vitrine": {
+      "categoria": "cozinha",
+      "tamanho": [
+        0.9,
+        1.9,
+        0.78
+      ],
+      "grupo": "cozinha",
+      "interagivel": true,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 800,
+      "caixa": "alta",
+      "script": "geladeira",
+      "rotulo": "obj_geladeira",
+      "papel": "geladeira"
+    },
+    "lixeira_colorida": {
+      "categoria": "cozinha",
+      "tamanho": [
+        0.52,
+        0.77,
+        0.58
+      ],
+      "grupo": "cozinha",
+      "interagivel": true,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 70,
+      "caixa": "p",
+      "script": "lixeira",
+      "rotulo": "obj_lixeira",
+      "papel": "lixeira",
+      "cru": true
+    },
+    "lixeira_inox": {
+      "categoria": "cozinha",
+      "tamanho": [
+        0.52,
+        0.77,
+        0.58
+      ],
+      "grupo": "cozinha",
+      "interagivel": true,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 90,
+      "caixa": "p",
+      "script": "lixeira",
+      "rotulo": "obj_lixeira",
+      "papel": "lixeira",
+      "cru": true
+    },
+    "chapa_grande": {
+      "categoria": "cozinha",
+      "tamanho": [
+        1.5,
+        0.91,
+        0.79
+      ],
+      "grupo": "cozinha",
+      "interagivel": true,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 900,
+      "caixa": "g",
+      "script": "chapa",
+      "rotulo": "obj_chapa",
+      "papel": "chapa",
+      "pontos": {
+        "ponto_uso": [
+          0,
+          0,
+          0.65
+        ],
+        "ponto_uso_2": [
+          -0.95,
+          0,
+          0.75
+        ]
+      }
+    },
+    "fritadeira_dupla": {
+      "categoria": "cozinha",
+      "tamanho": [
+        1.14,
+        0.92,
+        0.69
+      ],
+      "grupo": "cozinha",
+      "interagivel": true,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 550,
+      "caixa": "g",
+      "script": "fritadeira",
+      "rotulo": "obj_fritadeira",
+      "papel": "fritadeira",
+      "cru": true,
+      "pontos": {
+        "ponto_uso": [
+          0,
+          0,
+          0.7
+        ]
+      }
+    },
+    "mesa_quadrada": {
+      "categoria": "decoracao",
+      "tamanho": [
+        0.9,
+        0.76,
+        0.9
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 100,
+      "caixa": "tv"
+    },
+    "mesa_madeira": {
+      "categoria": "decoracao",
+      "tamanho": [
+        0.9,
+        0.76,
+        0.9
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 150,
+      "caixa": "tv"
+    },
+    "mesa_vidro": {
+      "categoria": "decoracao",
+      "tamanho": [
+        0.9,
+        0.76,
+        0.9
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 220,
+      "caixa": "tv"
+    },
+    "cadeira_madeira": {
+      "categoria": "decoracao",
+      "tamanho": [
+        0.48,
+        1.05,
+        0.48
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 40,
+      "caixa": "p"
+    },
+    "cadeira_colorida": {
+      "categoria": "decoracao",
+      "tamanho": [
+        0.48,
+        1.05,
+        0.48
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 55,
+      "caixa": "p"
+    },
+    "cadeira_fofa": {
+      "categoria": "decoracao",
+      "tamanho": [
+        0.48,
+        1.05,
+        0.48
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 90,
+      "caixa": "p"
+    },
+    "banqueta": {
+      "categoria": "decoracao",
+      "tamanho": [
+        0.6,
+        1.12,
+        0.6
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 50,
+      "caixa": "p"
+    },
+    "estante_colorida": {
+      "categoria": "decoracao",
+      "tamanho": [
+        0.98,
+        1.26,
+        0.38
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 130,
+      "caixa": "g"
+    },
+    "estante": {
+      "categoria": "decoracao",
+      "tamanho": [
+        0.98,
+        1.26,
+        0.38
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 150,
+      "caixa": "g"
+    },
+    "estante_metal": {
+      "categoria": "decoracao",
+      "tamanho": [
+        0.98,
+        1.26,
+        0.38
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 170,
+      "caixa": "g"
+    },
+    "planta_mesa": {
+      "categoria": "decoracao",
+      "tamanho": [
+        0.3,
+        0.37,
+        0.2
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "bloqueia": false,
+      "movel": true,
+      "preco": 25,
+      "caixa": "p"
+    },
+    "planta_flor": {
+      "categoria": "decoracao",
+      "tamanho": [
+        0.42,
+        0.51,
+        0.4
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "bloqueia": false,
+      "movel": true,
+      "preco": 35,
+      "caixa": "p"
+    },
+    "planta_vaso": {
+      "categoria": "decoracao",
+      "tamanho": [
+        0.63,
+        1.05,
+        0.46
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 60,
+      "caixa": "m"
+    },
+    "planta_grande": {
+      "categoria": "decoracao",
+      "tamanho": [
+        1.01,
+        1.45,
+        0.74
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 120,
+      "caixa": "alta"
+    },
+    "quadro_hamburguer": {
+      "categoria": "decoracao",
+      "tamanho": [
+        0.62,
+        0.72,
+        0.08
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "bloqueia": false,
+      "movel": true,
+      "preco": 45,
+      "caixa": "tv",
+      "na_parede": true,
+      "elevar": 1.3
+    },
+    "quadro_fritas": {
+      "categoria": "decoracao",
+      "tamanho": [
+        0.62,
+        0.72,
+        0.08
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "bloqueia": false,
+      "movel": true,
+      "preco": 45,
+      "caixa": "tv",
+      "na_parede": true,
+      "elevar": 1.3
+    },
+    "quadro_refri": {
+      "categoria": "decoracao",
+      "tamanho": [
+        0.62,
+        0.72,
+        0.08
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "bloqueia": false,
+      "movel": true,
+      "preco": 45,
+      "caixa": "tv",
+      "na_parede": true,
+      "elevar": 1.3
+    },
+    "quadro_menu": {
+      "categoria": "decoracao",
+      "tamanho": [
+        1.1,
+        1.0,
+        0.1
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "bloqueia": false,
+      "movel": true,
+      "preco": 80,
+      "caixa": "tv",
+      "na_parede": true,
+      "elevar": 1.1
+    },
+    "letreiro_loja": {
+      "categoria": "decoracao",
+      "tamanho": [
+        1.6,
+        0.76,
+        0.19
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "bloqueia": false,
+      "movel": true,
+      "preco": 150,
+      "caixa": "tv",
+      "na_parede": true,
+      "elevar": 1.75
+    },
+    "luminaria_parede": {
+      "categoria": "decoracao",
+      "tamanho": [
+        0.36,
+        0.7,
+        0.38
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "bloqueia": false,
+      "movel": true,
+      "preco": 70,
+      "caixa": "p",
+      "na_parede": true,
+      "elevar": 1.3,
+      "luz": [
+        0,
+        0.5,
+        0.2
+      ]
+    },
+    "luminaria_pendente": {
+      "categoria": "decoracao",
+      "tamanho": [
+        0.56,
+        1.5,
+        0.56
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "bloqueia": false,
+      "movel": true,
+      "preco": 90,
+      "caixa": "p",
+      "livre": true,
+      "elevar": 1.5,
+      "luz": [
+        0,
+        0.6,
+        0
+      ]
+    },
+    "luminaria_chao": {
+      "categoria": "decoracao",
+      "tamanho": [
+        0.52,
+        1.7,
+        0.52
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 80,
+      "caixa": "m",
+      "luz": [
+        0,
+        1.55,
+        0
+      ]
+    },
+    "luminaria_mesa": {
+      "categoria": "decoracao",
+      "tamanho": [
+        0.48,
+        0.99,
+        0.48
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "bloqueia": false,
+      "movel": true,
+      "preco": 45,
+      "caixa": "p",
+      "luz": [
+        0,
+        0.8,
+        0
+      ]
+    },
+    "tapete_listrado": {
+      "categoria": "decoracao",
+      "tamanho": [
+        1.2,
+        0.04,
+        0.9
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "bloqueia": false,
+      "movel": true,
+      "preco": 70,
+      "caixa": "tv",
+      "livre": true,
+      "vazado": true
+    },
+    "tapete": {
+      "categoria": "decoracao",
+      "tamanho": [
+        1.4,
+        0.04,
+        1.0
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "bloqueia": false,
+      "movel": true,
+      "preco": 80,
+      "caixa": "tv",
+      "livre": true,
+      "vazado": true
+    },
+    "tapete_redondo": {
+      "categoria": "decoracao",
+      "tamanho": [
+        1.3,
+        0.05,
+        1.3
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "bloqueia": false,
+      "movel": true,
+      "preco": 90,
+      "caixa": "tv",
+      "livre": true,
+      "vazado": true
     }
   }
 }

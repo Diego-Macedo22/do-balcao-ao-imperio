@@ -24,6 +24,7 @@ func _ready() -> void:
 	await _teste_cozinha()
 	_testes_negociacao()
 	await _teste_vender_movel()
+	await _teste_catalogo()
 	print("\n%d/%d testes passaram" % [_total - _falhas, _total])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
 	get_tree().quit(1 if _falhas > 0 else 0)
@@ -850,4 +851,67 @@ func _teste_vender_movel() -> void:
 	checar(m2 != null, "computador continua")
 	loja.queue_free()
 	Jogo.layout = {}
+	await _esperar(0.1)
+
+
+func _teste_catalogo() -> void:
+	print("Catálogo de móveis e decoração")
+	var loja := _nova_loja()
+	await _esperar(0.1)
+	var pecas: Dictionary = Dados.construcao["pecas"]
+	var sem_modelo: Array = []
+	var sem_nome: Array = []
+	var quebradas: Array = []
+	var n := 0
+	for id in pecas:
+		if not pecas[id].has("preco"):
+			continue
+		n += 1
+		if not Visuais.existe(str(pecas[id].get("categoria", "loja")), str(pecas[id].get("modelo", id)), Jogo.ramo):
+			sem_modelo.append(id)
+		if Dados.t("peca_" + id) == "peca_" + id:
+			sem_nome.append(id)
+		var obj := loja.colocar_peca({"id": id, "pos": [0, 0, 20], "giro": 0})  # longe, na rua
+		if obj == null or obj.visual == null or obj.visual.name == "Placeholder":
+			quebradas.append(id)
+		if obj != null:
+			loja.pecas.erase(obj)
+			obj.queue_free()
+	checar(n >= 50, "catálogo com %d peças à venda" % n)
+	checar(sem_modelo.is_empty(), "toda peça à venda tem modelo %s" % [sem_modelo])
+	checar(sem_nome.is_empty(), "toda peça à venda tem nome %s" % [sem_nome])
+	checar(quebradas.is_empty(), "toda peça monta na loja %s" % [quebradas])
+	await _esperar(0.1)
+	# quadro: vai pra parede mais perto, de costas pra ela, e sobe
+	var c := loja.construcao
+	var j := loja.jogador
+	j.global_position = Vector3(-5.0, 0.05, 2.0)
+	j.rotation.y = PI / 2.0  # olhando pra parede da esquerda (-X)
+	c.pegar_novo("quadro_hamburguer", j)
+	var xf := c._pose_desejada(j)
+	var r := loja.retangulo_lote()
+	checar(absf(xf.origin.x - (r.position.x + 0.04)) < 0.02 and is_equal_approx(xf.basis.get_euler().y, PI / 2.0),
+		"quadro encosta na parede, virado pra dentro (%.2f, %.0f°)" % [xf.origin.x, rad_to_deg(xf.basis.get_euler().y)])
+	checar(c.validar(xf) == "", "quadro na parede: pode colocar (%s)" % c.validar(xf))
+	c.cancelar()
+	j.esvaziar_mao()
+	var q := loja.colocar_peca({"id": "quadro_hamburguer", "pos": [0, 0, 20], "giro": 0})
+	checar(q.visual.position.y > 1.0, "quadro fica pendurado (%.1f m)" % q.visual.position.y)
+	# tapete: dá pra pôr debaixo da mesa, e não bloqueia o caminho
+	var mesa: ObjetoLoja = null
+	for o in loja.pecas:
+		if o.id_peca == "mesa":
+			mesa = o
+	if mesa != null:
+		c.pegar_novo("tapete", j)
+		var em_baixo := Transform3D(Basis(), Vector3(mesa.global_position.x, 0, mesa.global_position.z))
+		j.global_position = mesa.global_position + Vector3(1.5, 0.05, 0)
+		checar(c.validar(em_baixo) == "", "tapete vai debaixo da mesa (%s)" % c.validar(em_baixo))
+		c.cancelar()
+		j.esvaziar_mao()
+	var t := loja.colocar_peca({"id": "tapete", "pos": [0, 0, 20], "giro": 0})
+	checar(not t.bloqueia and t.collision_layer & 1 == 0, "tapete não bloqueia nem trava o jogador")
+	var lum := loja.colocar_peca({"id": "luminaria_chao", "pos": [0, 0, 20], "giro": 0})
+	checar(not lum.find_children("*", "OmniLight3D", false, false).is_empty(), "luminária acende")
+	loja.queue_free()
 	await _esperar(0.1)

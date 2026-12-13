@@ -230,6 +230,11 @@ func opcoes_peca(cat: Dictionary) -> Dictionary:
 		opcoes["cru"] = true
 	if cat.has("ladrilho"):
 		opcoes["ladrilho"] = str(cat["ladrilho"])
+	if cat.has("elevar"):
+		opcoes["elevar"] = float(cat["elevar"])  # quadro/luminária na parede ou no teto
+	if cat.has("luz"):
+		var l: Array = cat["luz"]
+		opcoes["luz"] = Vector3(l[0], l[1], l[2])  # luminária acesa: luz nesse ponto do modelo
 	if cat.has("escala"):
 		var e: Array = cat["escala"]
 		opcoes["escala"] = Vector3(e[0], e[1], e[2])

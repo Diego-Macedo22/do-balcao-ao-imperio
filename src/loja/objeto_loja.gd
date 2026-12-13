@@ -33,6 +33,17 @@ func montar(p_loja: Node, categoria: String, id: String, p_tamanho: Vector3, opc
 	if visual.name != "Placeholder" and opcoes.has("escala"):
 		visual.scale = opcoes["escala"]  # modelo feito na escala antiga (adulto); encolhido pro mundo chibi
 	add_child(visual)
+	# pendurado (quadro, luminária de parede/teto): a peça fica no chão, o desenho e a colisão sobem
+	var elevar := float(opcoes.get("elevar", 0.0))
+	visual.position.y += elevar
+	forma.position.y += elevar
+	if opcoes.has("luz"):
+		var luz := OmniLight3D.new()
+		luz.position = opcoes["luz"] + Vector3(0, elevar, 0)
+		luz.omni_range = 3.5
+		luz.light_energy = 0.45
+		luz.light_color = Color("#FFDFAE")
+		add_child(luz)
 	return self
 
 

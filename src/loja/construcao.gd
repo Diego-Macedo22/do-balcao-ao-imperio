@@ -214,10 +214,13 @@ func validar(xf: Transform3D) -> String:
 	for canto in _cantos(centro, meia, giro):
 		if not r_lote.has_point(canto):
 			return "motivo_fora"
-	# 2) em cima de outra peça, ou na frente da porta
+	# 2) em cima de outra peça, ou na frente da porta (tapete, quadro e luminária pendurada não ocupam
+	# o chão: passam por cima/atrás de tudo)
 	var ignorar: Array = [objeto] + apoiados
-	for outra in loja.pecas:
+	for outra in ([] if Construcao.nao_ocupa_chao(id) else loja.pecas):
 		if outra in ignorar or not is_instance_valid(outra) or not outra.visible:
+			continue
+		if Construcao.nao_ocupa_chao(outra.id_peca):
 			continue
 		if outra.position.y > 0.3:
 			continue  # está em cima de algo (caixa no balcão), letreiro, verga
@@ -233,12 +236,14 @@ func validar(xf: Transform3D) -> String:
 	var pessoas: Array = [loja.jogador] + loja.clientes
 	if objeto == null or objeto != loja.chapa:
 		pessoas += loja.funcionarios_nos  # mexendo na chapa, o cozinheiro vai junto
+	if Construcao.nao_ocupa_chao(id):
+		pessoas = []
 	for p in pessoas:
 		if is_instance_valid(p) and _dentro(p.global_position, centro, meia + Vector2.ONE * RAIO_PESSOA, giro):
 			return "motivo_pessoa"
 	# 4) não pode fechar o caminho de ninguém
 	var n := loja.montar_nav(objeto, xf, apoiados)
-	if objeto == null:
+	if objeto == null and Dados.peca(id).get("bloqueia", true):
 		n.bloquear(centro, tamanho, giro)
 	var pedido := _ponto_simulado(loja.balcao, "ponto_pedido", xf)
 	var caixa_f := _ponto_simulado(loja.caixa, "ponto_cliente", xf)
@@ -316,6 +321,8 @@ func _pose_desejada(j: Jogador) -> Transform3D:
 	pos.y = 0.0
 	# vem virado pro jogador e acompanha o giro dele
 	var giro := j.rotation.y
+	if Dados.peca(id).get("na_parede", false):
+		return _na_parede(pos)
 	var encaixou_vizinho := false
 	var vizinho := _vizinho_igual(pos)
 	if vizinho != null and _diferenca_mod(giro, vizinho.rotation.y, PI / 2.0) < PUXAR_GIRO:
@@ -351,6 +358,27 @@ func _vizinho_igual(pos: Vector3) -> ObjetoLoja:
 			melhor_d = d
 			melhor = o
 	return melhor
+
+
+static func nao_ocupa_chao(p_id: String) -> bool:
+	var cat := Dados.peca(p_id)
+	return cat.get("livre", false) or cat.get("na_parede", false)
+
+
+## Quadro/luminária de parede: vai pra parede do lote mais perto da mira, de costas pra ela.
+## (a frente dos modelos é +Z: giro 0 olha pra +Z, ou seja, de costas pra parede do fundo)
+func _na_parede(pos: Vector3) -> Transform3D:
+	var r := loja.retangulo_lote()
+	var meia := tamanho.z / 2.0
+	var largura := tamanho.x / 2.0
+	var opcoes := [
+		[pos.z - r.position.y, 0.0, Vector3(clampf(pos.x, r.position.x + largura, r.end.x - largura), 0, r.position.y + meia)],
+		[r.end.y - pos.z, PI, Vector3(clampf(pos.x, r.position.x + largura, r.end.x - largura), 0, r.end.y - meia)],
+		[pos.x - r.position.x, PI / 2.0, Vector3(r.position.x + meia, 0, clampf(pos.z, r.position.y + largura, r.end.y - largura))],
+		[r.end.x - pos.x, -PI / 2.0, Vector3(r.end.x - meia, 0, clampf(pos.z, r.position.y + largura, r.end.y - largura))],
+	]
+	opcoes.sort_custom(func(a, b): return a[0] < b[0])
+	return Transform3D(Basis(Vector3.UP, opcoes[0][1]), opcoes[0][2])
 
 
 ## Mantém dentro da loja e, se estiver perto, encosta na parede.
@@ -429,6 +457,7 @@ func _criar_fantasma() -> void:
 	var v := Visuais.modelo(str(cat.get("categoria", "loja")), id, Jogo.ramo, tamanho, opcoes)
 	if v.name != "Placeholder" and opcoes.has("escala"):
 		v.scale = opcoes["escala"]
+	v.position.y += float(opcoes.get("elevar", 0.0))
 	_fantasma.add_child(v)
 	# a "pegada" no chão, pra ver bem onde encosta
 	var base := MeshInstance3D.new()

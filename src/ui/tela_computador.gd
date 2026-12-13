@@ -60,20 +60,40 @@ func _montar_estoque() -> void:
 		_linhas[ing] = l
 
 
+const GRUPOS_MOVEIS := ["cozinha", "salao", "decoracao"]
+
+
 func _montar_moveis() -> void:
 	_area.add_child(Tema.rotulo(Dados.t("pc_moveis_dica"), 20, Color(Tema.TEXTO, 0.7)))
-	var grade := _grade()
+	# muitas peças (estilo catálogo): seções por grupo, do mais barato ao mais caro, com rolagem
+	var rolagem := ScrollContainer.new()
+	rolagem.custom_minimum_size = Vector2(0, 420)
+	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_area.add_child(rolagem)
+	var lista := VBoxContainer.new()
+	lista.add_theme_constant_override("separation", 10)
+	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rolagem.add_child(lista)
 	var pecas: Dictionary = Dados.construcao.get("pecas", {})
-	for id in pecas:
-		if not pecas[id].has("preco"):
+	for grupo in GRUPOS_MOVEIS:
+		var ids: Array = pecas.keys().filter(func(i): return pecas[i].has("preco") and str(pecas[i].get("grupo", "salao")) == grupo)
+		if ids.is_empty():
 			continue
-		var l := Tema.rotulo(loja.construcao.nome_peca(id), 24)
-		l.custom_minimum_size = Vector2(520, 0)
-		grade.add_child(l)
-		var b := Tema.botao(Dados.t("pc_encomendar", {"preco": "%.0f" % float(pecas[id]["preco"])}),
-			func(): loja.entregas.encomendar(id), Vector2(200, 56))
-		b.name = "Comprar_" + id
-		grade.add_child(b)
+		ids.sort_custom(func(a, b): return float(pecas[a]["preco"]) < float(pecas[b]["preco"]))
+		lista.add_child(Tema.rotulo(Dados.t("pc_grupo_" + grupo), 26, Tema.DESTAQUE))
+		var grade := GridContainer.new()
+		grade.columns = 2
+		grade.add_theme_constant_override("h_separation", 20)
+		grade.add_theme_constant_override("v_separation", 8)
+		lista.add_child(grade)
+		for id in ids:
+			var l := Tema.rotulo(loja.construcao.nome_peca(id), 24)
+			l.custom_minimum_size = Vector2(520, 0)
+			grade.add_child(l)
+			var b := Tema.botao(Dados.t("pc_encomendar", {"preco": "%.0f" % float(pecas[id]["preco"])}),
+				func(): loja.entregas.encomendar(id), Vector2(200, 56))
+			b.name = "Comprar_" + id
+			grade.add_child(b)
 	_rotulo_a_caminho = Tema.rotulo("", 22, Tema.DESTAQUE)
 	_area.add_child(_rotulo_a_caminho)
 
