@@ -152,7 +152,7 @@ func motivo_nao_vender() -> String:
 		return ""  # móvel novo, ainda na caixa: pode
 	if not apoiados.is_empty():
 		return "venda_tem_coisa_em_cima"
-	if objeto in [loja.balcao, loja.chapa, loja.caixa, loja.porta, loja.suporte_vassoura, loja.bancada, loja.lixeira]:
+	if objeto in [loja.balcao, loja.chapa, loja.caixa, loja.porta, loja.suporte_vassoura, loja.bancada, loja.lixeira, loja.fritadeira]:
 		return "venda_essencial"
 	var iguais := 0
 	for o in loja.pecas:

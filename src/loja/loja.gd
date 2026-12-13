@@ -31,6 +31,7 @@ var caixa: CaixaRegistradora
 var suporte_vassoura: SuporteVassoura
 var bancada: BancadaMontagem
 var lixeira: Lixeira
+var fritadeira: Fritadeira
 var funcionarios_nos: Array = []
 var construcao: Construcao
 var entregas: Entregas
@@ -263,6 +264,7 @@ func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
 		"suporte_vassoura": suporte_vassoura = obj as SuporteVassoura if suporte_vassoura == null else suporte_vassoura
 		"bancada": bancada = obj as BancadaMontagem if bancada == null else bancada
 		"lixeira": lixeira = obj as Lixeira if lixeira == null else lixeira
+		"fritadeira": fritadeira = obj as Fritadeira if fritadeira == null else fritadeira
 		"balcao": balcao = obj if balcao == null else balcao
 	if obj.has_method("preparar"):
 		obj.preparar()
@@ -285,6 +287,7 @@ func _nova_peca(script: String) -> ObjetoLoja:
 		"suporte_vassoura": return SuporteVassoura.new()
 		"bancada": return BancadaMontagem.new()
 		"lixeira": return Lixeira.new()
+		"fritadeira": return Fritadeira.new()
 		"porta_vaivem": return PortaVaivem.new()
 	return ObjetoLoja.new()
 
@@ -534,7 +537,7 @@ func _novo_cliente() -> void:
 		if sorteio <= 0.0:
 			tipo = k
 			break
-	var pedido := Pedido.gerar(Dados.ramo(Jogo.ramo), _rng, Dados.clientes)
+	var pedido := Pedido.gerar(Dados.ramo(Jogo.ramo), _rng, Dados.clientes, fritadeira != null)
 	var c := Cliente.new()
 	c.name = "Cliente%d" % _numero_cliente
 	add_child(c)

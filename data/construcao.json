@@ -293,6 +293,30 @@
       "caixa": "p",
       "cru": true
     },
+    "fritadeira": {
+      "categoria": "loja",
+      "tamanho": [
+        0.7,
+        1.0,
+        0.8
+      ],
+      "cor": "#B8BEC4",
+      "script": "fritadeira",
+      "rotulo": "obj_fritadeira",
+      "bloqueia": true,
+      "papel": "fritadeira",
+      "pontos": {
+        "ponto_uso": [
+          0,
+          0,
+          0.75
+        ]
+      },
+      "movel": true,
+      "preco": 350,
+      "caixa": "m",
+      "cru": true
+    },
     "parede": {
       "categoria": "construcao",
       "tamanho": [

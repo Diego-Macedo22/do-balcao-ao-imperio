@@ -5,11 +5,14 @@ extends RefCounted
 var numero: int = 0
 var receita: String = ""
 var sem: Array = []
+var fritas := false  # quer porção de fritas junto
 var fala: String = ""
 var responsavel: String = ""  # "", "jogador", "funcionario"
 
 
-static func gerar(ramo_dados: Dictionary, rng: RandomNumberGenerator, dados_clientes: Dictionary) -> Pedido:
+## com_fritas: a loja tem fritadeira (sem ela, ninguém pede fritas).
+static func gerar(ramo_dados: Dictionary, rng: RandomNumberGenerator, dados_clientes: Dictionary,
+		com_fritas: bool = true) -> Pedido:
 	var p := Pedido.new()
 	var cardapio: Dictionary = ramo_dados.get("cardapio", {})
 	# sorteio com peso
@@ -32,6 +35,9 @@ static func gerar(ramo_dados: Dictionary, rng: RandomNumberGenerator, dados_clie
 			removiveis.append(ing)
 	if not removiveis.is_empty() and rng.randf() < float(dados_clientes.get("chance_modificacao", 0.3)):
 		p.sem.append(removiveis[rng.randi() % removiveis.size()])
+	var acomp: Dictionary = ramo_dados.get("acompanhamentos", {}).get("fritas", {})
+	if not acomp.is_empty() and com_fritas and rng.randf() < float(acomp.get("chance", 0.0)):
+		p.fritas = true
 	p.fala = p._montar_fala(rng, dados_clientes)
 	return p
 
@@ -42,6 +48,9 @@ func _montar_fala(rng: RandomNumberGenerator, dados_clientes: Dictionary) -> Str
 	for ing in sem:
 		var mods: Array = dados_clientes.get("falas_modificacao", ["Sem {ing}!"])
 		texto += " " + str(mods[rng.randi() % mods.size()]).format({"ing": Dados.nome_ingrediente(ing).to_lower()})
+	if fritas:
+		var f: Array = dados_clientes.get("falas_fritas", ["E uma fritas!"])
+		texto += " " + str(f[rng.randi() % f.size()])
 	return texto
 
 
@@ -58,6 +67,8 @@ func resumo() -> String:
 	var texto := Dados.nome_receita(receita)
 	for ing in sem:
 		texto += " s/ " + Dados.nome_ingrediente(ing).to_lower()
+	if fritas:
+		texto += " " + Dados.t("pedido_com_fritas")
 	return texto
 
 
@@ -68,8 +79,9 @@ static func contar(lista: Array) -> Dictionary:
 	return c
 
 
-## lanche = {"ingredientes": [...], "pontos_carne": ["cru"|"ponto"|"queimado", ...]}
-## Devolve {"nota": 0..5, "erros": int, "carne": "ponto"|"cru"|"queimado"|""}
+## lanche = {"ingredientes": [...], "pontos_carne": ["cru"|"ponto"|"queimado", ...], "fritas": ""|ponto}
+## Devolve {"nota": 0..5, "erros": int, "carne": "ponto"|"cru"|"queimado"|"", "fritas": ""|ponto}
+## Fritas: faltar quando pediu conta como erro; vir sem pedir não tira nota (só não é cobrada).
 func avaliar(lanche: Dictionary, ramo_dados: Dictionary, rigoroso: bool = false) -> Dictionary:
 	var quer := Pedido.contar(esperado(ramo_dados))
 	var veio := Pedido.contar(lanche.get("ingredientes", []))
@@ -89,7 +101,22 @@ func avaliar(lanche: Dictionary, ramo_dados: Dictionary, rigoroso: bool = false)
 			pior_carne = "ponto"
 	if pior_carne == "cru" or pior_carne == "queimado":
 		nota -= 2.0
-	return {"nota": clampf(nota, 0.0, 5.0), "erros": erros, "carne": pior_carne}
+	var veio_fritas := str(lanche.get("fritas", ""))
+	if fritas:
+		if veio_fritas == "":
+			erros += 1
+			nota -= 2.0 if rigoroso else 1.5
+		elif veio_fritas != "ponto":
+			nota -= 1.0
+	return {"nota": clampf(nota, 0.0, 5.0), "erros": erros, "carne": pior_carne, "fritas": veio_fritas}
+
+
+## Preço do pedido: a receita mais as fritas, se pediu e vieram.
+func preco(lanche: Dictionary, ramo_dados: Dictionary) -> float:
+	var total := Jogo.preco_receita(receita)
+	if fritas and str(lanche.get("fritas", "")) != "":
+		total += float(ramo_dados.get("acompanhamentos", {}).get("fritas", {}).get("preco", 0.0))
+	return total
 
 
 ## Quanto o cliente paga. Nota baixa demais = não paga.

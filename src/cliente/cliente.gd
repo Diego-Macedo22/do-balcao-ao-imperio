@@ -283,7 +283,7 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 	var ramo_dados := Dados.ramo(Jogo.ramo)
 	avaliacao = pedido.avaliar(lanche, ramo_dados, tipo == "exigente")
 	var nota := float(avaliacao["nota"])
-	pagamento = Pedido.calcular_pagamento(Jogo.preco_receita(pedido.receita), nota,
+	pagamento = Pedido.calcular_pagamento(pedido.preco(lanche, ramo_dados), nota,
 		paciencia / paciencia_max, float(dados_tipo.get("gorjeta_mult", 1.0)) * gorjeta_mult_extra)
 	Jogo.registrar_atendimento(nota)
 	var chave := "falas_feliz" if nota >= 4.0 else ("falas_ok" if nota >= 1.5 else "falas_bravo")

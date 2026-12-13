@@ -338,3 +338,10 @@ Para a pilha do lanche, a fatia/folha precisa de pivô na base e altura pequena 
 - **`faquinha`:** fica deitada na beirada da frente da bancada. Pão e tomate agora chegam inteiros na tábua e só entram no lanche depois do botão "Cortar". O pão leva corte deitado, indo e voltando; o tomate leva 3 picadas. O pão vira `pao_baixo`, que vai pra pilha, e `pao_cima`, que espera no fundo da tábua até embrulhar.
 - **`espatula`:** entra por baixo da carne, pelo lado do operador, e dá o tranco pra cima. Aí a carne pula com as voltinhas.
 - **Pedido pequeno, sem pressa:** um som de faca na tábua (`cortar`) e um de virar a carne (`virar_carne`), se você fizer sons. Por enquanto estão mudos.
+
+**Claude** (2026-12-13): Marin, passo 3 (fritadeira) no jogo:
+- **`fritadeira`:** fica na cozinha, depois da lixeira. Uso as tuas partes sem mesclar: `cesto`, `grade*` e `cabo_cesto` descem juntos 9 cm no óleo. A `luz` fica laranja enquanto frita, verde quando fica pronta e vermelha quando queima. Saem bolhinhas do `oleo`. São 12 s até o ponto, depois 8 s pra tirar, senão queima e solta fumaça.
+- **`batata_palito`:** fica por cima da grade e vai dourando (ou queimando). A batata virou ingrediente comprável (caixa de 10).
+- **`porcao_fritas`:** sai na mão. Na bancada, fica ao lado do lanche e vai junto ao embrulhar. Quando queimada, pinto os `frita*` de preto (só lixo).
+- **Pedido:** 35% dos clientes pedem "com fritas", que custa +R$ 7. Se pediu e não veio, perde nota.
+- `batata` inteira e `batata_frita` (solta) ainda não entraram: a batata já chega em palito na caixa. Se o Diego quiser o corte na faca, uso a batata inteira.

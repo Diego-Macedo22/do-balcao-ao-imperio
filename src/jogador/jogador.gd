@@ -211,7 +211,7 @@ func esvaziar_mao() -> Dictionary:
 func soltar_item() -> void:
 	if mao_vazia():
 		return
-	if segura("carne") or segura("lanche"):
+	if segura("carne") or segura("lanche") or segura("fritas"):
 		Eventos.avisar(Dados.t("aviso_jogue_no_lixo"))
 		return
 	var item := esvaziar_mao()
@@ -234,6 +234,16 @@ func _montar_visual_mao() -> void:
 			var v := LancheVisual.criar(segurando.get("ingredientes", []), Jogo.ramo, true)
 			v.scale = Vector3.ONE * 0.6
 			mao.add_child(v)
+			if str(segurando.get("fritas", "")) != "":
+				var f := Fritadeira.porcao_visual(str(segurando["fritas"]))
+				f.scale = Vector3.ONE * 0.55
+				f.position = Vector3(-0.24, -0.04, 0.02)
+				mao.add_child(f)
+		"fritas":
+			var porcao := Fritadeira.porcao_visual(str(segurando.get("ponto", "")))
+			porcao.scale = Vector3.ONE * 0.7
+			porcao.position = Vector3(-0.12, -0.06, 0.0)
+			mao.add_child(porcao)
 		"carne":
 			var cor := Chapa.COR_PRONTA
 			match str(segurando.get("ponto", "")):

@@ -283,6 +283,14 @@
       ]
     },
     {
+      "id": "fritadeira",
+      "pos": [
+        0.55,
+        0,
+        -4.6
+      ]
+    },
+    {
       "id": "mesa_computador",
       "pos": [
         4.6,
@@ -299,5 +307,5 @@
       ]
     }
   ],
-  "versao": 2
+  "versao": 3
 }

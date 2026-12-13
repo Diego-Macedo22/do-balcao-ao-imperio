@@ -18,6 +18,7 @@ func _ready() -> void:
 	await _teste_mover_moveis()
 	await _teste_entrega()
 	await _teste_chapa()
+	await _teste_fritadeira()
 	await _teste_cozinha()
 	_testes_negociacao()
 	await _teste_vender_movel()
@@ -160,6 +161,8 @@ func _teste_atendimento_completo() -> void:
 			bancada.adicionar_carne(str(ch.tirar(carne)["ponto"]))
 		else:
 			bancada.adicionar(ing)
+	if c.pedido.fritas:
+		bancada.por_fritas("ponto")
 	loja.jogador.segurar(bancada.embrulhar())
 	checar(loja.jogador.segura("lanche"), "embrulhou o lanche na mão")
 	var antes := Jogo.dinheiro
@@ -419,6 +422,60 @@ func _teste_mover_moveis() -> void:
 	loja.queue_free()
 	Jogo.layout = {}
 	await _esperar(0.1)
+
+
+func _teste_fritadeira() -> void:
+	print("Fritadeira: batata no cesto, ponto, queimar, fritas no pedido")
+	Jogo.novo_jogo("mina")
+	var loja := _nova_loja()
+	var fr := loja.fritadeira
+	var j := loja.jogador
+	checar(fr != null, "cozinha tem fritadeira")
+	var t := fr.tempo_fritar()
+	var m := fr.margem()
+	checar(Fritadeira.ponto_de(t - 0.1, t, m) == "cru" and Fritadeira.ponto_de(t, t, m) == "ponto"
+		and Fritadeira.ponto_de(t + m + 0.1, t, m) == "queimado", "ponto da batata: cru, ponto, queimado")
+	Jogo.estoque_estacao["batata"] = 2
+	fr.interagir(j)
+	checar(fr.fritando and int(Jogo.estoque_estacao["batata"]) == 1, "mão vazia: batata palito no cesto")
+	checar(not fr.por_batata(), "um cesto por vez")
+	fr.interagir(j)
+	checar(j.mao_vazia() and fr.fritando, "crua não sai do óleo")
+	fr.segundos = t + 0.5
+	fr.interagir(j)
+	checar(j.segura("fritas") and str(j.segurando["ponto"]) == "ponto" and not fr.fritando, "no ponto: porção de fritas na mão")
+	# na bancada, vai junto do lanche
+	var b := loja.bancada
+	b.descartar()
+	b.adicionar_carne("ponto")
+	b.interagir(j)
+	checar(j.mao_vazia() and b.fritas == "ponto", "fritas ficam na bancada, do lado do lanche")
+	var lanche := b.embrulhar()
+	checar(str(lanche["fritas"]) == "ponto" and b.fritas == "", "embrulha o lanche com as fritas")
+	# queimar
+	fr.por_batata()
+	fr.segundos = t + m - 0.05
+	await _esperar(0.2)
+	checar(fr.ponto() == "queimado" and fr._fumaca != null, "passou da margem: queimou e solta fumaça")
+	fr.interagir(j)
+	b.interagir(j)
+	checar(j.segura("fritas") and b.fritas == "", "fritas queimadas a bancada não aceita")
+	loja.lixeira.interagir(j)
+	checar(j.mao_vazia(), "fritas queimadas vão pro lixo")
+	# pedido com fritas: nota e preço
+	var r := Dados.ramo(Jogo.ramo)
+	var p := Pedido.new()
+	p.receita = "burger"
+	p.fritas = true
+	var com := {"ingredientes": ["pao", "carne"], "pontos_carne": ["ponto"], "fritas": "ponto"}
+	var sem := {"ingredientes": ["pao", "carne"], "pontos_carne": ["ponto"], "fritas": ""}
+	checar(is_equal_approx(float(p.avaliar(com, r)["nota"]), 5.0), "pediu fritas e vieram: nota 5")
+	checar(float(p.avaliar(sem, r)["nota"]) < 4.0, "pediu fritas e não vieram: perde nota")
+	checar(is_equal_approx(p.preco(com, r), Jogo.preco_receita("burger") + 7.0), "fritas somam R$ 7 no preço")
+	checar(is_equal_approx(p.preco(sem, r), Jogo.preco_receita("burger")), "sem fritas, só o lanche")
+	checar(p.resumo().ends_with(Dados.t("pedido_com_fritas")), "ticket mostra + fritas")
+	loja.queue_free()
+	await get_tree().process_frame
 
 
 func _teste_chapa() -> void:

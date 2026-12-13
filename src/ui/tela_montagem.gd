@@ -42,8 +42,9 @@ func montar() -> void:
 	grade.add_theme_constant_override("h_separation", 10)
 	grade.add_theme_constant_override("v_separation", 10)
 	meio.add_child(grade)
+	var fritar: Array = Dados.ramo(Jogo.ramo).get("fritar", [])
 	for ing in Dados.ramo(Jogo.ramo).get("ingredientes", []):
-		if ing == "carne":
+		if ing == "carne" or ing in fritar:  # carne vem da chapa; batata, da fritadeira
 			continue
 		var b := Tema.botao("", _on_ingrediente.bind(ing), Vector2(190, 80))
 		var icone := Visuais.icone(ing)
@@ -82,6 +83,8 @@ func _process(_delta: float) -> void:
 		var nomes: Array = []
 		for ing in p.esperado(Dados.ramo(Jogo.ramo)):
 			nomes.append(Dados.nome_ingrediente(ing))
+		if p.fritas:
+			nomes.append(Dados.t("item_fritas"))
 		_rot_ticket.text = "#%d %s\n%s" % [p.numero, p.resumo(), " + ".join(nomes)]
 	# como anda cada carne na chapa
 	var chapa: Chapa = loja.chapa
@@ -113,6 +116,8 @@ func _process(_delta: float) -> void:
 	var tabua := ""
 	if bancada.na_tabua != "":
 		tabua = Dados.t("montagem_na_tabua", {"ing": Dados.nome_ingrediente(bancada.na_tabua)}) + "\n\n"
+	if bancada.fritas != "":
+		tabua += Dados.t("montagem_fritas", {"ponto": Dados.t("ponto_" + bancada.fritas).to_lower().trim_suffix("!")}) + "\n\n"
 	if bancada.montagem.is_empty():
 		_rot_montagem.text = tabua + Dados.t("montagem_vazia")
 	else:

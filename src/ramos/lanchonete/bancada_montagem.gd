@@ -12,14 +12,17 @@ const LUGAR_PILHA := Vector2(-0.11, -0.06)
 const LUGAR_CORTE := Vector2(0.2, 0.12)
 const LUGAR_TOPO := Vector2(0.22, -0.2)
 const LUGAR_FACA := Vector2(0.05, 0.31)  # descansando na beirada da frente, à vista
+const LUGAR_FRITAS := Vector2(0.4, 0.02)  # entre a tábua e os potinhos
 
 var montagem: Array = []  # ingredientes de baixo pra cima
 var pontos_carne: Array = []  # ponto de cada carne posta na montagem
 var na_tabua := ""  # ingrediente inteiro esperando a faquinha
+var fritas := ""  # ponto da porção de fritas que vai junto ("" = sem fritas)
 var cortando := false
 var _pilha_visual: Node3D
 var _tabua_visual: Node3D
 var _topo_visual: Node3D
+var _fritas_visual: Node3D
 var _faca: Node3D
 var _geracao := 0  # descartar no meio do corte cancela o corte
 
@@ -71,6 +74,12 @@ func acao(j: Jogador) -> String:
 		if str(j.segurando.get("ponto", "")) == "queimado":
 			return Dados.t("acao_carne_queimada_lixo")
 		return Dados.t("acao_carne_no_lanche")
+	if j.segura("fritas"):
+		if str(j.segurando.get("ponto", "")) == "queimado":
+			return Dados.t("acao_fritas_queimadas_lixo")
+		if fritas != "":
+			return Dados.t("acao_ja_tem_fritas")
+		return Dados.t("acao_fritas_no_lanche")
 	if j.mao_vazia():
 		return Dados.t("acao_montar_lanche")
 	return Dados.t("acao_mao_cheia")
@@ -88,6 +97,12 @@ func interagir(j: Jogador) -> void:
 			Eventos.avisar(Dados.t("aviso_carne_queimada_lixo"), "ruim")
 			return
 		adicionar_carne(str(j.esvaziar_mao().get("ponto", "ponto")))
+	elif j.segura("fritas"):
+		if str(j.segurando.get("ponto", "")) == "queimado":
+			Eventos.avisar(Dados.t("aviso_fritas_queimadas_lixo"), "ruim")
+			return
+		if fritas == "":
+			por_fritas(str(j.esvaziar_mao().get("ponto", "ponto")))
 	elif j.mao_vazia():
 		loja.abrir_montagem(self)
 
@@ -154,6 +169,11 @@ func cortar() -> void:
 	_atualizar_pilha()
 
 
+func por_fritas(ponto_fritas: String) -> void:
+	fritas = ponto_fritas
+	_atualizar_fritas()
+
+
 func adicionar(ing: String) -> bool:
 	if ing == "carne" or not Jogo.usar_da_estacao(ing):
 		return false
@@ -166,6 +186,8 @@ func descartar() -> void:
 	montagem.clear()
 	pontos_carne.clear()
 	na_tabua = ""
+	fritas = ""
+	_atualizar_fritas()
 	_geracao += 1
 	if cortando:
 		cortando = false
@@ -175,7 +197,8 @@ func descartar() -> void:
 
 
 func embrulhar() -> Dictionary:
-	var lanche := {"tipo": "lanche", "ingredientes": montagem.duplicate(), "pontos_carne": pontos_carne.duplicate()}
+	var lanche := {"tipo": "lanche", "ingredientes": montagem.duplicate(), "pontos_carne": pontos_carne.duplicate(),
+		"fritas": fritas}
 	descartar()
 	return lanche
 
@@ -195,6 +218,17 @@ func _atualizar_pilha() -> void:
 			{"forma": "cilindro", "cor": Color("#E3B26B")})
 		_topo_visual.position = _no_tampo(LUGAR_TOPO)
 		add_child(_topo_visual)
+
+
+func _atualizar_fritas() -> void:
+	if _fritas_visual != null:
+		_fritas_visual.queue_free()
+		_fritas_visual = null
+	if fritas == "":
+		return
+	_fritas_visual = Fritadeira.porcao_visual(fritas)
+	_fritas_visual.position = _no_tampo(LUGAR_FRITAS)
+	add_child(_fritas_visual)
 
 
 func _atualizar_tabua() -> void:

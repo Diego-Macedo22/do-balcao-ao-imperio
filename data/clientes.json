@@ -19,6 +19,7 @@
     "Mas tira o {ing}, por favor.",
     "Se vier {ing} eu choro."
   ],
+  "falas_fritas": ["E uma fritas!", "Com batata frita, por favor.", "Capricha nas fritas!"],
   "falas_feliz": ["Perfeito!", "Isso sim é lanche!", "Volto amanhã!", "Vou contar pra todo mundo!"],
   "falas_ok": ["Tá bom...", "Dá pro gasto.", "Hmm, quase."],
   "falas_bravo": ["Isso não é o que eu pedi!", "Que coisa é essa?!", "Nunca mais piso aqui!"],

@@ -111,6 +111,8 @@ func _largar() -> void:
 
 func _tentar_cozinhar() -> void:
 	var precisa := cliente.pedido.esperado(Dados.ramo(Jogo.ramo))
+	if cliente.pedido.fritas:
+		precisa.append("batata")
 	var conta := Pedido.contar(precisa)
 	for ing in conta:
 		if not Jogo.tem_na_estacao(ing, int(conta[ing])):
@@ -135,7 +137,8 @@ func _fazer_lanche() -> Dictionary:
 			ingredientes.remove_at(ingredientes.size() - 1)
 		else:
 			pontos = ["queimado"]
-	return {"tipo": "lanche", "ingredientes": ingredientes, "pontos_carne": pontos}
+	return {"tipo": "lanche", "ingredientes": ingredientes, "pontos_carne": pontos,
+		"fritas": "ponto" if cliente.pedido.fritas else ""}
 
 
 func acao(_j: Jogador) -> String:
