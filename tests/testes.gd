@@ -64,6 +64,8 @@ func _testes_pedido() -> void:
 	var pg := Pedido.calcular_pagamento(10, 5.0, 1.0, 1.0)
 	checar(pg["paga"] and pg["gorjeta"] > 0.0, "nota 5 paga e dá gorjeta")
 	checar(Pedido.calcular_pagamento(10, 3.0, 1.0, 1.0)["gorjeta"] == 0.0, "nota 3 não dá gorjeta")
+	checar(Pedido.nota_final(5.0, 1.0) == 5.0 and Pedido.nota_final(5.0, 0.0) == 3.75, "demora tira até 1,25 da nota")
+	checar(Pedido.calcular_pagamento(10, 5.0, 0.0, 1.0)["gorjeta"] < pg["gorjeta"], "demora encolhe a gorjeta")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 42
 	var ok := true
@@ -207,9 +209,27 @@ func _teste_atendimento_completo() -> void:
 	var g := Geladeira.new()
 	checar(Jogo.ingrediente_para_repor() == "carne", "geladeira escolhe o que mais falta")
 	g.free()
+	# paciência: passou do tempo, não vai embora; a nota de espera cai até zero
+	var vivos := loja.clientes.filter(func(x): return x.estado != "saindo" and x.estado != "entrando")
+	checar(not vivos.is_empty(), "tem cliente esperando pra testar a paciência")
+	if not vivos.is_empty():
+		var cp: Cliente = vivos[0]
+		cp.paciencia = 0.2
+		await _esperar(cp.queda * 0.5)
+		var meio := cp.nota_espera()
+		checar(meio > 0.2 and meio < 0.8 and is_instance_valid(cp) and cp.estado != "saindo",
+			"passou da paciência: fica e perde ponto aos poucos (%.2f)" % meio)
+		await _esperar(cp.queda * 0.6)
+		checar(is_instance_valid(cp) and cp.estado != "saindo" and cp.nota_espera() == 0.0,
+			"nota de espera chega a zero e o cliente continua lá")
 	# fim do dia
 	loja.tempo_dia = float(Dados.cfg("duracao_dia_segundos")) - 0.1
-	await _esperar(160.0)  # o exigente aguenta 140 s
+	await _esperar(1.0)
+	checar(Jogo.fase == "fechando", "hora de fechar")
+	for cs in loja.clientes.duplicate():  # ninguém desiste sozinho: manda embora pra fechar
+		if cs.estado != "saindo":
+			loja.cliente_desistiu(cs)
+	await _esperar(60.0)
 	checar(Jogo.fase == "balanco", "dia termina e mostra balanço depois que todos saem")
 	var tela := loja._tela_aberta as TelaBalanco
 	checar(tela != null, "tela de balanço aberta")
@@ -221,8 +241,8 @@ func _teste_atendimento_completo() -> void:
 	await _esperar(0.1)
 
 
-## Só vem cliente desse tipo (devolve os pesos antigos pra restaurar). O apressado (90 s) desiste
-## antes do cozinheiro lento terminar: aqui o assunto é o preparo, não a paciência.
+## Só vem cliente desse tipo (devolve os pesos antigos pra restaurar). O apressado perde pontos
+## com o cozinheiro lento: aqui o assunto é o preparo, não a paciência.
 func _so_clientes(tipo: String) -> Dictionary:
 	var antes := {}
 	for k in Dados.clientes["tipos"]:

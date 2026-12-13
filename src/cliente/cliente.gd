@@ -11,8 +11,9 @@ var tipo := "normal"
 var dados_tipo: Dictionary = {}
 var pedido: Pedido
 var estado := "entrando"
-var paciencia := 60.0
+var paciencia := 60.0  # segundos que ainda faltam com nota de espera cheia; negativo = perdendo pontos
 var paciencia_max := 60.0
+var queda := 60.0  # segundos, depois da paciência, até a nota de espera chegar a zero
 var avaliacao: Dictionary = {}
 var pagamento: Dictionary = {}
 var reservado := false  # funcionário já pegou este cliente
@@ -42,6 +43,7 @@ func preparar(p_loja: Node, p_numero: int, p_tipo: String, p_pedido: Pedido, rng
 	pedido.numero = numero
 	paciencia_max = float(dados_tipo.get("paciencia", 60))
 	paciencia = paciencia_max
+	queda = float(dados_tipo.get("queda", paciencia_max))
 	collision_layer = 1 | 2  # 1: o jogador esbarra (não atravessa); 2: dá pra mirar e interagir
 	collision_mask = 0
 	var forma := CollisionShape3D.new()
@@ -211,11 +213,17 @@ func _atualizar_paciencia(delta: float) -> void:
 	if estado == "saindo" or estado == "entrando":
 		return
 	var ritmo: float = 1.0 + 0.12 * int(loja.quantidade_sujeira())
-	paciencia -= delta * ritmo
-	if paciencia < paciencia_max * 0.25 and not Cara.esta_zangado(_corpo):
-		Cara.zangar(_corpo, true)  # cansou de esperar
-	if paciencia <= 0.0:
-		loja.cliente_desistiu(self)
+	paciencia = maxf(paciencia - delta * ritmo, -queda)
+	# não vai embora: passou da paciência, fica de cara feia e a nota de espera vai caindo
+	if paciencia < 0.0 and not Cara.esta_zangado(_corpo):
+		Cara.zangar(_corpo, true)
+
+
+## 1 enquanto está dentro da paciência; depois cai até 0 em `queda` segundos.
+func nota_espera() -> float:
+	if paciencia >= 0.0:
+		return 1.0
+	return clampf(1.0 + paciencia / maxf(queda, 0.01), 0.0, 1.0)
 
 
 func _atualizar_textos(delta: float) -> void:
@@ -233,10 +241,12 @@ func _atualizar_textos(delta: float) -> void:
 	if estado == "saindo" or estado == "entrando":
 		_barra.text = ""
 		return
-	var frac := clampf(paciencia / paciencia_max, 0.0, 1.0)
+	# dentro da paciência: bolinhas verdes/amarelas acabando; depois: vermelhas = nota de espera que resta
+	var perdendo := paciencia < 0.0
+	var frac := nota_espera() if perdendo else clampf(paciencia / paciencia_max, 0.0, 1.0)
 	var cheios := int(ceil(frac * 5.0))
 	_barra.text = "●".repeat(cheios) + "○".repeat(5 - cheios)
-	_barra.modulate = Color("#4CC96F") if frac > 0.5 else (Color("#FFB340") if frac > 0.25 else Color("#FF5A5A"))
+	_barra.modulate = Color("#FF5A5A") if perdendo else (Color("#4CC96F") if frac > 0.4 else Color("#FFB340"))
 
 
 func falar(texto: String, segundos: float = 2.5) -> void:
@@ -272,15 +282,19 @@ func interagir(j: Jogador) -> void:
 func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 	var ramo_dados := Dados.ramo(Jogo.ramo)
 	avaliacao = pedido.avaliar(lanche, ramo_dados, tipo == "exigente")
-	var nota := float(avaliacao["nota"])
-	pagamento = Pedido.calcular_pagamento(pedido.preco(lanche, ramo_dados), nota,
-		paciencia / paciencia_max, float(dados_tipo.get("gorjeta_mult", 1.0)) * gorjeta_mult_extra)
+	var espera := nota_espera()
+	avaliacao["espera"] = espera
+	var nota_lanche := float(avaliacao["nota"])
+	pagamento = Pedido.calcular_pagamento(pedido.preco(lanche, ramo_dados), nota_lanche,
+		espera, float(dados_tipo.get("gorjeta_mult", 1.0)) * gorjeta_mult_extra)
+	var nota := Pedido.nota_final(nota_lanche, espera) if pagamento["paga"] else nota_lanche
+	avaliacao["nota_final"] = nota
 	Jogo.registrar_atendimento(nota)
-	var chave := "falas_feliz" if nota >= 4.0 else ("falas_ok" if nota >= 1.5 else "falas_bravo")
+	var chave := "falas_feliz" if nota >= 4.0 else ("falas_ok" if pagamento["paga"] else "falas_bravo")
 	falar(_sortear(chave))
-	Cara.zangar(_corpo, nota < 1.5)
+	Cara.zangar(_corpo, not pagamento["paga"])
 	_andando = false
-	Visuais.animar(_corpo, "feliz" if nota >= 4.0 else ("parado" if nota >= 1.5 else "bravo"), "parado")
+	Visuais.animar(_corpo, "feliz" if nota >= 4.0 else ("parado" if pagamento["paga"] else "bravo"), "parado")
 	loja.lanche_entregue(self, bool(pagamento["paga"]))
 
 

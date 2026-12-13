@@ -119,11 +119,18 @@ func preco(lanche: Dictionary, ramo_dados: Dictionary) -> float:
 	return total
 
 
-## Quanto o cliente paga. Nota baixa demais = não paga.
-static func calcular_pagamento(preco: float, nota: float, paciencia_frac: float, gorjeta_mult: float) -> Dictionary:
+## Nota final do atendimento: 75% o lanche, 25% a espera (espera 1 = dentro da paciência, 0 = demorou demais).
+static func nota_final(nota: float, espera: float) -> float:
+	return clampf(nota * 0.75 + 5.0 * 0.25 * clampf(espera, 0.0, 1.0), 0.0, 5.0)
+
+
+## Quanto o cliente paga. Lanche ruim demais (nota < 1.5) = não paga. A gorjeta sai da nota final
+## (lanche + espera) e encolhe mais ainda com a demora.
+static func calcular_pagamento(preco: float, nota: float, espera: float, gorjeta_mult: float) -> Dictionary:
 	if nota < 1.5:
 		return {"paga": false, "valor": 0.0, "gorjeta": 0.0}
+	var final := nota_final(nota, espera)
 	var gorjeta := 0.0
-	if nota >= 3.5:
-		gorjeta = preco * 0.25 * ((nota - 3.0) / 2.0) * gorjeta_mult * (0.5 + 0.5 * clampf(paciencia_frac, 0.0, 1.0))
+	if final > 3.5:
+		gorjeta = preco * 0.25 * ((final - 3.0) / 2.0) * gorjeta_mult * (0.5 + 0.5 * clampf(espera, 0.0, 1.0))
 	return {"paga": true, "valor": preco, "gorjeta": snappedf(gorjeta, 0.5)}
