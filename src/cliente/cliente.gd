@@ -26,6 +26,11 @@ var _passo := 0.0
 var _corpo: Node3D
 var _animado := false  # o modelo tem esqueleto/animações (senão balança o placeholder)
 var _andando := false
+var _tempo_travado := 0.0
+var velocidade_atual := Vector3.ZERO  # pros outros clientes saberem pra onde este está indo
+
+const RAIO_PESSOAL := 0.38  # metade da distância mínima entre dois clientes
+const GIRO := 7.0  # quão rápido vira (maior = mais rápido); suave, sem estalo
 
 
 func preparar(p_loja: Node, p_numero: int, p_tipo: String, p_pedido: Pedido, rng: RandomNumberGenerator) -> void:
@@ -37,7 +42,7 @@ func preparar(p_loja: Node, p_numero: int, p_tipo: String, p_pedido: Pedido, rng
 	pedido.numero = numero
 	paciencia_max = float(dados_tipo.get("paciencia", 60))
 	paciencia = paciencia_max
-	collision_layer = 2
+	collision_layer = 1 | 2  # 1: o jogador esbarra (não atravessa); 2: dá pra mirar e interagir
 	collision_mask = 0
 	var forma := CollisionShape3D.new()
 	var capsula := CapsuleShape3D.new()
@@ -94,13 +99,16 @@ func _process(delta: float) -> void:
 
 
 func _andar(delta: float) -> void:
+	var antes := global_position
 	if _rota.is_empty():
 		_corpo.position.y = 0.0
 		if _andando:
 			_andando = false
 			Visuais.animar(_corpo, "parado")
-		# parado na fila/balcão: vira de frente pro balcão
-		rotation.y = lerp_angle(rotation.y, loja.angulo_para_balcao(), minf(1.0, delta * 6.0))
+		# parado na fila/balcão: vira de frente pro balcão, devagar
+		rotation.y = lerp_angle(rotation.y, loja.angulo_para_balcao(), minf(1.0, delta * GIRO * 0.6))
+		_mover_com_cuidado(_separacao() * delta * 2.0)
+		velocidade_atual = (global_position - antes) / maxf(delta, 0.0001)
 		return
 	var alvo: Vector3 = _rota[0]
 	var d := alvo - global_position
@@ -113,14 +121,81 @@ func _andar(delta: float) -> void:
 			loja.cliente_saiu(self)
 			queue_free()
 		return
-	global_position += d.normalized() * passo
-	rotation.y = atan2(-d.x, -d.z)
+	var dir := d.normalized()
+	var fator := _fator_fila(dir)
+	# esperou demais atrás de alguém parado (que não é fila de verdade)? contorna pelo lado
+	_tempo_travado = _tempo_travado + delta if fator < 0.3 else 0.0
+	if _tempo_travado > 1.2:
+		fator = 0.6
+		dir = (dir + dir.cross(Vector3.UP) * 0.8).normalized()
+	passo *= fator
+	_mover_com_cuidado(dir * passo + _separacao() * delta * 3.0)
+	velocidade_atual = (global_position - antes) / maxf(delta, 0.0001)
+	# vira pra onde anda, suavemente
+	rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), minf(1.0, delta * GIRO))
 	if not _andando:
 		_andando = true
 		Visuais.animar(_corpo, "correndo" if tipo == "apressado" and estado == "saindo" else "andando")
 	if not _animado:
 		_passo += delta * 10.0
 		_corpo.position.y = absf(sin(_passo)) * 0.05
+
+
+## Empurrãozinho pra longe de quem está perto demais (outros clientes e o jogador).
+func _separacao() -> Vector3:
+	var empurra := Vector3.ZERO
+	var outros: Array = loja.clientes.duplicate()
+	if loja.jogador != null:
+		outros.append(loja.jogador)
+	for o in outros:
+		if o == self or not is_instance_valid(o):
+			continue
+		var dv: Vector3 = global_position - (o as Node3D).global_position
+		dv.y = 0.0
+		var dist := dv.length()
+		var minimo := RAIO_PESSOAL * 2.0
+		if dist < minimo:
+			if dist < 0.01:
+				dv = Vector3(randf() - 0.5, 0, randf() - 0.5)
+				dist = 0.01
+			empurra += dv / dist * (minimo - dist) / minimo
+	return empurra
+
+
+## Educação de fila: se tem alguém logo à frente, parado ou indo pro mesmo lado, espera.
+## Se vem alguém de frente (sentido contrário), segue e a separação desvia os dois.
+func _fator_fila(dir: Vector3) -> float:
+	var fator := 1.0
+	for o in loja.clientes:
+		if o == self or not is_instance_valid(o):
+			continue
+		var rel: Vector3 = (o as Cliente).global_position - global_position
+		rel.y = 0.0
+		var dist := rel.length()
+		if dist > 0.9 or dist < 0.01:
+			continue
+		if rel.dot(dir) / dist < 0.75:
+			continue  # não está na minha frente
+		var v: Vector3 = (o as Cliente).velocidade_atual
+		if v.length() > 0.2 and v.normalized().dot(dir) < -0.3:
+			continue  # vem de frente: não trava
+		fator = minf(fator, clampf((dist - 0.55) / 0.35, 0.0, 1.0))
+	return fator
+
+
+## Anda, mas sem entrar em parede/móvel (célula bloqueada da grade).
+func _mover_com_cuidado(mov: Vector3) -> void:
+	if mov.length_squared() < 0.0000001:
+		return
+	var novo := global_position + mov
+	if loja.nav == null or loja.nav.livre(novo) or not loja.nav.livre(global_position):
+		global_position = novo
+		return
+	# tenta deslizar em um eixo só
+	for parcial in [Vector3(mov.x, 0, 0), Vector3(0, 0, mov.z)]:
+		if loja.nav.livre(global_position + parcial):
+			global_position += parcial
+			return
 
 
 func _atualizar_paciencia(delta: float) -> void:

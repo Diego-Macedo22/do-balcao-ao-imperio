@@ -20,7 +20,7 @@ func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 	trait_dados = Dados.funcionarios["traits"].get(str(dados["trait"]), {})
 	funcao_dados = Dados.funcionarios["funcoes"].get(str(dados["funcao"]), {})
 	_rng.randomize()
-	collision_layer = 2
+	collision_layer = 1 | 2
 	collision_mask = 0
 	var forma := CollisionShape3D.new()
 	var capsula := CapsuleShape3D.new()

@@ -14,6 +14,7 @@ func _ready() -> void:
 	await _teste_atendimento_completo()
 	await _teste_funcionario()
 	await _teste_layout_e_caminhos()
+	await _teste_clientes_nao_se_atravessam()
 	print("\n%d/%d testes passaram" % [_total - _falhas, _total])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
 	get_tree().quit(1 if _falhas > 0 else 0)
@@ -276,4 +277,42 @@ func _teste_layout_e_caminhos() -> void:
 	checar(ok_sujeira and loja2.sujeiras.size() > 0, "sujeira nasce no lado do cliente")
 	loja2.queue_free()
 	Jogo.layout = {}
+	await _esperar(0.1)
+
+
+func _teste_clientes_nao_se_atravessam() -> void:
+	print("Colisão entre clientes")
+	var loja := _nova_loja()
+	loja.abrir_loja()
+	Engine.time_scale = 4.0
+	var amostras := 0
+	var grudados := 0
+	var t := 0.0
+	while t < 60.0:
+		loja._proximo_cliente = minf(loja._proximo_cliente, 2.0)  # loja cheia
+		# atende de vez em quando, pra ter gente indo e vindo entre filas
+		var c := loja.cliente_aguardando_anotacao()
+		if c != null:
+			loja.anotar_pedido(c, "teste")
+			c.receber_lanche({"tipo": "lanche", "ingredientes": c.pedido.esperado(Dados.ramo("lanchonete")),
+				"pontos_carne": ["ponto"]}, 1.0)
+		for a in loja.clientes:
+			for b in loja.clientes:
+				if a.get_instance_id() < b.get_instance_id():
+					var d: Vector3 = a.global_position - b.global_position
+					d.y = 0.0
+					amostras += 1
+					if d.length() < 0.4:
+						grudados += 1
+		var caixa := loja.cliente_no_caixa()
+		if caixa != null:
+			loja.cobrar()
+		await _esperar(0.5)
+		t += 0.5
+	Engine.time_scale = 1.0
+	var frac := float(grudados) / maxf(1.0, amostras)
+	checar(amostras > 50, "loja ficou cheia de clientes (%d pares medidos)" % amostras)
+	checar(frac < 0.003, "clientes quase nunca ficam um dentro do outro (%.1f%%)" % (frac * 100.0))
+	checar(loja.clientes.size() < 30, "ninguém ficou travado acumulando")
+	loja.queue_free()
 	await _esperar(0.1)
