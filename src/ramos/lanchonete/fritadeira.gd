@@ -122,6 +122,10 @@ func acao(j: Jogador) -> String:
 		if Jogo.estacao_cheia(ing):
 			return Dados.t("acao_estacao_cheia", {"ing": Dados.nome_ingrediente(ing)})
 		return Dados.t("acao_repor", {"ing": Dados.nome_ingrediente(ing).to_lower()})
+	if j.segura("batata_palito"):
+		if fritando:
+			return Dados.t("fritadeira_ocupada")
+		return Dados.t("acao_por_palitos")
 	if not j.mao_vazia():
 		return Dados.t("acao_mao_cheia")
 	if fritando and dono != null:
@@ -131,10 +135,7 @@ func acao(j: Jogador) -> String:
 			"ponto": return Dados.t("acao_tirar_fritas")
 			"queimado": return Dados.t("acao_tirar_fritas_queimadas")
 			_: return Dados.t("fritadeira_fritando")
-	var n := int(Jogo.estoque_estacao.get("batata", 0))
-	if n <= 0:
-		return Dados.t("acao_sem_batata")
-	return Dados.t("acao_por_batata", {"n": n})
+	return Dados.t("acao_corte_batata_antes")
 
 
 func interagir(j: Jogador) -> void:
@@ -145,6 +146,10 @@ func interagir(j: Jogador) -> void:
 			Jogo.repor_estacao(ing)
 			Visuais.tocar("repor")
 		return
+	if j.segura("batata_palito"):
+		if por_batata(null, false):
+			j.esvaziar_mao()
+		return
 	if not j.mao_vazia():
 		return
 	if fritando and dono != null:
@@ -153,14 +158,14 @@ func interagir(j: Jogador) -> void:
 		var item := tirar()
 		if not item.is_empty():
 			j.segurar(item)
-		return
-	por_batata()
 
 
 # --- Ações (jogador, testes e quem mais usar) --------------------------------------
 
-func por_batata(p_dono: Node = null) -> bool:
-	if fritando or not Jogo.usar_da_estacao("batata"):
+## Põe palitos no cesto. Quem chama já cortou a batata na bancada (usar_estoque false); com
+## usar_estoque true, a batata sai direto do estoque (testes).
+func por_batata(p_dono: Node = null, usar_estoque := true) -> bool:
+	if fritando or (usar_estoque and not Jogo.usar_da_estacao("batata")):
 		return false
 	fritando = true
 	dono = p_dono

@@ -475,9 +475,24 @@ func _teste_fritadeira() -> void:
 	var m := fr.margem()
 	checar(Fritadeira.ponto_de(t - 0.1, t, m) == "cru" and Fritadeira.ponto_de(t, t, m) == "ponto"
 		and Fritadeira.ponto_de(t + m + 0.1, t, m) == "queimado", "ponto da batata: cru, ponto, queimado")
-	Jogo.estoque_estacao["batata"] = 2
+	Jogo.estoque_estacao["batata"] = 3
 	fr.interagir(j)
-	checar(fr.fritando and int(Jogo.estoque_estacao["batata"]) == 1, "mão vazia: batata palito no cesto")
+	checar(not fr.fritando and int(Jogo.estoque_estacao["batata"]) == 3, "mão vazia: a batata vem inteira, não vai direto pro cesto")
+	# corta na bancada: vira palitos do lado da tábua
+	var b := loja.bancada
+	b.descartar()
+	checar(b.escolher("batata") and b.na_tabua == "batata" and int(Jogo.estoque_estacao["batata"]) == 2,
+		"batata inteira vai pra tábua")
+	b.cortar()
+	await _esperar(BancadaMontagem.TEMPO_CORTE + 0.2)
+	checar(b.palitos and b.montagem.is_empty() and b.na_tabua == "", "faquinha: batata vira palitos (não entra no lanche)")
+	checar(not b.escolher("batata"), "uma porção de palitos por vez na bancada")
+	b.interagir(j)
+	checar(j.segura("batata_palito") and not b.palitos, "mão vazia pega os palitos")
+	j.soltar_item()
+	checar(j.segura("batata_palito"), "palitos não somem no ar")
+	fr.interagir(j)
+	checar(fr.fritando and j.mao_vazia() and int(Jogo.estoque_estacao["batata"]) == 2, "palitos no cesto, sem gastar estoque de novo")
 	checar(not fr.por_batata(), "um cesto por vez")
 	fr.interagir(j)
 	checar(j.mao_vazia() and fr.fritando, "crua não sai do óleo")
@@ -485,7 +500,6 @@ func _teste_fritadeira() -> void:
 	fr.interagir(j)
 	checar(j.segura("fritas") and str(j.segurando["ponto"]) == "ponto" and not fr.fritando, "no ponto: porção de fritas na mão")
 	# na bancada, vai junto do lanche
-	var b := loja.bancada
 	b.descartar()
 	b.adicionar_carne("ponto")
 	b.interagir(j)

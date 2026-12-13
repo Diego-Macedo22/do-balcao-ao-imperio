@@ -3,9 +3,11 @@ extends ObjetoLoja
 ## Onde o lanche é montado. A carne vem da chapa na mão; os outros ingredientes ficam nos potinhos
 ## da bancada (estoque da estação). Mão vazia abre a tela de montagem. A montagem fica guardada aqui.
 ## Pão e tomate chegam inteiros na tábua e só entram no lanche depois da faquinha: o pão vira
-## base (vai pra pilha) e topo (fica de lado até embrulhar); o tomate vira fatia.
+## base (vai pra pilha) e topo (fica de lado até embrulhar); o tomate vira fatia. A batata também
+## chega inteira: cortada, vira palitos que ficam ao lado da tábua até alguém levar pra fritadeira.
 
 const TEMPO_CORTE := 0.75
+const ESCALA_BATATA_INTEIRA := 0.5  # a batata da Marin tem 32 cm: na tábua fica do tamanho de uma batata
 # lugares no tampo (x, z) relativos ao centro da tábua da Marin (x -0.25)
 const TABUA_X := -0.25
 const LUGAR_PILHA := Vector2(-0.11, -0.06)
@@ -13,16 +15,19 @@ const LUGAR_CORTE := Vector2(0.2, 0.12)
 const LUGAR_TOPO := Vector2(0.22, -0.2)
 const LUGAR_FACA := Vector2(0.05, 0.31)  # descansando na beirada da frente, à vista
 const LUGAR_FRITAS := Vector2(0.4, 0.02)  # entre a tábua e os potinhos
+const LUGAR_PALITOS := Vector2(0.42, 0.2)  # na frente das fritas, deitados no sentido da bancada
 
 var montagem: Array = []  # ingredientes de baixo pra cima
 var pontos_carne: Array = []  # ponto de cada carne posta na montagem
 var na_tabua := ""  # ingrediente inteiro esperando a faquinha
 var fritas := ""  # ponto da porção de fritas que vai junto ("" = sem fritas)
 var cortando := false
+var palitos := false  # batata cortada esperando ir pra fritadeira
 var _pilha_visual: Node3D
 var _tabua_visual: Node3D
 var _topo_visual: Node3D
 var _fritas_visual: Node3D
+var _palitos_visual: Node3D
 var _faca: Node3D
 var _geracao := 0  # descartar no meio do corte cancela o corte
 
@@ -81,6 +86,8 @@ func acao(j: Jogador) -> String:
 			return Dados.t("acao_ja_tem_fritas")
 		return Dados.t("acao_fritas_no_lanche")
 	if j.mao_vazia():
+		if palitos:
+			return Dados.t("acao_pegar_palitos")
 		return Dados.t("acao_montar_lanche")
 	return Dados.t("acao_mao_cheia")
 
@@ -104,6 +111,9 @@ func interagir(j: Jogador) -> void:
 		if fritas == "":
 			por_fritas(str(j.esvaziar_mao().get("ponto", "ponto")))
 	elif j.mao_vazia():
+		if palitos:
+			j.segurar(pegar_palitos())
+			return
 		loja.abrir_montagem(self)
 
 
@@ -123,6 +133,8 @@ func escolher(ing: String) -> bool:
 		return adicionar(ing)
 	if ing == "pao" and montagem.has("pao"):
 		return false
+	if eh_de_fritar(ing) and palitos:
+		return false
 	if not Jogo.usar_da_estacao(ing):
 		return false
 	na_tabua = ing
@@ -132,6 +144,19 @@ func escolher(ing: String) -> bool:
 
 func precisa_cortar(ing: String) -> bool:
 	return ing in Dados.ramo(Jogo.ramo).get("cortar", [])
+
+
+func eh_de_fritar(ing: String) -> bool:
+	return ing in Dados.ramo(Jogo.ramo).get("fritar", [])
+
+
+## Tira os palitos de batata de perto da tábua (pra levar à fritadeira).
+func pegar_palitos() -> Dictionary:
+	if not palitos:
+		return {}
+	palitos = false
+	_atualizar_palitos()
+	return {"tipo": "batata_palito"}
 
 
 ## Passa a faquinha no que está na tábua; quando termina, o pedaço entra no lanche.
@@ -164,7 +189,11 @@ func cortar() -> void:
 		return
 	cortando = false
 	na_tabua = ""
-	montagem.append(ing)
+	if eh_de_fritar(ing):
+		palitos = true
+		_atualizar_palitos()
+	else:
+		montagem.append(ing)
 	_atualizar_tabua()
 	_atualizar_pilha()
 
@@ -231,6 +260,19 @@ func _atualizar_fritas() -> void:
 	add_child(_fritas_visual)
 
 
+func _atualizar_palitos() -> void:
+	if _palitos_visual != null:
+		_palitos_visual.queue_free()
+		_palitos_visual = null
+	if not palitos:
+		return
+	_palitos_visual = Visuais.modelo("produto", "batata_palito", Jogo.ramo, Vector3(0.3, 0.05, 0.25),
+		{"cor": Fritadeira.COR_CRUA})
+	_palitos_visual.rotation.y = PI / 2
+	_palitos_visual.position = _no_tampo(LUGAR_PALITOS)
+	add_child(_palitos_visual)
+
+
 func _atualizar_tabua() -> void:
 	if _tabua_visual != null:
 		_tabua_visual.queue_free()
@@ -240,6 +282,8 @@ func _atualizar_tabua() -> void:
 	var cor := Color(str(Dados.produtos.get(na_tabua, {}).get("cor_placeholder", "#999999")))
 	_tabua_visual = Visuais.modelo("produto", na_tabua, Jogo.ramo, Vector3(0.26, 0.14, 0.26),
 		{"forma": "cilindro", "cor": cor})
+	if na_tabua == "batata" and _tabua_visual.name != "Placeholder":
+		_tabua_visual.scale = Vector3.ONE * ESCALA_BATATA_INTEIRA
 	_tabua_visual.position = _no_tampo(LUGAR_CORTE)
 	add_child(_tabua_visual)
 

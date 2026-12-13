@@ -211,7 +211,7 @@ func esvaziar_mao() -> Dictionary:
 func soltar_item() -> void:
 	if mao_vazia():
 		return
-	if segura("carne") or segura("lanche") or segura("fritas"):
+	if segura("carne") or segura("lanche") or segura("fritas") or segura("batata_palito"):
 		Eventos.avisar(Dados.t("aviso_jogue_no_lixo"))
 		return
 	if segura("dinheiro"):
@@ -248,6 +248,12 @@ func _montar_visual_mao() -> void:
 			notas.rotation_degrees = Vector3(25, 20, 0)
 			notas.position = Vector3(-0.12, 0.0, 0.0)
 			mao.add_child(notas)
+		"batata_palito":
+			var crus := Visuais.modelo("produto", "batata_palito", Jogo.ramo, Vector3(0.3, 0.05, 0.25),
+				{"cor": Fritadeira.COR_CRUA})
+			crus.scale = Vector3.ONE * (Fritadeira.ESCALA_BATATA * 0.7 if crus.name != "Placeholder" else 0.7)
+			crus.position = Vector3(-0.12, -0.04, 0.0)
+			mao.add_child(crus)
 		"fritas":
 			var porcao := Fritadeira.porcao_visual(str(segurando.get("ponto", "")))
 			porcao.scale = Vector3.ONE * 0.7

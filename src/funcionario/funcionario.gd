@@ -1,7 +1,8 @@
 class_name Funcionario
 extends StaticBody3D
 ## Cozinheiro(a) contratado(a): anota o pedido e cozinha de verdade, andando pela cozinha:
-## põe a carne na chapa, vira, tira no ponto, frita a batata se o pedido tiver fritas, monta na
+## põe a carne na chapa, vira, tira no ponto, corta a batata na bancada e frita se o pedido tiver
+## fritas, monta na
 ## bancada e deixa o lanche na janela de entrega. Quem leva pro cliente é o jogador: o cliente só
 ## paga quando recebe. Distraído (chance_erro do trait), demora pra virar/tirar e pode queimar:
 ## aí joga no lixo e começa outra. Leva pro caixa o dinheiro esquecido no balcão.
@@ -12,6 +13,7 @@ var trait_dados: Dictionary = {}
 var funcao_dados: Dictionary = {}
 var estado := "livre"  # livre, anotando, preparando, sem_estoque, dormindo
 const VELOCIDADE := 2.0  # m/s (dividida pelo tempo_mult do trait)
+const TEMPO_CORTAR := 1.5  # segundos pra cortar a batata em palitos
 var cliente: Cliente = null
 var _tempo := 0.0
 var _rotulo: Label3D
@@ -24,6 +26,8 @@ var _quer_fritas := false
 var _fritas := ""  # ponto das fritas já tiradas
 var _segurando := ""  # "carne"/"fritas" queimadas indo pro lixo
 var _montar := -1.0  # segundos de montagem na bancada (>= 0: montando)
+var _cortar := -1.0  # segundos cortando a batata na bancada (>= 0: cortando)
+var _palitos := false  # batata cortada, indo pra fritadeira
 var _pronto := false  # lanche montado, indo pra janela
 var _rota: Array[Vector3] = []
 var _ao_chegar: Callable
@@ -210,6 +214,8 @@ func _largar() -> void:
 	_fritas = ""
 	_quer_fritas = false
 	_montar = -1.0
+	_cortar = -1.0
+	_palitos = false
 	_pronto = false
 	_segurando = ""
 
@@ -248,6 +254,8 @@ func _tentar_cozinhar() -> void:
 	_quer_fritas = cliente.pedido.fritas and loja.fritadeira != null
 	_fritas = ""
 	_montar = -1.0
+	_cortar = -1.0
+	_palitos = false
 	_pronto = false
 
 
@@ -314,12 +322,29 @@ func _preparar(delta: float) -> void:
 				_carnes.append(ch.carnes[-1])
 				_carnes_faltam -= 1)
 		return
-	# põe batata no cesto (se a fritadeira estiver livre)
-	if _quer_fritas and _fritas == "" and fr != null and not fr.fritando:
-		_ir(_ponto_de(fr), func():
-			if not fr.fritando:
-				fr.por_batata(self))
-		return
+	# fritas: corta a batata na bancada (faquinha) e leva os palitos pro cesto
+	if _quer_fritas and _fritas == "" and fr != null and fr.dono != self:
+		if not _palitos:
+			if _cortar < 0.0:
+				if not Jogo.tem_na_estacao("batata"):
+					estado = "sem_estoque"
+					_tempo = 1.0
+					return
+				_ir(_ponto_de(loja.bancada), func():
+					if _cortar < 0.0 and Jogo.usar_da_estacao("batata"):
+						_cortar = TEMPO_CORTAR * float(trait_dados.get("tempo_mult", 1.0))
+						Visuais.tocar("cortar"))
+				return
+			_cortar -= delta
+			if _cortar <= 0.0:
+				_cortar = -1.0
+				_palitos = true
+			return
+		if not fr.fritando:
+			_ir(_ponto_de(fr), func():
+				if _palitos and fr.por_batata(self, false):
+					_palitos = false)
+			return
 	# tudo pronto: monta na bancada e leva pra janela
 	var tudo := _carnes_faltam == 0 and _carnes.is_empty() and (not _quer_fritas or _fritas != "")
 	if not tudo:

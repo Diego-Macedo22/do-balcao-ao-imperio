@@ -42,9 +42,8 @@ func montar() -> void:
 	grade.add_theme_constant_override("h_separation", 10)
 	grade.add_theme_constant_override("v_separation", 10)
 	meio.add_child(grade)
-	var fritar: Array = Dados.ramo(Jogo.ramo).get("fritar", [])
 	for ing in Dados.ramo(Jogo.ramo).get("ingredientes", []):
-		if ing == "carne" or ing in fritar:  # carne vem da chapa; batata, da fritadeira
+		if ing == "carne":  # carne vem da chapa
 			continue
 		var b := Tema.botao("", _on_ingrediente.bind(ing), Vector2(190, 80))
 		var icone := Visuais.icone(ing)
@@ -104,7 +103,8 @@ func _process(_delta: float) -> void:
 		var b: Button = _bts_ing[ing]
 		b.text = "%s (%d)" % [Dados.nome_ingrediente(ing), n]
 		b.disabled = n <= 0 or bancada.na_tabua != "" or bancada.cortando \
-			or (ing == "pao" and bancada.montagem.has("pao"))
+			or (ing == "pao" and bancada.montagem.has("pao")) \
+			or (bancada.palitos and bancada.eh_de_fritar(ing))
 	# tábua: o que espera a faquinha
 	_bt_cortar.visible = bancada.na_tabua != ""
 	if bancada.cortando:
@@ -116,6 +116,8 @@ func _process(_delta: float) -> void:
 	var tabua := ""
 	if bancada.na_tabua != "":
 		tabua = Dados.t("montagem_na_tabua", {"ing": Dados.nome_ingrediente(bancada.na_tabua)}) + "\n\n"
+	if bancada.palitos:
+		tabua += Dados.t("montagem_palitos") + "\n\n"
 	if bancada.fritas != "":
 		tabua += Dados.t("montagem_fritas", {"ponto": Dados.t("ponto_" + bancada.fritas).to_lower().trim_suffix("!")}) + "\n\n"
 	if bancada.montagem.is_empty():

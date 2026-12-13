@@ -6,7 +6,7 @@
     "estacao": "chapa",
     "ingredientes": ["pao", "carne", "queijo", "alface", "tomate", "bacon", "batata"],
     "ingredientes_fixos": ["pao", "carne"],
-    "cortar": ["pao", "tomate"],
+    "cortar": ["pao", "tomate", "batata"],
     "fritar": ["batata"],
     "fritadeira": {"tempo": 12.0, "margem": 8.0},
     "acompanhamentos": {"fritas": {"preco": 7, "chance": 0.35}},
