@@ -213,6 +213,9 @@ func _atualizar_paciencia(delta: float) -> void:
 	if estado == "saindo" or estado == "entrando":
 		return
 	var ritmo: float = 1.0 + 0.12 * int(loja.quantidade_sujeira())
+	# atrás de outros clientes na fila a culpa não é do jogador: o tempo pesa bem menos
+	if estado == "fila":
+		ritmo *= float(Dados.clientes.get("ritmo_fila", 0.25))
 	paciencia = maxf(paciencia - delta * ritmo, -queda)
 	# não vai embora: passou da paciência, fica de cara feia e a nota de espera vai caindo
 	if paciencia < 0.0 and not Cara.esta_zangado(_corpo):

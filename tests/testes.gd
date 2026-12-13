@@ -209,6 +209,21 @@ func _teste_atendimento_completo() -> void:
 	var g := Geladeira.new()
 	checar(Jogo.ingrediente_para_repor() == "carne", "geladeira escolhe o que mais falta")
 	g.free()
+	# na fila (atrás de outros) o tempo pesa só um quarto
+	var cf := Cliente.new()
+	cf.loja = loja
+	cf.estado = "fila"
+	cf.paciencia = 10.0
+	cf.queda = 10.0
+	cf._corpo = Node3D.new()
+	cf._atualizar_paciencia(4.0)
+	var na_fila := 10.0 - cf.paciencia
+	cf.estado = "esperando"
+	cf._atualizar_paciencia(4.0)
+	var esperando := 10.0 - na_fila - cf.paciencia
+	checar(na_fila < esperando * 0.5, "tempo na fila pesa menos que esperando o lanche (%.1f vs %.1f)" % [na_fila, esperando])
+	cf._corpo.free()
+	cf.free()
 	# paciência: passou do tempo, não vai embora; a nota de espera cai até zero
 	var vivos := loja.clientes.filter(func(x): return x.estado != "saindo" and x.estado != "entrando")
 	checar(not vivos.is_empty(), "tem cliente esperando pra testar a paciência")

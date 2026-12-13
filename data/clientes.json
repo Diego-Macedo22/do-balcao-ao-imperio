@@ -1,5 +1,6 @@
 {
-  "_doc": "paciencia = segundos com nota de espera cheia (do momento em que entra na fila até receber o lanche). Depois disso a nota de espera cai devagar até zero em queda segundos. O cliente nunca vai embora: esperar só tira pontos (nota e gorjeta), como nos jogos do Papa.",
+  "_doc": "paciencia = segundos com nota de espera cheia (do momento em que entra na fila até receber o lanche). Depois disso a nota de espera cai devagar até zero em queda segundos. O cliente nunca vai embora: esperar só tira pontos (nota e gorjeta), como nos jogos do Papa. ritmo_fila = quanto conta o tempo parado atrás de outros clientes na fila (0.25 = um quarto); no balcão e esperando o lanche conta inteiro.",
+  "ritmo_fila": 0.25,
   "tipos": {
     "normal":    { "paciencia": 90, "queda": 90, "peso": 6, "gorjeta_mult": 1.0, "velocidade": 1.6 },
     "apressado": { "paciencia": 60, "queda": 60, "peso": 3, "gorjeta_mult": 1.4, "velocidade": 2.4 },
