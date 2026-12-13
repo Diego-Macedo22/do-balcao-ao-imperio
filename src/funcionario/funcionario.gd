@@ -74,8 +74,8 @@ const ROUPA := {
 	"avental": [Vector3(0, 0.33, 0.24), Vector3(1.2, 1.1, 1)],
 	"bolso_avental": [Vector3(0, 0.24, 0.27), Vector3(1.2, 1.2, 1)],
 	"lenco": [Vector3(0, 0.6, 0.2), Vector3.ONE],
-	"chapeu_base": [Vector3(0, 1.13, 0), Vector3.ONE],
-	"chapeu_topo": [Vector3(0, 1.27, 0), Vector3(0.24, 0.17, 0.24)],
+	"chapeu_base": [Vector3(0, 1.23, 0), Vector3.ONE],
+	"chapeu_topo": [Vector3(0, 1.37, 0), Vector3(0.24, 0.17, 0.24)],
 }
 
 
@@ -94,7 +94,31 @@ func _sem_capacete(corpo: Node3D) -> Node3D:
 			no.get_parent().remove_child(no)
 			base.add_child(no)
 	corpo.free()
+	_pintar_maos(base)
 	return base
+
+
+## O corpo emprestado usa luvas azuis; no cozinheiro, as mãos ficam da cor da pele. A textura
+## cozinheiro_sem_luva_colormap.png é a do cliente_normal_3 com a área das mãos pintada no tom do rosto
+## (só pra ele: os clientes continuam com a deles).
+const TEXTURA_SEM_LUVA := "res://assets/personagens/cozinheiro_sem_luva_colormap.png"
+
+
+func _pintar_maos(base: Node3D) -> void:
+	if not ResourceLoader.exists(TEXTURA_SEM_LUVA):
+		return
+	var tex: Texture2D = load(TEXTURA_SEM_LUVA)
+	for mi in base.find_children("*", "MeshInstance3D", true, false):
+		var malha := (mi as MeshInstance3D).mesh
+		if malha == null:
+			continue
+		for i in malha.get_surface_count():
+			var mat := (mi as MeshInstance3D).get_active_material(i) as StandardMaterial3D
+			if mat == null or mat.albedo_texture == null:
+				continue
+			var novo := mat.duplicate() as StandardMaterial3D
+			novo.albedo_texture = tex
+			(mi as MeshInstance3D).set_surface_override_material(i, novo)
 
 
 func _ajustar_roupa(corpo: Node3D) -> void:
