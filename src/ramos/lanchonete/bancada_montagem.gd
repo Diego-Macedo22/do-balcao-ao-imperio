@@ -7,7 +7,6 @@ extends ObjetoLoja
 ## chega inteira: cortada, vira palitos que ficam ao lado da tábua até alguém levar pra fritadeira.
 
 const TEMPO_CORTE := 0.75
-const ESCALA_BATATA_INTEIRA := 0.5  # a batata da Marin tem 32 cm: na tábua fica do tamanho de uma batata
 # lugares no tampo (x, z) relativos ao centro da tábua da Marin (x -0.25)
 const TABUA_X := -0.25
 const LUGAR_PILHA := Vector2(-0.11, -0.06)
@@ -15,7 +14,7 @@ const LUGAR_CORTE := Vector2(0.2, 0.12)
 const LUGAR_TOPO := Vector2(0.22, -0.2)
 const LUGAR_FACA := Vector2(0.05, 0.31)  # descansando na beirada da frente, à vista
 const LUGAR_FRITAS := Vector2(0.4, 0.02)  # entre a tábua e os potinhos
-const LUGAR_PALITOS := Vector2(0.42, 0.2)  # na frente das fritas, deitados no sentido da bancada
+const LUGAR_PALITOS := Vector2(0.42, 0.2)  # na frente das fritas
 
 var montagem: Array = []  # ingredientes de baixo pra cima
 var pontos_carne: Array = []  # ponto de cada carne posta na montagem
@@ -266,9 +265,8 @@ func _atualizar_palitos() -> void:
 		_palitos_visual = null
 	if not palitos:
 		return
-	_palitos_visual = Visuais.modelo("produto", "batata_palito", Jogo.ramo, Vector3(0.3, 0.05, 0.25),
+	_palitos_visual = Visuais.modelo("produto", "punhado_palitos", Jogo.ramo, Vector3(0.15, 0.05, 0.1),
 		{"cor": Fritadeira.COR_CRUA})
-	_palitos_visual.rotation.y = PI / 2
 	_palitos_visual.position = _no_tampo(LUGAR_PALITOS)
 	add_child(_palitos_visual)
 
@@ -282,8 +280,6 @@ func _atualizar_tabua() -> void:
 	var cor := Color(str(Dados.produtos.get(na_tabua, {}).get("cor_placeholder", "#999999")))
 	_tabua_visual = Visuais.modelo("produto", na_tabua, Jogo.ramo, Vector3(0.26, 0.14, 0.26),
 		{"forma": "cilindro", "cor": cor})
-	if na_tabua == "batata" and _tabua_visual.name != "Placeholder":
-		_tabua_visual.scale = Vector3.ONE * ESCALA_BATATA_INTEIRA
 	_tabua_visual.position = _no_tampo(LUGAR_CORTE)
 	add_child(_tabua_visual)
 

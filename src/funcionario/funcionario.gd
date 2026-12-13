@@ -54,7 +54,7 @@ func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 	add_child(forma)
 	var corpo := Visuais.modelo("personagem", "funcionario_" + str(dados["funcao"]), "", Vector3(0.6, 1.6, 0.6),
 		{"forma": "capsula", "cor": Color("#FFF1D6")})
-	corpo = _sem_capacete(corpo)
+	_pintar_maos(corpo)
 	add_child(corpo)
 	_corpo = corpo
 	_ajustar_roupa(corpo)
@@ -74,38 +74,7 @@ func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 var _corpo: Node3D
 
 
-## Roupa do cozinheiro da Marin (chapéu, avental, bolso, lenço) em posição e tamanho fixos, conferidos
-## em print: o personagem-base é chibi (corpo curto, cabeça grande) e o modelo já veio com a roupa
-## em várias medidas. O chapéu ainda é preso no osso da cabeça, pra acompanhar a animação.
-const ROUPA := {
-	"avental": [Vector3(0, 0.33, 0.24), Vector3(1.2, 1.1, 1)],
-	"bolso_avental": [Vector3(0, 0.24, 0.27), Vector3(1.2, 1.2, 1)],
-	"lenco": [Vector3(0, 0.6, 0.2), Vector3.ONE],
-	"chapeu_base": [Vector3(0, 1.23, 0), Vector3.ONE],
-	"chapeu_topo": [Vector3(0, 1.37, 0), Vector3(0.24, 0.17, 0.24)],
-}
-
-
-## O cozinheiro da Marin foi feito sobre o "character-worker", que tem capacete de obra na malha da
-## cabeça. Enquanto for assim, a roupa de chef vai pro corpo de um cliente (cabelo, sem capacete).
-const BASE_SEM_CAPACETE := "cliente_normal_3"
-
-
-func _sem_capacete(corpo: Node3D) -> Node3D:
-	if corpo.find_child("character-worker", true, false) == null or not Visuais.existe("personagem", BASE_SEM_CAPACETE):
-		return corpo
-	var base := Visuais.modelo("personagem", BASE_SEM_CAPACETE, "", Vector3(0.6, 1.6, 0.6))
-	for nome in ROUPA:
-		var no := corpo.find_child(nome, true, false)
-		if no != null:
-			no.get_parent().remove_child(no)
-			base.add_child(no)
-	corpo.free()
-	_pintar_maos(base)
-	return base
-
-
-## O corpo emprestado usa luvas azuis; no cozinheiro, as mãos ficam da cor da pele. A textura
+## O corpo-base (cliente_normal_3) usa luvas azuis; no cozinheiro, as mãos ficam da cor da pele. A textura
 ## cozinheiro_sem_luva_colormap.png é a do cliente_normal_3 com a área das mãos pintada no tom do rosto
 ## (só pra ele: os clientes continuam com a deles).
 const TEXTURA_SEM_LUVA := "res://assets/personagens/cozinheiro_sem_luva_colormap.png"
@@ -128,6 +97,18 @@ func _pintar_maos(base: Node3D) -> void:
 			(mi as MeshInstance3D).set_surface_override_material(i, novo)
 
 
+## Roupa do cozinheiro da Marin (chapéu, avental, bolso, lenço) em posição e tamanho fixos, conferidos
+## em print: o modelo veio com a roupa em medidas de outra base (o chapéu ficava na altura do rosto).
+const ROUPA := {
+	"avental": [Vector3(0, 0.33, 0.24), Vector3(1.2, 1.1, 1)],
+	"bolso_avental": [Vector3(0, 0.24, 0.27), Vector3(1.2, 1.2, 1)],
+	"lenco": [Vector3(0, 0.6, 0.2), Vector3.ONE],
+	"chapeu_base": [Vector3(0, 1.23, 0), Vector3.ONE],
+	"chapeu_topo": [Vector3(0, 1.37, 0), Vector3(0.24, 0.17, 0.24)],
+}
+
+
+## Põe a roupa no lugar e prende o chapéu no osso da cabeça, pra acompanhar a animação.
 func _ajustar_roupa(corpo: Node3D) -> void:
 	for nome in ROUPA:
 		var no := corpo.find_child(nome, true, false) as Node3D

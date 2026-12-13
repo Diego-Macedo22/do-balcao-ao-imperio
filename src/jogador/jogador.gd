@@ -249,9 +249,8 @@ func _montar_visual_mao() -> void:
 			notas.position = Vector3(-0.12, 0.0, 0.0)
 			mao.add_child(notas)
 		"batata_palito":
-			var crus := Visuais.modelo("produto", "batata_palito", Jogo.ramo, Vector3(0.3, 0.05, 0.25),
+			var crus := Visuais.modelo("produto", "punhado_palitos", Jogo.ramo, Vector3(0.15, 0.05, 0.1),
 				{"cor": Fritadeira.COR_CRUA})
-			crus.scale = Vector3.ONE * (Fritadeira.ESCALA_BATATA * 0.7 if crus.name != "Placeholder" else 0.7)
 			crus.position = Vector3(-0.12, -0.04, 0.0)
 			mao.add_child(crus)
 		"fritas":
