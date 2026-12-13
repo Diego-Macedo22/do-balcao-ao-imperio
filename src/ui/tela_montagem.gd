@@ -10,6 +10,7 @@ var _rot_ponto: Label
 var _bts_ing: Dictionary = {}
 var _rot_montagem: Label
 var _bt_embrulhar: Button
+var _bt_cortar: Button
 
 
 func montar() -> void:
@@ -59,6 +60,8 @@ func montar() -> void:
 	_rot_montagem = Tema.rotulo("", 22)
 	_rot_montagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col_mont.add_child(_rot_montagem)
+	_bt_cortar = Tema.botao("", _on_cortar, Vector2(240, 72))
+	col_mont.add_child(_bt_cortar)
 
 	var baixo := linha()
 	baixo.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -97,10 +100,21 @@ func _process(_delta: float) -> void:
 		var n := int(Jogo.estoque_estacao.get(ing, 0))
 		var b: Button = _bts_ing[ing]
 		b.text = "%s (%d)" % [Dados.nome_ingrediente(ing), n]
-		b.disabled = n <= 0
+		b.disabled = n <= 0 or bancada.na_tabua != "" or bancada.cortando \
+			or (ing == "pao" and bancada.montagem.has("pao"))
+	# tábua: o que espera a faquinha
+	_bt_cortar.visible = bancada.na_tabua != ""
+	if bancada.cortando:
+		_bt_cortar.text = Dados.t("montagem_cortando")
+	elif bancada.na_tabua != "":
+		_bt_cortar.text = Dados.t("montagem_cortar", {"ing": Dados.nome_ingrediente(bancada.na_tabua).to_lower()})
+	_bt_cortar.disabled = bancada.cortando
 	# montagem
+	var tabua := ""
+	if bancada.na_tabua != "":
+		tabua = Dados.t("montagem_na_tabua", {"ing": Dados.nome_ingrediente(bancada.na_tabua)}) + "\n\n"
 	if bancada.montagem.is_empty():
-		_rot_montagem.text = Dados.t("montagem_vazia")
+		_rot_montagem.text = tabua + Dados.t("montagem_vazia")
 	else:
 		var linhas: Array = []
 		var i_carne := 0
@@ -111,8 +125,8 @@ func _process(_delta: float) -> void:
 				i_carne += 1
 			linhas.append(nome)
 		linhas.reverse()
-		_rot_montagem.text = "\n".join(linhas)
-	_bt_embrulhar.disabled = bancada.montagem.is_empty()
+		_rot_montagem.text = tabua + "\n".join(linhas)
+	_bt_embrulhar.disabled = bancada.montagem.is_empty() or bancada.na_tabua != "" or bancada.cortando
 
 
 func _trocar_ticket(d: int) -> void:
@@ -122,7 +136,11 @@ func _trocar_ticket(d: int) -> void:
 
 
 func _on_ingrediente(ing: String) -> void:
-	bancada.adicionar(ing)
+	bancada.escolher(ing)
+
+
+func _on_cortar() -> void:
+	bancada.cortar()
 
 
 func _on_lixo() -> void:

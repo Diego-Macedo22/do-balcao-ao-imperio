@@ -8,6 +8,7 @@ extends ObjetoLoja
 
 const LUGARES := 4
 const ALTURA_PULO := 0.45
+const ESPATULA_ENTRA := 0.12  # a espátula desliza pra baixo da carne antes do pulo
 const TEMPO_VIRADA := 0.7
 const VOLTAS := 2.5  # duas voltinhas e meia: cai com o outro lado pra baixo
 const TAMANHO_CARNE := Vector3(0.2, 0.05, 0.2)
@@ -196,7 +197,9 @@ func virar(c: Dictionary) -> void:
 	c["virando"] = true
 	var no: Node3D = c["no"]
 	var base := _posicao_lugar(int(c["lugar"]))
+	_espatula(base)
 	var tw := create_tween()
+	tw.tween_interval(ESPATULA_ENTRA)
 	tw.tween_method(func(t: float):
 		if is_instance_valid(no):
 			no.position = base + Vector3(0, 4.0 * ALTURA_PULO * t * (1.0 - t), 0)
@@ -211,6 +214,25 @@ func virar(c: Dictionary) -> void:
 		_pintar(c)
 		Visuais.tocar("chapa_chiando"))
 	Visuais.tocar("virar_carne")
+
+
+## A espátula entra por baixo da carne (do lado de quem opera), dá o tranco pra cima e sai.
+func _espatula(base: Vector3) -> void:
+	var piv := Node3D.new()
+	piv.name = "Espatula"
+	var e := Visuais.modelo("loja", "espatula", Jogo.ramo, Vector3(0.4, 0.02, 0.16), {"cor": Color("#B8BEC4")})
+	e.rotation.y = PI / 2.0  # lâmina pra -Z, pra dentro da chapa; cabo pro operador
+	piv.add_child(e)
+	add_child(piv)
+	var fora := base + Vector3(0, 0.01, 0.45)
+	var dentro := base + Vector3(0, 0.01, 0.14)
+	piv.position = fora
+	var tw := piv.create_tween()
+	tw.tween_property(piv, "position", dentro, ESPATULA_ENTRA).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(piv, "rotation:x", 0.7, 0.08).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(piv, "rotation:x", 0.0, 0.14)
+	tw.tween_property(piv, "position", fora, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(piv.queue_free)
 
 
 ## Tira a carne da chapa e devolve o item pra mão ({"tipo": "carne", "ponto": ...}).

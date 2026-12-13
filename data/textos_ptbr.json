@@ -111,7 +111,7 @@
   "aviso_carne_queimou": "Uma carne queimou! Tire e jogue no lixo",
   "aviso_carne_queimada_lixo": "Carne queimada não vai no lanche: jogue no lixo",
   "aviso_jogue_no_lixo": "Isso vai na lixeira da cozinha",
-  "montagem_na_chapa": "Na chapa:",
+  "montagem_na_chapa": "Na chapa:", "montagem_cortar": "Cortar {ing}", "montagem_cortando": "Cortando...", "montagem_na_tabua": "Na tábua: {ing} (corte com a faquinha)", "montagem_cortar_antes": "Corte o que está na tábua primeiro",
   "item_carne": "Carne ({ponto})",
   "obj_armario": "Armário de pães", "obj_congelador": "Congelador", "peca_armario_cozinha": "Armário de pães", "peca_congelador": "Congelador"
 }

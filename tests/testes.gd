@@ -440,7 +440,7 @@ func _teste_chapa() -> void:
 	checar(ch.precisa_virar(c) and ch.acao(j) == Dados.t("acao_virar_carne"), "depois de %ds pede pra virar" % int(lado))
 	ch.interagir(j)
 	checar(c["virando"], "virar: a carne pula")
-	await _esperar(Chapa.TEMPO_VIRADA + 0.1)
+	await _esperar(Chapa.ESPATULA_ENTRA + Chapa.TEMPO_VIRADA + 0.1)
 	checar(not c["virando"] and int(c["baixo"]) == 1, "caiu com o lado cru pra baixo")
 	checar(ch.ponto(c) == "cru", "outro lado ainda cru")
 	c["lados"][1] = lado + 0.1
@@ -486,6 +486,28 @@ func _teste_cozinha() -> void:
 	var rota := loja.caminho(Vector3(-1.5, 0, -1.0), cozinha)
 	checar(not rota.is_empty() and rota[-1].distance_to(cozinha) < 0.3 and not _caminho_atravessa_bloqueio(loja, Vector3(-1.5, 0, -1.0), rota),
 		"do balcão até a bancada passando pela porta")
+	# faquinha: pão e tomate entram inteiros na tábua e só vão pro lanche depois do corte
+	var b := loja.bancada
+	Jogo.estoque_estacao["pao"] = 3
+	Jogo.estoque_estacao["tomate"] = 3
+	Jogo.estoque_estacao["queijo"] = 3
+	checar(b.escolher("pao") and b.na_tabua == "pao" and b.montagem.is_empty(), "pão vai inteiro pra tábua")
+	checar(not b.escolher("queijo"), "com coisa na tábua, corta antes de pôr outro")
+	b.cortar()
+	checar(b.cortando, "faquinha cortando")
+	await _esperar(BancadaMontagem.TEMPO_CORTE + 0.1)
+	checar(not b.cortando and b.na_tabua == "" and b.montagem == ["pao"], "pão cortado: a base entra na pilha")
+	checar(not b.escolher("pao"), "um pão só por lanche")
+	checar(b.escolher("queijo") and b.montagem == ["pao", "queijo"], "queijo vai direto, sem faca")
+	b.escolher("tomate")
+	b.cortar()
+	await _esperar(BancadaMontagem.TEMPO_CORTE + 0.1)
+	checar(b.montagem == ["pao", "queijo", "tomate"] and int(Jogo.estoque_estacao["tomate"]) == 2, "tomate fatiado entra no lanche")
+	b.escolher("tomate")
+	b.cortar()
+	b.descartar()
+	await _esperar(BancadaMontagem.TEMPO_CORTE + 0.1)
+	checar(b.montagem.is_empty() and b.na_tabua == "" and not b.cortando, "jogar fora no meio do corte limpa tudo")
 	# save antigo (sem versão): volta pro layout novo
 	loja.queue_free()
 	Jogo.novo_jogo("mina")

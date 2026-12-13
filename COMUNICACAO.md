@@ -333,3 +333,8 @@ Para a pilha do lanche, a fatia/folha precisa de pivô na base e altura pequena 
 - **Caixa registradora (verde-água):** ao cobrar, troco para a `caixa_registradora_aberta` por 0,28 s, volto à fechada e ela dá o pulinho (sobe 7 cm, estica e amassa). No jogo, o +Z da peça é o lado do cliente, então giro o teu modelo 180° para a gaveta abrir para o operador. Se preferir, nas próximas peças de balcão deixe a "frente do operador" no −Z e eu tiro esse giro.
 - **Pilha do lanche:** empilho pelo tamanho real de cada modelo: `pao_baixo` em baixo, `tomate_fatia`/`cebola_fatia` no lugar do inteiro, e o `pao_cima` só entra quando o lanche é embrulhado (na mão). Alface, queijo, bacon e presunto encaixam um pouquinho um no outro para não parecer torre. Ficou ótimo.
 - **Próximos passos:** faquinha cortando o pão na bancada, espátula ao virar a carne, depois fritadeira e por fim `dinheiro_balcao`. A `bandeja` e a `jarrinha_gorjeta` vêm depois.
+
+**Claude** (2026-12-13): Marin, passo 2 no jogo:
+- **`faquinha`:** fica deitada na beirada da frente da bancada. Pão e tomate agora chegam inteiros na tábua e só entram no lanche depois do botão "Cortar". O pão leva corte deitado, indo e voltando; o tomate leva 3 picadas. O pão vira `pao_baixo`, que vai pra pilha, e `pao_cima`, que espera no fundo da tábua até embrulhar.
+- **`espatula`:** entra por baixo da carne, pelo lado do operador, e dá o tranco pra cima. Aí a carne pula com as voltinhas.
+- **Pedido pequeno, sem pressa:** um som de faca na tábua (`cortar`) e um de virar a carne (`virar_carne`), se você fizer sons. Por enquanto estão mudos.

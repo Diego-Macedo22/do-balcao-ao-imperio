@@ -2,15 +2,37 @@ class_name BancadaMontagem
 extends ObjetoLoja
 ## Onde o lanche é montado. A carne vem da chapa na mão; os outros ingredientes ficam nos potinhos
 ## da bancada (estoque da estação). Mão vazia abre a tela de montagem. A montagem fica guardada aqui.
+## Pão e tomate chegam inteiros na tábua e só entram no lanche depois da faquinha: o pão vira
+## base (vai pra pilha) e topo (fica de lado até embrulhar); o tomate vira fatia.
+
+const TEMPO_CORTE := 0.75
+# lugares no tampo (x, z) relativos ao centro da tábua da Marin (x -0.25)
+const TABUA_X := -0.25
+const LUGAR_PILHA := Vector2(-0.11, -0.06)
+const LUGAR_CORTE := Vector2(0.2, 0.12)
+const LUGAR_TOPO := Vector2(0.22, -0.2)
+const LUGAR_FACA := Vector2(0.05, 0.31)  # descansando na beirada da frente, à vista
 
 var montagem: Array = []  # ingredientes de baixo pra cima
 var pontos_carne: Array = []  # ponto de cada carne posta na montagem
+var na_tabua := ""  # ingrediente inteiro esperando a faquinha
+var cortando := false
 var _pilha_visual: Node3D
+var _tabua_visual: Node3D
+var _topo_visual: Node3D
+var _faca: Node3D
+var _geracao := 0  # descartar no meio do corte cancela o corte
 
 
 func preparar() -> void:
 	if visual.name == "Placeholder":
 		_placeholder_bancada()
+	_faca = Node3D.new()
+	_faca.name = "Faquinha"
+	var f := Visuais.modelo("loja", "faquinha", Jogo.ramo, Vector3(0.45, 0.02, 0.04), {"cor": Color("#C9CED3")})
+	_faca.add_child(f)
+	add_child(_faca)
+	_faca.position = _no_tampo(LUGAR_FACA)
 	_atualizar_pilha()
 
 
@@ -78,6 +100,60 @@ func adicionar_carne(ponto: String) -> void:
 	_atualizar_pilha()
 
 
+## O que a tela chama ao tocar num ingrediente: os que precisam de faca vão inteiros pra tábua.
+func escolher(ing: String) -> bool:
+	if cortando or na_tabua != "":
+		return false
+	if not precisa_cortar(ing):
+		return adicionar(ing)
+	if ing == "pao" and montagem.has("pao"):
+		return false
+	if not Jogo.usar_da_estacao(ing):
+		return false
+	na_tabua = ing
+	_atualizar_tabua()
+	return true
+
+
+func precisa_cortar(ing: String) -> bool:
+	return ing in Dados.ramo(Jogo.ramo).get("cortar", [])
+
+
+## Passa a faquinha no que está na tábua; quando termina, o pedaço entra no lanche.
+func cortar() -> void:
+	if na_tabua == "" or cortando:
+		return
+	cortando = true
+	var g := _geracao
+	var ing := na_tabua
+	Visuais.tocar("cortar")
+	var tw := _faca.create_tween()
+	var alvo := _no_tampo(LUGAR_CORTE)
+	var descanso := _no_tampo(LUGAR_FACA)
+	tw.tween_property(_faca, "position", alvo + Vector3(-0.05, 0.25, 0), 0.12)
+	if ing == "pao":
+		# corte deitado, no meio do pão, indo e voltando
+		var meio := alvo + Vector3(0, 0.06, 0)
+		for i in 2:
+			tw.tween_property(_faca, "position", meio + Vector3(0.12, 0, 0), 0.11)
+			tw.tween_property(_faca, "position", meio + Vector3(-0.12, 0, 0), 0.11)
+	else:
+		# picando de cima pra baixo, andando pro lado
+		for i in 3:
+			var x := -0.06 + 0.06 * i
+			tw.tween_property(_faca, "position", alvo + Vector3(x, 0.02, 0), 0.07)
+			tw.tween_property(_faca, "position", alvo + Vector3(x, 0.16, 0), 0.07)
+	tw.tween_property(_faca, "position", descanso, 0.12)
+	await get_tree().create_timer(TEMPO_CORTE).timeout
+	if g != _geracao or not is_inside_tree():
+		return
+	cortando = false
+	na_tabua = ""
+	montagem.append(ing)
+	_atualizar_tabua()
+	_atualizar_pilha()
+
+
 func adicionar(ing: String) -> bool:
 	if ing == "carne" or not Jogo.usar_da_estacao(ing):
 		return false
@@ -89,6 +165,12 @@ func adicionar(ing: String) -> bool:
 func descartar() -> void:
 	montagem.clear()
 	pontos_carne.clear()
+	na_tabua = ""
+	_geracao += 1
+	if cortando:
+		cortando = false
+		_faca.position = _no_tampo(LUGAR_FACA)
+	_atualizar_tabua()
 	_atualizar_pilha()
 
 
@@ -102,7 +184,33 @@ func _atualizar_pilha() -> void:
 	if _pilha_visual != null:
 		_pilha_visual.queue_free()
 	_pilha_visual = LancheVisual.criar(montagem, Jogo.ramo)
-	# em cima da tábua (na bancada da Marin ela fica à esquerda; no placeholder, à direita)
-	var x := 0.2 if visual.name == "Placeholder" else -0.22
-	_pilha_visual.position = Vector3(x, tamanho.y + 0.03, 0.05)
+	_pilha_visual.position = _no_tampo(LUGAR_PILHA)
 	add_child(_pilha_visual)
+	# o topo do pão espera de lado, pra fechar quando embrulhar
+	if _topo_visual != null:
+		_topo_visual.queue_free()
+		_topo_visual = null
+	if montagem.has("pao"):
+		_topo_visual = Visuais.modelo("produto", "pao_cima", Jogo.ramo, Vector3(0.3, 0.1, 0.3),
+			{"forma": "cilindro", "cor": Color("#E3B26B")})
+		_topo_visual.position = _no_tampo(LUGAR_TOPO)
+		add_child(_topo_visual)
+
+
+func _atualizar_tabua() -> void:
+	if _tabua_visual != null:
+		_tabua_visual.queue_free()
+		_tabua_visual = null
+	if na_tabua == "":
+		return
+	var cor := Color(str(Dados.produtos.get(na_tabua, {}).get("cor_placeholder", "#999999")))
+	_tabua_visual = Visuais.modelo("produto", na_tabua, Jogo.ramo, Vector3(0.26, 0.14, 0.26),
+		{"forma": "cilindro", "cor": cor})
+	_tabua_visual.position = _no_tampo(LUGAR_CORTE)
+	add_child(_tabua_visual)
+
+
+## Ponto no tampo a partir de um lugar relativo à tábua (no placeholder a tábua fica em x 0.2).
+func _no_tampo(lugar: Vector2) -> Vector3:
+	var tabua := 0.2 if visual.name == "Placeholder" else TABUA_X
+	return Vector3(tabua + lugar.x, tamanho.y + 0.03, lugar.y)

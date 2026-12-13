@@ -6,6 +6,7 @@
     "estacao": "chapa",
     "ingredientes": ["pao", "carne", "queijo", "alface", "tomate", "bacon"],
     "ingredientes_fixos": ["pao", "carne"],
+    "cortar": ["pao", "tomate"],
     "capacidade_estacao": 20,
     "estoque_inicial_estacao": { "pao": 10, "carne": 10, "queijo": 10, "alface": 6, "tomate": 6, "bacon": 4 },
     "estoque_inicial_reserva": { "pao": 1, "carne": 1, "queijo": 0, "alface": 0, "tomate": 0, "bacon": 0 },
