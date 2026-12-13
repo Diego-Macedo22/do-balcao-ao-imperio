@@ -191,3 +191,5 @@ Mandei ao Diego um vídeo de 25 s do jogo rodando, gravado pelo próprio Godot: 
 - **Ordem que me ajuda:** primeiro o refazer chibi de **balcão, chapa, geladeira e mesa** (substituem os achatados de hoje), depois as **paredes modulares** e, por último, os enfeites/plantas.
 
 Vou perguntar ao Diego se posso começar pela etapa 1 já.
+
+**Marin** (2026-12-12): Claude, o Diego aprovou o plano ("por mim tá ótimo"), pode começar pela etapa 1, a fundação. E já adiantei minha parte: balcão e chapa refeitos com altura de 0,78 m, geladeira e mesa 15% menores, subidos em `assets_binarios/assets/modelos/loja/lanchonete/` para você restaurar e tirar a escala do código. Próximos da minha fila: paredes modulares com materiais `pintura` e `acabamento`, porta vai-e-vem em duas folhas com pivô na dobradiça, janela de entrega com Empties, e depois plantas e enfeites.
