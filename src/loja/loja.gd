@@ -8,7 +8,7 @@ extends Node3D
 const ESPACO_FILA := 1.1
 ## Mundo ajustado aos personagens chibi (~1,4 m): balcão e chapa mais baixos (as medidas e
 ## escalas de cada peça ficam no catálogo data/construcao.json).
-const ALTURA_BALCAO := 0.78
+const ALTURA_BALCAO := 0.84
 
 ## Layout em uso: {"lote", "rua", "pecas": [{id, pos, rot}]} (vem do save ou de data/layouts).
 var layout: Dictionary = {}
@@ -146,12 +146,13 @@ func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
 	obj.position = Vector3(p[0], p[1], p[2])
 	obj.rotation.y = int(dados_peca.get("rot", 0)) * PI / 2.0
 	pecas.append(obj)
+	# com várias peças do mesmo papel (ex.: 3 módulos de balcão), a primeira do layout é a "principal"
 	match str(cat.get("papel", "")):
-		"porta": porta = obj as Porta
-		"caixa": caixa = obj as CaixaRegistradora
-		"chapa": chapa = obj as Chapa
-		"suporte_vassoura": suporte_vassoura = obj as SuporteVassoura
-		"balcao": balcao = obj
+		"porta": porta = obj as Porta if porta == null else porta
+		"caixa": caixa = obj as CaixaRegistradora if caixa == null else caixa
+		"chapa": chapa = obj as Chapa if chapa == null else chapa
+		"suporte_vassoura": suporte_vassoura = obj as SuporteVassoura if suporte_vassoura == null else suporte_vassoura
+		"balcao": balcao = obj if balcao == null else balcao
 	if obj.has_method("preparar"):
 		obj.preparar()
 	return obj

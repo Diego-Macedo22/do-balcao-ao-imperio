@@ -171,11 +171,21 @@ func _mesclar(original: Node3D) -> Dictionary:
 		if no is MeshInstance3D and (no as MeshInstance3D).mesh != null:
 			var mi := no as MeshInstance3D
 			for s in mi.mesh.get_surface_count():
-				var mat := _material_unico(mi.get_active_material(s))
+				var mat := mi.get_active_material(s)
+				var origem: Mesh = mi.mesh
+				var indice := s
+				if _vidro(mat):
+					mat = _material_vidro(mat)
+				elif _cor_chapada(mat):
+					# a cor do material vira cor de vértice: todas as peças dividem um material só
+					origem = _com_cor_de_vertice(mi.mesh, s, mat as StandardMaterial3D)
+					indice = 0
+					mat = _material_paleta_unico()
+				else:
+					mat = _material_unico(mat)
 				if not por_material.has(mat):
-					var st := SurfaceTool.new()
-					por_material[mat] = st
-				(por_material[mat] as SurfaceTool).append_from(mi.mesh, s, xf)
+					por_material[mat] = SurfaceTool.new()
+				(por_material[mat] as SurfaceTool).append_from(origem, indice, xf)
 		elif no.get_class() == "Node3D":
 			pontos.append([str(no.name), xf])
 	var mesh := ArrayMesh.new()
@@ -184,6 +194,67 @@ func _mesclar(original: Node3D) -> Dictionary:
 		st.set_material(mat)
 		st.commit(mesh)
 	return {"mesh": mesh, "pontos": pontos}
+
+
+## Material de cor lisa (sem textura, opaco): dá pra trocar por cor de vértice sem mudar o visual.
+func _cor_chapada(mat: Material) -> bool:
+	if not mat is StandardMaterial3D:
+		return false
+	var m := mat as StandardMaterial3D
+	return m.albedo_texture == null and m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED \
+		and m.emission_enabled == false
+
+
+## Convenção com a Marin: material com "vitrine" no nome ou começando com "vidro" fica transparente.
+func _vidro(mat: Material) -> bool:
+	if mat == null:
+		return false
+	var n := mat.resource_name.to_lower()
+	return n.contains("vitrine") or n.begins_with("vidro")
+
+
+func _material_vidro(mat: Material) -> Material:
+	var chave := "vidro:" + mat.resource_name
+	if not _materiais.has(chave):
+		var m := StandardMaterial3D.new()
+		var cor: Color = (mat as StandardMaterial3D).albedo_color if mat is StandardMaterial3D else Color("#C0E9F5")
+		cor.a = 0.3
+		m.albedo_color = cor
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.roughness = 0.1
+		m.metallic_specular = 0.8
+		_materiais[chave] = m
+	return _materiais[chave]
+
+
+func _material_paleta_unico() -> StandardMaterial3D:
+	if _material_paleta == null:
+		_material_paleta = StandardMaterial3D.new()
+		_material_paleta.vertex_color_use_as_albedo = true
+		_material_paleta.roughness = 0.72
+	return _material_paleta
+
+
+## Cópia da superfície só com posição, normal e cor (a cor do material, ou ela × a cor de vértice que já houver).
+func _com_cor_de_vertice(mesh: Mesh, s: int, mat: StandardMaterial3D) -> ArrayMesh:
+	var arr := mesh.surface_get_arrays(s)
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var cor := mat.albedo_color.srgb_to_linear()  # cor de vértice é linear (vertex_color_is_srgb = false)
+	var cores := PackedColorArray()
+	cores.resize(verts.size())
+	var tinha: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+	var usa_tinha := mat.vertex_color_use_as_albedo and tinha.size() == verts.size()
+	for i in verts.size():
+		cores[i] = cor * tinha[i] if usa_tinha else cor
+	var novo := []
+	novo.resize(Mesh.ARRAY_MAX)
+	novo[Mesh.ARRAY_VERTEX] = verts
+	novo[Mesh.ARRAY_NORMAL] = arr[Mesh.ARRAY_NORMAL]
+	novo[Mesh.ARRAY_COLOR] = cores
+	novo[Mesh.ARRAY_INDEX] = arr[Mesh.ARRAY_INDEX]
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, novo)
+	return am
 
 
 func _transform_ate(no: Node3D, raiz: Node3D) -> Transform3D:
@@ -200,9 +271,7 @@ func _transform_ate(no: Node3D, raiz: Node3D) -> Transform3D:
 func _material_unico(mat: Material) -> Material:
 	if mat is StandardMaterial3D and (mat as StandardMaterial3D).vertex_color_use_as_albedo \
 			and mat.resource_name.begins_with("paleta"):
-		if _material_paleta == null:
-			_material_paleta = (mat as StandardMaterial3D).duplicate()
-		return _material_paleta
+		return _material_paleta_unico()
 	return mat
 
 

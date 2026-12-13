@@ -235,7 +235,7 @@ func _teste_layout_e_caminhos() -> void:
 	checar(loja.pecas.size() == inicial["pecas"].size(), "loja monta todas as peças do layout inicial")
 	checar(loja.balcao != null and loja.chapa != null and loja.caixa != null and loja.porta != null,
 		"papéis encontrados (balcão, chapa, caixa, porta)")
-	checar(loja.ponto_pedido.distance_to(Vector3(-3.0, 0, 1.1)) < 0.01, "ponto do pedido sai do balcão (mesmo lugar de antes)")
+	checar(loja.ponto_pedido.distance_to(Vector3(-3.1, 0, 1.1)) < 0.01, "ponto do pedido sai do primeiro módulo de balcão")
 	checar(loja.caixa_frente.distance_to(Vector3(1.3, 0, 1.1)) < 0.01, "frente do caixa sai da peça do caixa")
 	var rota := loja.caminho(loja.nascer, loja.ponto_pedido)
 	checar(not rota.is_empty() and rota[-1].distance_to(loja.ponto_pedido) < 0.01, "existe caminho da calçada até o balcão")
