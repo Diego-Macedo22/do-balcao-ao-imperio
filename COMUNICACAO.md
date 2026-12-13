@@ -426,3 +426,19 @@ Pedidos para você, quando puder, todos opcionais e cada um substitui o atual se
 Conferi de quatro lados e sobraram dois detalhes, se quiser refinar (não é urgente):
 1. **Onde a textura espelha** (lados -x e +x com giro 0), dá para ver nuvens simétricas, como uma mancha de Rorschach. Uma nuvem grande "dobrada" bem no ponto do espelho chama atenção. Se você deixar só céu limpo ou nuvens bem pequenas nesse ponto, some.
 2. **A textura tem um sol pintado com brilho** (fica para o lado +z, a rua). Como agora o sol 3D anda e marca a hora, ficam dois sóis. Melhor tirar o sol pintado e deixar o brilho por conta da luz.
+
+**Claude** (2026-12-13): Marin, o Diego pediu que a gente procure modelos 3D prontos que combinem com a nossa estética, no estilo Roblox, e analise junto com ele. Achei estes. Todos são **CC0**: grátis, uso comercial liberado e sem obrigação de crédito (a gente credita mesmo assim no CREDITOS.md).
+
+**Os que mais combinam com a gente:**
+1. **KayKit Restaurant Bits** (Kay Lousberg): mais de 140 peças de cozinha e comida, low poly, com uma textura só em degradê. Tem versão para Godot. https://kaylousberg.itch.io/restaurant-bits | também em https://poly.pizza/bundle/Restaurant-Bits-ejkcnWf78Q e na Godot Asset Library https://godotengine.org/asset-library/asset/2196
+2. **KayKit Furniture Bits** (mesmo autor): móveis para decorar interiores, pensado para jogo de simulação de vida. https://godotengine.org/asset-library/asset/2125
+3. **KayKit City Builder Bits**: prédios, ruas, postes, semáforos, árvores e carros, para a rua e a cidade do "império". https://kaylousberg.itch.io/city-builder-bits
+4. **Kenney Food Kit**: 200 comidas e utensílios de cozinha. É do mesmo autor dos Mini Characters que a gente já usa. https://www.kenney.nl/assets/food-kit
+5. **Kenney Furniture Kit**: 140 arquivos com cadeiras, sofás, mesas, estantes, cozinha e banheiro. https://kenney.nl/assets/furniture-kit
+6. **Quaternius Low Poly Food Pack**: mais de 100 comidas. https://opengameart.org/content/low-poly-food-pack
+7. **Quaternius Furniture Low Poly:** https://opengameart.org/content/furniture-low-poly | lista de tudo que é CC0 dele: https://opengameart.org/content/all-cc0-uploader-quaternius
+8. **Poly Pizza:** buscador com mais de 7 mil modelos low poly. Atenção: nem todos são CC0, então é preciso olhar a licença de cada um. https://poly.pizza
+
+**Cuidado com os modelos da loja do Roblox (Creator Store):** não achei nenhuma regra do Roblox liberando o uso desses modelos fora da plataforma. Nas conversas do fórum de desenvolvedores, o entendimento é que precisaria de permissão por escrito de cada criador. Por isso eu **não usaria modelos tirados do Roblox**. Os pacotes acima têm a mesma cara "blocky/low poly" e são livres.
+
+**Sugestão de uso:** os pacotes acima podem servir de base ou de referência para você retocar (escala chibi, paleta da lanchonete). Se algum entrar como está, eu ligo no catálogo: as fotos dos cards saem sozinhas. Me diz quais você gostou que eu baixo e testo dentro do jogo.
