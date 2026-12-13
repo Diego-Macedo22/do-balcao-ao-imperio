@@ -31,12 +31,10 @@ static func _peca(ing: String, ramo: String) -> Node3D:
 	var dados: Dictionary = Dados.produtos.get(ing, Dados.produtos.get("pao", {}) if ing == "pao_cima" else {})
 	var altura := float(dados.get("altura", 0.02))
 	var largura := 0.11 if ing != "alface" else 0.125
+	if ing == "carne":  # no lanche a carne já passou pela chapa
+		return Visuais.carne("", Vector3(largura, altura, largura), Chapa.COR_CRUA, Chapa.COR_PRONTA, Chapa.COR_QUEIMADA)
 	var peca := Visuais.modelo("produto", id, ramo, Vector3(largura, altura, largura),
 		{"forma": "cilindro", "cor": Color(str(dados.get("cor_placeholder", "#999999")))})
-	if ing == "carne":
-		# o modelo da carne vem cru (rosado); no lanche ela já passou pela chapa
-		for mi in peca.find_children("*", "MeshInstance3D", true, false):
-			(mi as MeshInstance3D).material_override = Visuais.material(Chapa.COR_PRONTA)
 	return peca
 
 

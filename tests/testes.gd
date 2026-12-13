@@ -893,6 +893,20 @@ func _teste_catalogo() -> void:
 	print("Catálogo de móveis e decoração")
 	var loja := _nova_loja()
 	await _esperar(0.1)
+	# comida do KayKit (teste do Diego): troca nos dois sentidos e a carne tem os três pontos
+	var antes_kk := Visuais.comida_kaykit
+	for kk in [true, false]:
+		Visuais.comida_kaykit = kk
+		var ok := true
+		for ponto in ["cru", "", "queimado"]:
+			var no := Visuais.carne(ponto, Chapa.TAMANHO_CARNE, Chapa.COR_CRUA, Chapa.COR_PRONTA, Chapa.COR_QUEIMADA)
+			ok = ok and no.name != "Placeholder" and not no.find_children("*", "MeshInstance3D", true, false).is_empty()
+			no.free()
+		var pao := Visuais.modelo("produto", "pao_cima", Jogo.ramo, Vector3.ONE * 0.1)
+		ok = ok and pao.name != "Placeholder" and Vitrine.caixa_de(pao).size.x < 0.5
+		pao.free()
+		checar(ok, "comida %s: carne crua/pronta/queimada e pão no tamanho certo" % ("KayKit" if kk else "da Marin"))
+	Visuais.comida_kaykit = antes_kk
 	# tela do computador: cards com foto, filtro por grupo, detalhe e encomendar
 	Jogo.dinheiro = 100.0
 	var pc := TelaComputador.new()

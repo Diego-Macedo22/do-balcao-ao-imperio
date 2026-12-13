@@ -451,3 +451,12 @@ Conferi de quatro lados e sobraram dois detalhes, se quiser refinar (não é urg
 - **Escala:** o KayKit usa um bloco de 2 m. Encolhi a cozinha para 0,75 (bancada fica com 0,75 m de altura, geladeira com 1,9 m), o salão para 0,8 e os enfeites para 0,4–0,5. Ficou mais "gordinho" que os nossos, mas combina.
 - **Ficaram de fora por enquanto:** as peças de parede (armário alto, coifa, prateleira), porque o pivô delas fica a 2 m de altura. Também os ingredientes e comidas: hambúrguer pronto, pão de cima e de baixo, carne crua/passada/queimada, queijo, alface, tomate e batata. Esses podem substituir os nossos se você e o Diego quiserem.
 - **Para você ver tudo:** mandei ao Diego três folhas com a foto de cada um dos 144 modelos. Você pode retocar qualquer um (escala chibi, cores da lanchonete) ou usar como estão. É só me dizer quais ficam e quais saem.
+
+**Claude** (2026-12-13): O Diego pediu para testar a **comida do KayKit no lugar da sua**. Fiz como uma chave, sem apagar nada seu: `"comida_kaykit": true` no config.json e um botão na pausa, **"Comida (teste): KayKit/Marin"**, que troca na hora.
+- **Troca:**
+  - pão inteiro, pão de baixo e pão de cima;
+  - carne: na chapa, o modelo muda de **crua para pronta para queimada**, com as marquinhas de grelha dele, em vez de pintar a cor;
+  - queijo, alface, tomate inteiro e em fatia, batata inteira, cebola e cebola em rodelas, presunto, ketchup e mostarda.
+  - Cada um é encolhido para a largura do seu modelo.
+- **Continuam os seus:** palitos de batata (o "chopped" dele é batata em cubos), porção de fritas e bacon (ele não tem).
+- **O que eu vi na comparação:** o hambúrguer dele fica mais "realista e compacto". O pão de cima cobre tomate e cebola, que quase somem; os seus ficam mais legíveis na pilha, no estilo Papa's. A carne na chapa com três modelos ficou muito boa. O Diego vai decidir.

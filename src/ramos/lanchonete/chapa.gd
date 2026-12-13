@@ -169,10 +169,15 @@ func colocar_carne(dono: Node = null) -> bool:
 	var lugar := lugar_livre()
 	if lugar < 0 or not Jogo.usar_da_estacao("carne"):
 		return false
-	var no := Visuais.modelo("produto", "carne", Jogo.ramo, TAMANHO_CARNE,
-		{"forma": "cilindro", "cor": COR_CRUA, "cru": true})
-	if no.name != "Placeholder":
-		no.scale = Vector3.ONE * ESCALA_CARNE
+	var no: Node3D
+	if Visuais.comida_kaykit:
+		no = Node3D.new()  # suporte: o modelo de dentro troca conforme o ponto (crua, pronta, queimada)
+		no.set_meta("kaykit", true)  # (nome não serve: irmãos com o mesmo nome são renomeados)
+	else:
+		no = Visuais.modelo("produto", "carne", Jogo.ramo, TAMANHO_CARNE,
+			{"forma": "cilindro", "cor": COR_CRUA, "cru": true})
+		if no.name != "Placeholder":
+			no.scale = Vector3.ONE * ESCALA_CARNE
 	no.position = _posicao_lugar(lugar)
 	add_child(no)
 	var etiqueta := Label3D.new()
@@ -295,6 +300,30 @@ func _pintar(c: Dictionary) -> void:
 	if ponto(c) == "queimado":  # queimou: preta dos dois lados
 		cima = cima.lerp(COR_QUEIMADA, 0.85)
 		baixo = baixo.lerp(COR_QUEIMADA, 0.85)
+	if (c["no"] as Node).has_meta("kaykit"):
+		_trocar_carne_kaykit(c, lado)
+	else:
+		_pintar_malhas(c, cima, baixo)
+	_etiqueta(c, lado, m)
+
+
+## KayKit: um modelo por ponto. Fica crua até os dois lados passarem da metade; queimou, vira carvão.
+func _trocar_carne_kaykit(c: Dictionary, lado: float) -> void:
+	var p := ponto(c)
+	var estado := "queimado" if p == "queimado" else ("" if p == "ponto" \
+		or minf(float(c["lados"][0]), float(c["lados"][1])) >= lado * 0.5 else "cru")
+	if c.get("kk_estado", "-") == estado:
+		return
+	c["kk_estado"] = estado
+	var no: Node3D = c["no"]
+	for filho in no.get_children():
+		filho.queue_free()
+	var v := Visuais.carne(estado, TAMANHO_CARNE, COR_CRUA, COR_PRONTA, COR_QUEIMADA)
+	v.scale *= ESCALA_CARNE
+	no.add_child(v)
+
+
+func _pintar_malhas(c: Dictionary, cima: Color, baixo: Color) -> void:
 	var malhas := (c["no"] as Node).find_children("*", "MeshInstance3D", true, false)
 	var dois_lados := malhas.any(func(m): return str(m.name).begins_with("carne_cima"))
 	for mi in malhas:
@@ -302,6 +331,9 @@ func _pintar(c: Dictionary) -> void:
 		if dois_lados:
 			cor = baixo if str(mi.name).begins_with("carne_baixo") else cima
 		(mi as MeshInstance3D).material_override = Visuais.material(_arredondar(cor))
+
+
+func _etiqueta(c: Dictionary, lado: float, m: float) -> void:
 	var et: Label3D = c["etiqueta"]
 	var p := ponto(c)
 	if p == "queimado":

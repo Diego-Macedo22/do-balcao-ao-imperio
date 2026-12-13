@@ -3,6 +3,7 @@
   "dinheiro_inicial": 120,
   "reputacao_inicial": 3.0,
   "duracao_dia_segundos": 240,
+  "comida_kaykit": true,
   "hora_abre": 8,
   "hora_fecha": 20,
   "intervalo_cliente_segundos": 13,

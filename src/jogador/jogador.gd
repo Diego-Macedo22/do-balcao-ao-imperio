@@ -259,14 +259,8 @@ func _montar_visual_mao() -> void:
 			porcao.position = Vector3(-0.12, -0.06, 0.0)
 			mao.add_child(porcao)
 		"carne":
-			var cor := Chapa.COR_PRONTA
-			match str(segurando.get("ponto", "")):
-				"cru": cor = Chapa.COR_CRUA
-				"queimado": cor = Chapa.COR_QUEIMADA
-			var carne := Visuais.modelo("produto", "carne", Jogo.ramo, Chapa.TAMANHO_CARNE * 1.2,
-				{"forma": "cilindro", "cor": cor})
-			for mi in carne.find_children("*", "MeshInstance3D", true, false):
-				(mi as MeshInstance3D).material_override = Visuais.material(cor)
+			var carne := Visuais.carne(str(segurando.get("ponto", "")), Chapa.TAMANHO_CARNE * 1.2,
+				Chapa.COR_CRUA, Chapa.COR_PRONTA, Chapa.COR_QUEIMADA)
 			carne.position = Vector3(-0.15, -0.02, 0.0)
 			mao.add_child(carne)
 		"caixa":

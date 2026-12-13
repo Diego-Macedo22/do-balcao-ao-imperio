@@ -43,6 +43,25 @@ const ANIMACOES_EM_LOOP := ["parado", "andando", "correndo", "segurando", "esper
 
 const COR_PLACEHOLDER := Color(0.62, 0.62, 0.64)
 
+## Teste do Diego: comida do KayKit Restaurant Bits (CC0) no lugar da da Marin. Cada id nosso vira o
+## equivalente dele, encolhido pra ficar da largura do nosso modelo (as regras não mudam nada).
+## Liga/desliga na pausa; "comida_kaykit" no config.json é o padrão.
+const COMIDA_KAYKIT := {
+	"pao": "food_ingredient_bun", "pao_baixo": "food_ingredient_bun_bottom", "pao_cima": "food_ingredient_bun_top",
+	"carne": "food_ingredient_burger_uncooked", "carne_pronta": "food_ingredient_burger_cooked",
+	"carne_queimada": "food_ingredient_burger_trash",
+	"queijo": "food_ingredient_cheese_slice", "alface": "food_ingredient_lettuce_slice",
+	"tomate": "food_ingredient_tomato", "tomate_fatia": "food_ingredient_tomato_slice",
+	"batata": "food_ingredient_potato",  # (palitos: o "chopped" dele é batata em cubos, fica o nosso)
+	"cebola": "food_ingredient_onion", "cebola_fatia": "food_ingredient_onion_rings",
+	"presunto": "food_ingredient_ham", "ketchup": "ketchup", "mostarda": "mustard",
+}
+## Com que modelo nosso comparar o tamanho (a carne pronta/queimada mede como a crua).
+const REFERENCIA_KAYKIT := {"carne_pronta": "carne", "carne_queimada": "carne"}
+
+var comida_kaykit := false
+var _escalas_kaykit: Dictionary = {}  # id -> escala
+
 var faltando: Dictionary = {}  # caminho -> categoria
 var _materiais: Dictionary = {}  # Color -> material (reaproveitar = menos draw calls)
 var _mesclados: Dictionary = {}  # caminho -> {"mesh": ArrayMesh, "pontos": [[nome, Transform3D]]}
@@ -51,6 +70,7 @@ var _sons: Array[AudioStreamPlayer] = []
 
 
 func _ready() -> void:
+	comida_kaykit = bool(Dados.cfg("comida_kaykit", false))
 	for i in 6:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
@@ -71,6 +91,10 @@ func existe(categoria: String, id: String, ramo: String = "") -> bool:
 
 ## Modelo 3D com pivô no centro da base. `opcoes`: forma ("caixa", "cilindro", "capsula"), cor, rotulo.
 func modelo(categoria: String, id: String, ramo: String, tamanho: Vector3, opcoes: Dictionary = {}) -> Node3D:
+	if categoria == "produto" and comida_kaykit and COMIDA_KAYKIT.has(id):
+		var kk := _comida_kaykit(id, ramo, opcoes.get("cru", false))
+		if kk != null:
+			return kk
 	var c := caminho(categoria, id, ramo)
 	if ResourceLoader.exists(c):
 		# "cru": sem mesclar, quando o código mexe em partes do modelo (tampa, lados da carne)
@@ -88,6 +112,48 @@ func modelo(categoria: String, id: String, ramo: String, tamanho: Vector3, opcoe
 			return no
 	_marcar_faltando(c, categoria)
 	return placeholder(tamanho, opcoes)
+
+
+func _comida_kaykit(id: String, ramo: String, cru: bool) -> Node3D:
+	var c := caminho("kaykit", str(COMIDA_KAYKIT[id]))
+	if not ResourceLoader.exists(c):
+		return null
+	var dentro: Node3D = (load(c) as PackedScene).instantiate() if cru else _instanciar(c)
+	if dentro == null:
+		return null
+	if not _escalas_kaykit.has(id):
+		var ref_id: String = REFERENCIA_KAYKIT.get(id, id)
+		var ref_c := caminho("produto", ref_id, ramo)
+		var escala := 0.12
+		if ResourceLoader.exists(ref_c):
+			var ref := _instanciar(ref_c)
+			var a := Vitrine.caixa_de(ref)
+			var b := Vitrine.caixa_de(dentro)
+			escala = maxf(a.size.x, a.size.z) / maxf(maxf(b.size.x, b.size.z), 0.001)
+			ref.free()
+		_escalas_kaykit[id] = escala
+	dentro.scale = Vector3.ONE * float(_escalas_kaykit[id])
+	var raiz := Node3D.new()
+	raiz.name = "Visual"
+	raiz.add_child(dentro)
+	for g in raiz.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return raiz
+
+
+## Carne num ponto ("cru", "" = pronta, "queimado"): com a comida do KayKit é o modelo daquele ponto;
+## com a da Marin, a carne pintada da cor do ponto.
+func carne(ponto: String, tamanho: Vector3, cor_crua: Color, cor_pronta: Color, cor_queimada: Color) -> Node3D:
+	if comida_kaykit:
+		var id := "carne" if ponto == "cru" else ("carne_queimada" if ponto == "queimado" else "carne_pronta")
+		var kk := _comida_kaykit(id, Jogo.ramo, false)
+		if kk != null:
+			return kk
+	var cor := cor_crua if ponto == "cru" else (cor_queimada if ponto == "queimado" else cor_pronta)
+	var no := modelo("produto", "carne", Jogo.ramo, tamanho, {"forma": "cilindro", "cor": cor})
+	for mi in no.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = material(cor)
+	return no
 
 
 ## Cobre `tamanho` repetindo uma peça da Marin (parede de 1 m, ladrilho de piso de 0,5 m): parede ao

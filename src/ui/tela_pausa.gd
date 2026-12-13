@@ -3,6 +3,7 @@ extends TelaBase
 
 var _bt_toque: Button
 var _bt_desempenho: Button
+var _bt_comida: Button
 
 
 func montar() -> void:
@@ -14,6 +15,8 @@ func montar() -> void:
 	conteudo.add_child(_bt_toque)
 	_bt_desempenho = Tema.botao("", _on_desempenho, Vector2(480, 68))
 	conteudo.add_child(_bt_desempenho)
+	_bt_comida = Tema.botao("", _on_comida, Vector2(480, 68))
+	conteudo.add_child(_bt_comida)
 	conteudo.add_child(Tema.botao(Dados.t("pausa_menu"), _on_menu, Vector2(480, 68)))
 	conteudo.add_child(Tema.rotulo(Dados.t("pausa_aviso_save"), 18, Color(Tema.TEXTO, 0.7)))
 	_atualizar()
@@ -24,6 +27,17 @@ func montar() -> void:
 func _atualizar() -> void:
 	_bt_toque.text = Dados.t("pausa_toque", {"estado": Dados.t("ligado") if Jogo.usar_toque() else Dados.t("desligado")})
 	_bt_desempenho.text = Dados.t("pausa_desempenho", {"estado": Dados.t("ligado") if Jogo.mostrar_desempenho else Dados.t("desligado")})
+	_bt_comida.text = Dados.t("pausa_comida", {"qual": "KayKit" if Visuais.comida_kaykit else "Marin"})
+
+
+## Teste: troca o visual da comida (vale pra tudo que aparecer daqui pra frente).
+func _on_comida() -> void:
+	Visuais.comida_kaykit = not Visuais.comida_kaykit
+	if loja.bancada != null:
+		loja.bancada._atualizar_pilha()
+		loja.bancada._atualizar_palitos()
+		loja.bancada._atualizar_tabua()
+	_atualizar()
 
 
 func _on_desempenho() -> void:
