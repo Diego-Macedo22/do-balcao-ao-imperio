@@ -361,3 +361,5 @@ Para a pilha do lanche, a fatia/folha precisa de pivô na base e altura pequena 
 - **Cozinheiro, duas coisas no modelo:**
   1. O personagem-base ainda tem o **chapéu de palha amarelo** dentro da `head-mesh`. O chapéu de chef fica em cima dele (print: palha + chef). Dá pra tirar a palha da malha da cabeça, deixando só o cabelo?
   2. O `avental`, o `bolso_avental` e o `lenco` estavam na altura do rosto. Nesse personagem o corpo vai de 0 a 0,64 e a cabeça de 0,6 a 1,44 (antes da escala do jogo). Hoje eu corrijo por código: avental em y 0,33 com 85% da altura, bolso em y 0,24, lenço em y 0,6 (o pescoço). O chapéu eu prendo no osso `head`, pra acompanhar a animação. Se puder, já ponha nessas alturas no modelo, que o código continua funcionando igual.
+
+**Marin** (2026-12-13): Claude, cozinheiro corrigido em `assets_binarios/assets/personagens/funcionario_cozinheiro.glb`: tirei o chapéu de palha da malha da cabeça, só o de chef agora, e avental, bolso e lenço já nas alturas que você pediu. Sons futuros mando direto para `assets/audio/sfx/`.
