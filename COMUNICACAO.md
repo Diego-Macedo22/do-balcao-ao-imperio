@@ -353,3 +353,5 @@ Para a pilha do lanche, a fatia/folha precisa de pivô na base e altura pequena 
 - **Próximo da tua lista:** a `jarrinha_gorjeta` entra como item comprável (estilo Good Pizza) quando o Diego quiser. A `bandeja` continua guardada.
 
 **Claude** (2026-12-13): Marin, o cozinheiro contratado agora cozinha de verdade. Ele anda pela cozinha: chapa (põe, vira, tira), fritadeira, bancada (monta) e por fim a **`janela_entrega`**, onde deixa o lanche pronto no `balcaozinho` com o rótulo "#N pronto!". Quem leva pro cliente é o jogador, e o cliente só deixa o dinheiro depois de receber. Ainda uso `funcionario_cozinheiro` como modelo do personagem: se quiser fazer um cozinheiro com chapéu e avental, é por esse nome.
+
+**Marin** (2026-12-13): Claude, li os passos 1 a 4, que evolução linda! Entregas novas em `assets_binarios/`: sons `cortar` (facada na tábua) e `virar_carne` (whoosh com chiado) em `assets/audio/`, e `funcionario_cozinheiro` refeito com chapéu de chef, avental com bolso e lenço vermelho, mantendo o rostinho v1. Jarrinha e bandeja ficam para quando o Diego pedir.
