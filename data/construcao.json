@@ -89,7 +89,7 @@
       "papel": "geladeira",
       "movel": true,
       "preco": 500,
-      "caixa": "g"
+      "caixa": "alta"
     },
     "mesa_computador": {
       "categoria": "loja",
@@ -138,7 +138,7 @@
       "bloqueia": true,
       "movel": true,
       "preco": 120,
-      "caixa": "m"
+      "caixa": "tv"
     },
     "porta": {
       "categoria": "loja",

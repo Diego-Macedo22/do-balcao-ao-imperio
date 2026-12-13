@@ -11,7 +11,8 @@ const X_INICIO := -26.0
 const X_FIM := 26.0
 const VELOCIDADE := 8.0
 const X_ARREMESSO := 0.6  # onde ele joga a primeira caixa (mais caixas: um pouco depois cada)
-const TAMANHOS := {"p": Vector3(0.45, 0.48, 0.5), "m": Vector3(0.7, 0.72, 0.75), "g": Vector3(1.0, 1.02, 1.05)}
+const TAMANHOS := {"p": Vector3(0.47, 0.48, 0.55), "m": Vector3(0.72, 0.72, 0.8), "g": Vector3(1.02, 1.02, 1.1),
+	"tv": Vector3(1.12, 0.77, 0.35), "alta": Vector3(0.57, 1.32, 0.65)}
 const RAIO_RODA := 0.4
 const ESCAPAMENTO := Vector3(-2.45, 0.32, 0.62)  # ponta do cano, no modelo da Marin
 const MOTORISTA := Vector3(1.15, 0.42, -0.36)  # banco do motorista (lado da calçada)

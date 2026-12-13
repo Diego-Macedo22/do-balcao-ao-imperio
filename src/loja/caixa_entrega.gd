@@ -11,10 +11,12 @@ var _som: AudioStreamPlayer3D
 var _etiqueta: Label3D
 var _ultimo_som := -1.0
 var _vel_antes := Vector3.ZERO
+var _altura_etiqueta := 0.75
 
 
 func preparar(p_entregas: Entregas, p_id: String, tam: Vector3, letra: String) -> void:
 	entregas = p_entregas
+	_altura_etiqueta = tam.y / 2.0 + 0.3
 	id = p_id
 	name = "Caixa_" + p_id
 	collision_layer = 1 | 2  # o jogador esbarra e mira nela
@@ -52,7 +54,7 @@ func preparar(p_entregas: Entregas, p_id: String, tam: Vector3, letra: String) -
 
 
 func _physics_process(_delta: float) -> void:
-	_etiqueta.global_position = global_position + Vector3(0, 0.75, 0)
+	_etiqueta.global_position = global_position + Vector3(0, _altura_etiqueta, 0)
 	_vel_antes = linear_velocity
 
 
