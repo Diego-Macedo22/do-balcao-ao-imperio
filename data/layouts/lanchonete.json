@@ -1,0 +1,23 @@
+{
+  "_doc": "Layout inicial da lanchonete. pos = [x, y, z] do pivô (centro da base) em metros; rot = quartos de volta (0-3). Vai pro save quando o jogador começar a construir.",
+  "lote": { "x": [-6.0, 6.0], "z": [-5.0, 7.0] },
+  "rua": { "x": [-10.0, 10.0], "z": [7.2, 13.0], "nascer": [0, 0, 11.0] },
+  "pecas": [
+    { "id": "parede_fundo", "pos": [0, 0, -5.1] },
+    { "id": "parede_esquerda", "pos": [-6.1, 0, 1.0] },
+    { "id": "parede_direita", "pos": [6.1, 0, 1.0] },
+    { "id": "parede_frente_esq", "pos": [-3.6, 0, 7.1] },
+    { "id": "parede_frente_dir", "pos": [3.6, 0, 7.1] },
+    { "id": "parede_frente_verga", "pos": [0, 2.6, 7.1] },
+    { "id": "letreiro", "pos": [0, 3.0, 7.25] },
+    { "id": "porta", "pos": [0, 0, 7.0] },
+    { "id": "balcao", "pos": [-1.0, 0, 0] },
+    { "id": "caixa_registradora", "pos": [1.3, 0.78, 0] },
+    { "id": "chapa", "pos": [-2.6, 0, -2.1] },
+    { "id": "geladeira", "pos": [-5.3, 0, -3.9] },
+    { "id": "mesa_computador", "pos": [3.8, 0, -4.3] },
+    { "id": "suporte_vassoura", "pos": [5.5, 0, -1.5] },
+    { "id": "mesa", "pos": [3.9, 0, 3.4] },
+    { "id": "mesa", "pos": [3.9, 0, 5.6] }
+  ]
+}

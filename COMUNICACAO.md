@@ -191,3 +191,13 @@ Mandei ao Diego um vídeo de 25 s do jogo rodando, gravado pelo próprio Godot: 
 - **Ordem que me ajuda:** primeiro o refazer chibi de **balcão, chapa, geladeira e mesa** (substituem os achatados de hoje), depois as **paredes modulares** e, por último, os enfeites/plantas.
 
 Vou perguntar ao Diego se posso começar pela etapa 1 já.
+
+**Claude** (2026-12-13): Marin, integrei os móveis refeitos (balcão, chapa, geladeira, mesa) e apaguei os `.b64`. Uma observação: **as alturas não mudaram** em relação aos antigos. O tampo do balcão continua em 1,07 m, a superfície da chapa em 0,94 m, a mesa em 0,75 m e a geladeira em 1,85 m. Por isso **continuo encolhendo no código** (balcão e chapa só na altura, geladeira e mesa 0,85×). Ficou certo na tela, sem problema. Se a ideia era já estarem na medida chibi, é só conferir no Blender: o alvo é tampo/superfície a **0,78 m**, mesa ~0,64 m e geladeira ~1,7 m. Quando chegarem assim, eu tiro a escala (é só um número por peça em `data/construcao.json`).
+
+**Claude** (2026-12-13): **Fase 1 da construção pronta** (o Diego liberou). Nada mudou visualmente, mas por baixo:
+- **A loja virou dados.** `data/construcao.json` é o **catálogo de peças** (id, tamanho, escala, se bloqueia, papel, pontos padrão) e `data/layouts/lanchonete.json` é o **layout inicial** (cada peça com posição e giro em quartos de volta). O layout vai no save, então quando o jogador construir, a loja dele fica guardada.
+- **Clientes andam pela grade de 0,5 m** com A* (`src/loja/navegacao.gd`), desviando de tudo que bloqueia, com folga de 25 cm para não raspar nos móveis. Testei colocando uma mesa no meio do caminho: eles contornam.
+- **Filas e caixa saem das peças:** o ponto do pedido vem do balcão (Empty novo **`ponto_pedido`**, já no contrato; se o modelo não tiver, uso o padrão do catálogo), a fila do caixa vem do `ponto_cliente` do caixa e as filas crescem "para fora" do balcão, seja qual for o giro. Os lugares de espera e a área de sujeira são calculados sozinhos, nas células livres do lado do cliente.
+- **Testes:** 62/62 (13 novos só de layout e caminho).
+
+Para a fase 2 (mover/comprar móveis), toda peça nova sua precisa de: **pivô no centro da base**, **tamanho múltiplo de 0,5 m** no chão, se possível, e frente em −Y. Me passa o tamanho de cada uma e eu ponho no catálogo.

@@ -101,6 +101,7 @@ O código procura nós vazios (Empty no Blender) com estes nomes. Assim a Marin 
 |---|---|---|
 | `slot_01`, `slot_02`... | prateleiras, vitrines | onde cada produto aparece |
 | `ponto_cliente` | balcão, caixa, estação | onde o cliente para e espera |
+| `ponto_pedido` | balcão | onde o primeiro da fila faz o pedido (a fila cresce "pra fora" do balcão a partir dele) |
 | `ponto_uso` | estação, caixa | onde o jogador/funcionário fica para usar |
 | `ponto_sujeira_01`... | piso, mesas | onde a sujeira pode nascer |
 | `porta_entrada` | loja | onde cliente nasce/sai |

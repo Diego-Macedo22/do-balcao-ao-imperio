@@ -13,6 +13,7 @@ func _ready() -> void:
 	_testes_save()
 	await _teste_atendimento_completo()
 	await _teste_funcionario()
+	await _teste_layout_e_caminhos()
 	print("\n%d/%d testes passaram" % [_total - _falhas, _total])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
 	get_tree().quit(1 if _falhas > 0 else 0)
@@ -203,3 +204,76 @@ func _teste_funcionario() -> void:
 	checar(float(Jogo.registro["vendas"]) > 0.0, "e o caixa cobra sozinho")
 	loja.queue_free()
 	Engine.time_scale = 1.0
+
+
+## O caminho cruza alguma célula bloqueada? (amostra a cada 10 cm)
+func _caminho_atravessa_bloqueio(loja: Loja, de: Vector3, rota: Array[Vector3]) -> bool:
+	var a := de
+	for b in rota:
+		var n := maxi(1, int(a.distance_to(b) / 0.1))
+		for k in range(1, n + 1):
+			if not loja.nav.livre(a.lerp(b, float(k) / n)):
+				return true
+		a = b
+	return false
+
+
+func _comprimento(de: Vector3, rota: Array[Vector3]) -> float:
+	var total := 0.0
+	var a := de
+	for b in rota:
+		total += a.distance_to(b)
+		a = b
+	return total
+
+
+func _teste_layout_e_caminhos() -> void:
+	print("Layout e caminhos (fase 1 da construção)")
+	Jogo.novo_jogo("mina")
+	var loja := _nova_loja()
+	var inicial := Dados.layout_inicial("lanchonete")
+	checar(loja.pecas.size() == inicial["pecas"].size(), "loja monta todas as peças do layout inicial")
+	checar(loja.balcao != null and loja.chapa != null and loja.caixa != null and loja.porta != null,
+		"papéis encontrados (balcão, chapa, caixa, porta)")
+	checar(loja.ponto_pedido.distance_to(Vector3(-3.0, 0, 1.1)) < 0.01, "ponto do pedido sai do balcão (mesmo lugar de antes)")
+	checar(loja.caixa_frente.distance_to(Vector3(1.3, 0, 1.1)) < 0.01, "frente do caixa sai da peça do caixa")
+	var rota := loja.caminho(loja.nascer, loja.ponto_pedido)
+	checar(not rota.is_empty() and rota[-1].distance_to(loja.ponto_pedido) < 0.01, "existe caminho da calçada até o balcão")
+	checar(not _caminho_atravessa_bloqueio(loja, loja.nascer, rota), "o caminho não atravessa parede nem móvel")
+	checar(rota.size() <= 6, "caminho é puxado em linha reta (%d pontos)" % rota.size())
+	var ok_espera := true
+	for i in 6:
+		if not loja.nav.livre(loja.ponto_espera(i)):
+			ok_espera = false
+	checar(ok_espera, "lugares de espera ficam em células livres")
+	# uma mesa no meio do caminho: o cliente desvia
+	var reto := _comprimento(loja.porta_entrada, loja.caminho(loja.porta_entrada, loja.ponto_pedido))
+	var meio := loja.porta_entrada.lerp(loja.ponto_pedido, 0.5)
+	loja.layout["pecas"].append({"id": "mesa", "pos": [meio.x, 0, meio.z]})
+	loja.colocar_peca(loja.layout["pecas"][-1])
+	loja.reconstruir_navegacao()
+	var desvio := loja.caminho(loja.porta_entrada, loja.ponto_pedido)
+	checar(not _caminho_atravessa_bloqueio(loja, loja.porta_entrada, desvio), "com mesa no meio, o caminho desvia")
+	checar(_comprimento(loja.porta_entrada, desvio) > reto, "desvio é mais comprido que o caminho reto")
+	# layout vai pro save e volta
+	Jogo.layout = loja.layout
+	Jogo.salvar()
+	Jogo.layout = {}
+	Jogo.carregar()
+	checar(Jogo.layout.get("pecas", []).size() == inicial["pecas"].size() + 1, "layout modificado sobrevive ao save")
+	loja.queue_free()
+	await _esperar(0.1)
+	var loja2 := Loja.new()  # sem novo_jogo: usa o layout que veio do save
+	add_child(loja2)
+	checar(loja2.pecas.size() == inicial["pecas"].size() + 1, "loja carregada do save monta a mesa nova")
+	# sujeira só nasce em lugar livre, do lado do cliente
+	var ok_sujeira := true
+	for i in 20:
+		loja2.criar_sujeira()
+	for s in loja2.sujeiras:
+		if (s.position - loja2.balcao.global_position).dot(loja2.frente_balcao) < 0.9:
+			ok_sujeira = false
+	checar(ok_sujeira and loja2.sujeiras.size() > 0, "sujeira nasce no lado do cliente")
+	loja2.queue_free()
+	Jogo.layout = {}
+	await _esperar(0.1)

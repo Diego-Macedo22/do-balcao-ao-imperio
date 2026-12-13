@@ -1,0 +1,33 @@
+{
+  "_doc": "Catálogo de peças que podem ficar na loja. tamanho = caixa de colisão [largura, altura, profundidade] em metros (sem girar). escala = encolhe o modelo da Marin pro mundo chibi. bloqueia = cliente desvia. papel = o código procura essa peça pelo papel (balcao, chapa, caixa...). pontos = posição local padrão de um Empty, usada se o modelo não tiver.",
+  "grade": 0.5,
+  "pecas": {
+    "balcao": { "categoria": "loja", "tamanho": [6.0, 0.78, 0.7], "escala": [1.0, 0.7222, 1.0], "cor": "#D64541",
+      "interagivel": false, "bloqueia": true, "papel": "balcao",
+      "pontos": { "ponto_pedido": [-2.0, 0, 1.1], "ponto_cliente": [0, 0, 0.9] } },
+    "caixa_registradora": { "categoria": "loja", "tamanho": [0.5, 0.32, 0.4], "script": "caixa", "rotulo": "obj_caixa",
+      "bloqueia": false, "papel": "caixa", "pontos": { "ponto_cliente": [0, 0, 1.1] } },
+    "chapa": { "categoria": "loja", "tamanho": [1.6, 0.78, 0.8], "escala": [1.0, 0.8298, 1.0], "script": "chapa",
+      "rotulo": "obj_chapa", "bloqueia": true, "papel": "chapa",
+      "pontos": { "ponto_uso": [0, 0, 0.75], "ponto_uso_2": [-0.9, 0, 0.85] } },
+    "geladeira": { "categoria": "loja", "tamanho": [0.85, 1.7, 0.77], "escala": [0.85, 0.85, 0.85], "cor": "#E8EEF2",
+      "script": "geladeira", "rotulo": "obj_geladeira", "bloqueia": true, "papel": "geladeira" },
+    "mesa_computador": { "categoria": "loja", "tamanho": [1.2, 0.68, 0.6], "escala": [0.85, 0.85, 0.85],
+      "script": "computador", "rotulo": "obj_computador", "bloqueia": true, "papel": "computador" },
+    "suporte_vassoura": { "categoria": "loja", "tamanho": [0.4, 0.3, 0.4], "script": "suporte_vassoura",
+      "rotulo": "obj_vassoura", "bloqueia": true, "papel": "suporte_vassoura" },
+    "mesa": { "categoria": "loja", "tamanho": [0.85, 0.64, 0.85], "escala": [0.85, 0.85, 0.85], "cor": "#C98F5A",
+      "interagivel": false, "bloqueia": true },
+    "porta": { "categoria": "loja", "tamanho": [2.0, 2.6, 0.15], "cor": "#8C8C94", "script": "porta",
+      "rotulo": "obj_porta", "bloqueia": false, "papel": "porta",
+      "pontos": { "porta_entrada": [0, 0, 0] } },
+    "parede_fundo": { "categoria": "loja", "tamanho": [12.4, 3.0, 0.2], "cor": "#D9C7A6", "interagivel": false, "bloqueia": true },
+    "parede_esquerda": { "categoria": "loja", "tamanho": [0.2, 3.0, 12.4], "cor": "#D9C7A6", "interagivel": false, "bloqueia": true },
+    "parede_direita": { "categoria": "loja", "tamanho": [0.2, 3.0, 12.4], "cor": "#D9C7A6", "interagivel": false, "bloqueia": true },
+    "parede_frente_esq": { "categoria": "loja", "tamanho": [5.2, 3.0, 0.2], "cor": "#D9C7A6", "interagivel": false, "bloqueia": true },
+    "parede_frente_dir": { "categoria": "loja", "tamanho": [5.2, 3.0, 0.2], "cor": "#D9C7A6", "interagivel": false, "bloqueia": true },
+    "parede_frente_verga": { "categoria": "loja", "tamanho": [2.0, 0.4, 0.2], "cor": "#D9C7A6", "interagivel": false, "bloqueia": false },
+    "letreiro": { "categoria": "loja", "tamanho": [5.0, 0.8, 0.15], "cor": "#D64541", "rotulo_titulo": true,
+      "interagivel": false, "bloqueia": false }
+  }
+}

@@ -18,7 +18,6 @@ var pagamento: Dictionary = {}
 var reservado := false  # funcionário já pegou este cliente
 
 var _rota: Array[Vector3] = []
-var _passou_porta := false
 var _balao: Label3D
 var _barra: Label3D
 var _fala_temporaria := ""
@@ -78,10 +77,10 @@ func _criar_label(altura: float, tamanho_fonte: int) -> Label3D:
 # --- Movimento ----------------------------------------------------------------
 
 func ir_para(destino: Vector3) -> void:
+	if not _rota.is_empty() and _rota[-1].is_equal_approx(destino):
+		return  # já está indo pra lá
 	_rota.clear()
-	if not _passou_porta:
-		_rota.append(loja.PORTA)
-	_rota.append(destino)
+	_rota.append_array(loja.caminho(global_position, destino))
 
 
 func chegou() -> bool:
@@ -100,8 +99,8 @@ func _andar(delta: float) -> void:
 		if _andando:
 			_andando = false
 			Visuais.animar(_corpo, "parado")
-		# parado na fila/balcão: vira de frente pro balcão (-Z)
-		rotation.y = lerp_angle(rotation.y, 0.0, minf(1.0, delta * 6.0))
+		# parado na fila/balcão: vira de frente pro balcão
+		rotation.y = lerp_angle(rotation.y, loja.angulo_para_balcao(), minf(1.0, delta * 6.0))
 		return
 	var alvo: Vector3 = _rota[0]
 	var d := alvo - global_position
@@ -109,8 +108,6 @@ func _andar(delta: float) -> void:
 	var passo := float(dados_tipo.get("velocidade", 1.6)) * delta
 	if d.length() <= passo:
 		global_position = Vector3(alvo.x, global_position.y, alvo.z)
-		if alvo.is_equal_approx(loja.PORTA):
-			_passou_porta = true
 		_rota.pop_front()
 		if _rota.is_empty() and estado == "saindo":
 			loja.cliente_saiu(self)
@@ -221,8 +218,7 @@ func sair(chave_fala: String = "") -> void:
 		Visuais.animar(_corpo, "bravo", "andando")
 	estado = "saindo"
 	_rota.clear()
-	_rota.append(loja.PORTA)
-	_rota.append(loja.SPAWN)
+	_rota.append_array(loja.caminho(global_position, loja.nascer))
 
 
 ## Cliente "normal" sorteia entre as variações que a Marin fez (cliente_normal, _2, _3...).

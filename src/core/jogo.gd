@@ -12,6 +12,7 @@ var preco_mult: float = 1.0
 var estoque_estacao: Dictionary = {}  # ingrediente -> unidades na estação
 var estoque_reserva: Dictionary = {}  # ingrediente -> caixas na geladeira
 var funcionarios: Array = []  # [{nome, trait, funcao, salario}]
+var layout: Dictionary = {}  # peças da loja; vazio = layout inicial do ramo (data/layouts)
 var controles_toque: int = -1  # -1 automático, 0 desligado, 1 ligado
 var mostrar_desempenho: bool = false  # FPS, triângulos e draw calls na tela (não é salvo)
 var fase: String = "fechada"  # fechada, aberta, fechando, balanco
@@ -34,6 +35,7 @@ func novo_jogo(p_personagem: String) -> void:
 	estoque_estacao = _para_int(r.get("estoque_inicial_estacao", {}))
 	estoque_reserva = _para_int(r.get("estoque_inicial_reserva", {}))
 	funcionarios = []
+	layout = {}
 	iniciar_dia()
 	salvar()
 
@@ -233,6 +235,7 @@ func para_dict() -> Dictionary:
 		"dinheiro": dinheiro, "reputacao": reputacao, "preco_mult": preco_mult,
 		"estoque_estacao": estoque_estacao, "estoque_reserva": estoque_reserva,
 		"funcionarios": funcionarios, "controles_toque": controles_toque,
+		"layout": layout,
 	}
 
 
@@ -247,6 +250,7 @@ func de_dict(d: Dictionary) -> void:
 	estoque_reserva = _para_int(d.get("estoque_reserva", {}))
 	funcionarios = d.get("funcionarios", [])
 	controles_toque = int(d.get("controles_toque", -1))
+	layout = d.get("layout", {})
 	iniciar_dia()
 
 

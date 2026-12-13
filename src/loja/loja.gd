@@ -1,22 +1,27 @@
 class_name Loja
 extends Node3D
 ## A lanchonete jogável: monta o espaço, controla o dia, as filas de clientes, a sujeira e as telas.
-## O layout fica aqui no código por enquanto; quando a Marin entregar a loja inteira em .glb,
-## os pontos (ponto_cliente, ponto_uso...) passam a vir dos Empties dela.
+## O layout é dado (data/layouts/<ramo>.json ou o save): cada peça vem do catálogo data/construcao.json.
+## Filas, balcão e caixa saem dos Empties das peças (ou do padrão do catálogo); clientes andam pela grade
+## de navegação (Navegacao), desviando do que bloqueia.
 
-const PORTA := Vector3(0, 0, 7.0)
-const SPAWN := Vector3(0, 0, 11.0)
-const PONTO_PEDIDO := Vector3(-3.0, 0, 1.1)
-const ESPERA := [Vector3(-1.8, 0, 1.1), Vector3(-0.6, 0, 1.1), Vector3(-1.8, 0, 2.3), Vector3(-0.6, 0, 2.3),
-	Vector3(-1.2, 0, 3.5), Vector3(-0.0, 0, 3.5)]
-const CAIXA_FRENTE := Vector3(1.3, 0, 1.1)
 const ESPACO_FILA := 1.1
-## Mundo ajustado aos personagens chibi (~1,4 m): balcão e chapa mais baixos, móveis um pouco menores.
+## Mundo ajustado aos personagens chibi (~1,4 m): balcão e chapa mais baixos (as medidas e
+## escalas de cada peça ficam no catálogo data/construcao.json).
 const ALTURA_BALCAO := 0.78
-const ESCALA_BALCAO := Vector3(1.0, 0.78 / 1.08, 1.0)  # balcão da Marin tem 1,08 m com o tampo
-const ESCALA_CHAPA := Vector3(1.0, 0.78 / 0.94, 1.0)  # chapa: superfície a 0,94 m no modelo
-const ESCALA_MOVEL := Vector3(0.85, 0.85, 0.85)
-const AREA_SUJEIRA := Rect2(-4.5, 1.8, 9.0, 4.4)  # x, z, largura, profundidade (lado do cliente)
+
+## Layout em uso: {"lote", "rua", "pecas": [{id, pos, rot}]} (vem do save ou de data/layouts).
+var layout: Dictionary = {}
+var nav: Navegacao
+var pecas: Array[ObjetoLoja] = []
+var porta_entrada := Vector3.ZERO  # onde o cliente cruza a porta (Empty porta_entrada)
+var nascer := Vector3(0, 0, 11.0)  # onde o cliente aparece na calçada
+var ponto_pedido := Vector3.ZERO
+var caixa_frente := Vector3.ZERO
+var frente_balcao := Vector3(0, 0, 1)  # direção "pra fora" do balcão (lado do cliente)
+var balcao: ObjetoLoja
+var _espera: Array[Vector3] = []
+var _area_sujeira: Array[Vector3] = []
 
 var jogador: Jogador
 var chapa: Chapa
@@ -84,32 +89,10 @@ func _montar_ambiente() -> void:
 	add_child(sol)
 
 
-func _objeto(script: GDScript, categoria: String, id: String, pos: Vector3, tam: Vector3,
-		opcoes: Dictionary = {}, interagivel: bool = true, rot_y: float = 0.0) -> ObjetoLoja:
-	var obj: ObjetoLoja = script.new() if script != null else ObjetoLoja.new()
-	obj.montar(self, categoria, id, tam, opcoes, interagivel)
-	add_child(obj)
-	obj.position = pos
-	obj.rotation.y = rot_y
-	return obj
-
-
 func _montar_loja() -> void:
-	var piso := Color("#A8916E")
-	var parede := Color("#D9C7A6")
-	# chão de dentro e calçada de fora
-	_objeto(null, "loja", "piso", Vector3(0, -0.2, 1.0), Vector3(12, 0.2, 12), {"cor": piso}, false)
-	_objeto(null, "rua", "calcada", Vector3(0, -0.2, 10.0), Vector3(20, 0.2, 6), {"cor": Color("#9A9A9A")}, false)
-	# paredes
-	_objeto(null, "loja", "parede_fundo", Vector3(0, 0, -5.1), Vector3(12.4, 3.0, 0.2), {"cor": parede}, false)
-	_objeto(null, "loja", "parede_esquerda", Vector3(-6.1, 0, 1.0), Vector3(0.2, 3.0, 12.4), {"cor": parede}, false)
-	_objeto(null, "loja", "parede_direita", Vector3(6.1, 0, 1.0), Vector3(0.2, 3.0, 12.4), {"cor": parede}, false)
-	_objeto(null, "loja", "parede_frente_esq", Vector3(-3.6, 0, 7.1), Vector3(5.2, 3.0, 0.2), {"cor": parede}, false)
-	_objeto(null, "loja", "parede_frente_dir", Vector3(3.6, 0, 7.1), Vector3(5.2, 3.0, 0.2), {"cor": parede}, false)
-	# pedaço de parede acima da porta (sem ele aparece o céu quando a porta enrola)
-	_objeto(null, "loja", "parede_frente_verga", Vector3(0, 2.6, 7.1), Vector3(2.0, 0.4, 0.2), {"cor": parede}, false)
-	_objeto(null, "loja", "letreiro", Vector3(0, 3.0, 7.25), Vector3(5.0, 0.8, 0.15),
-		{"cor": Tema.LANCHONETE_VERMELHO, "rotulo": Dados.t("titulo_jogo")}, false)
+	# chão de dentro e calçada de fora (por enquanto fixos; piso por célula vem na etapa 3)
+	_peca_fixa("loja", "piso", Vector3(0, -0.2, 1.0), Vector3(12, 0.2, 12), Color("#A8916E"))
+	_peca_fixa("rua", "calcada", Vector3(0, -0.2, 10.0), Vector3(20, 0.2, 6), Color("#9A9A9A"))
 	# limites invisíveis da calçada
 	for dados_limite in [[Vector3(0, 0, 13.2), Vector3(20, 3, 0.2)], [Vector3(-10.1, 0, 10), Vector3(0.2, 3, 6)],
 			[Vector3(10.1, 0, 10), Vector3(0.2, 3, 6)]]:
@@ -122,25 +105,167 @@ func _montar_loja() -> void:
 		limite.add_child(cs)
 		add_child(limite)
 		limite.position = dados_limite[0]
+	layout = Jogo.layout if not Jogo.layout.is_empty() else Dados.layout_inicial(Jogo.ramo)
+	for dados_peca in layout.get("pecas", []):
+		colocar_peca(dados_peca)
+	reconstruir_navegacao()
 
-	porta = _objeto(Porta, "loja", "porta", PORTA, Vector3(2.0, 2.6, 0.15),
-		{"cor": Color("#8C8C94"), "rotulo": Dados.t("obj_porta")}) as Porta
-	_objeto(null, "loja", "balcao", Vector3(-1.0, 0, 0), Vector3(6.0, ALTURA_BALCAO, 0.7),
-		{"cor": Tema.LANCHONETE_VERMELHO, "escala": ESCALA_BALCAO}, false)
-	caixa = _objeto(CaixaRegistradora, "loja", "caixa_registradora", Vector3(1.3, ALTURA_BALCAO, 0), Vector3(0.5, 0.32, 0.4),
-		{"rotulo": Dados.t("obj_caixa")}) as CaixaRegistradora
-	chapa = _objeto(Chapa, "loja", "chapa", Vector3(-2.6, 0, -2.1), Vector3(1.6, ALTURA_BALCAO, 0.8),
-		{"rotulo": Dados.t("obj_chapa"), "escala": ESCALA_CHAPA}) as Chapa
-	chapa.preparar()
-	_objeto(Geladeira, "loja", "geladeira", Vector3(-5.3, 0, -3.9), Vector3(0.85, 1.7, 0.77),
-		{"cor": Color("#E8EEF2"), "rotulo": Dados.t("obj_geladeira"), "escala": ESCALA_MOVEL})
-	_objeto(Computador, "loja", "mesa_computador", Vector3(3.8, 0, -4.3), Vector3(1.2, 0.68, 0.6),
-		{"rotulo": Dados.t("obj_computador"), "escala": ESCALA_MOVEL})
-	suporte_vassoura = _objeto(SuporteVassoura, "loja", "suporte_vassoura", Vector3(5.5, 0, -1.5), Vector3(0.4, 0.3, 0.4),
-		{"rotulo": Dados.t("obj_vassoura")}) as SuporteVassoura
-	suporte_vassoura.preparar()
-	for pos in [Vector3(3.9, 0, 3.4), Vector3(3.9, 0, 5.6)]:
-		_objeto(null, "loja", "mesa", pos, Vector3(0.85, 0.64, 0.85), {"cor": Tema.MADEIRA, "escala": ESCALA_MOVEL}, false)
+
+func _peca_fixa(categoria: String, id: String, pos: Vector3, tam: Vector3, cor: Color) -> void:
+	var obj := ObjetoLoja.new()
+	obj.montar(self, categoria, id, tam, {"cor": cor}, false)
+	add_child(obj)
+	obj.position = pos
+
+
+## Cria uma peça do catálogo na loja a partir de {id, pos, rot}.
+func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
+	var id := str(dados_peca["id"])
+	var cat: Dictionary = Dados.peca(id)
+	if cat.is_empty():
+		push_error("Loja: peça '%s' não está em data/construcao.json" % id)
+		return null
+	var obj := _nova_peca(str(cat.get("script", "")))
+	var opcoes := {}
+	if cat.has("cor"):
+		opcoes["cor"] = Color(str(cat["cor"]))
+	if cat.has("escala"):
+		var e: Array = cat["escala"]
+		opcoes["escala"] = Vector3(e[0], e[1], e[2])
+	if cat.has("rotulo"):
+		opcoes["rotulo"] = Dados.t(str(cat["rotulo"]))
+	if cat.get("rotulo_titulo", false):
+		opcoes["rotulo"] = Dados.t("titulo_jogo")
+	var t: Array = cat["tamanho"]
+	obj.montar(self, str(cat.get("categoria", "loja")), id, Vector3(t[0], t[1], t[2]), opcoes,
+		bool(cat.get("interagivel", true)))
+	obj.id_peca = id
+	obj.bloqueia = bool(cat.get("bloqueia", true))
+	add_child(obj)
+	var p: Array = dados_peca.get("pos", [0, 0, 0])
+	obj.position = Vector3(p[0], p[1], p[2])
+	obj.rotation.y = int(dados_peca.get("rot", 0)) * PI / 2.0
+	pecas.append(obj)
+	match str(cat.get("papel", "")):
+		"porta": porta = obj as Porta
+		"caixa": caixa = obj as CaixaRegistradora
+		"chapa": chapa = obj as Chapa
+		"suporte_vassoura": suporte_vassoura = obj as SuporteVassoura
+		"balcao": balcao = obj
+	if obj.has_method("preparar"):
+		obj.preparar()
+	return obj
+
+
+func _nova_peca(script: String) -> ObjetoLoja:
+	match script:
+		"porta": return Porta.new()
+		"caixa": return CaixaRegistradora.new()
+		"chapa": return Chapa.new()
+		"geladeira": return Geladeira.new()
+		"computador": return Computador.new()
+		"suporte_vassoura": return SuporteVassoura.new()
+	return ObjetoLoja.new()
+
+
+## Ponto de um Empty da peça (ou o padrão do catálogo, ou o centro), em coordenadas do mundo.
+func ponto_da_peca(obj: ObjetoLoja, nome: String) -> Vector3:
+	var padrao: Array = Dados.peca(obj.id_peca).get("pontos", {}).get(nome, [0, 0, 0])
+	var no := obj.visual.find_child(nome, true, false)
+	if no is Node3D:
+		return (no as Node3D).global_position
+	return obj.to_global(Vector3(padrao[0], padrao[1], padrao[2]))
+
+
+## Refaz a grade de caminhada e os pontos de fila a partir das peças (chamar depois de mexer no layout).
+func reconstruir_navegacao() -> void:
+	var lote: Dictionary = layout.get("lote", {"x": [-6, 6], "z": [-5, 7]})
+	var rua: Dictionary = layout.get("rua", {"x": [-10, 10], "z": [7.2, 13], "nascer": [0, 0, 11]})
+	var r_lote := Rect2(lote["x"][0], lote["z"][0], lote["x"][1] - lote["x"][0], lote["z"][1] - lote["z"][0])
+	var r_rua := Rect2(rua["x"][0], rua["z"][0], rua["x"][1] - rua["x"][0], rua["z"][1] - rua["z"][0])
+	var tudo := r_lote.merge(r_rua).grow(0.5)
+	nav = Navegacao.new(tudo, float(Dados.construcao.get("grade", 0.5)))
+	# a faixa entre a loja e a calçada (a parede da frente) entra como andável; as paredes bloqueiam
+	nav.limitar_a([r_lote.grow_individual(0, 0, 0, 0.5), r_rua.grow_individual(0, 0.5, 0, 0)])
+	for obj in pecas:
+		if obj.bloqueia and is_instance_valid(obj):
+			nav.bloquear(obj.global_position, obj.tamanho, obj.rotation.y)
+	var n: Array = rua.get("nascer", [0, 0, 11])
+	nascer = Vector3(n[0], 0, n[2])
+	porta_entrada = ponto_da_peca(porta, "porta_entrada") if porta != null else Vector3(0, 0, r_lote.end.y)
+	porta_entrada.y = 0.0
+	if balcao != null:
+		frente_balcao = balcao.global_transform.basis.z.normalized()
+		ponto_pedido = ponto_da_peca(balcao, "ponto_pedido")
+	if caixa != null:
+		caixa_frente = ponto_da_peca(caixa, "ponto_cliente")
+	ponto_pedido.y = 0.0
+	caixa_frente.y = 0.0
+	_calcular_espera(r_lote)
+	_area_sujeira.clear()
+	for c in nav.celulas_livres_em(r_lote.grow(-0.4)):
+		# só no lado do cliente: na frente do balcão
+		if balcao == null or (c - balcao.global_position).dot(frente_balcao) > 1.2:
+			_area_sujeira.append(c)
+
+
+## Lugares pra esperar o lanche: células livres na frente do balcão, fora das duas filas,
+## das mais perto do balcão pras mais longe, com 1 m entre um cliente e outro.
+func _calcular_espera(r_lote: Rect2) -> void:
+	_espera.clear()
+	var candidatos := nav.celulas_livres_em(r_lote.grow(-0.4))
+	var origem := (ponto_pedido + caixa_frente) / 2.0
+	var lateral := frente_balcao.cross(Vector3.UP)
+	var bons: Array[Vector3] = []
+	for c in candidatos:
+		var frente := (c - origem).dot(frente_balcao)
+		if frente < -0.3 or frente > 4.5:
+			continue
+		if _perto_da_fila(c, ponto_pedido, 0.8) or _perto_da_fila(c, caixa_frente, 0.8):
+			continue
+		bons.append(c)
+	bons.sort_custom(func(a, b): return a.distance_squared_to(origem) < b.distance_squared_to(origem))
+	for c in bons:
+		var longe := true
+		for e in _espera:
+			if e.distance_to(c) < 0.99:
+				longe = false
+				break
+		if longe:
+			_espera.append(c)
+		if _espera.size() >= 8:
+			break
+	if _espera.is_empty():
+		_espera.append(origem + frente_balcao * 2.0 + lateral)
+
+
+## Está em cima da linha da fila que sai do ponto `inicio` pra fora do balcão?
+func _perto_da_fila(c: Vector3, inicio: Vector3, largura: float) -> bool:
+	var rel := c - inicio
+	var ao_longo := rel.dot(frente_balcao)
+	if ao_longo < -0.6:
+		return false
+	return (rel - frente_balcao * ao_longo).length() < largura
+
+
+func caminho(de: Vector3, ate: Vector3) -> Array[Vector3]:
+	if nav == null:
+		return [ate]
+	var c := nav.caminho(de, ate)
+	if c.is_empty():
+		c.append(ate)  # sem caminho: vai em linha reta (não deveria acontecer; a construção valida)
+	return c
+
+
+## Ângulo (rotation.y) de quem olha de frente pro balcão, vindo do lado do cliente.
+func angulo_para_balcao() -> float:
+	return atan2(frente_balcao.x, frente_balcao.z)
+
+
+func ponto_espera(i: int) -> Vector3:
+	if i < _espera.size():
+		return _espera[i]
+	return _espera[-1] + frente_balcao * ESPACO_FILA * (i - _espera.size() + 1)
 
 
 func _criar_funcionario(dados_f: Dictionary) -> void:
@@ -148,9 +273,9 @@ func _criar_funcionario(dados_f: Dictionary) -> void:
 	f.name = "Funcionario"
 	add_child(f)
 	f.preparar(self, dados_f)
-	var ponto_uso := Visuais.ponto(chapa, "ponto_uso_2", Vector3(-0.9, 0, 0.85))
-	f.global_position = ponto_uso
-	f.rotation.y = 0.0  # olhando pra chapa (-Z)
+	f.global_position = ponto_da_peca(chapa, "ponto_uso_2")
+	f.global_position.y = 0.0
+	f.rotation.y = chapa.rotation.y  # olhando pra chapa
 	funcionarios_nos.append(f)
 
 
@@ -261,7 +386,7 @@ func _novo_cliente() -> void:
 	# paciência menor quando o preço está alto
 	c.paciencia_max /= pow(Jogo.preco_mult, 1.2)
 	c.paciencia = c.paciencia_max
-	c.global_position = SPAWN + Vector3(_rng.randf_range(-2, 2), 0, 0)
+	c.global_position = nascer + Vector3(_rng.randf_range(-2, 2), 0, 0)
 	clientes.append(c)
 	fila_pedido.append(c)
 	_atualizar_filas()
@@ -271,14 +396,13 @@ func _atualizar_filas() -> void:
 	for i in fila_pedido.size():
 		var c: Cliente = fila_pedido[i]
 		c.estado = "balcao" if i == 0 else "fila"
-		c.ir_para(PONTO_PEDIDO + Vector3(0, 0, ESPACO_FILA * i))
+		c.ir_para(ponto_pedido + frente_balcao * ESPACO_FILA * i)
 	for i in esperando.size():
 		var c: Cliente = esperando[i]
-		var pos: Vector3 = ESPERA[i] if i < ESPERA.size() else ESPERA[-1] + Vector3(0, 0, ESPACO_FILA * (i - ESPERA.size() + 1))
-		c.ir_para(pos)
+		c.ir_para(ponto_espera(i))
 	for i in fila_caixa.size():
 		var c: Cliente = fila_caixa[i]
-		c.ir_para(CAIXA_FRENTE + Vector3(0, 0, ESPACO_FILA * i))
+		c.ir_para(caixa_frente + frente_balcao * ESPACO_FILA * i)
 
 
 func quantidade_sujeira() -> int:
@@ -395,8 +519,11 @@ func criar_sujeira() -> void:
 	s.name = "Sujeira"
 	add_child(s)
 	s.preparar(self)
-	s.position = Vector3(_rng.randf_range(AREA_SUJEIRA.position.x, AREA_SUJEIRA.end.x), 0.0,
-		_rng.randf_range(AREA_SUJEIRA.position.y, AREA_SUJEIRA.end.y))
+	if _area_sujeira.is_empty():
+		s.position = ponto_pedido + frente_balcao * 2.0
+	else:
+		var c: Vector3 = _area_sujeira[_rng.randi() % _area_sujeira.size()]
+		s.position = c + Vector3(_rng.randf_range(-0.2, 0.2), 0, _rng.randf_range(-0.2, 0.2))
 	sujeiras.append(s)
 
 

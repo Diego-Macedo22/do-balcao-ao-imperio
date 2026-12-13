@@ -7,6 +7,7 @@ var produtos: Dictionary = {}
 var clientes: Dictionary = {}
 var funcionarios: Dictionary = {}
 var textos: Dictionary = {}
+var construcao: Dictionary = {}
 
 
 func _enter_tree() -> void:
@@ -20,6 +21,17 @@ func carregar() -> void:
 	clientes = _ler("res://data/clientes.json")
 	funcionarios = _ler("res://data/funcionarios.json")
 	textos = _ler("res://data/textos_ptbr.json")
+	construcao = _ler("res://data/construcao.json")
+
+
+## Dados de uma peça do catálogo de construção (vazio se não existir).
+func peca(id: String) -> Dictionary:
+	return construcao.get("pecas", {}).get(id, {})
+
+
+## Layout inicial do ramo (cópia, pode mexer à vontade).
+func layout_inicial(id_ramo: String) -> Dictionary:
+	return _ler("res://data/layouts/%s.json" % id_ramo).duplicate(true)
 
 
 func _ler(caminho: String) -> Dictionary:

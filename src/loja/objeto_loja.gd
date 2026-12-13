@@ -6,6 +6,8 @@ extends StaticBody3D
 var loja: Node = null
 var tamanho: Vector3 = Vector3.ONE
 var visual: Node3D = null
+var id_peca := ""  # id no catálogo data/construcao.json
+var bloqueia := true  # cliente desvia (grade de navegação)
 
 
 func montar(p_loja: Node, categoria: String, id: String, p_tamanho: Vector3, opcoes: Dictionary = {}, interagivel: bool = true) -> ObjetoLoja:

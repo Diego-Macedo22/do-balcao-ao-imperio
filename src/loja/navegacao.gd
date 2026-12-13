@@ -1,0 +1,151 @@
+class_name Navegacao
+extends RefCounted
+## Grade de caminhada da loja (e da calçada) para clientes e funcionários.
+## Cada célula tem `tamanho` metros (0,5 m, a mesma grade do modo construção).
+## Peças que bloqueiam marcam as células por baixo delas, com uma folga do raio do cliente.
+## O caminho sai do A* do Godot (AStarGrid2D) e depois é "puxado" em linha reta onde dá,
+## pra não andar em zigue-zague de célula em célula.
+
+const FOLGA := 0.25  # metade da largura de um cliente: não encosta nos móveis
+
+var tamanho := 0.5
+var area := Rect2()  # em metros, no plano XZ (x, z)
+var _astar := AStarGrid2D.new()
+
+
+func _init(p_area: Rect2, p_tamanho: float = 0.5) -> void:
+	area = p_area
+	tamanho = p_tamanho
+	_astar.region = Rect2i(0, 0, ceili(area.size.x / tamanho), ceili(area.size.y / tamanho))
+	_astar.cell_size = Vector2(tamanho, tamanho)
+	_astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	_astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	_astar.update()
+
+
+## Marca como sólido tudo que fica fora dos retângulos andáveis (loja + calçada).
+func limitar_a(andaveis: Array) -> void:
+	for x in _astar.region.size.x:
+		for y in _astar.region.size.y:
+			var p := _centro(Vector2i(x, y))
+			var dentro := false
+			for r in andaveis:
+				if (r as Rect2).has_point(p):
+					dentro = true
+					break
+			if not dentro:
+				_astar.set_point_solid(Vector2i(x, y), true)
+
+
+## Bloqueia a área de uma caixa (centro no chão, tamanho, giro em Y).
+func bloquear(centro: Vector3, tam: Vector3, giro_y: float) -> void:
+	for c in celulas_sob(centro, tam, giro_y, FOLGA):
+		_astar.set_point_solid(c, true)
+
+
+## Células cujo centro cai dentro da caixa girada (expandida pela folga).
+func celulas_sob(centro: Vector3, tam: Vector3, giro_y: float, folga: float = 0.0) -> Array[Vector2i]:
+	var meia := Vector2(tam.x / 2.0 + folga, tam.z / 2.0 + folga)
+	var raio := meia.length()
+	var de := _celula(Vector2(centro.x - raio, centro.z - raio))
+	var ate := _celula(Vector2(centro.x + raio, centro.z + raio))
+	var res: Array[Vector2i] = []
+	var cosg := cos(giro_y)
+	var sing := sin(giro_y)
+	for x in range(de.x, ate.x + 1):
+		for y in range(de.y, ate.y + 1):
+			var c := Vector2i(x, y)
+			if not _astar.is_in_boundsv(c):
+				continue
+			var p := _centro(c) - Vector2(centro.x, centro.z)
+			# leva o ponto pro espaço local da peça (giro em Y: x' = x cos + z sin ...)
+			var lx := p.x * cosg - p.y * sing
+			var lz := p.x * sing + p.y * cosg
+			if absf(lx) <= meia.x and absf(lz) <= meia.y:
+				res.append(c)
+	return res
+
+
+func livre(p: Vector3) -> bool:
+	var c := _celula(Vector2(p.x, p.z))
+	return _astar.is_in_boundsv(c) and not _astar.is_point_solid(c)
+
+
+## Caminho de `de` até `ate` como lista de pontos 3D (sem o ponto de partida).
+## Se não houver caminho, devolve vazio.
+func caminho(de: Vector3, ate: Vector3) -> Array[Vector3]:
+	var a := _mais_perto_livre(_celula(Vector2(de.x, de.z)))
+	var b := _mais_perto_livre(_celula(Vector2(ate.x, ate.z)))
+	var res: Array[Vector3] = []
+	if a == Vector2i(-1, -1) or b == Vector2i(-1, -1):
+		return res
+	var ids := _astar.get_id_path(a, b)
+	if ids.is_empty():
+		return res
+	var pontos: Array[Vector3] = []
+	for c in ids:
+		var m := _centro(c)
+		pontos.append(Vector3(m.x, 0, m.y))
+	pontos[-1] = Vector3(ate.x, 0, ate.z)
+	# puxa o fio: de cada ponto, pula direto pro mais longe que dá pra ver
+	var atual := Vector3(de.x, 0, de.z)
+	var i := 0
+	while i < pontos.size():
+		var j := pontos.size() - 1
+		while j > i and not _visivel(atual, pontos[j]):
+			j -= 1
+		res.append(pontos[j])
+		atual = pontos[j]
+		i = j + 1
+	return res
+
+
+func existe_caminho(de: Vector3, ate: Vector3) -> bool:
+	return not caminho(de, ate).is_empty() or Vector2(de.x - ate.x, de.z - ate.z).length() < tamanho
+
+
+## Células livres (centros em metros) dentro de um retângulo, pra sortear sujeira etc.
+func celulas_livres_em(r: Rect2) -> Array[Vector3]:
+	var res: Array[Vector3] = []
+	var de := _celula(r.position)
+	var ate := _celula(r.end)
+	for x in range(de.x, ate.x + 1):
+		for y in range(de.y, ate.y + 1):
+			var c := Vector2i(x, y)
+			if _astar.is_in_boundsv(c) and not _astar.is_point_solid(c):
+				var m := _centro(c)
+				if r.has_point(m):
+					res.append(Vector3(m.x, 0, m.y))
+	return res
+
+
+func _visivel(a: Vector3, b: Vector3) -> bool:
+	var d := Vector2(b.x - a.x, b.z - a.z)
+	var passos := maxi(1, ceili(d.length() / (tamanho * 0.25)))
+	for k in range(1, passos + 1):
+		var p := Vector2(a.x, a.z) + d * (float(k) / passos)
+		var c := _celula(p)
+		if not _astar.is_in_boundsv(c) or _astar.is_point_solid(c):
+			return false
+	return true
+
+
+func _mais_perto_livre(c: Vector2i) -> Vector2i:
+	if _astar.is_in_boundsv(c) and not _astar.is_point_solid(c):
+		return c
+	for r in range(1, 6):
+		for dx in range(-r, r + 1):
+			for dy in range(-r, r + 1):
+				var v := c + Vector2i(dx, dy)
+				if _astar.is_in_boundsv(v) and not _astar.is_point_solid(v):
+					return v
+	return Vector2i(-1, -1)
+
+
+func _celula(p: Vector2) -> Vector2i:
+	return Vector2i(floori((p.x - area.position.x) / tamanho), floori((p.y - area.position.y) / tamanho))
+
+
+func _centro(c: Vector2i) -> Vector2:
+	return area.position + (Vector2(c) + Vector2(0.5, 0.5)) * tamanho
