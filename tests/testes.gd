@@ -7,12 +7,14 @@ var _total := 0
 
 
 func _ready() -> void:
-	Jogo.caminho_save = "user://save_teste.json"
+	# um save por processo: duas suítes rodando juntas não podem sobrescrever o save uma da outra
+	Jogo.caminho_save = "user://save_teste_%d.json" % OS.get_process_id()
 	_testes_pedido()
 	_testes_economia()
 	_testes_save()
 	await _teste_atendimento_completo()
 	await _teste_funcionario()
+	await _teste_funcionario_sobras()
 	await _teste_layout_e_caminhos()
 	await _teste_clientes_nao_se_atravessam()
 	await _teste_mover_moveis()
@@ -218,8 +220,24 @@ func _teste_atendimento_completo() -> void:
 	await _esperar(0.1)
 
 
+## Só vem cliente desse tipo (devolve os pesos antigos pra restaurar). O apressado (45 s) desiste
+## antes do cozinheiro lento terminar: aqui o assunto é o preparo, não a paciência.
+func _so_clientes(tipo: String) -> Dictionary:
+	var antes := {}
+	for k in Dados.clientes["tipos"]:
+		antes[k] = Dados.clientes["tipos"][k]["peso"]
+		Dados.clientes["tipos"][k]["peso"] = 1 if k == tipo else 0
+	return antes
+
+
+func _restaurar_clientes(antes: Dictionary) -> void:
+	for k in antes:
+		Dados.clientes["tipos"][k]["peso"] = antes[k]
+
+
 func _teste_funcionario() -> void:
 	print("Funcionário (simulado)")
+	var pesos := _so_clientes("normal")
 	var loja := _nova_loja()
 	Jogo.contratar({"nome": "Tati", "trait": "lento_caprichoso", "funcao": "cozinheiro", "salario": 30.0})
 	checar(loja.funcionarios_nos.size() == 1, "contratar coloca o funcionário na loja")
@@ -239,7 +257,8 @@ func _teste_funcionario() -> void:
 		t += 0.25
 	checar(viu_carne, "cozinheiro põe a carne na chapa")
 	checar(viu_virar, "cozinheiro vira a carne")
-	checar(loja.lanches_prontos.size() >= 1, "lanche pronto na janela de entrega (%.0f s)" % t)
+	checar(loja.lanches_prontos.size() >= 1, "lanche pronto na janela de entrega (%.0f s)%s" % [t,
+		"" if not loja.lanches_prontos.is_empty() else " " + f.diagnostico()])
 	checar(int(Jogo.registro["atendidos"]) == 0, "cliente não recebe sozinho: espera o jogador entregar")
 	if not loja.lanches_prontos.is_empty():
 		var lp: LanchePronto = loja.lanches_prontos[0]
@@ -257,6 +276,7 @@ func _teste_funcionario() -> void:
 			checar(int(Jogo.registro["atendidos"]) >= 1 and loja.dinheiros.size() >= 1, "entregou: o cliente deixa o dinheiro no balcão")
 			await _esperar(6.0)
 			checar(float(Jogo.registro["vendas"]) > 0.0, "e o funcionário leva o dinheiro pro caixa")
+	_restaurar_clientes(pesos)
 	loja.queue_free()
 	Engine.time_scale = 1.0
 
@@ -280,6 +300,47 @@ func _comprimento(de: Vector3, rota: Array[Vector3]) -> float:
 		total += a.distance_to(b)
 		a = b
 	return total
+
+
+func _teste_funcionario_sobras() -> void:
+	print("Funcionário: cliente desiste no meio do preparo")
+	Engine.time_scale = 4.0
+	var pesos := _so_clientes("normal")
+	var loja := _nova_loja()
+	Jogo.contratar({"nome": "Tati", "trait": "lento_caprichoso", "funcao": "cozinheiro", "salario": 30.0})
+	var f: Funcionario = loja.funcionarios_nos[0]
+	loja.abrir_loja()
+	var t := 0.0
+	while t < 60.0 and f._carnes.is_empty():
+		await _esperar(0.25)
+		t += 0.25
+	checar(not f._carnes.is_empty(), "cozinheiro pôs a carne na chapa")
+	if f._carnes.is_empty():
+		_restaurar_clientes(pesos)
+		loja.queue_free()
+		return
+	var sobra: Dictionary = f._carnes[0]
+	loja.cliente_desistiu(f.cliente)
+	await _esperar(0.3)
+	checar(loja.chapa.carnes.has(sobra) and sobra.get("dono") == f and f._sobras.has(sobra),
+		"cliente desistiu: a carne continua do cozinheiro (sobra)")
+	# o próximo pedido aproveita a sobra em vez de pôr outra carne
+	t = 0.0
+	var aproveitou := false
+	var max_carnes := 0
+	while t < 120.0 and loja.lanches_prontos.is_empty():
+		aproveitou = aproveitou or f._carnes.has(sobra)
+		max_carnes = maxi(max_carnes, loja.chapa.carnes.size())
+		await _esperar(0.25)
+		t += 0.25
+	checar(aproveitou, "o próximo pedido aproveita a carne que sobrou")
+	checar(max_carnes <= 2, "chapa não lota de carne largada (%d)" % max_carnes)
+	checar(not loja.lanches_prontos.is_empty(), "e o lanche sai (%.0f s)%s" % [t,
+		"" if not loja.lanches_prontos.is_empty() else " " + f.diagnostico()])
+	_restaurar_clientes(pesos)
+	loja.queue_free()
+	Engine.time_scale = 1.0
+	await _esperar(0.1)
 
 
 func _teste_layout_e_caminhos() -> void:
@@ -678,7 +739,7 @@ func _teste_entrega() -> void:
 	Jogo.carregar()
 	var loja2 := Loja.new()
 	add_child(loja2)
-	checar(loja2.entregas.caixas.size() == 1 and loja2.pecas.size() == pecas_antes + 1, "carregou: caixa na calçada e mesa montada")
+	checar(loja2.entregas.caixas.size() == 1 and loja2.pecas.size() == pecas_antes + 1, "carregou: caixa na calçada e mesa montada (caixas %d, peças %d de %d)" % [loja2.entregas.caixas.size(), loja2.pecas.size(), pecas_antes + 1])
 	loja2.queue_free()
 	Jogo.layout = {}
 	Jogo.encomendas = []
