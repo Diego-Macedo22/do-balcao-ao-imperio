@@ -167,12 +167,25 @@ func _teste_atendimento_completo() -> void:
 	checar(loja.jogador.segura("lanche"), "embrulhou o lanche na mão")
 	var antes := Jogo.dinheiro
 	c.interagir(loja.jogador)
-	checar(c.estado == "pagar" and float(c.avaliacao["nota"]) == 5.0, "entregou e o cliente adorou")
-	await _esperar(12.0)
-	checar(loja.cliente_no_caixa() == c, "cliente foi pro caixa")
-	checar(loja.caixa.acao(loja.jogador).begins_with("Cobrar"), "caixa oferece cobrar")
+	checar(c.estado == "saindo" and float(c.avaliacao["nota"]) == 5.0, "entregou e o cliente adorou")
+	checar(loja.dinheiros.size() == 1, "cliente deixou o dinheiro no balcão")
+	var nota_balcao: DinheiroBalcao = loja.dinheiros[0]
+	checar(nota_balcao.global_position.y > 0.8 and nota_balcao.global_position.distance_to(c.global_position) < 2.5,
+		"o dinheiro fica no tampo do balcão, na frente do cliente")
+	checar(is_equal_approx(Jogo.dinheiro, antes), "dinheiro no balcão ainda não é do caixa")
+	checar(loja.caixa.acao(loja.jogador) == "", "caixa sem dinheiro na mão não faz nada")
+	var segunda := loja.deixar_dinheiro(c.global_position, 5.0, 1.0)
+	checar(segunda.global_position.distance_to(nota_balcao.global_position) > 0.25, "outro dinheiro não cai em cima")
+	nota_balcao.interagir(loja.jogador)
+	checar(loja.jogador.segura("dinheiro") and loja.dinheiros.size() == 1, "pegou o dinheiro do balcão")
+	segunda.interagir(loja.jogador)
+	var na_mao := float(loja.jogador.segurando["valor"]) + float(loja.jogador.segurando["gorjeta"])
+	checar(is_equal_approx(na_mao, c.valor_a_pagar() + 6.0), "junta os dinheiros na mão")
+	loja.jogador.soltar_item()
+	checar(loja.jogador.segura("dinheiro"), "não larga o dinheiro no chão")
+	checar(loja.caixa.acao(loja.jogador).begins_with("Guardar"), "caixa oferece guardar")
 	loja.caixa.interagir(loja.jogador)
-	checar(Jogo.dinheiro > antes, "dinheiro entrou")
+	checar(is_equal_approx(Jogo.dinheiro, antes + na_mao) and loja.jogador.mao_vazia(), "dinheiro entrou no caixa")
 	checar(int(Jogo.registro["atendidos"]) == 1, "atendimento registrado")
 	# sujeira e vassoura
 	loja.criar_sujeira()
@@ -315,9 +328,6 @@ func _teste_clientes_nao_se_atravessam() -> void:
 					amostras += 1
 					if d.length() < 0.4:
 						grudados += 1
-		var caixa := loja.cliente_no_caixa()
-		if caixa != null:
-			loja.cobrar()
 		await _esperar(0.5)
 		t += 0.5
 	Engine.time_scale = 1.0

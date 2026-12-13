@@ -1,6 +1,6 @@
 class_name CaixaRegistradora
 extends ObjetoLoja
-## Caixa registradora. Ao receber: a gaveta abre (modelo "aberta" da Marin) e fecha rápido,
+## Caixa registradora. O jogador traz o dinheiro do balcão na mão e guarda aqui. Ao receber: a gaveta abre (modelo "aberta" da Marin) e fecha rápido,
 ## com um pulinho ao fechar, coisa de meio segundo.
 
 const TEMPO_ABERTA := 0.28
@@ -24,15 +24,17 @@ func preparar() -> void:
 	add_child(_aberta)
 
 
-func acao(_j: Jogador) -> String:
-	var c: Node = loja.cliente_no_caixa()
-	if c != null:
-		return Dados.t("acao_cobrar", {"valor": Dados.reais(c.valor_a_pagar())})
+func acao(j: Jogador) -> String:
+	if j.segura("dinheiro"):
+		return Dados.t("acao_guardar_dinheiro", {"valor": Dados.reais(float(j.segurando["valor"]) + float(j.segurando["gorjeta"]))})
 	return ""
 
 
-func interagir(_j: Jogador) -> void:
-	loja.cobrar()
+func interagir(j: Jogador) -> void:
+	if not j.segura("dinheiro"):
+		return
+	var item := j.esvaziar_mao()
+	loja.guardar_dinheiro(float(item["valor"]), float(item["gorjeta"]))
 
 
 ## Abre a gaveta, fecha e dá o pulinho.

@@ -211,16 +211,11 @@ func _atualizar_paciencia(delta: float) -> void:
 	if estado == "saindo" or estado == "entrando":
 		return
 	var ritmo: float = 1.0 + 0.12 * int(loja.quantidade_sujeira())
-	if estado == "pagar":
-		ritmo = 0.5
 	paciencia -= delta * ritmo
 	if paciencia < paciencia_max * 0.25 and not Cara.esta_zangado(_corpo):
 		Cara.zangar(_corpo, true)  # cansou de esperar
 	if paciencia <= 0.0:
-		if estado == "pagar":
-			loja.calote(self)
-		else:
-			loja.cliente_desistiu(self)
+		loja.cliente_desistiu(self)
 
 
 func _atualizar_textos(delta: float) -> void:
@@ -233,8 +228,6 @@ func _atualizar_textos(delta: float) -> void:
 				_balao.text = pedido.fala if pedido.responsavel == "" and chegou() else ""
 			"esperando":
 				_balao.text = "#%d %s" % [numero, pedido.resumo()]
-			"pagar":
-				_balao.text = "R$ " + Dados.reais(valor_a_pagar())
 			_:
 				_balao.text = ""
 	if estado == "saindo" or estado == "entrando":
@@ -261,9 +254,6 @@ func acao(j: Jogador) -> String:
 		"esperando":
 			if j.segura("lanche"):
 				return Dados.t("acao_entregar")
-		"pagar":
-			if loja.cliente_no_caixa() == self:
-				return Dados.t("acao_cobrar", {"valor": Dados.reais(valor_a_pagar())})
 	return ""
 
 
@@ -275,8 +265,6 @@ func interagir(j: Jogador) -> void:
 		"esperando":
 			if j.segura("lanche"):
 				receber_lanche(j.esvaziar_mao(), 1.0)
-		"pagar":
-			loja.cobrar()
 
 
 func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:

@@ -1,7 +1,7 @@
 class_name Funcionario
 extends StaticBody3D
 ## Cozinheiro(a) contratado(a): anota, prepara e entrega sozinho(a), no ritmo do trait.
-## Cobra no caixa se ninguém cobrar em alguns segundos. Gasta o estoque da chapa igual ao jogador.
+## Leva pro caixa o dinheiro esquecido no balcão depois de alguns segundos. Gasta o estoque da chapa igual ao jogador.
 
 var loja: Node = null
 var dados: Dictionary = {}  # {nome, trait, funcao, salario}

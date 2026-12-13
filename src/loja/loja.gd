@@ -38,7 +38,7 @@ var entregas: Entregas
 
 var fila_pedido: Array = []
 var esperando: Array = []
-var fila_caixa: Array = []
+var dinheiros: Array = []  # DinheiroBalcao esperando o jogador levar pro caixa
 var clientes: Array = []
 var sujeiras: Array = []
 var tickets: Array = []  # pedidos anotados pelo jogador e ainda não entregues
@@ -47,7 +47,6 @@ var tempo_dia := 0.0
 var _proximo_cliente := 3.0
 var _proxima_sujeira := 20.0
 var _numero_cliente := 0
-var _tempo_caixa_parado := 0.0
 var _rng := RandomNumberGenerator.new()
 
 var ui: CanvasLayer
@@ -457,7 +456,6 @@ func _preparar_dia() -> void:
 	clientes.clear()
 	fila_pedido.clear()
 	esperando.clear()
-	fila_caixa.clear()
 	tickets.clear()
 	for s in sujeiras:
 		s.queue_free()
@@ -506,6 +504,7 @@ func _process(delta: float) -> void:
 
 
 func _terminar_dia() -> void:
+	recolher_dinheiro_restante()
 	var n := sujeiras.size()
 	if n > 0:
 		Jogo.penalizar_reputacao(n * float(Dados.cfg("penalidade_reputacao_sujeira_noite", 0.08)))
@@ -559,9 +558,6 @@ func _atualizar_filas() -> void:
 	for i in esperando.size():
 		var c: Cliente = esperando[i]
 		c.ir_para(ponto_espera(i))
-	for i in fila_caixa.size():
-		var c: Cliente = fila_caixa[i]
-		c.ir_para(caixa_frente + frente_balcao * ESPACO_FILA * i)
 
 
 func quantidade_sujeira() -> int:
@@ -594,29 +590,61 @@ func lanche_entregue(c: Cliente, vai_pagar: bool) -> void:
 	esperando.erase(c)
 	tickets.erase(c.pedido)
 	if vai_pagar:
-		c.estado = "pagar"
-		# recebeu o lanche: ganha fôlego pra ir pagar (senão o apressado dava calote no caminho)
-		c.paciencia = maxf(c.paciencia, c.paciencia_max * 0.5)
-		fila_caixa.append(c)
-	else:
-		c.sair()
+		# paga deixando o dinheiro no balcão, na frente de onde recebeu, e vai embora
+		deixar_dinheiro(c.global_position, float(c.pagamento.get("valor", 0.0)), float(c.pagamento.get("gorjeta", 0.0)))
+		if _rng.randf() < float(Dados.cfg("chance_sujeira_por_cliente", 0.5)):
+			criar_sujeira()
+	c.sair()
 	_atualizar_filas()
 	Eventos.pedidos_mudaram.emit()
 
 
-func cliente_no_caixa() -> Cliente:
-	if fila_caixa.is_empty():
-		return null
-	var c: Cliente = fila_caixa[0]
-	return c if c.chegou() else null
+# --- Dinheiro no balcão e caixa -----------------------------------------------
+
+## Põe o dinheiro no tampo do balcão mais perto de `perto`, do lado do cliente.
+func deixar_dinheiro(perto: Vector3, valor: float, gorjeta: float) -> DinheiroBalcao:
+	var d := DinheiroBalcao.new()
+	add_child(d)
+	d.global_position = ponto_no_balcao(perto)
+	d.preparar(self, valor, gorjeta)
+	dinheiros.append(d)
+	return d
 
 
-func cobrar() -> void:
-	var c := cliente_no_caixa()
-	if c == null:
-		return
-	var valor := float(c.pagamento.get("valor", 0.0))
-	var gorjeta := float(c.pagamento.get("gorjeta", 0.0))
+func ponto_no_balcao(perto: Vector3) -> Vector3:
+	var melhor := perto + Vector3(0, 0.9, 0)
+	var menor := INF
+	for o in pecas:
+		if not is_instance_valid(o) or str(Dados.peca(o.id_peca).get("papel", "")) != "balcao":
+			continue
+		var t: Vector3 = o.tamanho
+		var local: Vector3 = o.to_local(perto)
+		var meia_x := maxf(0.0, t.x / 2.0 - 0.2)
+		local = Vector3(clampf(local.x, -meia_x, meia_x), t.y, t.z / 2.0 - 0.18)
+		var p: Vector3 = o.to_global(local)
+		var dist := Vector2(p.x - perto.x, p.z - perto.z).length()
+		if dist < menor:
+			menor = dist
+			melhor = p
+	# não empilha em cima de outro dinheiro
+	for i in 6:
+		var ocupado := false
+		for d in dinheiros:
+			if is_instance_valid(d) and Vector2(d.global_position.x - melhor.x, d.global_position.z - melhor.z).length() < 0.3:
+				ocupado = true
+		if not ocupado:
+			break
+		melhor.x += 0.32 * (1 if i % 2 == 0 else -1) * (i / 2 + 1)
+	return melhor
+
+
+func dinheiro_recolhido(d: DinheiroBalcao) -> void:
+	dinheiros.erase(d)
+	d.queue_free()
+
+
+## O jogador leva o dinheiro na mão até a caixa: entra no caixa, a gaveta abre e fecha com pulinho.
+func guardar_dinheiro(valor: float, gorjeta: float) -> void:
 	Jogo.receber(valor, "vendas")
 	if gorjeta > 0.0:
 		Jogo.receber(gorjeta, "gorjetas")
@@ -625,31 +653,37 @@ func cobrar() -> void:
 	else:
 		Eventos.avisar(Dados.t("aviso_recebeu", {"valor": Dados.reais(valor)}), "bom")
 	Visuais.tocar("caixa_registradora")
-	caixa.animar_cobranca()
-	fila_caixa.erase(c)
-	c.sair()
-	_tempo_caixa_parado = 0.0
-	if _rng.randf() < float(Dados.cfg("chance_sujeira_por_cliente", 0.5)):
-		criar_sujeira()
-	_atualizar_filas()
+	if caixa != null:
+		caixa.animar_cobranca()
 
 
-## Com funcionário na equipe, quem espera no caixa por mais de 4 s é cobrado por ele.
-func _caixa_automatico(delta: float) -> void:
-	if funcionarios_nos.is_empty() or cliente_no_caixa() == null:
-		_tempo_caixa_parado = 0.0
+## Com funcionário na equipe, dinheiro parado no balcão há mais de alguns segundos ele leva pro caixa.
+func _caixa_automatico(_delta: float) -> void:
+	if funcionarios_nos.is_empty():
 		return
-	_tempo_caixa_parado += delta
-	if _tempo_caixa_parado > 4.0:
-		cobrar()
+	for d in dinheiros.duplicate():
+		if is_instance_valid(d) and d.idade > float(Dados.cfg("funcionario_recolhe_dinheiro_s", 5.0)):
+			dinheiros.erase(d)
+			guardar_dinheiro(d.valor, d.gorjeta)
+			d.queue_free()
 
 
-func calote(c: Cliente) -> void:
-	Eventos.avisar(Dados.t("aviso_calote"), "ruim")
-	fila_caixa.erase(c)
-	Jogo.registrar_perda()
-	c.sair("falas_calote")
-	_atualizar_filas()
+## Fim do dia: o que ficou no balcão (ou na mão) vai pro caixa antes do balanço.
+func recolher_dinheiro_restante() -> void:
+	var valor := 0.0
+	var gorjeta := 0.0
+	for d in dinheiros:
+		if is_instance_valid(d):
+			valor += d.valor
+			gorjeta += d.gorjeta
+			d.queue_free()
+	dinheiros.clear()
+	if jogador != null and jogador.segura("dinheiro"):
+		var item := jogador.esvaziar_mao()
+		valor += float(item["valor"])
+		gorjeta += float(item["gorjeta"])
+	if valor + gorjeta > 0.0:
+		guardar_dinheiro(valor, gorjeta)
 
 
 func cliente_desistiu(c: Cliente) -> void:
@@ -667,7 +701,6 @@ func cliente_saiu(c: Cliente) -> void:
 	clientes.erase(c)
 	fila_pedido.erase(c)
 	esperando.erase(c)
-	fila_caixa.erase(c)
 
 
 # --- Sujeira e vassoura -------------------------------------------------------

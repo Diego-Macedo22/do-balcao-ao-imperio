@@ -168,3 +168,10 @@ maior. Assim decorar não é só bonito, ajuda o negócio.
 - inZOI: grade por padrão + modo livre e giro livre; aviso de que livre demais prende personagem ([PCGamesN](https://www.pcgamesn.com/inzoi/move-objects), [Sportskeeda](https://www.sportskeeda.com/esports/how-manipulate-objects-inzoi)).
 - Restaurant Tycoon 2: girar com R ou botão no topo; móveis por categoria ([Playbite](https://playbite.com/q/how-to-rotate-furniture-in-restaurant-tycoon-2-roblox), [DevForum RT2](https://devforum.roblox.com/t/restaurant-tycoon-2-50-new-features/323619)).
 - `PESQUISA_ROBLOX.md` da Marin (lições dos tycoons).
+
+## Primeira gameplay da lanchonete (2026-12-13)
+- Faquinha: pão e tomate vão inteiros pra tábua (`ramos.json → cortar`); "Cortar" na tela de montagem. Pão → base na pilha + topo de lado.
+- Espátula entra por baixo da carne antes do pulo (`Chapa.ESPATULA_ENTRA`).
+- Fritadeira (`fritadeira.gd`): batata (estoque) → cesto desce, 12 s ponto, +8 s queima. Porção vai pra bancada e sai junto do lanche (`lanche["fritas"]`). 35% dos pedidos com fritas (+R$ 7).
+- Pagamento: cliente deixa `DinheiroBalcao` no balcão e sai; jogador junta na mão e guarda na caixa (`loja.guardar_dinheiro`). Sem fila de caixa nem calote.
+- Ideias: cortar a batata inteira na faca; cebola como ingrediente; molhos/saleiro/pimenta; jarrinha de gorjeta; cozinheiro usando chapa/fritadeira de verdade.

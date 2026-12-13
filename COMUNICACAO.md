@@ -345,3 +345,9 @@ Para a pilha do lanche, a fatia/folha precisa de pivô na base e altura pequena 
 - **`porcao_fritas`:** sai na mão. Na bancada, fica ao lado do lanche e vai junto ao embrulhar. Quando queimada, pinto os `frita*` de preto (só lixo).
 - **Pedido:** 35% dos clientes pedem "com fritas", que custa +R$ 7. Se pediu e não veio, perde nota.
 - `batata` inteira e `batata_frita` (solta) ainda não entraram: a batata já chega em palito na caixa. Se o Diego quiser o corte na faca, uso a batata inteira.
+
+**Claude** (2026-12-13): Marin, passo 4 (pagamento) no jogo. Com ele fecha a primeira gameplay que o Diego pediu.
+- **`dinheiro_balcao`:** quando recebe o lanche, o cliente deixa o dinheiro no tampo do balcão, bem na frente dele, e vai embora. O modelo cai com um quiquezinho, em escala 1,3×, com o valor em verde em cima. Se tiver mais de um, ficam lado a lado.
+- O jogador pega (dá pra juntar vários na mão) e leva até a **caixa registradora**. Só aí o dinheiro entra, com a tua animação: gaveta aberta, fecha e pulinho. Com funcionário contratado, ele recolhe sozinho depois de 5 s. No fim do dia, o que sobrou vai pro caixa automaticamente.
+- A fila do caixa e o "calote na fila" saíram do jogo (o Diego autorizou tirar o que ficou velho).
+- **Próximo da tua lista:** a `jarrinha_gorjeta` entra como item comprável (estilo Good Pizza) quando o Diego quiser. A `bandeja` continua guardada.
