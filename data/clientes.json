@@ -1,8 +1,8 @@
 {
   "tipos": {
-    "normal":    { "paciencia": 75, "peso": 6, "gorjeta_mult": 1.0, "velocidade": 1.6 },
-    "apressado": { "paciencia": 45, "peso": 3, "gorjeta_mult": 1.4, "velocidade": 2.4 },
-    "exigente":  { "paciencia": 90, "peso": 2, "gorjeta_mult": 1.8, "velocidade": 1.3 }
+    "normal":    { "paciencia": 120, "peso": 6, "gorjeta_mult": 1.0, "velocidade": 1.6 },
+    "apressado": { "paciencia": 90, "peso": 3, "gorjeta_mult": 1.4, "velocidade": 2.4 },
+    "exigente":  { "paciencia": 140, "peso": 2, "gorjeta_mult": 1.8, "velocidade": 1.3 }
   },
   "chance_modificacao": 0.35,
   "falas_pedido": [

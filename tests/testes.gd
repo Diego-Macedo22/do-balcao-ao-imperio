@@ -209,7 +209,7 @@ func _teste_atendimento_completo() -> void:
 	g.free()
 	# fim do dia
 	loja.tempo_dia = float(Dados.cfg("duracao_dia_segundos")) - 0.1
-	await _esperar(90.0)
+	await _esperar(160.0)  # o exigente aguenta 140 s
 	checar(Jogo.fase == "balanco", "dia termina e mostra balanço depois que todos saem")
 	var tela := loja._tela_aberta as TelaBalanco
 	checar(tela != null, "tela de balanço aberta")
@@ -221,7 +221,7 @@ func _teste_atendimento_completo() -> void:
 	await _esperar(0.1)
 
 
-## Só vem cliente desse tipo (devolve os pesos antigos pra restaurar). O apressado (45 s) desiste
+## Só vem cliente desse tipo (devolve os pesos antigos pra restaurar). O apressado (90 s) desiste
 ## antes do cozinheiro lento terminar: aqui o assunto é o preparo, não a paciência.
 func _so_clientes(tipo: String) -> Dictionary:
 	var antes := {}
