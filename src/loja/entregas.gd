@@ -11,7 +11,11 @@ const X_INICIO := -26.0
 const X_FIM := 26.0
 const VELOCIDADE := 8.0
 const X_ARREMESSO := 0.6  # onde ele joga a primeira caixa (mais caixas: um pouco depois cada)
-const TAMANHOS := {"p": Vector3(0.44, 0.45, 0.46), "m": Vector3(0.64, 0.65, 0.66), "g": Vector3(0.9, 0.91, 0.92)}
+const TAMANHOS := {"p": Vector3(0.45, 0.48, 0.5), "m": Vector3(0.7, 0.72, 0.75), "g": Vector3(1.0, 1.02, 1.05)}
+const RAIO_RODA := 0.4
+const ESCAPAMENTO := Vector3(-2.45, 0.32, 0.62)  # ponta do cano, no modelo da Marin
+const MOLA := 260.0  # balancinho elástico da carroceria (mola + amortecedor)
+const AMORTECE := 7.0
 
 var loja: Loja
 var a_caminho: Array = []  # [{id, t}] compradas, esperando o caminhão sair
@@ -82,17 +86,23 @@ func _chamar_caminhao(ids: Array) -> void:
 	var rodas: Array = []
 	for nome in ["roda*", "calota*"]:
 		rodas.append_array(no.find_children(nome, "Node3D", true, false))
-	caminhoes.append({"no": no, "ids": ids, "jogadas": 0, "rodas": rodas, "buzinou": false, "t": 0.0})
+	# a carroceria balança sobre as rodas: tudo que é filho direto e não é roda
+	var corpo: Array = []
+	for f in no.get_children():
+		if f is Node3D and not rodas.has(f) and not (f is AudioStreamPlayer3D):
+			corpo.append({"no": f, "y": (f as Node3D).position.y, "base": (f as Node3D).transform})
+	_fumaca(no)
+	caminhoes.append({"no": no, "ids": ids, "jogadas": 0, "rodas": rodas, "corpo": corpo,
+		"buzinou": false, "t": 0.0, "y": 0.0, "vy": 0.0, "giro": 0.0, "vgiro": 0.0, "buraco": 0.3})
 
 
 func _andar_caminhao(c: Dictionary, delta: float) -> void:
 	var no: Node3D = c["no"]
 	c["t"] += delta
 	no.position.x += VELOCIDADE * delta
-	no.position.y = absf(sin(c["t"] * 13.0)) * 0.035  # sacolejando
-	no.rotation.x = sin(c["t"] * 9.0) * 0.015
+	_balancar(c, delta)
 	for r in c["rodas"]:
-		(r as Node3D).rotate_object_local(Vector3(0, 0, 1), -VELOCIDADE / 0.3 * delta)
+		(r as Node3D).rotate_object_local(Vector3(0, 0, 1), -VELOCIDADE / RAIO_RODA * delta)
 	if not c["buzinou"] and no.position.x > X_ARREMESSO - 9.0:
 		c["buzinou"] = true
 		(no.get_node("Buzina") as AudioStreamPlayer3D).play()
@@ -105,9 +115,72 @@ func _andar_caminhao(c: Dictionary, delta: float) -> void:
 		caminhoes.erase(c)
 
 
+## Mola amortecida: de vez em quando a rua dá um tranquinho e a carroceria quica de leve,
+## subindo/descendo e inclinando pra frente e pra trás (as rodas ficam no chão).
+func _balancar(c: Dictionary, delta: float) -> void:
+	c["buraco"] -= delta
+	if c["buraco"] <= 0.0:
+		c["buraco"] = _rng.randf_range(0.25, 0.7)
+		c["vy"] += _rng.randf_range(0.25, 0.45)
+		c["vgiro"] += _rng.randf_range(-0.12, 0.12)
+	var passo := minf(delta, 1.0 / 60.0)
+	var resta := delta
+	while resta > 0.0:  # passos curtos: a mola é dura
+		var h := minf(passo, resta)
+		c["vy"] += (-MOLA * c["y"] - AMORTECE * c["vy"]) * h
+		c["y"] += c["vy"] * h
+		c["vgiro"] += (-MOLA * c["giro"] - AMORTECE * c["vgiro"]) * h
+		c["giro"] += c["vgiro"] * h
+		resta -= h
+	var y := clampf(c["y"], -0.05, 0.06)
+	var giro := Transform3D(Basis(Vector3(0, 0, 1), clampf(c["giro"], -0.03, 0.03)), Vector3(0, y, 0))
+	for p in c["corpo"]:
+		(p["no"] as Node3D).transform = giro * (p["base"] as Transform3D)
+
+
+## Fumacinha cinza saindo do escapamento, ficando pra trás enquanto ele anda.
+func _fumaca(caminhao: Node3D) -> void:
+	var p := CPUParticles3D.new()
+	p.name = "Fumaca"
+	p.position = ESCAPAMENTO
+	p.local_coords = false
+	p.amount = 80
+	p.lifetime = 1.4
+	p.direction = Vector3(-1, 0.6, 0)
+	p.spread = 18.0
+	p.initial_velocity_min = 0.8
+	p.initial_velocity_max = 1.4
+	p.gravity = Vector3(0, 0.9, 0)
+	p.damping_min = 0.6
+	p.damping_max = 1.0
+	p.scale_amount_min = 0.7
+	p.scale_amount_max = 1.1
+	var curva := Curve.new()
+	curva.add_point(Vector2(0, 0.35))
+	curva.add_point(Vector2(1, 2.4))
+	p.scale_amount_curve = curva
+	var cor := Gradient.new()
+	cor.set_color(0, Color(0.42, 0.42, 0.45, 0.95))
+	cor.set_color(1, Color(0.85, 0.85, 0.87, 0.0))
+	p.color_ramp = cor
+	var m := SphereMesh.new()
+	m.radius = 0.2
+	m.height = 0.4
+	m.radial_segments = 8
+	m.rings = 4
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.material = mat
+	p.mesh = m
+	caminhao.add_child(p)
+	p.emitting = true
+
+
 ## Joga a caixa pela traseira, sem parar: herda a velocidade do caminhão, voa pra calçada girando.
 func _arremessar(id: String, caminhao: Node3D) -> void:
-	var origem := caminhao.position + Vector3(-1.3, 1.7, -0.5)
+	var origem := caminhao.position + Vector3(-2.6, 1.5, -0.4)  # sai pela porta de trás do baú
 	var vel := Vector3(VELOCIDADE * 0.55 + _rng.randf_range(-0.8, 0.8), _rng.randf_range(2.6, 3.6),
 		-_rng.randf_range(5.6, 6.8))
 	var giro := Vector3(_rng.randf_range(-9, 9), _rng.randf_range(-6, 6), _rng.randf_range(-9, 9))
