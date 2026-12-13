@@ -170,7 +170,8 @@
       ],
       "cor": "#D9C7A6",
       "interagivel": false,
-      "bloqueia": true
+      "bloqueia": true,
+      "ladrilho": "parede_creme"
     },
     "parede_esquerda": {
       "categoria": "loja",
@@ -181,7 +182,8 @@
       ],
       "cor": "#D9C7A6",
       "interagivel": false,
-      "bloqueia": true
+      "bloqueia": true,
+      "ladrilho": "parede_creme"
     },
     "parede_direita": {
       "categoria": "loja",
@@ -192,7 +194,8 @@
       ],
       "cor": "#D9C7A6",
       "interagivel": false,
-      "bloqueia": true
+      "bloqueia": true,
+      "ladrilho": "parede_creme"
     },
     "parede_frente_esq": {
       "categoria": "loja",
@@ -203,7 +206,8 @@
       ],
       "cor": "#D9C7A6",
       "interagivel": false,
-      "bloqueia": true
+      "bloqueia": true,
+      "ladrilho": "parede_creme"
     },
     "parede_frente_dir": {
       "categoria": "loja",
@@ -214,7 +218,8 @@
       ],
       "cor": "#D9C7A6",
       "interagivel": false,
-      "bloqueia": true
+      "bloqueia": true,
+      "ladrilho": "parede_creme"
     },
     "parede_frente_verga": {
       "categoria": "loja",
@@ -332,7 +337,8 @@
       "cor": "#EFE6D2",
       "interagivel": false,
       "bloqueia": true,
-      "folga_nav": 0.0
+      "folga_nav": 0.0,
+      "ladrilho": "parede_creme"
     },
     "parede_porta": {
       "categoria": "construcao",

@@ -23,6 +23,12 @@ func montar(p_loja: Node, categoria: String, id: String, p_tamanho: Vector3, opc
 	forma.position.y = p_tamanho.y / 2.0
 	add_child(forma)
 	var ramo := Jogo.ramo if categoria == "loja" or categoria == "produto" else ""
+	if opcoes.has("ladrilho"):
+		# parede/piso feitos de módulos da Marin repetidos (a cor escolhida no catálogo de pintura)
+		visual = Visuais.ladrilhar("construcao", str(opcoes["ladrilho"]), p_tamanho)
+		if visual != null:
+			add_child(visual)
+			return self
 	visual = Visuais.modelo(categoria, id, ramo, p_tamanho, opcoes)
 	if visual.name != "Placeholder" and opcoes.has("escala"):
 		visual.scale = opcoes["escala"]  # modelo feito na escala antiga (adulto); encolhido pro mundo chibi

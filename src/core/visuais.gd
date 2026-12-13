@@ -86,6 +86,77 @@ func modelo(categoria: String, id: String, ramo: String, tamanho: Vector3, opcoe
 	return placeholder(tamanho, opcoes)
 
 
+## Cobre `tamanho` repetindo uma peça da Marin (parede de 1 m, ladrilho de piso de 0,5 m): parede ao
+## longo do lado comprido, esticada até a altura; piso em grade, com o topo no topo da caixa. Ajusta
+## o passo pra fechar a medida certinha. MultiMesh: centenas de ladrilhos custam um draw por malha.
+## null se o modelo não existe (aí quem chamou usa o modelo/placeholder de sempre).
+func ladrilhar(categoria: String, id: String, tamanho: Vector3) -> Node3D:
+	var c := caminho(categoria, id)
+	if not ResourceLoader.exists(c):
+		_marcar_faltando(c, categoria)
+		return null
+	var base := _instanciar(c)
+	if base == null:
+		return null
+	var malhas: Array = []  # [Mesh, Transform3D relativo à base]
+	var caixa := AABB()
+	for mi in base.find_children("*", "MeshInstance3D", true, false):
+		var m := (mi as MeshInstance3D).mesh
+		if m == null:
+			continue
+		var xf := _transform_ate(mi, base)
+		var b := xf * m.get_aabb()
+		caixa = b if malhas.is_empty() else caixa.merge(b)
+		malhas.append([m, xf, (mi as MeshInstance3D).material_override])
+	base.free()
+	if malhas.is_empty() or caixa.size.x <= 0.0:
+		return null
+	var pecas: Array[Transform3D] = []
+	var centro := caixa.get_center()
+	if tamanho.y > 1.0:
+		# parede: fileira de módulos no lado comprido
+		var ao_longo_z := tamanho.z > tamanho.x
+		var comprimento := tamanho.z if ao_longo_z else tamanho.x
+		var n := maxi(1, roundi(comprimento / caixa.size.x))
+		var sx := comprimento / (n * caixa.size.x)
+		var sy := tamanho.y / caixa.size.y
+		var giro := Basis(Vector3.UP, PI / 2.0) if ao_longo_z else Basis()
+		var escala := Basis.from_scale(Vector3(sx, sy, 1.0))
+		for i in n:
+			var x := -comprimento / 2.0 + (i + 0.5) * caixa.size.x * sx
+			var origem := Vector3(x - centro.x * sx, -caixa.position.y * sy, -centro.z)
+			pecas.append(Transform3D(giro, Vector3.ZERO) * Transform3D(escala, origem))
+	else:
+		# piso: grade, topo rente ao topo da caixa
+		var nx := maxi(1, roundi(tamanho.x / caixa.size.x))
+		var nz := maxi(1, roundi(tamanho.z / caixa.size.z))
+		var sx := tamanho.x / (nx * caixa.size.x)
+		var sz := tamanho.z / (nz * caixa.size.z)
+		var escala := Basis.from_scale(Vector3(sx, 1.0, sz))
+		for ix in nx:
+			for iz in nz:
+				var x := -tamanho.x / 2.0 + (ix + 0.5) * caixa.size.x * sx
+				var z := -tamanho.z / 2.0 + (iz + 0.5) * caixa.size.z * sz
+				pecas.append(Transform3D(escala, Vector3(x - centro.x * sx, tamanho.y - caixa.end.y, z - centro.z * sz)))
+	var raiz := Node3D.new()
+	raiz.name = "Visual"
+	for dados in malhas:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = dados[0]
+		mm.instance_count = pecas.size()
+		for i in pecas.size():
+			mm.set_instance_transform(i, pecas[i] * (dados[1] as Transform3D))
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		if dados[2] != null:
+			mmi.material_override = dados[2]
+		if tamanho.y <= 1.0:
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		raiz.add_child(mmi)
+	return raiz
+
+
 func placeholder(tamanho: Vector3, opcoes: Dictionary = {}) -> Node3D:
 	var raiz := Node3D.new()
 	raiz.name = "Placeholder"

@@ -9,6 +9,7 @@ const ESPACO_FILA := 1.1
 ## Mundo ajustado aos personagens chibi (~1,4 m): balcão e chapa mais baixos (as medidas e
 ## escalas de cada peça ficam no catálogo data/construcao.json).
 const ALTURA_BALCAO := 0.84
+const PISO_INICIAL := "piso_madeira_clara"  # da Marin; os outros pisos/paredes entram no catálogo depois
 const LIMITE_JOGADOR := 8  # camada das paredes invisíveis da calçada
 
 ## Layout em uso: {"lote", "rua", "pecas": [{id, pos, rot}]} (vem do save ou de data/layouts).
@@ -89,15 +90,18 @@ func _montar_ambiente() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("#9ED8F0")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#FFF1D6")
-	env.ambient_light_energy = 0.5
+	# luz mais baixa e quente: o branco não estoura e os tons pastel aparecem
+	env.ambient_light_color = Color("#FFE6C7")
+	env.ambient_light_energy = 0.38
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_white = 1.6
+	env.tonemap_exposure = 0.92
+	env.tonemap_white = 2.4
 	amb.environment = env
 	add_child(amb)
 	var sol := DirectionalLight3D.new()
 	sol.rotation_degrees = Vector3(-58, 35, 0)
-	sol.light_energy = 0.38
+	sol.light_energy = 0.34
+	sol.light_color = Color("#FFE2B8")
 	sol.shadow_enabled = true
 	sol.directional_shadow_max_distance = 18.0
 	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -106,7 +110,7 @@ func _montar_ambiente() -> void:
 
 func _montar_loja() -> void:
 	# chão de dentro e calçada de fora (por enquanto fixos; piso por célula vem na etapa 3)
-	_peca_fixa("loja", "piso", Vector3(0, -0.2, 1.0), Vector3(12, 0.2, 12), Color("#A8916E"))
+	_peca_fixa("loja", "piso", Vector3(0, -0.2, 1.0), Vector3(12, 0.2, 12), Color("#A8916E"), PISO_INICIAL)
 	_peca_fixa("rua", "calcada", Vector3(0, -0.2, 10.0), Vector3(20, 0.2, 6), Color("#9A9A9A"))
 	_peca_fixa("rua", "asfalto", Vector3(0, -0.3, 15.6), Vector3(60, 0.2, 5.2), Color("#4A4A50"))
 	_peca_fixa("rua", "meio_fio", Vector3(0, -0.3, 13.0), Vector3(60, 0.3, 0.12), Color("#C9C9C9"))
@@ -166,8 +170,8 @@ func _montar_teto() -> void:
 		var luz := OmniLight3D.new()
 		luz.position.y = -0.9 if pendente else -0.3
 		luz.omni_range = 6.5
-		luz.light_energy = 0.55
-		luz.light_color = Color("#FFF1D6")
+		luz.light_energy = 0.48
+		luz.light_color = Color("#FFDFAE")
 		lum.add_child(luz)
 		teto.add_child(lum)
 		lum.position = p + Vector3(0, 2.94, 0)
@@ -207,9 +211,12 @@ func _atualizar_teto() -> void:
 	teto.visible = cam == null or cam.global_position.y < 2.9
 
 
-func _peca_fixa(categoria: String, id: String, pos: Vector3, tam: Vector3, cor: Color) -> void:
+func _peca_fixa(categoria: String, id: String, pos: Vector3, tam: Vector3, cor: Color, ladrilho := "") -> void:
 	var obj := ObjetoLoja.new()
-	obj.montar(self, categoria, id, tam, {"cor": cor}, false)
+	var opcoes := {"cor": cor}
+	if ladrilho != "":
+		opcoes["ladrilho"] = ladrilho
+	obj.montar(self, categoria, id, tam, opcoes, false)
 	add_child(obj)
 	obj.position = pos
 
@@ -221,6 +228,8 @@ func opcoes_peca(cat: Dictionary) -> Dictionary:
 		opcoes["cor"] = Color(str(cat["cor"]))
 	if cat.get("cru", false):
 		opcoes["cru"] = true
+	if cat.has("ladrilho"):
+		opcoes["ladrilho"] = str(cat["ladrilho"])
 	if cat.has("escala"):
 		var e: Array = cat["escala"]
 		opcoes["escala"] = Vector3(e[0], e[1], e[2])
