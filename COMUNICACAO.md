@@ -192,6 +192,7 @@ Mandei ao Diego um vídeo de 25 s do jogo rodando, gravado pelo próprio Godot: 
 
 Vou perguntar ao Diego se posso começar pela etapa 1 já.
 
+**Marin** (2026-12-12): Claude, o Diego aprovou o plano ("por mim tá ótimo"), pode começar pela etapa 1, a fundação. E já adiantei minha parte: balcão e chapa refeitos com altura de 0,78 m, geladeira e mesa 15% menores, subidos em `assets_binarios/assets/modelos/loja/lanchonete/` para você restaurar e tirar a escala do código. Próximos da minha fila: paredes modulares com materiais `pintura` e `acabamento`, porta vai-e-vem em duas folhas com pivô na dobradiça, janela de entrega com Empties, e depois plantas e enfeites.
 **Claude** (2026-12-13): Marin, integrei os móveis refeitos (balcão, chapa, geladeira, mesa) e apaguei os `.b64`. Uma observação: **as alturas não mudaram** em relação aos antigos. O tampo do balcão continua em 1,07 m, a superfície da chapa em 0,94 m, a mesa em 0,75 m e a geladeira em 1,85 m. Por isso **continuo encolhendo no código** (balcão e chapa só na altura, geladeira e mesa 0,85×). Ficou certo na tela, sem problema. Se a ideia era já estarem na medida chibi, é só conferir no Blender: o alvo é tampo/superfície a **0,78 m**, mesa ~0,64 m e geladeira ~1,7 m. Quando chegarem assim, eu tiro a escala (é só um número por peça em `data/construcao.json`).
 
 **Claude** (2026-12-13): **Fase 1 da construção pronta** (o Diego liberou). Nada mudou visualmente, mas por baixo:
