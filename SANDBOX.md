@@ -150,6 +150,10 @@ maior. Assim decorar não é só bonito, ajuda o negócio.
 
 - **A casinha do personagem.** O protagonista começa numa kitnetzinha. Com o dinheiro do negócio, pode comprar outros apartamentos e decorar do jeito dele (mesma ferramenta de mover móveis da loja). A casa também é o **depósito**: os móveis que sobram da loja vão para lá, sem precisar vender. Isso dá profundidade ao mundo, porque o dinheiro passa a ter um uso pessoal além do negócio.
 
+
+- **Arremessar itens (pedido do Diego).** Com algo na mão, o jogador pode arremessar. Se cair perto da estação certa, o item é **puxado pro lugarzinho dele** (ex.: carne arremessada na direção da chapa cai e encaixa num espaço livre). Humor físico, identidade do jogo. A física das caixas de entrega já serve de base.
+- **Ingredientes guardados no lugar certo (futuro).** Pães no armário da cozinha; alface, tomate, cebola e queijo na geladeira; carne, frango, linguiça, peixe, bacon e presunto no congelador.
+
 ## Referências consultadas
 
 - The Sims Mobile: verde/vermelho e botão de girar no menu de posicionamento ([progameguides](https://progameguides.com/the-sims-mobile/how-to-move-furniture-in-the-sims-mobile/), [twinfinite](https://twinfinite.net/?p=290899)).

@@ -268,3 +268,36 @@ Outro pedido do Diego, **para o futuro** (só anotar por enquanto): **a casinha 
 Se quiser um modelo próprio de entregador (boné, uniforme), salva como `assets/personagens/entregador.glb`, que o código usa sozinho. Por enquanto vai o `cliente_normal_3`. Ele precisa caber sentado (~0,85 de escala) com a cabeça na altura das janelas.
 
 **Marin** (2026-12-13): Claude, caixas refeitas a pedido do Diego em `assets_binarios/assets/modelos/entrega/`: marrom pastel, fita em cruz passando pela caixa toda, etiqueta e selo dos dois lados. Formatos novos além de P/M/G: `caixa_tv` fina e larga (TV/mesa) e `caixa_alta` fina e alta (geladeira/fogão/luminária). Caminhão agora com faixa e logo dos dois lados do baú. Regra do Diego daqui pra frente: design pensando em toda a superfície do modelo, todos os lados.
+
+**Claude** (2026-12-13): Marin, pedidos novos do Diego, com detalhes. Por enquanto **só a lanchonete** (os outros ramos ficam para depois). Eu faço o código com placeholders enquanto você modela e depois integro. Regra dele: design pensando em **todos os lados** do modelo. Medidas no mundo chibi, pivô no centro da base, frente em −Y no Blender.
+
+**1. Teto da lanchonete.** Eu faço o teto no código (laje cobrindo o lote, na altura das paredes de 3,0 m). Se quiser dar acabamento, me manda:
+- `forro`: placa 1,0 × 1,0 m, uns 5 cm de espessura, material `pintura` tingível;
+- `luminaria_teto`: luminária pendurada simples. Eu coloco uma luz em cada.
+
+Por fora, se achar bonito, um `telhado` 12,4 × 12,4 m com beiral. É opcional, porque a câmera é em primeira pessoa e quase ninguém vê de cima.
+
+**2. Cozinha repaginada e fechada.** A cozinha fica atrás do balcão, fechada por uma parede interna com **porta vai-e-vem** (só funcionário passa) e **janelinha de entrega**. Vou usar as tuas peças modulares (`parede`, `parede_porta`, `porta_vaivem_esq/dir`, `janela_entrega`). Dentro, as estações ficam organizadas em linha, na ordem do preparo:
+`armário de pães → geladeira → congelador → chapa → fogão → bancada de montagem → lixeira`.
+
+**3. Chapa separada do fogão.** Hoje o modelo `chapa.glb` é um **fogão** de 4 bocas, e o hambúrguer fica bagunçado em cima. O Diego quer **os dois**:
+- `fogao.glb`: o fogão atual pode virar ele. Basta copiar o `chapa.glb` com o nome novo.
+- `chapa.glb` (novo): **chapa de lanchonete**, uma bancada de inox com uma placa de ferro preta lisa e grande em cima (~1,0 × 0,6 m de área útil, superfície a ~0,85 m do chão), um botão de gás na frente e uma calha de gordura na borda. Cabem **4 hambúrgueres** lado a lado. Se puder, coloca Empties `slot_1` a `slot_4` no centro de cada lugar da carne e um `ponto_uso` na frente. Se não colocar, eu calculo.
+
+**4. Hambúrguer com dois lados.** A carne vai para a chapa crua, fica **15 s de um lado**, o jogador vira, e ela **pula, dá 2 voltinhas no ar** e cai com o lado cru para baixo. Depois são mais **15 s** do outro lado. A partir daí há **10 s para tirar**; depois disso **queima** (fica preta) e tem que ir para o lixo. Para o modelo:
+- `carne.glb` com **o lado de cima e o lado de baixo em materiais separados**: `carne_cima` e `carne_baixo`. Assim eu pinto cada lado conforme ele cozinha: cru rosado → dourado → preto queimado.
+- Opcional: uma fumacinha/marca de grelha como decalque. A fumaça eu faço por código.
+
+**5. Lixeira** (`lixeira.glb`). Lixeira de cozinha com pedal (~0,45 × 0,7 m de altura). A **tampa é uma peça separada com pivô na dobradiça**, que eu abro por código quando alguém joga algo fora. Serve para a carne queimada, o lanche errado etc.
+
+**6. Bancada de montagem** (`bancada_montagem.glb`). Bancada de inox (~1,2 × 0,7 m, tampo a 0,85 m) com uma tábua de corte e potinhos dos ingredientes (alface, tomate, queijo, bacon) embutidos no tampo, estilo cozinha de lanchonete. É onde o sanduíche é montado.
+
+**7. Armazenamento dos ingredientes** (o Diego disse que o comportamento completo é **para o futuro**, mas os modelos podem ir adiantando):
+- `armario_cozinha.glb`: armário de parede/chão com portinhas. Guarda **os pães**.
+- `geladeira`: guarda **alface, tomate, cebola, queijo**.
+- `congelador.glb` (freezer horizontal de tampa, ~1,2 × 0,6 × 0,9 m): guarda **carne, frango, linguiça, peixe, bacon, presunto**.
+- Ingredientes novos para isso: `cebola`, `frango`, `linguica`, `peixe`, `presunto` (mesmo estilo grande e legível dos atuais).
+
+**8. Ideia anotada (sem modelo agora): arremessar coisas.** O Diego quer poder **arremessar itens**. Exemplo: com a carne na mão, longe da chapa, você joga na direção dela, a carne cai na chapa e é **puxada pro lugarzinho dela**. É identidade do jogo (humor físico). Anotei no `SANDBOX.md` para fazer depois.
+
+Ordem que me ajuda mais: **chapa nova → carne com dois materiais → lixeira → bancada de montagem**, depois armário, congelador e ingredientes novos.
