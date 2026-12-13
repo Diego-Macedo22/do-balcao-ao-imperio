@@ -10,6 +10,11 @@ const MODELO_NA_PILHA := {"pao": "pao_baixo", "tomate": "tomate_fatia", "cebola"
 const ENCAIXE := {"alface": 0.45, "queijo": 0.5, "bacon": 0.4, "presunto": 0.4}
 
 
+## Fechado é compacto: as camadas se assentam umas nas outras (lanche caprichado, não jogado), mas
+## a altura continua somando — lanche com muita coisa fica grande mesmo.
+const ASSENTAR := 0.22
+
+
 static func criar(ingredientes: Array, ramo: String, fechado: bool = false) -> Node3D:
 	var raiz := Node3D.new()
 	raiz.name = "Lanche"
@@ -22,7 +27,10 @@ static func criar(ingredientes: Array, ramo: String, fechado: bool = false) -> N
 		var caixa := _caixa(peca)
 		peca.position.y = y - caixa.position.y
 		raiz.add_child(peca)
-		y += caixa.size.y * (1.0 - float(ENCAIXE.get(str(ing), 0.15)))
+		var encaixe := float(ENCAIXE.get(str(ing), 0.15))
+		if fechado:
+			encaixe = minf(encaixe + ASSENTAR, 0.7)
+		y += caixa.size.y * (1.0 - encaixe)
 	return raiz
 
 

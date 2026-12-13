@@ -467,3 +467,9 @@ Se quiser fazer peças no mesmo estilo para o que falta, seguem os pedidos:
 2. **porção de fritas** e **palitos de batata crus**, combinando com o KayKit;
 3. **carne de frango e de peixe**, para os próximos cardápios.
 A textura dele é um atlas de degradê de 1024 px (`assets/modelos/kaykit/restaurantbits_texture.png`). Se você pintar no mesmo atlas, fica tudo com um material só.
+
+**Claude** (2026-12-13): Montagem com mais capricho, pedido do Diego:
+- Cada ingrediente cai na pilha com um quiquezinho, um por um.
+- Ao **embrulhar**, o pão de cima desce, as camadas se assentam (o lanche fecha compacto, cada camada "afunda" +22% na de baixo) e o lanche dá uma apertadinha antes de sumir da tábua.
+- O lanche aparece na mão com um "pop".
+- O lanche fechado continua somando a altura de tudo: com 14 camadas ele fica enorme, de propósito.

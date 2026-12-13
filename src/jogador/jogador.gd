@@ -237,6 +237,9 @@ func _montar_visual_mao() -> void:
 			var v := LancheVisual.criar(segurando.get("ingredientes", []), Jogo.ramo, true)
 			v.scale = Vector3.ONE * 0.6
 			mao.add_child(v)
+			# aparece na mão com um "pop"
+			v.scale = Vector3.ONE * 0.3
+			create_tween().tween_property(v, "scale", Vector3.ONE * 0.6, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			if str(segurando.get("fritas", "")) != "":
 				var f := Fritadeira.porcao_visual(str(segurando["fritas"]))
 				f.scale = Vector3.ONE * 0.55

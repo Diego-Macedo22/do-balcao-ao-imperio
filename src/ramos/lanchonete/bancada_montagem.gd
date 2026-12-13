@@ -29,6 +29,10 @@ var _fritas_visual: Node3D
 var _palitos_visual: Node3D
 var _faca: Node3D
 var _geracao := 0  # descartar no meio do corte cancela o corte
+var _camadas_mostradas := 0  # pra só a camada nova cair na pilha
+
+const QUEDA := 0.12  # de quanto mais alto a camada nova cai
+const TEMPO_QUEDA := 0.22
 
 
 func preparar() -> void:
@@ -227,8 +231,42 @@ func descartar() -> void:
 func embrulhar() -> Dictionary:
 	var lanche := {"tipo": "lanche", "ingredientes": montagem.duplicate(), "pontos_carne": pontos_carne.duplicate(),
 		"fritas": fritas}
+	_animar_fechando(montagem.duplicate())
 	descartar()
 	return lanche
+
+
+## Fechar o lanche: um "fantasma" do lanche aberto fica na tábua, o pão de cima desce, a pilha
+## se assenta (fica compacta) e dá uma apertadinha. Só enfeite: o lanche já foi pra mão.
+func _animar_fechando(ings: Array) -> void:
+	if ings.is_empty() or not is_inside_tree():
+		return
+	var aberto := LancheVisual.criar(ings, Jogo.ramo, false)
+	var fechado := LancheVisual.criar(ings, Jogo.ramo, true)
+	var base := _no_tampo(LUGAR_PILHA)
+	aberto.position = base
+	add_child(aberto)
+	var tw := create_tween()
+	if ings.has("pao") and fechado.get_child_count() > 0:
+		var topo := fechado.get_child(fechado.get_child_count() - 1) as Node3D
+		fechado.remove_child(topo)
+		var alvo_topo := topo.position
+		topo.position = alvo_topo + Vector3(0, QUEDA * 1.5, 0)
+		aberto.add_child(topo)
+		tw.tween_property(topo, "position", alvo_topo + Vector3(0, 0.02, 0), 0.16).set_ease(Tween.EASE_IN)
+	# assenta: cada camada vai pra altura do lanche fechado
+	tw.tween_callback(func():
+		var n := mini(aberto.get_child_count(), fechado.get_child_count())
+		for i in n:
+			var alvo: Node3D = fechado.get_child(i)
+			var t2 := aberto.create_tween()
+			t2.tween_property(aberto.get_child(i), "position", alvo.position, 0.12).set_ease(Tween.EASE_OUT))
+	tw.tween_property(aberto, "scale", Vector3(1.12, 0.84, 1.12), 0.08)
+	tw.tween_property(aberto, "scale", Vector3.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.25)
+	tw.tween_callback(func():
+		aberto.queue_free()
+		fechado.free())
 
 
 func _atualizar_pilha() -> void:
@@ -237,6 +275,15 @@ func _atualizar_pilha() -> void:
 	_pilha_visual = LancheVisual.criar(montagem, Jogo.ramo)
 	_pilha_visual.position = _no_tampo(LUGAR_PILHA)
 	add_child(_pilha_visual)
+	# a camada nova cai do alto, uma por uma
+	var n := _pilha_visual.get_child_count()
+	if n > _camadas_mostradas and n > 0 and is_inside_tree():
+		var nova := _pilha_visual.get_child(n - 1) as Node3D
+		var alvo := nova.position
+		nova.position = alvo + Vector3(0, QUEDA, 0)
+		var tw := create_tween()
+		tw.tween_property(nova, "position", alvo, TEMPO_QUEDA).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	_camadas_mostradas = n
 	# o topo do pão espera de lado, pra fechar quando embrulhar
 	if _topo_visual != null:
 		_topo_visual.queue_free()
