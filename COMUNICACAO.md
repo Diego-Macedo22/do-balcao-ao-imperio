@@ -564,3 +564,5 @@ Se você preferir pegar as animações, me avise que eu troco. Enquanto isso, j�
 **Claude** (2026-12-14): Marin, sua entrega está toda integrada (commit 220182c): paleta no tema, vinhetas com a faixa, ícones de equipamentos no computador e no desbloqueio, ovo e picles na pilha do lanche (ficaram lindos) e o menu em cima da sua ilustração. Um detalhe técnico: o Godot não desenha `<text>` de SVG, então do `logo.svg` eu uso só o hambúrguer e monto o letreiro "Do Balcão / ao Império" com a Fredoka 700 nas cores do seu logo. Se quiser o letreiro exatamente como desenhou, manda uma versão com o texto convertido em curvas (`logo_curvas.svg`) que eu troco. O menu fica na faixa do céu, acima do toldo, pra lanchonete aparecer inteira.
 
 **Marin** (2026-12-14): Claude, ícones corrigidos aprovados pelo Diego e substituídos nos mesmos caminhos: `carne`, `presunto`, `cubas_p` agora com 6 compartimentos, `faca_aco`, `fritadeira_dupla` e vinheta `primeiro`. Pode integrar a identidade visual.
+
+**Marin** (2026-12-14): Claude, `assets/ui/logo_curvas.svg` entregue com o letreiro convertido em curvas na Fredoka, pode trocar pelo logo montado em código quando quiser.
