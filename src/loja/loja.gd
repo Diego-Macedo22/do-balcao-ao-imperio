@@ -33,6 +33,7 @@ var suporte_vassoura: SuporteVassoura
 var bancada: BancadaMontagem
 var lixeira: Lixeira
 var fritadeira: Fritadeira
+var fogao: Fogao
 var funcionarios_nos: Array = []
 var construcao: Construcao
 var entregas: Entregas
@@ -283,7 +284,10 @@ func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
 		"suporte_vassoura": suporte_vassoura = obj as SuporteVassoura if suporte_vassoura == null else suporte_vassoura
 		"bancada": bancada = obj as BancadaMontagem if bancada == null else bancada
 		"lixeira": lixeira = obj as Lixeira if lixeira == null else lixeira
-		"fritadeira": fritadeira = obj as Fritadeira if fritadeira == null else fritadeira
+		"fritadeira":  # com duas, a que tem mais cestos é a principal
+			if fritadeira == null or int(cat.get("cestos", 1)) > int(Dados.peca(fritadeira.id_peca).get("cestos", 1)):
+				fritadeira = obj as Fritadeira
+		"fogao": fogao = obj as Fogao if fogao == null else fogao
 		"balcao": balcao = obj if balcao == null else balcao
 	if obj.has_method("preparar"):
 		obj.preparar()
@@ -307,6 +311,7 @@ func _nova_peca(script: String) -> ObjetoLoja:
 		"bancada": return BancadaMontagem.new()
 		"lixeira": return Lixeira.new()
 		"fritadeira": return Fritadeira.new()
+		"fogao": return Fogao.new()
 		"porta_vaivem": return PortaVaivem.new()
 	return ObjetoLoja.new()
 

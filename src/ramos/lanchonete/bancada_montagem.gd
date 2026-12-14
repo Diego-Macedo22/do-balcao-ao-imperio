@@ -178,9 +178,12 @@ func acao(j: Jogador) -> String:
 			return Dados.t("acao_estacao_cheia", {"ing": Dados.nome_ingrediente(ing)})
 		return Dados.t("acao_repor", {"ing": Dados.nome_ingrediente(ing).to_lower()})
 	if j.segura("carne"):
+		var ing := str(j.segurando.get("ingrediente", "carne"))
 		if str(j.segurando.get("ponto", "")) == "queimado":
-			return Dados.t("acao_carne_queimada_lixo")
-		return Dados.t("acao_carne_no_lanche")
+			return Dados.t("acao_carne_queimada_lixo") if ing == "carne" \
+				else Dados.t("acao_proteina_queimada_lixo", {"ing": Dados.nome_ingrediente(ing)})
+		return Dados.t("acao_carne_no_lanche") if ing == "carne" \
+			else Dados.t("acao_proteina_no_lanche", {"ing": Dados.nome_ingrediente(ing).to_lower()})
 	if j.segura("fritas"):
 		if str(j.segurando.get("ponto", "")) == "queimado":
 			return Dados.t("acao_fritas_queimadas_lixo")
@@ -205,7 +208,8 @@ func interagir(j: Jogador) -> void:
 		if str(j.segurando.get("ponto", "")) == "queimado":
 			Eventos.avisar(Dados.t("aviso_carne_queimada_lixo"), "ruim")
 			return
-		adicionar_carne(str(j.esvaziar_mao().get("ponto", "ponto")))
+		var item := j.esvaziar_mao()
+		adicionar_carne(str(item.get("ponto", "ponto")), str(item.get("ingrediente", "carne")))
 	elif j.segura("fritas"):
 		if str(j.segurando.get("ponto", "")) == "queimado":
 			Eventos.avisar(Dados.t("aviso_fritas_queimadas_lixo"), "ruim")
@@ -221,8 +225,9 @@ func interagir(j: Jogador) -> void:
 
 # --- Montagem (tela, jogador e testes) ------------------------------------------------
 
-func adicionar_carne(ponto: String) -> void:
-	montagem.append("carne")
+## Carne, frango, linguiça ou peixe que veio do fogo (cada um com o seu ponto).
+func adicionar_carne(ponto: String, ing := "carne") -> void:
+	montagem.append(ing)
 	pontos_carne.append(ponto)
 	_atualizar_pilha()
 
@@ -325,7 +330,7 @@ func por_fritas(ponto_fritas: String) -> void:
 
 
 func adicionar(ing: String) -> bool:
-	if ing == "carne" or not Jogo.usar_da_estacao(ing):
+	if Proteina.eh(ing) or not Jogo.usar_da_estacao(ing):
 		return false
 	montagem.append(ing)
 	_atualizar_pilha()

@@ -169,12 +169,14 @@ func interagir(j: Jogador) -> void:
 # --- Ações (jogador, testes e quem mais usar) --------------------------------------
 
 ## dono: quem pôs (null = jogador); o cozinheiro só mexe nas dele.
-func colocar_carne(dono: Node = null) -> bool:
+func colocar_carne(dono: Node = null, ing := "carne") -> bool:
 	var lugar := lugar_livre()
-	if lugar < 0 or not Jogo.usar_da_estacao("carne"):
+	if lugar < 0 or not Jogo.usar_da_estacao(ing):
 		return false
 	var no: Node3D
-	if Visuais.comida_kaykit:
+	if ing != "carne":
+		no = Proteina.criar(ing)
+	elif Visuais.comida_kaykit:
 		no = Node3D.new()  # suporte: o modelo de dentro troca conforme o ponto (crua, pronta, queimada)
 		no.set_meta("kaykit", true)  # (nome não serve: irmãos com o mesmo nome são renomeados)
 	else:
@@ -193,7 +195,7 @@ func colocar_carne(dono: Node = null) -> bool:
 	etiqueta.position = _posicao_lugar(lugar) + Vector3(0, 0.14 + 0.09 * (lugar % 2), 0.04)  # alterna a altura: não se encostam
 	add_child(etiqueta)
 	var c := {"lugar": lugar, "lados": [0.0, 0.0], "baixo": 0, "virando": false, "no": no,
-		"etiqueta": etiqueta, "fumaca": null, "dono": dono}
+		"etiqueta": etiqueta, "fumaca": null, "dono": dono, "ing": ing}
 	carnes.append(c)
 	_pintar(c)
 	_avisou_queimando = false
@@ -208,13 +210,7 @@ func virar(c: Dictionary) -> void:
 	c["virando"] = true
 	var no: Node3D = c["no"]
 	var base := _posicao_lugar(int(c["lugar"]))
-	_espatula(base)
-	var tw := create_tween()
-	tw.tween_interval(ESPATULA_ENTRA)
-	tw.tween_method(func(t: float):
-		if is_instance_valid(no):
-			no.position = base + Vector3(0, 4.0 * ALTURA_PULO * t * (1.0 - t), 0)
-			no.rotation.x = t * VOLTAS * TAU, 0.0, 1.0, TEMPO_VIRADA)
+	var tw := _animar_virada(c, no, base)
 	tw.tween_callback(func():
 		if not carnes.has(c):
 			return
@@ -225,6 +221,19 @@ func virar(c: Dictionary) -> void:
 		_pintar(c)
 		Visuais.tocar("chapa_chiando"))
 	Visuais.tocar("virar_carne")
+
+
+## A animação da virada (a chapa usa a espátula; o fogão sacode a frigideira). Devolve o tween,
+## que no fim recebe o callback que troca o lado.
+func _animar_virada(_c: Dictionary, no: Node3D, base: Vector3) -> Tween:
+	_espatula(base)
+	var tw := create_tween()
+	tw.tween_interval(ESPATULA_ENTRA)
+	tw.tween_method(func(t: float):
+		if is_instance_valid(no):
+			no.position = base + Vector3(0, 4.0 * ALTURA_PULO * t * (1.0 - t), 0)
+			no.rotation.x = t * VOLTAS * TAU, 0.0, 1.0, TEMPO_VIRADA)
+	return tw
 
 
 ## A espátula entra por baixo da carne (do lado de quem opera), dá o tranco pra cima e sai.
@@ -256,7 +265,7 @@ func tirar(c: Dictionary) -> Dictionary:
 	(c["etiqueta"] as Node).queue_free()
 	if c["fumaca"] != null:
 		(c["fumaca"] as Node).queue_free()
-	return {"tipo": "carne", "ponto": p}
+	return {"tipo": "carne", "ponto": p, "ingrediente": str(c.get("ing", "carne"))}
 
 
 ## Centro do lugar `lugar` (0..3) no tampo: Empty slot_N da chapa da Marin, ou calculado.
@@ -306,7 +315,9 @@ func _process(delta: float) -> void:
 		if not _avisou_queimando and agora != "queimado" and tempo_ate_queimar(c) < 3.0 \
 				and not (loja != null and loja.montagem_aberta()):
 			_avisou_queimando = true
-			Eventos.avisar(Dados.t("aviso_carne_queimando"), "ruim")
+			var ing := str(c.get("ing", "carne"))
+			Eventos.avisar(Dados.t("aviso_carne_queimando") if ing == "carne"
+				else Dados.t("aviso_proteina_queimando", {"ing": Dados.nome_ingrediente(ing)}), "ruim")
 
 
 static func cor_do_lado(segundos: float, lado: float, margem_s: float) -> Color:
@@ -322,12 +333,15 @@ static func cor_do_lado(segundos: float, lado: float, margem_s: float) -> Color:
 func _pintar(c: Dictionary) -> void:
 	var lado := tempo_lado()
 	var m := margem()
-	var cima := cor_do_lado(float(c["lados"][1 - int(c["baixo"])]), lado, m)
-	var baixo := cor_do_lado(float(c["lados"][c["baixo"]]), lado, m)
+	var ing := str(c.get("ing", "carne"))
+	var cima := Proteina.cor_do_lado(ing, float(c["lados"][1 - int(c["baixo"])]), lado, m)
+	var baixo := Proteina.cor_do_lado(ing, float(c["lados"][c["baixo"]]), lado, m)
 	if ponto(c) == "queimado":  # queimou: preta dos dois lados
-		cima = cima.lerp(COR_QUEIMADA, 0.85)
-		baixo = baixo.lerp(COR_QUEIMADA, 0.85)
-	if (c["no"] as Node).has_meta("kaykit"):
+		cima = cima.lerp(Proteina.cor_queimada(ing), 0.85)
+		baixo = baixo.lerp(Proteina.cor_queimada(ing), 0.85)
+	if ing != "carne":
+		Proteina.pintar(c["no"], cima, baixo)
+	elif (c["no"] as Node).has_meta("kaykit"):
 		_trocar_carne_kaykit(c, lado)
 	else:
 		_pintar_malhas(c, cima, baixo)
@@ -419,4 +433,6 @@ func _queimou(c: Dictionary) -> void:
 	p.position = _posicao_lugar(int(c["lugar"])) + Vector3(0, 0.04, 0)
 	add_child(p)
 	c["fumaca"] = p
-	Eventos.avisar(Dados.t("aviso_carne_queimou"), "ruim")
+	var ing := str(c.get("ing", "carne"))
+	Eventos.avisar(Dados.t("aviso_carne_queimou") if ing == "carne"
+		else Dados.t("aviso_proteina_queimou", {"ing": Dados.nome_ingrediente(ing)}), "ruim")

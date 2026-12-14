@@ -258,7 +258,9 @@
         0.815
       ],
       "rotulo": "obj_fogao",
-      "interagivel": false,
+      "script": "fogao",
+      "papel": "fogao",
+      "interagivel": true,
       "bloqueia": true,
       "movel": true,
       "preco": 450,
@@ -491,12 +493,14 @@
         0.74
       ],
       "grupo": "cozinha",
-      "interagivel": false,
+      "interagivel": true,
       "bloqueia": true,
       "movel": true,
       "preco": 250,
       "caixa": "alta",
-      "rotulo": "obj_fogao"
+      "rotulo": "obj_fogao",
+      "script": "fogao",
+      "papel": "fogao"
     },
     "fogao_retro": {
       "categoria": "cozinha",
@@ -506,12 +510,14 @@
         0.74
       ],
       "grupo": "cozinha",
-      "interagivel": false,
+      "interagivel": true,
       "bloqueia": true,
       "movel": true,
       "preco": 400,
       "caixa": "alta",
-      "rotulo": "obj_fogao"
+      "rotulo": "obj_fogao",
+      "script": "fogao",
+      "papel": "fogao"
     },
     "fogao_inox": {
       "categoria": "cozinha",
@@ -521,12 +527,14 @@
         0.74
       ],
       "grupo": "cozinha",
-      "interagivel": false,
+      "interagivel": true,
       "bloqueia": true,
       "movel": true,
       "preco": 550,
       "caixa": "alta",
-      "rotulo": "obj_fogao"
+      "rotulo": "obj_fogao",
+      "script": "fogao",
+      "papel": "fogao"
     },
     "pia_simples": {
       "categoria": "cozinha",
@@ -733,6 +741,7 @@
       "script": "fritadeira",
       "rotulo": "obj_fritadeira",
       "papel": "fritadeira",
+      "cestos": 2,
       "cru": true,
       "pontos": {
         "ponto_uso": [
@@ -1202,13 +1211,15 @@
         0.75
       ],
       "grupo": "cozinha",
-      "interagivel": false,
+      "interagivel": true,
       "bloqueia": true,
       "movel": true,
       "preco": 260,
       "caixa": "alta",
       "kaykit": true,
-      "rotulo": "obj_fogao"
+      "rotulo": "obj_fogao",
+      "script": "fogao",
+      "papel": "fogao"
     },
     "kk_forno": {
       "categoria": "kaykit",

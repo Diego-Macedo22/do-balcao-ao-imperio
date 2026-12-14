@@ -262,8 +262,12 @@ func _montar_visual_mao() -> void:
 			porcao.position = Vector3(-0.12, -0.06, 0.0)
 			mao.add_child(porcao)
 		"carne":
+			var ing := str(segurando.get("ingrediente", "carne"))
 			var carne := Visuais.carne(str(segurando.get("ponto", "")), Chapa.TAMANHO_CARNE * 1.2,
-				Chapa.COR_CRUA, Chapa.COR_PRONTA, Chapa.COR_QUEIMADA)
+				Chapa.COR_CRUA, Chapa.COR_PRONTA, Chapa.COR_QUEIMADA) if ing == "carne" \
+				else Proteina.visual(ing, str(segurando.get("ponto", "")))
+			if ing != "carne":
+				carne.scale = Vector3.ONE * 1.2
 			carne.position = Vector3(-0.15, -0.02, 0.0)
 			mao.add_child(carne)
 		"caixa":

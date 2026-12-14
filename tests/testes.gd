@@ -21,6 +21,7 @@ func _ready() -> void:
 	await _teste_entrega()
 	await _teste_chapa()
 	await _teste_fritadeira()
+	await _teste_fogao_e_dupla()
 	await _teste_cozinha()
 	_testes_negociacao()
 	await _teste_vender_movel()
@@ -576,7 +577,7 @@ func _teste_fritadeira() -> void:
 		and Fritadeira.ponto_de(t + m + 0.1, t, m) == "queimado", "ponto da batata: cru, ponto, queimado")
 	Jogo.estoque_estacao["batata"] = 3
 	fr.interagir(j)
-	checar(not fr.fritando and int(Jogo.estoque_estacao["batata"]) == 3, "mão vazia: a batata vem inteira, não vai direto pro cesto")
+	checar(not fr.fritando_algo() and int(Jogo.estoque_estacao["batata"]) == 3, "mão vazia: a batata vem inteira, não vai direto pro cesto")
 	# corta na bancada: vira palitos do lado da tábua
 	var b := loja.bancada
 	b.descartar()
@@ -591,13 +592,13 @@ func _teste_fritadeira() -> void:
 	j.soltar_item()
 	checar(j.segura("batata_palito"), "palitos não somem no ar")
 	fr.interagir(j)
-	checar(fr.fritando and j.mao_vazia() and int(Jogo.estoque_estacao["batata"]) == 2, "palitos no cesto, sem gastar estoque de novo")
+	checar(fr.fritando_algo() and j.mao_vazia() and int(Jogo.estoque_estacao["batata"]) == 2, "palitos no cesto, sem gastar estoque de novo")
 	checar(not fr.por_batata(), "um cesto por vez")
 	fr.interagir(j)
-	checar(j.mao_vazia() and fr.fritando, "crua não sai do óleo")
-	fr.segundos = t + 0.5
+	checar(j.mao_vazia() and fr.fritando_algo(), "crua não sai do óleo")
+	fr.cestos[0]["segundos"] = t + 0.5
 	fr.interagir(j)
-	checar(j.segura("fritas") and str(j.segurando["ponto"]) == "ponto" and not fr.fritando, "no ponto: porção de fritas na mão")
+	checar(j.segura("fritas") and str(j.segurando["ponto"]) == "ponto" and not fr.fritando_algo(), "no ponto: porção de fritas na mão")
 	# na bancada, vai junto do lanche
 	b.descartar()
 	b.adicionar_carne("ponto")
@@ -607,9 +608,9 @@ func _teste_fritadeira() -> void:
 	checar(str(lanche["fritas"]) == "ponto" and b.fritas == "", "embrulha o lanche com as fritas")
 	# queimar
 	fr.por_batata()
-	fr.segundos = t + m - 0.05
+	fr.cestos[0]["segundos"] = t + m - 0.05
 	await _esperar(0.2)
-	checar(fr.ponto() == "queimado" and fr._fumaca != null, "passou da margem: queimou e solta fumaça")
+	checar(fr.ponto() == "queimado" and fr.cestos[0]["fumaca"] != null, "passou da margem: queimou e solta fumaça")
 	fr.interagir(j)
 	b.interagir(j)
 	checar(j.segura("fritas") and b.fritas == "", "fritas queimadas a bancada não aceita")
@@ -627,6 +628,72 @@ func _teste_fritadeira() -> void:
 	checar(is_equal_approx(p.preco(com, r), Jogo.preco_receita("burger") + 7.0), "fritas somam R$ 7 no preço")
 	checar(is_equal_approx(p.preco(sem, r), Jogo.preco_receita("burger")), "sem fritas, só o lanche")
 	checar(p.resumo().ends_with(Dados.t("pedido_com_fritas")), "ticket mostra + fritas")
+	loja.queue_free()
+	await get_tree().process_frame
+
+
+func _teste_fogao_e_dupla() -> void:
+	print("Fogão (frigideiras: frango e linguiça), fritadeira dupla e peixe")
+	var loja := _nova_loja()
+	var j := loja.jogador
+	var fg := loja.fogao
+	checar(fg != null and fg.lugares() == 2, "o fogão da cozinha tem duas frigideiras")
+	checar(fg.ingrediente_para_por() == "", "sem frango/linguiça liberados, nada vai pro fogo")
+	Jogo.liberados.append_array(["frango", "linguica", "peixe", "maionese", "mostarda", "cebola"])
+	Jogo.equipamentos.append("cubas_m")
+	Jogo.estoque_estacao["frango"] = 3
+	Jogo.estoque_estacao["linguica"] = 3
+	Jogo.estoque_estacao["peixe"] = 3
+	checar(not Jogo.ingredientes_nas_cubas().has("frango") and Jogo.receita_disponivel("x_frango")
+		and Jogo.receita_disponivel("x_linguica") and Jogo.receita_disponivel("x_peixe"),
+		"frango, linguiça e peixe ficam fora das cubas e liberam os lanches novos")
+	var p := Pedido.new()
+	p.receita = "x_linguica"
+	loja.tickets.append(p)
+	checar(fg.ingrediente_para_por() == "linguica", "o fogão põe o que o pedido anotado pede (linguiça)")
+	fg.interagir(j)
+	checar(fg.carnes.size() == 1 and fg.carnes[0]["ing"] == "linguica" and int(Jogo.estoque_estacao["linguica"]) == 2,
+		"linguiça na frigideira, sai do estoque")
+	checar(fg.ingrediente_para_por() == "frango", "a outra frigideira fica pro frango")
+	loja.tickets.clear()
+	var c: Dictionary = fg.carnes[0]
+	c["lados"][0] = fg.tempo_lado() + 0.1
+	checar(fg.precisa_virar(c), "um lado pronto: precisa virar")
+	fg.interagir(j)
+	await _esperar(Fogao.TEMPO_TRANCO + 0.2)
+	checar(int(c["baixo"]) == 1 and not c["virando"], "tranco na frigideira: virou de lado")
+	c["lados"][1] = fg.tempo_lado() + 0.1
+	fg.interagir(j)
+	checar(j.segura("carne") and str(j.segurando["ingrediente"]) == "linguica" and str(j.segurando["ponto"]) == "ponto",
+		"linguiça no ponto vai pra mão")
+	var b := loja.bancada
+	b.descartar()
+	b.interagir(j)
+	checar(j.mao_vazia() and b.montagem == ["linguica"] and b.pontos_carne == ["ponto"], "linguiça entra na montagem")
+	for ing in ["pao", "queijo", "cebola", "mostarda"]:
+		b.montagem.append(ing)
+	var lanche := b.embrulhar()
+	checar(is_equal_approx(float(p.avaliar(lanche, Dados.ramo(Jogo.ramo))["nota"]), 5.0), "X-Linguiça certinho: nota 5")
+	checar(not fg.colocar_carne(null, "carne"), "carne não vai na frigideira")
+	checar(not Funcionario.sabe_fazer(p), "cozinheiro deixa os lanches de frigideira pro jogador")
+	# fritadeira dupla
+	var dupla := loja.colocar_peca({"id": "fritadeira_dupla", "pos": [1.5, 0, -4.5]}) as Fritadeira
+	checar(dupla.cestos.size() == 2 and loja.fritadeira == dupla, "fritadeira dupla: dois cestos e vira a principal")
+	checar(dupla.find_child("Corpo", false, false) != null, "dupla com vãos fundos montados")
+	checar(dupla.por_batata(null, false) and dupla.por_peixe() and not dupla.por_batata(null, false),
+		"batata num cesto, peixe no outro, o terceiro não cabe")
+	checar(int(Jogo.estoque_estacao["peixe"]) == 2, "o peixe sai do estoque")
+	var piv: Node3D = dupla.cestos[1]["piv"]
+	await _esperar(0.6)
+	checar(piv.position.y < dupla.tamanho.y - 0.2, "o cesto desce fundo no vão (%.2f)" % piv.position.y)
+	dupla.cestos[1]["segundos"] = dupla.tempo_fritar("peixe") + 0.5
+	dupla.cestos[0]["segundos"] = 1.0
+	dupla.interagir(j)
+	checar(j.segura("carne") and str(j.segurando["ingrediente"]) == "peixe" and dupla.cestos[0]["fritando"],
+		"tira o peixe pronto; a batata crua continua")
+	b.interagir(j)
+	checar(b.montagem == ["peixe"], "peixe frito vai pro lanche")
+	b.descartar()
 	loja.queue_free()
 	await get_tree().process_frame
 
@@ -1043,8 +1110,8 @@ func _teste_progressao() -> void:
 		and Jogo.receita_disponivel("x_bacon"), "libera o bacon por R$ 80 e entra o X-Bacon")
 	checar(not Jogo.desbloquear("ingrediente", "bacon"), "não compra duas vezes")
 	Jogo.ganhar_xp(15000)
-	checar(Jogo.nivel == 10 and Jogo.situacao("ingrediente", "frango") == "em_breve"
-		and Jogo.situacao("equipamento", "fritadeira_dupla") == "em_breve", "frango e fritadeira dupla ficam \"em breve\"")
+	checar(Jogo.nivel == 10 and Jogo.situacao("ingrediente", "frango") == "a_venda"
+		and Jogo.movel_liberado("fritadeira_dupla"), "nível 10: frango à venda e fritadeira dupla no catálogo")
 	# cubas: 6 vagas (o pão fica no cesto); com mais ingredientes, falta cuba até comprar as M
 	Jogo.dinheiro = 99999.0
 	for ing in ["cebola", "picles", "ovo", "presunto", "ketchup", "mostarda"]:

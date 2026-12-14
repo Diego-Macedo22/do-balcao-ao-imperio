@@ -2,6 +2,7 @@ extends Node
 ## Ponto de entrada: configura os controles, mostra o menu inicial e abre a loja.
 
 const LOGO := "res://assets/ui/logo.svg"
+const LOGO_CURVAS := "res://assets/ui/logo_curvas.svg"  # o letreiro em curvas (o Godot não desenha <text>)
 const MENU_FUNDO := "res://assets/ui/menu_fundo.png"
 
 var _menu: Control
@@ -95,6 +96,13 @@ func _animar_menu(titulo: Control, sub: Control, botoes: Array[Control]) -> void
 ## Logo da Marin: o hambúrguer vem do SVG; o letreiro é montado com a fonte do jogo,
 ## porque o importador de SVG do Godot não desenha <text>.
 func _logo() -> Control:
+	if ResourceLoader.exists(LOGO_CURVAS):
+		var arte := TextureRect.new()
+		arte.texture = load(LOGO_CURVAS)
+		arte.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		arte.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		arte.custom_minimum_size = Vector2(680, 210)
+		return arte
 	var linha := HBoxContainer.new()
 	linha.alignment = BoxContainer.ALIGNMENT_CENTER
 	linha.add_theme_constant_override("separation", 18)

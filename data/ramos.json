@@ -6,15 +6,16 @@
     "estacao": "chapa",
     "ingredientes": ["pao", "carne", "queijo", "alface", "tomate", "batata", "bacon", "cebola", "picles", "ovo", "presunto",
       "frango", "peixe", "linguica", "ketchup", "mostarda", "maionese", "barbecue", "pimenta"],
-    "ingredientes_fixos": ["pao", "carne"],
+    "ingredientes_fixos": ["pao", "carne", "frango", "linguica", "peixe"],
     "cortar": ["pao", "tomate", "batata"],
     "fritar": ["batata"],
-    "fritadeira": {"tempo": 12.0, "margem": 8.0},
+    "fritadeira": {"tempo": 12.0, "margem": 8.0, "peixe": {"tempo": 14.0, "margem": 8.0}},
     "acompanhamentos": {"fritas": {"preco": 7, "chance": 0.35}},
     "capacidade_estacao": 20,
     "estoque_inicial_estacao": { "pao": 10, "carne": 10, "queijo": 10, "alface": 6, "tomate": 6, "bacon": 0, "batata": 10 },
     "estoque_inicial_reserva": { "pao": 1, "carne": 1, "queijo": 0, "alface": 0, "tomate": 0, "bacon": 0 },
     "chapa": {"lado": 15.0, "margem": 10.0},
+    "fogao": {"lado": 12.0, "margem": 9.0},
     "cardapio": {
       "burger":   { "ingredientes": ["pao", "carne"], "preco": 9, "peso": 3 },
       "x_burger": { "ingredientes": ["pao", "carne", "queijo"], "preco": 13, "peso": 4 },
@@ -26,7 +27,10 @@
       "x_salada_especial": { "ingredientes": ["pao", "carne", "queijo", "alface", "tomate", "maionese"], "preco": 19, "peso": 2 },
       "x_picante": { "ingredientes": ["pao", "carne", "queijo", "cebola", "pimenta"], "preco": 17, "peso": 2 },
       "x_barbecue": { "ingredientes": ["pao", "carne", "queijo", "bacon", "cebola", "barbecue"], "preco": 21, "peso": 2 },
-      "x_tudo":   { "ingredientes": ["pao", "carne", "queijo", "presunto", "ovo", "bacon", "alface", "tomate", "maionese"], "preco": 29, "peso": 2 }
+      "x_tudo":   { "ingredientes": ["pao", "carne", "queijo", "presunto", "ovo", "bacon", "alface", "tomate", "maionese"], "preco": 29, "peso": 2 },
+      "x_frango": { "ingredientes": ["pao", "frango", "queijo", "alface", "maionese"], "preco": 20, "peso": 3 },
+      "x_linguica": { "ingredientes": ["pao", "linguica", "queijo", "cebola", "mostarda"], "preco": 18, "peso": 3 },
+      "x_peixe":  { "ingredientes": ["pao", "peixe", "queijo", "alface", "maionese"], "preco": 21, "peso": 2 }
     }
   }
 }

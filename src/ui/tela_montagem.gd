@@ -38,7 +38,7 @@ func montar() -> void:
 	col_chapa.add_child(_rot_ponto)
 	# grade de ingredientes
 	var grade := GridContainer.new()
-	var lista := Jogo.ingredientes_em_uso().filter(func(i): return i != "carne")  # carne vem da chapa
+	var lista := Jogo.ingredientes_em_uso().filter(func(i): return not Proteina.eh(i))  # carne, frango... vêm do fogo
 	grade.columns = 2 if lista.size() <= 8 else 3
 	var tam := Vector2(190, 80) if lista.size() <= 8 else Vector2(150, 62)
 	grade.add_theme_constant_override("h_separation", 10)
@@ -127,7 +127,7 @@ func _process(_delta: float) -> void:
 		var i_carne := 0
 		for ing in bancada.montagem:
 			var nome := Dados.nome_ingrediente(ing)
-			if ing == "carne":
+			if Proteina.eh(ing):
 				nome += " (" + Dados.t("ponto_" + str(bancada.pontos_carne[i_carne])).to_lower().trim_suffix("!") + ")"
 				i_carne += 1
 			linhas.append(nome)

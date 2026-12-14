@@ -1,75 +1,268 @@
 class_name Fritadeira
 extends ObjetoLoja
-## Fritadeira da lanchonete: um cesto por vez. Mão vazia põe batata palito no cesto, que desce no
-## óleo. Leva `tempo` segundos pra ficar no ponto (data/ramos.json → fritadeira); depois há `margem`
-## segundos pra tirar, senão queima. Sai na mão como porção de fritas, que vai pra bancada junto do lanche.
+## Fritadeira da lanchonete: um cesto (a da Marin) ou dois (a dupla, "cestos" em data/construcao.json).
+## Cada cesto frita uma coisa: palitos de batata (cortados na bancada) ou um filé de peixe empanado
+## (sai do estoque). O cesto desce no vão de óleo, a comida muda de cor lá dentro (o óleo é
+## translúcido) e, no ponto, há `margem` segundos pra tirar antes de queimar
+## (data/ramos.json → fritadeira; o peixe tem os tempos dele). Continua fritando com o jogador longe.
+##
+## A dupla é montada em código com vãos fundos de verdade enquanto a Marin não manda o modelo novo
+## (com Empties `vao0`/`vao1` ela passa a usar o dela).
 
-const DESCIDA := 0.09  # o cesto afunda no óleo
+const DESCIDA := 0.09  # o cesto da fritadeira simples afunda no óleo
 const ESCALA_BATATA := 1.6  # os palitos da Marin têm 20 cm; o cesto, 44
 const COR_CRUA := Color("#F2DFA0")
 const COR_PRONTA := Color("#E8A93A")
 const COR_QUEIMADA := Color("#3A2614")
 const LUZ_DESLIGADA := Color("#5A5A5A")
 const LUZ_FRITANDO := Color("#FF9A2E")
+# fritadeira dupla em código: vão de 40 × 42 cm e 30 cm de fundo, óleo a 11 cm da borda
+const VAO := Vector3(0.4, 0.3, 0.42)
+const OLEO_ABAIXO := 0.11
+const CESTO := Vector3(0.34, 0.16, 0.34)
+const INOX := Color("#C3C9CF")
+const INOX_ESCURO := Color("#7E868E")
 
-var fritando := false
-var dono: Node = null  # quem pôs a batata (null = jogador)
-var segundos := 0.0
-var _cesto: Node3D  # pivô com o cesto, a grade e o cabo da Marin
-var _batata: Node3D
-var _etiqueta: Label3D
-var _luz: MeshInstance3D
-var _bolhas: CPUParticles3D
-var _fumaca: CPUParticles3D
-var _avisou := false
+## Um por cesto: {piv, descida, fundo (y no cesto), fritando, item ("batata"|"peixe"), dono, segundos,
+## avisou, conteudo, etiqueta, luz, bolhas, fumaca}
+var cestos: Array[Dictionary] = []
 
 
 func preparar() -> void:
-	_cesto = Node3D.new()
-	_cesto.name = "Cesto"
-	visual.add_child(_cesto)
-	for n in visual.find_children("*", "Node3D", false, false):
-		var nome := str(n.name)
+	var n := int(Dados.peca(id_peca).get("cestos", 1))
+	if n >= 2 and visual.find_child("vao0", true, false) != null:
+		_usar_modelo_com_vaos(n)
+	elif n >= 2:
+		_montar_dupla(n)
+	else:
+		_usar_modelo_simples()
+	for c in cestos:
+		_pintar_luz(c, LUZ_DESLIGADA)
+
+
+## A fritadeira da Marin: o cesto, a grade e o cabo descem juntos.
+func _usar_modelo_simples() -> void:
+	var piv := Node3D.new()
+	piv.name = "Cesto"
+	visual.add_child(piv)
+	for no in visual.find_children("*", "Node3D", false, false):
+		var nome := str(no.name)
 		if nome.begins_with("cesto") or nome.begins_with("grade") or nome.begins_with("cabo_cesto"):
-			n.reparent(_cesto, false)
-	_luz = visual.find_child("luz", true, false) as MeshInstance3D
-	_etiqueta = Label3D.new()
-	_etiqueta.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_etiqueta.pixel_size = 0.0018
-	_etiqueta.font_size = 30
-	_etiqueta.outline_size = 9
-	_etiqueta.no_depth_test = true
-	_etiqueta.position = Vector3(0, tamanho.y + 0.25, 0.05)
-	_etiqueta.visible = false
-	add_child(_etiqueta)
-	_bolhas = CPUParticles3D.new()
-	_bolhas.amount = 24
-	_bolhas.lifetime = 0.5
-	_bolhas.emitting = false
-	_bolhas.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	_bolhas.emission_box_extents = Vector3(0.22, 0.01, 0.2)
-	_bolhas.direction = Vector3.UP
-	_bolhas.spread = 15.0
-	_bolhas.initial_velocity_min = 0.1
-	_bolhas.initial_velocity_max = 0.25
-	_bolhas.gravity = Vector3.ZERO
-	_bolhas.scale_amount_min = 0.5
-	_bolhas.scale_amount_max = 1.0
+			no.reparent(piv, false)
+	var oleo := visual.find_child("oleo", true, false) as Node3D
+	var oleo_y := oleo.position.y + 0.03 if oleo != null else tamanho.y - 0.1
+	var fundo := oleo_y + 0.03
+	var grade := piv.find_child("grade*", false, false) as Node3D
+	if grade != null:
+		fundo = grade.position.y + 0.005  # por cima da grade: mesmo afundados, os palitos aparecem
+	var c := _novo_cesto(piv, DESCIDA, fundo, Vector3(0, oleo_y, 0), Vector3(0.22, 0.01, 0.2))
+	c["luz"] = visual.find_child("luz", true, false)
+	c["etiqueta"].position = Vector3(0, tamanho.y + 0.25, 0.05)
+
+
+## Modelo da Marin com vãos: Empties `vao0..` na boca de cada vão e `cesto0..` (pivô no fundo do
+## cesto erguido), `oleo0..`, `luz0..`. O cesto desce até a borda ficar na linha do óleo.
+func _usar_modelo_com_vaos(n: int) -> void:
+	for i in n:
+		var vao := visual.find_child("vao%d" % i, true, false) as Node3D
+		var cesto := visual.find_child("cesto%d" % i, true, false) as Node3D
+		if vao == null or cesto == null:
+			continue
+		var piv := Node3D.new()
+		piv.name = "Cesto%d" % i
+		piv.position = visual.transform * cesto.position
+		add_child(piv)
+		cesto.reparent(piv, false)
+		cesto.position = Vector3.ZERO
+		var oleo := visual.find_child("oleo%d" % i, true, false) as Node3D
+		var boca := visual.transform * vao.position
+		var oleo_y := (visual.transform * oleo.position).y if oleo != null else boca.y - OLEO_ABAIXO
+		var c := _novo_cesto(piv, piv.position.y - (oleo_y - CESTO.y), 0.012, Vector3(boca.x, oleo_y, boca.z),
+			Vector3(VAO.x * 0.4, 0.01, VAO.z * 0.4))
+		c["luz"] = visual.find_child("luz%d" % i, true, false)
+		c["etiqueta"].position = Vector3(boca.x, boca.y + 0.42 + 0.08 * (i % 2), boca.z + 0.05)
+
+
+func _novo_cesto(piv: Node3D, descida: float, fundo: float, pos_oleo: Vector3, area: Vector3) -> Dictionary:
+	var etiqueta := Label3D.new()
+	etiqueta.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	etiqueta.pixel_size = 0.0018
+	etiqueta.font_size = 30
+	etiqueta.outline_size = 9
+	etiqueta.no_depth_test = true
+	etiqueta.visible = false
+	add_child(etiqueta)
+	var bolhas := _bolhas(area)
+	bolhas.position = pos_oleo
+	add_child(bolhas)
+	var c := {"piv": piv, "descida": descida, "fundo": fundo, "fritando": false, "item": "", "dono": null,
+		"segundos": 0.0, "avisou": false, "conteudo": null, "etiqueta": etiqueta, "luz": null,
+		"bolhas": bolhas, "fumaca": null, "oleo_y": pos_oleo.y}
+	cestos.append(c)
+	return c
+
+
+# --- Fritadeira dupla em código ---------------------------------------------------------
+
+func _montar_dupla(n: int) -> void:
+	visual.visible = false
+	var corpo := Node3D.new()
+	corpo.name = "Corpo"
+	add_child(corpo)
+	var t := tamanho
+	var topo := t.y
+	var base_vao := topo - VAO.y
+	var inox := Visuais.material(INOX)
+	var escuro := Visuais.material(INOX_ESCURO)
+	# gabinete até o fundo dos vãos
+	_caixa(corpo, Vector3(t.x, base_vao, t.z), Vector3(0, base_vao / 2.0, 0), inox)
+	# os vãos ficam entre as faixas da frente/fundo e as paredes dos lados e do meio
+	var z_vao := -0.02
+	var frente := t.z / 2.0 - (z_vao + VAO.z / 2.0)
+	var fundo := (z_vao - VAO.z / 2.0) + t.z / 2.0
+	_caixa(corpo, Vector3(t.x, VAO.y, frente), Vector3(0, base_vao + VAO.y / 2.0, t.z / 2.0 - frente / 2.0), inox)
+	_caixa(corpo, Vector3(t.x, VAO.y, fundo), Vector3(0, base_vao + VAO.y / 2.0, -t.z / 2.0 + fundo / 2.0), inox)
+	var xs: Array[float] = []
+	var passo := t.x / float(n)
+	for i in n:
+		xs.append(-t.x / 2.0 + passo * (i + 0.5))
+	# paredes: dos lados de fora e entre os vãos
+	var cortes: Array[float] = [-t.x / 2.0]
+	for x in xs:
+		cortes.append(x - VAO.x / 2.0)
+		cortes.append(x + VAO.x / 2.0)
+	cortes.append(t.x / 2.0)
+	for k in range(0, cortes.size(), 2):
+		var largura := cortes[k + 1] - cortes[k]
+		if largura > 0.001:
+			_caixa(corpo, Vector3(largura, VAO.y, VAO.z), Vector3((cortes[k] + cortes[k + 1]) / 2.0,
+				base_vao + VAO.y / 2.0, z_vao), inox)
+	# encosto de trás com as luzinhas, e a borda dobrada em volta dos vãos
+	_caixa(corpo, Vector3(t.x, 0.2, 0.05), Vector3(0, topo + 0.1, -t.z / 2.0 + 0.025), inox)
+	for i in n:
+		var x := xs[i]
+		# por dentro do vão: fundo escuro e o óleo translúcido (dá pra ver a comida mudando de cor)
+		_caixa(corpo, Vector3(VAO.x, 0.01, VAO.z), Vector3(x, base_vao + 0.005, z_vao), Visuais.material(Color("#3A3229")))
+		var oleo_y := topo - OLEO_ABAIXO
+		var oleo := _caixa(corpo, Vector3(VAO.x - 0.004, oleo_y - base_vao - 0.01, VAO.z - 0.004),
+			Vector3(x, (oleo_y + base_vao + 0.01) / 2.0, z_vao), _material_oleo())
+		oleo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_borda_vao(corpo, Vector3(x, topo, z_vao), escuro)
+		var luz := _caixa(corpo, Vector3(0.05, 0.05, 0.02), Vector3(x, topo + 0.12, -t.z / 2.0 + 0.055), escuro)
+		var botao := MeshInstance3D.new()
+		var cb := CylinderMesh.new()
+		cb.top_radius = 0.03
+		cb.bottom_radius = 0.035
+		cb.height = 0.035
+		botao.mesh = cb
+		botao.material_override = Visuais.material(Color("#2A2A2E"))
+		botao.rotation.x = PI / 2.0
+		botao.position = Vector3(x, base_vao * 0.62, t.z / 2.0 + 0.017)
+		corpo.add_child(botao)
+		# o cesto: pivô na borda do vão; erguido, o fundo fica logo acima da borda
+		var piv := Node3D.new()
+		piv.name = "Cesto%d" % i
+		piv.position = Vector3(x, topo + 0.03, z_vao)
+		add_child(piv)
+		piv.add_child(_cesto_de_arame())
+		var descida := CESTO.y + 0.11  # abaixado: a borda do cesto fica na linha do óleo
+		var c := _novo_cesto(piv, descida, 0.012, Vector3(x, oleo_y, z_vao), Vector3(VAO.x * 0.4, 0.01, VAO.z * 0.4))
+		c["luz"] = luz
+		c["etiqueta"].position = Vector3(x, topo + 0.42 + 0.08 * (i % 2), z_vao + 0.05)
+
+
+func _material_oleo() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.93, 0.68, 0.18, 0.42)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.roughness = 0.15
+	m.metallic_specular = 0.8
+	return m
+
+
+## Borda dobrada (4 frisos) em volta da boca do vão.
+func _borda_vao(pai: Node3D, centro: Vector3, mat: Material) -> void:
+	var e := 0.02
+	for lado: float in [-1.0, 1.0]:
+		_caixa(pai, Vector3(VAO.x + e * 2.0, 0.012, e), centro + Vector3(0, 0.006, lado * (VAO.z / 2.0 + e / 2.0)), mat)
+		_caixa(pai, Vector3(e, 0.012, VAO.z), centro + Vector3(lado * (VAO.x / 2.0 + e / 2.0), 0.006, 0), mat)
+
+
+## Cesto de arame: fundo em grade, paredes de varetas, aro em cima e o cabo comprido pra frente.
+func _cesto_de_arame() -> Node3D:
+	var raiz := Node3D.new()
+	raiz.name = "Arame"
+	var arame := Visuais.material(Color("#D9DEE3"))
+	var c := CESTO
+	var fio := 0.008
+	for k in 7:  # grade do fundo
+		var z := -c.z / 2.0 + c.z * k / 6.0
+		_caixa(raiz, Vector3(c.x, fio, fio), Vector3(0, 0.0, z), arame)
+		var x := -c.x / 2.0 + c.x * k / 6.0
+		_caixa(raiz, Vector3(fio, fio, c.z), Vector3(x, 0.0, 0), arame)
+	for y: float in [c.y * 0.5, c.y]:  # aro do meio e de cima
+		for lado: float in [-1.0, 1.0]:
+			_caixa(raiz, Vector3(c.x, fio * 1.5, fio * 1.5), Vector3(0, y, lado * c.z / 2.0), arame)
+			_caixa(raiz, Vector3(fio * 1.5, fio * 1.5, c.z), Vector3(lado * c.x / 2.0, y, 0), arame)
+	for k in 5:  # varetas em pé
+		var f := -0.5 + k / 4.0
+		for lado: float in [-1.0, 1.0]:
+			_caixa(raiz, Vector3(fio, c.y, fio), Vector3(f * c.x, c.y / 2.0, lado * c.z / 2.0), arame)
+			_caixa(raiz, Vector3(fio, c.y, fio), Vector3(lado * c.x / 2.0, c.y / 2.0, f * c.z), arame)
+	# cabo: sobe do aro da frente, passa por cima da borda e termina num pegador escuro
+	var sobe := MeshInstance3D.new()
+	var bs := BoxMesh.new()
+	bs.size = Vector3(0.014, 0.014, 0.24)
+	sobe.mesh = bs
+	sobe.material_override = arame
+	sobe.rotation.x = -0.72
+	sobe.position = Vector3(0, c.y + 0.08, c.z / 2.0 + 0.09)
+	raiz.add_child(sobe)
+	var pegador := MeshInstance3D.new()
+	var cp := CapsuleMesh.new()
+	cp.radius = 0.016
+	cp.height = 0.15
+	pegador.mesh = cp
+	pegador.material_override = Visuais.material(Color("#2A2A2E"))
+	pegador.rotation.x = PI / 2.0
+	pegador.position = Vector3(0, c.y + 0.16, c.z / 2.0 + 0.25)
+	raiz.add_child(pegador)
+	return raiz
+
+
+func _caixa(pai: Node3D, t: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = t
+	mi.mesh = b
+	mi.material_override = mat
+	mi.position = pos
+	pai.add_child(mi)
+	return mi
+
+
+func _bolhas(area: Vector3) -> CPUParticles3D:
+	var b := CPUParticles3D.new()
+	b.amount = 24
+	b.lifetime = 0.5
+	b.emitting = false
+	b.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	b.emission_box_extents = area
+	b.direction = Vector3.UP
+	b.spread = 15.0
+	b.initial_velocity_min = 0.1
+	b.initial_velocity_max = 0.25
+	b.gravity = Vector3.ZERO
+	b.scale_amount_min = 0.5
+	b.scale_amount_max = 1.0
 	var esfera := SphereMesh.new()
 	esfera.radius = 0.012
 	esfera.height = 0.024
 	esfera.radial_segments = 6
 	esfera.rings = 3
-	_bolhas.mesh = esfera
-	_bolhas.material_override = Visuais.material(Color("#FFF4C8"))
-	_bolhas.position = Vector3(0, _altura_oleo(), 0)
-	add_child(_bolhas)
-	_pintar_luz(LUZ_DESLIGADA)
-
-
-func _altura_oleo() -> float:
-	var oleo := visual.find_child("oleo", true, false) as Node3D
-	return oleo.position.y + 0.03 if oleo != null else tamanho.y - 0.1
+	b.mesh = esfera
+	b.material_override = Visuais.material(Color("#FFF4C8"))
+	return b
 
 
 ## Porção de fritas pra mostrar (mão, bancada, junto do lanche): queimada fica preta, crua clarinha.
@@ -88,16 +281,19 @@ static func porcao_visual(ponto_fritas: String) -> Node3D:
 
 # --- Regras ------------------------------------------------------------------------
 
-func limites() -> Dictionary:
-	return Dados.ramo(Jogo.ramo).get("fritadeira", {})
+func limites(item := "batata") -> Dictionary:
+	var l: Dictionary = Dados.ramo(Jogo.ramo).get("fritadeira", {})
+	if item != "batata" and l.has(item):
+		return l[item]
+	return l
 
 
-func tempo_fritar() -> float:
-	return float(limites().get("tempo", 12.0))
+func tempo_fritar(item := "batata") -> float:
+	return float(limites(item).get("tempo", 12.0))
 
 
-func margem() -> float:
-	return float(limites().get("margem", 8.0))
+func margem(item := "batata") -> float:
+	return float(limites(item).get("margem", 8.0))
 
 
 static func ponto_de(s: float, tempo: float, margem_s: float) -> String:
@@ -108,8 +304,50 @@ static func ponto_de(s: float, tempo: float, margem_s: float) -> String:
 	return "cru"
 
 
-func ponto() -> String:
-	return ponto_de(segundos, tempo_fritar(), margem())
+func ponto(i := 0) -> String:
+	var c := cestos[i]
+	return ponto_de(float(c["segundos"]), tempo_fritar(c["item"]), margem(c["item"]))
+
+
+func cesto_livre() -> int:
+	for i in cestos.size():
+		if not cestos[i]["fritando"]:
+			return i
+	return -1
+
+
+## Cesto de `dono` (null = jogador) fritando `item` ("" = qualquer coisa); -1 se não tem.
+func cesto_de(dono: Node, item := "") -> int:
+	for i in cestos.size():
+		var c := cestos[i]
+		if c["fritando"] and c["dono"] == dono and (item == "" or c["item"] == item):
+			return i
+	return -1
+
+
+## O cesto do jogador que mais precisa dele: o mais perto de queimar entre os prontos; depois os queimados.
+func mais_urgente(dono: Node = null) -> int:
+	var melhor := -1
+	for i in cestos.size():
+		var c := cestos[i]
+		if not c["fritando"] or c["dono"] != dono or ponto(i) == "cru":
+			continue
+		if melhor < 0 or _resta(i) < _resta(melhor):
+			melhor = i
+	return melhor
+
+
+func _resta(i: int) -> float:
+	var c := cestos[i]
+	return tempo_fritar(c["item"]) + margem(c["item"]) - float(c["segundos"])
+
+
+func fritando_algo() -> bool:
+	return cestos.any(func(c): return c["fritando"])
+
+
+func pode_peixe() -> bool:
+	return Jogo.ingredientes_em_uso().has("peixe")
 
 
 # --- Interação ---------------------------------------------------------------------
@@ -117,31 +355,39 @@ func ponto() -> String:
 func acao(j: Jogador) -> String:
 	if j.segura("caixa"):
 		var ing := str(j.segurando["ingrediente"])
-		if ing != "batata":
+		if ing != "batata" and ing != "peixe":
 			return Dados.t("acao_so_batata")
 		if Jogo.estacao_cheia(ing):
 			return Dados.t("acao_estacao_cheia", {"ing": Dados.nome_ingrediente(ing)})
 		return Dados.t("acao_repor", {"ing": Dados.nome_ingrediente(ing).to_lower()})
 	if j.segura("batata_palito"):
-		if fritando:
+		if cesto_livre() < 0:
 			return Dados.t("fritadeira_ocupada")
 		return Dados.t("acao_por_palitos")
 	if not j.mao_vazia():
 		return Dados.t("acao_mao_cheia")
-	if fritando and dono != null:
-		return Dados.t("fritadeira_do_cozinheiro", {"nome": dono.nome()})
-	if fritando:
-		match ponto():
-			"ponto": return Dados.t("acao_tirar_fritas")
-			"queimado": return Dados.t("acao_tirar_fritas_queimadas")
-			_: return Dados.t("fritadeira_fritando")
+	var u := mais_urgente()
+	if u >= 0:
+		var peixe: bool = cestos[u]["item"] == "peixe"
+		if ponto(u) == "queimado":
+			return Dados.t("acao_tirar_peixe_queimado" if peixe else "acao_tirar_fritas_queimadas")
+		return Dados.t("acao_tirar_peixe" if peixe else "acao_tirar_fritas")
+	if pode_peixe() and cesto_livre() >= 0 and Jogo.tem_na_estacao("peixe"):
+		return Dados.t("acao_por_peixe", {"n": int(Jogo.estoque_estacao.get("peixe", 0))})
+	if cesto_de(null) >= 0:
+		return Dados.t("fritadeira_fritando")
+	if cesto_livre() < 0:
+		var c := cestos[0]
+		if c["dono"] != null:
+			return Dados.t("fritadeira_do_cozinheiro", {"nome": c["dono"].nome()})
+		return Dados.t("fritadeira_ocupada")
 	return Dados.t("acao_corte_batata_antes")
 
 
 func interagir(j: Jogador) -> void:
 	if j.segura("caixa"):
 		var ing := str(j.segurando["ingrediente"])
-		if ing == "batata" and not Jogo.estacao_cheia(ing):
+		if (ing == "batata" or ing == "peixe") and not Jogo.estacao_cheia(ing):
 			j.esvaziar_mao()
 			Jogo.repor_estacao(ing)
 			Visuais.tocar("repor")
@@ -152,82 +398,117 @@ func interagir(j: Jogador) -> void:
 		return
 	if not j.mao_vazia():
 		return
-	if fritando and dono != null:
-		return  # as fritas são do cozinheiro
-	if fritando:
-		var item := tirar()
+	var u := mais_urgente()
+	if u >= 0:
+		var item := tirar(u)
 		if not item.is_empty():
 			j.segurar(item)
+		return
+	if pode_peixe() and Jogo.tem_na_estacao("peixe"):
+		por_peixe()
 
 
 # --- Ações (jogador, testes e quem mais usar) --------------------------------------
 
-## Põe palitos no cesto. Quem chama já cortou a batata na bancada (usar_estoque false); com
+## Põe palitos num cesto livre. Quem chama já cortou a batata na bancada (usar_estoque false); com
 ## usar_estoque true, a batata sai direto do estoque (testes).
 func por_batata(p_dono: Node = null, usar_estoque := true) -> bool:
-	if fritando or (usar_estoque and not Jogo.usar_da_estacao("batata")):
+	return _por("batata", p_dono, usar_estoque)
+
+
+## Filé de peixe empanado, direto do estoque, num cesto livre.
+func por_peixe(p_dono: Node = null) -> bool:
+	return _por("peixe", p_dono, true)
+
+
+func _por(item: String, p_dono: Node, usar_estoque: bool) -> bool:
+	var i := cesto_livre()
+	if i < 0 or (usar_estoque and not Jogo.usar_da_estacao(item)):
 		return false
-	fritando = true
-	dono = p_dono
-	segundos = 0.0
-	_avisou = false
-	_batata = Visuais.modelo("produto", "batata_palito", Jogo.ramo, Vector3(0.3, 0.05, 0.25),
-		{"cor": COR_CRUA, "cru": true})
-	if _batata.name != "Placeholder":
-		_batata.scale = Vector3.ONE * ESCALA_BATATA
-	# por cima da grade do cesto: mesmo afundado, os palitos aparecem acima do óleo (e mudam de cor)
-	var cesto_y := _altura_oleo() + 0.03
-	var grade := _cesto.find_child("grade*", false, false) as Node3D
-	if grade != null:
-		cesto_y = grade.position.y + 0.005
-	_batata.position = Vector3(0, cesto_y, 0)
-	_cesto.add_child(_batata)
-	var tw := _cesto.create_tween()
-	tw.tween_property(_cesto, "position:y", -DESCIDA, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_bolhas.emitting = true
-	_etiqueta.visible = true
-	_pintar()
+	var c := cestos[i]
+	c["fritando"] = true
+	c["item"] = item
+	c["dono"] = p_dono
+	c["segundos"] = 0.0
+	c["avisou"] = false
+	var no: Node3D
+	if item == "peixe":
+		no = Proteina.criar("peixe")
+		no.rotation.y = randf_range(-0.3, 0.3)
+	else:
+		no = Visuais.modelo("produto", "batata_palito", Jogo.ramo, Vector3(0.28, 0.05, 0.24),
+			{"cor": COR_CRUA, "cru": true})
+		if no.name != "Placeholder":
+			no.scale = Vector3.ONE * (ESCALA_BATATA if float(c["descida"]) <= DESCIDA else 1.4)
+	no.position = Vector3(0, float(c["fundo"]), 0)
+	(c["piv"] as Node3D).add_child(no)
+	c["conteudo"] = no
+	var piv: Node3D = c["piv"]
+	var tw := piv.create_tween()
+	tw.tween_property(piv, "position:y", _y_erguido(c) - float(c["descida"]), 0.45) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func(): (c["bolhas"] as CPUParticles3D).emitting = c["fritando"])
+	c["etiqueta"].visible = true
+	_pintar(i)
 	Visuais.tocar("fritando")
 	return true
 
 
-## Tira o cesto do óleo e devolve a porção pra mão ({"tipo": "fritas", "ponto": ...}). Crua não sai.
-func tirar() -> Dictionary:
-	if not fritando or ponto() == "cru":
+func _y_erguido(c: Dictionary) -> float:
+	if not c.has("y0"):
+		c["y0"] = (c["piv"] as Node3D).position.y
+	return float(c["y0"])
+
+
+## Ergue o cesto e devolve o que fritou: {"tipo": "fritas", "ponto"} ou, peixe,
+## {"tipo": "carne", "ponto", "ingrediente": "peixe"}. Cru não sai. Sem índice: o mais urgente do jogador.
+func tirar(i := -1) -> Dictionary:
+	if i < 0:
+		i = mais_urgente()
+	if i < 0 or i >= cestos.size() or not cestos[i]["fritando"] or ponto(i) == "cru":
 		return {}
-	var p := ponto()
-	fritando = false
-	dono = null
-	segundos = 0.0
-	if _batata != null:
-		_batata.queue_free()
-		_batata = null
-	if _fumaca != null:
-		_fumaca.queue_free()
-		_fumaca = null
-	var tw := _cesto.create_tween()
-	tw.tween_property(_cesto, "position:y", 0.0, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_bolhas.emitting = false
-	_etiqueta.visible = false
-	_pintar_luz(LUZ_DESLIGADA)
+	var c := cestos[i]
+	var p := ponto(i)
+	var item := str(c["item"])
+	c["fritando"] = false
+	c["dono"] = null
+	c["segundos"] = 0.0
+	c["item"] = ""
+	if c["conteudo"] != null:
+		(c["conteudo"] as Node).queue_free()
+		c["conteudo"] = null
+	if c["fumaca"] != null:
+		(c["fumaca"] as Node).queue_free()
+		c["fumaca"] = null
+	var piv: Node3D = c["piv"]
+	var tw := piv.create_tween()
+	tw.tween_property(piv, "position:y", _y_erguido(c), 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	(c["bolhas"] as CPUParticles3D).emitting = false
+	c["etiqueta"].visible = false
+	_pintar_luz(c, LUZ_DESLIGADA)
+	if item == "peixe":
+		return {"tipo": "carne", "ponto": p, "ingrediente": "peixe"}
 	return {"tipo": "fritas", "ponto": p}
 
 
 # --- Fritando --------------------------------------------------------------------------
 
 func _process(delta: float) -> void:
-	if not fritando:
-		return
-	var antes := ponto()
-	segundos += delta
-	var agora := ponto()
-	if agora == "queimado" and antes != "queimado":
-		_queimou()
-	if not _avisou and agora == "ponto" and segundos > tempo_fritar() + margem() - 3.0 \
-			and not (loja != null and loja.montagem_aberta()):
-		_avisou = true
-		Eventos.avisar(Dados.t("aviso_fritas_queimando"), "ruim")
-	_pintar()
+	for i in cestos.size():
+		var c := cestos[i]
+		if not c["fritando"]:
+			continue
+		var antes := ponto(i)
+		c["segundos"] = float(c["segundos"]) + delta
+		var agora := ponto(i)
+		if agora == "queimado" and antes != "queimado":
+			_queimou(i)
+		var t := tempo_fritar(c["item"])
+		if not c["avisou"] and agora == "ponto" and float(c["segundos"]) > t + margem(c["item"]) - 3.0 \
+				and not (loja != null and loja.montagem_aberta()):
+			c["avisou"] = true
+			Eventos.avisar(Dados.t("aviso_peixe_queimando" if c["item"] == "peixe" else "aviso_fritas_queimando"), "ruim")
+		_pintar(i)
 
 
 static func cor_da_batata(s: float, tempo: float, margem_s: float) -> Color:
@@ -238,51 +519,63 @@ static func cor_da_batata(s: float, tempo: float, margem_s: float) -> Color:
 	return COR_QUEIMADA
 
 
-func _pintar() -> void:
-	var t := tempo_fritar()
-	var m := margem()
-	if _batata != null:
-		var cor := Chapa._arredondar(cor_da_batata(segundos, t, m))
-		for mi in _batata.find_children("*", "MeshInstance3D", true, false):
-			(mi as MeshInstance3D).material_override = Visuais.material(cor)
-	match ponto():
+func _pintar(i: int) -> void:
+	var c := cestos[i]
+	var item := str(c["item"])
+	var t := tempo_fritar(item)
+	var m := margem(item)
+	var s := float(c["segundos"])
+	if c["conteudo"] != null:
+		if item == "peixe":
+			var cor := Proteina.cor_do_lado("peixe", s, t, m)
+			Proteina.pintar(c["conteudo"], cor, cor)
+		else:
+			var cor := Chapa._arredondar(cor_da_batata(s, t, m))
+			for mi in (c["conteudo"] as Node).find_children("*", "MeshInstance3D", true, false):
+				(mi as MeshInstance3D).material_override = Visuais.material(cor)
+	var et: Label3D = c["etiqueta"]
+	match ponto(i):
 		"queimado":
-			_etiqueta.text = Dados.t("fritas_queimou")
-			_etiqueta.modulate = Tema.ALERTA
-			_pintar_luz(Tema.ALERTA)
+			et.text = Dados.t("fritas_queimou")
+			et.modulate = Tema.ALERTA
+			_pintar_luz(c, Tema.ALERTA)
 		"ponto":
-			_etiqueta.text = Dados.t("fritas_prontas") + " " + Chapa._barra(1.0 - (segundos - t) / m)
-			_etiqueta.modulate = Tema.SUCESSO
-			_pintar_luz(Tema.SUCESSO)
+			et.text = Dados.t("peixe_pronto" if item == "peixe" else "fritas_prontas") + " " + Chapa._barra(1.0 - (s - t) / m)
+			et.modulate = Tema.SUCESSO
+			_pintar_luz(c, Tema.SUCESSO)
 		_:
-			_etiqueta.text = Chapa._barra(segundos / t)
-			_etiqueta.modulate = Color.WHITE
-			_pintar_luz(LUZ_FRITANDO)
+			et.text = Chapa._barra(s / t)
+			et.modulate = Color.WHITE
+			_pintar_luz(c, LUZ_FRITANDO)
 
 
-func _pintar_luz(cor: Color) -> void:
-	if _luz != null:
+func _pintar_luz(c: Dictionary, cor: Color) -> void:
+	var luz := c.get("luz") as MeshInstance3D
+	if luz != null:
 		var mat := Visuais.material(cor)
-		if _luz.material_override != mat:
-			_luz.material_override = mat
+		if luz.material_override != mat:
+			luz.material_override = mat
 
 
-func _queimou() -> void:
-	_fumaca = CPUParticles3D.new()
-	_fumaca.amount = 16
-	_fumaca.lifetime = 1.4
-	_fumaca.direction = Vector3.UP
-	_fumaca.spread = 20.0
-	_fumaca.initial_velocity_min = 0.2
-	_fumaca.initial_velocity_max = 0.4
-	_fumaca.gravity = Vector3(0, 0.1, 0)
-	_fumaca.scale_amount_min = 0.6
-	_fumaca.scale_amount_max = 1.4
+func _queimou(i: int) -> void:
+	var c := cestos[i]
+	var f := CPUParticles3D.new()
+	f.amount = 16
+	f.lifetime = 1.4
+	f.direction = Vector3.UP
+	f.spread = 20.0
+	f.initial_velocity_min = 0.2
+	f.initial_velocity_max = 0.4
+	f.gravity = Vector3(0, 0.1, 0)
+	f.scale_amount_min = 0.6
+	f.scale_amount_max = 1.4
 	var esfera := SphereMesh.new()
 	esfera.radius = 0.04
 	esfera.height = 0.08
-	_fumaca.mesh = esfera
-	_fumaca.material_override = Visuais.material(Color("#555555"))
-	_fumaca.position = Vector3(0, _altura_oleo() + 0.05, 0)
-	add_child(_fumaca)
-	Eventos.avisar(Dados.t("aviso_fritas_queimaram"), "ruim")
+	f.mesh = esfera
+	f.material_override = Visuais.material(Color("#555555"))
+	var bolhas: Node3D = c["bolhas"]
+	f.position = bolhas.position + Vector3(0, 0.05, 0)
+	add_child(f)
+	c["fumaca"] = f
+	Eventos.avisar(Dados.t("aviso_peixe_queimou" if c["item"] == "peixe" else "aviso_fritas_queimaram"), "ruim")

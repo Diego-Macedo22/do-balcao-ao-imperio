@@ -150,7 +150,7 @@ func _process(delta: float) -> void:
 					Eventos.avisar(Dados.t("aviso_funcionario_dormiu", {"nome": nome()}), "ruim")
 					return
 				var c: Cliente = loja.cliente_aguardando_anotacao()
-				if c != null:
+				if c != null and sabe_fazer(c.pedido):
 					cliente = c
 					cliente.reservado = true
 					estado = "anotando"
@@ -216,8 +216,10 @@ func _exit_tree() -> void:
 		for c in loja.chapa.carnes:
 			if c.get("dono") == self:
 				c["dono"] = null
-	if is_instance_valid(loja.fritadeira) and loja.fritadeira.dono == self:
-		loja.fritadeira.dono = null
+	if is_instance_valid(loja.fritadeira):
+		for cesto in loja.fritadeira.cestos:
+			if cesto["dono"] == self:
+				cesto["dono"] = null
 
 
 ## Vira ou tira uma carne dele. Carne do pedido atual: no ponto vai pro lanche, queimada pro lixo
@@ -246,9 +248,24 @@ func _mexer_na_carne(c: Dictionary) -> void:
 
 
 func _tirar_fritas_sobrando(fr: Fritadeira) -> void:
-	if fr.dono == self and fr.ponto() != "cru":
-		fr.tirar()
+	var i := fr.cesto_de(self)
+	if i >= 0 and fr.ponto(i) != "cru":
+		fr.tirar(i)
 		_segurando = "fritas"
+
+
+## Tem um cesto dele com a batata pronta (ou queimada)?
+func _fritas_prontas(fr: Fritadeira) -> bool:
+	var i := fr.cesto_de(self)
+	return i >= 0 and fr.ponto(i) != "cru"
+
+
+## Só carne de chapa por enquanto: frango, linguiça e peixe ficam com o jogador.
+static func sabe_fazer(pedido: Pedido) -> bool:
+	for ing in pedido.esperado(Dados.ramo(Jogo.ramo)):
+		if Proteina.eh(ing) and ing != "carne":
+			return false
+	return true
 
 
 ## Esquece sobras que não estão mais na chapa (o jogador mexeu, o dia acabou...).
@@ -272,7 +289,7 @@ func _cuidar_sobras() -> bool:
 			_ir(_ponto_chapa(), _mexer_na_carne.bind(c))
 			return true
 	var fr: Fritadeira = loja.fritadeira
-	if fr != null and fr.dono == self and fr.ponto() != "cru":
+	if fr != null and _fritas_prontas(fr):
 		_ir(_ponto_de(fr), _tirar_fritas_sobrando.bind(fr))
 		return true
 	return false
@@ -305,7 +322,7 @@ func _tentar_cozinhar() -> void:
 	_conferir_sobras()
 	var n_carnes := int(conta.get("carne", 0))
 	var aproveita := mini(n_carnes, _sobras.size())
-	var fritas_no_cesto: bool = conta.has("batata") and loja.fritadeira != null and loja.fritadeira.dono == self
+	var fritas_no_cesto: bool = conta.has("batata") and loja.fritadeira != null and loja.fritadeira.cesto_de(self) >= 0
 	var falta := conta.duplicate()
 	falta["carne"] = n_carnes - aproveita
 	if fritas_no_cesto:
@@ -367,15 +384,15 @@ func _preparar(delta: float) -> void:
 		_ir(_ponto_chapa(), _mexer_na_carne.bind(c))
 		return
 	# fritas de pedido abandonado, que este pedido não quer: tira e joga fora
-	if not _quer_fritas and fr != null and fr.dono == self and fr.ponto() != "cru":
+	if not _quer_fritas and fr != null and _fritas_prontas(fr):
 		_ir(_ponto_de(fr), _tirar_fritas_sobrando.bind(fr))
 		return
 	# fritas prontas (ou queimadas): tira
-	if _quer_fritas and fr != null and fr.dono == self and fr.ponto() != "cru":
+	if _quer_fritas and fr != null and _fritas_prontas(fr):
 		_ir(_ponto_de(fr), func():
-			if fr.dono != self or fr.ponto() == "cru":
+			if not _fritas_prontas(fr):
 				return
-			var p := str(fr.tirar()["ponto"])
+			var p := str(fr.tirar(fr.cesto_de(self))["ponto"])
 			if p == "queimado":
 				_segurando = "fritas"
 			else:
@@ -393,7 +410,7 @@ func _preparar(delta: float) -> void:
 				_carnes_faltam -= 1)
 		return
 	# fritas: corta a batata na bancada (faquinha) e leva os palitos pro cesto
-	if _quer_fritas and _fritas == "" and fr != null and fr.dono != self:
+	if _quer_fritas and _fritas == "" and fr != null and fr.cesto_de(self) < 0:
 		if not _palitos:
 			if _cortar < 0.0:
 				if not Jogo.tem_na_estacao("batata"):
@@ -410,7 +427,7 @@ func _preparar(delta: float) -> void:
 				_cortar = -1.0
 				_palitos = true
 			return
-		if not fr.fritando:
+		if fr.cesto_livre() >= 0:
 			_ir(_ponto_de(fr), func():
 				if _palitos and fr.por_batata(self, false):
 					_palitos = false)

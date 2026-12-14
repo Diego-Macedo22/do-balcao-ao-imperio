@@ -1,5 +1,5 @@
 {
-  "_doc": "Progressão da Marin (DESIGN.md, aprovada pelo Diego). XP = nota final do cliente × 10, + 25 por dia fechado, + 50 se bateu a meta do dia. Ao subir de nível, os ingredientes e equipamentos daquele nível ficam à venda no computador (aba Melhorias). em_breve = aparece com cadeado até o jogo ter o que ele precisa (frango/peixe/linguiça pedem a chapa aprender outras carnes; fritadeira dupla, dois cestos). Molhos ficam em bisnagas, fora das cubas; o pão fica no cesto, também fora da conta das cubas. moveis: peças do catálogo que só aparecem à venda a partir do nível (a chapa grande do catálogo é a da tabela: 6 lugares).",
+  "_doc": "Progressão da Marin (DESIGN.md, aprovada pelo Diego). XP = nota final do cliente × 10, + 25 por dia fechado, + 50 se bateu a meta do dia. Ao subir de nível, os ingredientes e equipamentos daquele nível ficam à venda no computador (aba Melhorias). em_breve = aparece com cadeado até o jogo ter o que ele precisa. Frango e linguiça vão na frigideira do fogão, o peixe na fritadeira; ficam no congelador, fora das cubas. A fritadeira dupla é móvel do catálogo (dois cestos). Molhos ficam em bisnagas, fora das cubas; o pão fica no cesto, também fora da conta das cubas. moveis: peças do catálogo que só aparecem à venda a partir do nível (a chapa grande do catálogo é a da tabela: 6 lugares).",
   "xp_por_nota": 10,
   "xp_por_dia": 25,
   "xp_meta": 50,
@@ -29,7 +29,10 @@
   ],
   "fora_das_cubas": [
     "carne",
-    "pao"
+    "pao",
+    "frango",
+    "linguica",
+    "peixe"
   ],
   "ingredientes": {
     "pao": {
@@ -100,20 +103,17 @@
     "frango": {
       "nivel": 6,
       "preco_liberar": 300,
-      "preco_no_lanche": 7.0,
-      "em_breve": true
+      "preco_no_lanche": 7.0
     },
     "peixe": {
       "nivel": 7,
       "preco_liberar": 350,
-      "preco_no_lanche": 7.0,
-      "em_breve": true
+      "preco_no_lanche": 7.0
     },
     "linguica": {
       "nivel": 7,
       "preco_liberar": 260,
-      "preco_no_lanche": 6.0,
-      "em_breve": true
+      "preco_no_lanche": 6.0
     },
     "pimenta": {
       "nivel": 8,
@@ -168,17 +168,10 @@
         "cubas": 9,
         "capacidade_mult": 1.5
       }
-    },
-    "fritadeira_dupla": {
-      "nivel": 6,
-      "preco": 800,
-      "em_breve": true,
-      "efeito": {
-        "cestos": 2
-      }
     }
   },
   "moveis": {
-    "chapa_grande": 5
+    "chapa_grande": 5,
+    "fritadeira_dupla": 6
   }
 }

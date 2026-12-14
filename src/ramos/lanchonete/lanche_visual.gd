@@ -66,6 +66,10 @@ static func _peca(ing: String, ramo: String, largura_pao: float = 0.0) -> Node3D
 		return raiz
 	if ing == "carne":  # no lanche a carne já passou pela chapa
 		return Visuais.carne("", Vector3(largura, altura, largura), Chapa.COR_CRUA, Chapa.COR_PRONTA, Chapa.COR_QUEIMADA)
+	if Proteina.eh(ing):  # frango, linguiça e peixe já fritos, do tamanho do pão
+		var v := Proteina.visual(ing, "ponto")
+		v.scale = Vector3.ONE * (base / 0.2 * 1.05)
+		return v
 	if ing in ["ovo", "picles"]:  # modelos da Marin: acompanham a largura do pão
 		largura = base * (0.92 if ing == "ovo" else 0.8)
 	var peca := Visuais.modelo("produto", id, ramo, Vector3(largura, altura, largura),
