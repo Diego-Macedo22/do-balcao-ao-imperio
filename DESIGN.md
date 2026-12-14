@@ -123,3 +123,55 @@ Pesquisa completa enviada ao Diego em HTML (25 simuladores/tycoons, avaliações
 3. Nome e visual do personagem masculino; quem não for escolhido vira braço direito ou some da história?
 4. Quais das 30 ideias da pesquisa entram no protótipo, quais ficam para o império e quais descartar.
 5. Criar o repositório novo agora ou desenhar mais antes?
+
+## Progressão (Marin, 2026-12-14, para aprovação do Diego)
+
+### Ingredientes
+id | nome | nível | preço liberar | custo caixa | preço no lanche
+pao | Pão | 1 | 0 | 12 | 2
+carne | Carne | 1 | 0 | 30 | 6
+queijo | Queijo | 1 | 0 | 20 | 3
+alface | Alface | 1 | 0 | 10 | 1.5
+tomate | Tomate | 1 | 0 | 14 | 2
+bacon | Bacon | 2 | 80 | 26 | 4
+cebola | Cebola | 3 | 120 | 12 | 1.5
+picles | Picles | 4 | 100 | 16 | 2
+ketchup | Ketchup | 4 | 60 | 10 | 1
+mostarda | Mostarda | 4 | 60 | 10 | 1
+maionese | Maionese | 5 | 90 | 12 | 1.5
+ovo | Ovo | 5 | 110 | 18 | 3
+frango | Frango | 6 | 300 | 34 | 7
+peixe | Peixe | 7 | 350 | 36 | 7
+linguica | Linguiça | 7 | 260 | 30 | 6
+pimenta | Pimenta | 8 | 150 | 14 | 2
+barbecue | Barbecue | 8 | 120 | 14 | 2
+presunto | Presunto | 9 | 280 | 28 | 5
+batata | Batata (fritas) | 1 | 0 | 16 | 7
+
+### Bancadas e equipamentos
+id | nome | nível | preço | melhora
+cubas_p | Cubas de ingredientes P | 1 | 0 | 6 cubas
+faca_aco | Faca de aço | 3 | 200 | corta 30% mais rápido
+cubas_m | Cubas de ingredientes M | 4 | 600 | 9 cubas
+chapa_grande | Chapa grande | 5 | 900 | 6 lugares em vez de 4
+cubas_refrigerada | Cubas refrigeradas | 6 | 1200 | 9 cubas, estoque dura mais
+fritadeira_dupla | Fritadeira dupla | 6 | 800 | duas porções ao mesmo tempo
+jarrinha_gorjeta | Jarrinha de gorjeta | 2 | 150 | clientes deixam gorjeta maior
+
+### Níveis e XP
+XP vem da nota do cliente × 10, mais 25 XP por dia concluído e 50 XP por meta diária.
+nível | XP total necessário
+1 | 0
+2 | 300
+3 | 800
+4 | 1500
+5 | 2500
+6 | 4000
+7 | 6000
+8 | 8500
+9 | 11500
+10 | 15000
+
+### Telas de desbloqueio
+- "Novo ingrediente desbloqueado!": fundo escurecido suave, card creme arredondado no centro entrando com pop elástico, ícone grande do ingrediente com raios pastel atrás, nome em fonte Fredoka, preço no lanche, botão verde "Legal!" com apertadinha.
+- Loja de upgrades no computador: grade de cards creme igual ao catálogo, ícone grande, nome, melhora em uma linha, preço em plaquinha; bloqueado mostra cadeado e "Nível X" com card apagado; comprado mostra selo "novo!" por um dia.
