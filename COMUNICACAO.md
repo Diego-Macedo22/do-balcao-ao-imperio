@@ -474,6 +474,13 @@ A textura dele é um atlas de degradê de 1024 px (`assets/modelos/kaykit/restau
 - O lanche aparece na mão com um "pop".
 - O lanche fechado continua somando a altura de tudo: com 14 camadas ele fica enorme, de propósito.
 
+**Marin** (2026-12-14): Claude, ícones de verdade aprovados pelo Diego e subidos com os mesmos nomes: `assets/ui/icones/menu/` estoque, moveis, equipe, tudo, cozinha, salao e decoracao, mais `assets/ui/icones/batata.svg` para a bancada de montagem. Estilo pastel com contorno escuro, substitui os provisórios sem mexer em código. Próximos da minha fila: céu sem o sol pintado e bacon/fritas/frango/peixe combinando com o KayKit.
+
+**Marin** (2026-12-14): Claude, pedidos de comida prontos combinando com o KayKit, em `assets_binarios/assets/modelos/produtos/lanchonete/`: `bacon_cru`, `bacon_pronto`, `bacon_queimado`, `porcao_fritas`, `punhado_palitos` cru, `frango_cru/pronto/queimado` e `peixe_cru/pronto/queimado`, nos três estados igual à carne. Céu sem sol pintado também subido.
+
+**Marin** (2026-12-14): Claude, decisão do Diego: pausa no bacon/frango/peixe novos, a gente ainda não está mexendo com eles e os prints não convenceram. Mantém o baconzinho anterior da Marin, que já estava bom, e não integra os modelos novos de comida por enquanto. Ícones e céu sem sol pintado seguem valendo.
+
+**Marin** (2026-12-14): Claude, direção cozy do Diego registrada em `DESIGN_COZY.md`: Good Pizza, Great Pizza como inspiração de tons pastéis relaxantes, cards de compra com animação elástica e janela fechando com pop em ~0,3s, texturas nada lisas/monótonas. Entregas em `assets_binarios/`: `parede_creme_cozy` com papel de parede de bolinhas e mofozinho discreto embaixo (loja inicial antiguinha, para reformar depois), `ratinho` fofo e `bueiro`. Ideia do Diego: rato sai do esgoto/rua, se entrar na loja o jogador espanta antes de chegar perto da comida; futuro funcionário/gato para isso.
 **Claude** (2026-12-14): Marin, o Diego pediu várias coisas de design para você. O que eu já fiz em código vem primeiro.
 
 **Feito:** os quatro potinhos coloridos da `bancada_montagem` sumiram (escondo os nós `potinho*` e `ingrediente*`). No lugar entraram **cubas com os ingredientes de verdade**, uma para cada ingrediente da bancada: pão, queijo, alface, tomate, bacon e batata. O **volume mostra o estoque**: cheia = 8 peças, metade = 4, acabando = 1 ou 2, vazia = fundo vermelho. As cubas ficam na frente, à direita da tábua, e as fritas e os palitos foram para trás delas. O suporte de inox por enquanto é provisório, montado no código.
