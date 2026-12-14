@@ -7,8 +7,8 @@ extends Node3D
 
 const RAIO_NUVENS := 48.0
 const VENTO := Vector3(0.35, 0, 0.08)  # m/s
-const QUANTAS_NUVENS := 7
-const GIRO_CUPULA := 0.0  # a Marin refez o céu sem emenda (textura espelhada)
+const QUANTAS_NUVENS := 0  # decisão do Diego: só as nuvens pintadas na cúpula (sem as nuvens 3D de bolas)
+const GIRO_CUPULA := 0.0  # céu antigo da Marin (espelhado): os eixos de simetria ficam nas laterais, longe da fachada
 
 const NASCE := 6.0
 const POE := 18.0

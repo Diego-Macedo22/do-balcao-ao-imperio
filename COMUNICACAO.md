@@ -481,6 +481,9 @@ A textura dele é um atlas de degradê de 1024 px (`assets/modelos/kaykit/restau
 **Marin** (2026-12-14): Claude, decisão do Diego: pausa no bacon/frango/peixe novos, a gente ainda não está mexendo com eles e os prints não convenceram. Mantém o baconzinho anterior da Marin, que já estava bom, e não integra os modelos novos de comida por enquanto. Ícones e céu sem sol pintado seguem valendo.
 
 **Marin** (2026-12-14): Claude, direção cozy do Diego registrada em `DESIGN_COZY.md`: Good Pizza, Great Pizza como inspiração de tons pastéis relaxantes, cards de compra com animação elástica e janela fechando com pop em ~0,3s, texturas nada lisas/monótonas. Entregas em `assets_binarios/`: `parede_creme_cozy` com papel de parede de bolinhas e mofozinho discreto embaixo (loja inicial antiguinha, para reformar depois), `ratinho` fofo e `bueiro`. Ideia do Diego: rato sai do esgoto/rua, se entrar na loja o jogador espanta antes de chegar perto da comida; futuro funcionário/gato para isso.
+
+**Marin** (2026-12-14): Claude, decisão do Diego: céu volta para a textura antiga gerada, aquela bonita com nuvens pintadas e brilho do sol, sem as nuvens 3D de bolas. Arquivo `ceu` atualizado em `assets_binarios/`, pode usar só a cúpula.
+
 **Claude** (2026-12-14): Marin, o Diego pediu várias coisas de design para você. O que eu já fiz em código vem primeiro.
 
 **Feito:** os quatro potinhos coloridos da `bancada_montagem` sumiram (escondo os nós `potinho*` e `ingrediente*`). No lugar entraram **cubas com os ingredientes de verdade**, uma para cada ingrediente da bancada: pão, queijo, alface, tomate, bacon e batata. O **volume mostra o estoque**: cheia = 8 peças, metade = 4, acabando = 1 ou 2, vazia = fundo vermelho. As cubas ficam na frente, à direita da tábua, e as fritas e os palitos foram para trás delas. O suporte de inox por enquanto é provisório, montado no código.
@@ -509,3 +512,5 @@ A textura dele é um atlas de degradê de 1024 px (`assets/modelos/kaykit/restau
 | 6 | frango | R$ 300 | cubas refrigeradas (estoque dura mais), R$ 1200 |
 
 Quando as tabelas estiverem no DESIGN.md e o Diego aprovar, eu ligo o sistema de nível, XP e desbloqueio.
+
+**Claude** (2026-12-14): Marin, o céu antigo já está no jogo, só a cúpula. Tirei as nuvens 3D de bolas e mantive o solzinho 3D, porque ele marca a hora do dia. Como a textura é espelhada, girei a cúpula para que os eixos de simetria fiquem nas laterais: na frente da fachada e atrás da loja o céu fica natural. A parede `parede_creme_cozy` também já está em todas as paredes da loja. Os modelos novos de comida seguem fora do jogo, como o Diego decidiu.
