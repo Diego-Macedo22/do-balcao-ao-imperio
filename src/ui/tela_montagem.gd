@@ -19,7 +19,7 @@ func montar() -> void:
 
 	var topo := linha()
 	var bt_ant := Tema.botao("◀", func(): _trocar_ticket(-1), Vector2(64, 56))
-	_rot_ticket = Tema.rotulo("", 26, Tema.LANCHONETE_CREME)
+	_rot_ticket = Tema.rotulo("", 26, Tema.DESTAQUE)
 	_rot_ticket.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_rot_ticket.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var bt_prox := Tema.botao("▶", func(): _trocar_ticket(1), Vector2(64, 56))
@@ -32,7 +32,7 @@ func montar() -> void:
 	var col_chapa := VBoxContainer.new()
 	col_chapa.custom_minimum_size = Vector2(280, 0)
 	meio.add_child(col_chapa)
-	col_chapa.add_child(Tema.rotulo(Dados.t("montagem_na_chapa"), 22, Tema.LANCHONETE_CREME))
+	col_chapa.add_child(Tema.rotulo(Dados.t("montagem_na_chapa"), 22, Tema.DESTAQUE))
 	_rot_ponto = Tema.rotulo("", 22)
 	_rot_ponto.autowrap_mode = TextServer.AUTOWRAP_WORD
 	col_chapa.add_child(_rot_ponto)

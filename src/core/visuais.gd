@@ -478,7 +478,7 @@ func icone(id: String) -> Texture2D:
 	if ResourceLoader.exists(c):
 		return load(c)
 	# ícones novos da Marin, por pasta (ingredientes/ e interface/)
-	for pasta in ["ingredientes", "interface"]:
+	for pasta in ["ingredientes", "equipamentos", "interface"]:
 		var outro := "res://assets/ui/icones/%s/%s.svg" % [pasta, id]
 		if ResourceLoader.exists(outro):
 			return load(outro)

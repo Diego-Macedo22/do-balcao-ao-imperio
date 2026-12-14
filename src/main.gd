@@ -32,36 +32,39 @@ func _mostrar_menu() -> void:
 		arte.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		arte.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_menu.add_child(arte)
+	# Com a ilustração, o menu fica no céu (metade de cima) e deixa a lanchonete à mostra.
+	var com_arte := ResourceLoader.exists(MENU_FUNDO)
 	var centro := CenterContainer.new()
-	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	centro.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE if com_arte else Control.PRESET_FULL_RECT)
+	if com_arte:
+		centro.offset_top = 16
+		centro.offset_bottom = 380
 	_menu.add_child(centro)
 	var caixa := VBoxContainer.new()
-	caixa.add_theme_constant_override("separation", 18)
+	caixa.add_theme_constant_override("separation", 10 if com_arte else 18)
 	caixa.custom_minimum_size = Vector2(620, 0)
 	centro.add_child(caixa)
 	var titulo: Control
 	if ResourceLoader.exists(LOGO):  # logo da Marin
-		var logo := TextureRect.new()
-		logo.texture = load(LOGO)
-		logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		logo.custom_minimum_size = Vector2(620, 300)
-		titulo = logo
+		titulo = _logo()
 	else:
 		var l := Tema.titulo(Dados.t("titulo_jogo"), 72, Tema.DESTAQUE)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		titulo = l
 	titulo.name = "Titulo"
 	caixa.add_child(titulo)
-	var sub := Tema.rotulo(Dados.t("subtitulo"), 24, Color(Tema.TEXTO, 0.7))
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var sub := _plaquinha(Tema.rotulo(Dados.t("subtitulo"), 22, Tema.TEXTO))
 	caixa.add_child(sub)
+	var fileira := HBoxContainer.new()
+	fileira.alignment = BoxContainer.ALIGNMENT_CENTER
+	fileira.add_theme_constant_override("separation", 20)
+	caixa.add_child(fileira)
 	var botoes: Array[Control] = []
 	if Jogo.carregar():
-		botoes.append(Tema.botao(Dados.t("menu_continuar", {"dia": Jogo.dia}), _iniciar_loja, Vector2(0, 80)))
-	botoes.append(Tema.botao(Dados.t("menu_novo"), _escolher_personagem.bind(caixa), Vector2(0, 80)))
+		botoes.append(Tema.botao(Dados.t("menu_continuar", {"dia": Jogo.dia}), _iniciar_loja, Vector2(300, 72)))
+	botoes.append(Tema.botao(Dados.t("menu_novo"), _escolher_personagem.bind(caixa), Vector2(300, 72)))
 	for b in botoes:
-		caixa.add_child(b)
+		fileira.add_child(b)
 	_animar_menu(titulo, sub, botoes)
 
 
@@ -89,16 +92,72 @@ func _animar_menu(titulo: Control, sub: Control, botoes: Array[Control]) -> void
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+## Logo da Marin: o hambúrguer vem do SVG; o letreiro é montado com a fonte do jogo,
+## porque o importador de SVG do Godot não desenha <text>.
+func _logo() -> Control:
+	var linha := HBoxContainer.new()
+	linha.alignment = BoxContainer.ALIGNMENT_CENTER
+	linha.add_theme_constant_override("separation", 18)
+	var svg: Texture2D = load(LOGO)
+	var k := svg.get_width() / 1100.0  # viewBox do logo.svg
+	var recorte := AtlasTexture.new()
+	recorte.atlas = svg
+	recorte.region = Rect2(Vector2(76, 58) * k, Vector2(250, 222) * k)
+	var burger := TextureRect.new()
+	burger.texture = recorte
+	burger.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	burger.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	burger.custom_minimum_size = Vector2(170, 150)
+	linha.add_child(burger)
+	var nome := VBoxContainer.new()
+	nome.add_theme_constant_override("separation", -26)
+	nome.alignment = BoxContainer.ALIGNMENT_CENTER
+	linha.add_child(nome)
+	for parte: Array in [["Do Balcão", Tema.TEXTO], ["ao Império", Tema.DESTAQUE]]:
+		var l := Tema.titulo(parte[0], 84, parte[1])
+		l.add_theme_font_override("font", Tema.fonte(true))
+		l.add_theme_color_override("font_outline_color", Tema.SUPERFICIE)
+		l.add_theme_constant_override("outline_size", 18)
+		l.add_theme_color_override("font_shadow_color", Color(Tema.TEXTO, 0.35))
+		l.autowrap_mode = TextServer.AUTOWRAP_OFF
+		nome.add_child(l)
+	return linha
+
+
+## Cartão creme por trás de um texto, para ler bem em cima da ilustração.
+func _plaquinha(conteudo: Control) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = Color(Tema.SUPERFICIE, 0.92)
+	estilo.set_corner_radius_all(18)
+	estilo.content_margin_left = 22
+	estilo.content_margin_right = 22
+	estilo.content_margin_top = 6
+	estilo.content_margin_bottom = 6
+	p.add_theme_stylebox_override("panel", estilo)
+	if conteudo is Label:
+		(conteudo as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		(conteudo as Label).autowrap_mode = TextServer.AUTOWRAP_OFF
+	p.add_child(conteudo)
+	return p
+
+
 func _escolher_personagem(caixa: VBoxContainer) -> void:
 	for filho in caixa.get_children():
 		filho.queue_free()
+	var cartao := PanelContainer.new()  # painel do tema, por cima da ilustração
+	caixa.add_child(cartao)
+	var dentro := VBoxContainer.new()
+	dentro.add_theme_constant_override("separation", 18)
+	cartao.add_child(dentro)
 	var pergunta := Tema.rotulo(Dados.t("menu_escolha_personagem"), 40, Tema.DESTAQUE)
 	pergunta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	caixa.add_child(pergunta)
+	dentro.add_child(pergunta)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 24)
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	caixa.add_child(h)
+	dentro.add_child(h)
 	# Mina e o protagonista masculino com o mesmo peso (direção do Diego)
 	for id in ["mina", "masculino"]:
 		h.add_child(Tema.botao(Dados.t("personagem_" + id), _intro.bind(caixa, id), Vector2(290, 160)))
@@ -108,10 +167,17 @@ func _intro(caixa: VBoxContainer, personagem: String) -> void:
 	Jogo.novo_jogo(personagem)
 	for filho in caixa.get_children():
 		filho.queue_free()
+	var cartao := PanelContainer.new()
+	caixa.add_child(cartao)
+	var dentro := VBoxContainer.new()
+	dentro.add_theme_constant_override("separation", 18)
+	cartao.add_child(dentro)
 	var texto := Tema.rotulo(Dados.t("intro"), 26)
 	texto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	caixa.add_child(texto)
-	caixa.add_child(Tema.botao(Dados.t("intro_botao"), _iniciar_loja, Vector2(0, 80)))
+	texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	texto.custom_minimum_size.x = 620
+	dentro.add_child(texto)
+	dentro.add_child(Tema.botao(Dados.t("intro_botao"), _iniciar_loja, Vector2(0, 80)))
 
 
 func _iniciar_loja() -> void:

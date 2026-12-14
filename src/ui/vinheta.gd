@@ -12,6 +12,7 @@ const ICONE_PADRAO := {"abrir": "relogio", "fechar": "relogio", "nivel": "estrel
 	"primeiro": "dinheiro"}
 const CORES_CONFETE := [Color("#FFB3A7"), Color("#FFE08A"), Color("#A8E6CF"), Color("#B5D8FF"), Color("#E2C2FF")]
 const TAMANHO := Vector2(780, 180)
+const TAMANHO_ARTE := Vector2(960, 176)
 const TEMPO_NA_TELA := 1.8
 
 var id := ""
@@ -62,9 +63,14 @@ func _ready() -> void:
 func _posicionar() -> void:
 	if _faixa == null:
 		return
-	_faixa.size = TAMANHO
-	_faixa.pivot_offset = TAMANHO / 2.0
-	_faixa.position = Vector2((size.x - TAMANHO.x) / 2.0, size.y * 0.28 - TAMANHO.y / 2.0)
+	_faixa.size = tamanho()
+	_faixa.pivot_offset = tamanho() / 2.0
+	_faixa.position = Vector2((size.x - tamanho().x) / 2.0, size.y * 0.28 - tamanho().y / 2.0)
+
+
+## A faixa da Marin é 1200×220: mantém a proporção dela; a desenhada aqui é mais alta.
+func tamanho() -> Vector2:
+	return TAMANHO_ARTE if ResourceLoader.exists(PASTA % "faixa") else TAMANHO
 
 
 func _montar_faixa() -> Control:
@@ -113,7 +119,7 @@ func _montar_faixa() -> Control:
 	t.autowrap_mode = TextServer.AUTOWRAP_OFF
 	textos.add_child(t)
 	if texto_sub != "":
-		var s := Tema.rotulo(texto_sub, 28, Color("#6B4A33"))
+		var s := Tema.rotulo(texto_sub, 28, Tema.TEXTO)
 		s.name = "Sub"
 		s.add_theme_font_override("font", Tema.fonte(true))
 		s.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -153,12 +159,12 @@ func _desenhar_faixa(faixa: Control) -> void:
 
 
 func _soltar_confete() -> void:
-	var centro := _faixa.position + TAMANHO / 2.0
+	var centro := _faixa.position + tamanho() / 2.0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(id + texto_titulo)
 	for i in 46:
 		var ang := rng.randf_range(-PI * 0.95, -PI * 0.05)
-		_confete.append({"pos": centro + Vector2(rng.randf_range(-TAMANHO.x * 0.4, TAMANHO.x * 0.4), 0),
+		_confete.append({"pos": centro + Vector2(rng.randf_range(-tamanho().x * 0.4, tamanho().x * 0.4), 0),
 			"vel": Vector2(cos(ang), sin(ang)) * rng.randf_range(260, 620), "giro": rng.randf() * TAU,
 			"vel_giro": rng.randf_range(-9, 9), "cor": CORES_CONFETE[i % CORES_CONFETE.size()],
 			"tam": Vector2(rng.randf_range(8, 14), rng.randf_range(5, 9))})

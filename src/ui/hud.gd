@@ -59,7 +59,7 @@ func _ready() -> void:
 	_barra_xp.max_value = 1.0
 	_barra_xp.step = 0.0
 	_barra_xp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var trilho := Tema.botao_caixa(Color(Tema.FUNDO, 0.8), 8, true)
+	var trilho := Tema.botao_caixa(Tema.CREME.darkened(0.12), 8, true)
 	var cheio := Tema.botao_caixa(Tema.DESTAQUE, 8, true)
 	for sb in [trilho, cheio]:
 		sb.content_margin_top = 0
@@ -96,6 +96,7 @@ func _ready() -> void:
 	_dica_teclado = Tema.rotulo("WASD andar · mouse olhar · E/clique agir · F mover móvel · V vender · Q soltar · Esc pausa", 18, Color(Tema.TEXTO, 0.7))
 	_ancorar(_dica_teclado, Control.PRESET_BOTTOM_LEFT, Rect2(48, -50, 900, 30))
 	_dica_teclado.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_dica_teclado.add_theme_constant_override("outline_size", 6)
 	add_child(_dica_teclado)
 
 	_desempenho = Tema.rotulo("", 18, Tema.SUCESSO)
@@ -201,7 +202,7 @@ func _atualizar_tickets() -> void:
 	for p in loja.tickets:
 		var painel := PanelContainer.new()
 		painel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var l := Tema.rotulo(Dados.t("hud_pedido", {"n": p.numero, "texto": p.resumo()}), 22, Tema.LANCHONETE_CREME)
+		var l := Tema.rotulo(Dados.t("hud_pedido", {"n": p.numero, "texto": p.resumo()}), 22, Tema.TEXTO)
 		painel.add_child(l)
 		_tickets.add_child(painel)
 
@@ -286,7 +287,7 @@ func _on_aviso(texto: String, tipo: String) -> void:
 	icone.custom_minimum_size = Vector2(34, 34)
 	icone.visible = icone.texture != null
 	linha.add_child(icone)
-	var l := Tema.rotulo(texto, 22, Color("#4A3426"))
+	var l := Tema.rotulo(texto, 22, Tema.TEXTO)
 	l.add_theme_font_override("font", Tema.fonte(true))
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	linha.add_child(l)

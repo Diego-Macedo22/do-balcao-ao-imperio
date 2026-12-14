@@ -1,17 +1,21 @@
 class_name Tema
 extends RefCounted
-## Theme do Godot montado a partir de assets/ui/paleta.md (paleta da Marin).
+## Theme do Godot montado a partir da paleta oficial da Marin (DESIGN_COZY.md → "Paleta oficial"):
+## cozy e clara — painéis creme, texto marrom, destaque tomate.
 
-const FUNDO := Color("#241A3D")
-const SUPERFICIE := Color("#3A2B5C")
-const TEXTO := Color("#FFF7EA")
+const FUNDO := Color("#FFF3E2")
+const SUPERFICIE := Color("#FFF6E8")
+const TEXTO := Color("#4A3428")
+const DESTAQUE := Color("#E4572E")
+const SUCESSO := Color("#6FAE5E")
+const ALERTA := Color("#D64541")
+const CREME := Color("#F3E2C7")
 const MADEIRA := Color("#C98F5A")
-const DESTAQUE := Color("#FFB340")
-const SUCESSO := Color("#4CC96F")
-const ALERTA := Color("#FF5A5A")
+const TEXTO_CLARO := Color("#FFF8EE")  # em cima de botão colorido
+const BORDA := Color("#C9A27E")  # contorno marrom macio dos painéis
 
 const LANCHONETE_VERMELHO := Color("#D64541")
-const LANCHONETE_CREME := Color("#FFF1D6")
+const LANCHONETE_CREME := Color("#FFFAF1")  # cards (um tom mais claro que o painel)
 const LANCHONETE_VERDE := Color("#4C956C")
 
 
@@ -33,12 +37,15 @@ static func criar() -> Theme:
 	t.set_color("font_outline_color", "Label", FUNDO)
 	t.set_constant("outline_size", "Label", 0)
 
-	var painel := _caixa(Color(FUNDO, 0.94), 18, DESTAQUE, 0)
+	var painel := _caixa(Color(FUNDO, 0.97), 24, BORDA, 4)
 	painel.set_content_margin_all(20)
+	painel.shadow_color = Color(0.25, 0.12, 0.05, 0.25)
+	painel.shadow_size = 12
+	painel.shadow_offset = Vector2(0, 6)
 	t.set_stylebox("panel", "PanelContainer", painel)
 	t.set_stylebox("panel", "Panel", painel)
 
-	estilo_botao(t, "Button", SUPERFICIE.lightened(0.12))
+	estilo_botao(t, "Button", CREME)
 	t.set_color("font_color", "Button", TEXTO)
 	t.set_color("font_hover_color", "Button", TEXTO)
 	t.set_color("font_pressed_color", "Button", TEXTO)
@@ -46,13 +53,13 @@ static func criar() -> Theme:
 	t.set_color("font_focus_color", "Button", TEXTO)
 	t.set_color("font_disabled_color", "Button", Color(TEXTO, 0.4))
 
-	var barra_fundo := _caixa(Color(0, 0, 0, 0.45), 8, Color.TRANSPARENT, 0)
+	var barra_fundo := _caixa(CREME.darkened(0.12), 8, Color.TRANSPARENT, 0)
 	var barra := _caixa(DESTAQUE, 8, Color.TRANSPARENT, 0)
 	t.set_stylebox("background", "ProgressBar", barra_fundo)
 	t.set_stylebox("fill", "ProgressBar", barra)
 	t.set_color("font_color", "ProgressBar", TEXTO)
 
-	t.set_stylebox("slider", "HSlider", _caixa(SUPERFICIE.lightened(0.15), 6, Color.TRANSPARENT, 0))
+	t.set_stylebox("slider", "HSlider", _caixa(CREME.darkened(0.08), 6, Color.TRANSPARENT, 0))
 	t.set_stylebox("grabber_area", "HSlider", _caixa(DESTAQUE, 6, Color.TRANSPARENT, 0))
 	t.set_stylebox("grabber_area_highlight", "HSlider", _caixa(DESTAQUE, 6, Color.TRANSPARENT, 0))
 	return t
@@ -97,6 +104,11 @@ static func pintar_botao(b: BaseButton, cor: Color) -> void:
 	estilo_botao(t, "Button", cor)
 	for estado in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 		b.add_theme_stylebox_override(estado, t.get_stylebox(estado, "Button"))
+	# texto claro em botão colorido (tomate, verde), marrom em botão creme
+	var letra := TEXTO_CLARO if cor.get_luminance() < 0.6 else TEXTO
+	for estado in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(estado, letra)
+	b.add_theme_color_override("font_disabled_color", Color(letra, 0.5))
 
 
 ## Título com contorno escuro e sombra, na fonte grossa (a "textura" das palavras do jogo).

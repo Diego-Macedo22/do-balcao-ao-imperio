@@ -79,7 +79,7 @@ func _mostrar_aba(aba: String) -> void:
 	_detalhe = null
 	_rotulo_a_caminho = null
 	for a in _botoes_aba:
-		Tema.pintar_botao(_botoes_aba[a], Tema.DESTAQUE.darkened(0.1) if a == aba else Tema.SUPERFICIE.lightened(0.12))
+		Tema.pintar_botao(_botoes_aba[a], Tema.DESTAQUE.darkened(0.1) if a == aba else Tema.CREME)
 	for filho in _area.get_children():
 		filho.queue_free()
 	match aba:
@@ -123,7 +123,7 @@ func _montar_melhorias() -> void:
 		var b := Tema.botao(Dados.t("pc_grupo_" + g), _grupo_melhorias.bind(g), Vector2(220, 54))
 		b.name = "Grupo_" + g
 		b.add_theme_font_size_override("font_size", 20)
-		Tema.pintar_botao(b, Tema.DESTAQUE.darkened(0.1) if g == grupo_melhorias else Tema.SUPERFICIE.lightened(0.12))
+		Tema.pintar_botao(b, Tema.DESTAQUE.darkened(0.1) if g == grupo_melhorias else Tema.CREME)
 		filtros.add_child(b)
 	var nivel := Tema.rotulo(Dados.t("balanco_nivel", {"n": Jogo.nivel, "xp": Jogo.xp,
 		"prox": maxi(Jogo.xp_do_nivel(Jogo.nivel + 1), Jogo.xp)}), 20, Tema.DESTAQUE)
@@ -185,9 +185,11 @@ func _card_melhoria(tipo: String, id: String) -> Control:
 	if tipo == "ingrediente":
 		icone.texture = Visuais.icone(id)
 	else:
-		var nome_icone: String = ICONE_EQUIP.get(id, "cozinha")
-		var c := "res://assets/ui/icones/interface/%s.svg" % nome_icone
-		icone.texture = load(c) if ResourceLoader.exists(c) else load(ICONES % nome_icone)
+		icone.texture = Visuais.icone(id)  # ícones de equipamento da Marin
+		if icone.texture == null:
+			var nome_icone: String = ICONE_EQUIP.get(id, "cozinha")
+			var c := "res://assets/ui/icones/interface/%s.svg" % nome_icone
+			icone.texture = load(c) if ResourceLoader.exists(c) else load(ICONES % nome_icone)
 	topo.add_child(icone)
 	if situacao == "bloqueado" or situacao == "em_breve":
 		var cadeado := TextureRect.new()
@@ -209,7 +211,7 @@ func _card_melhoria(tipo: String, id: String) -> Control:
 		selo.rotation = -0.2
 		topo.add_child(selo)
 	var nome_txt := Dados.nome_ingrediente(id) if tipo == "ingrediente" else Dados.t("eq_" + id)
-	var nome := Tema.rotulo(nome_txt, 20, Tema.FUNDO)
+	var nome := Tema.rotulo(nome_txt, 20, Tema.TEXTO)
 	nome.add_theme_font_override("font", Tema.fonte(true))
 	nome.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(nome)
@@ -218,7 +220,7 @@ func _card_melhoria(tipo: String, id: String) -> Control:
 		desc = Dados.t("pc_no_lanche", {"preco": Dados.reais(float(item.get("preco_no_lanche", 0)))})
 	else:
 		desc = Dados.t("eqd_" + id)
-	var l_desc := Tema.rotulo(desc, 15, Color(Tema.FUNDO, 0.7))
+	var l_desc := Tema.rotulo(desc, 15, Color(Tema.TEXTO, 0.7))
 	l_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l_desc.custom_minimum_size = Vector2(CARD_MELHORIA.x - 24, 0)
@@ -235,7 +237,7 @@ func _card_melhoria(tipo: String, id: String) -> Control:
 			v.add_child(l)
 		"bloqueado", "em_breve":
 			var txt := Dados.t("pc_em_breve") if situacao == "em_breve" else Dados.t("pc_nivel_x", {"n": int(item.get("nivel", 1))})
-			var l := Tema.rotulo(txt, 18, Tema.FUNDO)
+			var l := Tema.rotulo(txt, 18, Tema.TEXTO)
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			v.add_child(l)
 		"a_venda":
@@ -300,8 +302,7 @@ func _montar_moveis() -> void:
 	# direita: a peça escolhida, grande e girando
 	var direita := PanelContainer.new()
 	direita.custom_minimum_size = Vector2(330, 0)
-	var fundo := Tema.botao_caixa(Tema.SUPERFICIE, 18, false)
-	fundo.bg_color = Color(Tema.SUPERFICIE, 0.9)
+	var fundo := Tema.botao_caixa(Tema.CREME, 18, false)
 	direita.add_theme_stylebox_override("panel", fundo)
 	corpo.add_child(direita)
 	var det := VBoxContainer.new()
@@ -351,7 +352,7 @@ static func pecas_do_grupo(grupo: String) -> Array:
 func _filtrar(grupo: String) -> void:
 	grupo_moveis = grupo
 	for g in _botoes_grupo:
-		Tema.pintar_botao(_botoes_grupo[g], Tema.DESTAQUE.darkened(0.1) if g == grupo else Tema.SUPERFICIE.lightened(0.12))
+		Tema.pintar_botao(_botoes_grupo[g], Tema.DESTAQUE.darkened(0.1) if g == grupo else Tema.CREME)
 	var grade := _area.find_child("Cards", true, false) as GridContainer
 	for filho in grade.get_children():
 		grade.remove_child(filho)  # sai já: os cards novos têm os mesmos nomes
@@ -397,7 +398,7 @@ func _card(id: String) -> Button:
 	var grupo := str(Dados.peca(id).get("grupo", "salao"))
 	foto.texture = Vitrine.fotos.get(id, load(ICONES % grupo) if ResourceLoader.exists(ICONES % grupo) else null)
 	v.add_child(foto)
-	var nome := Tema.rotulo(loja.construcao.nome_peca(id), 16, Tema.FUNDO)
+	var nome := Tema.rotulo(loja.construcao.nome_peca(id), 16, Tema.TEXTO)
 	nome.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nome.autowrap_mode = TextServer.AUTOWRAP_OFF
 	nome.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -406,7 +407,7 @@ func _card(id: String) -> Button:
 	var preco := Tema.rotulo("R$ %.0f" % float(Dados.peca(id)["preco"]), 20, Tema.SUCESSO.darkened(0.35))
 	if not Jogo.movel_liberado(id):  # ainda não: cadeado e o nível que libera
 		preco.text = "🔒 " + Dados.t("pc_nivel_x", {"n": Jogo.nivel_movel(id)})
-		preco.add_theme_color_override("font_color", Tema.FUNDO)
+		preco.add_theme_color_override("font_color", Tema.TEXTO)
 		foto.modulate = Color(1, 1, 1, 0.45)
 	preco.add_theme_font_override("font", Tema.fonte(true))
 	preco.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -476,7 +477,7 @@ func _montar_equipe() -> void:
 		return
 	_area_equipe.add_child(Tema.rotulo(Dados.t("pc_candidato", {
 		"nome": _candidato["nome"], "trait": Dados.t("trait_" + str(_candidato["trait"])),
-		"salario": "%.0f" % float(_candidato["salario"])}), 24, Tema.LANCHONETE_CREME))
+		"salario": "%.0f" % float(_candidato["salario"])}), 24, Tema.TEXTO))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 12)
 	h.add_child(Tema.botao(Dados.t("pc_contratar_botao"), _contratar, Vector2(240, 64)))

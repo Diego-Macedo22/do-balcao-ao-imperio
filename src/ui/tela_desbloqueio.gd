@@ -32,7 +32,9 @@ func montar() -> void:
 	icone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icone.custom_minimum_size = Vector2(170, 170)
 	icone.size = Vector2(170, 170)
-	icone.texture = Visuais.icone(id) if eh_ing else Visuais.icone("estrela_xp")
+	icone.texture = Visuais.icone(id)
+	if icone.texture == null and not eh_ing:
+		icone.texture = Visuais.icone("estrela_xp")
 	var no_palco: Control = icone
 	if icone.texture == null and eh_ing:
 		# sem ícone ainda: o ingrediente em 3D, girando no meio dos raios
@@ -52,7 +54,7 @@ func montar() -> void:
 		var c := palco.size / 2.0
 		_raios.position = c
 		no_palco.position = c - no_palco.size / 2.0)
-	var nome := Tema.titulo(Dados.nome_ingrediente(id) if eh_ing else Dados.t("eq_" + id), 44, Tema.FUNDO)
+	var nome := Tema.titulo(Dados.nome_ingrediente(id) if eh_ing else Dados.t("eq_" + id), 44, Tema.TEXTO)
 	nome.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	conteudo.add_child(nome)
 	var item := Jogo.item_progressao(tipo, id)
@@ -66,7 +68,7 @@ func montar() -> void:
 			linhas.append(Dados.t("pc_sem_cuba"))
 	else:
 		linhas.append(Dados.t("eqd_" + id))
-	var info := Tema.rotulo("\n".join(linhas), 24, Color(Tema.FUNDO, 0.8))
+	var info := Tema.rotulo("\n".join(linhas), 24, Color(Tema.TEXTO, 0.8))
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	conteudo.add_child(info)

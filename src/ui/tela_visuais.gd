@@ -14,7 +14,7 @@ func montar() -> void:
 	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	conteudo.add_child(rolagem)
 	var texto := Tema.rotulo("\n".join(lista.map(func(c): return str(c).trim_prefix("res://"))) if not lista.is_empty()
-		else Dados.t("visuais_nenhum"), 20, Tema.LANCHONETE_CREME)
+		else Dados.t("visuais_nenhum"), 20, Tema.TEXTO)
 	texto.custom_minimum_size = Vector2(840, 0)
 	rolagem.add_child(texto)
 	var h := linha()

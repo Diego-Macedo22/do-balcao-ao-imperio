@@ -46,7 +46,7 @@ static func _peca(ing: String, ramo: String, largura_pao: float = 0.0) -> Node3D
 	var cor := Color(str(dados.get("cor_placeholder", "#999999")))
 	if ing in Dados.progressao.get("molhos", []):
 		return _disco(cor, base * 0.86, 0.012)  # calda espalhada (o modelo do molho é a bisnaga)
-	if ing == "ovo":  # ovo frito: clara larga e gema no meio
+	if ing == "ovo" and not ResourceLoader.exists(Visuais.caminho("produto", "ovo", ramo)):  # sem modelo: clara e gema
 		var ovo := _disco(cor, base * 0.9, 0.012)
 		var gema := MeshInstance3D.new()
 		var s := SphereMesh.new()
@@ -66,6 +66,8 @@ static func _peca(ing: String, ramo: String, largura_pao: float = 0.0) -> Node3D
 		return raiz
 	if ing == "carne":  # no lanche a carne já passou pela chapa
 		return Visuais.carne("", Vector3(largura, altura, largura), Chapa.COR_CRUA, Chapa.COR_PRONTA, Chapa.COR_QUEIMADA)
+	if ing in ["ovo", "picles"]:  # modelos da Marin: acompanham a largura do pão
+		largura = base * (0.92 if ing == "ovo" else 0.8)
 	var peca := Visuais.modelo("produto", id, ramo, Vector3(largura, altura, largura),
 		{"forma": "cilindro", "cor": Color(str(dados.get("cor_placeholder", "#999999")))})
 	return peca
