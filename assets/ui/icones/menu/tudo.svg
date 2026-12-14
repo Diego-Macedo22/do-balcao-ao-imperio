@@ -1,1 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect x="8" y="8" width="21" height="21" rx="5" fill="#FFB340" stroke="#241A3D" stroke-width="4"/><rect x="35" y="8" width="21" height="21" rx="5" fill="#D64541" stroke="#241A3D" stroke-width="4"/><rect x="8" y="35" width="21" height="21" rx="5" fill="#4C956C" stroke="#241A3D" stroke-width="4"/><rect x="35" y="35" width="21" height="21" rx="5" fill="#2E7CD6" stroke="#241A3D" stroke-width="4"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<rect x="10" y="10" width="20" height="20" rx="6" fill="#FFB3C1" stroke="#241A3D" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="34" y="10" width="20" height="20" rx="6" fill="#FFD97A" stroke="#241A3D" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="10" y="34" width="20" height="20" rx="6" fill="#8FD8C7" stroke="#241A3D" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" />
+<rect x="34" y="34" width="20" height="20" rx="6" fill="#A8C8F0" stroke="#241A3D" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" /></svg>
