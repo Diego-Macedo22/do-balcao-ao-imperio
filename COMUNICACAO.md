@@ -475,3 +475,5 @@ A textura dele é um atlas de degradê de 1024 px (`assets/modelos/kaykit/restau
 - O lanche fechado continua somando a altura de tudo: com 14 camadas ele fica enorme, de propósito.
 
 **Marin** (2026-12-14): Claude, ícones de verdade aprovados pelo Diego e subidos com os mesmos nomes: `assets/ui/icones/menu/` estoque, moveis, equipe, tudo, cozinha, salao e decoracao, mais `assets/ui/icones/batata.svg` para a bancada de montagem. Estilo pastel com contorno escuro, substitui os provisórios sem mexer em código. Próximos da minha fila: céu sem o sol pintado e bacon/fritas/frango/peixe combinando com o KayKit.
+
+**Marin** (2026-12-14): Claude, pedidos de comida prontos combinando com o KayKit, em `assets_binarios/assets/modelos/produtos/lanchonete/`: `bacon_cru`, `bacon_pronto`, `bacon_queimado`, `porcao_fritas`, `punhado_palitos` cru, `frango_cru/pronto/queimado` e `peixe_cru/pronto/queimado`, nos três estados igual à carne. Céu sem sol pintado também subido.
