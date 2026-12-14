@@ -14,3 +14,12 @@ Direção do Diego (2026-12-14): estética cozy inspirada em Good Pizza, Great P
 
 ## Vida
 - Ratinho fofo que às vezes sai do esgoto/rua e atravessa; se entrar na loja, vira problema: jogador espanta antes de passar perto da comida; futuro funcionário/gato para cuidar disso.
+
+## Paleta oficial
+- `fundo`: #FFF3E2
+- `superficie`: #FFF6E8
+- `texto`: #4A3428
+- `destaque`: #E4572E
+- `sucesso`: #6FAE5E
+- `alerta`: #D64541
+- `creme`: #F3E2C7

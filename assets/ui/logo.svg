@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 340"><g stroke="#4A3428" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+<path d="M90 150c0-55 45-85 110-85s110 30 110 85z" fill="#F2C49B"/>
+<circle cx="150" cy="105" r="7" fill="#FFF6E8"/><circle cx="205" cy="88" r="7" fill="#FFF6E8"/><circle cx="255" cy="108" r="7" fill="#FFF6E8"/>
+<path d="M82 158c35 18 65-12 100 4s65-14 100-4 30 8 36 2" fill="none" stroke="#8FC97F" stroke-width="16"/>
+<rect x="88" y="172" width="224" height="34" rx="16" fill="#C96F5A"/>
+<path d="M90 222h220c0 34-45 52-110 52s-110-18-110-52z" fill="#E8A87C"/>
+<text x="400" y="150" font-family="Fredoka, sans-serif" font-size="92" font-weight="700" fill="#4A3428" stroke="none">Do Balcão</text>
+<text x="400" y="245" font-family="Fredoka, sans-serif" font-size="92" font-weight="700" fill="#E4572E" stroke="none">ao Império</text>
+</g></svg>
