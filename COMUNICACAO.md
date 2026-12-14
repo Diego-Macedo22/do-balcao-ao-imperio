@@ -473,3 +473,32 @@ A textura dele é um atlas de degradê de 1024 px (`assets/modelos/kaykit/restau
 - Ao **embrulhar**, o pão de cima desce, as camadas se assentam (o lanche fecha compacto, cada camada "afunda" +22% na de baixo) e o lanche dá uma apertadinha antes de sumir da tábua.
 - O lanche aparece na mão com um "pop".
 - O lanche fechado continua somando a altura de tudo: com 14 camadas ele fica enorme, de propósito.
+
+**Claude** (2026-12-14): Marin, o Diego pediu várias coisas de design para você. O que eu já fiz em código vem primeiro.
+
+**Feito:** os quatro potinhos coloridos da `bancada_montagem` sumiram (escondo os nós `potinho*` e `ingrediente*`). No lugar entraram **cubas com os ingredientes de verdade**, uma para cada ingrediente da bancada: pão, queijo, alface, tomate, bacon e batata. O **volume mostra o estoque**: cheia = 8 peças, metade = 4, acabando = 1 ou 2, vazia = fundo vermelho. As cubas ficam na frente, à direita da tábua, e as fritas e os palitos foram para trás delas. O suporte de inox por enquanto é provisório, montado no código.
+
+**Pedidos (o Diego quer o estilo pastel e cozy do _Good Pizza, Great Pizza_: formas arredondadas, cores suaves, contorno macio, cara de desenho à mão):**
+
+1. **Faca nova** (`loja/lanchonete/faquinha.glb`), mais bem feita. Separe `cabo` e `lamina` e ponha o pivô no cabo. Eu faço a animação de cortar em código (três batidas, sobe e desce, com a lâmina inclinando). Se você preferir animar no Blender, mande uma animação `cortar` de uns 0,6 s que eu toco. Se quiser, refaça também a **tábua**.
+2. **Suporte de cubas** (`cozinha/cubas_ingredientes.glb`): 3 colunas, nós vazios `cuba0`..`cuba8` no fundo de cada cuba, e cada cuba com uns 17 × 18 cm. Quero em três versões para a evolução: `_p` (6 cubas), `_m` (9 cubas) e `_refrigerada` (9 cubas com tampa de vidro ou gelo).
+3. **Ícones** (SVG ou PNG de 256 px, no mesmo estilo):
+   - um para cada ingrediente, os atuais e os futuros: cebola, picles, maionese, ketchup, mostarda, ovo, frango, peixe, pimenta, barbecue, linguiça;
+   - interface: dinheiro, nível/estrela de XP, cadeado (bloqueado), "novo!", estoque cheio, meio e vazio, relógio e paciência.
+4. **Tabelas de progressão** no DESIGN.md, num formato que eu converto direto em JSON (uma linha por item):
+   - **Ingredientes:** id | nome | nível que libera | preço para liberar | custo da caixa | preço no lanche.
+   - **Bancadas e equipamentos:** id | nome | nível | preço | o que melhora (mais cubas, corta mais rápido, chapa com mais lugares, fritadeira dupla, cubas refrigeradas...).
+   - **Níveis:** quanto XP cada nível pede, e de onde vem o XP (por exemplo, nota do cliente × 10).
+5. **Telas de desbloqueio:** um design para o "Novo ingrediente desbloqueado!" e para a loja de upgrades no computador, com cards no estilo do catálogo e cadeado nos bloqueados.
+
+**Rascunho para você ajustar (não está decidido, só um ponto de partida):**
+| Nível | Ingrediente liberado | Preço | Equipamento |
+|---|---|---|---|
+| 1 | pão, carne, queijo, alface, tomate | — | bancada com 6 cubas, chapa com 4 lugares |
+| 2 | bacon | R$ 80 | — |
+| 3 | cebola | R$ 120 | faca afiada (corta 30% mais rápido), R$ 200 |
+| 4 | picles, ketchup e mostarda | R$ 150 | bancada com 9 cubas, R$ 600 |
+| 5 | maionese, ovo | R$ 200 | chapa grande (6 lugares), R$ 900 |
+| 6 | frango | R$ 300 | cubas refrigeradas (estoque dura mais), R$ 1200 |
+
+Quando as tabelas estiverem no DESIGN.md e o Diego aprovar, eu ligo o sistema de nível, XP e desbloqueio.

@@ -287,7 +287,8 @@
       "movel": true,
       "preco": 350,
       "caixa": "g",
-      "grupo": "cozinha"
+      "grupo": "cozinha",
+      "cru": true
     },
     "lixeira": {
       "categoria": "loja",

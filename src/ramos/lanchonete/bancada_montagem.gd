@@ -13,8 +13,9 @@ const LUGAR_PILHA := Vector2(-0.11, -0.06)
 const LUGAR_CORTE := Vector2(0.2, 0.12)
 const LUGAR_TOPO := Vector2(0.22, -0.2)
 const LUGAR_FACA := Vector2(0.05, 0.31)  # descansando na beirada da frente, à vista
-const LUGAR_FRITAS := Vector2(0.4, 0.02)  # entre a tábua e os potinhos
-const LUGAR_PALITOS := Vector2(0.42, 0.2)  # na frente das fritas
+const LUGAR_FRITAS := Vector2(0.47, -0.22)  # atrás das cubas (a porção é alta, não tapa nada)
+const LUGAR_PALITOS := Vector2(0.72, -0.22)  # ao lado das fritas
+const CANTO_CUBAS := Vector2(0.08, -0.02)  # canto de trás-esquerdo das cubas: na frente, à direita da tábua
 
 var montagem: Array = []  # ingredientes de baixo pra cima
 var pontos_carne: Array = []  # ponto de cada carne posta na montagem
@@ -28,6 +29,7 @@ var _topo_visual: Node3D
 var _fritas_visual: Node3D
 var _palitos_visual: Node3D
 var _faca: Node3D
+var estacao: EstacaoIngredientes
 var _geracao := 0  # descartar no meio do corte cancela o corte
 var _camadas_mostradas := 0  # pra só a camada nova cair na pilha
 
@@ -38,6 +40,15 @@ const TEMPO_QUEDA := 0.22
 func preparar() -> void:
 	if visual.name == "Placeholder":
 		_placeholder_bancada()
+	# os potinhos coloridos do modelo saem: no lugar entram as cubas com os ingredientes de verdade
+	for no in visual.find_children("*", "", true, false):
+		if str(no.name).begins_with("potinho") or str(no.name).begins_with("ingrediente"):
+			(no as Node3D).visible = false
+	estacao = EstacaoIngredientes.new()
+	estacao.name = "Cubas"
+	add_child(estacao)
+	estacao.position = Vector3(CANTO_CUBAS.x, tamanho.y + 0.022, CANTO_CUBAS.y)
+	estacao.montar(Dados.ramo(Jogo.ramo).get("ingredientes", []).filter(func(i): return i != "carne"))
 	_faca = Node3D.new()
 	_faca.name = "Faquinha"
 	var f := Visuais.modelo("loja", "faquinha", Jogo.ramo, Vector3(0.45, 0.02, 0.04), {"cor": Color("#C9CED3")})
@@ -56,20 +67,6 @@ func _placeholder_bancada() -> void:
 	tabua.material_override = Visuais.material(Color("#C89B62"))
 	tabua.position = Vector3(0.2, tamanho.y + 0.015, 0.05)
 	visual.add_child(tabua)
-	var ings: Array = Dados.ramo(Jogo.ramo).get("ingredientes", []).filter(func(i): return i != "carne")
-	for i in ings.size():
-		var pote := MeshInstance3D.new()
-		var c := CylinderMesh.new()
-		c.top_radius = 0.06
-		c.bottom_radius = 0.05
-		c.height = 0.07
-		c.radial_segments = 10
-		c.rings = 1
-		pote.mesh = c
-		var cor := Color(str(Dados.produtos.get(ings[i], {}).get("cor_placeholder", "#999999")))
-		pote.material_override = Visuais.material(cor)
-		pote.position = Vector3(-0.5 + (i % 3) * 0.14, tamanho.y + 0.035, -0.12 + int(i / 3) * 0.15)
-		visual.add_child(pote)
 
 
 func acao(j: Jogador) -> String:

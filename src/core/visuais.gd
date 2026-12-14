@@ -51,13 +51,14 @@ const COMIDA_KAYKIT := {
 	"carne": "food_ingredient_burger_uncooked", "carne_pronta": "food_ingredient_burger_cooked",
 	"carne_queimada": "food_ingredient_burger_trash",
 	"queijo": "food_ingredient_cheese_slice", "alface": "food_ingredient_lettuce_slice",
+	"alface_inteira": "food_ingredient_lettuce",
 	"tomate": "food_ingredient_tomato", "tomate_fatia": "food_ingredient_tomato_slice",
 	"batata": "food_ingredient_potato",  # (palitos: o "chopped" dele é batata em cubos, fica o nosso)
 	"cebola": "food_ingredient_onion", "cebola_fatia": "food_ingredient_onion_rings",
 	"presunto": "food_ingredient_ham", "ketchup": "ketchup", "mostarda": "mustard",
 }
 ## Com que modelo nosso comparar o tamanho (a carne pronta/queimada mede como a crua).
-const REFERENCIA_KAYKIT := {"carne_pronta": "carne", "carne_queimada": "carne"}
+const REFERENCIA_KAYKIT := {"carne_pronta": "carne", "carne_queimada": "carne", "alface_inteira": "alface"}
 ## Largura fixa (m) de quem vai na pilha do lanche: tudo um pouco mais largo que o pão (32 cm), em
 ## degraus, pra cada camada aparecer na borda — senão a cúpula do pão tampa tomate e cebola.
 const LARGURA_KAYKIT := {"queijo": 0.37, "alface": 0.38, "tomate_fatia": 0.34, "cebola_fatia": 0.34}

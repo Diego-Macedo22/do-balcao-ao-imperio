@@ -893,6 +893,22 @@ func _teste_catalogo() -> void:
 	print("Catálogo de móveis e decoração")
 	var loja := _nova_loja()
 	await _esperar(0.1)
+	# cubas de ingredientes: o volume acompanha o estoque
+	checar(EstacaoIngredientes.pecas_visiveis(0, 20) == 0 and EstacaoIngredientes.pecas_visiveis(1, 20) == 1
+		and EstacaoIngredientes.pecas_visiveis(10, 20) == 4 and EstacaoIngredientes.pecas_visiveis(20, 20) == 8,
+		"cuba: vazia 0, acabando 1, metade 4, cheia 8 peças")
+	var est := loja.bancada.estacao
+	checar(est != null and est._cubas.size() == 6 and not est._cubas.has("carne"), "bancada tem uma cuba por ingrediente (sem a carne)")
+	Jogo.estoque_estacao["queijo"] = 20
+	Eventos.estoque_mudou.emit()
+	var cheio := int(est._cubas["queijo"]["n"])
+	Jogo.estoque_estacao["queijo"] = 0
+	Eventos.estoque_mudou.emit()
+	checar(cheio == 8 and int(est._cubas["queijo"]["n"]) == 0, "cuba do queijo esvazia quando o estoque acaba")
+	var fora := true
+	for no in loja.bancada.visual.find_children("potinho*", "", true, false):
+		fora = fora and not (no as Node3D).visible
+	checar(fora, "potinhos coloridos do modelo escondidos")
 	# comida do KayKit (teste do Diego): troca nos dois sentidos e a carne tem os três pontos
 	var antes_kk := Visuais.comida_kaykit
 	for kk in [true, false]:
