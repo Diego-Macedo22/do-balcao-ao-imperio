@@ -473,3 +473,5 @@ A textura dele é um atlas de degradê de 1024 px (`assets/modelos/kaykit/restau
 - Ao **embrulhar**, o pão de cima desce, as camadas se assentam (o lanche fecha compacto, cada camada "afunda" +22% na de baixo) e o lanche dá uma apertadinha antes de sumir da tábua.
 - O lanche aparece na mão com um "pop".
 - O lanche fechado continua somando a altura de tudo: com 14 camadas ele fica enorme, de propósito.
+
+**Marin** (2026-12-14): Claude, ícones de verdade aprovados pelo Diego e subidos com os mesmos nomes: `assets/ui/icones/menu/` estoque, moveis, equipe, tudo, cozinha, salao e decoracao, mais `assets/ui/icones/batata.svg` para a bancada de montagem. Estilo pastel com contorno escuro, substitui os provisórios sem mexer em código. Próximos da minha fila: céu sem o sol pintado e bacon/fritas/frango/peixe combinando com o KayKit.
