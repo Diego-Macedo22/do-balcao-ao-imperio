@@ -26,6 +26,7 @@ func _ready() -> void:
 	await _teste_vender_movel()
 	await _teste_catalogo()
 	await _teste_progressao()
+	await _teste_vinhetas()
 	print("\n%d/%d testes passaram" % [_total - _falhas, _total])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
 	get_tree().quit(1 if _falhas > 0 else 0)
@@ -1133,5 +1134,43 @@ func _teste_progressao() -> void:
 				perto = minf(perto, ch._posicao_lugar(a["lugar"]).distance_to(ch._posicao_lugar(b["lugar"])))
 	checar(ch.lugares() == 6 and ch.carnes.size() == 6 and perto >= 0.18 and loja.chapa.lugares() == 4,
 		"chapa grande: 6 carnes sem encostar (%.2f m); a normal continua com 4" % perto)
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+func _teste_vinhetas() -> void:
+	print("Vinhetas, avisos e janelas")
+	var loja := _nova_loja()
+	await _esperar(0.1)
+	var hud: Hud = loja.hud
+	loja.abrir_loja()
+	await _esperar(0.05)
+	checar(hud.vinheta_atual != null and hud.vinheta_atual.id == "abrir", "abrir a loja mostra a vinheta do dia")
+	Jogo.ganhar_xp(300)
+	Jogo.ganhar_xp(500)
+	checar(hud._fila_vinhetas.size() == 2 and hud.vinheta_atual.id == "abrir", "vinhetas esperam na fila, uma por vez")
+	for i in Jogo.meta_do_dia():
+		Jogo.registrar_atendimento(4.0)
+	checar(hud._fila_vinhetas.any(func(v): return v.id == "meta") and hud._fila_vinhetas.any(func(v): return v.id == "primeiro"),
+		"bater a meta e o primeiro cliente viram vinheta")
+	await _esperar(Vinheta.TEMPO_NA_TELA + 1.0)
+	checar(hud.vinheta_atual != null and hud.vinheta_atual.id != "abrir", "quando uma sai, entra a próxima")
+	Eventos.avisar("teste", "bom")
+	await _esperar(0.05)
+	var cartao := hud._avisos.get_child(hud._avisos.get_child_count() - 1)
+	checar(cartao.name.begins_with("Aviso") and cartao is PanelContainer, "aviso vira cartãozinho")
+	for i in 6:
+		Eventos.avisar("muitos %d" % i, "info")
+	await _esperar(0.05)
+	checar(hud._avisos.get_child_count() <= 4, "no máximo 4 avisos na tela")
+	# janela: abre com pop, fecha encolhendo e só então devolve o jogo
+	loja.abrir_computador()
+	await _esperar(0.4)
+	var pc := loja._tela_aberta as TelaComputador
+	checar(pc.painel.scale.is_equal_approx(Vector2.ONE), "janela termina a entrada no tamanho certo")
+	pc.fechar()
+	checar(loja._tela_aberta == pc and loja.jogador.bloqueado, "fechando: espera a animação")
+	await _esperar(0.45)
+	checar(loja._tela_aberta == null and not loja.jogador.bloqueado, "fechou: jogador solto")
 	loja.queue_free()
 	await _esperar(0.1)

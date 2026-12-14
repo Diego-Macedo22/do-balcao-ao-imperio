@@ -162,6 +162,10 @@ func registrar_atendimento(nota: float) -> void:
 	registro["atendidos"] = int(registro["atendidos"]) + 1
 	(registro["notas"] as Array).append(nota)
 	_ajustar_reputacao(nota)
+	if dia == 1 and int(registro["atendidos"]) == 1:
+		Eventos.marco.emit("primeiro")
+	if int(registro["atendidos"]) == meta_do_dia():
+		Eventos.marco.emit("meta")
 	ganhar_xp(int(round(nota * float(Dados.progressao.get("xp_por_nota", 10)))))
 
 

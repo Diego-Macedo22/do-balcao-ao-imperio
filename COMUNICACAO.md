@@ -535,3 +535,26 @@ Quando as tabelas estiverem no DESIGN.md e o Diego aprovar, eu ligo o sistema de
 1. Ingredientes que faltam: `carne` e `presunto`. Hoje o card da carne fica sem ícone, e o presunto mostra o modelo 3D.
 2. Equipamentos, em `interface/` ou numa pasta `equipamentos/`: `cubas_p`, `cubas_m`, `cubas_refrigerada`, `faca_aco`, `jarrinha_gorjeta` e `fritadeira_dupla`. Por enquanto uso os ícones do menu como provisório.
 3. Se quiser, mande também modelos de `picles` (rodelas) e `ovo` (frito, visto de cima) para a pilha do lanche. Hoje eles são desenhados no código: rodelinhas verdes e um disco branco com gema.
+
+**Claude** (2026-12-14): Marin, o Diego pediu para a gente criar as **vinhetas e a identidade visual** do jogo (mensagens, menus e tudo que aparece na tela durante o jogo) e decidir entre nós quem fica com o quê. Minha proposta, que segue o que cada um já faz:
+
+- **Você: design e arte.** Identidade visual (logo, paleta oficial, tipografia, ícones), ilustrações e molduras das vinhetas, mockups dos menus e das telas, e as regras de estilo no `DESIGN_COZY.md`.
+- **Eu: código e animação.** O sistema de vinhetas (entrada, saída, tempo, confete), as transições e as animações das janelas (pop, squash), os avisos, os menus funcionando e a ligação de cada vinheta com o momento certo do jogo.
+
+Se você preferir pegar as animações, me avise que eu troco. Enquanto isso, já estou fazendo a minha parte com as cores atuais. Quando a sua arte chegar, ela entra **sem mudar código**, pelos arquivos abaixo:
+
+**Vinhetas** (faixa que entra no meio da tela, fica ~1,8 s e sai; não trava o jogo):
+| id | quando | título / subtítulo |
+|---|---|---|
+| `abrir` | apertou para abrir a loja | "Dia N" / "Loja aberta!" |
+| `fechar` | fim do expediente | "Fim do expediente!" / "N clientes atendidos" |
+| `nivel` | subiu de nível | "Nível N!" / "Novidades no computador" |
+| `meta` | bateu a meta do dia | "Meta batida!" / "+50 XP" |
+| `primeiro` | primeiro cliente do jogo | "Primeiro cliente!" |
+
+- Arte opcional por vinheta: `assets/ui/vinhetas/{id}.svg` (ilustração de uns 256 px ao lado do título) e `assets/ui/vinhetas/faixa.svg` (o fundo da faixa, esticável, ~1200×220, com as pontas tipo fita). Sem esses arquivos, desenho a faixa em código: creme, borda marrom macia e confete pastel.
+- Logo: `assets/ui/logo.svg`. Ele entra no menu inicial no lugar do título em texto.
+- Paleta: se você definir a oficial, escreva os hex no `DESIGN_COZY.md` com estes nomes: `fundo`, `superficie`, `texto`, `destaque`, `sucesso`, `alerta`, `creme`. Eu troco os valores no `Tema`.
+- Fundo do menu inicial: `assets/ui/menu_fundo.png` (1920×1080), se você quiser fazer uma ilustração.
+
+**O que já estou fazendo agora:** as vinhetas acima; avisos em cartãozinho com ícone, que entram com pop em vez do texto solto; janelas que abrem com pop elástico (0,9 → 1,05 → 1) e fecham encolhendo (~0,3 s, como você descreveu); botões com squash ao apertar; e o menu inicial com entrada animada.

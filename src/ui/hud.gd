@@ -17,6 +17,8 @@ var _desempenho: Label
 var _nivel: Label
 var _barra_xp: ProgressBar
 var _caixa_xp: HBoxContainer
+var _fila_vinhetas: Array[Vinheta] = []
+var vinheta_atual: Vinheta
 
 
 func _ready() -> void:
@@ -86,6 +88,7 @@ func _ready() -> void:
 	_fase.add_theme_color_override("font_color", Tema.DESTAQUE)
 
 	_avisos = VBoxContainer.new()
+	_avisos.add_theme_constant_override("separation", 6)
 	_ancorar(_avisos, Control.PRESET_CENTER_TOP, Rect2(-300, 24, 600, 0))
 	_avisos.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_avisos)
@@ -107,6 +110,8 @@ func _ready() -> void:
 
 	Eventos.aviso.connect(_on_aviso)
 	Eventos.nivel_subiu.connect(_on_nivel)
+	Eventos.fase_mudou.connect(_on_fase)
+	Eventos.marco.connect(_on_marco)
 	Eventos.pedidos_mudaram.connect(_atualizar_tickets)
 	mostrar_controles(true)
 
@@ -201,31 +206,103 @@ func _atualizar_tickets() -> void:
 		_tickets.add_child(painel)
 
 
-func _on_nivel(n: int) -> void:
-	_on_aviso(Dados.t("aviso_nivel", {"n": n}), "bom")
+# --- Vinhetas (uma por vez, em fila) ------------------------------------------------
+
+func vinheta(id: String, titulo: String, sub: String = "", cor: Color = Tema.LANCHONETE_VERMELHO) -> void:
+	var v := Vinheta.criar(id, titulo, sub, cor)
+	v.terminou.connect(_proxima_vinheta)
+	_fila_vinhetas.append(v)
+	if vinheta_atual == null:
+		_proxima_vinheta()
+
+
+func _proxima_vinheta() -> void:
+	vinheta_atual = null
+	if _fila_vinhetas.is_empty():
+		return
+	vinheta_atual = _fila_vinhetas.pop_front()
+	add_child(vinheta_atual)
 	Visuais.tocar("contratou")
+
+
+func _on_fase(fase: String) -> void:
+	match fase:
+		"aberta":
+			vinheta("abrir", Dados.t("hud_dia", {"dia": Jogo.dia}), Dados.t("vinheta_abrir_sub"), Tema.LANCHONETE_VERMELHO)
+		"fechando":
+			vinheta("fechar", Dados.t("vinheta_fechar"), Dados.t("vinheta_fechar_sub"), Color("#8A5A9E"))
+
+
+func _on_marco(id: String) -> void:
+	match id:
+		"meta":
+			vinheta("meta", Dados.t("vinheta_meta"), Dados.t("vinheta_meta_sub", {"xp": int(Dados.progressao.get("xp_meta", 50))}),
+				Color("#3E9B62"))
+		"primeiro":
+			vinheta("primeiro", Dados.t("vinheta_primeiro"), Dados.t("vinheta_primeiro_sub"), Color("#D98A2B"))
+
+
+func _on_nivel(n: int) -> void:
+	vinheta("nivel", Dados.t("vinheta_nivel", {"n": n}), Dados.t("vinheta_nivel_sub"), Color("#D98A2B"))
 	_caixa_xp.pivot_offset = _caixa_xp.size / 2.0
 	var tw := create_tween()
 	tw.tween_property(_caixa_xp, "scale", Vector2(1.25, 1.25), 0.15).set_trans(Tween.TRANS_BACK)
 	tw.tween_property(_caixa_xp, "scale", Vector2.ONE, 0.2)
 
 
+const ICONE_AVISO := {"bom": "estrela_xp", "ruim": "paciencia", "info": "relogio"}
+const COR_AVISO := {"bom": Color("#3E9B62"), "ruim": Color("#D9534F"), "info": Color("#B07A55")}
+
+
+## Aviso em cartãozinho creme: faixa colorida do lado, ícone, entra com pop e sobe sumindo.
 func _on_aviso(texto: String, tipo: String) -> void:
-	var cor := Tema.TEXTO
-	if tipo == "bom":
-		cor = Tema.SUCESSO
-	elif tipo == "ruim":
-		cor = Tema.ALERTA
-	var l := Tema.rotulo(texto, 26, cor)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_constant_override("outline_size", 8)
-	_avisos.add_child(l)
-	if _avisos.get_child_count() > 4:
-		_avisos.get_child(0).queue_free()
-	var tw := l.create_tween()
-	tw.tween_interval(2.2)
-	tw.tween_property(l, "modulate:a", 0.0, 0.6)
-	tw.tween_callback(l.queue_free)
+	var cor: Color = COR_AVISO.get(tipo, COR_AVISO["info"])
+	var cartao := PanelContainer.new()
+	cartao.name = "Aviso"
+	cartao.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cartao.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#FFF1D6")
+	sb.set_corner_radius_all(18)
+	sb.border_color = cor
+	sb.border_width_left = 10
+	sb.border_width_bottom = 4
+	sb.shadow_color = Color(0, 0, 0, 0.25)
+	sb.shadow_size = 6
+	sb.shadow_offset = Vector2(0, 3)
+	sb.content_margin_left = 14
+	sb.content_margin_right = 20
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 8
+	cartao.add_theme_stylebox_override("panel", sb)
+	var linha := HBoxContainer.new()
+	linha.add_theme_constant_override("separation", 10)
+	linha.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cartao.add_child(linha)
+	var icone := TextureRect.new()
+	icone.texture = Visuais.icone(ICONE_AVISO.get(tipo, "relogio"))
+	icone.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icone.custom_minimum_size = Vector2(34, 34)
+	icone.visible = icone.texture != null
+	linha.add_child(icone)
+	var l := Tema.rotulo(texto, 22, Color("#4A3426"))
+	l.add_theme_font_override("font", Tema.fonte(true))
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	linha.add_child(l)
+	_avisos.add_child(cartao)
+	while _avisos.get_child_count() > 4:
+		var velho := _avisos.get_child(0)
+		_avisos.remove_child(velho)
+		velho.queue_free()
+	cartao.resized.connect(func(): cartao.pivot_offset = cartao.size / 2.0)
+	cartao.scale = Vector2(0.6, 0.6)
+	var tw := cartao.create_tween()
+	tw.tween_property(cartao, "scale", Vector2(1.06, 1.06), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(cartao, "scale", Vector2.ONE, 0.08)
+	tw.tween_interval(2.4)
+	tw.tween_property(cartao, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(cartao.queue_free)
 
 
 func _fim_fase() -> void:

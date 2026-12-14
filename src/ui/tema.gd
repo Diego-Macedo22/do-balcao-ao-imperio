@@ -129,7 +129,21 @@ static func botao(texto: String, ao_apertar: Callable, tamanho_min := Vector2(0,
 	b.text = texto
 	b.custom_minimum_size = tamanho_min
 	b.pressed.connect(ao_apertar)
+	Tema.apertadinha(b)
 	return b
+
+
+## Squash ao tocar: o botão encolhe um pouco e volta com um pulinho (DESIGN_COZY).
+static func apertadinha(b: Control) -> void:
+	b.resized.connect(func(): b.pivot_offset = b.size / 2.0)
+	var baixar := func():
+		var tw := b.create_tween()
+		tw.tween_property(b, "scale", Vector2(1.04, 0.9), 0.06)
+	var subir := func():
+		var tw := b.create_tween()
+		tw.tween_property(b, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	b.button_down.connect(baixar)
+	b.button_up.connect(subir)
 
 
 static func rotulo(texto: String, tamanho_fonte: int = 24, cor: Color = TEXTO) -> Label:

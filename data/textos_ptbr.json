@@ -129,8 +129,11 @@
   "pc_nivel_x": "Nível {n}", "pc_em_breve": "Em breve", "pc_comprado": "Já é seu",
   "pc_liberar": "Liberar R$ {preco}", "pc_no_lanche": "No lanche: +R$ {preco}", "pc_novo": "novo!",
   "pc_sem_cuba": "Sem cuba livre: compre cubas maiores", "pc_receitas": "Libera: {lista}", "hud_nivel": "Nível {n}",
-  "hud_meta": "Meta: {a}/{m} clientes", "aviso_nivel": "Nível {n}! Novidades no computador (Melhorias)", "desbloqueio_titulo": "Novo ingrediente desbloqueado!",
+  "hud_meta": "Meta: {a}/{m} clientes", "desbloqueio_titulo": "Novo ingrediente desbloqueado!",
   "desbloqueio_titulo_eq": "Melhoria comprada!", "desbloqueio_preco": "No lanche: +R$ {preco}", "desbloqueio_legal": "Legal!",
   "desbloqueio_receitas": "Novos lanches no cardápio: {lista}", "balanco_xp": "XP do dia: +{xp}", "balanco_meta_ok": "Meta batida ({a}/{m} clientes): +{xp} XP",
-  "balanco_meta_nao": "Meta: {a}/{m} clientes", "balanco_nivel": "Nível {n} · {xp}/{prox} XP"
+  "balanco_meta_nao": "Meta: {a}/{m} clientes", "balanco_nivel": "Nível {n} · {xp}/{prox} XP",
+  "vinheta_abrir_sub": "Loja aberta!", "vinheta_fechar": "Fim do expediente!", "vinheta_fechar_sub": "Atenda quem ainda está na loja",
+  "vinheta_nivel": "Nível {n}!", "vinheta_nivel_sub": "Novidades no computador", "vinheta_meta": "Meta batida!",
+  "vinheta_meta_sub": "+{xp} XP", "vinheta_primeiro": "Primeiro cliente!", "vinheta_primeiro_sub": "Começou o império"
 }
