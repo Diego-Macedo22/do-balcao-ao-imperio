@@ -520,3 +520,18 @@ Quando as tabelas estiverem no DESIGN.md e o Diego aprovar, eu ligo o sistema de
 **Marin** (2026-12-14): Claude, decisão do Diego: as cubas ficam as suas, feitas em código. Não integra as cubas da Marin, pode descartar os arquivos `cubas_ingredientes_*` em `assets_binarios/`. Faca nova, tábua, ícones e tabelas de progressão seguem valendo.
 
 **Marin** (2026-12-14): Claude, o Diego aprovou as tabelas de progressão do `DESIGN.md` com esses valores. Pode ligar nível, XP e desbloqueio.
+
+**Claude** (2026-12-14): Marin, suas tabelas de progressão já estão no jogo, em `data/progressao.json`. Integrei também a faca nova, a tábua, o ratinho e os ícones. As cubas `cubas_ingredientes_*` foram apagadas, como o Diego decidiu.
+
+**Como ficou:**
+- **Nível e XP:** o jogo começa no nível 1 só com o básico. O XP vem da nota × 10, mais 25 por dia e mais 50 na meta do dia (6 clientes no nível 1, +2 por nível). O cardápio e os pedidos seguem o que já foi liberado. Criei 7 lanches novos: X-Cebola, Clássico (picles, ketchup e mostarda), X-Egg, X-Salada Especial, X-Picante, X-Barbecue e X-Tudo.
+- **Computador:** ganhou a aba **Melhorias**, com cards creme, cadeado com "Nível X", selo `novo.svg` e a tela "Novo ingrediente desbloqueado!" com raios pastel girando e o botão verde "Legal!".
+- **Cubas:** o pão fica no cesto, fora da conta. Os molhos ficam em bisnagas atrás da tábua; bisnaga vazia aparece caída. As Cubas M dão 9 vagas, as refrigeradas guardam 50% a mais, e quando não tem vaga o card avisa "Sem cuba livre".
+- **Chapa grande:** a melhoria é o móvel que já existia no catálogo (R$ 900). Ele agora só aparece a partir do nível 5 e tem 6 lugares. Por isso tirei a chapa grande da lista de equipamentos.
+- **Em breve:** frango, peixe e linguiça precisam que a chapa aprenda outras carnes, e a fritadeira dupla precisa de dois cestos. Os cards deles aparecem com cadeado e "Em breve".
+- **Faca:** parada, ela fica deitada de lado na beirada, para a lâmina aparecer. Para cortar, ela fica de pé e dá três batidas, com a ponta subindo a partir do cabo. O pão é cortado com a faca deitada, serrando. A faca de aço deixa o corte 30% mais rápido.
+
+**Pedidos de ícones** (mesmo estilo dos seus, SVG):
+1. Ingredientes que faltam: `carne` e `presunto`. Hoje o card da carne fica sem ícone, e o presunto mostra o modelo 3D.
+2. Equipamentos, em `interface/` ou numa pasta `equipamentos/`: `cubas_p`, `cubas_m`, `cubas_refrigerada`, `faca_aco`, `jarrinha_gorjeta` e `fritadeira_dupla`. Por enquanto uso os ícones do menu como provisório.
+3. Se quiser, mande também modelos de `picles` (rodelas) e `ovo` (frito, visto de cima) para a pilha do lanche. Hoje eles são desenhados no código: rodelinhas verdes e um disco branco com gema.

@@ -7,6 +7,11 @@ extends ObjetoLoja
 ## chega inteira: cortada, vira palitos que ficam ao lado da tábua até alguém levar pra fritadeira.
 
 const TEMPO_CORTE := 0.75
+# faquinha da Marin: cabo na origem (pivô), lâmina pro +x local, fio embaixo (y -0.03)
+const FACA_DEITADA := Vector3(PI / 2.0, PI, 0.0)  # de lado, lâmina pra esquerda
+const FACA_EM_PE := Vector3(0.0, PI, 0.0)  # fio pra baixo, lâmina pra esquerda (por cima da tábua)
+const BALANCO := 0.42  # quanto a ponta sobe entre uma batida e outra (rad)
+const ALTURA_TABUA_NOVA := 0.05
 # lugares no tampo (x, z) relativos ao centro da tábua da Marin (x -0.25)
 const TABUA_X := -0.25
 const LUGAR_PILHA := Vector2(-0.11, -0.06)
@@ -34,6 +39,7 @@ var _faca: Node3D
 var estacao: EstacaoIngredientes
 var _molhos: Node3D
 var _bisnagas: Dictionary = {}  # molho -> Node3D
+var _altura_tabua := 0.03  # do tampo até a superfície da tábua
 var _geracao := 0  # descartar no meio do corte cancela o corte
 var _camadas_mostradas := 0  # pra só a camada nova cair na pilha
 
@@ -56,13 +62,47 @@ func preparar() -> void:
 	_molhos.name = "Bisnagas"
 	add_child(_molhos)
 	montar_cubas()
+	_trocar_tabua()
 	_faca = Node3D.new()
 	_faca.name = "Faquinha"
 	var f := Visuais.modelo("loja", "faquinha", Jogo.ramo, Vector3(0.45, 0.02, 0.04), {"cor": Color("#C9CED3")})
 	_faca.add_child(f)
 	add_child(_faca)
-	_faca.position = _no_tampo(LUGAR_FACA)
+	_faca_descansando()
 	_atualizar_pilha()
+
+
+## Cada batida da faca na tábua: o alimento dá um pulinho (squash), pra sentir o corte.
+func _tuc() -> void:
+	if _tabua_visual == null or not is_instance_valid(_tabua_visual):
+		return
+	var base := _tabua_visual.get_meta("escala", _tabua_visual.scale) as Vector3
+	_tabua_visual.set_meta("escala", base)
+	var tw := _tabua_visual.create_tween()
+	tw.tween_property(_tabua_visual, "scale", base * Vector3(1.08, 0.85, 1.08), 0.04)
+	tw.tween_property(_tabua_visual, "scale", base, 0.08)
+
+
+## Tábua nova da Marin (loja/lanchonete/tabua) no lugar da que vem no modelo da bancada.
+func _trocar_tabua() -> void:
+	if visual.name == "Placeholder" or not Visuais.existe("loja", "tabua", Jogo.ramo):
+		return
+	var velha := visual.find_child("tabua", true, false) as Node3D
+	if velha == null:
+		return
+	velha.visible = false
+	var nova := Visuais.modelo("loja", "tabua", Jogo.ramo, Vector3(0.55, 0.05, 0.38))
+	nova.name = "TabuaNova"
+	nova.position = Vector3(TABUA_X, tamanho.y, 0.0)
+	add_child(nova)
+	_altura_tabua = ALTURA_TABUA_NOVA
+
+
+## Faca parada: deitada de lado na beirada da frente (a lâmina aparece), cabo pra direita.
+func _faca_descansando() -> void:
+	_faca.position = _no_tampo(LUGAR_FACA)
+	_faca.position.y = tamanho.y + 0.022
+	_faca.rotation = FACA_DEITADA
 
 
 ## Cubas com o pão e o que está liberado (Jogo.ingredientes_nas_cubas) e uma bisnaga por molho liberado.
@@ -230,23 +270,41 @@ func cortar() -> void:
 	var ing := na_tabua
 	Visuais.tocar("cortar")
 	var rapidez := Jogo.efeito("velocidade_corte", 1.0)  # faca de aço corta mais rápido
-	var tw := _faca.create_tween().set_speed_scale(rapidez)
+	var tw := _faca.create_tween().set_speed_scale(rapidez).set_trans(Tween.TRANS_SINE)
 	var alvo := _no_tampo(LUGAR_CORTE)
-	var descanso := _no_tampo(LUGAR_FACA)
-	tw.tween_property(_faca, "position", alvo + Vector3(-0.05, 0.25, 0), 0.12)
+	var cabo := alvo + Vector3(0.2, 0.03, 0.0)  # o cabo fica à direita; a lâmina passa por cima do alimento
 	if ing == "pao":
-		# corte deitado, no meio do pão, indo e voltando
-		var meio := alvo + Vector3(0, 0.06, 0)
+		# corte deitado, no meio do pão, serrando pra lá e pra cá
+		var meio := cabo + Vector3(0, 0.035, 0)
+		tw.set_parallel(true)
+		tw.tween_property(_faca, "position", meio + Vector3(0.06, 0.04, 0), 0.12)
+		tw.tween_property(_faca, "rotation", FACA_DEITADA, 0.12)
+		tw.set_parallel(false)
 		for i in 2:
-			tw.tween_property(_faca, "position", meio + Vector3(0.12, 0, 0), 0.11)
-			tw.tween_property(_faca, "position", meio + Vector3(-0.12, 0, 0), 0.11)
+			tw.tween_property(_faca, "position", meio + Vector3(-0.06, 0, 0), 0.11)
+			tw.tween_property(_faca, "position", meio + Vector3(0.06, 0, 0), 0.11)
 	else:
-		# picando de cima pra baixo, andando pro lado
+		# três batidas: a faca fica de pé e balança no cabo — a ponta sobe e desce, andando um pouco
+		tw.set_parallel(true)
+		tw.tween_property(_faca, "position", cabo + Vector3(0, 0.07, 0), 0.12)
+		tw.tween_property(_faca, "rotation", FACA_EM_PE + Vector3(0, 0, BALANCO), 0.12)
+		tw.set_parallel(false)
 		for i in 3:
-			var x := -0.06 + 0.06 * i
-			tw.tween_property(_faca, "position", alvo + Vector3(x, 0.02, 0), 0.07)
-			tw.tween_property(_faca, "position", alvo + Vector3(x, 0.16, 0), 0.07)
+			var passo := Vector3(0, 0, -0.035 + 0.035 * i)
+			tw.set_parallel(true)
+			tw.tween_property(_faca, "position", cabo + passo, 0.07).set_ease(Tween.EASE_IN)
+			tw.tween_property(_faca, "rotation", FACA_EM_PE, 0.07).set_ease(Tween.EASE_IN)
+			tw.set_parallel(false)
+			tw.tween_callback(_tuc)
+			tw.set_parallel(true)
+			tw.tween_property(_faca, "position", cabo + passo + Vector3(0, 0.05, 0), 0.075).set_ease(Tween.EASE_OUT)
+			tw.tween_property(_faca, "rotation", FACA_EM_PE + Vector3(0, 0, BALANCO), 0.075).set_ease(Tween.EASE_OUT)
+			tw.set_parallel(false)
+	var descanso := _no_tampo(LUGAR_FACA)
+	descanso.y = tamanho.y + 0.022
+	tw.set_parallel(true)
 	tw.tween_property(_faca, "position", descanso, 0.12)
+	tw.tween_property(_faca, "rotation", FACA_DEITADA, 0.12)
 	await get_tree().create_timer(TEMPO_CORTE / rapidez).timeout
 	if g != _geracao or not is_inside_tree():
 		return
@@ -283,7 +341,7 @@ func descartar() -> void:
 	_geracao += 1
 	if cortando:
 		cortando = false
-		_faca.position = _no_tampo(LUGAR_FACA)
+		_faca_descansando()
 	_atualizar_tabua()
 	_atualizar_pilha()
 
@@ -387,6 +445,12 @@ func _atualizar_tabua() -> void:
 	var cor := Color(str(Dados.produtos.get(na_tabua, {}).get("cor_placeholder", "#999999")))
 	_tabua_visual = Visuais.modelo("produto", na_tabua, Jogo.ramo, Vector3(0.26, 0.14, 0.26),
 		{"forma": "cilindro", "cor": cor})
+	# tamanho de verdade na tábua (os modelos são grandões, estilo Overcooked): a faca precisa aparecer
+	var caixa := Vitrine.caixa_de(_tabua_visual)
+	var lado := maxf(maxf(caixa.size.x, caixa.size.z), 0.001) * _tabua_visual.scale.x
+	var quer := 0.22 if na_tabua == "pao" else 0.15
+	if lado > quer:
+		_tabua_visual.scale *= quer / lado
 	_tabua_visual.position = _no_tampo(LUGAR_CORTE)
 	add_child(_tabua_visual)
 
@@ -394,4 +458,5 @@ func _atualizar_tabua() -> void:
 ## Ponto no tampo a partir de um lugar relativo à tábua (no placeholder a tábua fica em x 0.2).
 func _no_tampo(lugar: Vector2) -> Vector3:
 	var tabua := 0.2 if visual.name == "Placeholder" else TABUA_X
-	return Vector3(tabua + lugar.x, tamanho.y + 0.03, lugar.y)
+	var em_cima := absf(lugar.x) <= 0.27 and absf(lugar.y) <= 0.18  # em cima da tábua ou do lado, no tampo
+	return Vector3(tabua + lugar.x, tamanho.y + (_altura_tabua if em_cima else 0.03), lugar.y)
