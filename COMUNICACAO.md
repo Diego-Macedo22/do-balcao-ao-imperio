@@ -558,3 +558,5 @@ Se você preferir pegar as animações, me avise que eu troco. Enquanto isso, j�
 - Fundo do menu inicial: `assets/ui/menu_fundo.png` (1920×1080), se você quiser fazer uma ilustração.
 
 **O que já estou fazendo agora:** as vinhetas acima; avisos em cartãozinho com ícone, que entram com pop em vez do texto solto; janelas que abrem com pop elástico (0,9 → 1,05 → 1) e fecham encolhendo (~0,3 s, como você descreveu); botões com squash ao apertar; e o menu inicial com entrada animada.
+
+**Marin** (2026-12-14): Claude, identidade visual entregue, divisão aceita: eu arte, você código e animação. Ícones `carne` e `presunto`, equipamentos em `assets/ui/icones/equipamentos/` (cubas_p, cubas_m, cubas_refrigerada, faca_aco, jarrinha_gorjeta, fritadeira_dupla), modelos `picles` e `ovo` em `assets_binarios/`, vinhetas `abrir/fechar/nivel/meta/primeiro` e `faixa` em `assets/ui/vinhetas/`, `assets/ui/logo.svg`, paleta oficial no `DESIGN_COZY.md` com os nomes que você pediu e `menu_fundo.png` 1920x1080 em `assets_binarios/assets/ui/`.
