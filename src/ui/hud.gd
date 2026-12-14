@@ -14,6 +14,9 @@ var _avisos: VBoxContainer
 var _toque: ControlesToque
 var _dica_teclado: Label
 var _desempenho: Label
+var _nivel: Label
+var _barra_xp: ProgressBar
+var _caixa_xp: HBoxContainer
 
 
 func _ready() -> void:
@@ -25,9 +28,45 @@ func _ready() -> void:
 	topo_esq.position = Vector2(48, 24)
 	topo_esq.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(topo_esq)
+	var coluna := VBoxContainer.new()
+	coluna.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	topo_esq.add_child(coluna)
 	_info = Tema.rotulo("", 26)
 	_info.autowrap_mode = TextServer.AUTOWRAP_OFF
-	topo_esq.add_child(_info)
+	coluna.add_child(_info)
+	# nível: estrela, "Nível N" e a barrinha de XP até o próximo
+	_caixa_xp = HBoxContainer.new()
+	_caixa_xp.name = "XP"
+	_caixa_xp.add_theme_constant_override("separation", 6)
+	_caixa_xp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	coluna.add_child(_caixa_xp)
+	var estrela := TextureRect.new()
+	estrela.texture = Visuais.icone("estrela_xp")
+	estrela.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	estrela.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	estrela.custom_minimum_size = Vector2(30, 30)
+	_caixa_xp.add_child(estrela)
+	_nivel = Tema.rotulo("", 22, Tema.DESTAQUE)
+	_nivel.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_caixa_xp.add_child(_nivel)
+	_barra_xp = ProgressBar.new()
+	_barra_xp.name = "BarraXP"
+	_barra_xp.custom_minimum_size = Vector2(150, 16)
+	_barra_xp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_barra_xp.show_percentage = false
+	_barra_xp.max_value = 1.0
+	_barra_xp.step = 0.0
+	_barra_xp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var trilho := Tema.botao_caixa(Color(Tema.FUNDO, 0.8), 8, true)
+	var cheio := Tema.botao_caixa(Tema.DESTAQUE, 8, true)
+	for sb in [trilho, cheio]:
+		sb.content_margin_top = 0
+		sb.content_margin_bottom = 0
+		sb.border_width_bottom = 0
+		sb.expand_margin_top = 0
+	_barra_xp.add_theme_stylebox_override("background", trilho)
+	_barra_xp.add_theme_stylebox_override("fill", cheio)
+	_caixa_xp.add_child(_barra_xp)
 
 	_tickets = VBoxContainer.new()
 	_ancorar(_tickets, Control.PRESET_TOP_RIGHT, Rect2(-380, 110, 330, 0))
@@ -67,6 +106,7 @@ func _ready() -> void:
 	add_child(_toque)
 
 	Eventos.aviso.connect(_on_aviso)
+	Eventos.nivel_subiu.connect(_on_nivel)
 	Eventos.pedidos_mudaram.connect(_atualizar_tickets)
 	mostrar_controles(true)
 
@@ -103,6 +143,11 @@ func mostrar_controles(visivel: bool) -> void:
 func _process(_delta: float) -> void:
 	var estrelas := "★".repeat(int(round(Jogo.reputacao))) + "☆".repeat(5 - int(round(Jogo.reputacao)))
 	_info.text = "%s · %s\nR$ %s\n%s" % [Dados.t("hud_dia", {"dia": Jogo.dia}), loja.hora_do_dia(), Dados.reais(Jogo.dinheiro), estrelas]
+	if Jogo.fase == "aberta":
+		_info.text += "\n" + Dados.t("hud_meta", {"a": int(Jogo.registro.get("atendidos", 0)), "m": Jogo.meta_do_dia()})
+	_nivel.text = Dados.t("hud_nivel", {"n": Jogo.nivel})
+	_barra_xp.value = lerpf(_barra_xp.value, Jogo.progresso_nivel(), 0.15) if _barra_xp.value <= Jogo.progresso_nivel() \
+		else Jogo.progresso_nivel()
 	_desempenho.visible = Jogo.mostrar_desempenho
 	if Jogo.mostrar_desempenho:
 		_desempenho.text = "%d fps\n%d triângulos\n%d draw calls" % [Engine.get_frames_per_second(),
@@ -154,6 +199,15 @@ func _atualizar_tickets() -> void:
 		var l := Tema.rotulo(Dados.t("hud_pedido", {"n": p.numero, "texto": p.resumo()}), 22, Tema.LANCHONETE_CREME)
 		painel.add_child(l)
 		_tickets.add_child(painel)
+
+
+func _on_nivel(n: int) -> void:
+	_on_aviso(Dados.t("aviso_nivel", {"n": n}), "bom")
+	Visuais.tocar("contratou")
+	_caixa_xp.pivot_offset = _caixa_xp.size / 2.0
+	var tw := create_tween()
+	tw.tween_property(_caixa_xp, "scale", Vector2(1.25, 1.25), 0.15).set_trans(Tween.TRANS_BACK)
+	tw.tween_property(_caixa_xp, "scale", Vector2.ONE, 0.2)
 
 
 func _on_aviso(texto: String, tipo: String) -> void:

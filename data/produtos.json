@@ -1,9 +1,21 @@
 {
-  "pao":    { "ramo": "lanchonete", "custo_caixa": 10, "unidades_caixa": 10, "cor_placeholder": "#E3B26B", "altura": 0.03 },
-  "carne":  { "ramo": "lanchonete", "custo_caixa": 28, "unidades_caixa": 10, "cor_placeholder": "#8A4B2F", "altura": 0.025 },
-  "queijo": { "ramo": "lanchonete", "custo_caixa": 14, "unidades_caixa": 10, "cor_placeholder": "#FFD23F", "altura": 0.01 },
-  "alface": { "ramo": "lanchonete", "custo_caixa": 7,  "unidades_caixa": 10, "cor_placeholder": "#4C956C", "altura": 0.012 },
-  "tomate": { "ramo": "lanchonete", "custo_caixa": 7,  "unidades_caixa": 10, "cor_placeholder": "#D64541", "altura": 0.012 },
-  "bacon":  { "ramo": "lanchonete", "custo_caixa": 22, "unidades_caixa": 10, "cor_placeholder": "#B5523B", "altura": 0.01 },
-  "batata": { "ramo": "lanchonete", "custo_caixa": 9,  "unidades_caixa": 10, "cor_placeholder": "#D9B26A", "altura": 0.05 }
+  "pao": {"ramo": "lanchonete", "custo_caixa": 12, "unidades_caixa": 10, "cor_placeholder": "#E3B26B", "altura": 0.03},
+  "carne": {"ramo": "lanchonete", "custo_caixa": 30, "unidades_caixa": 10, "cor_placeholder": "#8A4B2F", "altura": 0.025},
+  "queijo": {"ramo": "lanchonete", "custo_caixa": 20, "unidades_caixa": 10, "cor_placeholder": "#FFD23F", "altura": 0.01},
+  "alface": {"ramo": "lanchonete", "custo_caixa": 10, "unidades_caixa": 10, "cor_placeholder": "#4C956C", "altura": 0.012},
+  "tomate": {"ramo": "lanchonete", "custo_caixa": 14, "unidades_caixa": 10, "cor_placeholder": "#D64541", "altura": 0.012},
+  "bacon": {"ramo": "lanchonete", "custo_caixa": 26, "unidades_caixa": 10, "cor_placeholder": "#B5523B", "altura": 0.01},
+  "batata": {"ramo": "lanchonete", "custo_caixa": 16, "unidades_caixa": 10, "cor_placeholder": "#D9B26A", "altura": 0.05},
+  "cebola": {"ramo": "lanchonete", "custo_caixa": 12, "unidades_caixa": 10, "cor_placeholder": "#E8D5C4", "altura": 0.01},
+  "picles": {"ramo": "lanchonete", "custo_caixa": 16, "unidades_caixa": 10, "cor_placeholder": "#7A9A3A", "altura": 0.008},
+  "ketchup": {"ramo": "lanchonete", "custo_caixa": 10, "unidades_caixa": 10, "cor_placeholder": "#C8302A", "altura": 0.006},
+  "mostarda": {"ramo": "lanchonete", "custo_caixa": 10, "unidades_caixa": 10, "cor_placeholder": "#E8B82A", "altura": 0.006},
+  "maionese": {"ramo": "lanchonete", "custo_caixa": 12, "unidades_caixa": 10, "cor_placeholder": "#F4EED8", "altura": 0.006},
+  "ovo": {"ramo": "lanchonete", "custo_caixa": 18, "unidades_caixa": 10, "cor_placeholder": "#FFF4DC", "altura": 0.02},
+  "frango": {"ramo": "lanchonete", "custo_caixa": 34, "unidades_caixa": 10, "cor_placeholder": "#E0A868", "altura": 0.03},
+  "peixe": {"ramo": "lanchonete", "custo_caixa": 36, "unidades_caixa": 10, "cor_placeholder": "#E6C08A", "altura": 0.03},
+  "linguica": {"ramo": "lanchonete", "custo_caixa": 30, "unidades_caixa": 10, "cor_placeholder": "#A8523A", "altura": 0.03},
+  "pimenta": {"ramo": "lanchonete", "custo_caixa": 14, "unidades_caixa": 10, "cor_placeholder": "#D2452E", "altura": 0.006},
+  "barbecue": {"ramo": "lanchonete", "custo_caixa": 14, "unidades_caixa": 10, "cor_placeholder": "#6A2E1E", "altura": 0.006},
+  "presunto": {"ramo": "lanchonete", "custo_caixa": 28, "unidades_caixa": 10, "cor_placeholder": "#E89A9A", "altura": 0.01}
 }

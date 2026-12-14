@@ -19,12 +19,15 @@ static func criar(ingredientes: Array, ramo: String, fechado: bool = false) -> N
 	var raiz := Node3D.new()
 	raiz.name = "Lanche"
 	var y := 0.0
+	var largura := 0.0  # do pão (molho, ovo e picles se ajustam a ele)
 	var lista := ingredientes.duplicate()
 	if fechado and lista.has("pao"):
 		lista.append("pao_cima")
 	for ing in lista:
-		var peca := _peca(str(ing), ramo)
+		var peca := _peca(str(ing), ramo, largura)
 		var caixa := _caixa(peca)
+		if largura <= 0.0:
+			largura = maxf(caixa.size.x, caixa.size.z) * peca.scale.x
 		peca.position.y = y - caixa.position.y
 		raiz.add_child(peca)
 		var encaixe := float(ENCAIXE.get(str(ing), 0.15))
@@ -34,16 +37,53 @@ static func criar(ingredientes: Array, ramo: String, fechado: bool = false) -> N
 	return raiz
 
 
-static func _peca(ing: String, ramo: String) -> Node3D:
+static func _peca(ing: String, ramo: String, largura_pao: float = 0.0) -> Node3D:
 	var id: String = MODELO_NA_PILHA.get(ing, ing)
 	var dados: Dictionary = Dados.produtos.get(ing, Dados.produtos.get("pao", {}) if ing == "pao_cima" else {})
 	var altura := float(dados.get("altura", 0.02))
 	var largura := 0.11 if ing != "alface" else 0.125
+	var base := largura_pao if largura_pao > 0.0 else largura
+	var cor := Color(str(dados.get("cor_placeholder", "#999999")))
+	if ing in Dados.progressao.get("molhos", []):
+		return _disco(cor, base * 0.86, 0.012)  # calda espalhada (o modelo do molho é a bisnaga)
+	if ing == "ovo":  # ovo frito: clara larga e gema no meio
+		var ovo := _disco(cor, base * 0.9, 0.012)
+		var gema := MeshInstance3D.new()
+		var s := SphereMesh.new()
+		s.radius = base * 0.17
+		s.height = base * 0.17
+		gema.mesh = s
+		gema.material_override = Visuais.material(Color("#F2B233"))
+		gema.position.y = 0.012
+		ovo.add_child(gema)
+		return ovo
+	if ing == "picles" and not ResourceLoader.exists(Visuais.caminho("produto", "picles", ramo)):
+		var raiz := Node3D.new()
+		for k in 4:  # rodelinhas espalhadas
+			var r := _disco(cor, base * 0.28, 0.008)
+			r.position = Vector3(cos(k * TAU / 4 + 0.4), 0, sin(k * TAU / 4 + 0.4)) * base * 0.24
+			raiz.add_child(r)
+		return raiz
 	if ing == "carne":  # no lanche a carne já passou pela chapa
 		return Visuais.carne("", Vector3(largura, altura, largura), Chapa.COR_CRUA, Chapa.COR_PRONTA, Chapa.COR_QUEIMADA)
 	var peca := Visuais.modelo("produto", id, ramo, Vector3(largura, altura, largura),
 		{"forma": "cilindro", "cor": Color(str(dados.get("cor_placeholder", "#999999")))})
 	return peca
+
+
+static func _disco(cor: Color, diametro: float, altura: float) -> Node3D:
+	var raiz := Node3D.new()
+	var mi := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = diametro / 2.0
+	c.bottom_radius = diametro / 2.0
+	c.height = altura
+	c.radial_segments = 24
+	mi.mesh = c
+	mi.material_override = Visuais.material(cor)
+	mi.position.y = altura / 2.0
+	raiz.add_child(mi)
+	return raiz
 
 
 ## Caixa que envolve o modelo (no espaço dele), pra empilhar certinho.

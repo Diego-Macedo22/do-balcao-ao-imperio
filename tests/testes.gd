@@ -25,6 +25,7 @@ func _ready() -> void:
 	_testes_negociacao()
 	await _teste_vender_movel()
 	await _teste_catalogo()
+	await _teste_progressao()
 	print("\n%d/%d testes passaram" % [_total - _falhas, _total])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
 	get_tree().quit(1 if _falhas > 0 else 0)
@@ -82,7 +83,7 @@ func _testes_economia() -> void:
 	var inicial := Jogo.dinheiro
 	checar(inicial == float(Dados.cfg("dinheiro_inicial")), "começa com o dinheiro do config")
 	checar(Jogo.comprar_caixa("queijo"), "compra caixa")
-	checar(Jogo.dinheiro == inicial - 14.0 and Jogo.estoque_reserva["queijo"] == 1, "compra desconta e vai pra geladeira")
+	checar(Jogo.dinheiro == inicial - float(Dados.produtos["queijo"]["custo_caixa"]) and Jogo.estoque_reserva["queijo"] == 1, "compra desconta e vai pra geladeira")
 	Jogo.estoque_estacao["queijo"] = 15
 	Jogo.tirar_caixa_da_reserva("queijo")
 	Jogo.repor_estacao("queijo")
@@ -898,7 +899,8 @@ func _teste_catalogo() -> void:
 		and EstacaoIngredientes.pecas_visiveis(10, 20) == 4 and EstacaoIngredientes.pecas_visiveis(20, 20) == 8,
 		"cuba: vazia 0, acabando 1, metade 4, cheia 8 peças")
 	var est := loja.bancada.estacao
-	checar(est != null and est._cubas.size() == 6 and not est._cubas.has("carne"), "bancada tem uma cuba por ingrediente (sem a carne)")
+	checar(est != null and est._cubas.size() == 1 + Jogo.ingredientes_nas_cubas().size() and est._cubas.has("pao")
+		and not est._cubas.has("carne") and not est._cubas.has("bacon"), "bancada tem uma cuba por ingrediente liberado (sem a carne)")
 	Jogo.estoque_estacao["queijo"] = 20
 	Eventos.estoque_mudou.emit()
 	var cheio := int(est._cubas["queijo"]["n"])
@@ -1002,5 +1004,134 @@ func _teste_catalogo() -> void:
 	checar(not t.bloqueia and t.collision_layer & 1 == 0, "tapete não bloqueia nem trava o jogador")
 	var lum := loja.colocar_peca({"id": "luminaria_chao", "pos": [0, 0, 20], "giro": 0})
 	checar(not lum.find_children("*", "OmniLight3D", false, false).is_empty(), "luminária acende")
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+func _teste_progressao() -> void:
+	print("Nível, XP e desbloqueios")
+	Jogo.novo_jogo("mina")
+	checar(Jogo.nivel == 1 and Jogo.xp == 0 and not Jogo.liberados.has("bacon") and Jogo.liberados.has("batata"),
+		"começa no nível 1 só com o básico (sem bacon)")
+	var disp := Jogo.receitas_disponiveis()
+	disp.sort()
+	checar(disp == ["burger", "x_burger", "x_salada"], "cardápio do começo: burger, x-burger e x-salada %s" % [disp])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var so_basico := true
+	for i in 60:
+		var g := Pedido.gerar(Dados.ramo(Jogo.ramo), rng, Dados.clientes, true, Jogo.receitas_disponiveis())
+		so_basico = so_basico and disp.has(g.receita)
+	checar(so_basico, "cliente só pede o que a loja consegue fazer")
+	checar(Jogo.nivel_de_xp(299) == 1 and Jogo.nivel_de_xp(300) == 2 and Jogo.nivel_de_xp(15000) == 10
+		and Jogo.nivel_de_xp(999999) == 10, "tabela de níveis da Marin (300 = nível 2, 15000 = nível 10)")
+	Jogo.registrar_atendimento(4.0)
+	checar(Jogo.xp == 40, "cliente nota 4 dá 40 XP (%d)" % Jogo.xp)
+	checar(Jogo.situacao("ingrediente", "bacon") == "bloqueado", "bacon bloqueado no nível 1")
+	var subiu: Array = []
+	var ao_subir := func(n): subiu.append(n)
+	Eventos.nivel_subiu.connect(ao_subir)
+	Jogo.ganhar_xp(260)
+	Eventos.nivel_subiu.disconnect(ao_subir)
+	checar(Jogo.nivel == 2 and subiu == [2], "300 XP: sobe pro nível 2 e avisa")
+	checar(Jogo.situacao("ingrediente", "bacon") == "a_venda", "no nível 2 o bacon fica à venda")
+	Jogo.dinheiro = 10.0
+	checar(not Jogo.desbloquear("ingrediente", "bacon") and not Jogo.liberados.has("bacon"), "sem dinheiro não libera")
+	Jogo.dinheiro = 500.0
+	checar(Jogo.desbloquear("ingrediente", "bacon") and is_equal_approx(Jogo.dinheiro, 420.0)
+		and Jogo.receita_disponivel("x_bacon"), "libera o bacon por R$ 80 e entra o X-Bacon")
+	checar(not Jogo.desbloquear("ingrediente", "bacon"), "não compra duas vezes")
+	Jogo.ganhar_xp(15000)
+	checar(Jogo.nivel == 10 and Jogo.situacao("ingrediente", "frango") == "em_breve"
+		and Jogo.situacao("equipamento", "fritadeira_dupla") == "em_breve", "frango e fritadeira dupla ficam \"em breve\"")
+	# cubas: 6 vagas (o pão fica no cesto); com mais ingredientes, falta cuba até comprar as M
+	Jogo.dinheiro = 99999.0
+	for ing in ["cebola", "picles", "ovo", "presunto", "ketchup", "mostarda"]:
+		Jogo.desbloquear("ingrediente", ing)
+	checar(Jogo.ingredientes_nas_cubas().size() == 6 and Jogo.sem_cuba() == ["picles", "ovo", "presunto"],
+		"6 cubas: picles, ovo e presunto ficam sem lugar %s" % [Jogo.sem_cuba()])
+	checar(not Jogo.receita_disponivel("x_egg") and Jogo.receita_disponivel("x_cebola") and Jogo.ingredientes_em_uso().has("ketchup"),
+		"sem cuba não sai X-Egg; molho não precisa de cuba")
+	Jogo.desbloquear("equipamento", "cubas_m")
+	checar(Jogo.ingredientes_nas_cubas().size() == 9 and Jogo.sem_cuba().is_empty() and Jogo.receita_disponivel("x_egg"),
+		"cubas M: 9 vagas, todo mundo cabe")
+	# equipamentos mudam o jogo
+	checar(Jogo.efeito("gorjeta_mult", 1.0) == 1.0 and Jogo.capacidade_estacao() == 20, "sem melhoria: gorjeta normal, cuba de 20")
+	Jogo.desbloquear("equipamento", "jarrinha_gorjeta")
+	Jogo.desbloquear("equipamento", "cubas_refrigerada")
+	Jogo.desbloquear("equipamento", "faca_aco")
+	checar(Jogo.efeito("gorjeta_mult", 1.0) == 1.25 and Jogo.capacidade_estacao() == 30 and Jogo.efeito("velocidade_corte", 1.0) == 1.3,
+		"jarrinha +25% gorjeta, refrigeradas guardam 30, faca 30% mais rápida")
+	checar(Jogo.efeito("cubas", 6) == 9, "cubas: vale a maior (9)")
+	# meta do dia e XP do fechamento
+	Jogo.nivel = 1
+	checar(Jogo.meta_do_dia() == 6, "meta do nível 1: 6 clientes")
+	Jogo.nivel = Jogo.nivel_de_xp(Jogo.xp)
+	Jogo.registro["atendidos"] = 0
+	var sem_meta := Jogo.xp_do_fechamento()
+	Jogo.registro["atendidos"] = 99
+	checar(sem_meta == 25 and Jogo.xp_do_fechamento() == 75, "fechar o dia: 25 XP, +50 com a meta")
+	# save guarda tudo; save antigo continua com o bacon
+	var d := Jogo.para_dict()
+	var xp_antes := Jogo.xp
+	var lib_antes := Jogo.liberados.duplicate()
+	Jogo.de_dict(d)
+	checar(Jogo.xp == xp_antes and Jogo.liberados == lib_antes and Jogo.equipamentos.has("cubas_m"), "save guarda XP, ingredientes e melhorias")
+	d.erase("liberados")
+	d.erase("equipamentos")
+	d.erase("xp")
+	Jogo.de_dict(d)
+	checar(Jogo.liberados.has("bacon") and Jogo.nivel == 1 and Jogo.equipamentos == ["cubas_p"], "save de antes da progressão mantém o bacon")
+	# na loja: aba Melhorias, liberar pelo card, tela de desbloqueio e cubas remontadas
+	var loja := _nova_loja()
+	Jogo.ganhar_xp(300)
+	Jogo.dinheiro = 200.0
+	await _esperar(0.1)
+	var pc := TelaComputador.new()
+	pc.loja = loja
+	pc.aba_inicial = "melhorias"
+	loja.abrir_tela(pc)
+	await _esperar(0.1)
+	var card_bacon := pc.find_child("Melhoria_bacon", true, false)
+	var card_cebola := pc.find_child("Melhoria_cebola", true, false)
+	checar(card_bacon != null and card_bacon.find_child("Liberar", true, false) != null
+		and card_cebola != null and card_cebola.find_child("Liberar", true, false) == null,
+		"melhorias: bacon com botão de liberar, cebola com cadeado")
+	(card_bacon.find_child("Liberar", true, false) as Button).pressed.emit()
+	await _esperar(0.1)
+	var tela := loja._tela_aberta
+	checar(tela is TelaDesbloqueio and Jogo.liberados.has("bacon"), "liberar abre \"Novo ingrediente desbloqueado!\"")
+	checar(loja.bancada.estacao._cubas.has("bacon"), "a cuba do bacon aparece na bancada")
+	checar(TelaDesbloqueio.receitas_com("bacon") == ["x_bacon"], "a tela conta que entrou o X-Bacon")
+	(tela.find_child("Legal", true, false) as Button).pressed.emit()
+	await _esperar(0.1)
+	checar(loja._tela_aberta is TelaComputador and (loja._tela_aberta as TelaComputador)._aba == "melhorias", "\"Legal!\" volta pro computador")
+	loja.fechar_tela()
+	# molho vira bisnaga, e caída quando acaba
+	Jogo.ganhar_xp(1500)
+	Jogo.dinheiro = 999.0
+	Jogo.desbloquear("ingrediente", "ketchup")
+	checar(loja.bancada._bisnagas.has("ketchup") and not loja.bancada.estacao._cubas.has("ketchup"), "ketchup em bisnaga, fora das cubas")
+	Jogo.estoque_estacao["ketchup"] = 0
+	Eventos.estoque_mudou.emit()
+	checar(is_equal_approx((loja.bancada._bisnagas["ketchup"] as Node3D).rotation.z, PI / 2.0), "bisnaga vazia fica caída")
+	var lanche := LancheVisual.criar(["pao", "carne", "ketchup", "ovo", "picles"], Jogo.ramo, true)
+	checar(lanche.get_child_count() == 6, "lanche com molho, ovo e picles monta a pilha")
+	lanche.free()
+	# chapa grande do catálogo: só a partir do nível 5, e com 6 lugares sem encostar
+	Jogo.nivel = 4
+	checar(not Jogo.movel_liberado("chapa_grande") and not loja.entregas.encomendar("chapa_grande"), "chapa grande travada antes do nível 5")
+	Jogo.nivel = Jogo.nivel_de_xp(Jogo.xp)
+	var ch := loja.colocar_peca({"id": "chapa_grande", "pos": [0, 0, 20], "giro": 0}) as Chapa
+	Jogo.estoque_estacao["carne"] = 10
+	for i in 6:
+		ch.colocar_carne()
+	var perto := 9.0
+	for a in ch.carnes:
+		for b in ch.carnes:
+			if a != b:
+				perto = minf(perto, ch._posicao_lugar(a["lugar"]).distance_to(ch._posicao_lugar(b["lugar"])))
+	checar(ch.lugares() == 6 and ch.carnes.size() == 6 and perto >= 0.18 and loja.chapa.lugares() == 4,
+		"chapa grande: 6 carnes sem encostar (%.2f m); a normal continua com 4" % perto)
 	loja.queue_free()
 	await _esperar(0.1)

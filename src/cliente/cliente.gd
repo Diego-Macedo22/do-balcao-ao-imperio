@@ -289,7 +289,7 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 	avaliacao["espera"] = espera
 	var nota_lanche := float(avaliacao["nota"])
 	pagamento = Pedido.calcular_pagamento(pedido.preco(lanche, ramo_dados), nota_lanche,
-		espera, float(dados_tipo.get("gorjeta_mult", 1.0)) * gorjeta_mult_extra)
+		espera, float(dados_tipo.get("gorjeta_mult", 1.0)) * gorjeta_mult_extra * Jogo.efeito("gorjeta_mult", 1.0))
 	var nota := Pedido.nota_final(nota_lanche, espera) if pagamento["paga"] else nota_lanche
 	avaliacao["nota_final"] = nota
 	Jogo.registrar_atendimento(nota)

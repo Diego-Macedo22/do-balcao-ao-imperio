@@ -13,3 +13,6 @@ signal funcionario_contratado(dados: Dictionary)
 
 func avisar(texto: String, tipo: String = "info") -> void:
 	aviso.emit(texto, tipo)
+signal xp_mudou(xp: int, nivel: int)
+signal nivel_subiu(nivel: int)
+signal desbloqueio(tipo: String, id: String)  # tipo: "ingrediente" ou "equipamento"

@@ -5,24 +5,35 @@ extends Node3D
 ## Enquanto a Marin não manda o suporte com as cubas ("cozinha/cubas_ingredientes", com pontos
 ## "cuba0".."cubaN"), o suporte de inox é montado aqui mesmo.
 
-const COLUNAS := 3
-const TAM_CUBA := Vector2(0.17, 0.18)  # x, z (m)
+const AREA := Vector2(0.53, 0.38)  # x, z (m): o espaço das cubas na bancada
+const FILEIRAS := 2  # com mais ingredientes, as cubas ficam mais estreitas (cubas M: 9 + o pão)
 const FUNDO_CUBA := 0.045  # altura das paredinhas
 const ESPESSURA := 0.006
 const MAX_PECAS := 8  # com a cuba cheia (2x2 em duas camadas)
-const LARGURA_PECA := 0.075
+const LARGURA_PECA := 0.075  # numa cuba de 17 cm; encolhe junto com as cubas
 ## Na cuba o ingrediente aparece inteiro (alface em pé de alface, não em folha).
 const MODELO_NA_CUBA := {"alface": "alface_inteira"}
 
 var ingredientes: Array = []
 var _cubas: Dictionary = {}  # ing -> {"no": Node3D, "fundo": MeshInstance3D, "n": int}
+var colunas := 3
+var tam_cuba := Vector2(0.17, 0.18)
+var _escala_peca := 1.0
 
 
+## Monta (ou remonta, quando libera ingrediente ou compra cubas) uma cuba por ingrediente.
 func montar(p_ingredientes: Array) -> void:
+	for filho in get_children():
+		remove_child(filho)
+		filho.queue_free()
+	_cubas.clear()
 	ingredientes = p_ingredientes
-	var linhas := int(ceil(float(ingredientes.size()) / COLUNAS))
-	var largura := COLUNAS * TAM_CUBA.x + 0.02
-	var fundo := linhas * TAM_CUBA.y + 0.02
+	colunas = maxi(3, int(ceil(float(ingredientes.size()) / FILEIRAS)))
+	var linhas := maxi(1, int(ceil(float(ingredientes.size()) / colunas)))
+	tam_cuba = Vector2((AREA.x - 0.02) / colunas, (AREA.y - 0.02) / FILEIRAS)
+	_escala_peca = minf(1.0, tam_cuba.x / 0.17)
+	var largura := colunas * tam_cuba.x + 0.02
+	var fundo := linhas * tam_cuba.y + 0.02
 	# moldura de inox
 	var moldura := MeshInstance3D.new()
 	var caixa := BoxMesh.new()
@@ -33,7 +44,7 @@ func montar(p_ingredientes: Array) -> void:
 	add_child(moldura)
 	for i in ingredientes.size():
 		var ing: String = ingredientes[i]
-		var centro := Vector3(0.01 + (i % COLUNAS + 0.5) * TAM_CUBA.x, 0.0, 0.01 + (int(i / COLUNAS) + 0.5) * TAM_CUBA.y)
+		var centro := Vector3(0.01 + (i % colunas + 0.5) * tam_cuba.x, 0.0, 0.01 + (int(i / colunas) + 0.5) * tam_cuba.y)
 		var cuba := Node3D.new()
 		cuba.name = "Cuba_" + ing
 		cuba.position = centro
@@ -41,7 +52,7 @@ func montar(p_ingredientes: Array) -> void:
 		# bandeja: fundo fino + quatro paredinhas (o ingrediente fica dentro, à vista)
 		var interno := MeshInstance3D.new()
 		var m := BoxMesh.new()
-		m.size = Vector3(TAM_CUBA.x - 0.012, ESPESSURA, TAM_CUBA.y - 0.012)
+		m.size = Vector3(tam_cuba.x - 0.012, ESPESSURA, tam_cuba.y - 0.012)
 		interno.mesh = m
 		interno.position.y = ESPESSURA / 2.0
 		interno.material_override = _material_cuba(false)
@@ -51,9 +62,9 @@ func montar(p_ingredientes: Array) -> void:
 			var parede := MeshInstance3D.new()
 			var pm := BoxMesh.new()
 			var ao_longo_x := lado < 2
-			pm.size = Vector3(TAM_CUBA.x - 0.006 if ao_longo_x else ESPESSURA, FUNDO_CUBA, ESPESSURA if ao_longo_x else TAM_CUBA.y - 0.006)
+			pm.size = Vector3(tam_cuba.x - 0.006 if ao_longo_x else ESPESSURA, FUNDO_CUBA, ESPESSURA if ao_longo_x else tam_cuba.y - 0.006)
 			parede.mesh = pm
-			var meio := Vector2((TAM_CUBA.x - 0.006) / 2.0, (TAM_CUBA.y - 0.006) / 2.0)
+			var meio := Vector2((tam_cuba.x - 0.006) / 2.0, (tam_cuba.y - 0.006) / 2.0)
 			parede.position = Vector3(0.0 if ao_longo_x else (meio.x if lado == 2 else -meio.x), FUNDO_CUBA / 2.0,
 				(meio.y if lado == 0 else -meio.y) if ao_longo_x else 0.0)
 			parede.material_override = mat_borda
@@ -66,7 +77,7 @@ func montar(p_ingredientes: Array) -> void:
 
 
 func tamanho() -> Vector2:
-	return Vector2(COLUNAS * TAM_CUBA.x + 0.02, int(ceil(float(ingredientes.size()) / COLUNAS)) * TAM_CUBA.y + 0.02)
+	return Vector2(colunas * tam_cuba.x + 0.02, maxi(1, int(ceil(float(ingredientes.size()) / colunas))) * tam_cuba.y + 0.02)
 
 
 ## Quantas peças aparecem: proporcional ao estoque, mas nunca zero se ainda tem alguma coisa.
@@ -77,7 +88,7 @@ static func pecas_visiveis(estoque: int, capacidade: int) -> int:
 
 
 func atualizar() -> void:
-	var cap := int(Dados.ramo(Jogo.ramo).get("capacidade_estacao", 20))
+	var cap := Jogo.capacidade_estacao()
 	for ing in _cubas:
 		var c: Dictionary = _cubas[ing]
 		var n := pecas_visiveis(int(Jogo.estoque_estacao.get(ing, 0)), cap)
@@ -92,7 +103,7 @@ func atualizar() -> void:
 			var p := _peca(ing)
 			var camada := int(k / 4)
 			var canto := k % 4
-			var desloc := Vector3((canto % 2 - 0.5) * 0.065, 0.0, (int(canto / 2) - 0.5) * 0.07)
+			var desloc := Vector3((canto % 2 - 0.5) * 0.065, 0.0, (int(canto / 2) - 0.5) * 0.07) * _escala_peca
 			if camada % 2 == 1:
 				desloc = desloc.rotated(Vector3.UP, PI / 4.0) * 0.7  # a de cima assenta nos vãos
 			var caixa := Vitrine.caixa_de(p)
@@ -111,7 +122,7 @@ func _peca(ing: String) -> Node3D:
 		v = Visuais.modelo("produto", ing, Jogo.ramo, Vector3(LARGURA_PECA, 0.03, LARGURA_PECA), {"forma": "cilindro", "cor": cor})
 	var caixa := Vitrine.caixa_de(v)
 	var lado := maxf(maxf(caixa.size.x, caixa.size.z), 0.001)
-	v.scale *= LARGURA_PECA / lado
+	v.scale *= LARGURA_PECA * _escala_peca / lado
 	return v
 
 

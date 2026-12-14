@@ -16,6 +16,11 @@ var encomendas: Array = []  # ids de móveis comprados e ainda não montados (a 
 var layout: Dictionary = {}  # peças da loja; vazio = layout inicial do ramo (data/layouts)
 var controles_toque: int = -1  # -1 automático, 0 desligado, 1 ligado
 var mostrar_desempenho: bool = false  # FPS, triângulos e draw calls na tela (não é salvo)
+var xp: int = 0
+var nivel: int = 1
+var liberados: Array = []  # ingredientes que a loja já pode usar (data/progressao.json)
+var equipamentos: Array = []  # melhorias compradas
+var novidades: Dictionary = {}  # id -> dia em que foi comprado (selo "novo!" por um dia)
 var fase: String = "fechada"  # fechada, aberta, fechando, balanco
 var registro: Dictionary = {}  # contabilidade do dia em andamento
 
@@ -38,6 +43,11 @@ func novo_jogo(p_personagem: String) -> void:
 	funcionarios = []
 	encomendas = []
 	layout = {}
+	xp = 0
+	nivel = 1
+	liberados = liberados_iniciais()
+	equipamentos = equipamentos_iniciais()
+	novidades = {}
 	iniciar_dia()
 	salvar()
 
@@ -45,7 +55,7 @@ func novo_jogo(p_personagem: String) -> void:
 func iniciar_dia() -> void:
 	registro = {
 		"vendas": 0.0, "gorjetas": 0.0, "compras": 0.0,
-		"atendidos": 0, "perdidos": 0, "notas": [],
+		"atendidos": 0, "perdidos": 0, "notas": [], "xp": 0,
 		"reputacao_inicio": reputacao,
 	}
 	mudar_fase("fechada")
@@ -107,7 +117,7 @@ func usar_da_estacao(ingrediente: String, qtd: int = 1) -> bool:
 func ingrediente_para_repor() -> String:
 	var melhor := ""
 	var menor := 1 << 30
-	for ing in Dados.ramo(ramo).get("ingredientes", []):
+	for ing in ingredientes_em_uso():
 		if int(estoque_reserva.get(ing, 0)) > 0 and not estacao_cheia(ing):
 			var qtd := int(estoque_estacao.get(ing, 0))
 			if qtd < menor:
@@ -117,7 +127,7 @@ func ingrediente_para_repor() -> String:
 
 
 func estacao_cheia(ingrediente: String) -> bool:
-	var cap := int(Dados.ramo(ramo).get("capacidade_estacao", 20))
+	var cap := capacidade_estacao()
 	return int(estoque_estacao.get(ingrediente, 0)) >= cap
 
 
@@ -134,8 +144,13 @@ func devolver_caixa_a_reserva(ingrediente: String) -> void:
 	Eventos.estoque_mudou.emit()
 
 
+## Unidades que cabem na cuba de cada ingrediente (as refrigeradas guardam mais).
+func capacidade_estacao() -> int:
+	return int(round(float(Dados.ramo(ramo).get("capacidade_estacao", 20)) * float(efeito("capacidade_mult", 1.0))))
+
+
 func repor_estacao(ingrediente: String) -> void:
-	var cap := int(Dados.ramo(ramo).get("capacidade_estacao", 20))
+	var cap := capacidade_estacao()
 	var unidades := int(Dados.produtos.get(ingrediente, {}).get("unidades_caixa", 10))
 	estoque_estacao[ingrediente] = mini(cap, int(estoque_estacao.get(ingrediente, 0)) + unidades)
 	Eventos.estoque_mudou.emit()
@@ -147,6 +162,7 @@ func registrar_atendimento(nota: float) -> void:
 	registro["atendidos"] = int(registro["atendidos"]) + 1
 	(registro["notas"] as Array).append(nota)
 	_ajustar_reputacao(nota)
+	ganhar_xp(int(round(nota * float(Dados.progressao.get("xp_por_nota", 10)))))
 
 
 func registrar_perda() -> void:
@@ -193,6 +209,192 @@ func contratar(candidato: Dictionary) -> void:
 	Eventos.funcionario_contratado.emit(candidato)
 
 
+# --- Nível, XP e desbloqueios (data/progressao.json) -----------------------------
+
+static func nivel_de_xp(total: int) -> int:
+	var n := 1
+	var niveis: Array = Dados.progressao.get("niveis", [0])
+	for i in niveis.size():
+		if total >= int(niveis[i]):
+			n = i + 1
+	return n
+
+
+## XP total pedido pelo nível `n` (-1 se já é o último).
+static func xp_do_nivel(n: int) -> int:
+	var niveis: Array = Dados.progressao.get("niveis", [0])
+	if n < 1 or n > niveis.size():
+		return -1
+	return int(niveis[n - 1])
+
+
+## 0..1 do caminho até o próximo nível (1 no nível máximo).
+func progresso_nivel() -> float:
+	var ini := xp_do_nivel(nivel)
+	var fim := xp_do_nivel(nivel + 1)
+	if fim < 0:
+		return 1.0
+	return clampf(float(xp - ini) / float(fim - ini), 0.0, 1.0)
+
+
+func ganhar_xp(qtd: int) -> void:
+	if qtd <= 0:
+		return
+	xp += qtd
+	registro["xp"] = int(registro.get("xp", 0)) + qtd
+	var antes := nivel
+	nivel = nivel_de_xp(xp)
+	Eventos.xp_mudou.emit(xp, nivel)
+	for n in range(antes + 1, nivel + 1):
+		Eventos.nivel_subiu.emit(n)
+
+
+static func liberados_iniciais() -> Array:
+	var lista: Array = []
+	var ings: Dictionary = Dados.progressao.get("ingredientes", {})
+	for id in Dados.ramo("lanchonete").get("ingredientes", []):
+		if int(ings.get(id, {}).get("nivel", 1)) <= 1 and float(ings.get(id, {}).get("preco_liberar", 0)) <= 0:
+			lista.append(id)
+	return lista
+
+
+static func equipamentos_iniciais() -> Array:
+	var lista: Array = []
+	var eqs: Dictionary = Dados.progressao.get("equipamentos", {})
+	for id in eqs:
+		if eqs[id].get("inicial", false):
+			lista.append(id)
+	return lista
+
+
+## Dados de um item da progressão (ingrediente ou equipamento).
+static func item_progressao(tipo: String, id: String) -> Dictionary:
+	return Dados.progressao.get("ingredientes" if tipo == "ingrediente" else "equipamentos", {}).get(id, {})
+
+
+func tem(tipo: String, id: String) -> bool:
+	return (liberados if tipo == "ingrediente" else equipamentos).has(id)
+
+
+## "comprado", "em_breve", "bloqueado" (nível baixo) ou "a_venda".
+func situacao(tipo: String, id: String) -> String:
+	var item := item_progressao(tipo, id)
+	if tem(tipo, id):
+		return "comprado"
+	if item.get("em_breve", false):
+		return "em_breve"
+	if nivel < int(item.get("nivel", 1)):
+		return "bloqueado"
+	return "a_venda"
+
+
+func preco_progressao(tipo: String, id: String) -> float:
+	var item := item_progressao(tipo, id)
+	return float(item.get("preco_liberar" if tipo == "ingrediente" else "preco", 0))
+
+
+## Compra um ingrediente ou equipamento liberado pelo nível.
+func desbloquear(tipo: String, id: String) -> bool:
+	if situacao(tipo, id) != "a_venda":
+		return false
+	if not gastar(preco_progressao(tipo, id), "melhorias"):
+		return false
+	(liberados if tipo == "ingrediente" else equipamentos).append(id)
+	novidades[id] = dia
+	Eventos.desbloqueio.emit(tipo, id)
+	Eventos.estoque_mudou.emit()
+	salvar()
+	return true
+
+
+## Nível que a peça do catálogo pede pra aparecer à venda (1 = desde o começo).
+static func nivel_movel(id_peca: String) -> int:
+	return int(Dados.progressao.get("moveis", {}).get(id_peca, 1))
+
+
+func movel_liberado(id_peca: String) -> bool:
+	return nivel >= nivel_movel(id_peca)
+
+
+## O maior valor de `chave` entre os equipamentos comprados (ou `padrao`).
+func efeito(chave: String, padrao: float) -> float:
+	var valor := -INF
+	var eqs: Dictionary = Dados.progressao.get("equipamentos", {})
+	for id in equipamentos:
+		var e: Dictionary = eqs.get(id, {}).get("efeito", {})
+		if e.has(chave):
+			valor = maxf(valor, float(e[chave]))
+	return padrao if valor == -INF else valor
+
+
+func eh_molho(ing: String) -> bool:
+	return ing in Dados.progressao.get("molhos", [])
+
+
+## Ingredientes nas cubas, na ordem em que foram liberados (pão no cesto e molhos nas bisnagas ficam
+## fora da conta). O que não coube fica de fora até comprar cubas maiores.
+func ingredientes_nas_cubas() -> Array:
+	var vagas := int(efeito("cubas", 6))
+	var fora: Array = Dados.progressao.get("fora_das_cubas", [])
+	var lista: Array = []
+	for ing in liberados:
+		if fora.has(ing) or eh_molho(ing) or item_progressao("ingrediente", ing).get("em_breve", false):
+			continue
+		if lista.size() < vagas:
+			lista.append(ing)
+	return lista
+
+
+## Liberado mas sem cuba livre (avisar pra comprar cubas maiores).
+func sem_cuba() -> Array:
+	var nas := ingredientes_nas_cubas()
+	var fora: Array = Dados.progressao.get("fora_das_cubas", [])
+	var lista: Array = []
+	for i in liberados:
+		if not nas.has(i) and not fora.has(i) and not eh_molho(i) \
+				and not item_progressao("ingrediente", i).get("em_breve", false):
+			lista.append(i)
+	return lista
+
+
+## O que dá pra usar agora, na ordem do ramo: pão e carne, o que está nas cubas e os molhos liberados.
+func ingredientes_em_uso() -> Array:
+	var nas := ingredientes_nas_cubas()
+	var fora: Array = Dados.progressao.get("fora_das_cubas", [])
+	var lista: Array = []
+	for ing in Dados.ramo(ramo).get("ingredientes", []):
+		if not liberados.has(ing):
+			continue
+		if fora.has(ing) or nas.has(ing) or eh_molho(ing):
+			lista.append(ing)
+	return lista
+
+
+func receita_disponivel(id_receita: String) -> bool:
+	var em_uso := ingredientes_em_uso()
+	for ing in Dados.ramo(ramo).get("cardapio", {}).get(id_receita, {}).get("ingredientes", []):
+		if not em_uso.has(ing):
+			return false
+	return true
+
+
+func receitas_disponiveis() -> Array:
+	return Dados.ramo(ramo).get("cardapio", {}).keys().filter(receita_disponivel)
+
+
+## Clientes atendidos que valem os 50 XP da meta do dia.
+func meta_do_dia() -> int:
+	var m: Dictionary = Dados.progressao.get("meta_atendidos", {})
+	return mini(int(m.get("base", 6)) + int(m.get("por_nivel", 2)) * (nivel - 1), int(m.get("maximo", 30)))
+
+
+func xp_do_fechamento() -> int:
+	var total := int(Dados.progressao.get("xp_por_dia", 25))
+	if int(registro.get("atendidos", 0)) >= meta_do_dia():
+		total += int(Dados.progressao.get("xp_meta", 50))
+	return total
+
+
 # --- Fim do dia ---------------------------------------------------------------
 
 func calcular_balanco() -> Dictionary:
@@ -218,6 +420,10 @@ func calcular_balanco() -> Dictionary:
 		"caixa_final": dinheiro - contas,
 		"atendidos": int(registro["atendidos"]),
 		"perdidos": int(registro["perdidos"]),
+		"meta": meta_do_dia(),
+		"bateu_meta": int(registro["atendidos"]) >= meta_do_dia(),
+		"xp_clientes": int(registro.get("xp", 0)),
+		"xp_fechamento": xp_do_fechamento(),
 	}
 
 
@@ -225,6 +431,7 @@ func calcular_balanco() -> Dictionary:
 func fechar_dia(balanco: Dictionary) -> void:
 	dinheiro -= float(balanco["contas"])
 	Eventos.dinheiro_mudou.emit(dinheiro)
+	ganhar_xp(xp_do_fechamento())
 	dia += 1
 	iniciar_dia()
 	salvar()
@@ -240,6 +447,7 @@ func para_dict() -> Dictionary:
 		"estoque_estacao": estoque_estacao, "estoque_reserva": estoque_reserva,
 		"funcionarios": funcionarios, "controles_toque": controles_toque,
 		"layout": layout, "encomendas": encomendas,
+		"xp": xp, "liberados": liberados, "equipamentos": equipamentos, "novidades": novidades,
 	}
 
 
@@ -256,6 +464,12 @@ func de_dict(d: Dictionary) -> void:
 	controles_toque = int(d.get("controles_toque", -1))
 	layout = d.get("layout", {})
 	encomendas = d.get("encomendas", [])
+	xp = int(d.get("xp", 0))
+	nivel = nivel_de_xp(xp)
+	# save de antes da progressão: fica com o que já usava (os 7 ingredientes do começo, bacon incluso)
+	liberados = d.get("liberados", liberados_iniciais() + ["bacon"])
+	equipamentos = d.get("equipamentos", equipamentos_iniciais())
+	novidades = d.get("novidades", {})
 	iniciar_dia()
 
 

@@ -11,10 +11,17 @@ var responsavel: String = ""  # "", "jogador", "funcionario"
 
 
 ## com_fritas: a loja tem fritadeira (sem ela, ninguém pede fritas).
+## disponiveis: receitas que a loja consegue fazer agora (vazio = o cardápio todo).
 static func gerar(ramo_dados: Dictionary, rng: RandomNumberGenerator, dados_clientes: Dictionary,
-		com_fritas: bool = true) -> Pedido:
+		com_fritas: bool = true, disponiveis: Array = []) -> Pedido:
 	var p := Pedido.new()
 	var cardapio: Dictionary = ramo_dados.get("cardapio", {})
+	if not disponiveis.is_empty():
+		var so: Dictionary = {}
+		for id in cardapio:
+			if disponiveis.has(id):
+				so[id] = cardapio[id]
+		cardapio = so
 	# sorteio com peso
 	var total := 0.0
 	for id in cardapio:

@@ -34,6 +34,17 @@ func montar() -> void:
 	var estrelas := "★".repeat(int(round(Jogo.reputacao))) + "☆".repeat(5 - int(round(Jogo.reputacao)))
 	conteudo.add_child(Tema.rotulo(Dados.t("balanco_atendidos", {"a": _balanco["atendidos"], "p": _balanco["perdidos"]}), 22))
 	conteudo.add_child(Tema.rotulo(Dados.t("balanco_reputacao", {"estrelas": estrelas}), 22))
+	# XP: clientes do dia + fechar o dia (+ a meta, se bateu). O do fechamento entra ao passar pro próximo dia.
+	var a := int(_balanco["atendidos"])
+	var m := int(_balanco["meta"])
+	if _balanco["bateu_meta"]:
+		conteudo.add_child(Tema.rotulo(Dados.t("balanco_meta_ok", {"a": a, "m": m, "xp": int(Dados.progressao.get("xp_meta", 50))}), 22, Tema.SUCESSO))
+	else:
+		conteudo.add_child(Tema.rotulo(Dados.t("balanco_meta_nao", {"a": a, "m": m}), 22))
+	var xp_dia := int(_balanco["xp_clientes"]) + int(_balanco["xp_fechamento"])
+	conteudo.add_child(Tema.rotulo(Dados.t("balanco_xp", {"xp": xp_dia}) + "  ·  " + Dados.t("balanco_nivel",
+		{"n": Jogo.nivel_de_xp(Jogo.xp + int(_balanco["xp_fechamento"])), "xp": Jogo.xp + int(_balanco["xp_fechamento"]),
+		"prox": maxi(Jogo.xp_do_nivel(Jogo.nivel_de_xp(Jogo.xp + int(_balanco["xp_fechamento"])) + 1), Jogo.xp + int(_balanco["xp_fechamento"]))}), 22, Tema.DESTAQUE))
 	if sujeira_deixada > 0:
 		conteudo.add_child(Tema.rotulo(Dados.t("balanco_sujeira", {"n": sujeira_deixada}), 22, Tema.ALERTA))
 	if float(_balanco["caixa_final"]) < 0.0:

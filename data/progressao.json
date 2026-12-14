@@ -1,0 +1,184 @@
+{
+  "_doc": "Progressão da Marin (DESIGN.md, aprovada pelo Diego). XP = nota final do cliente × 10, + 25 por dia fechado, + 50 se bateu a meta do dia. Ao subir de nível, os ingredientes e equipamentos daquele nível ficam à venda no computador (aba Melhorias). em_breve = aparece com cadeado até o jogo ter o que ele precisa (frango/peixe/linguiça pedem a chapa aprender outras carnes; fritadeira dupla, dois cestos). Molhos ficam em bisnagas, fora das cubas; o pão fica no cesto, também fora da conta das cubas. moveis: peças do catálogo que só aparecem à venda a partir do nível (a chapa grande do catálogo é a da tabela: 6 lugares).",
+  "xp_por_nota": 10,
+  "xp_por_dia": 25,
+  "xp_meta": 50,
+  "niveis": [
+    0,
+    300,
+    800,
+    1500,
+    2500,
+    4000,
+    6000,
+    8500,
+    11500,
+    15000
+  ],
+  "meta_atendidos": {
+    "base": 6,
+    "por_nivel": 2,
+    "maximo": 30
+  },
+  "molhos": [
+    "ketchup",
+    "mostarda",
+    "maionese",
+    "barbecue",
+    "pimenta"
+  ],
+  "fora_das_cubas": [
+    "carne",
+    "pao"
+  ],
+  "ingredientes": {
+    "pao": {
+      "nivel": 1,
+      "preco_liberar": 0,
+      "preco_no_lanche": 2.0
+    },
+    "carne": {
+      "nivel": 1,
+      "preco_liberar": 0,
+      "preco_no_lanche": 6.0
+    },
+    "queijo": {
+      "nivel": 1,
+      "preco_liberar": 0,
+      "preco_no_lanche": 3.0
+    },
+    "alface": {
+      "nivel": 1,
+      "preco_liberar": 0,
+      "preco_no_lanche": 1.5
+    },
+    "tomate": {
+      "nivel": 1,
+      "preco_liberar": 0,
+      "preco_no_lanche": 2.0
+    },
+    "batata": {
+      "nivel": 1,
+      "preco_liberar": 0,
+      "preco_no_lanche": 7.0
+    },
+    "bacon": {
+      "nivel": 2,
+      "preco_liberar": 80,
+      "preco_no_lanche": 4.0
+    },
+    "cebola": {
+      "nivel": 3,
+      "preco_liberar": 120,
+      "preco_no_lanche": 1.5
+    },
+    "picles": {
+      "nivel": 4,
+      "preco_liberar": 100,
+      "preco_no_lanche": 2.0
+    },
+    "ketchup": {
+      "nivel": 4,
+      "preco_liberar": 60,
+      "preco_no_lanche": 1.0
+    },
+    "mostarda": {
+      "nivel": 4,
+      "preco_liberar": 60,
+      "preco_no_lanche": 1.0
+    },
+    "maionese": {
+      "nivel": 5,
+      "preco_liberar": 90,
+      "preco_no_lanche": 1.5
+    },
+    "ovo": {
+      "nivel": 5,
+      "preco_liberar": 110,
+      "preco_no_lanche": 3.0
+    },
+    "frango": {
+      "nivel": 6,
+      "preco_liberar": 300,
+      "preco_no_lanche": 7.0,
+      "em_breve": true
+    },
+    "peixe": {
+      "nivel": 7,
+      "preco_liberar": 350,
+      "preco_no_lanche": 7.0,
+      "em_breve": true
+    },
+    "linguica": {
+      "nivel": 7,
+      "preco_liberar": 260,
+      "preco_no_lanche": 6.0,
+      "em_breve": true
+    },
+    "pimenta": {
+      "nivel": 8,
+      "preco_liberar": 150,
+      "preco_no_lanche": 2.0
+    },
+    "barbecue": {
+      "nivel": 8,
+      "preco_liberar": 120,
+      "preco_no_lanche": 2.0
+    },
+    "presunto": {
+      "nivel": 9,
+      "preco_liberar": 280,
+      "preco_no_lanche": 5.0
+    }
+  },
+  "equipamentos": {
+    "cubas_p": {
+      "nivel": 1,
+      "preco": 0,
+      "inicial": true,
+      "efeito": {
+        "cubas": 6
+      }
+    },
+    "jarrinha_gorjeta": {
+      "nivel": 2,
+      "preco": 150,
+      "efeito": {
+        "gorjeta_mult": 1.25
+      }
+    },
+    "faca_aco": {
+      "nivel": 3,
+      "preco": 200,
+      "efeito": {
+        "velocidade_corte": 1.3
+      }
+    },
+    "cubas_m": {
+      "nivel": 4,
+      "preco": 600,
+      "efeito": {
+        "cubas": 9
+      }
+    },
+    "cubas_refrigerada": {
+      "nivel": 6,
+      "preco": 1200,
+      "efeito": {
+        "cubas": 9,
+        "capacidade_mult": 1.5
+      }
+    },
+    "fritadeira_dupla": {
+      "nivel": 6,
+      "preco": 800,
+      "em_breve": true,
+      "efeito": {
+        "cestos": 2
+      }
+    }
+  },
+  "moveis": {
+    "chapa_grande": 5
+  }
+}

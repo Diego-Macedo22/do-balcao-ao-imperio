@@ -567,7 +567,8 @@ func _novo_cliente() -> void:
 		if sorteio <= 0.0:
 			tipo = k
 			break
-	var pedido := Pedido.gerar(Dados.ramo(Jogo.ramo), _rng, Dados.clientes, fritadeira != null)
+	var pedido := Pedido.gerar(Dados.ramo(Jogo.ramo), _rng, Dados.clientes, fritadeira != null,
+		Jogo.receitas_disponiveis())
 	var c := Cliente.new()
 	c.name = "Cliente%d" % _numero_cliente
 	add_child(c)
@@ -834,9 +835,11 @@ func montagem_aberta() -> bool:
 	return _tela_aberta is TelaMontagem
 
 
-func abrir_computador() -> void:
+func abrir_computador(aba: String = "") -> void:
 	var tela := TelaComputador.new()
 	tela.loja = self
+	if aba != "":
+		tela.aba_inicial = aba
 	abrir_tela(tela)
 
 

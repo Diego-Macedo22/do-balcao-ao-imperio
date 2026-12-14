@@ -701,6 +701,7 @@
       "preco": 900,
       "caixa": "g",
       "script": "chapa",
+      "lugares": 6,
       "rotulo": "obj_chapa",
       "papel": "chapa",
       "pontos": {

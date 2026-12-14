@@ -55,7 +55,7 @@ const COMIDA_KAYKIT := {
 	"tomate": "food_ingredient_tomato", "tomate_fatia": "food_ingredient_tomato_slice",
 	"batata": "food_ingredient_potato",  # (palitos: o "chopped" dele é batata em cubos, fica o nosso)
 	"cebola": "food_ingredient_onion", "cebola_fatia": "food_ingredient_onion_rings",
-	"presunto": "food_ingredient_ham", "ketchup": "ketchup", "mostarda": "mustard",
+	"ketchup": "ketchup", "mostarda": "mustard",  # (presunto: o ham deles é um pernil; fica a fatia da Marin)
 }
 ## Com que modelo nosso comparar o tamanho (a carne pronta/queimada mede como a crua).
 const REFERENCIA_KAYKIT := {"carne_pronta": "carne", "carne_queimada": "carne", "alface_inteira": "alface"}
@@ -477,6 +477,11 @@ func icone(id: String) -> Texture2D:
 	var c := caminho("icone", id)
 	if ResourceLoader.exists(c):
 		return load(c)
+	# ícones novos da Marin, por pasta (ingredientes/ e interface/)
+	for pasta in ["ingredientes", "interface"]:
+		var outro := "res://assets/ui/icones/%s/%s.svg" % [pasta, id]
+		if ResourceLoader.exists(outro):
+			return load(outro)
 	_marcar_faltando(c, "icone")
 	return null
 

@@ -40,7 +40,7 @@ func preco(id: String) -> float:
 
 
 func encomendar(id: String) -> bool:
-	if Dados.peca(id).is_empty() or not Jogo.gastar(preco(id), "compras"):
+	if Dados.peca(id).is_empty() or not Jogo.movel_liberado(id) or not Jogo.gastar(preco(id), "compras"):
 		return false
 	Jogo.encomendas.append(id)
 	Jogo.salvar()

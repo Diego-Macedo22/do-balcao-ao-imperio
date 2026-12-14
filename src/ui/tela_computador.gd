@@ -5,6 +5,9 @@ extends TelaBase
 ## da peça na diagonal, nome e preço; o card escolhido aparece grande, girando, com o botão de encomendar.
 
 const ICONES := "res://assets/ui/icones/menu/%s.svg"
+const ICONE_ABA := {"melhorias": "estrela_xp"}  # sem ícone no menu: usa um da interface
+const ICONE_EQUIP := {"jarrinha_gorjeta": "dinheiro", "faca_aco": "cozinha", "chapa_grande": "cozinha",
+	"fritadeira_dupla": "cozinha", "cubas_p": "estoque", "cubas_m": "estoque", "cubas_refrigerada": "estoque"}
 const COLUNAS := 4
 const TAM_FOTO := Vector2(150, 118)
 
@@ -35,8 +38,8 @@ func montar() -> void:
 	painel.custom_minimum_size = Vector2(1180, 0)
 	var abas := linha()
 	abas.alignment = BoxContainer.ALIGNMENT_CENTER
-	for aba in ["estoque", "moveis", "equipe"]:
-		var b := Tema.botao(Dados.t("pc_aba_" + aba), _mostrar_aba.bind(aba), Vector2(230, 64))
+	for aba in ["estoque", "melhorias", "moveis", "equipe"]:
+		var b := Tema.botao(Dados.t("pc_aba_" + aba), _mostrar_aba.bind(aba), Vector2(220, 64))
 		b.name = "Aba_" + aba
 		_com_icone(b, aba, 40)
 		abas.add_child(b)
@@ -60,6 +63,8 @@ func montar() -> void:
 
 func _com_icone(b: Button, nome: String, largura: int) -> void:
 	var c := ICONES % nome
+	if ICONE_ABA.has(nome):
+		c = "res://assets/ui/icones/interface/%s.svg" % ICONE_ABA[nome]
 	if ResourceLoader.exists(c):
 		b.icon = load(c)
 		b.expand_icon = false
@@ -80,6 +85,7 @@ func _mostrar_aba(aba: String) -> void:
 	match aba:
 		"estoque": _montar_estoque()
 		"moveis": _montar_moveis()
+		"melhorias": _montar_melhorias()
 		"equipe":
 			_area_equipe = VBoxContainer.new()
 			_area_equipe.add_theme_constant_override("separation", 10)
@@ -89,7 +95,7 @@ func _mostrar_aba(aba: String) -> void:
 
 func _montar_estoque() -> void:
 	var grade := _grade()
-	for ing in Dados.ramo(Jogo.ramo).get("ingredientes", []):
+	for ing in Dados.ramo(Jogo.ramo).get("ingredientes", []).filter(func(i): return Jogo.liberados.has(i)):
 		var l := Tema.rotulo("", 22)
 		l.custom_minimum_size = Vector2(520, 0)
 		grade.add_child(l)
@@ -100,6 +106,164 @@ func _montar_estoque() -> void:
 
 
 const GRUPOS_MOVEIS := ["cozinha", "salao", "decoracao"]
+const CARD_MELHORIA := Vector2(196, 228)
+
+
+# --- Melhorias: ingredientes e equipamentos que o nível libera (data/progressao.json) ------------
+
+var grupo_melhorias := "ingredientes"
+
+
+func _montar_melhorias() -> void:
+	var filtros := HBoxContainer.new()
+	filtros.add_theme_constant_override("separation", 8)
+	_area.add_child(filtros)
+	_botoes_grupo.clear()
+	for g in ["ingredientes", "equipamentos"]:
+		var b := Tema.botao(Dados.t("pc_grupo_" + g), _grupo_melhorias.bind(g), Vector2(220, 54))
+		b.name = "Grupo_" + g
+		b.add_theme_font_size_override("font_size", 20)
+		Tema.pintar_botao(b, Tema.DESTAQUE.darkened(0.1) if g == grupo_melhorias else Tema.SUPERFICIE.lightened(0.12))
+		filtros.add_child(b)
+	var nivel := Tema.rotulo(Dados.t("balanco_nivel", {"n": Jogo.nivel, "xp": Jogo.xp,
+		"prox": maxi(Jogo.xp_do_nivel(Jogo.nivel + 1), Jogo.xp)}), 20, Tema.DESTAQUE)
+	nivel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nivel.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	filtros.add_child(nivel)
+	var rolagem := ScrollContainer.new()
+	rolagem.custom_minimum_size = Vector2(0, 450)
+	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_area.add_child(rolagem)
+	var grade := GridContainer.new()
+	grade.name = "Melhorias"
+	grade.columns = 5
+	grade.add_theme_constant_override("h_separation", 14)
+	grade.add_theme_constant_override("v_separation", 14)
+	rolagem.add_child(grade)
+	var tipo := "ingrediente" if grupo_melhorias == "ingredientes" else "equipamento"
+	for id in TelaComputador.itens_melhoria(tipo):
+		grade.add_child(_card_melhoria(tipo, id))
+
+
+func _grupo_melhorias(g: String) -> void:
+	grupo_melhorias = g
+	_mostrar_aba("melhorias")
+
+
+## Ids da progressão por nível (e preço), do mais cedo ao mais tarde.
+static func itens_melhoria(tipo: String) -> Array:
+	var tabela: Dictionary = Dados.progressao.get("ingredientes" if tipo == "ingrediente" else "equipamentos", {})
+	var ids: Array = tabela.keys()
+	ids.sort_custom(func(a, b):
+		var na := int(tabela[a].get("nivel", 1))
+		var nb := int(tabela[b].get("nivel", 1))
+		return na < nb if na != nb else Jogo.preco_progressao(tipo, a) < Jogo.preco_progressao(tipo, b))
+	return ids
+
+
+func _card_melhoria(tipo: String, id: String) -> Control:
+	var situacao := Jogo.situacao(tipo, id)
+	var item := Jogo.item_progressao(tipo, id)
+	var card := PanelContainer.new()
+	card.name = "Melhoria_" + id
+	card.custom_minimum_size = CARD_MELHORIA
+	var fundo := Tema.botao_caixa(Tema.LANCHONETE_CREME, 18, false)
+	card.add_theme_stylebox_override("panel", fundo)
+	if situacao == "bloqueado" or situacao == "em_breve":
+		card.modulate = Color(1, 1, 1, 0.55)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	card.add_child(v)
+	# ícone grande (com cadeado por cima quando ainda não dá)
+	var topo := Control.new()
+	topo.custom_minimum_size = Vector2(0, 84)
+	v.add_child(topo)
+	var icone := TextureRect.new()
+	icone.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	icone.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	if tipo == "ingrediente":
+		icone.texture = Visuais.icone(id)
+	else:
+		var nome_icone: String = ICONE_EQUIP.get(id, "cozinha")
+		var c := "res://assets/ui/icones/interface/%s.svg" % nome_icone
+		icone.texture = load(c) if ResourceLoader.exists(c) else load(ICONES % nome_icone)
+	topo.add_child(icone)
+	if situacao == "bloqueado" or situacao == "em_breve":
+		var cadeado := TextureRect.new()
+		cadeado.texture = Visuais.icone("cadeado")
+		cadeado.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		cadeado.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		cadeado.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+		cadeado.offset_left = -44
+		cadeado.offset_top = -44
+		topo.add_child(cadeado)
+	if situacao == "comprado" and int(Jogo.novidades.get(id, -1)) == Jogo.dia:
+		var selo := TextureRect.new()
+		selo.name = "Novo"
+		selo.texture = Visuais.icone("novo")
+		selo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		selo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		selo.size = Vector2(58, 58)
+		selo.position = Vector2(-6, -8)
+		selo.rotation = -0.2
+		topo.add_child(selo)
+	var nome_txt := Dados.nome_ingrediente(id) if tipo == "ingrediente" else Dados.t("eq_" + id)
+	var nome := Tema.rotulo(nome_txt, 20, Tema.FUNDO)
+	nome.add_theme_font_override("font", Tema.fonte(true))
+	nome.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(nome)
+	var desc := ""
+	if tipo == "ingrediente":
+		desc = Dados.t("pc_no_lanche", {"preco": Dados.reais(float(item.get("preco_no_lanche", 0)))})
+	else:
+		desc = Dados.t("eqd_" + id)
+	var l_desc := Tema.rotulo(desc, 15, Color(Tema.FUNDO, 0.7))
+	l_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l_desc.custom_minimum_size = Vector2(CARD_MELHORIA.x - 24, 0)
+	v.add_child(l_desc)
+	var espaco := Control.new()
+	espaco.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(espaco)
+	match situacao:
+		"comprado":
+			var aviso := Dados.t("pc_sem_cuba") if Jogo.sem_cuba().has(id) else Dados.t("pc_comprado")
+			var l := Tema.rotulo(aviso, 16, Tema.ALERTA if Jogo.sem_cuba().has(id) else Tema.SUCESSO.darkened(0.3))
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			v.add_child(l)
+		"bloqueado", "em_breve":
+			var txt := Dados.t("pc_em_breve") if situacao == "em_breve" else Dados.t("pc_nivel_x", {"n": int(item.get("nivel", 1))})
+			var l := Tema.rotulo(txt, 18, Tema.FUNDO)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			v.add_child(l)
+		"a_venda":
+			var preco := Jogo.preco_progressao(tipo, id)
+			var b := Tema.botao(Dados.t("pc_liberar", {"preco": "%.0f" % preco}), _desbloquear.bind(tipo, id), Vector2(0, 50))
+			b.name = "Liberar"
+			b.add_theme_font_size_override("font_size", 18)
+			Tema.pintar_botao(b, Tema.SUCESSO.darkened(0.15))
+			b.disabled = Jogo.dinheiro < preco
+			v.add_child(b)
+	# entra com um pulinho elástico (DESIGN_COZY: 0,9 → 1,05 → 1)
+	card.pivot_offset = CARD_MELHORIA / 2.0
+	card.scale = Vector2(0.9, 0.9)
+	var tw := card.create_tween()
+	tw.tween_property(card, "scale", Vector2(1.05, 1.05), 0.14)
+	tw.tween_property(card, "scale", Vector2.ONE, 0.11)
+	return card
+
+
+func _desbloquear(tipo: String, id: String) -> void:
+	if not Jogo.desbloquear(tipo, id):
+		return
+	Visuais.tocar("contratou")
+	var tela := TelaDesbloqueio.new()
+	tela.loja = loja
+	tela.tipo = tipo
+	tela.id = id
+	loja.abrir_tela(tela)
 
 
 func _montar_moveis() -> void:
@@ -240,6 +404,10 @@ func _card(id: String) -> Button:
 	nome.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(nome)
 	var preco := Tema.rotulo("R$ %.0f" % float(Dados.peca(id)["preco"]), 20, Tema.SUCESSO.darkened(0.35))
+	if not Jogo.movel_liberado(id):  # ainda não: cadeado e o nível que libera
+		preco.text = "🔒 " + Dados.t("pc_nivel_x", {"n": Jogo.nivel_movel(id)})
+		preco.add_theme_color_override("font_color", Tema.FUNDO)
+		foto.modulate = Color(1, 1, 1, 0.45)
 	preco.add_theme_font_override("font", Tema.fonte(true))
 	preco.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	preco.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -336,9 +504,11 @@ func _contratar() -> void:
 func _process(_delta: float) -> void:
 	if _det_comprar != null and is_instance_valid(_det_comprar) and escolhido != "":
 		var p := float(Dados.peca(escolhido).get("preco", 0))
-		_det_comprar.disabled = Jogo.dinheiro < p
+		_det_comprar.disabled = Jogo.dinheiro < p or not Jogo.movel_liberado(escolhido)
 		_det_comprar.text = Dados.t("pc_faltam", {"valor": "%.0f" % (p - Jogo.dinheiro)}) if _det_comprar.disabled \
 			else Dados.t("pc_encomendar_botao", {"preco": "%.0f" % p})
+		if not Jogo.movel_liberado(escolhido):
+			_det_comprar.text = Dados.t("pc_nivel_x", {"n": Jogo.nivel_movel(escolhido)})
 	if _rotulo_a_caminho != null:
 		var n := Jogo.encomendas.size()
 		_rotulo_a_caminho.text = Dados.t("pc_a_caminho", {"n": n}) if n > 0 else ""

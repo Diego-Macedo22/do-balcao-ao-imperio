@@ -38,14 +38,14 @@ func montar() -> void:
 	col_chapa.add_child(_rot_ponto)
 	# grade de ingredientes
 	var grade := GridContainer.new()
-	grade.columns = 2
+	var lista := Jogo.ingredientes_em_uso().filter(func(i): return i != "carne")  # carne vem da chapa
+	grade.columns = 2 if lista.size() <= 8 else 3
+	var tam := Vector2(190, 80) if lista.size() <= 8 else Vector2(150, 62)
 	grade.add_theme_constant_override("h_separation", 10)
 	grade.add_theme_constant_override("v_separation", 10)
 	meio.add_child(grade)
-	for ing in Dados.ramo(Jogo.ramo).get("ingredientes", []):
-		if ing == "carne":  # carne vem da chapa
-			continue
-		var b := Tema.botao("", _on_ingrediente.bind(ing), Vector2(190, 80))
+	for ing in lista:
+		var b := Tema.botao("", _on_ingrediente.bind(ing), tam)
 		var icone := Visuais.icone(ing)
 		if icone != null:
 			b.icon = icone

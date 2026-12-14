@@ -6,7 +6,7 @@ extends ObjetoLoja
 ## segundos pra tirar; depois queima (fica preta) e só serve pro lixo. Sem virar, o lado de baixo
 ## também queima depois de lado + margem. Continua fritando com o jogador longe.
 
-const LUGARES := 4
+const LUGARES := 4  # a chapa grande do catálogo ("lugares" em data/construcao.json) tem 6
 const ALTURA_PULO := 0.45
 const ESPATULA_ENTRA := 0.12  # a espátula desliza pra baixo da carne antes do pulo
 const TEMPO_VIRADA := 0.7
@@ -87,9 +87,13 @@ func tempo_ate_queimar(c: Dictionary) -> float:
 	return tempo_lado() + margem() - float(c["lados"][c["baixo"]])
 
 
+func lugares() -> int:
+	return int(Dados.peca(id_peca).get("lugares", LUGARES))
+
+
 func lugar_livre() -> int:
 	var ocupados := carnes.map(func(c): return c["lugar"])
-	for i in LUGARES:
+	for i in lugares():
 		if not ocupados.has(i):
 			return i
 	return -1
@@ -256,11 +260,34 @@ func tirar(c: Dictionary) -> Dictionary:
 
 
 ## Centro do lugar `lugar` (0..3) no tampo: Empty slot_N da chapa da Marin, ou calculado.
+## Com a chapa grande (6 lugares), os lugares se espalham na mesma área dos slots da Marin.
 func _posicao_lugar(lugar: int) -> Vector3:
-	var slot := visual.find_child("slot_%d" % (lugar + 1), true, false) as Node3D
-	if slot != null:
-		return visual.transform * slot.position
-	var passo := (tamanho.x - 0.2) / float(LUGARES)
+	var n := lugares()
+	var slots: Array[Vector3] = []
+	for i in LUGARES:
+		var s := visual.find_child("slot_%d" % (i + 1), true, false) as Node3D
+		if s != null:
+			slots.append(visual.transform * s.position)
+	if slots.size() == LUGARES:
+		if n <= LUGARES:
+			return slots[lugar]
+		var minimo := slots[0]
+		var maximo := slots[0]
+		for s in slots:
+			minimo = minimo.min(s)
+			maximo = maximo.max(s)
+		# duas fileiras (frente e fundo da placa), três carnes em cada
+		var colunas := int(ceil(float(n) / 2.0))
+		var col := lugar % colunas
+		var fil := lugar / colunas
+		var z0 := minimo.z - 0.11
+		var z1 := maximo.z + 0.11
+		if maximo.z - minimo.z > 0.08:  # os slots já são em duas fileiras
+			z0 = minimo.z
+			z1 = maximo.z
+		var x := lerpf(minimo.x, maximo.x, float(col) / maxf(colunas - 1, 1))
+		return Vector3(x, minimo.y, z0 if fil == 0 else z1)
+	var passo := (tamanho.x - 0.2) / float(n)
 	return Vector3(-(tamanho.x - 0.2) / 2.0 + passo * (lugar + 0.5), tamanho.y + 0.045, -0.02)
 
 

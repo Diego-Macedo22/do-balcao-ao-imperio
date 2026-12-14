@@ -15,7 +15,9 @@ const LUGAR_TOPO := Vector2(0.22, -0.2)
 const LUGAR_FACA := Vector2(0.05, 0.31)  # descansando na beirada da frente, à vista
 const LUGAR_FRITAS := Vector2(0.47, -0.22)  # atrás das cubas (a porção é alta, não tapa nada)
 const LUGAR_PALITOS := Vector2(0.72, -0.22)  # ao lado das fritas
-const CANTO_CUBAS := Vector2(0.08, -0.02)  # canto de trás-esquerdo das cubas: na frente, à direita da tábua
+const CANTO_CUBAS := Vector2(0.08, -0.02)
+const LUGAR_BISNAGAS := Vector2(-0.33, -0.27)  # molhos em fila, no canto de trás, atrás da tábua
+const PASSO_BISNAGA := 0.07  # canto de trás-esquerdo das cubas: na frente, à direita da tábua
 
 var montagem: Array = []  # ingredientes de baixo pra cima
 var pontos_carne: Array = []  # ponto de cada carne posta na montagem
@@ -30,6 +32,8 @@ var _fritas_visual: Node3D
 var _palitos_visual: Node3D
 var _faca: Node3D
 var estacao: EstacaoIngredientes
+var _molhos: Node3D
+var _bisnagas: Dictionary = {}  # molho -> Node3D
 var _geracao := 0  # descartar no meio do corte cancela o corte
 var _camadas_mostradas := 0  # pra só a camada nova cair na pilha
 
@@ -48,7 +52,10 @@ func preparar() -> void:
 	estacao.name = "Cubas"
 	add_child(estacao)
 	estacao.position = Vector3(CANTO_CUBAS.x, tamanho.y + 0.022, CANTO_CUBAS.y)
-	estacao.montar(Dados.ramo(Jogo.ramo).get("ingredientes", []).filter(func(i): return i != "carne"))
+	_molhos = Node3D.new()
+	_molhos.name = "Bisnagas"
+	add_child(_molhos)
+	montar_cubas()
 	_faca = Node3D.new()
 	_faca.name = "Faquinha"
 	var f := Visuais.modelo("loja", "faquinha", Jogo.ramo, Vector3(0.45, 0.02, 0.04), {"cor": Color("#C9CED3")})
@@ -56,6 +63,61 @@ func preparar() -> void:
 	add_child(_faca)
 	_faca.position = _no_tampo(LUGAR_FACA)
 	_atualizar_pilha()
+
+
+## Cubas com o pão e o que está liberado (Jogo.ingredientes_nas_cubas) e uma bisnaga por molho liberado.
+func montar_cubas() -> void:
+	var nas: Array = ["pao"] if Jogo.liberados.has("pao") else []
+	nas.append_array(Jogo.ingredientes_nas_cubas())
+	if nas != estacao.ingredientes:
+		estacao.montar(nas)
+	var molhos := Jogo.ingredientes_em_uso().filter(Jogo.eh_molho)
+	if molhos == _bisnagas.keys():
+		return
+	for filho in _molhos.get_children():
+		_molhos.remove_child(filho)
+		filho.queue_free()
+	_bisnagas.clear()
+	for i in molhos.size():
+		var ing: String = molhos[i]
+		var cor := Color(str(Dados.produtos.get(ing, {}).get("cor_placeholder", "#999999")))
+		var b := Node3D.new()
+		var v := Visuais.modelo("produto", ing, Jogo.ramo, Vector3(0.05, 0.16, 0.05), {"forma": "cilindro", "cor": cor})
+		var caixa := Vitrine.caixa_de(v)
+		v.scale *= 0.16 / maxf(caixa.size.y, 0.001)
+		v.position.y = -caixa.position.y * v.scale.y
+		b.add_child(v)
+		b.position = _no_tampo(LUGAR_BISNAGAS + Vector2(-PASSO_BISNAGA * i, 0)) - Vector3(0, 0.03, 0)
+		b.set_meta("molho", ing)
+		_molhos.add_child(b)
+		_bisnagas[ing] = b
+	_atualizar_bisnagas()
+
+
+func _enter_tree() -> void:
+	if not Eventos.desbloqueio.is_connected(_ao_desbloquear):
+		Eventos.desbloqueio.connect(_ao_desbloquear)
+	if not Eventos.estoque_mudou.is_connected(_atualizar_bisnagas):
+		Eventos.estoque_mudou.connect(_atualizar_bisnagas)
+
+
+func _ao_desbloquear(_tipo: String, _id: String) -> void:
+	if estacao != null:
+		montar_cubas()
+
+
+func _exit_tree() -> void:
+	if Eventos.desbloqueio.is_connected(_ao_desbloquear):
+		Eventos.desbloqueio.disconnect(_ao_desbloquear)
+	if Eventos.estoque_mudou.is_connected(_atualizar_bisnagas):
+		Eventos.estoque_mudou.disconnect(_atualizar_bisnagas)
+
+
+## Bisnaga vazia fica caída de lado: dá pra ver de longe que acabou.
+func _atualizar_bisnagas() -> void:
+	for ing in _bisnagas:
+		var b: Node3D = _bisnagas[ing]
+		b.rotation.z = 0.0 if Jogo.tem_na_estacao(ing) else PI / 2.0
 
 
 ## Placeholder até a Marin mandar a bancada: tábua de corte e potinhos dos ingredientes no tampo.
@@ -167,7 +229,8 @@ func cortar() -> void:
 	var g := _geracao
 	var ing := na_tabua
 	Visuais.tocar("cortar")
-	var tw := _faca.create_tween()
+	var rapidez := Jogo.efeito("velocidade_corte", 1.0)  # faca de aço corta mais rápido
+	var tw := _faca.create_tween().set_speed_scale(rapidez)
 	var alvo := _no_tampo(LUGAR_CORTE)
 	var descanso := _no_tampo(LUGAR_FACA)
 	tw.tween_property(_faca, "position", alvo + Vector3(-0.05, 0.25, 0), 0.12)
@@ -184,7 +247,7 @@ func cortar() -> void:
 			tw.tween_property(_faca, "position", alvo + Vector3(x, 0.02, 0), 0.07)
 			tw.tween_property(_faca, "position", alvo + Vector3(x, 0.16, 0), 0.07)
 	tw.tween_property(_faca, "position", descanso, 0.12)
-	await get_tree().create_timer(TEMPO_CORTE).timeout
+	await get_tree().create_timer(TEMPO_CORTE / rapidez).timeout
 	if g != _geracao or not is_inside_tree():
 		return
 	cortando = false
