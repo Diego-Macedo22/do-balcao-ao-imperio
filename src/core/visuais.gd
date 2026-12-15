@@ -505,15 +505,31 @@ func _uv_de_parede_em_pe(mesh: Mesh) -> Mesh:
 					var alto := (v[i].y - y0) / (y1 - y0)
 					u_altura += absf(uv[i].x - alto)
 					u_largura += absf(uv[i].x - (0.5 + v[i].x * signf(n[i].z)))
+			var novo := (uv as PackedVector2Array).duplicate()
 			if u_altura < u_largura * 0.25:
-				var novo := PackedVector2Array()
-				novo.resize(uv.size())
 				for i in uv.size():
 					novo[i] = Vector2(uv[i].y, 1.0 - uv[i].x)
-				arrays[Mesh.ARRAY_TEX_UV] = novo
 				mexeu = true
+			# V da frente começando no meio da textura (0,5 → 1,5): o rodapé ia parar no meio da parede.
+			# Alinha o topo da parede (menor V) com o topo da textura.
+			var v_min := INF
+			for i in v.size():
+				if absf(n[i].z) > 0.9:
+					v_min = minf(v_min, novo[i].y)
+			var desvio := v_min - roundf(v_min)
+			if v_min != INF and absf(desvio) > 0.01:
+				for i in novo.size():
+					novo[i].y -= desvio
+				mexeu = true
+			arrays[Mesh.ARRAY_TEX_UV] = novo
 		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		nova.surface_set_material(s, mesh.surface_get_material(s))
+		var mat := mesh.surface_get_material(s)
+		if mat is BaseMaterial3D:
+			# anisotrópico: a textura não cintila quando a parede é vista de lado andando
+			mat = (mat as BaseMaterial3D).duplicate()
+			(mat as BaseMaterial3D).texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			mexeu = true
+		nova.surface_set_material(s, mat)
 	if mexeu:
 		resultado = nova
 	_niveis[chave] = resultado

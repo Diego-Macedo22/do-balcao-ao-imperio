@@ -190,14 +190,18 @@ var _base_copo_liq := {}  # liquidificador: posição de repouso das peças que 
 
 ## Liquidificador batendo: o copo, o conteúdo e a tampa tremem, as luzinhas piscam.
 func _chacoalhar(f: float) -> void:
+	# um tremor só pro conjunto todo (copo, conteúdo, tampa e alça juntos): se cada peça tremer
+	# do seu jeito, o conteúdo atravessa o vidro e a textura pisca
+	var t := Time.get_ticks_msec() / 1000.0
+	var forca := 0.0 if f >= 1.0 else clampf(f * 6.0, 0.0, 1.0) * clampf((1.0 - f) * 8.0, 0.0, 1.0)
+	var desloc := Vector3(sin(t * 41.0) * 0.0035, absf(sin(t * 67.0)) * 0.0025, cos(t * 37.0) * 0.0035) * forca
 	for nome_no in ["copo", "conteudo", "tampa", "puxador"]:
 		var no := visual.find_child(nome_no, true, false) as Node3D
 		if no == null:
 			continue
 		if not _base_copo_liq.has(nome_no):
 			_base_copo_liq[nome_no] = no.position
-		var base: Vector3 = _base_copo_liq[nome_no]
-		no.position = base if f >= 1.0 else base + Vector3(randf_range(-0.006, 0.006), randf_range(0.0, 0.004), randf_range(-0.006, 0.006))
+		no.position = (_base_copo_liq[nome_no] as Vector3) + desloc
 	for i in 3:
 		var luz := visual.find_child("luz%d" % i, true, false) as Node3D
 		if luz != null:

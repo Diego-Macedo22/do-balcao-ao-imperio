@@ -7,6 +7,16 @@ const ACEITA := ["carne", "lanche", "fritas", "batata_palito", "bebida"]
 
 var _tampa: Node3D
 var _pedal: Node3D
+var itens := 0  # quanto lixo já tem no saco
+var _saco: Node3D  # o saco amarrado aparecendo em cima quando enche
+
+
+func capacidade() -> int:
+	return int(Dados.cfg("lixeira_capacidade", 10))
+
+
+func cheia() -> bool:
+	return itens >= capacidade()
 
 
 func preparar() -> void:
@@ -44,21 +54,60 @@ func preparar() -> void:
 
 
 func acao(j: Jogador) -> String:
+	if cheia():
+		if j.mao_vazia():
+			return Dados.t("acao_tirar_saco")
+		if str(j.segurando.get("tipo", "")) in ACEITA:
+			return "!" + Dados.t("acao_lixeira_cheia")
+		return ""
 	if str(j.segurando.get("tipo", "")) in ACEITA:
 		return Dados.t("acao_jogar_lixo")
 	return ""
 
 
 func interagir(j: Jogador) -> void:
+	if cheia():
+		if j.mao_vazia():
+			j.segurar(tirar_saco())
+		return
 	if not str(j.segurando.get("tipo", "")) in ACEITA:
 		return
 	j.esvaziar_mao()
 	jogar_fora()
 
 
+## Tira o saco cheio (jogador ou zelador) e põe um vazio.
+func tirar_saco() -> Dictionary:
+	itens = 0
+	if _saco != null:
+		_saco.queue_free()
+		_saco = null
+	Visuais.tocar("lixo", -4.0)
+	var tw := create_tween()
+	tw.tween_property(_tampa, "rotation:x", -1.3, 0.12)
+	tw.tween_interval(0.3)
+	tw.tween_property(_tampa, "rotation:x", 0.0, 0.2).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	return {"tipo": "saco_lixo"}
+
+
+func _mostrar_saco() -> void:
+	if _saco != null:
+		return
+	_saco = Ferramentas.modelo("saco_lixo")
+	_saco.scale = Vector3.ONE * 0.55
+	_saco.position = Vector3(0, tamanho.y - 0.12, 0)
+	add_child(_saco)
+	_saco.scale = Vector3.ONE * 0.2
+	create_tween().tween_property(_saco, "scale", Vector3.ONE * 0.55, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	Eventos.avisar(Dados.t("aviso_lixeira_cheia"))
+
+
 ## Abre a tampa, cai lá dentro, fecha (jogador ou cozinheiro).
 func jogar_fora() -> void:
 	Visuais.tocar("lixo")
+	itens += 1
+	if cheia():
+		_mostrar_saco()
 	if _pedal != null:  # o pé pisa no pedal
 		var y0 := _pedal.position.y
 		var tp := _pedal.create_tween()

@@ -12,19 +12,51 @@ var _pronto_alvo: LanchePronto = null
 var _bico := -1  # garçom: bico da máquina enchendo a bebida do pedido
 var _sujeira: Sujeira = null
 var _na_mao: Node3D = null
+var _saco := false  # zelador levando o saco de lixo pra fora
+
+# --- Ferramentas na mão (presas no osso do braço) e pose dos braços -------------------
+## Ponto da mão no osso do braço (modelos Kenney: o braço aponta pra -X/+X no repouso).
+const MAO_OSSO := {"direito": Vector3(-0.25, -0.01, 0.0), "esquerdo": Vector3(0.25, -0.01, 0.0)}
+## Como cada ferramenta fica na mão (no espaço da mão, em metros; o braço vai pra -X no direito
+## e +X no esquerdo). O cabo segue o braço; o que é "pra cima" na ferramenta aponta pro ombro.
+const PEGADA := {
+	"vassoura": [Vector3(0, -0.35, -PI / 2.0 + 0.25), Vector3(-0.5, 0.0, 0.14)],
+	"pa_lixo": [Vector3(0, 0, PI / 2.0), Vector3(0.38, 0.0, 0.0)],
+	"spray_limpeza": [Vector3(0, -PI / 2.0, 0), Vector3(-0.03, -0.14, 0.0)],
+	"pano_limpeza": [Vector3(0, 0, PI / 2.0), Vector3(0.2, 0.0, 0.0)],
+	"bandeja_garcom": [Vector3.ZERO, Vector3(0.06, 0.03, 0.0)],
+	"bloquinho_pedido": [Vector3(0, PI / 2.0, -0.9), Vector3(0.04, 0.03, 0.04)],
+	"saco_lixo": [Vector3(0, 0, -PI / 2.0), Vector3(-0.5, 0.0, 0.0)],
+}
+## Os bonecos são chibi (mão pequena, cabeça grande): as peças miúdas crescem um pouco pra ler de longe.
+const ESCALA_NPC := {"bloquinho_pedido": 1.8, "spray_limpeza": 1.4, "pano_limpeza": 1.3, "bandeja_garcom": 1.2, "vassoura": 0.95}
+const ESCONDER_DO_MODELO := ["cabo_vassoura", "cerdas", "bandeja"]  # ferramentas grudadas no corpo (agora vão na mão)
+
+var _pose: PoseBracos
+var _maos := {}  # lado → Node3D (ponto da mão, em metros)
+var _na_mao_id := {"direito": "", "esquerdo": ""}
+var _t_anim := 0.0
+var _escala_maos_ok := false
 
 
 func funcao() -> String:
 	return str(dados.get("funcao", ""))
 
 
+func preparar(p_loja: Node, p_dados: Dictionary) -> void:
+	super(p_loja, p_dados)
+	_montar_maos()
+
+
 func _process(delta: float) -> void:
 	_tempo -= delta
+	_t_anim += delta
 	var andando := not _rota.is_empty()
 	if andando:
 		_andar(delta)
-	var anim := "andando" if andando else ("pegando" if estado in ["anotando", "varrendo", "servindo"] else "parado")
-	Visuais.animar(_corpo, anim)
+	# os braços quem anima é a pose (ferramenta na mão); o corpo só anda ou fica parado
+	Visuais.animar(_corpo, "andando" if andando else "parado")
+	_animar_bracos()
 	if estado == "dormindo":
 		_rotulo.text = nome() + "\nZzz"
 		if _tempo <= 0.0:
@@ -185,6 +217,23 @@ func _mostrar_na_mao() -> void:
 		_na_mao = null
 	if _lanche.is_empty():
 		return
+	var bandeja := _ferramenta_na_mao("esquerdo")
+	if bandeja != null and _na_mao_id["esquerdo"] == "bandeja_garcom":
+		# o lanche vai em cima da bandeja (e a bandeja balança junto com o braço)
+		_na_mao = Node3D.new()
+		var lv := LancheVisual.criar(_lanche.get("ingredientes", []), Jogo.ramo, true)
+		lv.scale = Vector3.ONE * 0.42
+		_na_mao.add_child(lv)
+		if str(_lanche.get("bebida", "")) != "":
+			var cbb := MaquinaBebida.copo(str(_lanche["bebida"]))
+			cbb.scale = Vector3.ONE * 0.42
+			cbb.position = Vector3(0.11, 0, 0.04)
+			_na_mao.add_child(cbb)
+		_na_mao.position = Vector3(0, 0.035, 0)
+		bandeja.add_child(_na_mao)
+		_na_mao.scale = Vector3.ONE * 0.3
+		_na_mao.create_tween().tween_property(_na_mao, "scale", Vector3.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		return
 	_na_mao = Node3D.new()
 	var v := LancheVisual.criar(_lanche.get("ingredientes", []), Jogo.ramo, true)
 	v.scale = Vector3.ONE * 0.5
@@ -206,6 +255,8 @@ func _zelar(andando: bool) -> void:
 			_rotulo.text = nome()
 			if andando:
 				return
+			if _lixo_pra_tirar():
+				return
 			var s := _sujeira_mais_perto()
 			if s != null:
 				_sujeira = s
@@ -221,13 +272,34 @@ func _zelar(andando: bool) -> void:
 			_rotulo.text = nome()
 			if not is_instance_valid(_sujeira) or not loja.sujeiras.has(_sujeira):
 				_largar_tudo()
-		"varrendo":
+		"varrendo", "esfregando":
 			if not is_instance_valid(_sujeira) or not loja.sujeiras.has(_sujeira):
 				_largar_tudo()
 			elif _tempo <= 0.0:
-				loja.sujeira_limpa(_sujeira, self)
+				# zelador profissional: a pá recolhe (nada de sair voando); a mancha some no pano
+				loja.sujeira_limpa(_sujeira, self, "esfregada" if estado == "esfregando" else "pa")
 				_sujeira = null
 				estado = "livre"
+				_ferramentas_de_sempre()
+		"borrifando":
+			if not is_instance_valid(_sujeira) or not loja.sujeiras.has(_sujeira):
+				_largar_tudo()
+			elif _tempo <= 0.0:
+				estado = "esfregando"
+				_tempo = _tempo_de("tempo_varrer", 1.6) * 0.8
+		"indo_lixeira", "levando_lixo":
+			_rotulo.text = nome()
+			if not andando and _tempo <= -8.0:
+				_largar_tudo()  # travou no caminho: desiste
+		"arremessando":
+			if _tempo <= 0.0:
+				var porta: Porta = loja.porta
+				var mao_d := _maos.get("direito") as Node3D
+				if is_instance_valid(porta):
+					porta.arremessar_saco(mao_d.global_position if mao_d != null else global_position + Vector3(0, 1.2, 0))
+				_saco = false
+				estado = "livre"
+				_ferramentas_de_sempre()
 
 
 func _sujeira_mais_perto() -> Sujeira:
@@ -248,9 +320,72 @@ func _comecar_a_varrer() -> void:
 		_largar_tudo()
 		return
 	_olhar(_sujeira.global_position)
+	if _sujeira.tipo == "mancha":
+		# borrifa o spray e depois esfrega com o pano
+		estado = "borrifando"
+		_tempo = _tempo_de("tempo_varrer", 1.6) * 0.45
+		_por_na_mao("direito", "spray_limpeza")
+		_por_na_mao("esquerdo", "pano_limpeza")
+		get_tree().create_timer(0.25).timeout.connect(_borrifar)
+		return
 	estado = "varrendo"
 	_tempo = _tempo_de("tempo_varrer", 1.6)
+	_por_na_mao("esquerdo", "pa_lixo")
 	Visuais.tocar("vassoura")
+
+
+func _borrifar() -> void:
+	var spray := _ferramenta_na_mao("direito")
+	if estado == "borrifando" and spray != null:
+		var bico := Ferramentas.peca(spray, "bico")
+		MaoFerramenta.nevoa(bico if bico != null else spray)
+
+
+## Vassoura na direita, mão esquerda livre (como o zelador anda pela loja).
+func _ferramentas_de_sempre() -> void:
+	if funcao() == "zelador":
+		_por_na_mao("direito", "saco_lixo" if _saco else "vassoura")
+		_por_na_mao("esquerdo", "")
+
+
+## Lixeira cheia: vai tirar o saco e jogar lá fora pela porta. true = saiu pra fazer isso.
+func _lixo_pra_tirar() -> bool:
+	var lx: Lixeira = loja.lixeira
+	if lx == null or not is_instance_valid(lx) or not lx.cheia() or not is_instance_valid(loja.porta):
+		return false
+	if lx.has_meta("zelador") and is_instance_valid(lx.get_meta("zelador")) and lx.get_meta("zelador") != self:
+		return false
+	lx.set_meta("zelador", self)
+	estado = "indo_lixeira"
+	_tempo = 0.0
+	_ir(_ponto_de(lx), _pegar_saco)
+	return true
+
+
+func _pegar_saco() -> void:
+	var lx: Lixeira = loja.lixeira
+	if not is_instance_valid(lx):
+		_largar_tudo()
+		return
+	lx.remove_meta("zelador")
+	if not lx.cheia():
+		_largar_tudo()  # alguém já tirou
+		return
+	_olhar(lx.global_position)
+	lx.tirar_saco()
+	_saco = true
+	_por_na_mao("direito", "saco_lixo")
+	estado = "levando_lixo"
+	_tempo = 0.0
+	var porta: Porta = loja.porta
+	var dentro: Vector3 = (loja.ponto_pedido - porta.global_position) * Vector3(1, 0, 1)
+	_ir(Funcionario._no_chao(porta.global_position + dentro.normalized() * 0.9), _arremessar)
+
+
+func _arremessar() -> void:
+	_olhar(loja.porta.global_position)
+	estado = "arremessando"
+	_tempo = 0.35
 
 
 # --- Comum ------------------------------------------------------------------------
@@ -294,6 +429,11 @@ func _largar_tudo() -> void:
 		_pronto_alvo.remove_meta("garcom")
 	if is_instance_valid(_sujeira):
 		_sujeira.remove_meta("zelador")
+	if loja.lixeira != null and is_instance_valid(loja.lixeira) and loja.lixeira.get_meta("zelador", null) == self:
+		loja.lixeira.remove_meta("zelador")
+	if _saco and is_instance_valid(loja.porta):
+		loja.porta.arremessar_saco(global_position + Vector3(0, 1.0, 0))  # não some com o lixo
+	_saco = false
 	var m: MaquinaBebida = loja.maquina_do_sabor(cliente.pedido.bebida) if is_instance_valid(cliente) else loja.maquina_bebida
 	if _bico >= 0 and is_instance_valid(m):
 		m.tirar(_bico)  # copo de pedido abandonado: fora
@@ -305,6 +445,7 @@ func _largar_tudo() -> void:
 	_mostrar_na_mao()
 	_rota.clear()
 	estado = "livre"
+	_ferramentas_de_sempre()
 
 
 func _exit_tree() -> void:
@@ -314,3 +455,115 @@ func _exit_tree() -> void:
 
 func sabe_fazer(_pedido: Pedido) -> bool:
 	return false
+
+
+# --- Mãos: ferramentas presas no osso e braços animados ------------------------------
+
+func _montar_maos() -> void:
+	if _corpo == null:
+		return
+	for nome_no in ESCONDER_DO_MODELO:
+		var n := _corpo.find_child(nome_no, true, false) as Node3D
+		if n != null:
+			n.visible = false
+	var lista := _corpo.find_children("*", "Skeleton3D", true, false)
+	if lista.is_empty():
+		return
+	var sk: Skeleton3D = lista[0]
+	_pose = PoseBracos.new()
+	_pose.name = "PoseBracos"
+	sk.add_child(_pose)
+	for lado in PoseBracos.OSSOS:
+		var preso := BoneAttachment3D.new()
+		preso.name = "Mao_" + lado
+		preso.bone_name = PoseBracos.OSSOS[lado]
+		sk.add_child(preso)
+		var mao := Node3D.new()
+		mao.name = "Ponto"
+		mao.position = MAO_OSSO[lado]
+		preso.add_child(mao)
+		_maos[lado] = mao
+	match funcao():
+		"zelador": _por_na_mao("direito", "vassoura")
+		"garcom": _por_na_mao("esquerdo", "bandeja_garcom")
+		"atendente": _por_na_mao("esquerdo", "bloquinho_pedido")
+
+
+func _ferramenta_na_mao(lado: String) -> Node3D:
+	if not _maos.has(lado):
+		return null
+	var m: Node3D = _maos[lado]
+	return m.get_child(0) as Node3D if m.get_child_count() > 0 else null
+
+
+## Troca o que está na mão (id da ferramenta, ou "" pra mão vazia), com um pulinho de entrada.
+func _por_na_mao(lado: String, id: String) -> void:
+	if not _maos.has(lado) or _na_mao_id[lado] == id:
+		return
+	_na_mao_id[lado] = id
+	var m: Node3D = _maos[lado]
+	for f in m.get_children():
+		f.queue_free()
+	if id == "":
+		return
+	var holder := Node3D.new()
+	holder.name = id
+	m.add_child(holder)
+	var pegada: Array = PEGADA.get(id, [Vector3.ZERO, Vector3.ZERO])
+	var modelo := Ferramentas.modelo(id)
+	modelo.rotation = pegada[0]
+	modelo.position = pegada[1]
+	holder.add_child(modelo)
+	var tam := float(ESCALA_NPC.get(id, 1.0))
+	holder.scale = Vector3.ONE * 0.3 * tam
+	holder.create_tween().tween_property(holder, "scale", Vector3.ONE * tam, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Pose dos braços a cada quadro, pelo estado (direções no espaço do personagem, +Z pra frente).
+func _animar_bracos() -> void:
+	if _pose == null:
+		return
+	if not _escala_maos_ok and is_inside_tree():
+		# a escala do esqueleto (~2×) não pode crescer a ferramenta: dentro da mão é tudo em metros
+		_escala_maos_ok = true
+		var minha := global_transform.basis.get_scale()
+		for lado in _maos:
+			var osso := (_maos[lado] as Node3D).get_parent() as Node3D
+			var g := osso.global_transform.basis.get_scale()
+			(_maos[lado] as Node3D).scale = Vector3(minha.x / g.x, minha.y / g.y, minha.z / g.z)
+	var t := _t_anim
+	# braço sem ferramenta: solto do lado do corpo, balançando ao andar
+	var andando := not _rota.is_empty()
+	var balanco := sin(t * 8.0) * 0.4 if andando else sin(t * 1.6) * 0.03
+	_pose.segurar("direito", Vector3(-0.22, -1.0, -balanco), 1.0)
+	_pose.segurar("esquerdo", Vector3(0.22, -1.0, balanco), 1.0)
+	match funcao():
+		"zelador":
+			if estado == "arremessando":
+				_pose.segurar("direito", Vector3(0.0, 0.9, 0.5))  # o braço sobe e solta o saco
+			elif _saco:
+				_pose.segurar("direito", Vector3(0.05, -1.0, 0.12))
+			elif estado == "varrendo":
+				# vassourada de um lado pro outro, a pá parada no chão na outra mão
+				var lado := sin(t * 7.0)
+				_pose.segurar("direito", Vector3(lado * 0.55, -0.72, 0.5))
+				_pose.segurar("esquerdo", Vector3(0.1, -0.55, 0.85))
+			elif estado == "borrifando":
+				var aperta := 0.06 * absf(sin(t * 10.0))
+				_pose.segurar("direito", Vector3(0.0, -0.45 - aperta, 1.0))
+			elif estado == "esfregando":
+				_pose.segurar("direito", Vector3(0.1, -0.85, 0.3))
+				_pose.segurar("esquerdo", Vector3(cos(t * 9.0) * 0.35, -0.7, 0.75 + sin(t * 9.0) * 0.25))
+			else:
+				# andando com a vassoura: braço meio pra frente, cabo apoiado
+				_pose.segurar("direito", Vector3(0.12, -0.85, 0.35), 0.9)
+		"garcom":
+			# bandeja sempre no alto, na altura do ombro; o outro braço livre (ou servindo a bebida)
+			_pose.segurar("esquerdo", Vector3(0.2, 0.08 + sin(t * 2.0) * 0.015, 1.0))
+			if estado == "servindo":
+				_pose.segurar("direito", Vector3(-0.05, -0.2, 1.0))
+		"atendente":
+			_pose.segurar("esquerdo", Vector3(0.35, -0.25, 1.0))
+			if estado == "anotando":
+				# a caneta rabisca: braço direito pequeno vai-e-vem por cima do bloquinho
+				_pose.segurar("direito", Vector3(0.18 + sin(t * 13.0) * 0.06, -0.2 + cos(t * 26.0) * 0.03, 1.0))

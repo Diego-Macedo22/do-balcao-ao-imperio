@@ -11,6 +11,7 @@ const ALCANCE := 2.8
 
 var camera: Camera3D
 var mao: Node3D
+var ferramenta_mao: MaoFerramenta = null  # vassoura, spray, bloquinho, bandeja, taco ou saco de lixo
 var loja: Node = null
 var segurando: Dictionary = {}  # {} = mão vazia; senão {"tipo": "lanche"|"caixa"|"vassoura", ...}
 var alvo: Node = null
@@ -154,9 +155,9 @@ func interagir() -> void:
 	if segura("movel"):
 		loja.construcao.colocar(self)
 		return
-	if alvo == null:
-		return
-	if acao_atual == "" or acao_atual.begins_with("!"):
+	if alvo == null or acao_atual == "" or acao_atual.begins_with("!"):
+		if segura("taco"):
+			usar_ferramenta()  # tacada no ar, só pela graça
 		return
 	alvo.interagir(self)
 
@@ -185,6 +186,62 @@ func vender() -> void:
 
 func mao_vazia() -> bool:
 	return segurando.is_empty()
+
+
+## Anima a ferramenta na mão (varrer, borrifar, esfregar, rabiscar, tacada...). Devolve a duração.
+func usar_ferramenta(acao := "") -> float:
+	if ferramenta_mao == null or not is_instance_valid(ferramenta_mao):
+		return 0.0
+	return ferramenta_mao.usar(acao)
+
+
+# --- Bandeja: até 3 lanches de uma vez ------------------------------------------------
+
+const BANDEJA_MAX := 3
+
+
+func bandeja_com_espaco() -> bool:
+	return segura("bandeja") and (segurando.get("itens", []) as Array).size() < BANDEJA_MAX
+
+
+## Lanche que chega na mão (janela ou bancada): com a bandeja, vai pra cima dela.
+func receber_lanche(lanche: Dictionary) -> void:
+	if bandeja_com_espaco():
+		(segurando["itens"] as Array).append(lanche)
+		_bandeja_mudou()
+	else:
+		segurar(lanche)
+
+
+## O lanche do pedido `numero` em cima da bandeja (ou um sem número, feito na bancada).
+## `tirar`: já tira da bandeja.
+func lanche_da_bandeja(numero: int, tirar: bool) -> Dictionary:
+	if not segura("bandeja"):
+		return {}
+	var itens: Array = segurando.get("itens", [])
+	var achado := -1
+	for i in itens.size():
+		if int(itens[i].get("numero", 0)) == numero:
+			achado = i
+			break
+	if achado < 0:
+		for i in itens.size():
+			if int(itens[i].get("numero", 0)) == 0:
+				achado = i
+				break
+	if achado < 0:
+		return {}
+	var l: Dictionary = itens[achado]
+	if tirar:
+		itens.remove_at(achado)
+		_bandeja_mudou()
+	return l
+
+
+func _bandeja_mudou() -> void:
+	if ferramenta_mao != null and is_instance_valid(ferramenta_mao):
+		ferramenta_mao.atualizar_itens(segurando.get("itens", []))
+	Eventos.mao_mudou.emit()
 
 
 func segura(tipo: String) -> bool:
@@ -217,13 +274,19 @@ func soltar_item() -> void:
 	if segura("dinheiro"):
 		Eventos.avisar(Dados.t("aviso_leve_ao_caixa"))
 		return
+	if segura("bandeja") and not (segurando.get("itens", []) as Array).is_empty():
+		Eventos.avisar(Dados.t("aviso_bandeja_cheia"))
+		return
+	if segura("saco_lixo"):
+		Eventos.avisar(Dados.t("aviso_saco_lixo"))
+		return
 	var item := esvaziar_mao()
 	match str(item.get("tipo", "")):
 		"caixa":
 			Jogo.devolver_caixa_a_reserva(str(item["ingrediente"]))
-		"vassoura":
+		"vassoura", "spray", "bloquinho", "bandeja", "taco":
 			if loja != null:
-				loja.vassoura_devolvida()
+				loja.ferramenta_devolvida(str(item["tipo"]))
 		"movel":
 			if loja != null:
 				loja.construcao.cancelar()
@@ -232,7 +295,13 @@ func soltar_item() -> void:
 func _montar_visual_mao() -> void:
 	for filho in mao.get_children():
 		filho.queue_free()
-	match str(segurando.get("tipo", "")):
+	ferramenta_mao = null
+	var t := str(segurando.get("tipo", ""))
+	if Ferramentas.eh_ferramenta(t) or t == "saco_lixo":
+		ferramenta_mao = MaoFerramenta.criar(t, segurando)
+		mao.add_child(ferramenta_mao)
+		return
+	match t:
 		"lanche":
 			var v := LancheVisual.criar(segurando.get("ingredientes", []), Jogo.ramo, true)
 			v.scale = Vector3.ONE * 0.6
@@ -290,9 +359,3 @@ func _montar_visual_mao() -> void:
 				{"forma": "cilindro", "cor": Color(str(Dados.produtos[ing].get("cor_placeholder", "#999999")))})
 			etiqueta.position = Vector3(-0.2, 0.17, 0.0)
 			mao.add_child(etiqueta)
-		"vassoura":
-			var vassoura := Visuais.modelo("prop", "vassoura", "", Vector3(0.04, 1.1, 0.04),
-				{"forma": "cilindro", "cor": Color("#C98F5A")})
-			vassoura.rotation_degrees = Vector3(-35, 0, 15)
-			vassoura.position = Vector3(0.05, -0.35, 0.05)
-			mao.add_child(vassoura)

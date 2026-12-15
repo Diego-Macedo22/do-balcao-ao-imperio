@@ -201,6 +201,8 @@ func acao(j: Jogador) -> String:
 		if palitos:
 			return Dados.t("acao_pegar_palitos")
 		return Dados.t("acao_montar_lanche")
+	if j.bandeja_com_espaco() and not palitos:
+		return Dados.t("acao_montar_lanche")
 	return Dados.t("acao_mao_cheia")
 
 
@@ -232,6 +234,8 @@ func interagir(j: Jogador) -> void:
 			j.segurar(pegar_palitos())
 			return
 		loja.abrir_montagem(self)
+	elif j.bandeja_com_espaco() and not palitos:
+		loja.abrir_montagem(self)  # o lanche embrulhado vai pra bandeja
 
 
 # --- Montagem (tela, jogador e testes) ------------------------------------------------

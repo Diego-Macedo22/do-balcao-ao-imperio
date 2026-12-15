@@ -25,6 +25,7 @@ var _botoes_aba: Dictionary = {}
 var _botoes_grupo: Dictionary = {}
 var _cards: Dictionary = {}  # id -> Button
 var _fotografo: Vitrine
+var _cards_ferramenta := {}  # id → TextureRect esperando a foto
 var _detalhe: Vitrine
 var _det_nome: Label
 var _det_info: Label
@@ -184,6 +185,13 @@ func _card_melhoria(tipo: String, id: String) -> Control:
 	icone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	if tipo == "ingrediente":
 		icone.texture = Visuais.icone(id)
+	elif Ferramentas.MEDIDA.has(id):
+		# ferramenta: foto 3D do modelo da Marin (a primeira vez, tirada em segundo plano)
+		icone.name = "FotoFerramenta"
+		icone.texture = Vitrine.fotos.get(id, Visuais.icone("vassoura"))
+		if not Vitrine.fotos.has(id):
+			_fotografo.fotografar([id])
+			_cards_ferramenta[id] = icone
 	else:
 		icone.texture = Visuais.icone(id)  # ícones de equipamento da Marin
 		if icone.texture == null:
@@ -417,6 +425,8 @@ func _card(id: String) -> Button:
 
 
 func _foto_pronta(id: String, textura: Texture2D) -> void:
+	if _cards_ferramenta.has(id) and is_instance_valid(_cards_ferramenta[id]):
+		(_cards_ferramenta[id] as TextureRect).texture = textura
 	if _cards.has(id) and is_instance_valid(_cards[id]):
 		(_cards[id].find_child("Foto", true, false) as TextureRect).texture = textura
 

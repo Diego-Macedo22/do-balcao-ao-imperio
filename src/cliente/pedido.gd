@@ -8,6 +8,7 @@ var sem: Array = []
 var fritas := false  # quer porção de fritas junto
 var bebida := ""  # sabor da bebida que quer junto ("" = sem bebida)
 var fala: String = ""
+var capricho := 1.0  # anotado no bloquinho: gorjeta um pouco maior (atendimento caprichado)
 var responsavel: String = ""  # "", "jogador", "funcionario"
 
 

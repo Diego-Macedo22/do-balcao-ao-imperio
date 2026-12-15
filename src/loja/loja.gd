@@ -830,7 +830,9 @@ func criar_sujeira() -> void:
 	var s := Sujeira.new()
 	s.name = "Sujeira"
 	add_child(s)
-	s.preparar(self)
+	# refri derramado só depois que o jogador tem com o que limpar (o spray)
+	var mancha := Ferramentas.tem("spray_limpeza") and _rng.randf() < float(Dados.cfg("chance_mancha", 0.35))
+	s.preparar(self, "mancha" if mancha else "sujeira")
 	if _area_sujeira.is_empty():
 		s.position = ponto_pedido + frente_balcao * 2.0
 	else:
@@ -839,8 +841,25 @@ func criar_sujeira() -> void:
 	sujeiras.append(s)
 
 
-func sujeira_limpa(s: Sujeira, j: Node3D) -> void:
+## Como sai: "voando" (vassourada cômica), "tacada" (home run), "pa" (a pá recolhe) ou
+## "esfregada" (a mancha some no pano).
+func sujeira_limpa(s: Sujeira, j: Node3D, modo := "voando") -> void:
 	sujeiras.erase(s)
+	if modo == "pa" or modo == "esfregada":
+		s.collision_layer = 0
+		var tw := s.create_tween()
+		if modo == "pa":
+			# vai deslizando pra pá (pro lado de quem varreu) e some
+			var para := (j.global_position - s.global_position) * Vector3(1, 0, 1)
+			tw.set_parallel(true)
+			tw.tween_property(s, "global_position", s.global_position + para.limit_length(0.5), 0.25).set_trans(Tween.TRANS_SINE)
+			tw.tween_property(s, "scale", Vector3(0.05, 1, 0.05), 0.25).set_delay(0.05)
+			tw.set_parallel(false)
+		else:
+			tw.tween_property(s, "scale", Vector3(0.01, 1, 0.01), 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		tw.tween_callback(s.queue_free)
+		Visuais.tocar("brilho", -4.0)
+		return
 	# a parte cômica: a sujeira sai voando longe
 	var bola := RigidBody3D.new()
 	bola.collision_layer = 0
@@ -856,12 +875,14 @@ func sujeira_limpa(s: Sujeira, j: Node3D) -> void:
 	add_child(bola)
 	bola.global_position = s.global_position + Vector3(0, 0.3, 0)
 	var frente := -j.global_transform.basis.z
-	var lendaria := _rng.randf() < 0.12
+	var lendaria := modo == "tacada" or _rng.randf() < 0.12
 	var forca := 14.0 if lendaria else 5.0
 	bola.apply_central_impulse((frente * forca + Vector3(0, forca * 0.9, 0)) * bola.mass)
 	bola.angular_velocity = Vector3(_rng.randf_range(-15, 15), _rng.randf_range(-15, 15), 0)
 	get_tree().create_timer(3.0).timeout.connect(bola.queue_free)
-	if lendaria:
+	if modo == "tacada":
+		Eventos.avisar(Dados.t("aviso_home_run"), "bom")
+	elif lendaria:
 		Eventos.avisar(Dados.t("aviso_sujeira_voou"), "bom")
 	Visuais.tocar("vassoura_lancou")
 	s.queue_free()
@@ -869,6 +890,11 @@ func sujeira_limpa(s: Sujeira, j: Node3D) -> void:
 
 func vassoura_devolvida() -> void:
 	suporte_vassoura.devolver()
+
+
+func ferramenta_devolvida(tipo: String) -> void:
+	if suporte_vassoura != null and is_instance_valid(suporte_vassoura):
+		suporte_vassoura.guardar(tipo)
 
 
 # --- Telas --------------------------------------------------------------------

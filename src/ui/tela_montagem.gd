@@ -161,7 +161,7 @@ func _on_lixo() -> void:
 func _on_embrulhar() -> void:
 	if bancada.montagem.is_empty():
 		return
-	loja.jogador.segurar(bancada.embrulhar())
+	loja.jogador.receber_lanche(bancada.embrulhar())
 	Visuais.tocar("embrulhar")
 	fechar()
 

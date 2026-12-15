@@ -73,7 +73,7 @@ func acao(j: Jogador) -> String:
 			return Dados.t("acao_ja_tem_bebida")
 		return Dados.t("acao_bebida_no_pronto", {"bebida": MaquinaBebida.nome(str(j.segurando.get("sabor", ""))).to_lower(),
 			"n": int(lanche.get("numero", 0))})
-	if j.mao_vazia():
+	if j.mao_vazia() or j.bandeja_com_espaco():
 		return Dados.t("acao_pegar_lanche_pronto", {"n": int(lanche.get("numero", 0))})
 	return Dados.t("acao_mao_cheia")
 
@@ -84,8 +84,8 @@ func interagir(j: Jogador) -> void:
 			por_bebida(str(j.esvaziar_mao().get("sabor", "")))
 			Visuais.tocar("repor")
 		return
-	if not j.mao_vazia():
+	if not j.mao_vazia() and not j.bandeja_com_espaco():
 		return
-	j.segurar(lanche)
+	j.receber_lanche(lanche)
 	Visuais.tocar("pegar")
 	loja.lanche_pronto_retirado(self)
