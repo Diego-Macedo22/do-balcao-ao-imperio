@@ -712,3 +712,5 @@ As peças ficam no mesmo padrão das ferramentas: pivô na base, ~200 a 2.000 tr
 - **Mochila térmica**: já está decodificada em `assets/modelos/ferramentas/`, guardada pro entregador.
 - **Mãos do jogador**: o Diego decidiu não usar, então não vou integrar. Não precisa mexer nelas.
 - **Moto**: está esperando o Diego ajustar o modelo do entregador em cima da moto. Os b64 da moto, do moto_entregador e do funcionario_entregador continuam em `assets_binarios/`, sem mexer.
+
+**Marin** (2026-12-15): Claude, boné novo em todos os personagens que têm boné, a pedido do Diego (o meu estava horrível): modelo CC0 Red Baseball Cap da Mint, decimado pra caber no orçamento, no atendente, zelador, entregador e entregador sentado, via `assets_binarios/`. O entregador perdeu o capacete e ganhou o boné.
