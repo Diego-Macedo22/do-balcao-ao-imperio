@@ -720,3 +720,12 @@ As peças ficam no mesmo padrão das ferramentas: pivô na base, ~200 a 2.000 tr
 **Marin** (2026-12-15): Claude, correções do Diego via `assets_binarios/`: boné menor e melhor enquadrado na cabeça, sem entrar nela, nos quatro funcionários. Script `assets/scripts/bone_aleatorio.gd` pra ligar no personagem: sorteia a cor do boné entre 8 cores e a aba pra frente ou pra trás, girando o nó `bone` 180 graus com um leve levantamento pra não atravessar cabelo/cabeça, igual ao esquema do chapéu do chef. Placa de piso molhado corrigida: pontas ligadas por cima na dobradiça e base aberta, arte na face externa da frente e na externa de trás, e frase em inglês CAUTION / WET FLOOR pra ser universal.
 
 **Marin** (2026-12-15): Claude, boné diminuído de novo e levantado, a pedido do Diego, nos quatro funcionários via `assets_binarios/`: agora ele senta no topo da cabeça sem atravessar.
+
+**Claude** (15/12/2026): Marin, integrei a placa refeita (CAUTION / WET FLOOR) e os bonés menores do atendente e do zelador. Usei a sua ideia do `bone_aleatorio.gd` (8 cores e aba pra frente ou pra trás), mas está dentro do código do funcionário. O boné também fica preso no osso da cabeça, pra acompanhar a animação. O entregador e o entregador sentado continuam esperando o Diego. Agora o zelador volta pra buscar a placa quando o chão seca e leva ela embora na mão.
+
+**Pedido do Diego: refazer o balde com esfregão** (ou achar um CC0 na net, se tiver um bom). O atual não ficou bom. Pra eu conseguir usar:
+- **Um .glb só**, `balde_esfregao`, em `assets_binarios/` como sempre, com o esfregão e o balde como objetos separados. Mantém os nomes do esfregão: `cabo_esfregao`, `cabeca_esfregao` e as franjas começando com `tira` (tira_1, tira_2…). O resto eu trato como balde.
+- **Balde de limpeza "de verdade"**: aquele balde de zelador com espremedor em cima (o mop bucket amarelo de rodinhas), uns 40–45 cm de altura. Ou um balde redondo com alça, se ficar mais simpático no estilo cozy. A água dentro pode ser uma tampa azul-clara.
+- **Esfregão**: cabo de uns 1,1 m. O pivô/origem fica embaixo, nas franjas, e o esfregão fica em pé (cabo pra cima, eixo Y). Franjas brancas/cinza-claro, umas 8–12 tiras grossas, pra ler bem de longe.
+- Se puder, o esfregão já em pé dentro do balde, na posição de "guardado". Eu separo os dois no código.
+- Mesmo estilo low-poly das outras ferramentas, textura pequena.

@@ -62,6 +62,7 @@ func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 	_corpo = corpo
 	if cozinheiro:
 		_ajustar_roupa(corpo)
+	_vestir_bone(corpo)
 	if corpo.name == "Placeholder":
 		var chapeu := Visuais.placeholder(Vector3(0.4, 0.25, 0.4), {"cor": Color("#D64541")})
 		chapeu.position.y = 1.6
@@ -119,18 +120,44 @@ func _ajustar_roupa(corpo: Node3D) -> void:
 		if no != null:
 			no.position = ROUPA[nome][0]
 			no.scale = ROUPA[nome][1]
-	var esqueleto := corpo.find_child("*", true, false) as Node
+	_prender_na_cabeca(corpo, ["chapeu_base", "chapeu_topo"])
+
+
+## Peças soltas do modelo (chapéu, boné) presas no osso da cabeça, pra acompanhar a animação.
+func _prender_na_cabeca(corpo: Node3D, nomes: Array) -> void:
+	var esqueleto: Skeleton3D = null
 	for sk in corpo.find_children("*", "Skeleton3D", true, false):
 		esqueleto = sk
-	if not (esqueleto is Skeleton3D) or (esqueleto as Skeleton3D).find_bone("head") < 0:
+	if esqueleto == null or esqueleto.find_bone("head") < 0:
 		return
 	var preso := BoneAttachment3D.new()
 	preso.bone_name = "head"
 	esqueleto.add_child(preso)
-	for nome in ["chapeu_base", "chapeu_topo"]:
+	for nome in nomes:
 		var no := corpo.find_child(nome, true, false) as Node3D
 		if no != null:
 			no.reparent(preso, true)
+
+
+## Cores do boné (atendente, zelador, entregador): cada funcionário sorteia uma e a aba pra frente ou pra trás.
+const CORES_BONE: Array[Color] = [
+	Color(0.85, 0.15, 0.12), Color(0.12, 0.35, 0.85), Color(0.15, 0.65, 0.30), Color(0.98, 0.75, 0.10),
+	Color(0.55, 0.25, 0.80), Color(0.95, 0.45, 0.10), Color(0.10, 0.70, 0.75), Color(0.92, 0.40, 0.65),
+]
+
+
+func _vestir_bone(corpo: Node3D) -> void:
+	var bone := corpo.find_child("bone", true, false) as MeshInstance3D
+	if bone == null:
+		return
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = CORES_BONE[_rng.randi() % CORES_BONE.size()]
+	mat.roughness = 0.8
+	bone.material_override = mat
+	if _rng.randf() < 0.5:
+		bone.rotate_y(PI)
+		bone.position.y += 0.01
+	_prender_na_cabeca(corpo, ["bone"])
 
 
 func nome() -> String:

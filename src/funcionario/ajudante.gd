@@ -30,6 +30,7 @@ const PEGADA := {
 	"bloquinho_pedido": [Vector3(0, PI / 2.0, -0.9), Vector3(0.04, 0.03, 0.04)],
 	"saco_lixo": [Vector3(0, 0, -PI / 2.0), Vector3(-0.5, 0.0, 0.0)],
 	"esfregao": [Vector3(0, -0.35, -PI / 2.0 + 0.25), Vector3(-0.42, 0.0, 0.14)],
+	"placa_piso_molhado": [Vector3(0, PI / 2.0, PI / 2.0), Vector3(0.58, 0.0, 0.0)],
 }
 ## Os bonecos são chibi (mão pequena, cabeça grande): as peças miúdas crescem um pouco pra ler de longe.
 const ESCALA_NPC := {"bloquinho_pedido": 1.8, "spray_limpeza": 1.4, "pano_limpeza": 1.3, "bandeja_garcom": 1.2, "vassoura": 0.95}
@@ -280,11 +281,30 @@ func _zelar(andando: bool) -> void:
 				_largar_tudo()
 			elif _tempo <= 0.0:
 				# zelador profissional: a pá recolhe (nada de sair voando); a mancha some no pano
-				loja.sujeira_limpa(_sujeira, self, "esfregada" if estado == "esfregando" else "pa")
+				var esfregou := estado == "esfregando"
+				loja.sujeira_limpa(_sujeira, self, "esfregada" if esfregou else "pa")
 				_sujeira = null
 				estado = "livre"
-				_guardar_balde(5.0)
+				_guardar_balde(-1.0)  # o balde vai embora; a placa fica até o chão secar
 				_ferramentas_de_sempre()
+				if esfregou and is_instance_valid(_placa):
+					estado = "secando"
+					_tempo = 3.0
+		"secando":
+			# espera o chão secar do lado e depois vai buscar a placa
+			if _tempo <= 0.0:
+				if not is_instance_valid(_placa):
+					estado = "livre"
+					return
+				estado = "buscando_placa"
+				_tempo = 0.0
+				var de := global_position - _placa.global_position
+				de.y = 0
+				_ir(Funcionario._no_chao(_placa.global_position + (de.normalized() if de.length() > 0.01 else Vector3.BACK) * 0.45),
+					_pegar_placa)
+		"buscando_placa", "levando_placa":
+			if not andando and _tempo <= -8.0:
+				_largar_tudo()  # travou no caminho: desiste
 		"borrifando":
 			if not is_instance_valid(_sujeira) or not loja.sujeiras.has(_sujeira):
 				_largar_tudo()
@@ -352,7 +372,27 @@ func _borrifar() -> void:
 		MaoFerramenta.nevoa(bico if bico != null else spray)
 
 
+## Pega a placa do chão e leva ela de volta (some quando chega no posto).
+func _pegar_placa() -> void:
+	if not is_instance_valid(_placa):
+		estado = "livre"
+		return
+	_olhar(_placa.global_position)
+	loja.remover_placa(_placa)
+	_placa = null
+	_por_na_mao("esquerdo", "placa_piso_molhado")
+	estado = "levando_placa"
+	_tempo = 0.0
+	_ir(posto(), _guardou_placa)
+
+
+func _guardou_placa() -> void:
+	_por_na_mao("esquerdo", "")
+	estado = "livre"
+
+
 ## Recolhe o balde; a placa fica mais `segundos` (o chão ainda está molhado) e some.
+## Com `segundos` negativo a placa fica no chão (o zelador volta pra buscar).
 func _guardar_balde(segundos: float) -> void:
 	if is_instance_valid(_balde_chao):
 		var b := _balde_chao
@@ -360,13 +400,13 @@ func _guardar_balde(segundos: float) -> void:
 		tw.tween_property(b, "scale", Vector3.ONE * 0.05, 0.2)
 		tw.tween_callback(b.queue_free)
 	_balde_chao = null
-	if is_instance_valid(_placa):
+	if is_instance_valid(_placa) and segundos >= 0.0:
 		var p := _placa
-		if segundos <= 0.0:
+		if segundos == 0.0:
 			loja.remover_placa(p)
 		else:
 			get_tree().create_timer(segundos).timeout.connect(loja.remover_placa.bind(p))
-	_placa = null
+		_placa = null
 
 
 ## Vassoura na direita, mão esquerda livre (como o zelador anda pela loja).
@@ -591,6 +631,9 @@ func _animar_bracos() -> void:
 			else:
 				# andando com a vassoura: braço meio pra frente, cabo apoiado
 				_pose.segurar("direito", Vector3(0.12, -0.85, 0.35), 0.9)
+			if estado == "levando_placa":
+				# a placa fechada pendurada na mão, um pouco afastada da perna
+				_pose.segurar("esquerdo", Vector3(0.38, -1.0, 0.08 + balanco * 0.15))
 		"garcom":
 			# bandeja sempre no alto, na altura do ombro; o outro braço livre (ou servindo a bebida)
 			_pose.segurar("esquerdo", Vector3(0.2, 0.08 + sin(t * 2.0) * 0.015, 1.0))

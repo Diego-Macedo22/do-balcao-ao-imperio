@@ -948,6 +948,16 @@ func _teste_zelador_ferramentas() -> void:
 		t += 0.25
 	checar(not loja.sujeiras.has(mancha) and viu_esfregao and viu_placa,
 		"zelador pôs a placa e o balde e limpou a mancha com o esfregão")
+	var levou_placa := false
+	t = 0.0
+	while t < 30.0 and (is_instance_valid(zelador._placa) or zelador.estado != "livre"):
+		levou_placa = levou_placa or (zelador.estado == "levando_placa" and zelador._na_mao_id["esquerdo"] == "placa_piso_molhado")
+		await _esperar(0.25)
+		t += 0.25
+	await _esperar(0.5)
+	checar(levou_placa and zelador.estado == "livre" and zelador._na_mao_id["esquerdo"] == ""
+		and loja.find_child("PlacaPisoMolhado", false, false) == null,
+		"chão secou: o zelador buscou a placa e levou embora")
 	var lx := loja.lixeira
 	for i in lx.capacidade():
 		lx.jogar_fora()
