@@ -85,7 +85,7 @@
   "balanco_proximo": "Próximo dia", "balanco_divida": "Você está devendo! O tio cobriu desta vez...",
 
   "pausa_titulo": "Pausa", "pausa_continuar": "Continuar", "pausa_visuais": "Visuais faltando",
-  "pausa_toque": "Controles de toque: {estado}", "pausa_menu": "Sair para o menu", "pausa_desempenho": "Mostrar desempenho: {estado}", "ligado": "ligado", "desligado": "desligado",
+  "pausa_toque": "Controles de toque: {estado}", "pausa_menu": "Sair para o menu", "pausa_desempenho": "Mostrar desempenho: {estado}", "pausa_graficos": "Gráficos: {qual}", "graficos_ultra": "Ultra", "graficos_normal": "Normal", "graficos_desempenho": "Desempenho", "graficos_dica_ultra": "Tudo no máximo: sombras, luzes e detalhes. Pra celular forte e computador.", "graficos_dica_normal": "Equilíbrio entre bonito e leve.", "graficos_dica_desempenho": "O mais leve possível, pra celular fraco: sem sombras nem luzes extras, resolução menor e 30 FPS.", "ligado": "ligado", "desligado": "desligado",
   "pausa_aviso_save": "O jogo salva no começo de cada dia.",
   "visuais_titulo": "Visuais faltando ({n})", "visuais_dica": "Arquivos que o código procurou e não achou. Entregando com este nome, aparecem sozinhos.",
   "visuais_nenhum": "Nada faltando!",

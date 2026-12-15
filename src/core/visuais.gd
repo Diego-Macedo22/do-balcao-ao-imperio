@@ -70,6 +70,7 @@ var faltando: Dictionary = {}  # caminho -> categoria
 var _materiais: Dictionary = {}  # Color -> material (reaproveitar = menos draw calls)
 var _mesclados: Dictionary = {}  # caminho -> {"mesh": ArrayMesh, "pontos": [[nome, Transform3D]]}
 var _material_paleta: StandardMaterial3D = null
+var _niveis: Dictionary = {}  # "id da malha@erro" -> malha travada num nível de detalhe
 var _sons: Array[AudioStreamPlayer] = []
 
 
@@ -184,7 +185,10 @@ func ladrilhar(categoria: String, id: String, tamanho: Vector3) -> Node3D:
 		var xf := _transform_ate(mi, base)
 		var b := xf * m.get_aabb()
 		caixa = b if malhas.is_empty() else caixa.merge(b)
-		malhas.append([m, xf, (mi as MeshInstance3D).material_override])
+		var usada := malha_no_nivel(m, Graficos.erro_ladrilho())
+		if tamanho.y <= 1.0:
+			usada = _so_faces_de_cima(usada, xf.basis)  # piso: lateral e fundo das tábuas nunca aparecem
+		malhas.append([usada, xf, (mi as MeshInstance3D).material_override])
 	base.free()
 	if malhas.is_empty() or caixa.size.x <= 0.0:
 		return null
@@ -231,7 +235,33 @@ func ladrilhar(categoria: String, id: String, tamanho: Vector3) -> Node3D:
 		if tamanho.y <= 1.0:
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		raiz.add_child(mmi)
+	if tamanho.y <= 1.0:
+		# fundo escuro logo abaixo das tábuas: tampa as frestas entre os ladrilhos (senão aparece o céu)
+		var fundo := MeshInstance3D.new()
+		fundo.name = "FundoFrestas"
+		var plano := PlaneMesh.new()
+		plano.size = Vector2(tamanho.x, tamanho.z)
+		fundo.mesh = plano
+		fundo.position.y = tamanho.y - caixa.size.y * 0.5
+		fundo.material_override = material(_cor_media(malhas[0][0]).darkened(0.45))
+		fundo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		raiz.add_child(fundo)
 	return raiz
+
+
+## Cor média dos vértices (ou do material) da primeira superfície: pro fundo das frestas do piso.
+func _cor_media(mesh: Mesh) -> Color:
+	if mesh.get_surface_count() > 0:
+		var cores = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+		if cores is PackedColorArray and not (cores as PackedColorArray).is_empty():
+			var soma := Color(0, 0, 0, 0)
+			for c in cores:
+				soma += c
+			return (soma / float(cores.size())).linear_to_srgb()
+		var mat := mesh.surface_get_material(0) as StandardMaterial3D
+		if mat != null:
+			return mat.albedo_color
+	return Color(0.55, 0.38, 0.22)
 
 
 func placeholder(tamanho: Vector3, opcoes: Dictionary = {}) -> Node3D:
@@ -315,7 +345,7 @@ func _instanciar(c: String) -> Node3D:
 
 
 func _mesclar(original: Node3D) -> Dictionary:
-	var por_material: Dictionary = {}  # Material -> SurfaceTool
+	var por_material: Dictionary = {}  # Material -> {"st": SurfaceTool, "pecas": [...], "vtx": int, "idx": int, "ok": bool}
 	var pontos: Array = []
 	for no in original.find_children("*", "Node3D", true, false):
 		var xf := _transform_ate(no, original)
@@ -335,16 +365,168 @@ func _mesclar(original: Node3D) -> Dictionary:
 				else:
 					mat = _material_unico(mat)
 				if not por_material.has(mat):
-					por_material[mat] = SurfaceTool.new()
-				(por_material[mat] as SurfaceTool).append_from(origem, indice, xf)
+					por_material[mat] = {"st": SurfaceTool.new(), "pecas": [], "vtx": 0, "idx": 0, "ok": true}
+				var g: Dictionary = por_material[mat]
+				var n_vtx := 0
+				var n_idx := 0
+				if origem is ArrayMesh:
+					n_vtx = (origem as ArrayMesh).surface_get_array_len(indice)
+					n_idx = (origem as ArrayMesh).surface_get_array_index_len(indice)
+				else:
+					var arr := origem.surface_get_arrays(indice)
+					n_vtx = (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+					n_idx = (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size() if arr[Mesh.ARRAY_INDEX] != null else 0
+				if n_idx <= 0:
+					g["ok"] = false  # peça sem índice: essa superfície fica sem LOD
+				else:
+					# LODs que o importador já gerou pra peça (a cor de vértice mantém a ordem dos vértices)
+					g["pecas"].append({"vtx": g["vtx"], "idx": g["idx"], "n_idx": n_idx,
+						"lods": _lods_da_peca(mi.mesh, s, xf.basis.get_scale())})
+				g["vtx"] += n_vtx
+				g["idx"] += n_idx
+				(g["st"] as SurfaceTool).append_from(origem, indice, xf)
 		elif no.get_class() == "Node3D":
 			pontos.append([str(no.name), xf])
 	var mesh := ArrayMesh.new()
+	var lods_por_superficie: Array = []
 	for mat in por_material:
-		var st: SurfaceTool = por_material[mat]
-		st.set_material(mat)
-		st.commit(mesh)
+		var g: Dictionary = por_material[mat]
+		var arrays := (g["st"] as SurfaceTool).commit_to_arrays()
+		var lods := {}
+		var indices = arrays[Mesh.ARRAY_INDEX]
+		if g["ok"] and indices is PackedInt32Array and (indices as PackedInt32Array).size() == g["idx"] \
+				and (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() == g["vtx"]:
+			lods = _lods_mesclados(g["pecas"], indices)
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
+		lods_por_superficie.append(lods)
+	mesh.set_meta("lods", lods_por_superficie)
 	return {"mesh": mesh, "pontos": pontos}
+
+
+## Níveis de detalhe das malhas mescladas, pelo erro em metros. A Marin modela esferas e cilindros
+## bem redondos (720 a 3000 triângulos uma bolinha de 4 cm); de longe, ou no modo desempenho, a
+## versão simplificada que o importador gerou fica igual na tela e custa uma fração.
+const NIVEIS_LOD := [0.002, 0.004, 0.008, 0.016, 0.032, 0.064]
+
+
+## [[erro em metros, índices locais da peça]], do mais fino pro mais grosso.
+func _lods_da_peca(m: Mesh, s: int, escala: Vector3) -> Array:
+	var d := RenderingServer.mesh_get_surface(m.get_rid(), s)
+	var lista: Array = d.get("lods", [])
+	if lista.is_empty():
+		return []
+	var por_indice := maxi(1, (d["index_data"] as PackedByteArray).size() / maxi(1, int(d["index_count"])))
+	var fator := maxf(escala.x, maxf(escala.y, escala.z))
+	var saida: Array = []
+	for l in lista:
+		var bytes: PackedByteArray = l["index_data"]
+		var idx: PackedInt32Array
+		if por_indice == 2:
+			idx = _de_16_bits(bytes)
+		else:
+			idx = bytes.to_int32_array()
+		saida.append([float(l["edge_length"]) * fator, idx])
+	saida.sort_custom(func(a, b): return a[0] < b[0])
+	return saida
+
+
+func _de_16_bits(bytes: PackedByteArray) -> PackedInt32Array:
+	var n := bytes.size() / 2
+	var idx := PackedInt32Array()
+	idx.resize(n)
+	for i in n:
+		idx[i] = bytes.decode_u16(i * 2)
+	return idx
+
+
+## Junta os LODs das peças num LOD por nível da superfície mesclada (erro -> índices).
+## Peça sem LOD grosso o bastante entra inteira (pega o trecho dela no índice mesclado).
+func _lods_mesclados(pecas: Array, indices: PackedInt32Array) -> Dictionary:
+	var lods := {}
+	var anterior := indices.size()
+	var deslocados: Dictionary = {}  # [peça, lod] -> índices já com o deslocamento dos vértices
+	for erro in NIVEIS_LOD:
+		var nivel := PackedInt32Array()
+		for i in pecas.size():
+			var p: Dictionary = pecas[i]
+			var escolhido := -1
+			for k in (p["lods"] as Array).size():
+				if p["lods"][k][0] <= erro:
+					escolhido = k
+			if escolhido < 0:
+				nivel.append_array(indices.slice(p["idx"], p["idx"] + p["n_idx"]))
+				continue
+			var chave := Vector2i(i, escolhido)
+			if not deslocados.has(chave):
+				var local: PackedInt32Array = p["lods"][escolhido][1]
+				var desloc := local.duplicate()
+				var base: int = p["vtx"]
+				if base != 0:
+					for j in desloc.size():
+						desloc[j] += base
+				deslocados[chave] = desloc
+			nivel.append_array(deslocados[chave])
+		if nivel.size() < anterior * 0.85:  # só vale um nível novo se economiza de verdade
+			lods[erro] = nivel
+			anterior = nivel.size()
+	return lods
+
+
+## Cópia da malha só com os triângulos virados pra cima (normal com y > 0,2 depois de `giro`).
+func _so_faces_de_cima(mesh: Mesh, giro: Basis) -> Mesh:
+	var chave := "%d@cima" % mesh.get_instance_id()
+	if _niveis.has(chave):
+		return _niveis[chave]
+	var nova := ArrayMesh.new()
+	for s in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(s)
+		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var idx = arrays[Mesh.ARRAY_INDEX]
+		if not idx is PackedInt32Array or (idx as PackedInt32Array).is_empty():
+			nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		else:
+			var fica := PackedInt32Array()
+			for t in range(0, idx.size(), 3):
+				var a: Vector3 = giro * v[idx[t]]
+				var b: Vector3 = giro * v[idx[t + 1]]
+				var c: Vector3 = giro * v[idx[t + 2]]
+				var n := (b - a).cross(c - a)
+				# Godot: frente no sentido horário, então a normal geométrica sai pro lado oposto
+				if n.length_squared() > 0.0 and -n.normalized().y > 0.2:
+					fica.append(idx[t])
+					fica.append(idx[t + 1])
+					fica.append(idx[t + 2])
+			arrays[Mesh.ARRAY_INDEX] = fica if not fica.is_empty() else idx
+			nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		nova.surface_set_material(s, mesh.surface_get_material(s))
+	_niveis[chave] = nova
+	return nova
+
+
+## Cópia da malha mesclada travada num nível de detalhe (pra MultiMesh, onde o LOD automático
+## olha a caixa inteira: a parede de 12 m nunca ficaria "longe"). erro <= 0: a malha original.
+func malha_no_nivel(mesh: Mesh, erro: float) -> Mesh:
+	if erro <= 0.0 or not mesh.has_meta("lods"):
+		return mesh
+	var chave := "%d@%f" % [mesh.get_instance_id(), erro]
+	if _niveis.has(chave):
+		return _niveis[chave]
+	var lods: Array = mesh.get_meta("lods")
+	var nova := ArrayMesh.new()
+	for s in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(s)
+		var melhor := -1.0
+		if s < lods.size():
+			for e in (lods[s] as Dictionary):
+				if e <= erro and e > melhor:
+					melhor = e
+		if melhor > 0.0:
+			arrays[Mesh.ARRAY_INDEX] = lods[s][melhor]
+		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		nova.surface_set_material(s, mesh.surface_get_material(s))
+	_niveis[chave] = nova
+	return nova
 
 
 ## Material de cor lisa (sem textura, opaco): dá pra trocar por cor de vértice sem mudar o visual.

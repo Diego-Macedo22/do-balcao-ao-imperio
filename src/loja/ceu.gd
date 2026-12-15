@@ -37,6 +37,7 @@ func montar(luz: DirectionalLight3D, ambiente: Environment) -> void:
 	_ambiente = ambiente
 	_forca_luz = luz.light_energy
 	_forca_ambiente = ambiente.ambient_light_energy
+	Graficos.mudou.connect(_on_graficos)
 	_rng.seed = 7  # o mesmo céu em todo dia (muda devagar com o vento)
 	var cupula := Visuais.modelo("ambiente", "ceu", "", Vector3.ONE, {"cru": true})
 	if cupula.name == "Placeholder":
@@ -85,6 +86,10 @@ static func altura_sol(h: float) -> float:
 	return clampf(direcao_sol(h).y / direcao_sol((NASCE + POE) / 2.0).y, 0.0, 1.0)
 
 
+func _on_graficos(_q: String) -> void:
+	definir_hora(hora)
+
+
 func definir_hora(h: float) -> void:
 	hora = h
 	var dir := direcao_sol(h)
@@ -98,7 +103,7 @@ func definir_hora(h: float) -> void:
 		_luz.light_energy = _forca_luz * lerpf(0.25, 1.0, dia)
 		_luz.light_color = COR_BAIXO.lerp(COR_MEIO_DIA, smoothstep(0.1, 0.85, alto))
 	if _ambiente != null:
-		_ambiente.ambient_light_energy = _forca_ambiente * lerpf(0.7, 1.0, smoothstep(0.0, 0.4, alto))
+		_ambiente.ambient_light_energy = _forca_ambiente * Graficos.fator_ambiente() * lerpf(0.7, 1.0, smoothstep(0.0, 0.4, alto))
 	# o sol no céu (encostado no horizonte depois de se pôr, e some no crepúsculo)
 	if _sol != null:
 		var visivel := dir

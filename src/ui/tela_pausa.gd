@@ -4,6 +4,8 @@ extends TelaBase
 var _bt_toque: Button
 var _bt_desempenho: Button
 var _bt_comida: Button
+var _bt_graficos: Button
+var _dica_graficos: Label
 
 
 func montar() -> void:
@@ -11,6 +13,12 @@ func montar() -> void:
 	painel.custom_minimum_size = Vector2(560, 0)
 	conteudo.add_child(Tema.botao(Dados.t("pausa_continuar"), fechar, Vector2(480, 68)))
 	conteudo.add_child(Tema.botao(Dados.t("pausa_visuais"), _on_visuais, Vector2(480, 68)))
+	_bt_graficos = Tema.botao("", _on_graficos, Vector2(480, 68))
+	conteudo.add_child(_bt_graficos)
+	_dica_graficos = Tema.rotulo("", 16, Color(Tema.TEXTO, 0.7))
+	_dica_graficos.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_dica_graficos.custom_minimum_size.x = 480
+	conteudo.add_child(_dica_graficos)
 	_bt_toque = Tema.botao("", _on_toque, Vector2(480, 68))
 	conteudo.add_child(_bt_toque)
 	_bt_desempenho = Tema.botao("", _on_desempenho, Vector2(480, 68))
@@ -25,6 +33,8 @@ func montar() -> void:
 
 
 func _atualizar() -> void:
+	_bt_graficos.text = Dados.t("pausa_graficos", {"qual": Graficos.nome()})
+	_dica_graficos.text = Dados.t("graficos_dica_" + Graficos.qualidade)
 	_bt_toque.text = Dados.t("pausa_toque", {"estado": Dados.t("ligado") if Jogo.usar_toque() else Dados.t("desligado")})
 	_bt_desempenho.text = Dados.t("pausa_desempenho", {"estado": Dados.t("ligado") if Jogo.mostrar_desempenho else Dados.t("desligado")})
 	_bt_comida.text = Dados.t("pausa_comida", {"qual": "KayKit" if Visuais.comida_kaykit else "Marin"})
@@ -37,6 +47,11 @@ func _on_comida() -> void:
 		loja.bancada._atualizar_pilha()
 		loja.bancada._atualizar_palitos()
 		loja.bancada._atualizar_tabua()
+	_atualizar()
+
+
+func _on_graficos() -> void:
+	Graficos.definir(Graficos.proxima())
 	_atualizar()
 
 

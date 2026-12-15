@@ -25,7 +25,7 @@ func _init(tamanho_px := Vector2i(256, 256)) -> void:
 	size = tamanho_px
 	own_world_3d = true
 	transparent_bg = true
-	msaa_3d = Viewport.MSAA_4X
+	msaa_3d = mini(Viewport.MSAA_4X, Graficos.msaa()) as Viewport.MSAA
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_palco = Node3D.new()
 	add_child(_palco)

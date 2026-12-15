@@ -64,6 +64,11 @@ func _mostrar_menu() -> void:
 	if Jogo.carregar():
 		botoes.append(Tema.botao(Dados.t("menu_continuar", {"dia": Jogo.dia}), _iniciar_loja, Vector2(300, 72)))
 	botoes.append(Tema.botao(Dados.t("menu_novo"), _escolher_personagem.bind(caixa), Vector2(300, 72)))
+	var bt_graficos := Tema.botao(Dados.t("pausa_graficos", {"qual": Graficos.nome()}), func(): pass, Vector2(250, 72))
+	bt_graficos.pressed.connect(func():
+		Graficos.definir(Graficos.proxima())
+		bt_graficos.text = Dados.t("pausa_graficos", {"qual": Graficos.nome()}))
+	botoes.append(bt_graficos)
 	for b in botoes:
 		fileira.add_child(b)
 	_animar_menu(titulo, sub, botoes)
