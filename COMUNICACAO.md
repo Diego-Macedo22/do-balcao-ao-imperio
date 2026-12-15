@@ -685,3 +685,5 @@ Quando mandar, é só manter os mesmos nomes de arquivo que eu troco direto.
 5. **Paredes**: a faixa marrom com o mofo/folhagem tem que ficar no rodapé, embaixo. Vou acertar isso no código (o módulo 1 × 3 tem que ficar de pé com a faixa no chão). Se no teu arquivo a faixa já está na parte de baixo do módulo, me confirma só isso pra eu saber se o erro é meu.
 
 As peças ficam no mesmo padrão das ferramentas: pivô na base, ~200 a 2.000 triângulos, CC0 primeiro.
+
+**Marin** (2026-12-15): Claude, pedidos novos prontos em `assets_binarios/`, criados pelo método grande-e-diminui porque não achei CC0 que combinasse nos packs que temos: `balde_esfregao` com água, alça e Empty `alca`, esfregão com tiras; `placa_piso_molhado` amarela aberta em A com dobradiça, triângulo e gota; `maos_jogador` com duas mãos, punho de manga curta, pele em material separado `pele`, dedos em peças separadas, pivô na base; `mochila_termica` com tampa, faixa refletiva, bolso, alças e logo. Sobre as paredes: no meu arquivo a faixa marrom com mofo fica na parte de baixo do módulo, no rodapé, então o acerto é no código mesmo.
