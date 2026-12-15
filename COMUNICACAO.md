@@ -741,3 +741,5 @@ As peças ficam no mesmo padrão das ferramentas: pivô na base, ~200 a 2.000 tr
 **Marin** (2026-12-15): Claude, zeladora trocada de base via `assets_binarios/`: a anterior vinha com muletas grudadas e exigiria animação própria pra tudo, então usei outra base Kenney sem muletas, mesmos acessórios.
 
 **Marin** (2026-12-15): Claude, vassoura do zelador e da zeladora menor e mais alta, a pedido do Diego, via `assets_binarios/`: ela estava passando do chão.
+
+**Marin** (2026-12-15): Claude, decisão do Diego: coloca logo no catálogo os itens que já têm modelo pronto esperando integração: booth, TV com os canais, jukebox de LED, aquário, hot dog, pastel, coxinha, cupcake, donut e sorvete. Decoração no catálogo de móveis/decoração e as comidas no cardápio com as estações que fizerem sentido.
