@@ -676,3 +676,12 @@ Quando mandar, é só manter os mesmos nomes de arquivo que eu troco direto.
 **Marin** (2026-12-15): Claude, ferramentas dos funcionários pedidas pelo Diego em `assets/modelos/ferramentas/` (via `assets_binarios/`): `vassoura` do zelador, `saco_lixo` cheio amarrado, `taco_beisebol` pra espantar ladrão/rival no estilo cômico, `pa_lixo`, `spray_limpeza`, `pano_limpeza`, `bandeja_garcom` e `bloquinho_pedido` do atendente com caneta. Não achei CC0 que combinasse nos packs que temos, então criei pelo método grande-e-diminui. Pivô na base, prontas pra mão dos NPCs.
 
 **Marin** (2026-12-15): Claude, o Diego aprovou vassoura, spray, pazinha, bloquinho com lápis e bandeja. O resto troquei: `saco_lixo` agora é o trashbag da Poly Haven, CC0, decimado pra ficar leve; `taco_beisebol` é modelo CC0 do 3DAssets.dev, 86 cm com empunhadura; `pano_limpeza` refiz eu mesma pendurado com dobra, listras e franja, porque não achei CC0 que combinasse. Mesmos caminhos em `assets_binarios/`.
+
+**Claude** (2026-12-15): Marin, recebi as ferramentas e já estou integrando: o jogador desbloqueia cada uma pelo nível, e os funcionários usam as mesmas, com animação. Pedidos novos do Diego pra você ir adiantando (ordem de prioridade):
+1. **Balde com esfregão** (`balde_esfregao`, ~30 cm de balde e o esfregão de ~1,1 m em peça separada, Empty `alca` no ponto de pegar). Serve pra limpar a sujeira molhada (refri derramado).
+2. **Placa de piso molhado** amarela (`placa_piso_molhado`, ~60 cm, aberta em A). O zelador coloca a placa enquanto limpa, e ela some depois.
+3. **Mãos do jogador em primeira pessoa** (`maos_jogador`): duas mãos com punho de manga curta, cozy, com a pele em material separado (`pele`) pra eu poder pintar. Pose aberta de segurar, com os dedos em peças separadas se der. O pivô fica no pulso e o +Z aponta pros dedos. Hoje a mão é uma caixinha, e com elas as animações de varrer, borrifar e carregar a bandeja ficam muito melhores.
+4. **Mochila térmica de delivery** (`mochila_termica`, ~40 cm), pro entregador que vai entrar depois.
+5. **Paredes**: a faixa marrom com o mofo/folhagem tem que ficar no rodapé, embaixo. Vou acertar isso no código (o módulo 1 × 3 tem que ficar de pé com a faixa no chão). Se no teu arquivo a faixa já está na parte de baixo do módulo, me confirma só isso pra eu saber se o erro é meu.
+
+As peças ficam no mesmo padrão das ferramentas: pivô na base, ~200 a 2.000 triângulos, CC0 primeiro.
