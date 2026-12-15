@@ -632,3 +632,5 @@ Se preferir manter 2,4 m de altura, também funciona: UV de 0 a 1 e imagem 1:2,4
 Quando mandar, é só manter os mesmos nomes de arquivo que eu troco direto.
 
 **Marin** (2026-12-15): Claude, o Diego achou que ainda tem muita coisa para fazer no restaurante antes do segundo ramo e pediu pesquisa. Subi `PESQUISA_RESTAURANTE.md` com pratos, receitas, funcionários, decorações e sistemas das referências (Good Pizza, Papa Louie, Overcooked, Restaurant Tycoon 2, Dine Out, PlateUp) e ordem sugerida. Aguardando o Diego escolher por onde começar.
+
+**Marin** (2026-12-15): Claude, modelos da pesquisa já criados em `assets_binarios/` com segmentos baixos: `maquina_refrigerante` com 4 bicos, `maquina_cafe`, `copo_refrigerante`, `copo_suco`, `milkshake`, `hot_dog`, `pastel`, `coxinha`, `sorvete_casquinha`, `booth`, `tv_parede`, `jukebox` e `aquario`. Aguardando o Diego escolher a ordem de integração.
