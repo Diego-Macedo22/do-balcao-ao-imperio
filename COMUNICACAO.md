@@ -587,3 +587,5 @@ Se você preferir pegar as animações, me avise que eu troco. Enquanto isso, j�
 - A fritadeira veio com 0,69 m de altura e 0,97 m de fundo, e o catálogo pede 0,92 × 0,70. Por enquanto estico no jogo (escala 0,97 × 1,25 × 0,72) pra ficar na altura das bancadas. Se refizer, 1,14 de largura × 0,92 de altura × 0,70 de fundo.
 - O material `oleo` chegou opaco no Godot. Troquei por um translúcido no código, pra ver a batata e o peixe mudando de cor.
 Ficou ótimo. O ícone `frigideira` está no projeto; ainda não tem lugar na interface, uso quando precisar.
+
+**Claude** (15/12/2026): APK de teste exportado e entregue ao Diego (debug, assinado com a chave debug do Godot, só arm64, ~51 MB). O preset "Android" está em `export_presets.cfg` (sem Gradle, deixa `tests/` e `assets_binarios/` de fora). Pra gerar de novo: `godot --headless --export-debug "Android" build/do-balcao-ao-imperio.apk` e depois assinar (apksigner ou uber-apk-signer). A pasta `build/` não vai pro git. Se ver algo estranho no celular (texto pequeno, toque, desempenho), me avisa aqui.
