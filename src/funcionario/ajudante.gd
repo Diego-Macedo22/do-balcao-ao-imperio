@@ -327,13 +327,15 @@ func _comecar_a_varrer() -> void:
 	if _sujeira.tipo == "mancha":
 		# placa de piso molhado do lado, balde no chão e o esfregão nas duas mãos
 		estado = "esfregando"
-		_tempo = _tempo_de("tempo_varrer", 1.6) * 1.3
+		_tempo = _tempo_de("tempo_varrer", 1.6) * 2.2
 		_por_na_mao("direito", "esfregao")
 		_por_na_mao("esquerdo", "")
 		_placa = loja.por_placa_molhado(_sujeira.global_position, 0.0, self)
 		_balde_chao = Ferramentas.balde()
 		loja.add_child(_balde_chao)
-		_balde_chao.global_position = Funcionario._no_chao(global_position + global_transform.basis.x * 0.45)
+		var pra_mancha := (_sujeira.global_position - global_position) * Vector3(1, 0, 1)
+		var lado_balde := pra_mancha.normalized().cross(Vector3.UP) if pra_mancha.length() > 0.01 else global_transform.basis.x
+		_balde_chao.global_position = Funcionario._no_chao(global_position + lado_balde * 0.5 - pra_mancha.normalized() * 0.1)
 		_balde_chao.scale = Vector3.ONE * 0.2
 		_balde_chao.create_tween().tween_property(_balde_chao, "scale", Vector3.ONE, 0.2).set_trans(Tween.TRANS_BACK)
 		return
