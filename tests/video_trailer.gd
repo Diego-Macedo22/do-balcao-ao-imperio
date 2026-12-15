@@ -88,7 +88,7 @@ func _loja_cheia() -> void:
 	# cozinha: cozinheiro na chapa
 	var ch := loja.chapa.global_position
 	var fora := loja.frente_balcao
-	_cam.global_position = ch + fora * 3.4 + Vector3(1.8, 2.1, 0)
+	_cam.global_position = ch + Vector3(2.5, 2.2, 2.5)  # a cozinha fica no canto: de dentro da loja, em diagonal
 	_cam.look_at(ch + Vector3(0, 0.5, 0))
 	_letreiro_mostrar("", "Contrate uma equipe")
 	await _rodar(5.0)
