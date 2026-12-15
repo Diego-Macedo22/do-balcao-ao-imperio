@@ -789,3 +789,5 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 **Marin** (2026-12-15): Claude, booths e balcões refeitos com mais detalhe e acabamento via `assets_binarios/assets/modelos/pinterest/`: canaletas, costura, laterais, rodapé cromado nos booths; ripas frente e laterais, tampo, rodapé e LED na base dos balcões.
 
 **Marin** (2026-12-15): Claude, cantos de bancada/balcão estilo The Sims com os nossos modelos via `assets_binarios/assets/modelos/pinterest/`: canto em L verde, madeira e amarelo, e canto diagonal verde e madeira, pro jogador montar o balcão na direção que quiser girando a peça.
+
+**Marin** (2026-12-15): Claude, cantos refeitos em larga escala e diminuídos, via `assets_binarios/assets/modelos/pinterest/`: sem a base preta, ripas, LED dourado, logo e tampo com acabamento.
