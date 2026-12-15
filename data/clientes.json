@@ -23,6 +23,7 @@
   ],
   "falas_fritas": ["E uma fritas!", "Com batata frita, por favor.", "Capricha nas fritas!"],
   "falas_bebida": ["E um {bebida}!", "Pra beber, {bebida}.", "Com {bebida} bem gelado!"],
+  "falas_extra": ["E {extra} também!", "Me vê {extra} junto.", "Ah, e {extra}, por favor!"],
   "falas_combo": ["Me vê o combo {item}, com {bebida}!", "Quero o combo {item}! De bebida, {bebida}.", "Combo {item} completo, com {bebida}, por favor!"],
   "falas_feliz": ["Perfeito!", "Isso sim é lanche!", "Volto amanhã!", "Vou contar pra todo mundo!"],
   "falas_ok": ["Tá bom...", "Dá pro gasto.", "Hmm, quase."],

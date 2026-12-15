@@ -25,6 +25,7 @@ func _ready() -> void:
 	await _teste_fogao_e_dupla()
 	await _teste_bebidas_e_combo()
 	await _teste_cafe_e_milkshake()
+	await _teste_extras_e_decoracao()
 	await _teste_equipe_nova()
 	await _teste_ferramentas()
 	await _teste_zelador_ferramentas()
@@ -807,6 +808,98 @@ func _teste_bebidas_e_combo() -> void:
 	checar(j.mao_vazia(), "copo errado vai pro lixo")
 
 
+func _teste_extras_e_decoracao() -> void:
+	print("Extras (salgados, doces, sorvete) e decoração viva (TV, jukebox, aquário)")
+	var loja := _nova_loja()
+	var j := loja.jogador
+	var ramo := Dados.ramo(Jogo.ramo)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var algum := false
+	for i in 60:
+		algum = algum or Pedido.gerar(ramo, rng, Dados.clientes, true, [], [], loja.extras_disponiveis()).extra != ""
+	checar(not algum and loja.extras_disponiveis().is_empty(), "sem estação, ninguém pede salgado/doce")
+	checar(Jogo.nivel_movel("estufa_salgados") > Jogo.nivel, "estufa trancada no nível 1")
+	var est := loja.colocar_peca({"id": "estufa_salgados", "pos": [2.1, 0, -4.6]}) as VitrineExtras
+	var doces := loja.colocar_peca({"id": "vitrine_doces", "pos": [1.5, 0, -4.4]}) as VitrineExtras
+	var freezer := loja.colocar_peca({"id": "freezer_sorvete", "pos": [0.0, 0, 2.0]}) as VitrineExtras
+	checar(est != null and est.itens == ["coxinha", "pastel", "hot_dog"], "estufa expõe coxinha, pastel e hot dog")
+	checar(doces != null and doces.itens.has("cupcake") and doces.itens.has("donut"), "vitrine de doces com cupcake e donut")
+	checar(freezer != null and freezer.itens == ["sorvete"], "freezer com sorvete")
+	var mi: Array = est.alvos["coxinha"].find_children("*", "MeshInstance3D", true, false)
+	checar(not mi.is_empty(), "coxinha aparece com o modelo de verdade")
+	var pediu := 0
+	for i in 200:
+		var pg := Pedido.gerar(ramo, rng, Dados.clientes, true, [], [], loja.extras_disponiveis())
+		if pg.extra != "":
+			pediu += 1
+			if pediu == 1:
+				checar(pg.fala.contains(Extras.com_artigo(pg.extra)), "o cliente fala o extra: " + pg.fala)
+	checar(pediu > 30 and pediu < 100, "com as estações, uns 30%% pedem extra (%d/200)" % pediu)
+	# jogador pega na estação e põe na bancada
+	var item: ItemExtra = est.alvos["pastel"]
+	checar(item.acao(j) == Dados.t("acao_pegar_extra", {"item": "pastel"}), "mirando o pastel: Pegar pastel")
+	item.interagir(j)
+	checar(j.segura("extra") and str(j.segurando.get("item", "")) == "pastel", "pegou o pastel")
+	var b := loja.bancada
+	b.descartar()
+	b.interagir(j)
+	checar(j.mao_vazia() and b.extra == "pastel" and b._extra_visual != null, "pastel vai pra bancada, junto do lanche")
+	var p := Pedido.new()
+	p.receita = ramo["cardapio"].keys()[0]
+	p.extra = "pastel"
+	b.montagem = p.esperado(ramo).duplicate()
+	b.pontos_carne = []
+	for ing in b.montagem:
+		if Proteina.eh(ing):
+			b.pontos_carne.append("ponto")
+	var lanche := b.embrulhar()
+	checar(str(lanche.get("extra", "")) == "pastel" and b.extra == "", "o pastel vai junto no lanche embrulhado")
+	var av := p.avaliar(lanche, ramo)
+	checar(is_equal_approx(float(av["nota"]), 5.0), "pedido com pastel certinho: nota 5")
+	checar(is_equal_approx(p.preco(lanche, ramo), Jogo.preco_receita(p.receita) + Extras.preco("pastel")), "o pastel entra no preço")
+	var errado := lanche.duplicate()
+	errado["extra"] = "coxinha"
+	checar(int(p.avaliar(errado, ramo)["erros"]) == 1, "extra trocado conta como erro")
+	# lanche pronto do cozinheiro: o jogador põe o sorvete junto
+	var pronto := LanchePronto.new()
+	loja.add_child(pronto)
+	pronto.preparar(loja, {"tipo": "lanche", "ingredientes": ["pao"], "numero": 9})
+	freezer.interagir(j)
+	checar(j.segura("extra") and str(j.segurando["item"]) == "sorvete", "pegou a casquinha no freezer")
+	pronto.interagir(j)
+	checar(j.mao_vazia() and str(pronto.lanche.get("extra", "")) == "sorvete", "sorvete entra no lanche pronto da janela")
+	pronto.queue_free()
+	j.segurar(est.tirar("hot_dog"))
+	j.soltar_item()
+	checar(j.segura("extra"), "não larga o hot dog no ar")
+	loja.lixeira.interagir(j)
+	checar(j.mao_vazia(), "hot dog vai pro lixo")
+	# decoração viva
+	var tv := loja.colocar_peca({"id": "tv_parede", "pos": [0.0, 0, -2.0]}) as DecoracaoViva
+	checar(tv != null and tv._mat_tela != null and tv._mat_tela.albedo_texture != null, "TV com o canal passando na tela")
+	checar(tv.acao(j).contains(Dados.t("canal_futebol")), "TV começa no futebol")
+	tv.interagir(j)
+	checar(tv.canal == 1 and tv.acao(j).contains(Dados.t("canal_novela")), "trocou pra novela")
+	await _esperar(0.5)
+	checar(tv._mat_tela.uv1_offset.x > 0.0, "o canal anima (quadros andando)")
+	var juke := loja.colocar_peca({"id": "jukebox", "pos": [2.0, 0, 1.0]}) as DecoracaoViva
+	var aq := loja.colocar_peca({"id": "aquario", "pos": [-2.0, 0, 1.0]}) as DecoracaoViva
+	var booth := loja.colocar_peca({"id": "booth", "pos": [0.0, 0, 3.0]})
+	checar(juke != null and juke._leds.size() > 10, "jukebox com a faixa de LED (%d)" % (juke._leds.size() if juke else 0))
+	checar(aq != null and aq._peixes.size() == 3, "aquário com 3 peixinhos")
+	checar(booth != null and booth.visual.name != "Placeholder", "booth com o modelo da Marin")
+	var antes: Vector3 = (aq._peixes[0][0] as Node3D).position
+	var cor_antes: Color = (juke._leds[0][1] as StandardMaterial3D).albedo_color
+	await _esperar(0.6)
+	checar((aq._peixes[0][0] as Node3D).position.distance_to(antes) > 0.005, "o peixe nada")
+	checar((juke._leds[0][1] as StandardMaterial3D).albedo_color != cor_antes, "o LED muda de cor")
+	for id in ["booth", "tv_parede", "jukebox", "aquario", "estufa_salgados", "vitrine_doces", "freezer_sorvete"]:
+		checar(Dados.t("peca_" + id) != "peca_" + id and Dados.progressao["moveis"].has(id), id + " no catálogo, com nome e nível")
+	loja.queue_free()
+	await get_tree().process_frame
+
+
 func _teste_ferramentas() -> void:
 	print("Ferramentas: painel, liberar no nível, spray, pá, taco, bandeja, bloquinho, saco de lixo")
 	var loja := _nova_loja()
@@ -982,6 +1075,7 @@ func _teste_equipe_nova() -> void:
 	for ing in ["pao", "queijo", "alface", "tomate", "batata", "carne"]:
 		Jogo.estoque_estacao[ing] = 10
 	var maq := loja.colocar_peca({"id": "maquina_refrigerante", "pos": [1.75, 0, -4.72]}) as MaquinaBebida
+	loja.colocar_peca({"id": "estufa_salgados", "pos": [2.1, 0, -4.6]})
 	checar(not Jogo.tem_funcionario("atendente"), "sem atendente no começo")
 	for fid in ["cozinheiro", "atendente", "garcom", "zelador"]:
 		var cand := Jogo.gerar_candidato(RandomNumberGenerator.new(), fid)
@@ -1011,6 +1105,7 @@ func _teste_equipe_nova() -> void:
 			alvo.pedido.sem.clear()
 			alvo.pedido.fritas = false
 			alvo.pedido.bebida = "guarana"
+			alvo.pedido.extra = "coxinha"
 		if alvo != null and is_instance_valid(alvo):
 			anotou_atendente = anotou_atendente or alvo.pedido.responsavel in ["atendente", "funcionario"]
 			cozinheiro_pegou = cozinheiro_pegou or alvo.pedido.responsavel == "funcionario"
@@ -1024,8 +1119,8 @@ func _teste_equipe_nova() -> void:
 	checar(anotou_atendente and cozinheiro_pegou, "o atendente anota e o cozinheiro pega o pedido")
 	checar(garcom_serviu, "o garçom vai na máquina servir o guaraná")
 	checar(alvo != null and is_instance_valid(alvo) and not alvo.avaliacao.is_empty()
-		and str(alvo.avaliacao.get("bebida", "")) == "guarana",
-		"o garçom entrega o lanche com o guaraná pro cliente %s" % (garcom.estado + " " + str(alvo.avaliacao if alvo != null and is_instance_valid(alvo) else "")))
+		and str(alvo.avaliacao.get("bebida", "")) == "guarana" and str(alvo.avaliacao.get("extra", "")) == "coxinha",
+		"o garçom entrega o lanche com o guaraná e a coxinha pro cliente %s" % (garcom.estado + " " + str(alvo.avaliacao if alvo != null and is_instance_valid(alvo) else "")))
 	checar(not loja.sujeiras.has(sujeira), "o zelador varreu a sujeira (%s)" % zelador.estado)
 	checar(maq.bicos.all(func(b): return b["no"] == null), "nenhum copo esquecido na máquina")
 	Engine.time_scale = 1.0

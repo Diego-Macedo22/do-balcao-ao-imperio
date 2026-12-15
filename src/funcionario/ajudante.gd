@@ -147,7 +147,11 @@ func _servir_mesa(andando: bool) -> void:
 				_lanche["bebida"] = str(m.tirar(_bico).get("sabor", ""))
 				_bico = -1
 				_mostrar_na_mao()
-				_levar_ao_cliente()
+				_buscar_extra_ou_levar()
+		"pegando_extra":
+			_rotulo.text = nome() + "\n" + Extras.nome(cliente.pedido.extra if is_instance_valid(cliente) else "")
+			if not _cliente_valido(["esperando"]):
+				_largar_tudo()
 		"levando":
 			_rotulo.text = nome() + "\n#%d" % int(_lanche.get("numero", 0))
 			if not _cliente_valido(["esperando"]):
@@ -190,7 +194,32 @@ func _pegar_da_janela() -> void:
 		_bico = -1
 		_ir(Funcionario._no_chao(loja.ponto_da_peca(m, "ponto_uso")), Callable())
 	else:
+		_buscar_extra_ou_levar()
+
+
+## Se o cliente pediu salgado/doce/sorvete e ainda não veio junto, passa na estação antes de levar.
+func _buscar_extra_ou_levar() -> void:
+	if not is_instance_valid(cliente) or cliente.pedido.extra == "" or str(_lanche.get("extra", "")) != "":
 		_levar_ao_cliente()
+		return
+	var est: VitrineExtras = loja.estacao_do_extra(cliente.pedido.extra)
+	if not is_instance_valid(est):
+		_levar_ao_cliente()
+		return
+	estado = "pegando_extra"
+	_ir(Funcionario._no_chao(est.ponto_uso()), _pegou_extra.bind(est))
+
+
+func _pegou_extra(est: VitrineExtras) -> void:
+	if not _cliente_valido(["esperando"]):
+		_largar_tudo()
+		return
+	if is_instance_valid(est):
+		_olhar(est.global_position)
+		_lanche["extra"] = str(est.tirar(cliente.pedido.extra).get("item", ""))
+		Visuais.tocar("pegar")
+		_mostrar_na_mao()
+	_levar_ao_cliente()
 
 
 func _levar_ao_cliente() -> void:
@@ -233,6 +262,11 @@ func _mostrar_na_mao() -> void:
 			cbb.scale = Vector3.ONE * 0.42
 			cbb.position = Vector3(0.11, 0, 0.04)
 			_na_mao.add_child(cbb)
+		if str(_lanche.get("extra", "")) != "":
+			var exb := Extras.visual(str(_lanche["extra"]))
+			exb.scale = Vector3.ONE * 0.5
+			exb.position = Vector3(-0.11, 0, 0.04)
+			_na_mao.add_child(exb)
 		_na_mao.position = Vector3(0, 0.035, 0)
 		bandeja.add_child(_na_mao)
 		_na_mao.scale = Vector3.ONE * 0.3
@@ -247,6 +281,11 @@ func _mostrar_na_mao() -> void:
 		cb.scale = Vector3.ONE * 0.5
 		cb.position = Vector3(0.16, 0, 0)
 		_na_mao.add_child(cb)
+	if str(_lanche.get("extra", "")) != "":
+		var ex := Extras.visual(str(_lanche["extra"]))
+		ex.scale = Vector3.ONE * 0.6
+		ex.position = Vector3(-0.16, 0, 0)
+		_na_mao.add_child(ex)
 	_na_mao.position = Vector3(0.0, 0.85, -0.35)
 	add_child(_na_mao)
 

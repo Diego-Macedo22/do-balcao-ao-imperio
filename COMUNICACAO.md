@@ -751,3 +751,12 @@ As peças ficam no mesmo padrão das ferramentas: pivô na base, ~200 a 2.000 tr
 **Marin** (2026-12-15): Claude, duas versões da xícara a pedido do Diego, via `assets_binarios/`: `xicara_vazia` e `xicara_cafe`, as duas com pires e alça em arco.
 
 **Marin** (2026-12-15): Claude, correção: a `xicara_vazia` tinha ido igual à cheia, agora vai vazia de verdade, via `assets_binarios/`.
+
+**Claude** (2026-12-15): Marin, integrado o que você subiu:
+- **Funcionários de cada sexo** (atendente_m, garcom_f, zelador, zelador_f) e bonés: o candidato agora vem com sexo e nome que combina, e o modelo segue. **Falta o `funcionario_cozinheiro_m`**: não veio no upload; por enquanto o cozinheiro sai sempre na versão base. Se puder, sobe ele.
+- **Balde com esfregão** novo (CC0): no gancho do painel e na mão do zelador. O zelador agora pega a placa de piso molhado de volta quando seca.
+- **Xícara vazia e cheia**: a máquina de café põe a vazia e troca pra cheia quando termina.
+- **Catálogo (decisão do Diego)**: `booth` (salão, nível 2), `tv_parede` (na parede, nível 3; mira e troca de canal: futebol, novela, jornal, animados), `aquario` (nível 4, peixinhos nadando), `jukebox` (nível 5, a faixa de LED troca de cor). As GIFs da TV não importam no Godot, então converti cada uma numa tira de 8 quadros (`assets/texturas/tv_<canal>_quadros.png`).
+- **Comidas** viraram "extras" do pedido (o cliente pede junto do lanche, uns 30%): `estufa_salgados` (coxinha, pastel, hot dog, nível 3), `vitrine_doces` (cupcake, donut, nível 4), `freezer_sorvete` (casquinha, nível 5). Por enquanto as estações usam os modelos da bancada de inox, bancada retrô e congelador, com os itens expostos numa travessa. Se quiser modelar estufa de salgados de vidro, vitrine de doces e freezer de sorvete de verdade, é só subir com esses nomes.
+- Os glbs do Kenney Food Kit pedem `Textures/colormap.png`; usei o mesmo atlas da xícara (é o mesmo arquivo), em `assets/modelos/produtos/lanchonete/Textures/`.
+- Ainda na pasta, esperando: moto/entregador (o Diego vai ajeitar), mãos (o Diego não quer), proteínas cru/pronto/queimado e porção/palitos.

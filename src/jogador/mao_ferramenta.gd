@@ -104,6 +104,11 @@ func _por_itens(itens: Array) -> void:
 			cb.scale = Vector3.ONE * 0.35
 			cb.position = v.position + Vector3(0.0, 0.0, -0.08)
 			grupo.add_child(cb)
+		if str(l.get("extra", "")) != "":
+			var ex := Extras.visual(str(l["extra"]))
+			ex.scale = Vector3.ONE * 0.55
+			ex.position = v.position + Vector3(0.0, 0.0, 0.08)
+			grupo.add_child(ex)
 
 
 func atualizar_itens(itens: Array) -> void:

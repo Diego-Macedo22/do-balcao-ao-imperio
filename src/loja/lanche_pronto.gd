@@ -28,6 +28,7 @@ func preparar(p_loja: Node, p_lanche: Dictionary) -> void:
 		f.position = Vector3(0.16, 0, 0.02)
 		add_child(f)
 	_atualizar_bebida()
+	_atualizar_extra()
 	_rotulo = Label3D.new()
 	_rotulo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_rotulo.pixel_size = 0.0018
@@ -67,7 +68,34 @@ func por_bebida(sabor: String) -> bool:
 	return true
 
 
+var _extra_visual: Node3D
+
+
+func _atualizar_extra() -> void:
+	if _extra_visual != null:
+		_extra_visual.queue_free()
+		_extra_visual = null
+	if str(lanche.get("extra", "")) == "":
+		return
+	_extra_visual = Extras.visual(str(lanche["extra"]))
+	_extra_visual.position = Vector3(0.17, 0, 0.04)
+	add_child(_extra_visual)
+
+
+## Salgado/doce/sorvete: o jogador pega pronto na estação e põe junto do lanche, igual à bebida.
+func por_extra(id: String) -> bool:
+	if str(lanche.get("extra", "")) != "":
+		return false
+	lanche["extra"] = id
+	_atualizar_extra()
+	return true
+
+
 func acao(j: Jogador) -> String:
+	if j.segura("extra"):
+		if str(lanche.get("extra", "")) != "":
+			return Dados.t("acao_ja_tem_extra")
+		return Dados.t("acao_extra_no_lanche", {"item": Extras.nome(str(j.segurando.get("item", ""))).to_lower()})
 	if j.segura("bebida"):
 		if str(lanche.get("bebida", "")) != "":
 			return Dados.t("acao_ja_tem_bebida")
@@ -79,6 +107,11 @@ func acao(j: Jogador) -> String:
 
 
 func interagir(j: Jogador) -> void:
+	if j.segura("extra"):
+		if str(lanche.get("extra", "")) == "":
+			por_extra(str(j.esvaziar_mao().get("item", "")))
+			Visuais.tocar("repor")
+		return
 	if j.segura("bebida"):
 		if str(lanche.get("bebida", "")) == "":
 			por_bebida(str(j.esvaziar_mao().get("sabor", "")))

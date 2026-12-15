@@ -36,6 +36,7 @@ var fritadeira: Fritadeira
 var fogao: Fogao
 var maquina_bebida: MaquinaBebida  # a primeira estação de bebida (compatível com quem só usa uma)
 var maquinas_bebida: Array = []  # todas: refrigerante, café, liquidificador
+var estacoes_extras: Array = []  # VitrineExtras: estufa de salgados, vitrine de doces, freezer de sorvete
 var funcionarios_nos: Array = []
 var construcao: Construcao
 var entregas: Entregas
@@ -294,6 +295,7 @@ func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
 			maquinas_bebida.append(obj)
 			maquina_bebida = obj as MaquinaBebida if maquina_bebida == null else maquina_bebida
 		"balcao": balcao = obj if balcao == null else balcao
+		"extras": estacoes_extras.append(obj)
 	if obj.has_method("preparar"):
 		obj.preparar()
 	return obj
@@ -318,6 +320,8 @@ func _nova_peca(script: String) -> ObjetoLoja:
 		"fritadeira": return Fritadeira.new()
 		"fogao": return Fogao.new()
 		"maquina_bebida": return MaquinaBebida.new()
+		"vitrine_extras": return VitrineExtras.new()
+		"decoracao_viva": return DecoracaoViva.new()
 		"porta_vaivem": return PortaVaivem.new()
 	return ObjetoLoja.new()
 
@@ -582,7 +586,7 @@ func _novo_cliente() -> void:
 			tipo = k
 			break
 	var pedido := Pedido.gerar(Dados.ramo(Jogo.ramo), _rng, Dados.clientes, fritadeira != null,
-		Jogo.receitas_disponiveis(), sabores_disponiveis())
+		Jogo.receitas_disponiveis(), sabores_disponiveis(), extras_disponiveis())
 	var c := Cliente.new()
 	c.name = "Cliente%d" % _numero_cliente
 	add_child(c)
@@ -631,6 +635,24 @@ func sabores_disponiveis() -> Array:
 
 
 ## Estação que serve esse sabor (null se não tem).
+## Extras (salgados, doces, sorvete) que alguma estação da loja serve.
+func extras_disponiveis() -> Array:
+	var lista: Array = []
+	for e in estacoes_extras:
+		if is_instance_valid(e):
+			for id in (e as VitrineExtras).itens:
+				if not lista.has(id):
+					lista.append(id)
+	return lista
+
+
+func estacao_do_extra(id: String) -> VitrineExtras:
+	for e in estacoes_extras:
+		if is_instance_valid(e) and (e as VitrineExtras).itens.has(id):
+			return e
+	return null
+
+
 func maquina_do_sabor(sabor: String) -> MaquinaBebida:
 	for m in maquinas_bebida:
 		if is_instance_valid(m) and (m as MaquinaBebida).sabores.has(sabor):

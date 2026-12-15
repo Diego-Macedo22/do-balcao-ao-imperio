@@ -7,6 +7,7 @@ var receita: String = ""
 var sem: Array = []
 var fritas := false  # quer porção de fritas junto
 var bebida := ""  # sabor da bebida que quer junto ("" = sem bebida)
+var extra := ""  # salgado/doce/sorvete que quer junto ("" = nenhum; ver Extras)
 var fala: String = ""
 var capricho := 1.0  # anotado no bloquinho: gorjeta um pouco maior (atendimento caprichado)
 var responsavel: String = ""  # "", "jogador", "funcionario"
@@ -15,7 +16,7 @@ var responsavel: String = ""  # "", "jogador", "funcionario"
 ## com_fritas: a loja tem fritadeira (sem ela, ninguém pede fritas).
 ## disponiveis: receitas que a loja consegue fazer agora (vazio = o cardápio todo).
 static func gerar(ramo_dados: Dictionary, rng: RandomNumberGenerator, dados_clientes: Dictionary,
-		com_fritas: bool = true, disponiveis: Array = [], bebidas: Array = []) -> Pedido:
+		com_fritas: bool = true, disponiveis: Array = [], bebidas: Array = [], extras: Array = []) -> Pedido:
 	var p := Pedido.new()
 	var cardapio: Dictionary = ramo_dados.get("cardapio", {})
 	if not disponiveis.is_empty():
@@ -50,6 +51,9 @@ static func gerar(ramo_dados: Dictionary, rng: RandomNumberGenerator, dados_clie
 	var beb: Dictionary = ramo_dados.get("acompanhamentos", {}).get("bebida", {})
 	if not beb.is_empty() and not bebidas.is_empty() and rng.randf() < float(beb.get("chance", 0.0)):
 		p.bebida = str(bebidas[rng.randi() % bebidas.size()])
+	var ext: Dictionary = ramo_dados.get("extras", {})
+	if not ext.is_empty() and not extras.is_empty() and rng.randf() < float(ext.get("chance", 0.0)):
+		p.extra = str(extras[rng.randi() % extras.size()])
 	p.fala = p._montar_fala(rng, dados_clientes)
 	return p
 
@@ -62,7 +66,7 @@ func _montar_fala(rng: RandomNumberGenerator, dados_clientes: Dictionary) -> Str
 		for ing in sem:
 			var ms: Array = dados_clientes.get("falas_modificacao", ["Sem {ing}!"])
 			t += " " + str(ms[rng.randi() % ms.size()]).format({"ing": Dados.nome_ingrediente(ing).to_lower()})
-		return t
+		return t + _fala_extra(rng, dados_clientes)
 	var falas: Array = dados_clientes.get("falas_pedido", ["{item}"])
 	var texto := str(falas[rng.randi() % falas.size()]).format({"item": Dados.nome_receita(receita)})
 	for ing in sem:
@@ -74,7 +78,14 @@ func _montar_fala(rng: RandomNumberGenerator, dados_clientes: Dictionary) -> Str
 	if bebida != "":
 		var b: Array = dados_clientes.get("falas_bebida", ["E um {bebida}!"])
 		texto += " " + str(b[rng.randi() % b.size()]).format({"bebida": MaquinaBebida.nome(bebida).to_lower()})
-	return texto
+	return texto + _fala_extra(rng, dados_clientes)
+
+
+func _fala_extra(rng: RandomNumberGenerator, dados_clientes: Dictionary) -> String:
+	if extra == "":
+		return ""
+	var f: Array = dados_clientes.get("falas_extra", ["E {extra}!"])
+	return " " + str(f[rng.randi() % f.size()]).format({"extra": Extras.com_artigo(extra)})
 
 
 ## Combo: lanche + fritas + bebida (desconto pequeno, gorjeta maior se vier tudo).
@@ -106,6 +117,8 @@ func resumo() -> String:
 		texto += " " + Dados.t("pedido_com_fritas")
 	if bebida != "":
 		texto += " " + Dados.t("pedido_com_bebida", {"bebida": MaquinaBebida.nome(bebida).to_lower()})
+	if extra != "":
+		texto += " + " + Extras.nome(extra).to_lower()
 	return texto
 
 
@@ -154,8 +167,17 @@ func avaliar(lanche: Dictionary, ramo_dados: Dictionary, rigoroso: bool = false)
 		elif veio_bebida != bebida:
 			erros += 1
 			nota -= 1.0
+	# extra (salgado/doce/sorvete): igual à bebida
+	var veio_extra := str(lanche.get("extra", ""))
+	if extra != "":
+		if veio_extra == "":
+			erros += 1
+			nota -= 2.0 if rigoroso else 1.5
+		elif veio_extra != extra:
+			erros += 1
+			nota -= 1.0
 	return {"nota": clampf(nota, 0.0, 5.0), "erros": erros, "carne": pior_carne, "fritas": veio_fritas,
-		"bebida": veio_bebida, "combo": combo_completo(lanche)}
+		"bebida": veio_bebida, "extra": veio_extra, "combo": combo_completo(lanche)}
 
 
 ## Preço do pedido: a receita mais fritas e bebida, se pediu e vieram (a bebida só no sabor certo).
@@ -167,6 +189,8 @@ func preco(lanche: Dictionary, ramo_dados: Dictionary) -> float:
 	if bebida != "" and str(lanche.get("bebida", "")) == bebida:
 		var beb: Dictionary = ramo_dados.get("acompanhamentos", {}).get("bebida", {})
 		total += float(beb.get("precos", {}).get(bebida, beb.get("preco", 0.0)))
+	if extra != "" and str(lanche.get("extra", "")) == extra:
+		total += Extras.preco(extra)
 	if combo_completo(lanche):
 		total = snappedf(total * (1.0 - float(ramo_dados.get("acompanhamentos", {}).get("combo", {}).get("desconto", 0.0))), 0.5)
 	return total

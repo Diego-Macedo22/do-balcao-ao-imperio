@@ -212,5 +212,6 @@
   "eqd_balde_esfregao": "Limpa a mancha numa passada só e deixa a placa de piso molhado",
   "acao_passar_esfregao": "Passar o esfregão",
   "acao_precisa_esfregao": "!Precisa do esfregão ou do spray (painel de ferramentas)",
-  "eq_placa_piso_molhado": "Placa de piso molhado"
+  "eq_placa_piso_molhado": "Placa de piso molhado",
+  "extra_coxinha": "Coxinha", "extra_pastel": "Pastel", "extra_hot_dog": "Hot dog", "extra_cupcake": "Cupcake", "extra_donut": "Donut", "extra_sorvete": "Sorvete", "extra_com_coxinha": "uma coxinha", "extra_com_pastel": "um pastel", "extra_com_hot_dog": "um hot dog", "extra_com_cupcake": "um cupcake", "extra_com_donut": "um donut", "extra_com_sorvete": "uma casquinha de sorvete", "acao_pegar_extra": "Pegar {item}", "acao_extra_no_lanche": "Pôr {item} junto do lanche", "acao_ja_tem_extra": "Já tem um extra junto", "montagem_extra": "Junto: {item}", "peca_estufa_salgados": "Estufa de salgados", "peca_vitrine_doces": "Vitrine de doces", "peca_freezer_sorvete": "Freezer de sorvete", "peca_booth": "Booth (sofá de lanchonete)", "peca_tv_parede": "TV de parede", "peca_jukebox": "Jukebox de LED", "peca_aquario": "Aquário", "acao_trocar_canal": "Trocar de canal ({canal})", "aviso_canal": "Canal: {canal}", "canal_futebol": "futebol", "canal_novela": "novela", "canal_jornal": "jornal"
 }

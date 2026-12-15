@@ -86,6 +86,8 @@ func _process(_delta: float) -> void:
 			nomes.append(Dados.t("item_fritas"))
 		if p.bebida != "":
 			nomes.append(MaquinaBebida.nome(p.bebida))
+		if p.extra != "":
+			nomes.append(Extras.nome(p.extra))
 		_rot_ticket.text = "#%d %s\n%s" % [p.numero, p.resumo(), " + ".join(nomes)]
 	# como anda cada carne na chapa
 	var chapa: Chapa = loja.chapa
@@ -122,6 +124,8 @@ func _process(_delta: float) -> void:
 		tabua += Dados.t("montagem_palitos") + "\n\n"
 	if bancada.bebida != "":
 		tabua += Dados.t("montagem_bebida", {"bebida": MaquinaBebida.nome(bancada.bebida)}) + "\n\n"
+	if bancada.extra != "":
+		tabua += Dados.t("montagem_extra", {"item": Extras.nome(bancada.extra)}) + "\n\n"
 	if bancada.fritas != "":
 		tabua += Dados.t("montagem_fritas", {"ponto": Dados.t("ponto_" + bancada.fritas).to_lower().trim_suffix("!")}) + "\n\n"
 	if bancada.montagem.is_empty():
