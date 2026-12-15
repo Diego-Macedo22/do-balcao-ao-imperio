@@ -14,6 +14,13 @@ const X_ARREMESSO := 0.6  # onde ele joga a primeira caixa (mais caixas: um pouc
 const TAMANHOS := {"p": Vector3(0.47, 0.48, 0.55), "m": Vector3(0.72, 0.72, 0.8), "g": Vector3(1.02, 1.02, 1.1),
 	"tv": Vector3(1.12, 0.77, 0.35), "alta": Vector3(0.57, 1.32, 0.65)}
 const RAIO_RODA := 0.4
+const GOMOS_PNEU := 8
+const COR_GOMO := Color("#3B414D")
+const COR_FAIXA := Color("#E9E4D8")
+const COR_RAIO := Color("#C27A22")
+const COR_PORCA := Color("#9AA0AA")
+const COR_MIOLO := Color("#F4EDDC")
+var _mats_roda := {}
 const ESCAPAMENTO := Vector3(-2.45, 0.32, 0.62)  # ponta do cano, no modelo da Marin
 const MOTORISTA := Vector3(0.98, 0.66, 0.35)  # no banco que a Marin modelou, atrás do volante
 const MOLA := 260.0  # balancinho elástico da carroceria (mola + amortecedor)
@@ -90,6 +97,8 @@ func _chamar_caminhao(ids: Array) -> void:
 	var rodas: Array = []
 	for nome in ["roda*", "calota*"]:
 		rodas.append_array(no.find_children(nome, "Node3D", true, false))
+	for r in no.find_children("roda*", "Node3D", true, false):
+		_detalhar_roda(r as Node3D)
 	# a carroceria balança sobre as rodas: tudo que é filho direto e não é roda
 	var corpo: Array = []
 	for f in no.get_children():
@@ -117,6 +126,76 @@ func _andar_caminhao(c: Dictionary, delta: float) -> void:
 	if no.position.x > X_FIM:
 		no.queue_free()
 		caminhoes.erase(c)
+
+
+## Detalhes de roda de verdade, presos na roda (giram junto e mostram que ela está rodando): banda de
+## rodagem em gomos, faixa branca no pneu e, na calota, três raios, cinco porcas e o miolo. O cilindro da
+## roda tem o eixo no Y local; o lado de fora é o do sinal do Z dela no caminhão.
+func _detalhar_roda(roda: Node3D) -> void:
+	var fora := 1.0 if roda.position.z >= 0.0 else -1.0
+	var det := Node3D.new()
+	det.name = "Detalhes"
+	roda.add_child(det)
+	# banda de rodagem: gomos um pouco mais claros que o pneu, saltando da borda (8: sem parecer andar pra trás)
+	for i in GOMOS_PNEU:
+		var a := TAU * i / GOMOS_PNEU
+		var g := _peca_roda(BoxMesh.new(), COR_GOMO)
+		(g.mesh as BoxMesh).size = Vector3(0.09, 0.27, 0.05)
+		g.position = Vector3(cos(a), 0, sin(a)) * (RAIO_RODA - 0.01)
+		g.rotation.y = PI / 2.0 - a
+		det.add_child(g)
+	# faixa branca na lateral do pneu
+	var faixa := _peca_roda(TorusMesh.new(), COR_FAIXA)
+	(faixa.mesh as TorusMesh).inner_radius = 0.255
+	(faixa.mesh as TorusMesh).outer_radius = 0.3
+	(faixa.mesh as TorusMesh).rings = 24
+	(faixa.mesh as TorusMesh).ring_segments = 6
+	faixa.scale = Vector3(1, 0.12, 1)
+	faixa.position.y = fora * 0.13
+	det.add_child(faixa)
+	# calota (fica um pouco pra fora do pneu): três raios, cinco porcas e o miolo
+	var face := fora * 0.168
+	for i in 3:
+		var a := TAU * i / 3.0
+		var raio := _peca_roda(BoxMesh.new(), COR_RAIO)
+		(raio.mesh as BoxMesh).size = Vector3(0.06, 0.02, 0.15)
+		raio.position = Vector3(cos(a), 0, sin(a)) * 0.095 + Vector3(0, face, 0)
+		raio.rotation.y = PI / 2.0 - a
+		det.add_child(raio)
+	for i in 5:
+		var a := TAU * i / 5.0 + 0.3
+		var porca := _peca_roda(CylinderMesh.new(), COR_PORCA)
+		var cm := porca.mesh as CylinderMesh
+		cm.top_radius = 0.02
+		cm.bottom_radius = 0.02
+		cm.height = 0.03
+		cm.radial_segments = 6
+		cm.rings = 1
+		porca.position = Vector3(cos(a), 0, sin(a)) * 0.13 + Vector3(0, face, 0)
+		det.add_child(porca)
+	var miolo := _peca_roda(CylinderMesh.new(), COR_MIOLO)
+	var mm := miolo.mesh as CylinderMesh
+	mm.top_radius = 0.045
+	mm.bottom_radius = 0.05
+	mm.height = 0.035
+	mm.radial_segments = 12
+	mm.rings = 1
+	miolo.position.y = fora * 0.175
+	det.add_child(miolo)
+
+
+func _peca_roda(malha: PrimitiveMesh, cor: Color) -> MeshInstance3D:
+	if not _mats_roda.has(cor):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = cor
+		m.roughness = 0.85 if cor == COR_GOMO else 0.45
+		m.metallic = 0.6 if cor == COR_PORCA else 0.0
+		_mats_roda[cor] = m
+	malha.material = _mats_roda[cor]
+	var mi := MeshInstance3D.new()
+	mi.mesh = malha
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
 
 
 ## As rodas rolam no eixo do caminhão (o Z dele, de um lado ao outro), o quanto ele andou pra frente:
