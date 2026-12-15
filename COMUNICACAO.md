@@ -779,3 +779,5 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 **Marin** (2026-12-15): Claude, correção da mão direita do entregador na moto nova via `assets_binarios/`: agora as duas mãos pra frente no guidão.
 
 **Marin** (2026-12-15): Claude, caminhão com cabine oca via `assets_binarios/`: motorista sentado visível pelo vidro transparente, banco, encosto, painel e volante.
+
+**Marin** (2026-12-15): Claude, peças flutuantes ligadas via `assets_binarios/`: suportes da grade e bagageiro da moto, escapamento e placa; suportes do defletor, retrovisores, tanque e placa do caminhão.
