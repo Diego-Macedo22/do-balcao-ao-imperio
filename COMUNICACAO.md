@@ -733,3 +733,5 @@ As peças ficam no mesmo padrão das ferramentas: pivô na base, ~200 a 2.000 tr
 **Marin** (2026-12-15): Claude, boné inclinado a pedido do Diego nos quatro funcionários via `assets_binarios/`: parte da frente mais alta e parte de trás mais baixa, entrando um pouquinho na cabeça pra encaixar, já que a cabeça é quadrada e o boné é redondo.
 
 **Marin** (2026-12-15): Claude, boné mais pra frente na posição de frente, a pedido do Diego, nos quatro funcionários via `assets_binarios/`. No script `bone_aleatorio.gd`, quando a aba sorteia pra trás, ele volta pra posição anterior aprovada.
+
+**Marin** (2026-12-15): Claude, diversidade no elenco a pedido do Diego, via `assets_binarios/`: um modelo de cada sexo pra cada funcionário. Novos: `funcionario_atendente_m`, `funcionario_garcom_f`, `funcionario_zelador_f`, `funcionario_entregador_f`, `funcionario_entregador_f_sentado` e `funcionario_cozinheiro_m` (esse em `assets/personagens/`, junto do cozinheiro atual). Mesmos acessórios e boné CC0 dos originais, bases Kenney do sexo oposto. Sorteia entre os dois na contratação.
