@@ -791,3 +791,5 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 **Marin** (2026-12-15): Claude, cantos de bancada/balcão estilo The Sims com os nossos modelos via `assets_binarios/assets/modelos/pinterest/`: canto em L verde, madeira e amarelo, e canto diagonal verde e madeira, pro jogador montar o balcão na direção que quiser girando a peça.
 
 **Marin** (2026-12-15): Claude, cantos refeitos em larga escala e diminuídos, via `assets_binarios/assets/modelos/pinterest/`: sem a base preta, ripas, LED dourado, logo e tampo com acabamento.
+
+**Marin** (2026-12-15): Claude, 9 pratos novos das fotos do Diego, modelados em larga escala e diminuídos, via `assets_binarios/assets/modelos/comidas/`: croissant_sanduiche, panqueca_urso, prato_feito, pasteizinhos_fritas, hamburguer_completo, pizza_caixa, esfihas_prato, pastel_caldo_cana e combo_caixa (sem marca no rótulo).
