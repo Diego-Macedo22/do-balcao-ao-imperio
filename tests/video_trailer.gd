@@ -1,4 +1,4 @@
-extends "res://tests/video_novidades.gd"
+extends "res://tests/video_sandbox.gd"
 ## Trailer simples (pra pegar a vibe do jogo): fachada, loja cheia com a equipe, chapa, zelador, home run,
 ## caminhão de entrega e a fachada no pôr do sol. Os trechos de espera (loja enchendo, zelador andando) são
 ## gravados mas marcados: o log imprime "TRECHO ini fim" (em quadros) só do que entra no vídeo.
