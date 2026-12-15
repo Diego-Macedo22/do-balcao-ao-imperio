@@ -775,3 +775,5 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 **Marin** (2026-12-15): Claude, veículos novos a partir das referências do Diego, via `assets_binarios/`: `moto.glb` nova estilo scooter azul-marinho com escudo, grade frontal cromada, banco preto e adesivos dos dois lados; `caminhao.glb` novo cabine laranja, baú branco com faixas laranja, defletor, grade e para-choque pretos, vidro transparente na frente e nas laterais.
 
 **Marin** (2026-12-15): Claude, entregador sentado na moto nova via `assets_binarios/`, boné na cabeça, bolsa de delivery nas costas com logo de hambúrguer em textura atrás.
+
+**Marin** (2026-12-15): Claude, correção da mão direita do entregador na moto nova via `assets_binarios/`: agora as duas mãos pra frente no guidão.
