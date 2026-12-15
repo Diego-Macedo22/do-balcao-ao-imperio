@@ -1,6 +1,7 @@
 class_name Cliente
 extends StaticBody3D
-## Cliente com IA por estados: entrando -> fila -> balcao -> esperando -> pagar -> saindo.
+## Cliente com IA por estados: entrando -> fila -> balcao -> esperando -> (comendo) -> saindo.
+## Com mesa livre, espera o pedido sentado, come na mesa e deixa a louça suja e o dinheiro lá.
 ## A loja decide para onde cada um vai (filas); o cliente só anda, perde paciência e reage.
 
 const CORES := ["#D64541", "#4C956C", "#2E7CD6", "#FF7A29", "#6C4BD8", "#146B7A", "#FFC93C", "#7B5EA7"]
@@ -29,6 +30,14 @@ var _animado := false  # o modelo tem esqueleto/animações (senão balança o p
 var _andando := false
 var _tempo_travado := 0.0
 var velocidade_atual := Vector3.ZERO  # pros outros clientes saberem pra onde este está indo
+
+## Mesa: {obj (cadeira/booth), k, mesa, pos (lugar global), altura} reservado pela loja ({} = em pé).
+var assento: Dictionary = {}
+var sentado := false
+var prato: PratoNaMesa = null
+var _comendo_t := 0.0
+var _altura_corpo := 0.0  # sentado com animação: o corpo sobe até o banco
+const DE_PE_ATRAS := 0.42  # sem animação de sentar: fica em pé atrás da cadeira
 
 const RAIO_PESSOAL := 0.38  # metade da distância mínima entre dois clientes
 const GIRO := 7.0  # quão rápido vira (maior = mais rápido); suave, sem estalo
@@ -107,12 +116,96 @@ func _process(delta: float) -> void:
 	_andar(delta)
 	_atualizar_paciencia(delta)
 	_atualizar_textos(delta)
+	if estado == "comendo" and sentado:
+		_comendo_t += delta
+		var tempo := float(Dados.cfg("tempo_comer_segundos", 14.0))
+		if is_instance_valid(prato):
+			prato.comer(_comendo_t / tempo)
+		if _comendo_t >= tempo:
+			loja.terminou_de_comer(self)
+
+
+# --- Mesa -----------------------------------------------------------------------
+
+## Vai pro lugar reservado. O lugar fica dentro da cadeira (bloqueada na grade): anda até perto e senta.
+func ir_sentar() -> void:
+	if assento.is_empty() or sentado:
+		return
+	var alvo: Vector3 = assento["pos"]
+	if loja.nav != null:
+		alvo = loja.nav.ponto_livre_perto(alvo)  # o lugar é dentro da cadeira: chega na célula livre do lado
+	if not _rota.is_empty() and _rota[-1].is_equal_approx(_no_chao(alvo)):
+		return
+	_rota.clear()
+	_rota.append_array(loja.caminho(global_position, alvo))
+	if _rota.is_empty():
+		_rota.append(_no_chao(alvo))
+
+
+static func _no_chao(p: Vector3) -> Vector3:
+	return Vector3(p.x, 0, p.z)
+
+
+func _perto_do_lugar() -> bool:
+	if assento.is_empty() or sentado:
+		return false
+	var p: Vector3 = assento["pos"]
+	var d := Vector2(p.x - global_position.x, p.z - global_position.z).length()
+	return d < 0.6 or (_rota.is_empty() and d < 1.4)
+
+
+func _olhar_mesa() -> float:
+	var m = assento.get("mesa")
+	if m == null or not is_instance_valid(m):
+		return rotation.y
+	var d: Vector3 = (m as Node3D).global_position - global_position
+	return atan2(-d.x, -d.z) if Vector2(d.x, d.z).length() > 0.01 else rotation.y
+
+
+func _sentar() -> void:
+	sentado = true
+	_rota.clear()
+	_andando = false
+	var p := _no_chao(assento["pos"])
+	rotation.y = _olhar_mesa()
+	if Visuais.animar(_corpo, "sentado"):
+		_altura_corpo = float(assento.get("altura", 0.45)) - float(Dados.cfg("quadril_sentado", 0.32))
+	else:
+		# modelo sem animação de sentar: come em pé, atrás da cadeira
+		var fora: Vector3 = Vector3(sin(rotation.y), 0, cos(rotation.y))
+		p += fora * DE_PE_ATRAS
+		_altura_corpo = 0.0
+		Visuais.animar(_corpo, "parado")
+	create_tween().tween_property(self, "global_position", p, 0.3)
+
+
+func _levantar() -> void:
+	sentado = false
+	_altura_corpo = 0.0
+	_corpo.position.y = 0.0
+
+
+## O pedido chegou na mesa: o prato vai pro tampo, na frente dele. false = não coube (vai embora).
+func comecar_a_comer(lanche: Dictionary) -> bool:
+	prato = loja.servir_na_mesa(self, lanche)
+	if prato == null:
+		return false
+	estado = "comendo"
+	_comendo_t = 0.0
+	reservado = false
+	return true
 
 
 func _andar(delta: float) -> void:
 	var antes := global_position
+	if _perto_do_lugar() and estado in ["esperando", "comendo"]:
+		_sentar()
+		return
 	if _rota.is_empty():
-		_corpo.position.y = 0.0
+		_corpo.position.y = _altura_corpo
+		if sentado:
+			velocidade_atual = Vector3.ZERO
+			return  # sentado: não vira pro balcão nem é empurrado
 		if _andando:
 			_andando = false
 			Visuais.animar(_corpo, "parado")
@@ -210,7 +303,7 @@ func _mover_com_cuidado(mov: Vector3) -> void:
 
 
 func _atualizar_paciencia(delta: float) -> void:
-	if estado == "saindo" or estado == "entrando":
+	if estado == "saindo" or estado == "entrando" or estado == "comendo":
 		return
 	var ritmo: float = 1.0 + 0.12 * int(loja.quantidade_sujeira())
 	# atrás de outros clientes na fila a culpa não é do jogador: o tempo pesa bem menos
@@ -241,7 +334,7 @@ func _atualizar_textos(delta: float) -> void:
 				_balao.text = "#%d %s" % [numero, pedido.resumo()]
 			_:
 				_balao.text = ""
-	if estado == "saindo" or estado == "entrando":
+	if estado == "saindo" or estado == "entrando" or estado == "comendo":
 		_barra.text = ""
 		return
 	# dentro da paciência: bolinhas verdes/amarelas acabando; depois: vermelhas = nota de espera que resta
@@ -266,7 +359,7 @@ func acao(j: Jogador) -> String:
 				return Dados.t("acao_anotar_bloquinho" if j.segura("bloquinho") else "acao_anotar")
 		"esperando":
 			if j.segura("lanche") or not j.lanche_da_bandeja(numero, false).is_empty():
-				return Dados.t("acao_entregar")
+				return Dados.t("acao_por_na_mesa", {"n": numero}) if not assento.is_empty() else Dados.t("acao_entregar")
 	return ""
 
 
@@ -305,8 +398,11 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 	falar(_sortear(chave))
 	Cara.zangar(_corpo, not pagamento["paga"])
 	_andando = false
-	Visuais.animar(_corpo, "feliz" if nota >= 4.0 else ("parado" if pagamento["paga"] else "bravo"), "parado")
-	loja.lanche_entregue(self, bool(pagamento["paga"]))
+	if sentado:
+		Visuais.animar(_corpo, "sentado")  # recebe sentado, sem levantar
+	else:
+		Visuais.animar(_corpo, "feliz" if nota >= 4.0 else ("parado" if pagamento["paga"] else "bravo"), "parado")
+	loja.lanche_entregue(self, bool(pagamento["paga"]), lanche)
 
 
 func valor_a_pagar() -> float:
@@ -320,6 +416,8 @@ func sair(chave_fala: String = "") -> void:
 		_andando = false
 		Visuais.animar(_corpo, "bravo", "andando")
 	estado = "saindo"
+	if sentado:
+		_levantar()
 	_rota.clear()
 	_rota.append_array(loja.caminho(global_position, loja.nascer))
 

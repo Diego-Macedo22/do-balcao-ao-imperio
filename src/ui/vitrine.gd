@@ -66,6 +66,8 @@ static func modelo_peca(id: String) -> Node3D:
 	if cat.has("escala"):
 		var e: Array = cat["escala"]
 		opcoes["escala"] = Vector3(e[0], e[1], e[2])
+	if cat.has("esconder"):
+		opcoes["esconder"] = cat["esconder"]
 	var v: Node3D = null
 	if cat.has("ladrilho"):
 		v = Visuais.ladrilhar("construcao", str(cat["ladrilho"]), tamanho)

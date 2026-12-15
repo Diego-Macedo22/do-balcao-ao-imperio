@@ -11,6 +11,7 @@ var _lanche: Dictionary = {}  # garçom: o lanche na mão (com o número do pedi
 var _pronto_alvo: LanchePronto = null
 var _bico := -1  # garçom: bico da máquina enchendo a bebida do pedido
 var _sujeira: Sujeira = null
+var _louca: PratoNaMesa = null  # garçom indo recolher a louça suja de uma mesa
 var _na_mao: Node3D = null
 var _saco := false  # zelador levando o saco de lixo pra fora
 var _placa_mao: Node3D = null  # zelador: a placa fechada, levada do lado do corpo
@@ -127,8 +128,21 @@ func _servir_mesa(andando: bool) -> void:
 				estado = "buscando"
 				_ir(_lado_salao(loja.janela_entrega(), 0.75) if loja.janela_entrega() != null else l.global_position,
 					_pegar_da_janela)
+			elif loja.louca_suja_perto(global_position, self) != null:
+				# sem lanche pra levar: recolhe a louça suja das mesas (um clique e vai lavada)
+				_louca = loja.louca_suja_perto(global_position, self)
+				_louca.set_meta("garcom", self)
+				estado = "recolhendo"
+				var perto := _louca.global_position
+				if loja.nav != null:
+					perto = loja.nav.ponto_livre_perto(perto)
+				_ir(Funcionario._no_chao(perto), _recolher_louca)
 			elif global_position.distance_to(posto()) > 0.3:
 				_ir(posto(), Callable())
+		"recolhendo":
+			_rotulo.text = nome() + "\n🍽"
+			if not is_instance_valid(_louca) or not loja.pratos_na_mesa.has(_louca):
+				_largar_tudo()  # o jogador recolheu antes
 		"buscando":
 			_rotulo.text = nome() + "\n…"
 			if not is_instance_valid(_pronto_alvo) or not loja.lanches_prontos.has(_pronto_alvo):
@@ -232,6 +246,14 @@ func _levar_ao_cliente() -> void:
 	de.y = 0
 	var alvo := c.global_position + (de.normalized() if de.length() > 0.01 else Vector3.BACK) * 0.8
 	_ir(Funcionario._no_chao(alvo), _entregar)
+
+
+func _recolher_louca() -> void:
+	if is_instance_valid(_louca) and loja.pratos_na_mesa.has(_louca):
+		_olhar(_louca.global_position)
+		_louca.recolher()
+	_louca = null
+	estado = "livre"
 
 
 func _entregar() -> void:
@@ -555,6 +577,9 @@ func _largar_tudo() -> void:
 		_pronto_alvo.remove_meta("garcom")
 	if is_instance_valid(_sujeira):
 		_sujeira.remove_meta("zelador")
+	if is_instance_valid(_louca):
+		_louca.remove_meta("garcom")
+	_louca = null
 	_guardar_balde(0.0)
 	_soltar_placa_mao()
 	if loja.lixeira != null and is_instance_valid(loja.lixeira) and loja.lixeira.has_meta("zelador") and loja.lixeira.get_meta("zelador") == self:

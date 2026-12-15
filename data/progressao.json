@@ -260,7 +260,14 @@
     "luminaria_anel_cafe": 5,
     "vaso_suspenso": 3,
     "teto_ripado": 4,
-    "forro_grade": 4
+    "forro_grade": 4,
+    "taca": 2,
+    "copos_para_levar": 2,
+    "moedor": 3,
+    "batedeira": 3,
+    "vitrine_curva": 3,
+    "maquina_espresso": 4,
+    "maquina_espresso_preta": 4
   },
   "_doc_ferramentas": "Ferramentas do jogador (modelos da Marin em assets/modelos/ferramentas/): equipamentos com ferramenta=true. Liberam pelo nível e compram na aba Melhorias; aparecem no painel de ferramentas (o antigo suporte da vassoura). A vassoura vem com a loja; a pá é acessório dela (2 vassouradas e recolhe); o spray vem com o pano (manchas de refri); o bloquinho dá gorjeta_anotar; a bandeja leva até 3 lanches; o taco manda a sujeira longe. O balde com esfregão limpa a mancha numa passada só e deixa a placa de piso molhado (o zelador já vem com o dele)."
 }

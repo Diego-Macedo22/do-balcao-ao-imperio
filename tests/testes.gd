@@ -9,6 +9,8 @@ var _total := 0
 func _ready() -> void:
 	# um save por processo: duas suítes rodando juntas não podem sobrescrever o save uma da outra
 	Jogo.caminho_save = "user://save_teste_%d.json" % OS.get_process_id()
+	# os testes antigos são do cliente em pé (paga no balcão); a mesa tem o teste dela (_teste_mesa)
+	Dados.config["comer_na_mesa"] = false
 	_testes_pedido()
 	_testes_economia()
 	_testes_save()
@@ -33,6 +35,8 @@ func _ready() -> void:
 	_testes_negociacao()
 	await _teste_vender_movel()
 	await _teste_catalogo()
+	await _teste_em_cima()
+	await _teste_mesa()
 	await _teste_progressao()
 	await _teste_vinhetas()
 	print("\n%d/%d testes passaram" % [_total - _falhas, _total])
@@ -185,7 +189,7 @@ func _teste_atendimento_completo() -> void:
 	checar(c.estado == "saindo" and float(c.avaliacao["nota"]) == 5.0, "entregou e o cliente adorou")
 	checar(loja.dinheiros.size() == 1, "cliente deixou o dinheiro no balcão")
 	var nota_balcao: DinheiroBalcao = loja.dinheiros[0]
-	checar(nota_balcao.global_position.y > 0.8 and nota_balcao.global_position.distance_to(c.global_position) < 2.5,
+	checar(nota_balcao.global_position.y > Loja.ALTURA_BALCAO - 0.05 and nota_balcao.global_position.distance_to(c.global_position) < 2.5,
 		"o dinheiro fica no tampo do balcão, na frente do cliente")
 	checar(is_equal_approx(Jogo.dinheiro, antes), "dinheiro no balcão ainda não é do caixa")
 	checar(loja.caixa.acao(loja.jogador) == "", "caixa sem dinheiro na mão não faz nada")
@@ -532,6 +536,151 @@ func _teste_clientes_nao_se_atravessam() -> void:
 	await _esperar(0.1)
 
 
+## Mira a câmera do jogador num ponto (gira o corpo e inclina a cabeça).
+func _mirar(j: Jogador, alvo: Vector3) -> void:
+	var olho := j.camera.global_position
+	var d := alvo - olho
+	j.rotation.y = atan2(-d.x, -d.z)
+	j.camera.rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
+	j._pitch = j.camera.rotation.x
+
+
+func _teste_em_cima() -> void:
+	print("Em cima de mesa e balcão (grade estilo The Sims)")
+	var loja := _nova_loja()
+	await _esperar(0.1)
+	var c := loja.construcao
+	var j := loja.jogador
+	var mesa := _peca_em(loja, "mesa", 3.9)
+	var g := Superficie.grade(mesa)
+	checar(int(g["nx"]) == 3 and int(g["nz"]) == 3, "mesa de 1,10 m vira grade 3 × 3 de 0,30 m")
+	checar(Superficie.celulas_do_item(Vector2(0.14, 0.1), 0) == Vector2i.ONE, "saleiro ocupa 1 quadrado")
+	checar(Superficie.celulas_do_item(Vector2(0.6, 0.3), 0) == Vector2i(2, 1) and Superficie.celulas_do_item(Vector2(0.6, 0.3), 1) == Vector2i(1, 2),
+		"girou 90°: largura e profundidade trocam")
+	var borda := Superficie.encaixar(mesa, mesa.to_global(Vector3(0.6, 0.76, 0)), Vector2(0.6, 0.3), 0)
+	checar(borda["ok"] and int(borda["i"]) == 1, "perto da borda o item anda pra dentro pra caber")
+	var meio := Superficie.encaixar(mesa, mesa.to_global(Vector3(0.05, 0.76, 0.02)), Vector2(0.14, 0.1), 0)
+	checar(mesa.to_local(meio["pos"]).distance_to(Vector3(0, 0.76, 0)) < 0.01, "item fica centralizado no quadrado (não em qualquer lugar)")
+	# pegar o saleiro da caixa e mirar no meio da mesa
+	j.global_position = mesa.global_position + Vector3(0, 0.05, -1.4)  # pelo lado sem cadeira
+	await _esperar(0.05)
+	checar(c.pegar_novo("saleiro_pimenteiro", j), "pegou o saleiro")
+	_mirar(j, mesa.global_position + Vector3(0, 0.76, 0))
+	await get_tree().physics_frame
+	c.atualizar(j, 0.0, true)
+	checar(c.superficie_alvo == mesa and c.motivo == "" and absf(c.transform_alvo.origin.y - 0.76) < 0.01,
+		"mirando a mesa: o saleiro vai pro tampo (%s, %s, alvo %s, mesa %s)" % [c.motivo, c.transform_alvo.origin,
+			c.superficie_alvo.global_position if c.superficie_alvo != null else null, mesa.global_position])
+	checar(c._grade != null and c._grade.visible and c._grade.get_child_count() == 9, "aparecem os quadradinhos da mesa")
+	checar(c.colocar(j), "pôs o saleiro na mesa")
+	var saleiro: ObjetoLoja = loja.pecas[-1]
+	checar(saleiro.id_peca == "saleiro_pimenteiro" and absf(float(loja.layout["pecas"][-1]["pos"][1]) - 0.76) < 0.01,
+		"saleiro vai pro save com a altura da mesa")
+	checar(c._grade == null or not c._grade.visible, "soltou: a grade some")
+	# no mesmo quadrado não cabe outro
+	c.pegar_novo("porta_guardanapo", j)
+	_mirar(j, mesa.global_position + Vector3(0, 0.76, 0))
+	await get_tree().physics_frame
+	c.atualizar(j, 0.0, true)
+	checar(c.motivo == "motivo_ocupado", "um item por quadrado (%s)" % c.motivo)
+	_mirar(j, mesa.global_position + Vector3(-0.3, 0.76, 0.3))
+	await get_tree().physics_frame
+	c.atualizar(j, 0.0, true)
+	checar(c.motivo == "" and c.colocar(j), "no quadrado do lado cabe")
+	# mira fora de mesa: não dá
+	c.pegar_novo("vaso_seco", j)
+	_mirar(j, j.global_position + Vector3(0, 0, -1.2))
+	await get_tree().physics_frame
+	c.atualizar(j, 0.0, true)
+	checar(c.motivo == "motivo_superficie", "mirando o chão: precisa de mesa, balcão ou bancada (%s)" % c.motivo)
+	j.soltar_item()
+	# grande demais pro tampo
+	c.pegar_novo("vitrine_curva", j)
+	_mirar(j, mesa.global_position + Vector3(0, 0.76, 0))
+	await get_tree().physics_frame
+	c.atualizar(j, 0.0, true)
+	checar(c.motivo == "motivo_nao_cabe", "vitrine de 1 m não cabe na mesa de 3 quadrados (%s)" % c.motivo)
+	j.soltar_item()
+	# levantar a mesa leva o que está em cima
+	j.global_position = mesa.global_position + Vector3(0, 0.05, -1.6)
+	checar(c.levantar(mesa, j) and c.apoiados.has(saleiro), "levantar a mesa leva o saleiro junto")
+	c.cancelar()
+	j.esvaziar_mao()
+	# a caixa registradora ocupa quadrados do balcão
+	var modulo := _peca_em(loja, "balcao", 1.1)
+	var ocup := Superficie.ocupadas(loja, modulo)
+	checar(not ocup.is_empty(), "caixa registradora ocupa quadrados do balcão (%d)" % ocup.size())
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+func _teste_mesa() -> void:
+	print("Comer na mesa: prato do pedido, louça suja e recolher")
+	Dados.config["comer_na_mesa"] = true
+	var tempo_antes = Dados.config.get("tempo_comer_segundos", 14.0)
+	Dados.config["tempo_comer_segundos"] = 3.0
+	var loja := _nova_loja()
+	await _esperar(0.1)
+	var mesa := _peca_em(loja, "mesa", 3.9)
+	checar(mesa.visual.find_child("Sphere", true, false) == null, "mesa sem comida de enfeite")
+	var cadeiras := loja.pecas.filter(func(o): return o.id_peca == "cadeira_madeira")
+	checar(cadeiras.size() >= 4 and loja.mesa_do_lugar(loja.lugares_de(cadeiras[0])[0]) != null, "cadeiras do lado das mesas")
+	Engine.time_scale = 8.0
+	loja.porta.interagir(loja.jogador)
+	var c: Cliente = null
+	for i in 80:
+		await _esperar(0.25)
+		c = loja.cliente_aguardando_anotacao()
+		if c != null:
+			break
+	checar(c != null, "cliente chega no balcão")
+	if c == null:
+		Engine.time_scale = 1.0
+		loja.queue_free()
+		return
+	c.interagir(loja.jogador)
+	checar(not c.assento.is_empty(), "anotou: o cliente reserva uma cadeira com mesa")
+	for i in 60:
+		await _esperar(0.25)
+		if c.sentado:
+			break
+	await _esperar(0.5)  # termina de se ajeitar na cadeira
+	checar(c.sentado and Vector2(c.global_position.x - c.assento["pos"].x, c.global_position.z - c.assento["pos"].z).length() < 0.6,
+		"vai pra mesa e espera sentado (sentado %s, em %s, lugar %s, rota %s)" % [c.sentado, c.global_position, c.assento.get("pos"), c._rota])
+	Engine.time_scale = 1.0
+	var mesa_dele: ObjetoLoja = c.assento["mesa"]
+	checar(loja.cliente_esperando_na_mesa(mesa_dele) == c, "mirando a mesa dele com o lanche: é dele")
+	var lanche := {"tipo": "lanche", "ingredientes": c.pedido.esperado(Dados.ramo("lanchonete"))}
+	if c.pedido.fritas:
+		lanche["fritas"] = "ponto"
+	if c.pedido.bebida != "":
+		lanche["bebida"] = c.pedido.bebida
+	loja.jogador.segurar(lanche)
+	checar(c.acao(loja.jogador) == Dados.t("acao_por_na_mesa", {"n": c.numero}), "ação: pôr na mesa")
+	c.interagir(loja.jogador)
+	checar(c.estado == "comendo" and is_instance_valid(c.prato), "o prato do pedido vai pra mesa e ele come")
+	var p: PratoNaMesa = c.prato
+	var local := mesa_dele.to_local(p.global_position)
+	checar(absf(local.y - mesa_dele.tamanho.y) < 0.01 and absf(local.x) < mesa_dele.tamanho.x / 2.0 and absf(local.z) < mesa_dele.tamanho.z / 2.0,
+		"o prato fica no tampo da mesa")
+	checar(loja.dinheiros.is_empty(), "ainda não pagou (paga quando termina)")
+	checar(not Superficie.ocupadas(loja, mesa_dele).is_empty(), "o prato ocupa quadrados da mesa")
+	await _esperar(3.6)
+	checar(is_instance_valid(p) and p.sujo, "comeu: sobra a louça suja")
+	checar(c.estado == "saindo" and c.assento.is_empty(), "levanta e vai embora, cadeira livre")
+	checar(loja.dinheiros.size() == 1 and absf(mesa_dele.to_local(loja.dinheiros[0].global_position).y - mesa_dele.tamanho.y) < 0.01,
+		"deixa o dinheiro na mesa")
+	checar(p.acao(loja.jogador) == Dados.t("acao_recolher_louca"), "louça suja: recolher")
+	var suj := loja.quantidade_sujeira()
+	p.interagir(loja.jogador)
+	await _esperar(0.05)
+	checar(loja.pratos_na_mesa.is_empty() and loja.quantidade_sujeira() == suj - 1, "um clique e a louça vai pra cozinha")
+	Dados.config["tempo_comer_segundos"] = tempo_antes
+	Dados.config["comer_na_mesa"] = false
+	loja.queue_free()
+	await _esperar(0.1)
+
+
 ## Caixa das malhas do visual no espaço da peça (a escala e o "elevar" já aplicados).
 func _aabb_visual(visual: Node3D) -> AABB:
 	var dono := visual.get_parent() as Node3D
@@ -631,7 +780,7 @@ func _teste_mover_moveis() -> void:
 	checar(c.levantar(modulo, j) and c.apoiados.has(loja.caixa), "levantar o balcão leva o que está em cima")
 	c.transform_alvo = Transform3D(Basis(), Vector3(1.1, 0, -0.5))
 	checar(c.colocar(j), "coloca o balcão mais pra trás")
-	checar(loja.caixa.global_position.distance_to(Vector3(1.3, 0.84, -0.5)) < 0.01, "a caixa registradora foi junto")
+	checar(loja.caixa.global_position.distance_to(Vector3(1.3, Loja.ALTURA_BALCAO, -0.5)) < 0.01, "a caixa registradora foi junto")
 	checar(loja.caixa_frente.distance_to(Vector3(1.3, 0, 0.6)) < 0.01, "a fila do caixa acompanha")
 	# ocupado: cliente usando a mesa
 	loja._novo_cliente()

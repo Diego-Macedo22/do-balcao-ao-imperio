@@ -8,7 +8,7 @@ extends Node3D
 const ESPACO_FILA := 1.1
 ## Mundo ajustado aos personagens chibi (~1,4 m): balcão e chapa mais baixos (as medidas e
 ## escalas de cada peça ficam no catálogo data/construcao.json).
-const ALTURA_BALCAO := 0.84
+const ALTURA_BALCAO := 0.70  # baixo, pra ver o rosto do cliente chibi (era 0,84)
 const PISO_INICIAL := "piso_madeira_clara"  # da Marin; os outros pisos/paredes entram no catálogo depois
 const LIMITE_JOGADOR := 8  # camada das paredes invisíveis da calçada
 
@@ -48,6 +48,8 @@ var lanches_prontos: Array = []  # LanchePronto que o cozinheiro deixou na janel
 var clientes: Array = []
 var sujeiras: Array = []
 var tickets: Array = []  # pedidos anotados pelo jogador e ainda não entregues
+var pratos_na_mesa: Array = []  # PratoNaMesa: comida servida e louça suja esperando recolher
+var _assentos: Dictionary = {}  # "id da peça:lugar" -> Cliente sentado (ou indo sentar)
 
 var tempo_dia := 0.0
 var ceu: Ceu
@@ -247,6 +249,8 @@ func opcoes_peca(cat: Dictionary) -> Dictionary:
 	if cat.has("escala"):
 		var e: Array = cat["escala"]
 		opcoes["escala"] = Vector3(e[0], e[1], e[2])
+	if cat.has("esconder"):
+		opcoes["esconder"] = cat["esconder"]  # partes do .glb que não aparecem (comida de enfeite, vitrine alta)
 	if cat.has("rotulo"):
 		opcoes["rotulo"] = Dados.t(str(cat["rotulo"]))
 	if cat.get("rotulo_titulo", false):
@@ -277,6 +281,8 @@ func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
 	add_child(obj)
 	var p: Array = dados_peca.get("pos", [0, 0, 0])
 	obj.position = Vector3(p[0], p[1], p[2])
+	if cat.get("sobre_balcao", false) and obj.position.y > 0.0:
+		obj.position.y = ALTURA_BALCAO  # save de antes do balcão baixar: a caixa desce junto
 	obj.rotation.y = giro_da_entrada(dados_peca)
 	pecas.append(obj)
 	# com várias peças do mesmo papel (ex.: 3 módulos de balcão), a primeira do layout é a "principal"
@@ -502,6 +508,11 @@ func _preparar_dia() -> void:
 	for s in sujeiras:
 		s.queue_free()
 	sujeiras.clear()
+	for p in pratos_na_mesa:  # de noite a louça que sobrou é lavada
+		if is_instance_valid(p):
+			p.queue_free()
+	pratos_na_mesa.clear()
+	_assentos.clear()
 	tempo_dia = 0.0
 	porta.fechar()
 	Eventos.pedidos_mudaram.emit()
@@ -605,13 +616,21 @@ func _atualizar_filas() -> void:
 		var c: Cliente = fila_pedido[i]
 		c.estado = "balcao" if i == 0 else "fila"
 		c.ir_para(ponto_pedido + frente_balcao * ESPACO_FILA * i)
-	for i in esperando.size():
-		var c: Cliente = esperando[i]
-		c.ir_para(ponto_espera(i))
+	var em_pe := 0
+	for c in esperando:
+		if not (c as Cliente).assento.is_empty():
+			(c as Cliente).ir_sentar()  # espera o pedido sentado na mesa
+		else:
+			c.ir_para(ponto_espera(em_pe))
+			em_pe += 1
 
 
 func quantidade_sujeira() -> int:
-	return sujeiras.size()
+	var n := sujeiras.size()
+	for p in pratos_na_mesa:
+		if is_instance_valid(p) and (p as PratoNaMesa).sujo:
+			n += 1  # louça suja largada na mesa também incomoda
+	return n
 
 
 func cliente_aguardando_anotacao() -> Cliente:
@@ -681,6 +700,7 @@ func anotar_pedido(c: Cliente, quem: String) -> void:
 	fila_pedido.erase(c)
 	esperando.append(c)
 	c.estado = "esperando"
+	reservar_assento(c)  # tem mesa livre? espera sentado e come lá
 	if quem == "jogador" or quem == "atendente":
 		tickets.append(c.pedido)  # do atendente: fica no quadro até o cozinheiro pegar (ou o jogador fazer)
 		Eventos.avisar(Dados.t("aviso_pedido_anotado", {"n": c.numero}))
@@ -689,9 +709,15 @@ func anotar_pedido(c: Cliente, quem: String) -> void:
 	Eventos.pedidos_mudaram.emit()
 
 
-func lanche_entregue(c: Cliente, vai_pagar: bool) -> void:
+func lanche_entregue(c: Cliente, vai_pagar: bool, lanche: Dictionary = {}) -> void:
 	esperando.erase(c)
 	tickets.erase(c.pedido)
+	# com lugar na mesa: o prato vai pra mesa, ele come e paga deixando o dinheiro lá
+	if vai_pagar and not c.assento.is_empty() and c.comecar_a_comer(lanche):
+		_atualizar_filas()
+		Eventos.pedidos_mudaram.emit()
+		return
+	liberar_assento(c)
 	if vai_pagar:
 		# paga deixando o dinheiro no balcão, na frente de onde recebeu, e vai embora
 		deixar_dinheiro(c.global_position, float(c.pagamento.get("valor", 0.0)), float(c.pagamento.get("gorjeta", 0.0)))
@@ -829,6 +855,7 @@ func recolher_dinheiro_restante() -> void:
 
 func cliente_desistiu(c: Cliente) -> void:
 	Eventos.avisar(Dados.t("aviso_cliente_desistiu"), "ruim")
+	liberar_assento(c)
 	fila_pedido.erase(c)
 	esperando.erase(c)
 	tickets.erase(c.pedido)
@@ -842,6 +869,176 @@ func cliente_saiu(c: Cliente) -> void:
 	clientes.erase(c)
 	fila_pedido.erase(c)
 	esperando.erase(c)
+	liberar_assento(c)
+
+
+# --- Mesa: sentar, comer e louça suja ---------------------------------------------
+
+const ALCANCE_ASSENTO := 0.6  # do lugar até a borda da mesa
+
+
+## Lugares (globais) de uma peça de sentar: cadeira 1, booth 2 ("assento.lugares" no catálogo).
+func lugares_de(obj: ObjetoLoja) -> Array:
+	var a = Dados.peca(obj.id_peca).get("assento", null)
+	if not a is Dictionary:
+		return []
+	var res: Array = []
+	for l in (a as Dictionary).get("lugares", [[0, 0]]):
+		res.append(obj.to_global(Vector3(float(l[0]), 0, float(l[1]))))
+	return res
+
+
+## A mesa (superfície do salão) ao alcance de quem senta em `p`, ou null. O balcão de pedidos não conta.
+func mesa_do_lugar(p: Vector3) -> ObjetoLoja:
+	var melhor: ObjetoLoja = null
+	var menor := ALCANCE_ASSENTO
+	for o in pecas:
+		if not Superficie.tem(o):
+			continue
+		var cat := Dados.peca(o.id_peca)
+		if str(cat.get("papel", "")) == "balcao" or str(cat.get("grupo", "salao")) != "salao":
+			continue
+		var local: Vector3 = (o as ObjetoLoja).to_local(p)
+		var t: Vector3 = (o as ObjetoLoja).tamanho
+		var d := Vector2(maxf(absf(local.x) - t.x / 2.0, 0.0), maxf(absf(local.z) - t.z / 2.0, 0.0)).length()
+		if d < menor:
+			menor = d
+			melhor = o
+	return melhor
+
+
+func _chave_assento(obj: ObjetoLoja, k: int) -> String:
+	return "%d:%d" % [obj.get_instance_id(), k]
+
+
+## Reserva o lugar livre (com mesa e espaço pro prato) mais perto do balcão. false = não tem: espera em pé.
+func reservar_assento(c: Cliente) -> bool:
+	if not c.assento.is_empty():
+		return true
+	if not bool(Dados.cfg("comer_na_mesa", true)):
+		return false
+	var opcoes: Array = []
+	for o in pecas:
+		if not is_instance_valid(o) or not o.visible or not Dados.peca(o.id_peca).has("assento"):
+			continue
+		var lugares := lugares_de(o)
+		for k in lugares.size():
+			if _assentos.has(_chave_assento(o, k)):
+				continue
+			var p: Vector3 = lugares[k]
+			var mesa := mesa_do_lugar(p)
+			if mesa == null:
+				continue
+			if not Superficie.lugar_perto(self, mesa, p, Vector2(Superficie.CELULA, Superficie.CELULA)).get("ok", false):
+				continue  # mesa sem espaço (louça suja, enfeite...)
+			opcoes.append({"obj": o, "k": k, "mesa": mesa, "pos": p,
+				"altura": float(Dados.peca(o.id_peca)["assento"].get("altura", 0.45)),
+				"d": Vector2(p.x - ponto_pedido.x, p.z - ponto_pedido.z).length()})
+	if opcoes.is_empty():
+		return false
+	opcoes.sort_custom(func(a, b): return a["d"] < b["d"])
+	c.assento = opcoes[0]
+	_assentos[_chave_assento(opcoes[0]["obj"], opcoes[0]["k"])] = c
+	return true
+
+
+func liberar_assento(c: Cliente) -> void:
+	if c.assento.is_empty():
+		return
+	var o = c.assento.get("obj")
+	if o != null and is_instance_valid(o):
+		var chave := _chave_assento(o, int(c.assento["k"]))
+		if _assentos.get(chave) == c:
+			_assentos.erase(chave)
+	else:
+		for chave in _assentos.keys():
+			if _assentos[chave] == c:
+				_assentos.erase(chave)
+	c.assento = {}
+
+
+## O cliente que espera o pedido sentado nesta mesa (o da bandeja/mão primeiro), ou null.
+func cliente_esperando_na_mesa(mesa: ObjetoLoja, numero := 0) -> Cliente:
+	var achado: Cliente = null
+	for c in esperando:
+		if is_instance_valid(c) and c.estado == "esperando" and not c.assento.is_empty() and c.assento.get("mesa") == mesa:
+			if numero == 0 or c.numero == numero:
+				return c
+			if achado == null:
+				achado = c
+	return achado
+
+
+## Serve o pedido na mesa do cliente, no quadradinho livre mais perto dele. null = não coube.
+func servir_na_mesa(c: Cliente, lanche: Dictionary) -> PratoNaMesa:
+	var mesa = c.assento.get("mesa")
+	if mesa == null or not is_instance_valid(mesa):
+		return null
+	var lugar := Superficie.lugar_perto(self, mesa, c.assento["pos"], PratoNaMesa.pegada(lanche))
+	if not lugar.get("ok", false):
+		lugar = Superficie.lugar_perto(self, mesa, c.assento["pos"], Vector2(Superficie.CELULA, Superficie.CELULA))
+		if not lugar.get("ok", false):
+			return null
+		lanche = lanche.duplicate()
+		lanche.erase("bebida")  # só cabe o prato: a bebida fica junto, sem quadrado próprio
+	var p := PratoNaMesa.new()
+	p.name = "Prato%d" % c.numero
+	add_child(p)
+	p.global_position = lugar["pos"]
+	# o prato fica de frente pro cliente (girado de 90 em 90° com a mesa)
+	p.global_rotation.y = (mesa as ObjetoLoja).global_rotation.y + int(lugar.get("quarto", 0)) * PI / 2.0
+	p.preparar(self, lanche, c)
+	pratos_na_mesa.append(p)
+	return p
+
+
+## Acabou de comer: sobra a louça, o dinheiro fica na mesa e ele vai embora.
+func terminou_de_comer(c: Cliente) -> void:
+	var mesa = c.assento.get("mesa")
+	if is_instance_valid(c.prato):
+		c.prato.sujar()
+	if c.pagamento.get("paga", false):
+		var onde: Vector3 = c.global_position + Vector3(0, 0.9, 0)
+		if mesa != null and is_instance_valid(mesa):
+			var lugar := Superficie.lugar_perto(self, mesa, c.assento["pos"], Vector2(Superficie.CELULA, Superficie.CELULA))
+			onde = lugar["pos"] if lugar.get("ok", false) else (c.prato.global_position + Vector3(0, 0.08, 0.1) if is_instance_valid(c.prato) else onde)
+		var d := DinheiroBalcao.new()
+		add_child(d)
+		d.global_position = onde
+		d.add_to_group(Superficie.GRUPO)
+		d.set_meta("pegada", Vector2(Superficie.CELULA, Superficie.CELULA))
+		d.preparar(self, float(c.pagamento.get("valor", 0.0)), float(c.pagamento.get("gorjeta", 0.0)))
+		dinheiros.append(d)
+	if _rng.randf() < float(Dados.cfg("chance_sujeira_por_cliente", 0.5)) * 0.5:
+		criar_sujeira()
+	c.prato = null
+	liberar_assento(c)
+	c.sair()
+
+
+## Louça suja mais perto de `p` que ninguém está indo buscar (pro garçom).
+func louca_suja_perto(p: Vector3, quem: Node = null) -> PratoNaMesa:
+	var melhor: PratoNaMesa = null
+	var menor := INF
+	for pr in pratos_na_mesa:
+		if not is_instance_valid(pr) or not (pr as PratoNaMesa).sujo:
+			continue
+		if pr.has_meta("garcom") and is_instance_valid(pr.get_meta("garcom")) and pr.get_meta("garcom") != quem:
+			continue
+		var d := (pr as Node3D).global_position.distance_to(p)
+		if d < menor:
+			menor = d
+			melhor = pr
+	return melhor
+
+
+## Recolheu: some da mesa e vai pra cozinha; volta lavada sozinha.
+func louca_recolhida(p: PratoNaMesa) -> void:
+	pratos_na_mesa.erase(p)
+	if is_instance_valid(p):
+		p.queue_free()
+	Visuais.tocar("pegar")
+	Eventos.avisar(Dados.t("aviso_louca_recolhida"))
 
 
 # --- Sujeira e vassoura -------------------------------------------------------

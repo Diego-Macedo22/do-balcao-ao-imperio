@@ -39,8 +39,9 @@ const ANIMACOES := {
 	"bravo": ["bravo", "emote-no"],
 	"escorregando": ["escorregando", "fall"],
 	"esperando_impaciente": ["esperando_impaciente", "emote-no", "idle"],
+	"sentado": ["sentado", "sit"],
 }
-const ANIMACOES_EM_LOOP := ["parado", "andando", "correndo", "segurando", "esperando_impaciente"]
+const ANIMACOES_EM_LOOP := ["parado", "andando", "correndo", "segurando", "esperando_impaciente", "sentado"]
 
 const COR_PLACEHOLDER := Color(0.62, 0.62, 0.64)
 
@@ -104,7 +105,10 @@ func modelo(categoria: String, id: String, ramo: String, tamanho: Vector3, opcoe
 	var c := caminho(categoria, id, ramo)
 	if ResourceLoader.exists(c):
 		# "cru": sem mesclar, quando o código mexe em partes do modelo (tampa, lados da carne)
-		var no: Node3D = (load(c) as PackedScene).instantiate() if opcoes.get("cru", false) else _instanciar(c)
+		var esconder: Array = opcoes.get("esconder", [])
+		var no: Node3D = (load(c) as PackedScene).instantiate() if opcoes.get("cru", false) else _instanciar(c, esconder)
+		if opcoes.get("cru", false):
+			_esconder_partes(no, esconder)
 		if no != null:
 			no.name = "Visual"
 			if categoria == "personagem":
@@ -318,20 +322,33 @@ func material(cor: Color) -> StandardMaterial3D:
 ## Modelos parados (sem esqueleto/animação) viram UM mesh por material: o .glb da Marin vem
 ## com várias peças separadas, e cada peça seria um draw call no celular. Os Empties continuam
 ## como Node3D com o mesmo nome, pra `ponto()` achar. O resultado fica em cache por caminho.
-func _instanciar(c: String) -> Node3D:
+## Tira as partes pelo nome do Blender (o Godot troca "." por "_": "Sphere.001" vira "Sphere_001").
+func _esconder_partes(raiz: Node, nomes: Array) -> void:
+	for nome in nomes:
+		for n in [str(nome), str(nome).replace(".", "_")]:
+			var parte := raiz.find_child(n, true, false)
+			if parte != null:
+				parte.free()
+				break
+
+
+## `esconder`: nomes de partes do .glb que ficam de fora (ex.: a comida de enfeite em cima da mesa).
+func _instanciar(c: String, esconder: Array = []) -> Node3D:
 	var cena = load(c)
 	if not cena is PackedScene:
 		return null
-	if not _mesclados.has(c):
+	var chave := c if esconder.is_empty() else c + "|" + ",".join(esconder)
+	if not _mesclados.has(chave):
 		var original: Node3D = cena.instantiate()
+		_esconder_partes(original, esconder)
 		if not original.find_children("*", "Skeleton3D", true, false).is_empty() \
 				or not original.find_children("*", "AnimationPlayer", true, false).is_empty():
 			original.free()
-			_mesclados[c] = null
+			_mesclados[chave] = null
 		else:
-			_mesclados[c] = _mesclar(original)
+			_mesclados[chave] = _mesclar(original)
 			original.free()
-	var dados = _mesclados[c]
+	var dados = _mesclados[chave]
 	if dados == null:
 		return cena.instantiate()
 	var raiz := Node3D.new()

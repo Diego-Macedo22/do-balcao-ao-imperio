@@ -136,6 +136,10 @@ func _atualizar_alvo() -> void:
 				novo = _interagivel_de(_esfera.get_collider(i))
 				if novo != null:
 					break
+	# com o lanche (ou a bandeja) na mão, mirando a mesa de quem espera sentado: põe na mesa
+	if novo == null and not bloqueado and loja != null and (segura("lanche") or segura("bandeja")) \
+			and _raio_mover.is_colliding() and Superficie.tem(_raio_mover.get_collider() as Node):
+		novo = loja.cliente_esperando_na_mesa(_raio_mover.get_collider() as ObjetoLoja, int(segurando.get("numero", 0)))
 	alvo = novo
 	acao_atual = str(alvo.acao(self)) if alvo != null else ""
 

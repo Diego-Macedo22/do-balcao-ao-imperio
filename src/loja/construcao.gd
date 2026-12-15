@@ -33,10 +33,20 @@ var _mat_ruim: StandardMaterial3D
 var _relogio := 0.0
 var _ultimo_validado := Transform3D()
 
+## Enfeite pequeno (em_cima): vai em cima de mesa/balcão/bancada, na grade da Superficie.
+var superficie_alvo: ObjetoLoja = null
+var _encaixe := {}  # {ok, i, j, tam, pos} do último encaixe
+var _grade: Node3D  # os quadradinhos do tampo mirado, com o lugar do item pintado
+var _grade_de: ObjetoLoja = null
+var _mat_celula: StandardMaterial3D
+var _mat_celula_ocupada: StandardMaterial3D
+
 
 func _ready() -> void:
 	_mat_ok = _material(Color(0.3, 1.0, 0.4, 0.58))
 	_mat_ruim = _material(Color(1.0, 0.22, 0.18, 0.58))
+	_mat_celula = _material(Color(1.0, 1.0, 1.0, 0.28))
+	_mat_celula_ocupada = _material(Color(0.25, 0.25, 0.3, 0.3))
 
 
 func carregando() -> bool:
@@ -134,7 +144,7 @@ func colocar(j: Jogador) -> bool:
 		_atualizar_entrada(objeto)
 	else:
 		loja.entregas.montada(id)
-		dados = {"id": id, "pos": [snappedf(pos.x, 0.01), 0.0, snappedf(pos.z, 0.01)],
+		dados = {"id": id, "pos": [snappedf(pos.x, 0.01), snappedf(pos.y, 0.001), snappedf(pos.z, 0.01)],
 			"giro": snappedf(rad_to_deg(giro), 0.1)}
 		loja.layout["pecas"].append(dados)
 		loja.colocar_peca(dados)
@@ -201,6 +211,8 @@ func cancelar() -> void:
 
 ## "" se dá pra colocar a peça em `xf`; senão a chave do texto do motivo.
 func validar(xf: Transform3D) -> String:
+	if Construcao.vai_em_cima(id):
+		return _validar_em_cima(xf)
 	var centro := xf.origin
 	var giro := xf.basis.get_euler().y
 	var meia := Vector2(tamanho.x, tamanho.z) / 2.0
@@ -321,6 +333,8 @@ func _pose_desejada(j: Jogador) -> Transform3D:
 	pos.y = 0.0
 	# vem virado pro jogador e acompanha o giro dele
 	var giro := j.rotation.y
+	if Construcao.vai_em_cima(id):
+		return _pose_em_cima(j, pos)
 	if Dados.peca(id).get("na_parede", false):
 		return _na_parede(pos)
 	var encaixou_vizinho := false
@@ -362,7 +376,11 @@ func _vizinho_igual(pos: Vector3) -> ObjetoLoja:
 
 static func nao_ocupa_chao(p_id: String) -> bool:
 	var cat := Dados.peca(p_id)
-	return cat.get("livre", false) or cat.get("na_parede", false)
+	return cat.get("livre", false) or cat.get("na_parede", false) or cat.get("em_cima", false)
+
+
+static func vai_em_cima(p_id: String) -> bool:
+	return bool(Dados.peca(p_id).get("em_cima", false))
 
 
 ## Quadro/luminária de parede: vai pra parede do lote mais perto da mira, de costas pra ela.
@@ -378,7 +396,111 @@ func _na_parede(pos: Vector3) -> Transform3D:
 		[r.end.x - pos.x, -PI / 2.0, Vector3(r.end.x - meia, 0, clampf(pos.z, r.position.y + largura, r.end.y - largura))],
 	]
 	opcoes.sort_custom(func(a, b): return a[0] < b[0])
-	return Transform3D(Basis(Vector3.UP, opcoes[0][1]), opcoes[0][2])
+	# ao longo da parede, anda de PASSO_PAREDE em PASSO_PAREDE (o lugarzinho não fica "em qualquer lugar")
+	var p: Vector3 = opcoes[0][2]
+	if absf(sin(float(opcoes[0][1]))) < 0.5:
+		p.x = clampf(snappedf(p.x, PASSO_PAREDE), r.position.x + largura, r.end.x - largura)
+	else:
+		p.z = clampf(snappedf(p.z, PASSO_PAREDE), r.position.y + largura, r.end.y - largura)
+	return Transform3D(Basis(Vector3.UP, opcoes[0][1]), p)
+
+
+# --- Em cima de mesa, balcão e bancada (grade da Superficie) ------------------------------
+
+const PASSO_PAREDE := 0.25
+const ALCANCE_EM_CIMA := 2.6
+
+
+## Mira no tampo: acha a superfície, encaixa o item nos quadradinhos (girado de 90 em 90° com o
+## jogador) e devolve a pose. Sem tampo na mira, o fantasma fica no chão à frente (vermelho).
+func _pose_em_cima(j: Jogador, no_chao: Vector3) -> Transform3D:
+	superficie_alvo = null
+	_encaixe = {}
+	var ponto := Vector3.ZERO
+	var cam := j.camera
+	if cam != null and cam.is_inside_tree():
+		var q := PhysicsRayQueryParameters3D.create(cam.global_position,
+			cam.global_position - cam.global_basis.z * (ALCANCE_EM_CIMA + 0.8), 1 | CAMADA_MOVEL)
+		var fora: Array[RID] = [j.get_rid()]
+		for o in [objeto] + apoiados:
+			if o != null and is_instance_valid(o):
+				fora.append((o as CollisionObject3D).get_rid())
+		q.exclude = fora
+		var hit := cam.get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty():
+			ponto = hit["position"]
+			var col: Object = hit["collider"]
+			if Superficie.tem(col as Node) and loja.pecas.has(col):
+				superficie_alvo = col as ObjetoLoja
+			else:
+				superficie_alvo = Superficie.embaixo_de(loja, ponto + Vector3(0, 0.02, 0), [objeto])
+	if superficie_alvo == null:
+		_mostrar_grade(null)
+		return Transform3D(Basis(Vector3.UP, j.rotation.y), Vector3(no_chao.x, 0, no_chao.z))
+	var s := superficie_alvo
+	var quarto := posmod(roundi((j.rotation.y - s.global_rotation.y) / (PI / 2.0)), 4)
+	_encaixe = Superficie.encaixar(s, ponto, Vector2(tamanho.x, tamanho.z), quarto)
+	var giro := s.global_rotation.y + quarto * PI / 2.0
+	return Transform3D(Basis(Vector3.UP, giro), _encaixe["pos"])
+
+
+func _validar_em_cima(xf: Transform3D) -> String:
+	var s := superficie_alvo
+	if s == null or not is_instance_valid(s) or _encaixe.is_empty():
+		_mostrar_grade(null)
+		return "motivo_superficie"
+	if s in apoiados:
+		return "motivo_superficie"
+	var jp := loja.jogador.global_position
+	if Vector2(xf.origin.x - jp.x, xf.origin.z - jp.z).length() > ALCANCE_EM_CIMA:
+		_mostrar_grade(s)
+		return "motivo_fora"
+	if not _encaixe["ok"]:
+		_mostrar_grade(s)
+		return "motivo_nao_cabe"
+	var ocup := Superficie.ocupadas(loja, s, [objeto] + apoiados)
+	var ok := Superficie.livre(ocup, _encaixe["i"], _encaixe["j"], _encaixe["tam"])
+	_mostrar_grade(s, ocup, ok)
+	return "" if ok else "motivo_ocupado"
+
+
+## Os quadradinhos do tampo: brancos livres, escuros ocupados, e o lugar do item verde (ou vermelho).
+func _mostrar_grade(s: ObjetoLoja, ocup: Dictionary = {}, ok := true) -> void:
+	if s == null:
+		if _grade != null:
+			_grade.visible = false
+		return
+	if _grade == null:
+		_grade = Node3D.new()
+		_grade.name = "Grade"
+		add_child(_grade)
+	var g := Superficie.grade(s)
+	if _grade_de != s or _grade.get_child_count() != int(g["nx"]) * int(g["nz"]):
+		for c in _grade.get_children():
+			c.queue_free()
+		var quad := PlaneMesh.new()
+		quad.size = Vector2.ONE * (Superficie.CELULA - 0.03)
+		for i in int(g["nx"]):
+			for jj in int(g["nz"]):
+				var mi := MeshInstance3D.new()
+				mi.mesh = quad
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mi.position = Superficie.centro_local(g, i, jj, Vector2i.ONE) + Vector3(0, 0.006, 0)
+				mi.set_meta("celula", Vector2i(i, jj))
+				_grade.add_child(mi)
+		_grade_de = s
+	_grade.global_transform = s.global_transform
+	_grade.visible = true
+	for mi in _grade.get_children():
+		var c: Vector2i = mi.get_meta("celula", Vector2i.ZERO)
+		var no_item := not _encaixe.is_empty() and c.x >= int(_encaixe["i"]) and c.y >= int(_encaixe["j"]) \
+			and c.x < int(_encaixe["i"]) + (_encaixe["tam"] as Vector2i).x and c.y < int(_encaixe["j"]) + (_encaixe["tam"] as Vector2i).y
+		var mat := _mat_celula
+		if no_item and _encaixe.get("ok", false):
+			mat = _mat_ok if ok else _mat_ruim
+		elif ocup.has(c):
+			mat = _mat_celula_ocupada
+		(mi as MeshInstance3D).material_override = mat
 
 
 ## Mantém dentro da loja e, se estiver perto, encosta na parede.
@@ -491,6 +613,9 @@ func _limpar() -> void:
 	if _fantasma != null:
 		_fantasma.queue_free()
 		_fantasma = null
+	_mostrar_grade(null)
+	superficie_alvo = null
+	_encaixe = {}
 	id = ""
 	objeto = null
 	apoiados = []
