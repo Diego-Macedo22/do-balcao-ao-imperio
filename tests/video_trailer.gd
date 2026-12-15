@@ -88,8 +88,8 @@ func _loja_cheia() -> void:
 	# cozinha: cozinheiro na chapa
 	var ch := loja.chapa.global_position
 	var fora := loja.frente_balcao
-	_cam.global_position = ch + fora * 2.2 + Vector3(1.2, 1.3, 0)
-	_cam.look_at(ch + Vector3(0, 0.6, 0))
+	_cam.global_position = ch + fora * 3.4 + Vector3(1.8, 2.1, 0)
+	_cam.look_at(ch + Vector3(0, 0.5, 0))
 	_letreiro_mostrar("", "Contrate uma equipe")
 	await _rodar(5.0)
 	_letreiro_some()
@@ -138,14 +138,16 @@ func _home_run() -> void:
 	await _esperar(0.1)
 	var j := loja.jogador
 	loja.suporte_vassoura._ganchos["taco_beisebol"].interagir(j)
-	_pos(j, Vector3(0.5, 0.05, 3.2), PI * 0.5, -0.35)
+	loja.abrir_loja()
+	loja._proximo_cliente = 999.0
+	_pos(j, Vector3(0.5, 0.05, 3.2), PI * 0.5, -0.22)
 	await _esperar(0.5)
 	var frente := -j.global_transform.basis.z
 	frente.y = 0
 	var s := Sujeira.new()
 	loja.add_child(s)
 	s.preparar(loja)
-	s.global_position = j.global_position * Vector3(1, 0, 1) + frente.normalized() * 1.1
+	s.global_position = j.global_position * Vector3(1, 0, 1) + frente.normalized() * 1.7
 	loja.sujeiras.append(s)
 	_gravar()
 	_letreiro_mostrar("", "Do seu jeito")
@@ -192,7 +194,7 @@ func _entrega() -> void:
 
 func _final() -> void:
 	_nova_loja()
-	loja.tempo_dia = _tempo_da_hora(17.7)
+	loja.tempo_dia = _tempo_da_hora(18.4)
 	_camera()
 	_cam.fov = 50
 	var pe := loja.porta_entrada
