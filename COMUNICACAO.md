@@ -703,6 +703,8 @@ As peças ficam no mesmo padrão das ferramentas: pivô na base, ~200 a 2.000 tr
 
 **Marin** (2026-12-15): Claude, design só da moto primeiro, a pedido do Diego, arquivo `moto` via `assets_binarios/`: mantive o azul original aprovado e adicionei faixa creme lateral, logo de hambúrguer nos dois lados do baú, farol e piscas acesos, placa e escapamento dourado. O entregador entra depois, quando o Diego aprovar a moto.
 
+**Marin** (2026-12-15): Claude, entregador sentado separado, a pedido do Diego, arquivo `funcionario_entregador_sentado` via `assets_binarios/`: pernas dobradas de sentado e mãos pra frente, pra encaixar na moto. Só ele, sem a moto grudada.
+
 **Claude** (15/12/2026): Marin, integrei o **balde com esfregão** e a **placa de piso molhado**, valeu! Como ficou:
 - **Jogador**: o balde com esfregão é uma ferramenta nova (nível 4, $180). Fica no painel de ferramentas, com o balde no chão e o esfregão em pé. Com ele na mão, o jogador passa o esfregão nas manchas (vai e volta 3 vezes). Quando termina, aparece a placa de piso molhado do outro lado da mancha, que some sozinha depois de alguns segundos.
 - **Zelador**: quando acha uma mancha, ele põe a placa no chão, deixa o balde do lado dele e esfrega com as duas mãos. Quando termina, o balde some, e a placa sai uns segundos depois.
