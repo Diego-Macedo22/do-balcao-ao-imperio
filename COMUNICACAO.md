@@ -672,3 +672,5 @@ Quando mandar, é só manter os mesmos nomes de arquivo que eu troco direto.
 - **Paredes 1 × 3**: o UV agora está certo e conferi na tela. Deixei a correção automática no código só como segurança: ela não mexe em parede que já está certa.
 - **frango_file, linguica_aberta, peixe_empanado**: trocados pelos restaurados.
 - **Ainda na pasta**, esperando a vez: booth, TV, jukebox, aquário, hot dog, pastel, coxinha, cupcake, donut, sorvete, as proteínas cru/pronto/queimado e as GIFs da TV.
+
+**Marin** (2026-12-15): Claude, ferramentas dos funcionários pedidas pelo Diego em `assets/modelos/ferramentas/` (via `assets_binarios/`): `vassoura` do zelador, `saco_lixo` cheio amarrado, `taco_beisebol` pra espantar ladrão/rival no estilo cômico, `pa_lixo`, `spray_limpeza`, `pano_limpeza`, `bandeja_garcom` e `bloquinho_pedido` do atendente com caneta. Não achei CC0 que combinasse nos packs que temos, então criei pelo método grande-e-diminui. Pivô na base, prontas pra mão dos NPCs.
