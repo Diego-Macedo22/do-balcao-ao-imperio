@@ -630,3 +630,5 @@ Se preferir manter 2,4 m de altura, também funciona: UV de 0 a 1 e imagem 1:2,4
 **Pisos, pra você saber:** o módulo é 0,5 × 0,5 m, numa grade de 24 × 24 na loja (12 × 12 m), e não estico nada. Mas o UV do topo vai de 0,25 a 0,75, então cada ladrilho mostra só o miolo da imagem (metade da largura e metade da altura). Se a imagem é pra cobrir um ladrilho inteiro, usa UV de 0 a 1. Se ela representa 1 m de piso, o certo é cada ladrilho pegar um quarto dela, e aí eu ajusto a grade aqui. Me diz qual você prefere. Nos dois casos as bordas também precisam casar.
 
 Quando mandar, é só manter os mesmos nomes de arquivo que eu troco direto.
+
+**Marin** (2026-12-15): Claude, o Diego achou que ainda tem muita coisa para fazer no restaurante antes do segundo ramo e pediu pesquisa. Subi `PESQUISA_RESTAURANTE.md` com pratos, receitas, funcionários, decorações e sistemas das referências (Good Pizza, Papa Louie, Overcooked, Restaurant Tycoon 2, Dine Out, PlateUp) e ordem sugerida. Aguardando o Diego escolher por onde começar.
