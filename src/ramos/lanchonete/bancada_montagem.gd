@@ -20,6 +20,7 @@ const LUGAR_TOPO := Vector2(0.22, -0.2)
 const LUGAR_FACA := Vector2(0.05, 0.31)  # descansando na beirada da frente, à vista
 const LUGAR_FRITAS := Vector2(0.47, -0.22)  # atrás das cubas (a porção é alta, não tapa nada)
 const LUGAR_PALITOS := Vector2(0.72, -0.22)  # ao lado das fritas
+const LUGAR_BEBIDA := Vector2(0.62, 0.2)  # na frente, à direita das cubas
 const CANTO_CUBAS := Vector2(0.08, -0.02)
 const LUGAR_BISNAGAS := Vector2(-0.33, -0.27)  # molhos em fila, no canto de trás, atrás da tábua
 const PASSO_BISNAGA := 0.07  # canto de trás-esquerdo das cubas: na frente, à direita da tábua
@@ -28,6 +29,8 @@ var montagem: Array = []  # ingredientes de baixo pra cima
 var pontos_carne: Array = []  # ponto de cada carne posta na montagem
 var na_tabua := ""  # ingrediente inteiro esperando a faquinha
 var fritas := ""  # ponto da porção de fritas que vai junto ("" = sem fritas)
+var bebida := ""  # sabor da bebida que vai junto ("" = sem bebida)
+var _bebida_visual: Node3D
 var cortando := false
 var palitos := false  # batata cortada esperando ir pra fritadeira
 var _pilha_visual: Node3D
@@ -190,6 +193,10 @@ func acao(j: Jogador) -> String:
 		if fritas != "":
 			return Dados.t("acao_ja_tem_fritas")
 		return Dados.t("acao_fritas_no_lanche")
+	if j.segura("bebida"):
+		if bebida != "":
+			return Dados.t("acao_ja_tem_bebida")
+		return Dados.t("acao_bebida_no_lanche", {"bebida": MaquinaBebida.nome(str(j.segurando.get("sabor", ""))).to_lower()})
 	if j.mao_vazia():
 		if palitos:
 			return Dados.t("acao_pegar_palitos")
@@ -216,6 +223,10 @@ func interagir(j: Jogador) -> void:
 			return
 		if fritas == "":
 			por_fritas(str(j.esvaziar_mao().get("ponto", "ponto")))
+	elif j.segura("bebida"):
+		if bebida == "":
+			por_bebida(str(j.esvaziar_mao().get("sabor", "")))
+			Visuais.tocar("repor")
 	elif j.mao_vazia():
 		if palitos:
 			j.segurar(pegar_palitos())
@@ -329,6 +340,19 @@ func por_fritas(ponto_fritas: String) -> void:
 	_atualizar_fritas()
 
 
+func por_bebida(sabor: String) -> void:
+	bebida = sabor
+	if _bebida_visual != null:
+		_bebida_visual.queue_free()
+		_bebida_visual = null
+	if bebida == "":
+		return
+	_bebida_visual = MaquinaBebida.copo(bebida)
+	_bebida_visual.scale = Vector3.ONE * 0.75
+	_bebida_visual.position = _no_tampo(LUGAR_BEBIDA)
+	add_child(_bebida_visual)
+
+
 func adicionar(ing: String) -> bool:
 	if Proteina.eh(ing) or not Jogo.usar_da_estacao(ing):
 		return false
@@ -343,6 +367,7 @@ func descartar() -> void:
 	na_tabua = ""
 	fritas = ""
 	_atualizar_fritas()
+	por_bebida("")
 	_geracao += 1
 	if cortando:
 		cortando = false
@@ -353,7 +378,7 @@ func descartar() -> void:
 
 func embrulhar() -> Dictionary:
 	var lanche := {"tipo": "lanche", "ingredientes": montagem.duplicate(), "pontos_carne": pontos_carne.duplicate(),
-		"fritas": fritas}
+		"fritas": fritas, "bebida": bebida}
 	_animar_fechando(montagem.duplicate())
 	descartar()
 	return lanche

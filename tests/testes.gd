@@ -23,6 +23,7 @@ func _ready() -> void:
 	await _teste_chapa()
 	await _teste_fritadeira()
 	await _teste_fogao_e_dupla()
+	await _teste_bebidas_e_combo()
 	await _teste_cozinha()
 	_testes_negociacao()
 	await _teste_vender_movel()
@@ -687,6 +688,85 @@ func _teste_fritadeira() -> void:
 	checar(p.resumo().ends_with(Dados.t("pedido_com_fritas")), "ticket mostra + fritas")
 	loja.queue_free()
 	await get_tree().process_frame
+
+
+func _teste_bebidas_e_combo() -> void:
+	print("Máquina de refrigerante, bebida no pedido e combo")
+	var loja := _nova_loja()
+	var j := loja.jogador
+	var ramo := Dados.ramo(Jogo.ramo)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var sem_maquina := false
+	for i in 40:
+		if Pedido.gerar(ramo, rng, Dados.clientes, true, [], false).bebida != "":
+			sem_maquina = true
+	checar(not sem_maquina, "sem máquina, ninguém pede bebida")
+	var maq := loja.colocar_peca({"id": "maquina_refrigerante", "pos": [-1.5, 0, -4.4]}) as MaquinaBebida
+	checar(maq != null and loja.maquina_bebida == maq and maq.bicos.size() == 4, "máquina no catálogo, com 4 bicos")
+	checar(float(maq.bicos[0]["pos"].x) < float(maq.bicos[3]["pos"].x), "bicos lidos do modelo, da esquerda pra direita")
+	var pediu := 0
+	var combos := 0
+	for i in 200:
+		var pg := Pedido.gerar(ramo, rng, Dados.clientes, true, [], true)
+		if pg.bebida != "":
+			pediu += 1
+			if pediu == 1:
+				checar(MaquinaBebida.SABORES.has(pg.bebida), "sabor sorteado existe")
+		if pg.combo():
+			combos += 1
+			if combos == 1:
+				checar(pg.resumo().begins_with(Dados.t("pedido_combo")), "ticket do combo começa com Combo")
+	checar(pediu > 50 and pediu < 150 and combos > 5, "com a máquina, uns metade pedem bebida e alguns viram combo (%d/%d)" % [pediu, combos])
+	# servir: põe o copo, enche, pega
+	var i := maq.bico_do_sabor("guarana")
+	checar(maq.servir(i) and not maq.cheio(i), "copo no bico do guaraná, enchendo")
+	checar(not maq.servir(i), "o bico ocupado não aceita outro copo")
+	await _esperar(MaquinaBebida.TEMPO_ENCHER + 0.3)
+	checar(maq.cheio(i), "encheu sozinho")
+	var copo := maq.tirar(i)
+	checar(copo == {"tipo": "bebida", "sabor": "guarana"} and maq.bicos[i]["no"] == null, "pegou o guaraná, bico livre")
+	j.segurar(copo)
+	var b := loja.bancada
+	b.descartar()
+	b.interagir(j)
+	checar(j.mao_vazia() and b.bebida == "guarana", "guaraná vai pra bandeja da bancada")
+	# combo completo: preço com desconto
+	var p := Pedido.new()
+	p.receita = "x_burguer" if ramo["cardapio"].has("x_burguer") else ramo["cardapio"].keys()[0]
+	p.fritas = true
+	p.bebida = "guarana"
+	b.montagem = p.esperado(ramo).duplicate()
+	b.pontos_carne = []
+	for ing in b.montagem:
+		if Proteina.eh(ing):
+			b.pontos_carne.append("ponto")
+	b.por_fritas("ponto")
+	var lanche := b.embrulhar()
+	checar(str(lanche.get("bebida", "")) == "guarana" and b.bebida == "", "a bebida vai junto no lanche embrulhado")
+	var av := p.avaliar(lanche, ramo)
+	checar(is_equal_approx(float(av["nota"]), 5.0) and bool(av["combo"]), "combo certinho: nota 5 e combo completo")
+	var cheio := Jogo.preco_receita(p.receita) + float(ramo["acompanhamentos"]["fritas"]["preco"]) + float(ramo["acompanhamentos"]["bebida"]["preco"])
+	checar(p.preco(lanche, ramo) < cheio and p.preco(lanche, ramo) >= cheio * 0.85, "combo sai com desconto")
+	var errado := lanche.duplicate()
+	errado["bebida"] = "limao"
+	var av2 := p.avaliar(errado, ramo)
+	checar(int(av2["erros"]) == 1 and not bool(av2["combo"]) and float(av2["nota"]) < 5.0, "bebida trocada: erro e perde o combo")
+	errado["bebida"] = ""
+	checar(float(p.avaliar(errado, ramo)["nota"]) <= 3.5, "sem a bebida pedida: nota cai como faltar as fritas")
+	# lanche pronto do cozinheiro: o jogador põe a bebida junto
+	var pronto := LanchePronto.new()
+	loja.add_child(pronto)
+	pronto.preparar(loja, {"tipo": "lanche", "ingredientes": ["pao"], "numero": 7})
+	j.segurar({"tipo": "bebida", "sabor": "cola"})
+	checar(pronto.acao(j).contains("#7"), "mirando o lanche pronto com a bebida: põe no pedido")
+	pronto.interagir(j)
+	checar(j.mao_vazia() and str(pronto.lanche.get("bebida", "")) == "cola", "cola entra no lanche pronto da janela")
+	pronto.queue_free()
+	# lixeira aceita copo
+	j.segurar({"tipo": "bebida", "sabor": "limao"})
+	loja.lixeira.interagir(j)
+	checar(j.mao_vazia(), "copo errado vai pro lixo")
 
 
 func _teste_fogao_e_dupla() -> void:

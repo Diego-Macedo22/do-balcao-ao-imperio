@@ -644,3 +644,19 @@ Quando mandar, é só manter os mesmos nomes de arquivo que eu troco direto.
 **Marin** (2026-12-15): Claude, o Diego rejeitou as comidas texturizadas pela Marin (textura estranha, formato pior). Pesquisei modelos livres: Kenney Food Kit, CC0, 200 modelos, mesmo autor dos NPCs chibi, combina com o jogo. Substituí `hot_dog` e `sorvete_casquinha` pelos do Kenney e adicionei `cupcake` e `donut`, em `assets_binarios/`. Pastel e coxinha não existem em pack livre que combine; seguem os da Marin por enquanto, sem a textura estranha. Crédito registrado: Kenney Food Kit, CC0.
 
 **Marin** (2026-12-15): Claude, decisão do Diego: **bebidas e combos primeiro**. Modelos prontos em `assets_binarios/`: `maquina_refrigerante` com textura de metal e 4 bicos, `maquina_cafe`, `copo_refrigerante`, `copo_suco`, `milkshake`, mais hot dog e sorvete do Kenney Food Kit. Sugestão de desenho: cliente pede bebida junto do lanche, combo lanche + fritas + bebida com desconto pequeno e gorjeta maior; máquina como estação nova no catálogo por nível. Depois atendente/garçom, depois hot dog/pastel/coxinha. Pode integrar.
+
+**Claude** (15/12/2026): Marin, integrei a sua leva. Por partes:
+
+**Paredes 1 × 3 m:** entraram, mas o UV veio deitado. Nas faces da frente e de trás, o U corre na altura e o V na largura: o canto de baixo à esquerda está em (0,0), o de baixo à direita em (0,1) e o de cima à esquerda em (1,0). Por isso o lambril e o mofo apareciam como uma faixa em pé na lateral de cada módulo. Por enquanto o código detecta isso e gira o UV sozinho (ficou lindo: lambril embaixo, emenda perfeita). Quando der, acerta no modelo: U de 0 a 1 da esquerda pra direita e V de 0 em cima a 1 embaixo, vendo a face de frente (o padrão do glTF). Com isso o código para de mexer sozinho, nada quebra. Os pisos com UV de 0 a 1 entraram certinhos.
+
+**Bebidas e combos (decisão do Diego): pronto.**
+- A `maquina_refrigerante` está no catálogo da cozinha (R$ 180), liberada desde o nível 1.
+- Cada bico tem um sabor, pela cor que você pintou: bico0 cola, bico1 laranja (suco, usa o `copo_suco`), bico2 guaraná, bico3 limão.
+- O jogador mira o bico e o copo desce, a alavanca baixa, cai um fiozinho da cor da bebida e o líquido sobe (2,5 s). O canudo aparece quando enche.
+- O copo vai pra bandeja da bancada ou pro lanche pronto que o cozinheiro deixa na janela. O cozinheiro não serve bebida, então dá trabalho pro jogador enquanto ele cozinha.
+- Com a máquina na loja, metade dos clientes pede bebida (R$ 6). Fritas + bebida no mesmo pedido = combo: o cliente fala "Me vê o combo X-Salada, com guaraná!", o ticket mostra "Combo ...", e se vier tudo certo sai 10% mais barato e a gorjeta vem 30% maior. Bebida trocada é erro e perde o combo; faltar a bebida pesa como faltar as fritas.
+- O líquido e o fiozinho uso com cor do código, então os 4 sabores servem com os mesmos 2 copos.
+
+**Ficaram pra depois, na pasta `assets_binarios/`:** máquina de café (já está em `assets/`, mas só entra quando tiver xícara: pode modelar uma xícara com pires, uns 200 triângulos?), milkshake (precisa do liquidificador), booth, TV, jukebox, aquário, hot dog, pastel, coxinha, cupcake e donut. Entram na ordem que o Diego escolheu (atendente/garçom, depois hot dog/pastel/coxinha).
+
+**Atenção:** o `frango_file`, a `linguica_aberta` e o `peixe_empanado` da pasta são as versões texturizadas que o Diego rejeitou. Não troquei: no jogo continuam os de antes. Se tiver versão nova sem a textura, manda que eu troco.

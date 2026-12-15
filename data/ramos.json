@@ -10,7 +10,7 @@
     "cortar": ["pao", "tomate", "batata"],
     "fritar": ["batata"],
     "fritadeira": {"tempo": 12.0, "margem": 8.0, "peixe": {"tempo": 14.0, "margem": 8.0}},
-    "acompanhamentos": {"fritas": {"preco": 7, "chance": 0.35}},
+    "acompanhamentos": {"fritas": {"preco": 7, "chance": 0.35}, "bebida": {"preco": 6, "chance": 0.5}, "combo": {"desconto": 0.1, "gorjeta": 1.3}},
     "capacidade_estacao": 20,
     "estoque_inicial_estacao": { "pao": 10, "carne": 10, "queijo": 10, "alface": 6, "tomate": 6, "bacon": 0, "batata": 10 },
     "estoque_inicial_reserva": { "pao": 1, "carne": 1, "queijo": 0, "alface": 0, "tomate": 0, "bacon": 0 },

@@ -144,5 +144,22 @@
   "aviso_proteina_queimando": "{ing} vai queimar!", "acao_por_peixe": "Pôr peixe no cesto ({n})",
   "acao_tirar_peixe": "Tirar o peixe", "acao_tirar_peixe_queimado": "Tirar o peixe queimado", "peixe_pronto": "Peixe pronto!",
   "aviso_peixe_queimando": "O peixe vai queimar!", "aviso_peixe_queimou": "O peixe queimou! Tire e jogue no lixo",
-  "receita_x_frango": "X-Frango", "receita_x_linguica": "X-Linguiça", "receita_x_peixe": "X-Peixe"
+  "receita_x_frango": "X-Frango", "receita_x_linguica": "X-Linguiça", "receita_x_peixe": "X-Peixe",
+  "bebida_cola": "Refri de cola",
+  "bebida_guarana": "Guaraná",
+  "bebida_laranja": "Suco de laranja",
+  "bebida_limao": "Refri de limão",
+  "acao_servir_bebida": "Servir {bebida}",
+  "acao_enchendo_bebida": "Enchendo {bebida}...",
+  "acao_pegar_bebida": "Pegar {bebida}",
+  "acao_bebida_no_lanche": "Pôr {bebida} na bandeja",
+  "acao_ja_tem_bebida": "Já tem bebida na bandeja",
+  "acao_bebida_no_pronto": "Pôr {bebida} no pedido #{n}",
+  "pedido_com_bebida": "+ {bebida}",
+  "pedido_combo": "Combo",
+  "item_bebida": "{bebida}",
+  "montagem_bebida": "Bebida: {bebida}",
+  "obj_maquina_refrigerante": "Máquina de refrigerante", "peca_maquina_refrigerante": "Máquina de refrigerante",
+  "aviso_combo": "Combo completo! Desconto e gorjeta caprichada",
+  "aviso_bebida_errada": "Bebida errada!"
 }

@@ -27,6 +27,7 @@ func preparar(p_loja: Node, p_lanche: Dictionary) -> void:
 		f.scale = Vector3.ONE * 0.7
 		f.position = Vector3(0.16, 0, 0.02)
 		add_child(f)
+	_atualizar_bebida()
 	_rotulo = Label3D.new()
 	_rotulo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_rotulo.pixel_size = 0.0018
@@ -42,13 +43,47 @@ func preparar(p_loja: Node, p_lanche: Dictionary) -> void:
 	create_tween().tween_property(self, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+var _bebida_visual: Node3D
+
+
+func _atualizar_bebida() -> void:
+	if _bebida_visual != null:
+		_bebida_visual.queue_free()
+		_bebida_visual = null
+	if str(lanche.get("bebida", "")) == "":
+		return
+	_bebida_visual = MaquinaBebida.copo(str(lanche["bebida"]))
+	_bebida_visual.scale = Vector3.ONE * 0.7
+	_bebida_visual.position = Vector3(-0.16, 0, 0.04)
+	add_child(_bebida_visual)
+
+
+## O cozinheiro não serve bebida: o jogador traz o copo da máquina e põe junto do lanche.
+func por_bebida(sabor: String) -> bool:
+	if str(lanche.get("bebida", "")) != "":
+		return false
+	lanche["bebida"] = sabor
+	_atualizar_bebida()
+	return true
+
+
 func acao(j: Jogador) -> String:
+	if j.segura("bebida"):
+		if str(lanche.get("bebida", "")) != "":
+			return Dados.t("acao_ja_tem_bebida")
+		return Dados.t("acao_bebida_no_pronto", {"bebida": MaquinaBebida.nome(str(j.segurando.get("sabor", ""))).to_lower(),
+			"n": int(lanche.get("numero", 0))})
 	if j.mao_vazia():
 		return Dados.t("acao_pegar_lanche_pronto", {"n": int(lanche.get("numero", 0))})
 	return Dados.t("acao_mao_cheia")
 
 
 func interagir(j: Jogador) -> void:
+	if j.segura("bebida"):
+		if str(lanche.get("bebida", "")) == "":
+			por_bebida(str(j.esvaziar_mao().get("sabor", "")))
+			Visuais.tocar("repor")
+		return
 	if not j.mao_vazia():
 		return
 	j.segurar(lanche)

@@ -725,6 +725,32 @@
         ]
       }
     },
+    "maquina_refrigerante": {
+      "categoria": "cozinha",
+      "tamanho": [
+        0.8,
+        1.3,
+        0.55
+      ],
+      "cor": "#C8433A",
+      "grupo": "cozinha",
+      "interagivel": true,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 180,
+      "caixa": "m",
+      "script": "maquina_bebida",
+      "rotulo": "obj_maquina_refrigerante",
+      "papel": "bebida",
+      "cru": true,
+      "pontos": {
+        "ponto_uso": [
+          0,
+          0,
+          0.65
+        ]
+      }
+    },
     "fritadeira_dupla": {
       "categoria": "cozinha",
       "tamanho": [

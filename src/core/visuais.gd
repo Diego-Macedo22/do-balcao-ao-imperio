@@ -188,6 +188,8 @@ func ladrilhar(categoria: String, id: String, tamanho: Vector3) -> Node3D:
 		var usada := malha_no_nivel(m, Graficos.erro_ladrilho())
 		if tamanho.y <= 1.0:
 			usada = _so_faces_de_cima(usada, xf.basis)  # piso: lateral e fundo das tábuas nunca aparecem
+		else:
+			usada = _uv_de_parede_em_pe(usada)
 		malhas.append([usada, xf, (mi as MeshInstance3D).material_override])
 	base.free()
 	if malhas.is_empty() or caixa.size.x <= 0.0:
@@ -471,6 +473,51 @@ func _lods_mesclados(pecas: Array, indices: PackedInt32Array) -> Dictionary:
 			lods[erro] = nivel
 			anterior = nivel.size()
 	return lods
+
+
+## Parede com o UV deitado (U correndo na altura, V na largura: o lambril de baixo vira uma faixa
+## em pé na lateral). Detecta pelas faces da frente/trás e devolve uma cópia com o UV em pé:
+## U na largura e V de cima (0) pra baixo (1). UV já em pé: devolve a mesma malha.
+func _uv_de_parede_em_pe(mesh: Mesh) -> Mesh:
+	var chave := "%d@uv" % mesh.get_instance_id()
+	if _niveis.has(chave):
+		return _niveis[chave]
+	var resultado := mesh
+	var nova := ArrayMesh.new()
+	var mexeu := false
+	for s in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(s)
+		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var n = arrays[Mesh.ARRAY_NORMAL]
+		var uv = arrays[Mesh.ARRAY_TEX_UV]
+		if uv is PackedVector2Array and n is PackedVector3Array and (uv as PackedVector2Array).size() == v.size():
+			# nas faces de frente/trás: quanto o U acompanha a altura e quanto o V acompanha a largura
+			var u_altura := 0.0
+			var u_largura := 0.0
+			var y0 := INF
+			var y1 := -INF
+			for i in v.size():
+				if absf(n[i].z) > 0.9:
+					y0 = minf(y0, v[i].y)
+					y1 = maxf(y1, v[i].y)
+			for i in v.size():
+				if absf(n[i].z) > 0.9 and y1 > y0:
+					var alto := (v[i].y - y0) / (y1 - y0)
+					u_altura += absf(uv[i].x - alto)
+					u_largura += absf(uv[i].x - (0.5 + v[i].x * signf(n[i].z)))
+			if u_altura < u_largura * 0.25:
+				var novo := PackedVector2Array()
+				novo.resize(uv.size())
+				for i in uv.size():
+					novo[i] = Vector2(uv[i].y, 1.0 - uv[i].x)
+				arrays[Mesh.ARRAY_TEX_UV] = novo
+				mexeu = true
+		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		nova.surface_set_material(s, mesh.surface_get_material(s))
+	if mexeu:
+		resultado = nova
+	_niveis[chave] = resultado
+	return resultado
 
 
 ## Cópia da malha só com os triângulos virados pra cima (normal com y > 0,2 depois de `giro`).

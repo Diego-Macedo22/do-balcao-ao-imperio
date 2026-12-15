@@ -211,7 +211,7 @@ func esvaziar_mao() -> Dictionary:
 func soltar_item() -> void:
 	if mao_vazia():
 		return
-	if segura("carne") or segura("lanche") or segura("fritas") or segura("batata_palito"):
+	if segura("carne") or segura("lanche") or segura("fritas") or segura("batata_palito") or segura("bebida"):
 		Eventos.avisar(Dados.t("aviso_jogue_no_lixo"))
 		return
 	if segura("dinheiro"):
@@ -245,6 +245,16 @@ func _montar_visual_mao() -> void:
 				f.scale = Vector3.ONE * 0.55
 				f.position = Vector3(-0.24, -0.04, 0.02)
 				mao.add_child(f)
+			if str(segurando.get("bebida", "")) != "":
+				var cb := MaquinaBebida.copo(str(segurando["bebida"]))
+				cb.scale = Vector3.ONE * 0.5
+				cb.position = Vector3(0.2, -0.06, 0.02)
+				mao.add_child(cb)
+		"bebida":
+			var copo := MaquinaBebida.copo(str(segurando.get("sabor", "")))
+			copo.scale = Vector3.ONE * 0.7
+			copo.position = Vector3(-0.12, -0.12, 0.0)
+			mao.add_child(copo)
 		"dinheiro":
 			var notas := Visuais.modelo("loja", "dinheiro_balcao", Jogo.ramo, Vector3(0.24, 0.04, 0.12),
 				{"cor": Color("#5FA35A")})
