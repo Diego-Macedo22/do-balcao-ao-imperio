@@ -90,7 +90,7 @@ static func copo(sabor: String, cheio := 1.0) -> Node3D:
 	var altura := Vector2(ALTURA_VAZIO, ALTURA_CHEIO)
 	if sabor == "cafe":
 		v = _xicara()
-		altura = Vector2(0.03, 0.075)
+		altura = Vector2(0.02, 0.055)
 	else:
 		var modelo := "milkshake" if sabor == "milkshake" else ("copo_suco" if sabor == "laranja" else "copo_refrigerante")
 		v = Visuais.modelo("produto", modelo, Jogo.ramo, Vector3(0.15, 0.32, 0.15),
@@ -109,47 +109,54 @@ static func copo(sabor: String, cheio := 1.0) -> Node3D:
 		var no := v.find_child(extra, true, false) as Node3D
 		if no != null:
 			no.visible = cheio >= 1.0
+	if cheio >= 1.0:
+		_xicara_cheia(v)
 	return v
 
 
-## Xícara branca com asa, em cima do pires do Kenney (`xicara`, que é só o pires). ~12 cm.
+## Xícara terminou de encher: some o disco e aparece o corpo com o café da Marin.
+static func _xicara_cheia(v: Node3D) -> void:
+	var cheio := v.find_child("corpo_cheio", true, false) as Node3D
+	if cheio == null:
+		return
+	cheio.visible = true
+	var vazio := v.find_child("corpo_vazio", true, false) as Node3D
+	if vazio != null:
+		vazio.visible = false
+	var liquido := v.find_child("bebida", true, false) as Node3D
+	if liquido != null:
+		liquido.visible = false
+
+
+## Xícara da Marin (Kenney CC0 + alça em arco), com pires: a vazia enquanto enche (o café sobe num disco)
+## e, quando termina, troca o corpo pelo da `xicara_cafe` (com o café dentro). ~14 cm de pires.
+const ESCALA_XICARA := 0.39
+
+
 static func _xicara() -> Node3D:
 	var raiz := Node3D.new()
 	raiz.name = "Xicara"
-	var branco := Visuais.material(Color("#FAF6EF"))
-	var pires := Visuais.modelo("produto", "xicara", Jogo.ramo, Vector3(0.14, 0.015, 0.14), {"cru": true, "forma": "cilindro", "cor": Color("#FAF6EF")})
-	if pires.name != "Placeholder":
-		pires.scale = Vector3.ONE * 0.4
-	for mi in pires.find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).material_override = branco  # a textura do kit não veio junto
-	raiz.add_child(pires)
-	var corpo := MeshInstance3D.new()
-	var cil := CylinderMesh.new()
-	cil.top_radius = 0.042
-	cil.bottom_radius = 0.032
-	cil.height = 0.07
-	cil.radial_segments = 14
-	cil.rings = 1
-	corpo.mesh = cil
-	corpo.material_override = branco
-	corpo.position.y = 0.015 + 0.035
-	raiz.add_child(corpo)
-	var asa := MeshInstance3D.new()
-	var toro := TorusMesh.new()
-	toro.inner_radius = 0.014
-	toro.outer_radius = 0.024
-	toro.rings = 10
-	toro.ring_segments = 6
-	asa.mesh = toro
-	asa.material_override = branco
-	asa.rotation_degrees = Vector3(90, 0, 0)
-	asa.position = Vector3(0.045, 0.052, 0)
-	raiz.add_child(asa)
+	var vazia := Visuais.modelo("produto", "xicara_vazia", Jogo.ramo, Vector3(0.14, 0.06, 0.14), {"cru": true, "forma": "cilindro", "cor": Color("#FAF6EF")})
+	if vazia.name != "Placeholder":
+		vazia.scale = Vector3.ONE * ESCALA_XICARA
+		var corpo := vazia.find_child("xicara_cafe", true, false)
+		if corpo != null:
+			corpo.name = "corpo_vazio"
+		var cheia := Visuais.modelo("produto", "xicara_cafe", Jogo.ramo, Vector3.ONE * 0.1, {"cru": true})
+		var corpo_cheio := cheia.find_child("xicara_cafe", true, false) as Node3D
+		if corpo != null and corpo_cheio != null:
+			corpo_cheio.get_parent().remove_child(corpo_cheio)
+			corpo_cheio.owner = null
+			corpo_cheio.name = "corpo_cheio"
+			corpo_cheio.visible = false
+			corpo.get_parent().add_child(corpo_cheio)
+		cheia.free()
+	raiz.add_child(vazia)
 	var liquido := MeshInstance3D.new()
 	liquido.name = "bebida"
 	var disco := CylinderMesh.new()
-	disco.top_radius = 0.039
-	disco.bottom_radius = 0.039
+	disco.top_radius = 0.036
+	disco.bottom_radius = 0.036
 	disco.height = 0.004
 	disco.radial_segments = 14
 	disco.rings = 1
@@ -174,6 +181,7 @@ func _process(delta: float) -> void:
 			_chacoalhar(f)
 		if f >= 1.0:
 			_parar_jato(b)
+			_xicara_cheia(c)
 			for extra in EXTRAS_DO_CHEIO:
 				var no := c.find_child(extra, true, false) as Node3D
 				if no != null:

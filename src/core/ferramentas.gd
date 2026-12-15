@@ -16,7 +16,7 @@ const MEDIDA := {
 	"bloquinho_pedido": 0.14,
 	"taco_beisebol": 0.82,
 	"saco_lixo": 0.5,
-	"balde_esfregao": 1.087,  # já vem no tamanho certo (balde 30 cm, esfregão 1,1 m)
+	"balde_esfregao": 1.2,  # já vem no tamanho certo (balde 45 cm, esfregão 1,1 m)
 	"placa_piso_molhado": 0.6,
 	"mochila_termica": 0.5,
 }
@@ -36,9 +36,10 @@ const PAINEL := ["vassoura", "spray_limpeza", "balde_esfregao", "bloquinho_pedid
 
 ## Peças do esfregão dentro do modelo do balde (a Marin deixou ele encostado no balde).
 const PECAS_ESFREGAO := ["cabo_esfregao", "cabeca_esfregao"]
-## Inclinação do cabo no modelo (encostado no balde): a cabeça em (0,305; 0,06) e o topo em (0,05; 1,09).
-const BASE_ESFREGAO := Vector3(0.305, 0.06, -0.06)
-const INCLINACAO_ESFREGAO := 0.277
+## Balde de zelador CC0 (amarelo, espremedor e rodinhas) com o esfregão em pé dentro: todas as peças do
+## esfregão (cabo*, cabeca*, tira*) têm o pivô no pé das franjas, em (0,07; 0,10; 0). Total: 1,20 m.
+const BASE_ESFREGAO := Vector3(0.07, 0.10, 0.0)
+const INCLINACAO_ESFREGAO := 0.0
 
 
 ## O jogador já tem? (a vassoura vem com a loja; a pá é acessório dela)
@@ -79,7 +80,7 @@ static func modelo(id: String) -> Node3D:
 
 
 static func _eh_do_esfregao(nome: String) -> bool:
-	return nome in PECAS_ESFREGAO or nome.begins_with("tira")
+	return nome in PECAS_ESFREGAO or nome.begins_with("tira") or nome.begins_with("cabo") or nome.begins_with("cabeca")
 
 
 ## Só o balde (com a água), sem o esfregão.

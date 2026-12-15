@@ -1,15 +1,84 @@
 {
   "funcoes": {
-    "cozinheiro": { "salario_base": 30, "tempo_montar": 3.0, "tempo_anotar": 1.5 },
-    "atendente": { "salario_base": 22, "tempo_anotar": 1.2 },
-    "garcom": { "salario_base": 22, "tempo_pegar": 0.5 },
-    "zelador": { "salario_base": 18, "tempo_varrer": 1.6 }
+    "cozinheiro": {
+      "salario_base": 30,
+      "tempo_montar": 3.0,
+      "tempo_anotar": 1.5
+    },
+    "atendente": {
+      "salario_base": 22,
+      "tempo_anotar": 1.2
+    },
+    "garcom": {
+      "salario_base": 22,
+      "tempo_pegar": 0.5
+    },
+    "zelador": {
+      "salario_base": 18,
+      "tempo_varrer": 1.6
+    }
   },
   "traits": {
-    "rapido_desastrado": { "tempo_mult": 0.6, "chance_erro": 0.25, "gorjeta_mult": 1.0, "chance_dormir": 0.0, "salario_mult": 1.1 },
-    "lento_caprichoso":  { "tempo_mult": 1.5, "chance_erro": 0.0,  "gorjeta_mult": 1.3, "chance_dormir": 0.0, "salario_mult": 1.0 },
-    "dorme_em_pe":       { "tempo_mult": 0.9, "chance_erro": 0.05, "gorjeta_mult": 1.0, "chance_dormir": 0.04, "salario_mult": 0.8 },
-    "cantor":            { "tempo_mult": 1.0, "chance_erro": 0.1,  "gorjeta_mult": 1.15, "chance_dormir": 0.0, "salario_mult": 1.0 }
+    "rapido_desastrado": {
+      "tempo_mult": 0.6,
+      "chance_erro": 0.25,
+      "gorjeta_mult": 1.0,
+      "chance_dormir": 0.0,
+      "salario_mult": 1.1
+    },
+    "lento_caprichoso": {
+      "tempo_mult": 1.5,
+      "chance_erro": 0.0,
+      "gorjeta_mult": 1.3,
+      "chance_dormir": 0.0,
+      "salario_mult": 1.0
+    },
+    "dorme_em_pe": {
+      "tempo_mult": 0.9,
+      "chance_erro": 0.05,
+      "gorjeta_mult": 1.0,
+      "chance_dormir": 0.04,
+      "salario_mult": 0.8
+    },
+    "cantor": {
+      "tempo_mult": 1.0,
+      "chance_erro": 0.1,
+      "gorjeta_mult": 1.15,
+      "chance_dormir": 0.0,
+      "salario_mult": 1.0
+    }
   },
-  "nomes": ["Juninho", "Tati", "Seu Vavá", "Bia", "Cleiton", "Dona Neide", "Kauã", "Rafa", "Lu", "Tonhão"]
+  "nomes": [
+    "Juninho",
+    "Tati",
+    "Seu Vavá",
+    "Bia",
+    "Cleiton",
+    "Dona Neide",
+    "Kauã",
+    "Rafa",
+    "Lu",
+    "Tonhão"
+  ],
+  "nomes_m": [
+    "Juninho",
+    "Seu Vavá",
+    "Cleiton",
+    "Kauã",
+    "Rafa",
+    "Tonhão",
+    "Edinho",
+    "Marquinhos"
+  ],
+  "nomes_f": [
+    "Tati",
+    "Bia",
+    "Dona Neide",
+    "Lu",
+    "Cris",
+    "Jéssica",
+    "Dona Cleusa",
+    "Duda"
+  ],
+  "_doc_sexo": "Cada função tem o modelo-base e, se existir, a versão do outro sexo (funcionario_<funcao>_m / _f). O nome do candidato sai da lista do sexo sorteado."
 }

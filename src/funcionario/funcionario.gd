@@ -53,7 +53,7 @@ func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 	forma.shape = capsula
 	forma.position.y = 0.85
 	add_child(forma)
-	var corpo := Visuais.modelo("personagem", "funcionario_" + str(dados["funcao"]), "", Vector3(0.6, 1.6, 0.6),
+	var corpo := Visuais.modelo("personagem", Jogo.modelo_funcionario(str(dados["funcao"]), str(dados.get("sexo", ""))), "", Vector3(0.6, 1.6, 0.6),
 		{"forma": "capsula", "cor": Color("#FFF1D6")})
 	var cozinheiro := str(dados["funcao"]) == "cozinheiro"
 	if cozinheiro:
@@ -155,8 +155,10 @@ func _vestir_bone(corpo: Node3D) -> void:
 	mat.roughness = 0.8
 	bone.material_override = mat
 	if _rng.randf() < 0.5:
+		# aba pra trás: o boné volta pra posição antiga aprovada (o de frente fica mais pra frente)
 		bone.rotate_y(PI)
 		bone.position.y += 0.01
+		bone.position.z -= 0.09
 	_prender_na_cabeca(corpo, ["bone"])
 
 

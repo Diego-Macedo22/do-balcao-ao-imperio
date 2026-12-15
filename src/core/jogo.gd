@@ -197,8 +197,32 @@ func intervalo_clientes() -> float:
 const FUNCOES := ["cozinheiro", "atendente", "garcom", "zelador"]
 
 
+## Sexo do modelo-base de cada função (a Marin fez a versão do outro sexo de cada um).
+const SEXO_BASE := {"cozinheiro": "f", "atendente": "f", "garcom": "m", "zelador": "m", "entregador": "m"}
+
+
+## Modelo do funcionário: o da função ou, se o sexo for o outro e o modelo existir, funcionario_<funcao>_<sexo>.
+static func modelo_funcionario(funcao_id: String, sexo: String) -> String:
+	var base := "funcionario_" + funcao_id
+	if sexo == "" or sexo == str(SEXO_BASE.get(funcao_id, sexo)):
+		return base
+	var outro := base + "_" + sexo
+	return outro if ResourceLoader.exists(Visuais.caminho("personagem", outro, "")) else base
+
+
+## Sexos que a função tem modelo pra mostrar.
+static func sexos_da_funcao(funcao_id: String) -> Array:
+	var base := str(SEXO_BASE.get(funcao_id, "m"))
+	var outro := "f" if base == "m" else "m"
+	if modelo_funcionario(funcao_id, outro) != "funcionario_" + funcao_id:
+		return [base, outro]
+	return [base]
+
+
 func gerar_candidato(rng: RandomNumberGenerator, funcao_id := "cozinheiro") -> Dictionary:
-	var nomes: Array = Dados.funcionarios.get("nomes", ["Fulano"])
+	var sexos := sexos_da_funcao(funcao_id)
+	var sexo: String = sexos[rng.randi() % sexos.size()]
+	var nomes: Array = Dados.funcionarios.get("nomes_" + sexo, Dados.funcionarios.get("nomes", ["Fulano"]))
 	var traits: Array = Dados.funcionarios.get("traits", {}).keys()
 	var trait_id: String = traits[rng.randi() % traits.size()]
 	var funcao: Dictionary = Dados.funcionarios["funcoes"][funcao_id]
@@ -207,6 +231,7 @@ func gerar_candidato(rng: RandomNumberGenerator, funcao_id := "cozinheiro") -> D
 		"nome": nomes[rng.randi() % nomes.size()],
 		"trait": trait_id,
 		"funcao": funcao_id,
+		"sexo": sexo,
 		"salario": roundf(float(funcao.get("salario_base", 30)) * mult),
 	}
 
