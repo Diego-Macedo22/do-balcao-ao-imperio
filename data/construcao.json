@@ -1626,6 +1626,828 @@
       "caixa": "g",
       "cru": true,
       "script": "decoracao_viva"
+    },
+    "cadeira_metal": {
+      "categoria": "restaurantes",
+      "modelo": "foto3_jardim/cadeira_metal",
+      "tamanho": [
+        0.418,
+        0.734,
+        0.467
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 45,
+      "caixa": "p",
+      "bloqueia": true
+    },
+    "cadeira_madeira_cafe": {
+      "categoria": "restaurantes",
+      "modelo": "foto5_cafe_madeira/cadeira_madeira",
+      "tamanho": [
+        0.377,
+        0.68,
+        0.376
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 50,
+      "caixa": "p",
+      "bloqueia": true
+    },
+    "banqueta_madeira_bar": {
+      "categoria": "restaurantes",
+      "modelo": "foto7_fachada/banqueta_madeira",
+      "tamanho": [
+        0.306,
+        0.392,
+        0.306
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 35,
+      "caixa": "p",
+      "bloqueia": true
+    },
+    "mesa_bar_madeira": {
+      "categoria": "restaurantes",
+      "modelo": "foto7_fachada/mesa_bar_madeira",
+      "tamanho": [
+        0.935,
+        0.612,
+        0.382
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 120,
+      "caixa": "tv",
+      "bloqueia": true
+    },
+    "mesa_lateral": {
+      "categoria": "restaurantes",
+      "modelo": "foto5_cafe_madeira/mesa_lateral",
+      "tamanho": [
+        0.442,
+        0.459,
+        0.442
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 60,
+      "caixa": "p",
+      "bloqueia": true
+    },
+    "mesa_xadrez": {
+      "categoria": "restaurantes",
+      "modelo": "foto6_diner/mesa_xadrez",
+      "tamanho": [
+        1.007,
+        0.651,
+        0.727
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 150,
+      "caixa": "tv",
+      "bloqueia": true
+    },
+    "booth_vermelho": {
+      "categoria": "restaurantes",
+      "modelo": "foto6_diner/booth_vermelho",
+      "tamanho": [
+        1.11,
+        0.995,
+        0.544
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 280,
+      "caixa": "g",
+      "bloqueia": true
+    },
+    "banqueta_teal": {
+      "categoria": "restaurantes",
+      "modelo": "foto2_cafeteria/banqueta_teal",
+      "tamanho": [
+        0.34,
+        0.851,
+        0.344
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 60,
+      "caixa": "p",
+      "bloqueia": true
+    },
+    "mesa_redonda": {
+      "categoria": "restaurantes",
+      "modelo": "foto5_cafe_madeira/mesa_redonda",
+      "tamanho": [
+        1.02,
+        0.646,
+        1.02
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 140,
+      "caixa": "tv",
+      "bloqueia": true
+    },
+    "mesa_rustica": {
+      "categoria": "restaurantes",
+      "modelo": "foto3_jardim/mesa_rustica",
+      "tamanho": [
+        1.19,
+        0.646,
+        0.673
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 160,
+      "caixa": "tv",
+      "bloqueia": true
+    },
+    "cadeira_rattan": {
+      "categoria": "restaurantes",
+      "modelo": "foto4_balcao_verde/cadeira_rattan",
+      "tamanho": [
+        0.386,
+        0.699,
+        0.405
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 70,
+      "caixa": "p",
+      "bloqueia": true
+    },
+    "mesa_dupla": {
+      "categoria": "restaurantes",
+      "modelo": "foto5_cafe_madeira/mesa_dupla",
+      "tamanho": [
+        1.096,
+        0.565,
+        1.08
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 180,
+      "caixa": "tv",
+      "bloqueia": true
+    },
+    "vitrine_doces_cafeteria": {
+      "categoria": "restaurantes",
+      "modelo": "foto2_cafeteria/vitrine_doces",
+      "tamanho": [
+        0.683,
+        1.122,
+        0.551
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 260,
+      "caixa": "alta",
+      "bloqueia": true
+    },
+    "balcao_quiosque": {
+      "categoria": "restaurantes",
+      "modelo": "foto1_quiosque/balcao_quiosque",
+      "tamanho": [
+        2.091,
+        0.867,
+        1.332
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 380,
+      "caixa": "g",
+      "bloqueia": true
+    },
+    "balcao_coffee": {
+      "categoria": "restaurantes",
+      "modelo": "foto2_cafeteria/balcao_coffee",
+      "tamanho": [
+        3.071,
+        0.935,
+        0.914
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 450,
+      "caixa": "g",
+      "bloqueia": true
+    },
+    "balcao_verde": {
+      "categoria": "restaurantes",
+      "modelo": "foto4_balcao_verde/balcao_verde",
+      "tamanho": [
+        2.958,
+        0.939,
+        1.768
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 480,
+      "caixa": "g",
+      "bloqueia": true
+    },
+    "estante_latas": {
+      "categoria": "restaurantes",
+      "modelo": "foto1_quiosque/estante_latas",
+      "tamanho": [
+        0.57,
+        1.912,
+        0.317
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 200,
+      "caixa": "alta",
+      "bloqueia": true
+    },
+    "painel_cardapio": {
+      "categoria": "restaurantes",
+      "modelo": "foto1_quiosque/painel_cardapio",
+      "tamanho": [
+        2.21,
+        2.397,
+        0.385
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 320,
+      "caixa": "g",
+      "bloqueia": true
+    },
+    "quadro_poster": {
+      "categoria": "restaurantes",
+      "modelo": "foto6_diner/quadro_poster",
+      "tamanho": [
+        1.207,
+        0.493,
+        0.027
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 50,
+      "caixa": "tv",
+      "bloqueia": false,
+      "na_parede": true,
+      "elevar": 1.5
+    },
+    "prateleira_parede": {
+      "categoria": "restaurantes",
+      "modelo": "foto2_cafeteria/prateleira_parede",
+      "tamanho": [
+        0.765,
+        0.306,
+        0.17
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 70,
+      "caixa": "tv",
+      "bloqueia": false,
+      "na_parede": true,
+      "elevar": 1.4
+    },
+    "lousa_cardapio": {
+      "categoria": "restaurantes",
+      "modelo": "foto2_cafeteria/lousa_cardapio",
+      "tamanho": [
+        0.765,
+        1.658,
+        0.035
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 90,
+      "caixa": "tv",
+      "bloqueia": false,
+      "na_parede": true,
+      "elevar": 0.4
+    },
+    "letreiro_coffee": {
+      "categoria": "restaurantes",
+      "modelo": "foto7_fachada/letreiro_coffee",
+      "tamanho": [
+        0.891,
+        0.146,
+        0.046
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 90,
+      "caixa": "tv",
+      "bloqueia": false,
+      "na_parede": true,
+      "elevar": 2.1
+    },
+    "placa_bandeira": {
+      "categoria": "restaurantes",
+      "modelo": "foto7_fachada/placa_bandeira",
+      "tamanho": [
+        0.036,
+        0.663,
+        0.646
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 80,
+      "caixa": "tv",
+      "bloqueia": false,
+      "na_parede": true,
+      "elevar": 1.9
+    },
+    "letreiro_neon": {
+      "categoria": "restaurantes",
+      "modelo": "foto6_diner/letreiro_neon",
+      "tamanho": [
+        0.51,
+        0.51,
+        0.048
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 160,
+      "caixa": "tv",
+      "bloqueia": false,
+      "na_parede": true,
+      "elevar": 1.6
+    },
+    "quadro_paisagem": {
+      "categoria": "restaurantes",
+      "modelo": "foto5_cafe_madeira/quadro_paisagem",
+      "tamanho": [
+        1.445,
+        1.828,
+        0.102
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 140,
+      "caixa": "tv",
+      "bloqueia": false,
+      "na_parede": true,
+      "elevar": 0.5
+    },
+    "menu_digital": {
+      "categoria": "restaurantes",
+      "modelo": "foto5_cafe_madeira/menu_digital",
+      "tamanho": [
+        2.295,
+        0.425,
+        0.069
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 380,
+      "caixa": "tv",
+      "bloqueia": false,
+      "na_parede": true,
+      "elevar": 2.0
+    },
+    "parede_tijolo": {
+      "categoria": "restaurantes",
+      "modelo": "foto2_cafeteria/parede_tijolo",
+      "tamanho": [
+        3.0,
+        2.4,
+        0.06
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 150,
+      "caixa": "tv",
+      "bloqueia": false,
+      "na_parede": true,
+      "elevar": 0.0
+    },
+    "parede_diagonal": {
+      "categoria": "restaurantes",
+      "modelo": "foto3_jardim/parede_diagonal",
+      "tamanho": [
+        1.5,
+        2.6,
+        0.042
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 140,
+      "caixa": "tv",
+      "bloqueia": false,
+      "na_parede": true,
+      "elevar": 0.0
+    },
+    "parede_lambri": {
+      "categoria": "restaurantes",
+      "modelo": "foto6_diner/parede_lambri",
+      "tamanho": [
+        2.4,
+        3.0,
+        0.22
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 180,
+      "caixa": "tv",
+      "bloqueia": false,
+      "na_parede": true,
+      "elevar": 0.0
+    },
+    "painel_ripado": {
+      "categoria": "restaurantes",
+      "modelo": "foto5_cafe_madeira/painel_ripado",
+      "tamanho": [
+        3.225,
+        2.9,
+        0.265
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 260,
+      "caixa": "tv",
+      "bloqueia": false,
+      "na_parede": true,
+      "elevar": 0.0
+    },
+    "pendente_preto": {
+      "categoria": "restaurantes",
+      "modelo": "foto2_cafeteria/pendente_preto",
+      "tamanho": [
+        0.102,
+        1.062,
+        0.102
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 60,
+      "caixa": "p",
+      "bloqueia": false,
+      "livre": true,
+      "elevar": 1.938,
+      "luz": [
+        0,
+        0.05,
+        0
+      ]
+    },
+    "pendente_tubo": {
+      "categoria": "restaurantes",
+      "modelo": "foto4_balcao_verde/pendente_tubo",
+      "tamanho": [
+        0.085,
+        1.148,
+        0.085
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 70,
+      "caixa": "p",
+      "bloqueia": false,
+      "livre": true,
+      "elevar": 1.852,
+      "luz": [
+        0,
+        0.05,
+        0
+      ]
+    },
+    "pendente_diner": {
+      "categoria": "restaurantes",
+      "modelo": "foto6_diner/pendente_diner",
+      "tamanho": [
+        0.341,
+        1.088,
+        0.341
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 80,
+      "caixa": "p",
+      "bloqueia": false,
+      "livre": true,
+      "elevar": 1.912,
+      "luz": [
+        0,
+        0.1,
+        0
+      ]
+    },
+    "pendente_domo": {
+      "categoria": "restaurantes",
+      "modelo": "foto2_cafeteria/pendente_domo",
+      "tamanho": [
+        0.374,
+        0.927,
+        0.374
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 90,
+      "caixa": "p",
+      "bloqueia": false,
+      "livre": true,
+      "elevar": 2.073,
+      "luz": [
+        0,
+        0.1,
+        0
+      ]
+    },
+    "lanterna_pendente": {
+      "categoria": "restaurantes",
+      "modelo": "foto3_jardim/lanterna_pendente",
+      "tamanho": [
+        0.141,
+        1.53,
+        0.128
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 80,
+      "caixa": "p",
+      "bloqueia": false,
+      "livre": true,
+      "elevar": 1.47,
+      "luz": [
+        0,
+        0.1,
+        0
+      ]
+    },
+    "luminaria_anel_cafe": {
+      "categoria": "restaurantes",
+      "modelo": "foto5_cafe_madeira/luminaria_anel",
+      "tamanho": [
+        1.335,
+        1.701,
+        1.334
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 220,
+      "caixa": "m",
+      "bloqueia": false,
+      "livre": true,
+      "elevar": 1.299,
+      "luz": [
+        0,
+        0.1,
+        0
+      ]
+    },
+    "vaso_suspenso": {
+      "categoria": "restaurantes",
+      "modelo": "foto4_balcao_verde/vaso_suspenso",
+      "tamanho": [
+        0.52,
+        1.366,
+        0.504
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 110,
+      "caixa": "m",
+      "bloqueia": false,
+      "livre": true,
+      "elevar": 1.634
+    },
+    "teto_ripado": {
+      "categoria": "restaurantes",
+      "modelo": "foto2_cafeteria/teto_ripado",
+      "tamanho": [
+        3.4,
+        0.356,
+        1.7
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 240,
+      "caixa": "g",
+      "bloqueia": false,
+      "livre": true,
+      "elevar": 2.644
+    },
+    "forro_grade": {
+      "categoria": "restaurantes",
+      "modelo": "foto4_balcao_verde/forro_grade",
+      "tamanho": [
+        2.44,
+        0.3,
+        2.6
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 220,
+      "caixa": "g",
+      "bloqueia": false,
+      "livre": true,
+      "elevar": 2.7
     }
   }
 }

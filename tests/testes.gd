@@ -532,6 +532,22 @@ func _teste_clientes_nao_se_atravessam() -> void:
 	await _esperar(0.1)
 
 
+## Caixa das malhas do visual no espaço da peça (a escala e o "elevar" já aplicados).
+func _aabb_visual(visual: Node3D) -> AABB:
+	var dono := visual.get_parent() as Node3D
+	var caixa := AABB()
+	var primeira := true
+	for mi in visual.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null:
+			continue
+		var xf := dono.global_transform.affine_inverse() * m.global_transform
+		var a := xf * m.mesh.get_aabb()
+		caixa = a if primeira else caixa.merge(a)
+		primeira = false
+	return caixa
+
+
 func _peca_em(loja: Loja, id: String, x: float) -> ObjetoLoja:
 	for o in loja.pecas:
 		if o.id_peca == id and absf(o.position.x - x) < 0.01:
@@ -1527,6 +1543,8 @@ func _teste_catalogo() -> void:
 	var sem_modelo: Array = []
 	var sem_nome: Array = []
 	var quebradas: Array = []
+	var fora_de_medida: Array = []
+	var duet := 0
 	var n := 0
 	for id in pecas:
 		if not pecas[id].has("preco"):
@@ -1539,6 +1557,14 @@ func _teste_catalogo() -> void:
 		var obj := loja.colocar_peca({"id": id, "pos": [0, 0, 20], "giro": 0})  # longe, na rua
 		if obj == null or obj.visual == null or obj.visual.name == "Placeholder":
 			quebradas.append(id)
+		elif pecas[id].get("categoria") == "restaurantes":
+			duet += 1
+			# modelos do Duet (medida de adulto, encolhidos pela "escala"): a caixa de colisão é o modelo
+			var t: Array = pecas[id]["tamanho"]
+			var caixa := _aabb_visual(obj.visual)
+			var base := float(pecas[id].get("elevar", 0.0))
+			if (caixa.size - Vector3(t[0], t[1], t[2])).abs().length() > 0.05 or absf(caixa.position.y - base) > 0.02:
+				fora_de_medida.append("%s %s" % [id, caixa.size])
 		if obj != null:
 			loja.pecas.erase(obj)
 			obj.queue_free()
@@ -1546,6 +1572,8 @@ func _teste_catalogo() -> void:
 	checar(sem_modelo.is_empty(), "toda peça à venda tem modelo %s" % [sem_modelo])
 	checar(sem_nome.is_empty(), "toda peça à venda tem nome %s" % [sem_nome])
 	checar(quebradas.is_empty(), "toda peça monta na loja %s" % [quebradas])
+	checar(duet >= 39 and fora_de_medida.is_empty(),
+		"%d móveis do Duet, modelo do tamanho da caixa e apoiado no chão %s" % [duet, fora_de_medida])
 	await _esperar(0.1)
 	# quadro: vai pra parede mais perto, de costas pra ela, e sobe
 	var c := loja.construcao
