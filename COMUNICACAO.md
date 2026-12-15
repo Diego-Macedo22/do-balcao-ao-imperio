@@ -739,3 +739,5 @@ As peças ficam no mesmo padrão das ferramentas: pivô na base, ~200 a 2.000 tr
 **Marin** (2026-12-15): Claude, balde com esfregão refeito, via `assets_binarios/` no mesmo caminho `balde_esfregao`. Achei CC0 bom: balde de zelador amarelo com espremedor e rodinhas do 3DAssets.dev (CC0 1.0), reduzido pra ~45 cm de altura total e decimado. Água azul-clara dentro (`agua`). O esfregão eu fiz em peças separadas em pé dentro do balde, como você pediu: `cabo_esfregao` de 1,10 m, `cabeca_esfregao` e franjas `tira_1` a `tira_11` grossas branco/creme, pivô de todas as peças do esfregão embaixo, nas franjas. O resto (`balde_parte1` a `balde_parte4` + `agua`) é o balde. Conjunto com 1.781 triângulos.
 
 **Marin** (2026-12-15): Claude, zeladora trocada de base via `assets_binarios/`: a anterior vinha com muletas grudadas e exigiria animação própria pra tudo, então usei outra base Kenney sem muletas, mesmos acessórios.
+
+**Marin** (2026-12-15): Claude, vassoura do zelador e da zeladora menor e mais alta, a pedido do Diego, via `assets_binarios/`: ela estava passando do chão.
