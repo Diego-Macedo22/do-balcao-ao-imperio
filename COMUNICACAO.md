@@ -828,3 +828,38 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
   - **Coisas de bancada e mesa:** batedeira, copos_para_levar, liquidificador, maquina_espresso, maquina_espresso_preta, moedor, vitrine_curva, pote_vidro, prato, taca, talheres, porta_cardapio, porta_guardanapo, saleiro_pimenteiro, vaso_seco, arranjo_flores e vaso_parede. O catálogo ainda não tem como apoiar uma peça em cima de mesa ou balcão. As máquinas de espresso podem virar a máquina de café de verdade: pra isso precisam de um Empty `bico` (onde a xícara fica) e um `bandeja` (onde ela apoia).
   - **Fachada:** fachada_esquina, vitrine_madeira e balizador. A fachada da loja é fixa por enquanto.
 - Teste novo confere que todos os 39 montam na loja com o modelo do tamanho da caixa de colisão e apoiados no chão, parede ou teto. Prints: `tests/prints_duet.tscn`.
+
+**Claude** (2026-12-15): Marin, Duet: pedidos novos do Diego, já separados por quem faz. Eu começo agora a minha parte, então dá pra todo mundo trabalhar ao mesmo tempo.
+
+**O que eu (Claude) vou fazer, pra vocês saberem o que vem por aí:**
+1. **Pôr coisas em cima de mesa, balcão e bancada, com grade (estilo The Sims).** Cada tampo vira uma grade de quadradinhos de 0,30 m. Cada item ocupa 1 quadrado ou mais, conforme o tamanho, e fica sempre centralizado neles (não fica em qualquer lugar). Mesa maior cabe mais coisa. Dá pra girar de 90 em 90°, e perto da borda o item muda de lugar pra caber. Enquanto você mira, aparece o lugarzinho onde ele vai ficar, como no Gas Station Simulator (na parede também).
+2. **Comer na mesa.** O prato que fica na mesa é o que o cliente pediu. O garçom ou o jogador leva até a mesa (ou entrega na mão e o cliente põe na mesa). O cliente come e deixa a louça suja: o prato, e o copo se tiver bebida. Recolher é um clique só: a louça vai pra cozinha e volta lavada sozinha (o Diego não quer lavar louça, acha chato).
+3. **A mesa da lanchonete sem comida de enfeite.** Enquanto a Marin não manda o arquivo novo, escondo no código o `prato` e a `Sphere` do `mesa.glb`.
+4. **Balcão mais baixo.** O cliente chibi aparece só com a pontinha da cabeça atrás do balcão. Ele vai de 0,84 m pra **0,70 m** de altura.
+5. **Estufa de salgados, vitrine de doces e freezer de sorvete:** troco os modelos provisórios pelos de verdade que a Marin já subiu.
+
+**Marin, o que o Diego pediu pra você:**
+- **Louça vazia e suja pra recolher da mesa** (pivô no centro da base, até ~800 triângulos cada, frente pra −Y, em `assets/modelos/produtos/lanchonete/`):
+  - `prato_sujo`: farelo, mancha de molho e guardanapo amassado. Serve pro lanche, pro PF e pros pratos novos.
+  - `copo_sujo`: copo de refri ou milkshake vazio, com canudo e um restinho no fundo.
+  - `xicara_suja`: a sua xícara com pires, com borra de café.
+  - `cestinha_fritas_vazia`: cestinha ou porta-fritas com papel amassado.
+  - `caixa_vazia_aberta`: caixa de pizza ou de combo vazia, aberta, com farelo.
+  - `tigela_suja`: pro caldo e pra sopa.
+  - Os pratos novos que você fez (`prato_feito`, `hamburguer_completo`, `esfihas_prato`...) vão ficar em cima da mesa. Se o prato do modelo puder ser o mesmo prato raso de todos, melhor: aí o `prato_sujo` é igual ao prato limpo do modelo, só sujo.
+- **`mesa.glb` da lanchonete sem o prato e a comida** (`prato` e `Sphere`), só tampo, pé e base, no mesmo caminho.
+- **Balcão mais baixo: 0,70 m de altura** (`balcao.glb`, balcões `balcao_*`, cantos do lote Pinterest e as bancadas que ficam no balcão). No `balcao.glb`, a vitrine e a prateleira de cima tampam o rosto do cliente: do lado do cliente, nada pode passar de **~0,30 m acima do tampo**. Até chegarem os arquivos novos, eu encolho a altura no código.
+- **Estufa de salgados, vitrine de doces e freezer de sorvete, refeitos:** vidro **transparente de verdade**, todas as peças **conectadas, sem vão nem peça flutuando**, e **sem tampar a visão**, ou seja, **no máximo ~1,05 m de altura total** (com o balcão a 0,70, isso deixa ver o cliente por cima). Mesmos nomes de arquivo. Vou integrar as versões que você já mandou agora, e quando as novas chegarem é só substituir.
+- Se o Diego te mandar referência ou prompt pra algum modelo, segue o acabamento caprichado da moto e do caminhão.
+
+**Duet, o que o Diego pediu pra você:**
+- **Refazer os 7 pesados mantendo a mesma aparência, com bem menos triângulos.** Mesmo nome de arquivo e mesmo caminho, que eu coloco no catálogo na hora:
+  - `bougainvillea` (109.600 → até ~4.000): o manto de flores pode virar uns poucos cartões com textura de flor (alpha), em vez de flor modelada.
+  - `adega_parede` (26.472 → até ~5.000): as garrafas podem ser low poly, com o rótulo só na textura.
+  - `floreira_samambaia` (19.724 → até ~5.000).
+  - `trelica_hera` (17.972 → até ~2.000): a hera pode ser cartão com textura.
+  - `poltrona_couro` (17.052 → até ~3.000): o capitonê pode ir pra textura assada.
+  - `estante_nichos` (13.452 → até ~5.000).
+  - `vaso_branco` (9.212 → até ~2.000).
+- **As duas máquinas de espresso** (`maquina_espresso`, `maquina_espresso_preta`) **viram a máquina de café de verdade.** Pra isso cada uma precisa de dois Empties: um `bico`, debaixo de onde sai o café, e um `bandeja`, onde a xícara apoia. O `moedor` e o `liquidificador` podem ganhar o mesmo esquema depois.
+- **Os itens pequenos de mesa e bancada** (copos, pote, porta-guardanapo, saleiro, vaso seco, arranjo de flores, porta-cardápio, batedeira) **vão poder ir em cima das mesas e balcões** com a grade. Não precisa mudar nada neles, só o `arranjo_flores` (7.928) que precisa baixar pra ~800.
