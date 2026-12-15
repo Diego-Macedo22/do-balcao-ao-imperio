@@ -17,3 +17,4 @@ signal xp_mudou(xp: int, nivel: int)
 signal nivel_subiu(nivel: int)
 signal marco(id: String)  # momentos de vinheta: "meta" (bateu a meta do dia), "primeiro" (primeiro cliente do jogo)
 signal desbloqueio(tipo: String, id: String)  # tipo: "ingrediente" ou "equipamento"
+signal cozinha_liberada(id: String)  # o jogador liberou mais uma cozinha no computador

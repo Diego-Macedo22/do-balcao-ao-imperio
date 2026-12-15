@@ -173,11 +173,43 @@ func _escolher_personagem(caixa: VBoxContainer) -> void:
 	dentro.add_child(h)
 	# Mina e o protagonista masculino com o mesmo peso (direção do Diego)
 	for id in ["mina", "masculino"]:
-		h.add_child(Tema.botao(Dados.t("personagem_" + id), _intro.bind(caixa, id), Vector2(290, 160)))
+		h.add_child(Tema.botao(Dados.t("personagem_" + id), _escolher_cozinha.bind(caixa, id), Vector2(290, 160)))
 
 
-func _intro(caixa: VBoxContainer, personagem: String) -> void:
-	Jogo.novo_jogo(personagem)
+## Cozinha inicial (direção do Diego): o jogador escolhe a cara do restaurante; as outras ele libera
+## depois, no computador, na ordem que quiser.
+func _escolher_cozinha(caixa: VBoxContainer, personagem: String) -> void:
+	for filho in caixa.get_children():
+		filho.queue_free()
+	var cartao := PanelContainer.new()
+	caixa.add_child(cartao)
+	var dentro := VBoxContainer.new()
+	dentro.add_theme_constant_override("separation", 18)
+	cartao.add_child(dentro)
+	var pergunta := Tema.rotulo(Dados.t("menu_escolha_cozinha"), 40, Tema.DESTAQUE)
+	pergunta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dentro.add_child(pergunta)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 24)
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	dentro.add_child(h)
+	for id in Cozinhas.disponiveis():
+		var pratos: Array = Cozinhas.pratos_de(id).map(func(p): return Extras.nome(p))
+		var b := Tema.botao("%s\n%s" % [Cozinhas.nome(id), ", ".join(pratos.slice(0, 3))],
+			_intro.bind(caixa, personagem, id), Vector2(330, 170))
+		b.name = "Cozinha_" + id
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		Tema.pintar_botao(b, Cozinhas.cor(id).lightened(0.55))
+		h.add_child(b)
+	var dica := Tema.rotulo(Dados.t("menu_cozinha_dica"), 22)
+	dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dica.custom_minimum_size.x = 620
+	dentro.add_child(dica)
+
+
+func _intro(caixa: VBoxContainer, personagem: String, cozinha: String = "") -> void:
+	Jogo.novo_jogo(personagem, cozinha)
 	for filho in caixa.get_children():
 		filho.queue_free()
 	var cartao := PanelContainer.new()

@@ -141,7 +141,10 @@ func _process(_delta: float) -> void:
 			linhas.append(nome)
 		linhas.reverse()
 		_rot_montagem.text = tabua + "\n".join(linhas)
-	_bt_embrulhar.disabled = bancada.montagem.is_empty() or bancada.na_tabua != "" or bancada.cortando
+	# prato de cozinha sozinho (feijoada, pizza) também sai: "Servir prato"
+	var so_prato := bancada.montagem.is_empty() and Extras.eh_prato(bancada.extra)
+	_bt_embrulhar.text = Dados.t("montagem_servir") if so_prato else Dados.t("montagem_embrulhar")
+	_bt_embrulhar.disabled = (bancada.montagem.is_empty() and not so_prato) or bancada.na_tabua != "" or bancada.cortando
 
 
 func _trocar_ticket(d: int) -> void:
@@ -163,7 +166,7 @@ func _on_lixo() -> void:
 
 
 func _on_embrulhar() -> void:
-	if bancada.montagem.is_empty():
+	if bancada.montagem.is_empty() and not Extras.eh_prato(bancada.extra):
 		return
 	loja.jogador.receber_lanche(bancada.embrulhar())
 	Visuais.tocar("embrulhar")

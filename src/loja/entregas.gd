@@ -56,6 +56,13 @@ func encomendar(id: String) -> bool:
 	return true
 
 
+## Brinde (a estação principal de uma cozinha recém-liberada): já está nas encomendas (Jogo.liberar_cozinha),
+## só falta o caminhão.
+func brinde(id: String) -> void:
+	if not Dados.peca(id).is_empty():
+		a_caminho.append({"id": id, "t": ESPERA})
+
+
 func _process(delta: float) -> void:
 	var prontas: Array = []
 	for e in a_caminho.duplicate():

@@ -9,6 +9,19 @@ var alvos := {}  # id → ItemExtra
 
 
 func preparar() -> void:
+	_montar_itens()
+
+
+## Liberou uma cozinha: a estação passa a expor os itens novos dela.
+func atualizar_itens() -> void:
+	for alvo in alvos.values():
+		if is_instance_valid(alvo):
+			(alvo as Node).free()
+	alvos.clear()
+	_montar_itens()
+
+
+func _montar_itens() -> void:
 	itens = Extras.da_estacao(id_peca)
 	var n := itens.size()
 	var largura := tamanho.x * 0.8

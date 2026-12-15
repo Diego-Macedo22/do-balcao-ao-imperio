@@ -84,6 +84,7 @@ func _ready() -> void:
 		_criar_funcionario(f)
 	_montar_ui()
 	Eventos.funcionario_contratado.connect(_on_contratado)
+	Eventos.cozinha_liberada.connect(_on_cozinha_liberada)
 	_preparar_dia()
 
 
@@ -472,6 +473,19 @@ func layout_mudou() -> void:
 	for f in funcionarios_nos:
 		_posicionar_funcionario(f)
 	Jogo.salvar()
+
+
+## Cozinha nova: as estações que já estão na loja passam a servir os itens dela (pão de queijo na estufa,
+## tiramisù na vitrine...) e a estação principal vem de brinde, de caminhão.
+func _on_cozinha_liberada(id: String) -> void:
+	for e in estacoes_extras:
+		if is_instance_valid(e):
+			(e as VitrineExtras).atualizar_itens()
+	var est := Cozinhas.estacao_principal(id)
+	if est != "":
+		entregas.brinde(est)
+	Eventos.avisar(Dados.t("aviso_cozinha_liberada", {"cozinha": Cozinhas.nome(id),
+		"estacao": construcao.nome_peca(est).to_lower() if est != "" else ""}), "bom")
 
 
 func _on_contratado(dados_f: Dictionary) -> void:

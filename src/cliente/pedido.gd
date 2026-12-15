@@ -3,7 +3,7 @@ extends RefCounted
 ## Um pedido de cliente: receita do cardápio + "sem X". Sabe se avaliar contra o lanche entregue.
 
 var numero: int = 0
-var receita: String = ""
+var receita: String = ""  # "" = pedido de prato de cozinha (o prato fica em `extra`, sem lanche)
 var sem: Array = []
 var fritas := false  # quer porção de fritas junto
 var bebida := ""  # sabor da bebida que quer junto ("" = sem bebida)
@@ -15,9 +15,21 @@ var responsavel: String = ""  # "", "jogador", "funcionario"
 
 ## com_fritas: a loja tem fritadeira (sem ela, ninguém pede fritas).
 ## disponiveis: receitas que a loja consegue fazer agora (vazio = o cardápio todo).
+## extras: o que as estações servem; os pratos de cozinha entre eles viram pedido principal
+## (chance_prato de data/cozinhas.json), os outros vão junto do lanche.
 static func gerar(ramo_dados: Dictionary, rng: RandomNumberGenerator, dados_clientes: Dictionary,
 		com_fritas: bool = true, disponiveis: Array = [], bebidas: Array = [], extras: Array = []) -> Pedido:
 	var p := Pedido.new()
+	var pratos := extras.filter(Extras.eh_prato)
+	var lados := extras.filter(func(id): return not Extras.eh_prato(id))
+	if not pratos.is_empty() and rng.randf() < float(Dados.cozinhas.get("chance_prato", 0.4)):
+		p.extra = str(pratos[rng.randi() % pratos.size()])
+		var bb: Dictionary = ramo_dados.get("acompanhamentos", {}).get("bebida", {})
+		if not bb.is_empty() and not bebidas.is_empty() and rng.randf() < float(bb.get("chance", 0.0)):
+			p.bebida = str(bebidas[rng.randi() % bebidas.size()])
+		p.fala = p._montar_fala(rng, dados_clientes)
+		return p
+	extras = lados
 	var cardapio: Dictionary = ramo_dados.get("cardapio", {})
 	if not disponiveis.is_empty():
 		var so: Dictionary = {}
@@ -59,6 +71,13 @@ static func gerar(ramo_dados: Dictionary, rng: RandomNumberGenerator, dados_clie
 
 
 func _montar_fala(rng: RandomNumberGenerator, dados_clientes: Dictionary) -> String:
+	if eh_prato():
+		var fp: Array = dados_clientes.get("falas_prato", ["Me vê {prato}!"])
+		var tp := str(fp[rng.randi() % fp.size()]).format({"prato": Extras.com_artigo(extra)})
+		if bebida != "":
+			var bp: Array = dados_clientes.get("falas_bebida", ["E um {bebida}!"])
+			tp += " " + str(bp[rng.randi() % bp.size()]).format({"bebida": MaquinaBebida.nome(bebida).to_lower()})
+		return tp
 	if combo():
 		var fc: Array = dados_clientes.get("falas_combo", ["Combo {item} com {bebida}!"])
 		var t := str(fc[rng.randi() % fc.size()]).format({"item": Dados.nome_receita(receita),
@@ -88,6 +107,11 @@ func _fala_extra(rng: RandomNumberGenerator, dados_clientes: Dictionary) -> Stri
 	return " " + str(f[rng.randi() % f.size()]).format({"extra": Extras.com_artigo(extra)})
 
 
+## Pedido de prato de cozinha (feijoada, pizza...): sem lanche, o prato fica em `extra`.
+func eh_prato() -> bool:
+	return receita == "" and extra != ""
+
+
 ## Combo: lanche + fritas + bebida (desconto pequeno, gorjeta maior se vier tudo).
 func combo() -> bool:
 	return fritas and bebida != ""
@@ -100,6 +124,8 @@ func combo_completo(lanche: Dictionary) -> bool:
 
 func esperado(ramo_dados: Dictionary) -> Array:
 	var lista: Array = []
+	if receita == "":
+		return lista  # prato de cozinha: nada de lanche
 	for ing in ramo_dados["cardapio"][receita]["ingredientes"]:
 		if not sem.has(ing):
 			lista.append(ing)
@@ -108,6 +134,11 @@ func esperado(ramo_dados: Dictionary) -> Array:
 
 ## Texto curto para ticket: "X-Salada s/ tomate"
 func resumo() -> String:
+	if eh_prato():
+		var tp := Extras.nome(extra)
+		if bebida != "":
+			tp += " " + Dados.t("pedido_com_bebida", {"bebida": MaquinaBebida.nome(bebida).to_lower()})
+		return tp
 	var texto := Dados.nome_receita(receita)
 	if combo():
 		texto = Dados.t("pedido_combo") + " " + texto
@@ -172,10 +203,10 @@ func avaliar(lanche: Dictionary, ramo_dados: Dictionary, rigoroso: bool = false)
 	if extra != "":
 		if veio_extra == "":
 			erros += 1
-			nota -= 2.0 if rigoroso else 1.5
+			nota -= 5.0 if eh_prato() else (2.0 if rigoroso else 1.5)  # sem o prato não tem pedido
 		elif veio_extra != extra:
 			erros += 1
-			nota -= 1.0
+			nota -= 3.0 if eh_prato() else 1.0  # prato trocado é bem pior que doce trocado
 	return {"nota": clampf(nota, 0.0, 5.0), "erros": erros, "carne": pior_carne, "fritas": veio_fritas,
 		"bebida": veio_bebida, "extra": veio_extra, "combo": combo_completo(lanche)}
 
@@ -190,7 +221,8 @@ func preco(lanche: Dictionary, ramo_dados: Dictionary) -> float:
 		var beb: Dictionary = ramo_dados.get("acompanhamentos", {}).get("bebida", {})
 		total += float(beb.get("precos", {}).get(bebida, beb.get("preco", 0.0)))
 	if extra != "" and str(lanche.get("extra", "")) == extra:
-		total += Extras.preco(extra)
+		# prato principal segue o preço do cardápio (preco_mult), como o lanche
+		total += snappedf(Extras.preco(extra) * Jogo.preco_mult, 0.5) if eh_prato() else Extras.preco(extra)
 	if combo_completo(lanche):
 		total = snappedf(total * (1.0 - float(ramo_dados.get("acompanhamentos", {}).get("combo", {}).get("desconto", 0.0))), 0.5)
 	return total

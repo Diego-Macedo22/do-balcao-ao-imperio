@@ -26,6 +26,7 @@ func _ready() -> void:
 	await _teste_bebidas_e_combo()
 	await _teste_cafe_e_milkshake()
 	await _teste_extras_e_decoracao()
+	await _teste_cozinhas()
 	await _teste_equipe_nova()
 	await _teste_ferramentas()
 	await _teste_zelador_ferramentas()
@@ -142,6 +143,7 @@ func _esperar(segundos: float) -> void:
 
 func _nova_loja() -> Loja:
 	Jogo.novo_jogo("mina")
+	Jogo.encomendas = []  # sem a estação de brinde da cozinha inicial (testada em _teste_cozinhas)
 	var loja := Loja.new()
 	add_child(loja)
 	return loja
@@ -823,9 +825,10 @@ func _teste_extras_e_decoracao() -> void:
 	var est := loja.colocar_peca({"id": "estufa_salgados", "pos": [2.1, 0, -4.6]}) as VitrineExtras
 	var doces := loja.colocar_peca({"id": "vitrine_doces", "pos": [1.5, 0, -4.4]}) as VitrineExtras
 	var freezer := loja.colocar_peca({"id": "freezer_sorvete", "pos": [0.0, 0, 2.0]}) as VitrineExtras
-	checar(est != null and est.itens == ["coxinha", "pastel", "hot_dog"], "estufa expõe coxinha, pastel e hot dog")
+	checar(est != null and est.itens == ["coxinha", "pastel", "hot_dog", "pao_de_queijo"],
+		"estufa expõe coxinha, pastel, hot dog e o pão de queijo da cozinha brasileira")
 	checar(doces != null and doces.itens.has("cupcake") and doces.itens.has("donut"), "vitrine de doces com cupcake e donut")
-	checar(freezer != null and freezer.itens == ["sorvete"], "freezer com sorvete")
+	checar(freezer != null and freezer.itens == ["sorvete", "acai"], "freezer com sorvete e açaí (cozinha brasileira)")
 	var mi: Array = est.alvos["coxinha"].find_children("*", "MeshInstance3D", true, false)
 	checar(not mi.is_empty(), "coxinha aparece com o modelo de verdade")
 	var pediu := 0
@@ -896,6 +899,187 @@ func _teste_extras_e_decoracao() -> void:
 	checar((juke._leds[0][1] as StandardMaterial3D).albedo_color != cor_antes, "o LED muda de cor")
 	for id in ["booth", "tv_parede", "jukebox", "aquario", "estufa_salgados", "vitrine_doces", "freezer_sorvete"]:
 		checar(Dados.t("peca_" + id) != "peca_" + id and Dados.progressao["moveis"].has(id), id + " no catálogo, com nome e nível")
+	loja.queue_free()
+	await get_tree().process_frame
+
+
+func _teste_cozinhas() -> void:
+	print("Cozinhas: escolher a inicial, liberar outra no computador, pedido de prato")
+	# escolha no novo jogo
+	Jogo.novo_jogo("mina", "italiana")
+	checar(Jogo.cozinhas == ["italiana"] and Jogo.encomendas == ["forno_pizza"],
+		"escolheu a italiana: o forno de pizza vem de brinde, na caixa")
+	Jogo.novo_jogo("mina", "japonesa")
+	checar(Jogo.cozinhas == ["brasileira"], "cozinha em breve não dá pra escolher: fica a padrão (brasileira)")
+	Jogo.novo_jogo("mina")
+	checar(Jogo.cozinhas == ["brasileira"] and Jogo.encomendas == ["balcao_panelas"], "sem escolher: brasileira, com o balcão de panelas")
+	checar(Cozinhas.disponiveis() == ["brasileira", "italiana"], "brasileira e italiana disponíveis, as outras em breve")
+	for id in Cozinhas.disponiveis():
+		checar(Cozinhas.nome(id) != "cozinha_" + id and Cozinhas.descricao(id) != "cozinha_desc_" + id, "cozinha %s com nome e descrição" % id)
+		for item in Cozinhas.itens_de(id):
+			var est := Extras.estacao(item)
+			checar(Extras.nome(item) != "extra_" + item and Extras.com_artigo(item) != "extra_com_" + item
+				and not Dados.peca(est).is_empty() and Dados.t("peca_" + est) != "peca_" + est,
+				"%s: nome, fala e estação (%s) no catálogo" % [item, est])
+	# catálogo: só as estações da cozinha liberada
+	var cozinha_grupo := TelaComputador.pecas_do_grupo("cozinha")
+	checar(cozinha_grupo.has("balcao_panelas") and not cozinha_grupo.has("forno_pizza") and not cozinha_grupo.has("fogao_massas"),
+		"catálogo mostra o balcão de panelas e esconde as estações italianas")
+	checar(Jogo.movel_liberado("balcao_panelas") and not Jogo.movel_liberado("forno_pizza"), "forno de pizza não dá pra comprar antes de liberar")
+	# save guarda as cozinhas; save antigo fica com a padrão
+	var d := Jogo.para_dict()
+	d["cozinhas"] = ["brasileira", "italiana"]
+	Jogo.de_dict(d)
+	checar(Jogo.cozinhas == ["brasileira", "italiana"], "save guarda as cozinhas liberadas")
+	d.erase("cozinhas")
+	Jogo.de_dict(d)
+	checar(Jogo.cozinhas == ["brasileira"], "save antigo carrega com a brasileira")
+
+	var loja := _nova_loja()
+	var j := loja.jogador
+	var ramo := Dados.ramo(Jogo.ramo)
+	checar(loja.entregas.caixas.is_empty(), "loja de teste sem a caixa de brinde")
+	var panelas := loja.colocar_peca({"id": "balcao_panelas", "pos": [2.1, 0, -4.6]}) as VitrineExtras
+	checar(panelas != null and panelas.itens == Cozinhas.pratos_de("brasileira"), "balcão de panelas expõe os 5 pratos brasileiros")
+	checar(panelas.alvos["feijoada"].find_children("*", "MeshInstance3D", true, false).size() > 2,
+		"feijoada aparece montada em código (tigela) enquanto não tem modelo")
+	# pedidos: uns 40% viram prato, com a fala do prato
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var pratos := 0
+	var falou := false
+	var validos := true
+	for i in 200:
+		var pg := Pedido.gerar(ramo, rng, Dados.clientes, true, [], [], loja.extras_disponiveis())
+		if pg.eh_prato():
+			pratos += 1
+			falou = falou or pg.fala.contains(Extras.com_artigo(pg.extra))
+			validos = validos and pg.esperado(ramo).is_empty() and not pg.fritas and pg.sem.is_empty() \
+				and Cozinhas.pratos_de("brasileira").has(pg.extra)
+		else:
+			validos = validos and ramo["cardapio"].has(pg.receita) and not Extras.eh_prato(pg.extra)
+	checar(pratos > 55 and pratos < 105, "uns 40%% pedem um prato da cozinha (%d/200)" % pratos)
+	checar(falou and validos, "o cliente fala o prato; pedido de prato não tem lanche, fritas nem 'sem'")
+	# avaliação e preço do prato
+	var p := Pedido.new()
+	p.extra = "feijoada"
+	checar(p.eh_prato() and p.resumo() == Extras.nome("feijoada"), "pedido de prato: resumo é o nome do prato")
+	var certo := {"ingredientes": [], "pontos_carne": [], "extra": "feijoada"}
+	checar(is_equal_approx(float(p.avaliar(certo, ramo)["nota"]), 5.0), "feijoada certinha: nota 5")
+	Jogo.preco_mult = 1.2
+	checar(is_equal_approx(p.preco(certo, ramo), snappedf(26.0 * 1.2, 0.5)), "prato segue o preço do cardápio")
+	Jogo.preco_mult = 1.0
+	var trocado := certo.duplicate()
+	trocado["extra"] = "moqueca"
+	checar(float(p.avaliar(trocado, ramo)["nota"]) <= 2.0, "prato trocado: nota baixa")
+	checar(float(p.avaliar({"ingredientes": ["pao"], "pontos_carne": []}, ramo)["nota"]) < 1.5, "sem o prato: não paga")
+	# bancada: prato sozinho sai em "Servir prato"
+	(panelas.alvos["prato_feito"] as ItemExtra).interagir(j)
+	checar(j.segura("extra") and str(j.segurando["item"]) == "prato_feito", "pegou o PF no balcão de panelas")
+	var b := loja.bancada
+	b.descartar()
+	b.interagir(j)
+	checar(b.extra == "prato_feito", "PF na bancada")
+	loja.abrir_montagem(b)
+	var tela := loja._tela_aberta as TelaMontagem
+	tela._process(0.0)
+	checar(not tela._bt_embrulhar.disabled and tela._bt_embrulhar.text == Dados.t("montagem_servir"), "tela de montagem oferece Servir prato")
+	tela._on_embrulhar()
+	checar(j.segura("lanche") and str(j.segurando.get("extra", "")) == "prato_feito"
+		and (j.segurando.get("ingredientes", []) as Array).is_empty(), "o PF vai pra mão, sem lanche")
+	loja.lixeira.interagir(j)
+	checar(j.mao_vazia(), "PF vai pro lixo")
+	# liberar a italiana no computador
+	Jogo.dinheiro = 100.0
+	checar(not Jogo.liberar_cozinha("italiana") and not Jogo.cozinha_liberada("italiana"), "sem dinheiro não libera")
+	Jogo.dinheiro = 1000.0
+	var estufa := loja.colocar_peca({"id": "estufa_salgados", "pos": [1.5, 0, -4.4]}) as VitrineExtras
+	checar(not estufa.itens.has("arancini"), "estufa sem arancini antes da italiana")
+	checar(Jogo.liberar_cozinha("italiana") and Jogo.cozinhas == ["brasileira", "italiana"]
+		and is_equal_approx(Jogo.dinheiro, 1000.0 - Cozinhas.preco("italiana")), "liberou a italiana pagando o preço, sem precisar de nível")
+	checar(not Jogo.liberar_cozinha("italiana") and not Jogo.liberar_cozinha("japonesa"), "não libera duas vezes nem cozinha em breve")
+	checar(estufa.itens.has("arancini") and estufa.alvos.has("arancini"), "a estufa que já estava na loja passa a ter arancini")
+	checar(Jogo.encomendas == ["forno_pizza"] and loja.entregas.a_caminho.size() == 1, "o forno de pizza vem de brinde, de caminhão (%s, %d)" % [str(Jogo.encomendas), loja.entregas.a_caminho.size()])
+	checar(TelaComputador.pecas_do_grupo("cozinha").has("fogao_massas"), "o fogão de massas aparece no catálogo")
+	loja.abrir_computador("cozinhas")
+	var pc := loja._tela_aberta as TelaComputador
+	await get_tree().process_frame
+	checar(pc.find_child("Cozinha_italiana", true, false) != null and pc.find_child("Cozinha_japonesa", true, false) != null
+		and pc.find_child("Liberar_italiana", true, false) == null, "aba Cozinhas: italiana liberada, japonesa com cadeado")
+	loja.fechar_tela()
+	var forno := loja.colocar_peca({"id": "forno_pizza", "pos": [0.0, 0, 2.0]}) as VitrineExtras
+	checar(forno != null and forno.itens.size() == 4 and forno.itens.has("pizza_calabresa"), "forno de pizza com 3 pizzas e lasanha")
+	# entrega direta: cliente que pediu prato recebe da mão do jogador
+	var pesos := _so_clientes("normal")
+	loja.abrir_loja()
+	loja._proximo_cliente = 0.1
+	Engine.time_scale = 4.0
+	var alvo: Cliente = null
+	var t := 0.0
+	while t < 60.0:
+		if alvo == null and not loja.fila_pedido.is_empty():
+			alvo = loja.fila_pedido[0]
+			alvo.pedido.receita = ""
+			alvo.pedido.sem.clear()
+			alvo.pedido.fritas = false
+			alvo.pedido.bebida = ""
+			alvo.pedido.extra = "pizza_calabresa"
+			loja._proximo_cliente = 999.0
+		if alvo != null and alvo.estado == "balcao" and alvo.chegou():
+			loja.anotar_pedido(alvo, "jogador")
+		if alvo != null and alvo.estado == "esperando":
+			break
+		await _esperar(0.25)
+		t += 0.25
+	checar(alvo != null and alvo.estado == "esperando", "cliente da pizza esperando")
+	if alvo != null and alvo.estado == "esperando":
+		checar(alvo.acao(j) == "", "mão vazia: nada pra entregar")
+		(forno.alvos["pizza_calabresa"] as ItemExtra).interagir(j)
+		checar(alvo.acao(j) == Dados.t("acao_entregar_prato", {"prato": Extras.nome("pizza_calabresa").to_lower()}),
+			"com a pizza na mão: Entregar pizza de calabresa")
+		alvo.interagir(j)
+		checar(j.mao_vazia() and is_equal_approx(float(alvo.avaliacao.get("nota", 0.0)), 5.0) and bool(alvo.pagamento.get("paga", false)),
+			"entregou a pizza direto: nota 5 e paga (%s)" % str(alvo.avaliacao))
+	Engine.time_scale = 1.0
+	_restaurar_clientes(pesos)
+	loja.queue_free()
+	await get_tree().process_frame
+	# cozinheiro busca o prato na estação e deixa na janela
+	await _teste_cozinheiro_prato()
+
+
+func _teste_cozinheiro_prato() -> void:
+	var pesos := _so_clientes("normal")
+	var loja := _nova_loja()
+	loja.colocar_peca({"id": "balcao_panelas", "pos": [2.1, 0, -4.6]})
+	var cand := Jogo.gerar_candidato(RandomNumberGenerator.new(), "cozinheiro")
+	cand["trait"] = "cantor"
+	Jogo.contratar(cand)
+	var coz: Funcionario = loja.funcionarios_nos[0]
+	loja.abrir_loja()
+	loja._proximo_cliente = 0.1
+	Engine.time_scale = 4.0
+	var alvo: Cliente = null
+	var t := 0.0
+	while t < 120.0:
+		if alvo == null and not loja.fila_pedido.is_empty():
+			alvo = loja.fila_pedido[0]
+			alvo.pedido.receita = ""
+			alvo.pedido.sem.clear()
+			alvo.pedido.fritas = false
+			alvo.pedido.bebida = ""
+			alvo.pedido.extra = "moqueca"
+			loja._proximo_cliente = 999.0
+		if not loja.lanches_prontos.is_empty():
+			break
+		await _esperar(0.25)
+		t += 0.25
+	var pronto: LanchePronto = loja.lanches_prontos[0] if not loja.lanches_prontos.is_empty() else null
+	checar(pronto != null and str(pronto.lanche.get("extra", "")) == "moqueca"
+		and (pronto.lanche.get("ingredientes", []) as Array).is_empty(),
+		"o cozinheiro anota, pega a moqueca no balcão de panelas e deixa na janela (%s)" % coz.estado)
+	Engine.time_scale = 1.0
+	_restaurar_clientes(pesos)
 	loja.queue_free()
 	await get_tree().process_frame
 

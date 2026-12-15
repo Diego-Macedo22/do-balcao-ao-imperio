@@ -30,6 +30,7 @@ var _montar := -1.0  # segundos de montagem na bancada (>= 0: montando)
 var _cortar := -1.0  # segundos cortando a batata na bancada (>= 0: cortando)
 var _palitos := false  # batata cortada, indo pra fritadeira
 var _pronto := false  # lanche montado, indo pra janela
+var _prato := ""  # prato de cozinha já pego na estação (pedido de prato)
 var _rota: Array[Vector3] = []
 var _ao_chegar: Callable
 var _espera := 0.0  # distraído
@@ -252,6 +253,7 @@ func _largar() -> void:
 	_cortar = -1.0
 	_palitos = false
 	_pronto = false
+	_prato = ""
 	# _segurando fica: o que está na mão (queimado) ainda vai pro lixo
 
 
@@ -352,6 +354,8 @@ func _peixes_faltam(fr: Fritadeira) -> int:
 
 ## Dá pra fazer esse pedido com o que a loja tem? (frango/linguiça pedem fogão; peixe, fritadeira)
 func sabe_fazer(pedido: Pedido) -> bool:
+	if pedido.eh_prato():
+		return loja.estacao_do_extra(pedido.extra) != null
 	for ing in pedido.esperado(Dados.ramo(Jogo.ramo)):
 		if Proteina.eh(ing) and _estacao(ing) == null:
 			return false
@@ -463,6 +467,7 @@ func _tentar_cozinhar() -> void:
 	_cortar = -1.0
 	_palitos = false
 	_pronto = false
+	_prato = ""
 
 
 ## Decide o próximo passo do preparo e vai até a estação (a ação acontece ao chegar).
@@ -549,6 +554,16 @@ func _preparar(delta: float) -> void:
 				if _palitos and fr.por_batata(self, false):
 					_palitos = false)
 			return
+	# prato de cozinha: pega pronto na estação dele (feijoada no balcão de panelas, pizza no forno)
+	if cliente.pedido.eh_prato() and _prato == "":
+		var est: VitrineExtras = loja.estacao_do_extra(cliente.pedido.extra)
+		if est == null:
+			_desistir_do_pedido()
+			return
+		_ir(Funcionario._no_chao(est.ponto_uso()), func():
+			if _prato == "" and is_instance_valid(est) and is_instance_valid(cliente):
+				_prato = str(est.tirar(cliente.pedido.extra).get("item", "")))
+		return
 	# tudo pronto: monta na bancada e leva pra janela
 	var faltam_fogo := _faltam.values().any(func(n): return int(n) > 0)
 	var tudo := not faltam_fogo and _carnes.is_empty() and _peixe_quer <= 0 \
@@ -579,8 +594,11 @@ func _fazer_lanche() -> Dictionary:
 	var ingredientes: Array = cliente.pedido.esperado(Dados.ramo(Jogo.ramo))
 	if _rng.randf() < float(trait_dados.get("chance_erro", 0.0)) * 0.5 and ingredientes.size() > 2:
 		ingredientes.remove_at(ingredientes.size() - 1)  # desastrado: esquece o último
-	return {"tipo": "lanche", "ingredientes": ingredientes, "pontos_carne": _pontos.duplicate(),
+	var lanche := {"tipo": "lanche", "ingredientes": ingredientes, "pontos_carne": _pontos.duplicate(),
 		"fritas": _fritas, "numero": cliente.numero, "gorjeta_mult": float(trait_dados.get("gorjeta_mult", 1.0))}
+	if _prato != "":
+		lanche["extra"] = _prato
+	return lanche
 
 
 # --- Andando pela cozinha -----------------------------------------------------------

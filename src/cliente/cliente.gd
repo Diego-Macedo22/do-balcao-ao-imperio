@@ -267,7 +267,14 @@ func acao(j: Jogador) -> String:
 		"esperando":
 			if j.segura("lanche") or not j.lanche_da_bandeja(numero, false).is_empty():
 				return Dados.t("acao_entregar")
+			if _prato_na_mao(j):
+				return Dados.t("acao_entregar_prato", {"prato": Extras.nome(str(j.segurando.get("item", ""))).to_lower()})
 	return ""
+
+
+## Prato de cozinha na mão, pra quem pediu prato: entrega direto, sem passar pela bancada.
+func _prato_na_mao(j: Jogador) -> bool:
+	return pedido.eh_prato() and j.segura("extra") and Extras.eh_prato(str(j.segurando.get("item", "")))
 
 
 func interagir(j: Jogador) -> void:
@@ -284,6 +291,10 @@ func interagir(j: Jogador) -> void:
 				var lanche := j.esvaziar_mao() if da_bandeja.is_empty() else da_bandeja
 				# lanche do cozinheiro leva o capricho dele na gorjeta
 				receber_lanche(lanche, float(lanche.get("gorjeta_mult", 1.0)))
+			elif _prato_na_mao(j):
+				var item := j.esvaziar_mao()
+				receber_lanche({"tipo": "lanche", "ingredientes": [], "pontos_carne": [], "fritas": "",
+					"bebida": "", "extra": str(item.get("item", ""))}, 1.0)
 
 
 func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:

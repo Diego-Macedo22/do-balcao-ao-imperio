@@ -1,0 +1,48 @@
+{
+  "_doc": "Cozinhas do restaurante (pedido do Diego, 2026-12-15). No novo jogo o jogador escolhe a cozinha inicial; as outras ele libera quando quiser no computador (aba Cozinhas), pagando preco_liberar, sem depender de nível. Liberar traz de graça a estacao_principal (chega de caminhão como encomenda). itens: tipo prato = pedido principal (o cliente pede só o prato, sem lanche); tipo extra = vai junto do lanche, igual coxinha e donut. Cada item é servido pronto numa estação (papel extras em construcao.json). forma/cor/cores = placeholder em código enquanto a Marin não entrega o modelo (assets/modelos/produtos/lanchonete/<id>.glb). medida = maior lado do modelo em metros. em_breve = aparece com cadeado até ter pratos. Lista completa de pratos por cozinha: PESQUISA_CARDAPIO_RT2.md.",
+  "chance_prato": 0.4,
+  "padrao": "brasileira",
+  "ordem": ["brasileira", "italiana", "japonesa", "mexicana", "chinesa", "indiana", "francesa", "arabe"],
+  "cozinhas": {
+    "brasileira": {
+      "cor": "#2E9E4F",
+      "preco_liberar": 600,
+      "estacao_principal": "balcao_panelas",
+      "itens": {
+        "feijoada": {"tipo": "prato", "preco": 26, "estacao": "balcao_panelas", "medida": 0.2, "forma": "tigela", "cor": "#3A2418", "cor2": "#C8643A"},
+        "prato_feito": {"tipo": "prato", "preco": 20, "estacao": "balcao_panelas", "medida": 0.24, "forma": "prato", "cores": ["#F4EEDC", "#5A3420", "#8A4B2F", "#4C956C"]},
+        "moqueca": {"tipo": "prato", "preco": 30, "estacao": "balcao_panelas", "medida": 0.22, "forma": "tigela", "cor": "#E07A2A", "cor2": "#F4E2B8", "pote": "#5A4A44"},
+        "strogonoff": {"tipo": "prato", "preco": 22, "estacao": "balcao_panelas", "medida": 0.24, "forma": "prato", "cores": ["#F4EEDC", "#C98A5A", "#E8C060"]},
+        "escondidinho": {"tipo": "prato", "preco": 22, "estacao": "balcao_panelas", "medida": 0.22, "forma": "travessa", "cor": "#F0D890", "cor2": "#D9A040"},
+        "pao_de_queijo": {"tipo": "extra", "preco": 5, "estacao": "estufa_salgados", "medida": 0.07, "forma": "bolinha", "cor": "#F0C870"},
+        "brigadeiro": {"tipo": "extra", "preco": 4, "estacao": "vitrine_doces", "medida": 0.05, "forma": "bolinha", "cor": "#4A2A1A", "cor2": "#2A160C"},
+        "pudim": {"tipo": "extra", "preco": 7, "estacao": "vitrine_doces", "medida": 0.11, "forma": "pudim", "cor": "#F2D27A", "cor2": "#A85A1E"},
+        "acai": {"tipo": "extra", "preco": 12, "estacao": "freezer_sorvete", "medida": 0.13, "forma": "tigela", "cor": "#4A1E4A", "cor2": "#E8C890"}
+      }
+    },
+    "italiana": {
+      "cor": "#C8433A",
+      "preco_liberar": 600,
+      "estacao_principal": "forno_pizza",
+      "itens": {
+        "pizza_mussarela": {"tipo": "prato", "preco": 24, "estacao": "forno_pizza", "medida": 0.26, "forma": "pizza", "cor": "#F2D27A", "cor2": "#3E7D3A"},
+        "pizza_calabresa": {"tipo": "prato", "preco": 26, "estacao": "forno_pizza", "medida": 0.26, "forma": "pizza", "cor": "#E8B860", "cor2": "#B5402E"},
+        "pizza_margherita": {"tipo": "prato", "preco": 26, "estacao": "forno_pizza", "medida": 0.26, "forma": "pizza", "cor": "#D6452E", "cor2": "#F4EEDC"},
+        "lasanha": {"tipo": "prato", "preco": 28, "estacao": "forno_pizza", "medida": 0.22, "forma": "travessa", "cor": "#E8A048", "cor2": "#B5402E"},
+        "espaguete_bolonhesa": {"tipo": "prato", "preco": 22, "estacao": "fogao_massas", "medida": 0.24, "forma": "macarrao", "cor": "#F0D890", "cor2": "#B5402E"},
+        "espaguete_carbonara": {"tipo": "prato", "preco": 24, "estacao": "fogao_massas", "medida": 0.24, "forma": "macarrao", "cor": "#F0D890", "cor2": "#F4EEDC"},
+        "ravioli": {"tipo": "prato", "preco": 24, "estacao": "fogao_massas", "medida": 0.24, "forma": "prato", "cores": ["#F0D890", "#F0D890", "#C8433A"]},
+        "arancini": {"tipo": "extra", "preco": 7, "estacao": "estufa_salgados", "medida": 0.08, "forma": "bolinha", "cor": "#D9903A"},
+        "tiramisu": {"tipo": "extra", "preco": 9, "estacao": "vitrine_doces", "medida": 0.1, "forma": "fatia", "cor": "#F4E6C8", "cor2": "#6A3E22"},
+        "cannoli": {"tipo": "extra", "preco": 8, "estacao": "vitrine_doces", "medida": 0.11, "forma": "canudo", "cor": "#D9A050", "cor2": "#F4EEDC"},
+        "gelato": {"tipo": "extra", "preco": 8, "estacao": "freezer_sorvete", "medida": 0.11, "forma": "copinho", "cor": "#9ED28A", "cor2": "#F4EEDC"}
+      }
+    },
+    "japonesa": {"cor": "#D64541", "em_breve": true},
+    "mexicana": {"cor": "#E8A030", "em_breve": true},
+    "chinesa": {"cor": "#C8302A", "em_breve": true},
+    "indiana": {"cor": "#E07A2A", "em_breve": true},
+    "francesa": {"cor": "#3A5FA8", "em_breve": true},
+    "arabe": {"cor": "#B8862E", "em_breve": true}
+  }
+}

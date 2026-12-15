@@ -1,11 +1,12 @@
 class_name TelaComputador
 extends TelaBase
-## Computador da loja, em abas: estoque (caixas vão pra geladeira), móveis (chegam de caminhão) e equipe.
+## Computador da loja, em abas: estoque (caixas vão pra geladeira), melhorias, cozinhas (o jogador libera
+## a que quiser, sem nível), móveis (chegam de caminhão) e equipe.
 ## Móveis é um catálogo de loja de verdade (Sims/House Flipper): filtro por grupo, cards com a foto 3D
 ## da peça na diagonal, nome e preço; o card escolhido aparece grande, girando, com o botão de encomendar.
 
 const ICONES := "res://assets/ui/icones/menu/%s.svg"
-const ICONE_ABA := {"melhorias": "estrela_xp"}  # sem ícone no menu: usa um da interface
+const ICONE_ABA := {"melhorias": "estrela_xp", "cozinhas": "frigideira"}  # sem ícone no menu: usa um da interface
 const ICONE_EQUIP := {"jarrinha_gorjeta": "dinheiro", "faca_aco": "cozinha", "chapa_grande": "cozinha",
 	"fritadeira_dupla": "cozinha", "cubas_p": "estoque", "cubas_m": "estoque", "cubas_refrigerada": "estoque"}
 const COLUNAS := 4
@@ -39,8 +40,8 @@ func montar() -> void:
 	painel.custom_minimum_size = Vector2(1180, 0)
 	var abas := linha()
 	abas.alignment = BoxContainer.ALIGNMENT_CENTER
-	for aba in ["estoque", "melhorias", "moveis", "equipe"]:
-		var b := Tema.botao(Dados.t("pc_aba_" + aba), _mostrar_aba.bind(aba), Vector2(220, 64))
+	for aba in ["estoque", "melhorias", "cozinhas", "moveis", "equipe"]:
+		var b := Tema.botao(Dados.t("pc_aba_" + aba), _mostrar_aba.bind(aba), Vector2(190, 64))
 		b.name = "Aba_" + aba
 		_com_icone(b, aba, 40)
 		abas.add_child(b)
@@ -87,6 +88,7 @@ func _mostrar_aba(aba: String) -> void:
 		"estoque": _montar_estoque()
 		"moveis": _montar_moveis()
 		"melhorias": _montar_melhorias()
+		"cozinhas": _montar_cozinhas()
 		"equipe":
 			_area_equipe = VBoxContainer.new()
 			_area_equipe.add_theme_constant_override("separation", 10)
@@ -265,6 +267,80 @@ func _card_melhoria(tipo: String, id: String) -> Control:
 	return card
 
 
+# --- Cozinhas -----------------------------------------------------------------------
+
+## Um cartão por cozinha: as liberadas mostram os pratos; as outras, o preço (escolha livre, sem nível);
+## as que ainda não têm pratos ficam com cadeado.
+func _montar_cozinhas() -> void:
+	var topo := Tema.rotulo(Dados.t("pc_cozinhas_topo"), 20, Tema.DESTAQUE)
+	topo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_area.add_child(topo)
+	var rolagem := ScrollContainer.new()
+	rolagem.custom_minimum_size = Vector2(0, 450)
+	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_area.add_child(rolagem)
+	var grade := GridContainer.new()
+	grade.name = "Cozinhas"
+	grade.columns = 4
+	grade.add_theme_constant_override("h_separation", 14)
+	grade.add_theme_constant_override("v_separation", 14)
+	rolagem.add_child(grade)
+	for id in Cozinhas.ids():
+		if Cozinhas.existe(id):
+			grade.add_child(_card_cozinha(str(id)))
+
+
+func _card_cozinha(id: String) -> Control:
+	var card := PanelContainer.new()
+	card.name = "Cozinha_" + id
+	card.custom_minimum_size = Vector2(250, 0)
+	var estilo := StyleBoxFlat.new()
+	var liberada := Jogo.cozinha_liberada(id)
+	var breve := Cozinhas.em_breve(id)
+	estilo.bg_color = Cozinhas.cor(id).lightened(0.6) if not breve else Tema.CREME.darkened(0.08)
+	estilo.border_color = Cozinhas.cor(id)
+	estilo.set_border_width_all(4 if liberada else 0)
+	estilo.set_corner_radius_all(16)
+	estilo.set_content_margin_all(12)
+	card.add_theme_stylebox_override("panel", estilo)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	card.add_child(v)
+	var nome := Tema.rotulo(Cozinhas.nome(id), 26, Cozinhas.cor(id).darkened(0.3) if not breve else Tema.TEXTO)
+	nome.add_theme_font_override("font", Tema.fonte(true))
+	v.add_child(nome)
+	var texto := Dados.t("pc_em_breve") if breve else Cozinhas.descricao(id)
+	if not breve:
+		var pratos: Array = Cozinhas.pratos_de(id).map(func(p): return Extras.nome(p))
+		texto += "\n\n" + Dados.t("pc_cozinha_pratos", {"pratos": ", ".join(pratos)})
+	var desc := Tema.rotulo(texto, 16)
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.custom_minimum_size = Vector2(226, 130)
+	v.add_child(desc)
+	if breve:
+		var b0 := Tema.botao("🔒 " + Dados.t("pc_em_breve"), func(): pass, Vector2(0, 54))
+		b0.disabled = true
+		v.add_child(b0)
+	elif liberada:
+		var sua := Jogo.cozinhas.find(id) == 0
+		v.add_child(Tema.rotulo(Dados.t("pc_cozinha_inicial" if sua else "pc_cozinha_liberada"), 20, Tema.SUCESSO.darkened(0.3)))
+	else:
+		var b := Tema.botao(Dados.t("pc_cozinha_liberar", {"preco": Dados.reais(Cozinhas.preco(id))}),
+			_liberar_cozinha.bind(id), Vector2(0, 58))
+		b.name = "Liberar_" + id
+		b.disabled = Jogo.dinheiro < Cozinhas.preco(id)
+		v.add_child(b)
+	return card
+
+
+func _liberar_cozinha(id: String) -> void:
+	if not Jogo.liberar_cozinha(id):
+		Eventos.avisar(Dados.t("pc_sem_dinheiro"), "ruim")
+		return
+	Visuais.tocar("contratou")
+	_mostrar_aba("cozinhas")
+
+
 func _desbloquear(tipo: String, id: String) -> void:
 	if not Jogo.desbloquear(tipo, id):
 		return
@@ -348,8 +424,10 @@ func _montar_moveis() -> void:
 ## Ids à venda do grupo ("tudo" = todos), do mais barato ao mais caro.
 static func pecas_do_grupo(grupo: String) -> Array:
 	var pecas: Dictionary = Dados.construcao.get("pecas", {})
+	# estação de cozinha que o jogador ainda não liberou nem aparece (aba Cozinhas)
 	var ids: Array = pecas.keys().filter(func(i): return pecas[i].has("preco") \
-		and (grupo == "tudo" or str(pecas[i].get("grupo", "salao")) == grupo))
+		and (grupo == "tudo" or str(pecas[i].get("grupo", "salao")) == grupo) \
+		and (str(pecas[i].get("cozinha", "")) == "" or Jogo.cozinha_liberada(str(pecas[i]["cozinha"]))))
 	ids.sort_custom(func(a, b):
 		var pa := float(pecas[a]["preco"])
 		var pb := float(pecas[b]["preco"])

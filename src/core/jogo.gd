@@ -21,6 +21,7 @@ var nivel: int = 1
 var liberados: Array = []  # ingredientes que a loja já pode usar (data/progressao.json)
 var equipamentos: Array = []  # melhorias compradas
 var novidades: Dictionary = {}  # id -> dia em que foi comprado (selo "novo!" por um dia)
+var cozinhas: Array = []  # cozinhas liberadas (data/cozinhas.json); a primeira é a que o jogador escolheu no começo
 var fase: String = "fechada"  # fechada, aberta, fechando, balanco
 var registro: Dictionary = {}  # contabilidade do dia em andamento
 
@@ -30,7 +31,8 @@ func _ready() -> void:
 	iniciar_dia()
 
 
-func novo_jogo(p_personagem: String) -> void:
+## cozinha_inicial: a que o jogador escolheu (vazio = a padrão). A estação principal dela chega de caminhão.
+func novo_jogo(p_personagem: String, cozinha_inicial: String = "") -> void:
 	var r := Dados.ramo("lanchonete")
 	ramo = "lanchonete"
 	personagem = p_personagem
@@ -48,6 +50,12 @@ func novo_jogo(p_personagem: String) -> void:
 	liberados = liberados_iniciais()
 	equipamentos = equipamentos_iniciais()
 	novidades = {}
+	if not Cozinhas.existe(cozinha_inicial) or Cozinhas.em_breve(cozinha_inicial):
+		cozinha_inicial = Cozinhas.padrao()
+	cozinhas = [cozinha_inicial] if cozinha_inicial != "" else []
+	var est := Cozinhas.estacao_principal(cozinha_inicial)
+	if est != "" and not Dados.peca(est).is_empty():
+		encomendas.append(est)  # vem na caixa, na calçada: o jogador põe onde quiser
 	iniciar_dia()
 	salvar()
 
@@ -81,6 +89,29 @@ func gastar(valor: float, tipo: String = "compras") -> bool:
 	dinheiro -= valor
 	registro[tipo] = float(registro.get(tipo, 0.0)) + valor
 	Eventos.dinheiro_mudou.emit(dinheiro)
+	return true
+
+
+# --- Cozinhas ------------------------------------------------------------------
+
+func cozinha_liberada(id: String) -> bool:
+	return cozinhas.has(id)
+
+
+## Libera mais uma cozinha (escolha do jogador, sem nível): paga e ganha a estação principal dela,
+## que entra nas encomendas (a loja manda o caminhão, no sinal). false se não deu.
+func liberar_cozinha(id: String) -> bool:
+	if cozinha_liberada(id) or not Cozinhas.existe(id) or Cozinhas.em_breve(id):
+		return false
+	if not gastar(Cozinhas.preco(id), "compras"):
+		return false
+	cozinhas.append(id)
+	novidades["cozinha_" + id] = dia
+	var est := Cozinhas.estacao_principal(id)
+	if est != "" and not Dados.peca(est).is_empty():
+		encomendas.append(est)
+	Eventos.cozinha_liberada.emit(id)
+	salvar()
 	return true
 
 
@@ -350,7 +381,8 @@ static func nivel_movel(id_peca: String) -> int:
 
 
 func movel_liberado(id_peca: String) -> bool:
-	return nivel >= nivel_movel(id_peca)
+	var cz := str(Dados.peca(id_peca).get("cozinha", ""))
+	return nivel >= nivel_movel(id_peca) and (cz == "" or cozinha_liberada(cz))
 
 
 ## O maior valor de `chave` entre os equipamentos comprados (ou `padrao`).
@@ -485,6 +517,7 @@ func para_dict() -> Dictionary:
 		"funcionarios": funcionarios, "controles_toque": controles_toque,
 		"layout": layout, "encomendas": encomendas,
 		"xp": xp, "liberados": liberados, "equipamentos": equipamentos, "novidades": novidades,
+		"cozinhas": cozinhas,
 	}
 
 
@@ -507,6 +540,8 @@ func de_dict(d: Dictionary) -> void:
 	liberados = d.get("liberados", liberados_iniciais() + ["bacon"])
 	equipamentos = d.get("equipamentos", equipamentos_iniciais())
 	novidades = d.get("novidades", {})
+	# save de antes das cozinhas: fica com a padrão (a lanchonete já servia coxinha e pastel)
+	cozinhas = d.get("cozinhas", [Cozinhas.padrao()])
 	iniciar_dia()
 
 
