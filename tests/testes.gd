@@ -1308,7 +1308,16 @@ func _teste_entrega() -> void:
 	loja.entregas.a_caminho[0]["t"] = 0.05  # pula a espera
 	await _esperar(0.3)
 	checar(loja.entregas.caminhoes.size() == 1, "caminhão aparece na rua")
-	await _esperar(6.8)
+	var rodas: Array = loja.entregas.caminhoes[0]["rodas"] if loja.entregas.caminhoes.size() == 1 else []
+	if not rodas.is_empty():
+		var roda: Node3D = rodas[0]
+		var antes := roda.basis
+		await _esperar(0.12)
+		var eixo := roda.basis.y.normalized()  # o cilindro da roda: eixo local Y, deitado no Z do caminhão
+		checar(absf(eixo.dot(Vector3(0, 0, 1))) > 0.99, "a roda gira no eixo do caminhão, não de lado")
+		checar(roda.basis.x.angle_to(antes.x) > 0.3, "a roda rola enquanto o caminhão anda")
+		checar(roda.basis.x.cross(antes.x).z > 0.0, "rola pra frente (o topo da roda vai pro lado que o caminhão anda)")
+	await _esperar(6.68)
 	checar(loja.entregas.caminhoes.is_empty(), "caminhão vai embora sem parar")
 	checar(loja.entregas.caixas.size() == 1, "jogou uma caixa")
 	var cx: CaixaEntrega = loja.entregas.caixas[0]

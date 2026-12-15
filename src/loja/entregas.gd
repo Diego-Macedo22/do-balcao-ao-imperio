@@ -103,10 +103,10 @@ func _chamar_caminhao(ids: Array) -> void:
 func _andar_caminhao(c: Dictionary, delta: float) -> void:
 	var no: Node3D = c["no"]
 	c["t"] += delta
+	var antes := no.position
 	no.position.x += VELOCIDADE * delta
 	_balancar(c, delta)
-	for r in c["rodas"]:
-		(r as Node3D).rotate_object_local(Vector3(0, 0, 1), -VELOCIDADE / RAIO_RODA * delta)
+	_girar_rodas(c, no.position - antes)
 	if not c["buzinou"] and no.position.x > X_ARREMESSO - 9.0:
 		c["buzinou"] = true
 		(no.get_node("Buzina") as AudioStreamPlayer3D).play()
@@ -117,6 +117,19 @@ func _andar_caminhao(c: Dictionary, delta: float) -> void:
 	if no.position.x > X_FIM:
 		no.queue_free()
 		caminhoes.erase(c)
+
+
+## As rodas rolam no eixo do caminhão (o Z dele, de um lado ao outro), o quanto ele andou pra frente:
+## andando pra trás, giram ao contrário. O eixo é o do caminhão, não o da roda (o cilindro da roda já
+## vem deitado no modelo, então o eixo local dela não é o da rolagem).
+func _girar_rodas(c: Dictionary, deslocamento: Vector3) -> void:
+	var no: Node3D = c["no"]
+	var frente := no.basis.x.normalized()  # o caminhão anda pro +X dele
+	var eixo := Vector3(0, 0, 1)  # no espaço do caminhão (o pai das rodas)
+	var angulo := -deslocamento.dot(frente) / RAIO_RODA
+	for r in c["rodas"]:
+		var roda := r as Node3D
+		roda.basis = Basis(eixo, angulo) * roda.basis
 
 
 ## Mola amortecida: de vez em quando a rua dá um tranquinho e a carroceria quica de leve,
