@@ -102,7 +102,7 @@ func _loja_cheia() -> void:
 	# mancha no chão: o zelador vem (fora do vídeo) e esfrega com a placa do lado
 	var z: Ajudante = null
 	for f in loja.funcionarios_nos:
-		if (f as Ajudante).funcao() == "zelador":
+		if f is Ajudante and (f as Ajudante).funcao() == "zelador":
 			z = f
 	var mancha := Sujeira.new()
 	loja.add_child(mancha)
