@@ -161,5 +161,16 @@
   "montagem_bebida": "Bebida: {bebida}",
   "obj_maquina_refrigerante": "Máquina de refrigerante", "peca_maquina_refrigerante": "Máquina de refrigerante",
   "aviso_combo": "Combo completo! Desconto e gorjeta caprichada",
-  "aviso_bebida_errada": "Bebida errada!"
+  "aviso_bebida_errada": "Bebida errada!",
+  "funcao_cozinheiro": "Cozinheiro(a)",
+  "funcao_atendente": "Atendente",
+  "funcao_garcom": "Garçom/Garçonete",
+  "funcao_zelador": "Zelador(a)",
+  "pc_contratar_funcao": "Contratar {funcao}",
+  "pc_funcionario_linha": "{funcao}: {nome} ({trait})",
+  "pc_dica_cozinheiro": "Cozinha os pedidos e deixa o lanche na janela.",
+  "pc_dica_atendente": "Fica no caixa: anota os pedidos e passa pro cozinheiro.",
+  "pc_dica_garcom": "Leva o lanche da janela pro cliente e serve a bebida.",
+  "pc_dica_zelador": "Varre a sujeira do salão.",
+  "pc_candidato_funcao": "{funcao}: {nome}\\n{trait} · R$ {salario}/dia"
 }

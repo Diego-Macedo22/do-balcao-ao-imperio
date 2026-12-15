@@ -463,30 +463,40 @@ func _grade() -> GridContainer:
 func _montar_equipe() -> void:
 	for filho in _area_equipe.get_children():
 		filho.queue_free()
-	if not Jogo.funcionarios.is_empty():
-		for f in Jogo.funcionarios:
-			_area_equipe.add_child(Tema.rotulo(Dados.t("pc_ja_tem_funcionario",
-				{"nome": f["nome"], "trait": Dados.t("trait_" + str(f["trait"]))}), 22))
-		return
+	for f in Jogo.funcionarios:
+		_area_equipe.add_child(Tema.rotulo(Dados.t("pc_funcionario_linha", {"funcao": Dados.t("funcao_" + str(f.get("funcao", "cozinheiro"))),
+			"nome": f["nome"], "trait": Dados.t("trait_" + str(f["trait"]))}), 22))
 	var dia_libera := int(Dados.cfg("dia_libera_contratacao", 2))
 	if Jogo.dia < dia_libera:
 		_area_equipe.add_child(Tema.rotulo(Dados.t("pc_contratacao_bloqueada", {"dia": dia_libera}), 22, Color(Tema.TEXTO, 0.6)))
 		return
 	if _candidato.is_empty():
-		_area_equipe.add_child(Tema.botao(Dados.t("pc_contratar"), _novo_candidato, Vector2(360, 64)))
+		var grade := GridContainer.new()
+		grade.columns = 2
+		grade.add_theme_constant_override("h_separation", 12)
+		grade.add_theme_constant_override("v_separation", 8)
+		for fid in Jogo.FUNCOES:
+			if Jogo.tem_funcionario(fid):
+				continue
+			var b := Tema.botao(Dados.t("pc_contratar_funcao", {"funcao": Dados.t("funcao_" + fid)}), _novo_candidato.bind(fid), Vector2(300, 60))
+			b.tooltip_text = Dados.t("pc_dica_" + fid)
+			grade.add_child(b)
+		_area_equipe.add_child(grade)
 		return
-	_area_equipe.add_child(Tema.rotulo(Dados.t("pc_candidato", {
+	var fc := str(_candidato.get("funcao", "cozinheiro"))
+	_area_equipe.add_child(Tema.rotulo(Dados.t("pc_candidato_funcao", {"funcao": Dados.t("funcao_" + fc),
 		"nome": _candidato["nome"], "trait": Dados.t("trait_" + str(_candidato["trait"])),
 		"salario": "%.0f" % float(_candidato["salario"])}), 24, Tema.TEXTO))
+	_area_equipe.add_child(Tema.rotulo(Dados.t("pc_dica_" + fc), 18, Color(Tema.TEXTO, 0.7)))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 12)
 	h.add_child(Tema.botao(Dados.t("pc_contratar_botao"), _contratar, Vector2(240, 64)))
-	h.add_child(Tema.botao(Dados.t("pc_outro_candidato"), _novo_candidato, Vector2(280, 64)))
+	h.add_child(Tema.botao(Dados.t("pc_outro_candidato"), _novo_candidato.bind(fc), Vector2(280, 64)))
 	_area_equipe.add_child(h)
 
 
-func _novo_candidato() -> void:
-	_candidato = Jogo.gerar_candidato(_rng)
+func _novo_candidato(funcao_id := "cozinheiro") -> void:
+	_candidato = Jogo.gerar_candidato(_rng, funcao_id)
 	_montar_equipe()
 
 

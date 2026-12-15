@@ -324,7 +324,7 @@ func sair(chave_fala: String = "") -> void:
 func _sortear_modelo(rng: RandomNumberGenerator) -> String:
 	var base := "cliente_" + tipo
 	var opcoes: Array[String] = [base]
-	for i in range(2, 10):
+	for i in range(2, 30):
 		var id := "%s_%d" % [base, i]
 		if not ResourceLoader.exists(Visuais.caminho("personagem", id)):
 			break

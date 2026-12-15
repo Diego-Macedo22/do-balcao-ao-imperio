@@ -24,6 +24,7 @@ func _ready() -> void:
 	await _teste_fritadeira()
 	await _teste_fogao_e_dupla()
 	await _teste_bebidas_e_combo()
+	await _teste_equipe_nova()
 	await _teste_cozinha()
 	_testes_negociacao()
 	await _teste_vender_movel()
@@ -767,6 +768,65 @@ func _teste_bebidas_e_combo() -> void:
 	j.segurar({"tipo": "bebida", "sabor": "limao"})
 	loja.lixeira.interagir(j)
 	checar(j.mao_vazia(), "copo errado vai pro lixo")
+
+
+func _teste_equipe_nova() -> void:
+	print("Equipe nova: atendente anota, cozinheiro faz, garçom serve a bebida e entrega, zelador varre")
+	var pesos := _so_clientes("normal")
+	var loja := _nova_loja()
+	for ing in ["pao", "queijo", "alface", "tomate", "batata", "carne"]:
+		Jogo.estoque_estacao[ing] = 10
+	var maq := loja.colocar_peca({"id": "maquina_refrigerante", "pos": [1.75, 0, -4.72]}) as MaquinaBebida
+	checar(not Jogo.tem_funcionario("atendente"), "sem atendente no começo")
+	for fid in ["cozinheiro", "atendente", "garcom", "zelador"]:
+		var cand := Jogo.gerar_candidato(RandomNumberGenerator.new(), fid)
+		cand["trait"] = "lento_caprichoso" if fid == "cozinheiro" else "cantor"
+		Jogo.contratar(cand)
+	checar(loja.funcionarios_nos.size() == 4 and loja.funcionarios_nos[1] is Ajudante and Jogo.tem_funcionario("garcom"),
+		"quatro funcionários, um de cada função")
+	var atendente: Ajudante = loja.funcionarios_nos[1]
+	var garcom: Ajudante = loja.funcionarios_nos[2]
+	var zelador: Ajudante = loja.funcionarios_nos[3]
+	checar(atendente.funcao() == "atendente" and garcom.funcao() == "garcom" and zelador.funcao() == "zelador",
+		"cada ajudante sabe a sua função")
+	loja.criar_sujeira()
+	var sujeira: Sujeira = loja.sujeiras[0]
+	loja.abrir_loja()
+	loja._proximo_cliente = 0.1
+	Engine.time_scale = 4.0
+	var t := 0.0
+	var alvo: Cliente = null
+	var anotou_atendente := false
+	var cozinheiro_pegou := false
+	var garcom_serviu := false
+	while t < 160.0:
+		if alvo == null and not loja.fila_pedido.is_empty():
+			alvo = loja.fila_pedido[0]
+			alvo.pedido.receita = "x_burguer" if Dados.ramo(Jogo.ramo)["cardapio"].has("x_burguer") else alvo.pedido.receita
+			alvo.pedido.sem.clear()
+			alvo.pedido.fritas = false
+			alvo.pedido.bebida = "guarana"
+		if alvo != null and is_instance_valid(alvo):
+			anotou_atendente = anotou_atendente or alvo.pedido.responsavel in ["atendente", "funcionario"]
+			cozinheiro_pegou = cozinheiro_pegou or alvo.pedido.responsavel == "funcionario"
+			garcom_serviu = garcom_serviu or garcom.estado == "servindo"
+			if alvo.estado == "saindo" or not alvo.avaliacao.is_empty():
+				break
+		if loja._proximo_cliente < 30.0 and alvo != null:
+			loja._proximo_cliente = 999.0
+		await _esperar(0.25)
+		t += 0.25
+	checar(anotou_atendente and cozinheiro_pegou, "o atendente anota e o cozinheiro pega o pedido")
+	checar(garcom_serviu, "o garçom vai na máquina servir o guaraná")
+	checar(alvo != null and is_instance_valid(alvo) and not alvo.avaliacao.is_empty()
+		and str(alvo.avaliacao.get("bebida", "")) == "guarana",
+		"o garçom entrega o lanche com o guaraná pro cliente %s" % (garcom.estado + " " + str(alvo.avaliacao if alvo != null and is_instance_valid(alvo) else "")))
+	checar(not loja.sujeiras.has(sujeira), "o zelador varreu a sujeira (%s)" % zelador.estado)
+	checar(maq.bicos.all(func(b): return b["no"] == null), "nenhum copo esquecido na máquina")
+	Engine.time_scale = 1.0
+	_restaurar_clientes(pesos)
+	loja.queue_free()
+	await get_tree().process_frame
 
 
 func _teste_fogao_e_dupla() -> void:

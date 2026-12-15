@@ -55,10 +55,13 @@ func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 	add_child(forma)
 	var corpo := Visuais.modelo("personagem", "funcionario_" + str(dados["funcao"]), "", Vector3(0.6, 1.6, 0.6),
 		{"forma": "capsula", "cor": Color("#FFF1D6")})
-	_pintar_maos(corpo)
+	var cozinheiro := str(dados["funcao"]) == "cozinheiro"
+	if cozinheiro:
+		_pintar_maos(corpo)
 	add_child(corpo)
 	_corpo = corpo
-	_ajustar_roupa(corpo)
+	if cozinheiro:
+		_ajustar_roupa(corpo)
 	if corpo.name == "Placeholder":
 		var chapeu := Visuais.placeholder(Vector3(0.4, 0.25, 0.4), {"cor": Color("#D64541")})
 		chapeu.position.y = 1.6
@@ -150,7 +153,19 @@ func _process(delta: float) -> void:
 					_tempo = 15.0
 					Eventos.avisar(Dados.t("aviso_funcionario_dormiu", {"nome": nome()}), "ruim")
 					return
-				var c: Cliente = loja.cliente_aguardando_anotacao()
+				# pedido que o atendente anotou e ninguém está fazendo: pega direto
+				var anotado: Cliente = loja.pedido_sem_cozinheiro()
+				if anotado != null and sabe_fazer(anotado.pedido):
+					cliente = anotado
+					cliente.pedido.responsavel = "funcionario"
+					loja.tickets.erase(cliente.pedido)
+					Eventos.pedidos_mudaram.emit()
+					_rota.clear()
+					_ao_chegar = Callable()
+					_tentar_cozinhar()
+					return
+				# com atendente na equipe, quem anota é ele
+				var c: Cliente = null if loja.tem_funcao("atendente") else loja.cliente_aguardando_anotacao()
 				if c != null and sabe_fazer(c.pedido):
 					cliente = c
 					cliente.reservado = true

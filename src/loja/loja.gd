@@ -437,7 +437,7 @@ func ponto_espera(i: int) -> Vector3:
 
 
 func _criar_funcionario(dados_f: Dictionary) -> void:
-	var f := Funcionario.new()
+	var f: Funcionario = Funcionario.new() if str(dados_f.get("funcao", "cozinheiro")) == "cozinheiro" else Ajudante.new()
 	f.name = "Funcionario"
 	add_child(f)
 	f.preparar(self, dados_f)
@@ -446,6 +446,9 @@ func _criar_funcionario(dados_f: Dictionary) -> void:
 
 
 func _posicionar_funcionario(f: Node3D) -> void:
+	if f is Ajudante:
+		f.global_position = (f as Ajudante).posto()
+		return
 	f.global_position = ponto_da_peca(chapa, "ponto_uso_2")
 	f.global_position.y = 0.0
 	f.rotation.y = chapa.rotation.y  # olhando pra chapa (frente do personagem = -Z)
@@ -613,13 +616,29 @@ func cliente_aguardando_anotacao() -> Cliente:
 	return null
 
 
+## Tem alguém dessa função na equipe?
+func tem_funcao(funcao: String) -> bool:
+	for f in funcionarios_nos:
+		if is_instance_valid(f) and str(f.dados.get("funcao", "")) == funcao:
+			return true
+	return false
+
+
+## Cliente cujo pedido o atendente anotou e ninguém pegou pra fazer (o cozinheiro pega daqui).
+func pedido_sem_cozinheiro() -> Cliente:
+	for c in esperando:
+		if is_instance_valid(c) and c.estado == "esperando" and c.pedido.responsavel == "atendente" and not c.reservado:
+			return c
+	return null
+
+
 func anotar_pedido(c: Cliente, quem: String) -> void:
 	c.pedido.responsavel = quem
 	fila_pedido.erase(c)
 	esperando.append(c)
 	c.estado = "esperando"
-	if quem == "jogador":
-		tickets.append(c.pedido)
+	if quem == "jogador" or quem == "atendente":
+		tickets.append(c.pedido)  # do atendente: fica no quadro até o cozinheiro pegar (ou o jogador fazer)
 		Eventos.avisar(Dados.t("aviso_pedido_anotado", {"n": c.numero}))
 	Visuais.tocar("anotar")
 	_atualizar_filas()
@@ -798,7 +817,7 @@ func criar_sujeira() -> void:
 	sujeiras.append(s)
 
 
-func sujeira_limpa(s: Sujeira, j: Jogador) -> void:
+func sujeira_limpa(s: Sujeira, j: Node3D) -> void:
 	sujeiras.erase(s)
 	# a parte cômica: a sujeira sai voando longe
 	var bola := RigidBody3D.new()

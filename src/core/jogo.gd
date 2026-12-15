@@ -194,18 +194,26 @@ func intervalo_clientes() -> float:
 
 # --- Equipe -------------------------------------------------------------------
 
-func gerar_candidato(rng: RandomNumberGenerator) -> Dictionary:
+const FUNCOES := ["cozinheiro", "atendente", "garcom", "zelador"]
+
+
+func gerar_candidato(rng: RandomNumberGenerator, funcao_id := "cozinheiro") -> Dictionary:
 	var nomes: Array = Dados.funcionarios.get("nomes", ["Fulano"])
 	var traits: Array = Dados.funcionarios.get("traits", {}).keys()
 	var trait_id: String = traits[rng.randi() % traits.size()]
-	var funcao: Dictionary = Dados.funcionarios["funcoes"]["cozinheiro"]
+	var funcao: Dictionary = Dados.funcionarios["funcoes"][funcao_id]
 	var mult := float(Dados.funcionarios["traits"][trait_id].get("salario_mult", 1.0))
 	return {
 		"nome": nomes[rng.randi() % nomes.size()],
 		"trait": trait_id,
-		"funcao": "cozinheiro",
+		"funcao": funcao_id,
 		"salario": roundf(float(funcao.get("salario_base", 30)) * mult),
 	}
+
+
+## Já tem alguém dessa função? (um de cada por enquanto)
+func tem_funcionario(funcao_id: String) -> bool:
+	return funcionarios.any(func(f): return str(f.get("funcao", "cozinheiro")) == funcao_id)
 
 
 func contratar(candidato: Dictionary) -> void:

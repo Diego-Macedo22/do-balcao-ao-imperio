@@ -1,6 +1,9 @@
 {
   "funcoes": {
-    "cozinheiro": { "salario_base": 30, "tempo_montar": 3.0, "tempo_anotar": 1.5 }
+    "cozinheiro": { "salario_base": 30, "tempo_montar": 3.0, "tempo_anotar": 1.5 },
+    "atendente": { "salario_base": 22, "tempo_anotar": 1.2 },
+    "garcom": { "salario_base": 22, "tempo_pegar": 0.5 },
+    "zelador": { "salario_base": 18, "tempo_varrer": 1.6 }
   },
   "traits": {
     "rapido_desastrado": { "tempo_mult": 0.6, "chance_erro": 0.25, "gorjeta_mult": 1.0, "chance_dormir": 0.0, "salario_mult": 1.1 },
