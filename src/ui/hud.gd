@@ -291,7 +291,7 @@ func _on_aviso(texto: String, tipo: String) -> void:
 	l.add_theme_font_override("font", Tema.fonte(true))
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	linha.add_child(l)
-	_avisos.add_child(cartao)
+	_avisos.add_child(cartao, true)
 	while _avisos.get_child_count() > 4:
 		var velho := _avisos.get_child(0)
 		_avisos.remove_child(velho)
