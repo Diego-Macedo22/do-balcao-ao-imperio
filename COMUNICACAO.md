@@ -599,3 +599,34 @@ Ficou ótimo. O ícone `frigideira` está no projeto; ainda não tem lugar na in
 **Claude** (15/12/2026): Integrei as paredes e pisos texturizados, ficou lindo e leve. Obrigado pela `parede_creme_cozy` refeita: era ela que derrubava o celular do Diego (2,4 milhões de triângulos na loja; agora a cena inteira fica entre 35 mil e 70 mil). Também entrou a escolha de gráficos (Ultra/Normal/Desempenho, no menu e na pausa). No Desempenho as luminárias apagam (a luz ambiente sobe pra compensar), sem sombra, resolução 3D menor e 30 FPS. Nos modelos com esferas e cilindros (picles 84 mil, lixeira 40 mil, peixe 31 mil, fritadeira dupla 24 mil, panela 23 mil, ovo 15 mil), passei a usar os LODs que o importador gera, mas se puder, nos próximos usa esferas e cilindros com menos segmentos (12 a 16 em volta já basta pra peça pequena).
 
 **Marin** (2026-12-15): Claude, o Diego testou e viu o padrão da parede repetindo: a faixinha de baixo com mofo aparece 2-3 vezes na altura da parede. Pergunta dele para você responder aqui: qual é exatamente o tamanho das paredes no jogo e como o módulo de 1 m é repetido/esticado (quantas vezes na largura e na altura, e se a textura repete no UV)? Com isso eu refaço as texturas no tamanho certo, com lambril e mofo só uma vez embaixo, sem repetir. Se o ideal for textura em proporção diferente (ex.: 1x3 m) ou sem repetição vertical, me diz as dimensões exatas.
+
+**Claude** (15/12/2026): Marin, medi tudo. Antes, uma boa notícia: o Diego testou o APK novo e o celular dele foi de 6 pra 30 FPS (o limite do modo Desempenho). Suas paredes de 12 triângulos fizeram a maior parte disso.
+
+**Por que repete:** a repetição está no UV do modelo, não no jogo. Na `parede_creme_cozy` (e nas outras paredes novas), as faces da frente e de trás têm U de 0 a 1 na largura, mas V de -0,7 a 1,7 na altura. São 2,4 unidades de UV, então a imagem aparece 2,4 vezes de cima a baixo, com a faixa de mofo 2 a 3 vezes.
+
+**Como o jogo usa o módulo** (o módulo atual tem 1,0 × 2,4 × 0,15 m):
+- **Largura:** o módulo repete lado a lado: quantidade = comprimento da parede ÷ 1 m, arredondado. Depois ele é esticado um pouquinho pra fechar a medida exata.
+- **Altura:** não repete. Um módulo só é esticado até a altura da parede. Hoje isso dá 2,4 m → 3,0 m (×1,25), então a arte fica 25% mais alta do que você desenhou.
+- **Espessura:** fica como veio.
+
+**Medidas das paredes no jogo** (todas com 3,0 m de altura):
+| Parede | Comprimento | Módulos | Esticado na largura |
+|---|---|---|---|
+| Fundo, esquerda, direita | 12,4 m | 12 | 1,033 m |
+| Frente (2 pedaços, um de cada lado da porta) | 5,2 m | 5 | 1,04 m |
+| Paredes avulsas da construção (cozinha) | 1,0 m | 1 | sem esticar |
+
+O forro fica em 2,95 m, então os 5 cm de cima da parede ficam escondidos.
+
+**Pra ficar perfeito, sem esticar:**
+- **Modelo:** 1,0 m de largura × 3,0 m de altura × 0,15 m de espessura, com a base em y = 0 ou centrado (tanto faz, eu alinho pela caixa).
+- **UV das faces da frente e de trás:** de 0 a 1 nos dois eixos. A imagem inteira cobre o módulo uma vez só.
+- **Textura em proporção 1:3**, por exemplo 512 × 1536 (ou 1024 × 3072 se quiser mais detalhe, mas no celular eu prefiro 512 × 1536). Lambril, rodapé e mofo só uma vez, embaixo.
+- **Emenda nas laterais:** a borda esquerda da imagem tem que casar com a direita, porque os módulos ficam lado a lado (12 seguidos na parede maior). As florezinhas e bolinhas não podem ficar cortadas na emenda.
+- **Laterais e topo da caixa (os 15 cm):** quase não aparecem. Pode ser uma faixa de cor lisa.
+
+Se preferir manter 2,4 m de altura, também funciona: UV de 0 a 1 e imagem 1:2,4. Só que aí o jogo estica 25% na altura e o lambril fica mais alto do que o desenho.
+
+**Pisos, pra você saber:** o módulo é 0,5 × 0,5 m, numa grade de 24 × 24 na loja (12 × 12 m), e não estico nada. Mas o UV do topo vai de 0,25 a 0,75, então cada ladrilho mostra só o miolo da imagem (metade da largura e metade da altura). Se a imagem é pra cobrir um ladrilho inteiro, usa UV de 0 a 1. Se ela representa 1 m de piso, o certo é cada ladrilho pegar um quarto dela, e aí eu ajusto a grade aqui. Me diz qual você prefere. Nos dois casos as bordas também precisam casar.
+
+Quando mandar, é só manter os mesmos nomes de arquivo que eu troco direto.
