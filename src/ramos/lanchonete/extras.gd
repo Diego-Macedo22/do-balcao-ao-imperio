@@ -23,6 +23,15 @@ static func item(id: String) -> Dictionary:
 	return d if not d.is_empty() else Cozinhas.todos_itens().get(id, {})
 
 
+## Como o prato foi preparado (ponto do forno, capricho da montagem, erros), tirado do item na mão.
+static func info(item_mao: Dictionary) -> Dictionary:
+	var saida := {}
+	for k in ["ponto", "capricho", "erros"]:
+		if item_mao.has(k):
+			saida[k] = item_mao[k]
+	return saida
+
+
 ## Prato principal de uma cozinha (o pedido é só ele).
 static func eh_prato(id: String) -> bool:
 	return id != "" and str(item(id).get("tipo", "extra")) == "prato"

@@ -27,12 +27,16 @@ const LUGAR_BISNAGAS := Vector2(-0.33, -0.27)  # molhos em fila, no canto de tr�
 const PASSO_BISNAGA := 0.07  # canto de trás-esquerdo das cubas: na frente, à direita da tábua
 
 var montagem: Array = []  # ingredientes de baixo pra cima
+var desvios: Array = []  # Vector2 (x, z) de cada camada: onde ela caiu em relação ao centro (montagem de perto)
+var para_soltar := ""  # cortado na tábua esperando ir pro soltador (montagem de perto: cortar(false))
+const TOLERANCIA := 0.045  # a partir desse desvio (m) a camada conta como toda torta
 var pontos_carne: Array = []  # ponto de cada carne posta na montagem
 var na_tabua := ""  # ingrediente inteiro esperando a faquinha
 var fritas := ""  # ponto da porção de fritas que vai junto ("" = sem fritas)
 var bebida := ""  # sabor da bebida que vai junto ("" = sem bebida)
 var _bebida_visual: Node3D
 var extra := ""  # salgado, doce ou sorvete que vai junto ("" = sem extra)
+var extra_info: Dictionary = {}  # prato preparado: {"ponto", "capricho", "erros"} (vai junto no lanche)
 var _extra_visual: Node3D
 var cortando := false
 var palitos := false  # batata cortada esperando ir pra fritadeira
@@ -238,7 +242,8 @@ func interagir(j: Jogador) -> void:
 			Visuais.tocar("repor")
 	elif j.segura("extra"):
 		if extra == "":
-			por_extra(str(j.esvaziar_mao().get("item", "")))
+			var item_e := j.esvaziar_mao()
+			por_extra(str(item_e.get("item", "")), Extras.info(item_e))
 			Visuais.tocar("repor")
 	elif j.mao_vazia():
 		if palitos:
@@ -252,18 +257,19 @@ func interagir(j: Jogador) -> void:
 # --- Montagem (tela, jogador e testes) ------------------------------------------------
 
 ## Carne, frango, linguiça ou peixe que veio do fogo (cada um com o seu ponto).
-func adicionar_carne(ponto: String, ing := "carne") -> void:
+func adicionar_carne(ponto: String, ing := "carne", desvio := Vector2.ZERO, queda := true) -> void:
 	montagem.append(ing)
+	desvios.append(desvio)
 	pontos_carne.append(ponto)
-	_atualizar_pilha()
+	_atualizar_pilha(queda)
 
 
 ## O que a tela chama ao tocar num ingrediente: os que precisam de faca vão inteiros pra tábua.
-func escolher(ing: String) -> bool:
+func escolher(ing: String, desvio := Vector2.ZERO, queda := true) -> bool:
 	if cortando or na_tabua != "":
 		return false
 	if not precisa_cortar(ing):
-		return adicionar(ing)
+		return adicionar(ing, desvio, queda)
 	if ing == "pao" and montagem.has("pao"):
 		return false
 	if eh_de_fritar(ing) and palitos:
@@ -293,7 +299,9 @@ func pegar_palitos() -> Dictionary:
 
 
 ## Passa a faquinha no que está na tábua; quando termina, o pedaço entra no lanche.
-func cortar() -> void:
+## direto = false (montagem de perto): o pedaço cortado não entra sozinho, fica em `para_soltar`
+## esperando o jogador soltar ele na pilha.
+func cortar(direto := true) -> void:
 	if na_tabua == "" or cortando:
 		return
 	cortando = true
@@ -344,10 +352,52 @@ func cortar() -> void:
 	if eh_de_fritar(ing):
 		palitos = true
 		_atualizar_palitos()
-	else:
+	elif direto:
 		montagem.append(ing)
+		desvios.append(Vector2.ZERO)
+	else:
+		para_soltar = ing
 	_atualizar_tabua()
 	_atualizar_pilha()
+
+
+## Uma batida de faca (montagem de perto: cada toque no "Cortar" é uma); o corte de verdade é cortar().
+func bater_faca() -> void:
+	if na_tabua == "" or cortando:
+		return
+	Visuais.tocar("cortar")
+	var alvo := _no_tampo(LUGAR_CORTE) + Vector3(0.2, 0.03, 0.0)
+	var tw := _faca.create_tween().set_trans(Tween.TRANS_SINE)
+	tw.set_parallel(true)
+	tw.tween_property(_faca, "position", alvo + Vector3(0, 0.06, 0), 0.06)
+	tw.tween_property(_faca, "rotation", FACA_EM_PE + Vector3(0, 0, BALANCO), 0.06)
+	tw.set_parallel(false)
+	tw.set_parallel(true)
+	tw.tween_property(_faca, "position", alvo, 0.06).set_ease(Tween.EASE_IN)
+	tw.tween_property(_faca, "rotation", FACA_EM_PE, 0.06).set_ease(Tween.EASE_IN)
+	tw.set_parallel(false)
+	tw.tween_callback(_tuc)
+
+
+## O pedaço cortado que esperava o soltador entra na pilha.
+func soltar_cortado(desvio: Vector2) -> void:
+	if para_soltar == "":
+		return
+	montagem.append(para_soltar)
+	desvios.append(desvio)
+	para_soltar = ""
+	_atualizar_pilha(false)
+
+
+## 0..1: quão centrado ficou o lanche (média das camadas; 1 = tudo no meio).
+func capricho(extra_desvio := []) -> float:
+	var lista := desvios + extra_desvio
+	if lista.is_empty():
+		return 1.0
+	var soma := 0.0
+	for d in lista:
+		soma += clampf(1.0 - (d as Vector2).length() / TOLERANCIA, 0.0, 1.0)
+	return soma / lista.size()
 
 
 func por_fritas(ponto_fritas: String) -> void:
@@ -368,8 +418,9 @@ func por_bebida(sabor: String) -> void:
 	add_child(_bebida_visual)
 
 
-func por_extra(id: String) -> void:
+func por_extra(id: String, info: Dictionary = {}) -> void:
 	extra = id
+	extra_info = info.duplicate()
 	if _extra_visual != null:
 		_extra_visual.queue_free()
 		_extra_visual = null
@@ -380,16 +431,19 @@ func por_extra(id: String) -> void:
 	add_child(_extra_visual)
 
 
-func adicionar(ing: String) -> bool:
+func adicionar(ing: String, desvio := Vector2.ZERO, queda := true) -> bool:
 	if Proteina.eh(ing) or not Jogo.usar_da_estacao(ing):
 		return false
 	montagem.append(ing)
-	_atualizar_pilha()
+	desvios.append(desvio)
+	_atualizar_pilha(queda)
 	return true
 
 
 func descartar() -> void:
 	montagem.clear()
+	desvios.clear()
+	para_soltar = ""
 	pontos_carne.clear()
 	na_tabua = ""
 	fritas = ""
@@ -404,21 +458,25 @@ func descartar() -> void:
 	_atualizar_pilha()
 
 
-func embrulhar() -> Dictionary:
+## desvio_topo: onde o pão de cima caiu (montagem de perto); sem ele, fecha certinho.
+func embrulhar(desvio_topo = null) -> Dictionary:
+	var extra_d := [] if desvio_topo == null else [desvio_topo]
 	var lanche := {"tipo": "lanche", "ingredientes": montagem.duplicate(), "pontos_carne": pontos_carne.duplicate(),
-		"fritas": fritas, "bebida": bebida, "extra": extra}
-	_animar_fechando(montagem.duplicate())
+		"fritas": fritas, "bebida": bebida, "extra": extra, "capricho": capricho(extra_d)}
+	if not extra_info.is_empty():
+		lanche["extra_info"] = extra_info.duplicate()
+	_animar_fechando(montagem.duplicate(), desvios.duplicate() + extra_d)
 	descartar()
 	return lanche
 
 
 ## Fechar o lanche: um "fantasma" do lanche aberto fica na tábua, o pão de cima desce, a pilha
 ## se assenta (fica compacta) e dá uma apertadinha. Só enfeite: o lanche já foi pra mão.
-func _animar_fechando(ings: Array) -> void:
+func _animar_fechando(ings: Array, desv: Array = []) -> void:
 	if ings.is_empty() or not is_inside_tree():
 		return
-	var aberto := LancheVisual.criar(ings, Jogo.ramo, false)
-	var fechado := LancheVisual.criar(ings, Jogo.ramo, true)
+	var aberto := LancheVisual.criar(ings, Jogo.ramo, false, desv)
+	var fechado := LancheVisual.criar(ings, Jogo.ramo, true, desv)
 	var base := _no_tampo(LUGAR_PILHA)
 	aberto.position = base
 	add_child(aberto)
@@ -445,20 +503,26 @@ func _animar_fechando(ings: Array) -> void:
 		fechado.free())
 
 
-func _atualizar_pilha() -> void:
+## queda = false: a camada já caiu do soltador (montagem de perto); aqui ela só dá a amassadinha.
+func _atualizar_pilha(queda := true) -> void:
 	if _pilha_visual != null:
 		_pilha_visual.queue_free()
-	_pilha_visual = LancheVisual.criar(montagem, Jogo.ramo)
+	_pilha_visual = LancheVisual.criar(montagem, Jogo.ramo, false, desvios)
 	_pilha_visual.position = _no_tampo(LUGAR_PILHA)
 	add_child(_pilha_visual)
 	# a camada nova cai do alto, uma por uma
 	var n := _pilha_visual.get_child_count()
 	if n > _camadas_mostradas and n > 0 and is_inside_tree():
 		var nova := _pilha_visual.get_child(n - 1) as Node3D
-		var alvo := nova.position
-		nova.position = alvo + Vector3(0, QUEDA, 0)
 		var tw := create_tween()
-		tw.tween_property(nova, "position", alvo, TEMPO_QUEDA).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		if queda:
+			var alvo := nova.position
+			nova.position = alvo + Vector3(0, QUEDA, 0)
+			tw.tween_property(nova, "position", alvo, TEMPO_QUEDA).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		else:
+			var esc := nova.scale
+			tw.tween_property(nova, "scale", esc * Vector3(1.18, 0.7, 1.18), 0.05)
+			tw.tween_property(nova, "scale", esc, 0.22).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	_camadas_mostradas = n
 	# o topo do pão espera de lado, pra fechar quando embrulhar
 	if _topo_visual != null:

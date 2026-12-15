@@ -322,6 +322,7 @@ func _nova_peca(script: String) -> ObjetoLoja:
 		"fogao": return Fogao.new()
 		"maquina_bebida": return MaquinaBebida.new()
 		"vitrine_extras": return VitrineExtras.new()
+		"estacao_preparo": return EstacaoPreparo.new()
 		"decoracao_viva": return DecoracaoViva.new()
 		"porta_vaivem": return PortaVaivem.new()
 	return ObjetoLoja.new()
@@ -968,6 +969,14 @@ func ferramenta_devolvida(tipo: String) -> void:
 func abrir_montagem(p_bancada: BancadaMontagem) -> void:
 	var tela := TelaMontagem.new()
 	tela.bancada = p_bancada
+	tela.loja = self
+	abrir_tela(tela)
+
+
+## Preparo de um prato de cozinha de perto (pizza, feijoada, espaguete).
+func abrir_preparo(est: EstacaoPreparo) -> void:
+	var tela := TelaPreparo.new()
+	tela.est = est
 	tela.loja = self
 	abrir_tela(tela)
 

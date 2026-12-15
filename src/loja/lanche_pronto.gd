@@ -83,10 +83,12 @@ func _atualizar_extra() -> void:
 
 
 ## Salgado/doce/sorvete: o jogador pega pronto na estação e põe junto do lanche, igual à bebida.
-func por_extra(id: String) -> bool:
+func por_extra(id: String, info: Dictionary = {}) -> bool:
 	if str(lanche.get("extra", "")) != "":
 		return false
 	lanche["extra"] = id
+	if not info.is_empty():
+		lanche["extra_info"] = info.duplicate()
 	_atualizar_extra()
 	return true
 
@@ -109,7 +111,8 @@ func acao(j: Jogador) -> String:
 func interagir(j: Jogador) -> void:
 	if j.segura("extra"):
 		if str(lanche.get("extra", "")) == "":
-			por_extra(str(j.esvaziar_mao().get("item", "")))
+			var item_e := j.esvaziar_mao()
+			por_extra(str(item_e.get("item", "")), Extras.info(item_e))
 			Visuais.tocar("repor")
 		return
 	if j.segura("bebida"):

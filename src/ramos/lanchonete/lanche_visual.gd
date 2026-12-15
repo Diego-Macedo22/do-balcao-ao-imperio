@@ -15,7 +15,9 @@ const ENCAIXE := {"alface": 0.45, "queijo": 0.5, "bacon": 0.4, "presunto": 0.4}
 const ASSENTAR := 0.22
 
 
-static func criar(ingredientes: Array, ramo: String, fechado: bool = false) -> Node3D:
+## desvios: deslocamento (x, z) de cada camada em relação ao centro, como ela caiu na montagem
+## (lanche torto fica torto). Uma posição a mais no fim = o pão de cima, quando fechado.
+static func criar(ingredientes: Array, ramo: String, fechado: bool = false, desvios: Array = []) -> Node3D:
 	var raiz := Node3D.new()
 	raiz.name = "Lanche"
 	var y := 0.0
@@ -23,18 +25,39 @@ static func criar(ingredientes: Array, ramo: String, fechado: bool = false) -> N
 	var lista := ingredientes.duplicate()
 	if fechado and lista.has("pao"):
 		lista.append("pao_cima")
-	for ing in lista:
+	for i in lista.size():
+		var ing = lista[i]
 		var peca := _peca(str(ing), ramo, largura)
 		var caixa := _caixa(peca)
 		if largura <= 0.0:
 			largura = maxf(caixa.size.x, caixa.size.z) * peca.scale.x
 		peca.position.y = y - caixa.position.y
+		if i < desvios.size():
+			var d: Vector2 = desvios[i]
+			peca.position.x += d.x
+			peca.position.z += d.y
 		raiz.add_child(peca)
 		var encaixe := float(ENCAIXE.get(str(ing), 0.15))
 		if fechado:
 			encaixe = minf(encaixe + ASSENTAR, 0.7)
 		y += caixa.size.y * (1.0 - encaixe)
 	return raiz
+
+
+## Altura da pilha aberta (onde a próxima camada encosta).
+static func altura(ingredientes: Array, ramo: String) -> float:
+	var v := criar(ingredientes, ramo)
+	var topo := 0.0
+	var caixa := _caixa(v)
+	if v.get_child_count() > 0:
+		topo = caixa.end.y
+	v.free()
+	return topo
+
+
+## Uma camada sozinha (pra cair do soltador na montagem).
+static func peca(ing: String, ramo: String) -> Node3D:
+	return _peca(ing, ramo, 0.0)
 
 
 static func _peca(ing: String, ramo: String, largura_pao: float = 0.0) -> Node3D:

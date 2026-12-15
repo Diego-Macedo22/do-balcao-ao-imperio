@@ -182,6 +182,10 @@ func avaliar(lanche: Dictionary, ramo_dados: Dictionary, rigoroso: bool = false)
 			pior_carne = "ponto"
 	if pior_carne == "cru" or pior_carne == "queimado":
 		nota -= 2.0
+	# montagem de perto: lanche torto perde até 1,5 (capricho 0..1; sem a chave = feito por funcionário, ok)
+	var cap := float(lanche.get("capricho", 1.0))
+	if receita != "" and cap < 0.8:
+		nota -= minf((0.8 - cap) * 2.5, 1.5)
 	var veio_fritas := str(lanche.get("fritas", ""))
 	if fritas:
 		if veio_fritas == "":
@@ -207,7 +211,19 @@ func avaliar(lanche: Dictionary, ramo_dados: Dictionary, rigoroso: bool = false)
 		elif veio_extra != extra:
 			erros += 1
 			nota -= 3.0 if eh_prato() else 1.0  # prato trocado é bem pior que doce trocado
-	return {"nota": clampf(nota, 0.0, 5.0), "erros": erros, "carne": pior_carne, "fritas": veio_fritas,
+		elif eh_prato():
+			# como foi preparado: ponto do forno/panela, ingrediente errado ou faltando, montagem torta
+			var info: Dictionary = lanche.get("extra_info", {})
+			var ponto_p := str(info.get("ponto", "ponto"))
+			if ponto_p == "cru" or ponto_p == "queimado":
+				nota -= 2.0
+			var erros_p := int(info.get("erros", 0))
+			erros += erros_p
+			nota -= erros_p * (1.5 if rigoroso else 1.0)
+			var cap_p := float(info.get("capricho", 1.0))
+			if cap_p < 0.7:
+				nota -= minf((0.7 - cap_p) * 2.0, 1.0)
+	return {"nota": clampf(nota, 0.0, 5.0), "erros": erros, "carne": pior_carne, "fritas": veio_fritas, "capricho": cap,
 		"bebida": veio_bebida, "extra": veio_extra, "combo": combo_completo(lanche)}
 
 

@@ -9,6 +9,12 @@ var _total := 0
 func _ready() -> void:
 	# um save por processo: duas suítes rodando juntas não podem sobrescrever o save uma da outra
 	Jogo.caminho_save = "user://save_teste_%d.json" % OS.get_process_id()
+	# só um teste: godot --headless res://tests/testes.tscn -- _teste_preparo
+	var so := OS.get_cmdline_user_args()
+	if not so.is_empty() and has_method(so[0]):
+		await call(so[0])
+		_fim()
+		return
 	_testes_pedido()
 	_testes_economia()
 	_testes_save()
@@ -27,6 +33,8 @@ func _ready() -> void:
 	await _teste_cafe_e_milkshake()
 	await _teste_extras_e_decoracao()
 	await _teste_cozinhas()
+	await _teste_preparo()
+	await _teste_montagem_de_perto()
 	await _teste_equipe_nova()
 	await _teste_ferramentas()
 	await _teste_zelador_ferramentas()
@@ -36,6 +44,10 @@ func _ready() -> void:
 	await _teste_catalogo()
 	await _teste_progressao()
 	await _teste_vinhetas()
+	_fim()
+
+
+func _fim() -> void:
 	print("\n%d/%d testes passaram" % [_total - _falhas, _total])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
 	get_tree().quit(1 if _falhas > 0 else 0)
@@ -939,10 +951,9 @@ func _teste_cozinhas() -> void:
 	var j := loja.jogador
 	var ramo := Dados.ramo(Jogo.ramo)
 	checar(loja.entregas.caixas.is_empty(), "loja de teste sem a caixa de brinde")
-	var panelas := loja.colocar_peca({"id": "balcao_panelas", "pos": [2.1, 0, -4.6]}) as VitrineExtras
-	checar(panelas != null and panelas.itens == Cozinhas.pratos_de("brasileira"), "balcão de panelas expõe os 5 pratos brasileiros")
-	checar(panelas.alvos["feijoada"].find_children("*", "MeshInstance3D", true, false).size() > 2,
-		"feijoada aparece montada em código (tigela) enquanto não tem modelo")
+	var panelas := loja.colocar_peca({"id": "balcao_panelas", "pos": [2.1, 0, -4.6]}) as EstacaoPreparo
+	checar(panelas != null and panelas.itens == Cozinhas.pratos_de("brasileira"), "balcão de panelas faz os 5 pratos brasileiros")
+	checar(loja.estacao_do_extra("feijoada") == panelas, "a loja acha a estação do prato")
 	# pedidos: uns 40% viram prato, com a fala do prato
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
@@ -974,7 +985,7 @@ func _teste_cozinhas() -> void:
 	checar(float(p.avaliar(trocado, ramo)["nota"]) <= 2.0, "prato trocado: nota baixa")
 	checar(float(p.avaliar({"ingredientes": ["pao"], "pontos_carne": []}, ramo)["nota"]) < 1.5, "sem o prato: não paga")
 	# bancada: prato sozinho sai em "Servir prato"
-	(panelas.alvos["prato_feito"] as ItemExtra).interagir(j)
+	j.segurar(panelas.tirar("prato_feito"))
 	checar(j.segura("extra") and str(j.segurando["item"]) == "prato_feito", "pegou o PF no balcão de panelas")
 	var b := loja.bancada
 	b.descartar()
@@ -1007,7 +1018,7 @@ func _teste_cozinhas() -> void:
 	checar(pc.find_child("Cozinha_italiana", true, false) != null and pc.find_child("Cozinha_japonesa", true, false) != null
 		and pc.find_child("Liberar_italiana", true, false) == null, "aba Cozinhas: italiana liberada, japonesa com cadeado")
 	loja.fechar_tela()
-	var forno := loja.colocar_peca({"id": "forno_pizza", "pos": [0.0, 0, 2.0]}) as VitrineExtras
+	var forno := loja.colocar_peca({"id": "forno_pizza", "pos": [0.0, 0, 2.0]}) as EstacaoPreparo
 	checar(forno != null and forno.itens.size() == 4 and forno.itens.has("pizza_calabresa"), "forno de pizza com 3 pizzas e lasanha")
 	# entrega direta: cliente que pediu prato recebe da mão do jogador
 	var pesos := _so_clientes("normal")
@@ -1034,7 +1045,7 @@ func _teste_cozinhas() -> void:
 	checar(alvo != null and alvo.estado == "esperando", "cliente da pizza esperando")
 	if alvo != null and alvo.estado == "esperando":
 		checar(alvo.acao(j) == "", "mão vazia: nada pra entregar")
-		(forno.alvos["pizza_calabresa"] as ItemExtra).interagir(j)
+		j.segurar(forno.tirar("pizza_calabresa"))
 		checar(alvo.acao(j) == Dados.t("acao_entregar_prato", {"prato": Extras.nome("pizza_calabresa").to_lower()}),
 			"com a pizza na mão: Entregar pizza de calabresa")
 		alvo.interagir(j)
@@ -1046,6 +1057,158 @@ func _teste_cozinhas() -> void:
 	await get_tree().process_frame
 	# cozinheiro busca o prato na estação e deixa na janela
 	await _teste_cozinheiro_prato()
+
+
+func _teste_preparo() -> void:
+	print("Preparo dos pratos: montar camada por camada, forno com ponto, tela de perto")
+	var loja := _nova_loja()
+	var j := loja.jogador
+	var ramo := Dados.ramo(Jogo.ramo)
+	var panelas := loja.colocar_peca({"id": "balcao_panelas", "pos": [2.1, 0, -4.6]}) as EstacaoPreparo
+	checar(panelas.acao(j) == Dados.t("acao_preparar_prato"), "mão vazia: Preparar prato")
+	checar(panelas.componentes().has("arroz") and panelas.componentes().has("leite_coco"), "caixinhas com os componentes da estação")
+	# PF: só monta, sem fogo
+	checar(panelas.comecar("prato_feito") and panelas._mesa != null, "começou o PF: o prato aparece no tampo")
+	var alt0 := panelas.altura_topo()
+	panelas.soltar_camada("arroz", Vector2.ZERO)
+	checar(panelas.altura_topo() > alt0 and panelas._mesa.get_child_count() == 2, "arroz caiu no prato")
+	for c in ["feijao", "bife", "salada"]:
+		panelas.soltar_camada(c, Vector2(0.005, 0))
+	var pf := panelas.terminar()
+	checar(str(pf.get("item", "")) == "prato_feito" and int(pf["erros"]) == 0 and float(pf["capricho"]) > 0.85
+		and str(pf["ponto"]) == "ponto" and panelas.montando == "", "PF montado certinho sai pra mão")
+	var p := Pedido.new()
+	p.receita = ""
+	p.extra = "prato_feito"
+	var lanche := {"ingredientes": [], "pontos_carne": [], "extra": "prato_feito", "extra_info": Extras.info(pf)}
+	checar(is_equal_approx(float(p.avaliar(lanche, ramo)["nota"]), 5.0), "PF caprichado: nota 5")
+	# esqueceu o bife e pôs coentro: erros
+	panelas.comecar("prato_feito")
+	for c in ["arroz", "feijao", "coentro", "salada"]:
+		panelas.soltar_camada(c)
+	var errado := panelas.terminar()
+	checar(int(errado["erros"]) == 2, "faltou o bife e sobrou coentro: 2 erros")
+	lanche["extra_info"] = Extras.info(errado)
+	checar(float(p.avaliar(lanche, ramo)["nota"]) <= 3.0, "PF errado: nota baixa")
+	# torto
+	panelas.comecar("prato_feito")
+	for c in ["arroz", "feijao", "bife", "salada"]:
+		panelas.soltar_camada(c, Vector2(0.06, 0))
+	var torto := panelas.terminar()
+	checar(float(torto["capricho"]) < 0.1, "tudo caído fora do prato: sem capricho")
+	# moqueca: monta e vai pro fogo
+	panelas.comecar("moqueca")
+	for c in ["peixe_posta", "pimentao", "leite_coco", "coentro"]:
+		panelas.soltar_camada(c)
+	checar(panelas.terminar().is_empty() and panelas.lugares[0] != null and panelas.ponto(0) == "cru", "moqueca foi pro fogo")
+	checar(panelas.acao(j) == Dados.t("acao_preparar_prato"), "no fogo ainda crua: dá pra preparar outro")
+	panelas._process(EstacaoPreparo.tempo_fogo("moqueca") + 0.1)
+	checar(panelas.ponto(0) == "ponto" and panelas.lugar_pronto() == 0, "moqueca no ponto")
+	checar(panelas.acao(j) == Dados.t("acao_tirar_prato", {"prato": Extras.nome("moqueca").to_lower()}), "mão vazia: Tirar moqueca do fogo")
+	panelas.interagir(j)
+	checar(j.segura("extra") and str(j.segurando["item"]) == "moqueca" and str(j.segurando["ponto"]) == "ponto"
+		and panelas.lugares[0] == null, "tirou a moqueca no ponto")
+	j.esvaziar_mao()
+	# queimar
+	checar(panelas.colocar_auto("feijoada", null), "feijoada no fogo")
+	panelas._process(EstacaoPreparo.tempo_fogo("feijoada") * (2.0 + EstacaoPreparo.MARGEM))
+	checar(panelas.ponto(0) == "queimado", "esqueceu: feijoada queimou")
+	var queimada := panelas.tirar_lugar(0)
+	p.extra = "feijoada"
+	lanche["extra"] = "feijoada"
+	lanche["extra_info"] = Extras.info(queimada)
+	checar(float(p.avaliar(lanche, ramo)["nota"]) <= 3.0, "feijoada queimada: nota baixa")
+	# forno cheio
+	checar(panelas.colocar_auto("moqueca", null) and panelas.colocar_auto("moqueca", null) and not panelas.colocar_auto("moqueca", null),
+		"dois lugares no fogo")
+	# tela de perto
+	panelas.tirar_lugar(0)
+	panelas.tirar_lugar(1)
+	panelas.interagir(j)
+	var tela := loja._tela_aberta as TelaPreparo
+	checar(tela != null, "mão vazia abre o preparo de perto")
+	await get_tree().process_frame
+	tela._process(0.0)
+	checar(tela.barra.get_child_count() == panelas.itens.size(), "primeiro escolhe o prato")
+	tela._on_prato("strogonoff")
+	await get_tree().process_frame
+	tela._process(0.0)
+	checar(tela.barra.get_child_count() == panelas.componentes().size(), "depois aparecem os componentes")
+	for c in ["arroz", "strogonoff_molho", "batata_palha"]:
+		tela._on_componente(c)
+		checar(tela.carregado() == c, "%s balançando no soltador" % c)
+		await tela.soltar()
+	checar(panelas.camadas == ["arroz", "strogonoff_molho", "batata_palha"], "três camadas soltas pela tela")
+	await get_tree().process_frame
+	tela._process(0.0)
+	checar(tela._bt_pronto.visible and not tela._bt_pronto.disabled and tela._bt_pronto.text == Dados.t("preparo_servir"), "Servir strogonoff (%s %s %s)" % [tela._bt_pronto.visible, tela._bt_pronto.disabled, tela._bt_pronto.text])
+	tela._on_pronto()
+	checar(j.segura("extra") and str(j.segurando["item"]) == "strogonoff" and int(j.segurando["erros"]) == 0, "strogonoff na mão")
+	await _esperar(0.5)
+	checar(not loja.tem_tela_aberta(), "a tela fecha")
+	loja.queue_free()
+	await get_tree().process_frame
+
+
+func _teste_montagem_de_perto() -> void:
+	print("Montagem de perto: soltador, faca em 3 toques, pão de cima fecha")
+	var loja := _nova_loja()
+	var j := loja.jogador
+	var b := loja.bancada
+	Jogo.estoque_estacao["pao"] = 3
+	Jogo.estoque_estacao["queijo"] = 3
+	Jogo.estoque_estacao["tomate"] = 3
+	loja.abrir_montagem(b)
+	var tela := loja._tela_aberta as TelaMontagem
+	await get_tree().process_frame
+	tela._process(0.0)
+	checar(tela.cam != null and tela.cam.current, "a câmera desce na bancada")
+	checar(tela.barra.find_child("Caixa_queijo", false, false) != null, "caixinha do queijo")
+	tela._on_ingrediente("pao")
+	checar(b.na_tabua == "pao" and tela.carregado() == "", "pão vai pra tábua primeiro")
+	tela._on_cortar()
+	tela._on_cortar()
+	checar(not b.cortando and b.na_tabua == "pao", "dois toques: ainda cortando na mão")
+	tela._on_cortar()
+	checar(b.cortando, "terceiro toque corta")
+	await _esperar(BancadaMontagem.TEMPO_CORTE + 0.1)
+	tela._process(0.0)
+	checar(b.para_soltar == "pao" and tela.carregado() == "pao", "pão cortado vai pro soltador")
+	tela._t = 0.0  # no meio
+	await tela.soltar()
+	checar(b.montagem == ["pao"] and (b.desvios[0] as Vector2).length() < 0.02, "pão caiu no meio")
+	await get_tree().process_frame
+	tela._process(0.0)
+	checar(tela.barra.find_child("Caixa_pao_cima", false, false) != null, "com o pão embaixo aparece o pão de cima")
+	tela._on_ingrediente("queijo")
+	checar(tela.carregado() == "queijo", "queijo balançando")
+	tela._t = PI / 2.0  # na beirada
+	await tela.soltar()
+	checar(b.montagem == ["pao", "queijo"] and (b.desvios[1] as Vector2).length() > 0.04, "queijo caiu torto")
+	# carne pronta na chapa vira caixinha
+	Jogo.estoque_estacao["carne"] = 3
+	var c_ok := loja.chapa.colocar_carne(null)
+	checar(c_ok, "carne na chapa")
+	var c: Dictionary = loja.chapa.carnes[0]
+	c["lados"] = [loja.chapa.tempo_lado(), loja.chapa.tempo_lado()]
+	await get_tree().process_frame
+	tela._process(0.0)
+	checar(tela.carnes_prontas().size() == 1, "carne no ponto aparece pra pegar")
+	tela._on_carne(tela.carnes_prontas()[0])
+	tela._t = 0.0
+	await tela.soltar()
+	checar(b.montagem == ["pao", "queijo", "carne"] and b.pontos_carne == ["ponto"] and loja.chapa.carnes.is_empty(),
+		"carne saiu da chapa pro lanche")
+	tela._process(0.0)
+	tela._on_pao_cima()
+	tela._t = 0.0
+	await tela.soltar()
+	checar(j.segura("lanche") and (j.segurando["ingredientes"] as Array) == ["pao", "queijo", "carne"]
+		and float(j.segurando["capricho"]) < 0.9 and float(j.segurando["capricho"]) > 0.3, "pão de cima fecha: lanche na mão com o capricho")
+	await _esperar(0.9)
+	checar(not loja.tem_tela_aberta() and loja.jogador.camera.current, "a câmera volta pro jogador")
+	loja.queue_free()
+	await get_tree().process_frame
 
 
 func _teste_cozinheiro_prato() -> void:

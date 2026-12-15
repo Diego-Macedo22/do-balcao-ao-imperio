@@ -14,6 +14,7 @@ var funcao_dados: Dictionary = {}
 var estado := "livre"  # livre, anotando, preparando, sem_estoque, dormindo
 const VELOCIDADE := 2.0  # m/s (dividida pelo tempo_mult do trait)
 const TEMPO_CORTAR := 1.5  # segundos pra cortar a batata em palitos
+const TEMPO_MONTAR_PRATO := 3.0  # segundos montando um prato de cozinha na estação de preparo
 var cliente: Cliente = null
 var _tempo := 0.0
 var _rotulo: Label3D
@@ -31,6 +32,8 @@ var _cortar := -1.0  # segundos cortando a batata na bancada (>= 0: cortando)
 var _palitos := false  # batata cortada, indo pra fritadeira
 var _pronto := false  # lanche montado, indo pra janela
 var _prato := ""  # prato de cozinha já pego na estação (pedido de prato)
+var _prato_montar := -1.0  # montando o prato na estação de preparo (segundos que faltam)
+var _prato_no_fogo := false  # o prato dele está no forno/fogo da estação
 var _rota: Array[Vector3] = []
 var _ao_chegar: Callable
 var _espera := 0.0  # distraído
@@ -253,6 +256,7 @@ func _largar() -> void:
 	_cortar = -1.0
 	_palitos = false
 	_pronto = false
+	_soltar_prato_no_fogo()
 	_prato = ""
 	# _segurando fica: o que está na mão (queimado) ainda vai pro lixo
 
@@ -269,6 +273,7 @@ func _exit_tree() -> void:
 		for cesto in loja.fritadeira.cestos:
 			if cesto["dono"] == self:
 				cesto["dono"] = null
+	_soltar_prato_no_fogo()
 
 
 ## Chapa e fogão (o que existe na loja): os dois funcionam igual, com lugares e lados.
@@ -467,6 +472,7 @@ func _tentar_cozinhar() -> void:
 	_cortar = -1.0
 	_palitos = false
 	_pronto = false
+	_soltar_prato_no_fogo()
 	_prato = ""
 
 
@@ -560,6 +566,9 @@ func _preparar(delta: float) -> void:
 		if est == null:
 			_desistir_do_pedido()
 			return
+		if est is EstacaoPreparo:
+			_preparar_prato(est as EstacaoPreparo, delta)
+			return
 		_ir(Funcionario._no_chao(est.ponto_uso()), func():
 			if _prato == "" and is_instance_valid(est) and is_instance_valid(cliente):
 				_prato = str(est.tirar(cliente.pedido.extra).get("item", "")))
@@ -588,6 +597,51 @@ func _preparar(delta: float) -> void:
 			loja.deixar_lanche_pronto(_fazer_lanche())
 			cliente.reservado = false
 		_largar())
+
+
+## Prato de cozinha: monta na estação de preparo (TEMPO_MONTAR_PRATO), põe no forno se a receita
+## pede e espera ali do lado pra tirar no ponto. Forno cheio: espera um lugar.
+func _preparar_prato(est: EstacaoPreparo, delta: float) -> void:
+	var id := cliente.pedido.extra
+	var lugar := Funcionario._no_chao(est.ponto_uso())
+	if _prato_no_fogo:
+		_ir(lugar, func():
+			if not is_instance_valid(est) or not _prato_no_fogo:
+				return
+			var i := est.lugar_pronto(self)
+			if i >= 0:
+				_prato = str(est.tirar_lugar(i).get("item", ""))
+				_prato_no_fogo = false)
+		return
+	if _prato_montar < 0.0:
+		_ir(lugar, func():
+			if _prato_montar < 0.0 and not _prato_no_fogo and _prato == "":
+				_prato_montar = TEMPO_MONTAR_PRATO * float(trait_dados.get("tempo_mult", 1.0))
+				Visuais.tocar("repor"))
+		return
+	_prato_montar = maxf(_prato_montar - delta, 0.0)
+	if _prato_montar > 0.0:
+		return
+	if not EstacaoPreparo.precisa_fogo(id):
+		_prato = str(est.tirar(id).get("item", ""))
+		_prato_montar = -1.0
+	elif est.colocar_auto(id, self):
+		_prato_montar = -1.0
+		_prato_no_fogo = true
+	# forno cheio: fica com o prato montado esperando um lugar
+
+
+## Largou o pedido (ou saiu da loja) com o prato no forno: passa a ser do jogador.
+func _soltar_prato_no_fogo() -> void:
+	_prato_montar = -1.0
+	if not _prato_no_fogo:
+		return
+	_prato_no_fogo = false
+	if loja == null:
+		return
+	for e in loja.estacoes_extras:
+		if is_instance_valid(e) and e is EstacaoPreparo:
+			(e as EstacaoPreparo).abandonar(self)
 
 
 func _fazer_lanche() -> Dictionary:

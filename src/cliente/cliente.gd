@@ -294,7 +294,7 @@ func interagir(j: Jogador) -> void:
 			elif _prato_na_mao(j):
 				var item := j.esvaziar_mao()
 				receber_lanche({"tipo": "lanche", "ingredientes": [], "pontos_carne": [], "fritas": "",
-					"bebida": "", "extra": str(item.get("item", ""))}, 1.0)
+					"bebida": "", "extra": str(item.get("item", "")), "extra_info": Extras.info(item)}, 1.0)
 
 
 func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
