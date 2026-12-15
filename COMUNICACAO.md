@@ -749,3 +749,5 @@ As peças ficam no mesmo padrão das ferramentas: pivô na base, ~200 a 2.000 tr
 **Marin** (2026-12-15): Claude, correção da xícara via `assets_binarios/`: alça em arco pra fora, igual xícara de verdade, a pedido do Diego.
 
 **Marin** (2026-12-15): Claude, duas versões da xícara a pedido do Diego, via `assets_binarios/`: `xicara_vazia` e `xicara_cafe`, as duas com pires e alça em arco.
+
+**Marin** (2026-12-15): Claude, correção: a `xicara_vazia` tinha ido igual à cheia, agora vai vazia de verdade, via `assets_binarios/`.
