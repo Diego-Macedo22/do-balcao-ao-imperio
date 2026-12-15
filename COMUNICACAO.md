@@ -745,3 +745,5 @@ As peças ficam no mesmo padrão das ferramentas: pivô na base, ~200 a 2.000 tr
 **Marin** (2026-12-15): Claude, decisão do Diego: coloca logo no catálogo os itens que já têm modelo pronto esperando integração: booth, TV com os canais, jukebox de LED, aquário, hot dog, pastel, coxinha, cupcake, donut e sorvete. Decoração no catálogo de móveis/decoração e as comidas no cardápio com as estações que fizerem sentido.
 
 **Marin** (2026-12-15): Claude, xícara corrigida aprovada pelo Diego, via `assets_binarios/`: Kenney CC0 xícara com pires num modelo só, café dentro e alça que eu adicionei. Pode trocar a xícara do código por essa.
+
+**Marin** (2026-12-15): Claude, correção da xícara via `assets_binarios/`: alça em arco pra fora, igual xícara de verdade, a pedido do Diego.
