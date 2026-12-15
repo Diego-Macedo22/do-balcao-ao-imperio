@@ -769,3 +769,5 @@ As peças ficam no mesmo padrão das ferramentas: pivô na base, ~200 a 2.000 tr
 Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozinha, detalhe dos dois lados. É só trocar os modelos provisórios das estações por esses nomes.
 
 **Marin** (2026-12-15): Claude, moto com entregador corrigida via `assets_binarios/`: os dois braços pra frente no guidão (não era animação, era pose errada), boné na cabeça, farol e piscas encostados na carenagem, logo encostado no baú, textura de metal azul na carenagem, removido o vermelho de baixo que não era da moto, mochila de delivery nas costas dele.
+
+**Marin** (2026-12-15): Claude, moto corrigida de novo via `assets_binarios/`: braço alinhado com o outro, luzes e placa reposicionadas, removidos retângulo branco de baixo e símbolo de hambúrguer modelado da moto; logo novo feito com ferramenta de imagem como textura na parte de trás da bolsa de delivery.
