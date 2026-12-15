@@ -15,6 +15,7 @@ func _ready() -> void:
 	await _teste_atendimento_completo()
 	await _teste_funcionario()
 	await _teste_funcionario_sobras()
+	await _teste_funcionario_fogao_peixe()
 	await _teste_layout_e_caminhos()
 	await _teste_clientes_nao_se_atravessam()
 	await _teste_mover_moveis()
@@ -339,6 +340,62 @@ func _comprimento(de: Vector3, rota: Array[Vector3]) -> float:
 		total += a.distance_to(b)
 		a = b
 	return total
+
+
+## O cozinheiro faz X-Frango (frigideira no fogão, com fritas) e X-Peixe (peixe na fritadeira).
+func _teste_funcionario_fogao_peixe() -> void:
+	print("Funcionário: frango no fogão e peixe na fritadeira")
+	var pesos := _so_clientes("normal")
+	var loja := _nova_loja()
+	Jogo.liberados.append_array(["frango", "linguica", "peixe", "maionese", "mostarda", "cebola"])
+	Jogo.equipamentos.append("cubas_m")
+	for ing in ["frango", "peixe", "pao", "queijo", "alface", "maionese", "batata", "carne"]:
+		Jogo.estoque_estacao[ing] = 10
+	Jogo.contratar({"nome": "Tati", "trait": "lento_caprichoso", "funcao": "cozinheiro", "salario": 30.0})
+	var f: Funcionario = loja.funcionarios_nos[0]
+	var pedido_frango := Pedido.new()
+	pedido_frango.receita = "x_frango"
+	checar(f.sabe_fazer(pedido_frango), "com fogão, o cozinheiro faz X-Frango")
+	loja.abrir_loja()
+	Engine.time_scale = 4.0
+	for receita in ["x_frango", "x_peixe"]:
+		var t := 0.0
+		var ajustado := false
+		var viu_fogo := false
+		var viu_virar := false
+		var prontos := loja.lanches_prontos.size()
+		while t < 150.0 and loja.lanches_prontos.size() == prontos:
+			if not ajustado and not loja.fila_pedido.is_empty():
+				var c: Cliente = loja.fila_pedido[0]
+				if c.pedido.responsavel == "":
+					c.pedido.receita = receita
+					c.pedido.sem.clear()
+					c.pedido.fritas = receita == "x_frango"
+					ajustado = true
+			for c in loja.fogao.carnes:
+				if c.get("dono") == f:
+					viu_fogo = true
+					viu_virar = viu_virar or int(c["baixo"]) == 1
+			for cesto in loja.fritadeira.cestos:
+				if cesto["dono"] == f and cesto["item"] == "peixe":
+					viu_fogo = true
+			await _esperar(0.25)
+			t += 0.25
+		var lanche: Dictionary = loja.lanches_prontos[-1].lanche if loja.lanches_prontos.size() > prontos else {}
+		var ing := "frango" if receita == "x_frango" else "peixe"
+		checar(viu_fogo and (receita != "x_frango" or viu_virar),
+			"cozinheiro cozinha o %s (%s)" % [ing, "fogão, e vira" if ing == "frango" else "fritadeira"])
+		checar(not lanche.is_empty() and lanche["ingredientes"].has(ing) and lanche["pontos_carne"] == ["ponto"]
+			and (receita != "x_frango" or str(lanche["fritas"]) == "ponto"),
+			"%s pronto na janela, no ponto%s %s" % [receita, " e com fritas" if ing == "frango" else "",
+			"" if not lanche.is_empty() else f.diagnostico()])
+		for lp in loja.lanches_prontos.duplicate():
+			lp.queue_free()
+		loja.lanches_prontos.clear()
+	Engine.time_scale = 1.0
+	_restaurar_clientes(pesos)
+	loja.queue_free()
+	await get_tree().process_frame
 
 
 func _teste_funcionario_sobras() -> void:
@@ -675,7 +732,6 @@ func _teste_fogao_e_dupla() -> void:
 	var lanche := b.embrulhar()
 	checar(is_equal_approx(float(p.avaliar(lanche, Dados.ramo(Jogo.ramo))["nota"]), 5.0), "X-Linguiça certinho: nota 5")
 	checar(not fg.colocar_carne(null, "carne"), "carne não vai na frigideira")
-	checar(not Funcionario.sabe_fazer(p), "cozinheiro deixa os lanches de frigideira pro jogador")
 	# fritadeira dupla
 	var dupla := loja.colocar_peca({"id": "fritadeira_dupla", "pos": [1.5, 0, -4.5]}) as Fritadeira
 	checar(dupla.cestos.size() == 2 and loja.fritadeira == dupla, "fritadeira dupla: dois cestos e vira a principal")

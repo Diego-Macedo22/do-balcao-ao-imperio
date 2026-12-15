@@ -1,8 +1,8 @@
 class_name Funcionario
 extends StaticBody3D
 ## Cozinheiro(a) contratado(a): anota o pedido e cozinha de verdade, andando pela cozinha:
-## põe a carne na chapa, vira, tira no ponto, corta a batata na bancada e frita se o pedido tiver
-## fritas, monta na
+## põe a carne na chapa e o frango/linguiça na frigideira do fogão, vira, tira no ponto, frita o
+## peixe, corta a batata na bancada e frita se o pedido tiver fritas, monta na
 ## bancada e deixa o lanche na janela de entrega. Quem leva pro cliente é o jogador: o cliente só
 ## paga quando recebe. Distraído (chance_erro do trait), demora pra virar/tirar e pode queimar:
 ## aí joga no lixo e começa outra. Leva pro caixa o dinheiro esquecido no balcão.
@@ -19,9 +19,10 @@ var _tempo := 0.0
 var _rotulo: Label3D
 var _rng := RandomNumberGenerator.new()
 # preparo do pedido atual
-var _carnes_faltam := 0  # carnes que ainda precisam ir pra chapa
-var _carnes: Array = []  # entradas da chapa que são dele (deste pedido)
-var _pontos: Array = []  # ponto de cada carne já tirada
+var _faltam: Dictionary = {}  # ing -> quantas ainda precisam ir pro fogo (carne, frango, linguiça)
+var _carnes: Array = []  # entradas da chapa/fogão que são dele (deste pedido)
+var _peixe_quer := 0  # peixes que o pedido ainda precisa (fritam nos cestos dele)
+var _pontos: Array = []  # ponto de cada peça já tirada do fogo
 var _quer_fritas := false
 var _fritas := ""  # ponto das fritas já tiradas
 var _segurando := ""  # "carne"/"fritas" queimadas indo pro lixo
@@ -198,6 +199,8 @@ func _largar() -> void:
 	cliente = null
 	estado = "livre"
 	_carnes.clear()
+	_faltam.clear()
+	_peixe_quer = 0
 	_pontos.clear()
 	_fritas = ""
 	_quer_fritas = false
@@ -208,12 +211,12 @@ func _largar() -> void:
 	# _segurando fica: o que está na mão (queimado) ainda vai pro lixo
 
 
-## Saiu da loja (demitido, fim do jogo): o que era dele na chapa/fritadeira passa a ser do jogador.
+## Saiu da loja (demitido, fim do jogo): o que era dele no fogo passa a ser do jogador.
 func _exit_tree() -> void:
 	if loja == null:
 		return
-	if is_instance_valid(loja.chapa):
-		for c in loja.chapa.carnes:
+	for st in _fogos():
+		for c in st.carnes:
 			if c.get("dono") == self:
 				c["dono"] = null
 	if is_instance_valid(loja.fritadeira):
@@ -222,56 +225,100 @@ func _exit_tree() -> void:
 				cesto["dono"] = null
 
 
-## Vira ou tira uma carne dele. Carne do pedido atual: no ponto vai pro lanche, queimada pro lixo
-## (e ele põe outra). Sobra de pedido abandonado: tirada, vai pro lixo.
+## Chapa e fogão (o que existe na loja): os dois funcionam igual, com lugares e lados.
+func _fogos() -> Array:
+	var lista: Array = []
+	for st in [loja.chapa, loja.fogao]:
+		if st != null and is_instance_valid(st):
+			lista.append(st)
+	return lista
+
+
+## Onde vai cada coisa: carne na chapa, frango e linguiça no fogão, peixe e batata na fritadeira.
+func _estacao(ing: String) -> ObjetoLoja:
+	match Proteina.onde(ing):
+		"chapa": return loja.chapa
+		"fogao": return loja.fogao
+		"fritadeira": return loja.fritadeira
+	return null
+
+
+func _ponto_fogo(st: ObjetoLoja) -> Vector3:
+	return _ponto_chapa() if st == loja.chapa else _ponto_de(st)
+
+
+## Vira ou tira uma peça dele (carne, frango, linguiça). Do pedido atual: no ponto vai pro lanche,
+## queimada pro lixo (e ele põe outra). Sobra de pedido abandonado: tirada, vai pro lixo.
 func _mexer_na_carne(c: Dictionary) -> void:
-	var ch: Chapa = loja.chapa
-	if not ch.carnes.has(c):
+	var ing := str(c.get("ing", "carne"))
+	var st := _estacao(ing) as Chapa
+	if st == null or not st.carnes.has(c):
 		return
-	if ch.precisa_virar(c):
-		ch.virar(c)
+	if st.precisa_virar(c):
+		st.virar(c)
 		return
-	if ch.ponto(c) == "cru":
+	if st.ponto(c) == "cru":
 		return
-	var p := str(ch.tirar(c)["ponto"])
+	var p := str(st.tirar(c)["ponto"])
 	if _sobras.has(c):
 		_sobras.erase(c)
 		_segurando = "carne"
 		return
 	_carnes.erase(c)
 	if p == "queimado":
-		_carnes_faltam += 1
+		_faltam[ing] = int(_faltam.get(ing, 0)) + 1
 		_segurando = "carne"
 		Eventos.avisar(Dados.t("aviso_funcionario_queimou", {"nome": nome()}), "ruim")
 	else:
 		_pontos.append(p)
 
 
-func _tirar_fritas_sobrando(fr: Fritadeira) -> void:
-	var i := fr.cesto_de(self)
-	if i >= 0 and fr.ponto(i) != "cru":
-		fr.tirar(i)
-		_segurando = "fritas"
+## Tira o que ficou pronto (ou queimou) num cesto dele. Batata: as fritas do pedido, ou lixo se o
+## pedido não quer. Peixe: vai pro lanche se o pedido ainda precisa, senão lixo.
+func _tirar_do_cesto(fr: Fritadeira, i: int) -> void:
+	if i < 0 or i >= fr.cestos.size() or fr.cestos[i]["dono"] != self or fr.ponto(i) == "cru":
+		return
+	var item := str(fr.cestos[i]["item"])
+	var p := str(fr.tirar(i)["ponto"])
+	if item == "peixe":
+		if p == "queimado" or _peixe_quer <= 0:
+			_segurando = "carne"
+			if p == "queimado" and _peixe_quer > 0:
+				Eventos.avisar(Dados.t("aviso_funcionario_queimou", {"nome": nome()}), "ruim")
+		else:
+			_peixe_quer -= 1
+			_pontos.append(p)
+	else:
+		if p == "queimado" or not _quer_fritas or _fritas != "":
+			_segurando = "fritas"
+		else:
+			_fritas = p
 
 
-## Tem um cesto dele com a batata pronta (ou queimada)?
-func _fritas_prontas(fr: Fritadeira) -> bool:
-	var i := fr.cesto_de(self)
-	return i >= 0 and fr.ponto(i) != "cru"
+## Peixes que ainda precisam entrar na fritadeira (os que já estão nos cestos dele contam).
+func _peixes_faltam(fr: Fritadeira) -> int:
+	if fr == null:
+		return _peixe_quer
+	var no_cesto := 0
+	for cesto in fr.cestos:
+		if cesto["fritando"] and cesto["dono"] == self and cesto["item"] == "peixe":
+			no_cesto += 1
+	return _peixe_quer - no_cesto
 
 
-## Só carne de chapa por enquanto: frango, linguiça e peixe ficam com o jogador.
-static func sabe_fazer(pedido: Pedido) -> bool:
+## Dá pra fazer esse pedido com o que a loja tem? (frango/linguiça pedem fogão; peixe, fritadeira)
+func sabe_fazer(pedido: Pedido) -> bool:
 	for ing in pedido.esperado(Dados.ramo(Jogo.ramo)):
-		if Proteina.eh(ing) and ing != "carne":
+		if Proteina.eh(ing) and _estacao(ing) == null:
 			return false
 	return true
 
 
-## Esquece sobras que não estão mais na chapa (o jogador mexeu, o dia acabou...).
+## Esquece sobras que não estão mais no fogo (o jogador mexeu, o dia acabou...).
 func _conferir_sobras() -> void:
-	var ch: Chapa = loja.chapa
-	_sobras = _sobras.filter(func(c): return ch != null and ch.carnes.has(c) and c.get("dono") == self)
+	_sobras = _sobras.filter(func(c):
+		var st := _estacao(str(c.get("ing", "carne"))) as Chapa
+		return st != null and st.carnes.has(c) and c.get("dono") == self)
 
 
 ## Sem pedido: cuida das sobras (vira, tira o que ficou pronto/queimou e joga fora). true se foi fazer algo.
@@ -281,34 +328,37 @@ func _cuidar_sobras() -> bool:
 			loja.lixeira.jogar_fora()
 			_segurando = "")
 		return true
-	var ch: Chapa = loja.chapa
-	if ch != null:
-		_conferir_sobras()
-		var c := ch.mais_urgente(self)
+	_conferir_sobras()
+	for st in _fogos():
+		var c: Dictionary = st.mais_urgente(self)
 		if not c.is_empty():
-			_ir(_ponto_chapa(), _mexer_na_carne.bind(c))
+			_ir(_ponto_fogo(st), _mexer_na_carne.bind(c))
 			return true
 	var fr: Fritadeira = loja.fritadeira
-	if fr != null and _fritas_prontas(fr):
-		_ir(_ponto_de(fr), _tirar_fritas_sobrando.bind(fr))
-		return true
+	if fr != null:
+		var i := fr.mais_urgente(self)
+		if i >= 0:
+			_ir(_ponto_de(fr), func(): _tirar_do_cesto(fr, fr.mais_urgente(self)))
+			return true
 	return false
 
 
 ## Estado do preparo em uma linha (pra testes e depuração).
 func diagnostico() -> String:
-	return "[%s cliente=%s carnes_faltam=%d carnes=%d pontos=%s fritas=%s/%s palitos=%s cortar=%.1f montar=%.1f pronto=%s rota=%d espera=%.1f pos=%s]" % [
-		estado, cliente.estado if is_instance_valid(cliente) else "-", _carnes_faltam, _carnes.size(), _pontos,
+	return "[%s cliente=%s faltam=%s carnes=%d peixe_quer=%d pontos=%s fritas=%s/%s palitos=%s cortar=%.1f montar=%.1f pronto=%s rota=%d espera=%.1f pos=%s]" % [
+		estado, cliente.estado if is_instance_valid(cliente) else "-", _faltam, _carnes.size(), _peixe_quer, _pontos,
 		_quer_fritas, _fritas, _palitos, _cortar, _montar, _pronto, _rota.size(), _espera, global_position] \
 		+ " chapa: " + str(loja.chapa.carnes.map(func(c): return "%s lados=%s baixo=%d virando=%s meu=%s" % [
 			loja.chapa.ponto(c), c["lados"], int(c["baixo"]), c["virando"], c.get("dono") == self]))
 
 
-## O cliente foi embora no meio: o que está na chapa continua dele (sobras pro próximo pedido);
-## as fritas no cesto também (ele tira quando ficarem prontas). O que estava na mão queimado vai pro lixo.
+## O cliente foi embora no meio: o que está no fogo continua dele (sobras pro próximo pedido);
+## o que está nos cestos também (ele tira quando ficar pronto). O que estava na mão queimado vai pro lixo.
 func _desistir_do_pedido() -> void:
 	_sobras.append_array(_carnes)
 	_carnes.clear()
+	_peixe_quer = 0
+	_faltam.clear()
 	_rota.clear()
 	_largar()
 
@@ -318,14 +368,27 @@ func _tentar_cozinhar() -> void:
 	if cliente.pedido.fritas:
 		precisa.append("batata")
 	var conta := Pedido.contar(precisa)
-	# aproveita as sobras: carnes dele que já estão na chapa e fritas que já estão no cesto
+	var fr: Fritadeira = loja.fritadeira
+	# aproveita as sobras: o que é dele e já está no fogo ou nos cestos
 	_conferir_sobras()
-	var n_carnes := int(conta.get("carne", 0))
-	var aproveita := mini(n_carnes, _sobras.size())
-	var fritas_no_cesto: bool = conta.has("batata") and loja.fritadeira != null and loja.fritadeira.cesto_de(self) >= 0
 	var falta := conta.duplicate()
-	falta["carne"] = n_carnes - aproveita
-	if fritas_no_cesto:
+	var aproveita: Array = []
+	for ing in conta:
+		if Proteina.eh(ing) and ing != "peixe":
+			var mesmas := _sobras.filter(func(c): return str(c.get("ing", "carne")) == ing)
+			# as que não queimaram primeiro
+			var st := _estacao(ing) as Chapa
+			mesmas.sort_custom(func(a, b): return st.ponto(a) != "queimado" and st.ponto(b) == "queimado")
+			var n := mini(int(conta[ing]), mesmas.size())
+			for k in n:
+				aproveita.append(mesmas[k])
+			falta[ing] = int(conta[ing]) - n
+	if conta.has("peixe") and fr != null:
+		var antes := _peixe_quer
+		_peixe_quer = int(conta["peixe"])
+		falta["peixe"] = maxi(0, _peixes_faltam(fr))
+		_peixe_quer = antes
+	if conta.has("batata") and fr != null and fr.cesto_de(self, "batata") >= 0:
 		falta.erase("batata")
 	for ing in falta:
 		if int(falta[ing]) > 0 and not Jogo.tem_na_estacao(ing, int(falta[ing])):
@@ -335,19 +398,22 @@ func _tentar_cozinhar() -> void:
 			estado = "sem_estoque"
 			_tempo = 1.0
 			return
-	# carne e batata saem do estoque quando vão pra chapa/fritadeira; o resto, agora
+	# o que vai pro fogo sai do estoque quando entra no fogo; o resto, agora
 	for ing in conta:
-		if ing != "carne" and ing != "batata":
+		if not Proteina.eh(ing) and ing != "batata":
 			Jogo.usar_da_estacao(ing, int(conta[ing]))
 	estado = "preparando"
 	_carnes.clear()
 	_pontos.clear()
-	# as que não queimaram primeiro
-	_sobras.sort_custom(func(a, b): return loja.chapa.ponto(a) != "queimado" and loja.chapa.ponto(b) == "queimado")
-	for i in aproveita:
-		_carnes.append(_sobras.pop_front())
-	_carnes_faltam = n_carnes - aproveita
-	_quer_fritas = cliente.pedido.fritas and loja.fritadeira != null
+	_faltam.clear()
+	for c in aproveita:
+		_sobras.erase(c)
+		_carnes.append(c)
+	for ing in conta:
+		if Proteina.eh(ing) and ing != "peixe":
+			_faltam[ing] = int(falta.get(ing, 0))
+	_peixe_quer = int(conta.get("peixe", 0))
+	_quer_fritas = cliente.pedido.fritas and fr != null
 	_fritas = ""
 	_montar = -1.0
 	_cortar = -1.0
@@ -357,7 +423,6 @@ func _tentar_cozinhar() -> void:
 
 ## Decide o próximo passo do preparo e vai até a estação (a ação acontece ao chegar).
 func _preparar(delta: float) -> void:
-	var ch: Chapa = loja.chapa
 	var fr: Fritadeira = loja.fritadeira
 	if _espera > 0.0:
 		_espera -= delta
@@ -368,49 +433,57 @@ func _preparar(delta: float) -> void:
 			loja.lixeira.jogar_fora()
 			_segurando = "")
 		return
-	# carnes dele que sumiram da chapa (o jogador mexeu?): repõe
+	# peças dele que sumiram do fogo (o jogador mexeu?): repõe
 	for c in _carnes.duplicate():
-		if not ch.carnes.has(c):
+		var ing := str(c.get("ing", "carne"))
+		var st := _estacao(ing) as Chapa
+		if st == null or not st.carnes.has(c):
 			_carnes.erase(c)
-			_carnes_faltam += 1
-	# chapa: tirar/virar o que precisa (distraído demora um pouco, uma vez por carne)
-	var c := ch.mais_urgente(self)
-	if not c.is_empty():
+			_faltam[ing] = int(_faltam.get(ing, 0)) + 1
+	# chapa e fogão: tirar/virar o que precisa (distraído demora um pouco, uma vez por peça)
+	for st in _fogos():
+		var c: Dictionary = st.mais_urgente(self)
+		if c.is_empty():
+			continue
 		if not c.get("distraiu", false):
 			c["distraiu"] = true
 			if _rng.randf() < float(trait_dados.get("chance_erro", 0.0)):
 				_espera = _rng.randf_range(4.0, 9.0)
 				return
-		_ir(_ponto_chapa(), _mexer_na_carne.bind(c))
+		_ir(_ponto_fogo(st), _mexer_na_carne.bind(c))
 		return
-	# fritas de pedido abandonado, que este pedido não quer: tira e joga fora
-	if not _quer_fritas and fr != null and _fritas_prontas(fr):
-		_ir(_ponto_de(fr), _tirar_fritas_sobrando.bind(fr))
+	# fritadeira: o que ficou pronto (ou queimou) nos cestos dele sai do óleo
+	if fr != null and fr.mais_urgente(self) >= 0:
+		_ir(_ponto_de(fr), func(): _tirar_do_cesto(fr, fr.mais_urgente(self)))
 		return
-	# fritas prontas (ou queimadas): tira
-	if _quer_fritas and fr != null and _fritas_prontas(fr):
-		_ir(_ponto_de(fr), func():
-			if not _fritas_prontas(fr):
-				return
-			var p := str(fr.tirar(fr.cesto_de(self))["ponto"])
-			if p == "queimado":
-				_segurando = "fritas"
-			else:
-				_fritas = p)
-		return
-	# põe carne na chapa
-	if _carnes_faltam > 0 and ch.lugar_livre() >= 0:
-		if not Jogo.tem_na_estacao("carne"):
+	# põe no fogo o que falta (carne na chapa, frango e linguiça no fogão)
+	for ing in _faltam:
+		if int(_faltam[ing]) <= 0:
+			continue
+		var st := _estacao(ing) as Chapa
+		if st == null or st.lugar_livre() < 0:
+			continue
+		if not Jogo.tem_na_estacao(ing):
 			estado = "sem_estoque"
 			_tempo = 1.0
 			return
-		_ir(_ponto_chapa(), func():
-			if _carnes_faltam > 0 and ch.colocar_carne(self):
-				_carnes.append(ch.carnes[-1])
-				_carnes_faltam -= 1)
+		_ir(_ponto_fogo(st), func():
+			if int(_faltam.get(ing, 0)) > 0 and st.colocar_carne(self, ing):
+				_carnes.append(st.carnes[-1])
+				_faltam[ing] = int(_faltam[ing]) - 1)
+		return
+	# peixe empanado no cesto
+	if fr != null and _peixes_faltam(fr) > 0 and fr.cesto_livre() >= 0:
+		if not Jogo.tem_na_estacao("peixe"):
+			estado = "sem_estoque"
+			_tempo = 1.0
+			return
+		_ir(_ponto_de(fr), func():
+			if _peixes_faltam(fr) > 0:
+				fr.por_peixe(self))
 		return
 	# fritas: corta a batata na bancada (faquinha) e leva os palitos pro cesto
-	if _quer_fritas and _fritas == "" and fr != null and fr.cesto_de(self) < 0:
+	if _quer_fritas and _fritas == "" and fr != null and fr.cesto_de(self, "batata") < 0:
 		if not _palitos:
 			if _cortar < 0.0:
 				if not Jogo.tem_na_estacao("batata"):
@@ -433,7 +506,9 @@ func _preparar(delta: float) -> void:
 					_palitos = false)
 			return
 	# tudo pronto: monta na bancada e leva pra janela
-	var tudo := _carnes_faltam == 0 and _carnes.is_empty() and (not _quer_fritas or _fritas != "")
+	var faltam_fogo := _faltam.values().any(func(n): return int(n) > 0)
+	var tudo := not faltam_fogo and _carnes.is_empty() and _peixe_quer <= 0 \
+		and (not _quer_fritas or _fritas != "")
 	if not tudo:
 		_ir(_ponto_chapa(), func(): pass)  # espera perto da chapa
 		return
@@ -527,7 +602,7 @@ func _chegou(alvo: Vector3) -> void:
 func _estacao_perto(p: Vector3) -> Node3D:
 	var melhor: Node3D = null
 	var menor := 1.6
-	for o in [loja.chapa, loja.fritadeira, loja.bancada, loja.lixeira, loja.janela_entrega()]:
+	for o in [loja.chapa, loja.fogao, loja.fritadeira, loja.bancada, loja.lixeira, loja.janela_entrega()]:
 		if o != null and is_instance_valid(o):
 			var dd := Vector2(o.global_position.x - p.x, o.global_position.z - p.z).length()
 			if dd < menor:
