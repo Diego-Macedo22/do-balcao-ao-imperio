@@ -22,3 +22,4 @@ func _ready() -> void:
 	if randf() < 0.5:
 		bone.rotate_y(PI)
 		bone.position.y += 0.01
+		bone.position.z -= 0.09
