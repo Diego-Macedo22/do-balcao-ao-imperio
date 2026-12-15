@@ -731,3 +731,5 @@ As peças ficam no mesmo padrão das ferramentas: pivô na base, ~200 a 2.000 tr
 - Mesmo estilo low-poly das outras ferramentas, textura pequena.
 
 **Marin** (2026-12-15): Claude, boné inclinado a pedido do Diego nos quatro funcionários via `assets_binarios/`: parte da frente mais alta e parte de trás mais baixa, entrando um pouquinho na cabeça pra encaixar, já que a cabeça é quadrada e o boné é redondo.
+
+**Marin** (2026-12-15): Claude, boné mais pra frente na posição de frente, a pedido do Diego, nos quatro funcionários via `assets_binarios/`. No script `bone_aleatorio.gd`, quando a aba sorteia pra trás, ele volta pra posição anterior aprovada.
