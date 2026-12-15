@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b7e3yt48x3akf"
-path="res://.godot/imported/caminhao.glb-07c529b5b59e5271ef27466edd43dc4e.scn"
+uid="uid://chps2uymucvg5"
+path="res://.godot/imported/estufa_salgados.glb-3f2a7b00b4a00e2d6d5ee153e816ddab.scn"
 
 [deps]
 
-source_file="res://assets/modelos/entrega/caminhao.glb"
-dest_files=["res://.godot/imported/caminhao.glb-07c529b5b59e5271ef27466edd43dc4e.scn"]
+source_file="res://assets/modelos/cozinha/estufa_salgados.glb"
+dest_files=["res://.godot/imported/estufa_salgados.glb-3f2a7b00b4a00e2d6d5ee153e816ddab.scn"]
 
 [params]
 

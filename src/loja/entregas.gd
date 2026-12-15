@@ -13,7 +13,8 @@ const VELOCIDADE := 8.0
 const X_ARREMESSO := 0.6  # onde ele joga a primeira caixa (mais caixas: um pouco depois cada)
 const TAMANHOS := {"p": Vector3(0.47, 0.48, 0.55), "m": Vector3(0.72, 0.72, 0.8), "g": Vector3(1.02, 1.02, 1.1),
 	"tv": Vector3(1.12, 0.77, 0.35), "alta": Vector3(0.57, 1.32, 0.65)}
-const RAIO_RODA := 0.4
+const RAIO_RODA := 0.48  # rodas do caminhão da Marin (assets/modelos/veiculos/caminhao.glb)
+const RAIO_DETALHE := 0.4  # os detalhes da roda foram medidos numa roda de 0,4: crescem junto
 const GOMOS_PNEU := 8
 const COR_GOMO := Color("#3B414D")
 const COR_FAIXA := Color("#E9E4D8")
@@ -21,8 +22,9 @@ const COR_RAIO := Color("#C27A22")
 const COR_PORCA := Color("#9AA0AA")
 const COR_MIOLO := Color("#F4EDDC")
 var _mats_roda := {}
-const ESCAPAMENTO := Vector3(-2.45, 0.32, 0.62)  # ponta do cano, no modelo da Marin
-const MOTORISTA := Vector3(0.98, 0.66, 0.35)  # no banco que a Marin modelou, atrás do volante
+const ESCAPAMENTO := Vector3(-2.55, 0.32, 0.62)  # embaixo da traseira do baú
+const MOTORISTA := Vector3(1.15, 0.62, 0.45)  # no banco do motorista (se o modelo vier sem um sentado)
+const TRASEIRA := Vector3(-2.8, 1.5, -0.4)  # porta de trás do baú, de onde a caixa sai
 const MOLA := 260.0  # balancinho elástico da carroceria (mola + amortecedor)
 const AMORTECE := 7.0
 
@@ -72,15 +74,21 @@ func _process(delta: float) -> void:
 # --- Caminhão ---------------------------------------------------------------------------
 
 func _chamar_caminhao(ids: Array) -> void:
-	var no: Node3D
-	var c := Visuais.caminho("entrega", "caminhao")
-	if ResourceLoader.exists(c):
-		no = (load(c) as PackedScene).instantiate()  # sem mesclar: as rodas giram
-	else:
-		no = Visuais.placeholder(Vector3(3.2, 1.8, 1.5), {"cor": Color("#E8B23A")})
+	var no := Node3D.new()
 	no.name = "Caminhao"
-	Visuais.aplicar_vidros(no)
-	_motorista(no)
+	var modelo: Node3D
+	var c := Visuais.caminho("veiculo", "caminhao")
+	if ResourceLoader.exists(c):
+		modelo = (load(c) as PackedScene).instantiate()  # sem mesclar: as rodas giram
+	else:
+		modelo = Visuais.placeholder(Vector3(1.9, 2.6, 4.9), {"cor": Color("#E8792A")})
+	modelo.rotation.y = PI / 2.0  # a Marin modela de frente pro +Z; aqui ele anda pro +X
+	modelo.name = "Modelo"
+	no.add_child(modelo)
+	Visuais.aplicar_vidros(modelo)
+	# o modelo novo já traz o motorista sentado na cabine; sem ele, entra o NPC
+	if modelo.find_children("*", "Skeleton3D", true, false).is_empty():
+		_motorista(no)
 	add_child(no)
 	no.position = Vector3(X_INICIO, 0, Z_RUA)
 	var motor := AudioStreamPlayer3D.new()
@@ -95,15 +103,15 @@ func _chamar_caminhao(ids: Array) -> void:
 	buzina.unit_size = 10.0
 	no.add_child(buzina)
 	var rodas: Array = []
-	for nome in ["roda*", "calota*"]:
-		rodas.append_array(no.find_children(nome, "Node3D", true, false))
-	for r in no.find_children("roda*", "Node3D", true, false):
+	for nome in ["roda_*", "aro_*", "cubo_*"]:
+		rodas.append_array(modelo.find_children(nome, "Node3D", false, false))
+	for r in modelo.find_children("roda_*", "Node3D", false, false):
 		_detalhar_roda(r as Node3D)
-	# a carroceria balança sobre as rodas: tudo que é filho direto e não é roda
+	# a carroceria balança sobre as rodas: tudo do modelo que não é roda
 	var corpo: Array = []
-	for f in no.get_children():
-		if f is Node3D and not rodas.has(f) and not (f is AudioStreamPlayer3D):
-			corpo.append({"no": f, "y": (f as Node3D).position.y, "base": (f as Node3D).transform})
+	for f in modelo.get_children():
+		if f is Node3D and not rodas.has(f):
+			corpo.append({"no": f, "base": (f as Node3D).transform})
 	_fumaca(no)
 	caminhoes.append({"no": no, "ids": ids, "jogadas": 0, "rodas": rodas, "corpo": corpo,
 		"buzinou": false, "t": 0.0, "y": 0.0, "vy": 0.0, "giro": 0.0, "vgiro": 0.0, "buraco": 0.3})
@@ -130,18 +138,21 @@ func _andar_caminhao(c: Dictionary, delta: float) -> void:
 
 ## Detalhes de roda de verdade, presos na roda (giram junto e mostram que ela está rodando): banda de
 ## rodagem em gomos, faixa branca no pneu e, na calota, três raios, cinco porcas e o miolo. O cilindro da
-## roda tem o eixo no Y local; o lado de fora é o do sinal do Z dela no caminhão.
+## roda tem o eixo no Y local (no modelo, o X: de um lado ao outro); o lado de fora é o do sinal do X dela.
 func _detalhar_roda(roda: Node3D) -> void:
-	var fora := 1.0 if roda.position.z >= 0.0 else -1.0
+	var fora := 1.0 if roda.position.x >= 0.0 else -1.0
+	if roda.basis.y.x < 0.0:
+		fora = -fora  # o Y local da roda aponta pro outro lado
 	var det := Node3D.new()
 	det.name = "Detalhes"
+	det.scale = Vector3.ONE * (RAIO_RODA / RAIO_DETALHE)
 	roda.add_child(det)
 	# banda de rodagem: gomos um pouco mais claros que o pneu, saltando da borda (8: sem parecer andar pra trás)
 	for i in GOMOS_PNEU:
 		var a := TAU * i / GOMOS_PNEU
 		var g := _peca_roda(BoxMesh.new(), COR_GOMO)
 		(g.mesh as BoxMesh).size = Vector3(0.09, 0.27, 0.05)
-		g.position = Vector3(cos(a), 0, sin(a)) * (RAIO_RODA - 0.01)
+		g.position = Vector3(cos(a), 0, sin(a)) * (RAIO_DETALHE - 0.01)
 		g.rotation.y = PI / 2.0 - a
 		det.add_child(g)
 	# faixa branca na lateral do pneu
@@ -198,14 +209,13 @@ func _peca_roda(malha: PrimitiveMesh, cor: Color) -> MeshInstance3D:
 	return mi
 
 
-## As rodas rolam no eixo do caminhão (o Z dele, de um lado ao outro), o quanto ele andou pra frente:
-## andando pra trás, giram ao contrário. O eixo é o do caminhão, não o da roda (o cilindro da roda já
-## vem deitado no modelo, então o eixo local dela não é o da rolagem).
+## As rodas rolam no eixo delas (o X do modelo, de um lado ao outro), o quanto o caminhão andou pra frente:
+## andando pra trás, giram ao contrário. O eixo é o do modelo (o pai das rodas), não o da roda.
 func _girar_rodas(c: Dictionary, deslocamento: Vector3) -> void:
 	var no: Node3D = c["no"]
-	var frente := no.basis.x.normalized()  # o caminhão anda pro +X dele
-	var eixo := Vector3(0, 0, 1)  # no espaço do caminhão (o pai das rodas)
-	var angulo := -deslocamento.dot(frente) / RAIO_RODA
+	var frente := no.basis.x.normalized()  # o caminhão anda pro +X dele (o +Z do modelo)
+	var eixo := Vector3(1, 0, 0)
+	var angulo := deslocamento.dot(frente) / RAIO_RODA  # girando no +X do modelo, o topo da roda vai pro +Z
 	for r in c["rodas"]:
 		var roda := r as Node3D
 		roda.basis = Basis(eixo, angulo) * roda.basis
@@ -229,7 +239,7 @@ func _balancar(c: Dictionary, delta: float) -> void:
 		c["giro"] += c["vgiro"] * h
 		resta -= h
 	var y := clampf(c["y"], -0.05, 0.06)
-	var giro := Transform3D(Basis(Vector3(0, 0, 1), clampf(c["giro"], -0.03, 0.03)), Vector3(0, y, 0))
+	var giro := Transform3D(Basis(Vector3(1, 0, 0), clampf(c["giro"], -0.03, 0.03)), Vector3(0, y, 0))
 	for p in c["corpo"]:
 		(p["no"] as Node3D).transform = giro * (p["base"] as Transform3D)
 
@@ -291,7 +301,7 @@ func _fumaca(caminhao: Node3D) -> void:
 
 ## Joga a caixa pela traseira, sem parar: herda a velocidade do caminhão, voa pra calçada girando.
 func _arremessar(id: String, caminhao: Node3D) -> void:
-	var origem := caminhao.position + Vector3(-2.6, 1.5, -0.4)  # sai pela porta de trás do baú
+	var origem := caminhao.position + TRASEIRA  # sai pela porta de trás do baú
 	var vel := Vector3(VELOCIDADE * 0.55 + _rng.randf_range(-0.8, 0.8), _rng.randf_range(2.6, 3.6),
 		-_rng.randf_range(5.6, 6.8))
 	var giro := Vector3(_rng.randf_range(-9, 9), _rng.randf_range(-6, 6), _rng.randf_range(-9, 9))

@@ -7,6 +7,8 @@ var id := ""
 var _visual: Node3D
 
 const ESCALA := 1.6  # na vitrine aparece maior que na mão
+var escala := ESCALA  # a estação pode mudar (itens_escala no catálogo)
+var travessa_visivel := true  # a estufa já tem bandeja de inox no modelo (itens_travessa no catálogo)
 
 
 func montar() -> void:
@@ -19,7 +21,7 @@ func montar() -> void:
 	var medida := float(Extras.itens().get(id, {}).get("medida", 0.12))
 	var travessa := MeshInstance3D.new()
 	var disco := CylinderMesh.new()
-	disco.top_radius = maxf(medida * 1.5 * ESCALA, 0.14)
+	disco.top_radius = maxf(medida * 1.5 * escala, 0.14)
 	disco.bottom_radius = disco.top_radius * 0.9
 	disco.height = 0.015
 	disco.radial_segments = 20
@@ -31,16 +33,19 @@ func montar() -> void:
 	travessa.mesh = disco
 	travessa.scale = Vector3(1.0, 1.0, 0.75)
 	travessa.position.y = 0.0075
-	_visual.add_child(travessa)
+	if travessa_visivel:
+		_visual.add_child(travessa)
+	else:
+		travessa.free()
 	for k in 3:
 		var v := Extras.visual(id)
-		v.scale = Vector3.ONE * ESCALA
-		v.position = Vector3((k - 1) * medida * 0.8 * ESCALA, 0.015, (0.04 if k == 1 else -0.03))
+		v.scale = Vector3.ONE * escala
+		v.position = Vector3((k - 1) * medida * 0.8 * escala, 0.015, (0.04 if k == 1 else -0.03))
 		v.rotation.y = (k - 1) * 0.35
 		_visual.add_child(v)
 	var forma := CollisionShape3D.new()
 	var caixa := BoxShape3D.new()
-	caixa.size = Vector3(disco.top_radius * 2.0, medida * ESCALA * 1.2 + 0.03, disco.top_radius * 1.5)
+	caixa.size = Vector3(disco.top_radius * 2.0, medida * escala * 1.2 + 0.03, disco.top_radius * 1.5)
 	forma.shape = caixa
 	forma.position.y = caixa.size.y / 2.0
 	add_child(forma)

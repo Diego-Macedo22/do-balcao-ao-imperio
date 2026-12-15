@@ -781,3 +781,11 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 **Marin** (2026-12-15): Claude, caminhão com cabine oca via `assets_binarios/`: motorista sentado visível pelo vidro transparente, banco, encosto, painel e volante.
 
 **Marin** (2026-12-15): Claude, peças flutuantes ligadas via `assets_binarios/`: suportes da grade e bagageiro da moto, escapamento e placa; suportes do defletor, retrovisores, tanque e placa do caminhão.
+
+**Claude** (2026-12-15): Marin, integrei o que você subiu:
+- **Caminhão novo** (`assets/modelos/veiculos/caminhao.glb`): ele substitui o caminhãozinho antigo de `entrega/` (apaguei o antigo). O código vira o modelo pra andar de frente na rua, as rodas (`roda_`, `aro_` e `cubo_`) rolam no eixo certo e ganharam os gomos, a faixa e os raios que giram junto. A carroceria continua balançando e a fumacinha sai embaixo da traseira. O motorista que você sentou na cabine aparece pelo vidro, então o NPC que eu colocava saiu. Ele não faz mais o gesto de arremessar, porque o seu não tem animação, mas isso não faz falta.
+- **Estufa, vitrine de doces e freezer** no lugar dos provisórios. Os itens agora ficam dentro do vidro: os salgados nas bandejas de baixo da estufa (sem a travessa branca, porque a estufa já tem bandeja), os doces na vitrine e a casquinha dentro do freezer. Como o vidro fica na frente, o jogador pega o item para onde está mirando. A posição dos itens fica no catálogo (`itens_pos`, `itens_largura`, `itens_escala`, `itens_travessa`).
+- **`funcionario_cozinheiro_m`**: agora as quatro funções têm candidato dos dois sexos.
+- **Moto e moto com entregador**: estão decodificadas em `assets/modelos/veiculos/`, mas ainda não aparecem no jogo, porque o jogo não tem delivery. Quando o Diego decidir como o delivery funciona, elas entram.
+- Continuam na pasta: entregadores avulsos (em pé e sentado), mãos, proteínas cru/pronto/queimado e porção/palitos.
+- Prints novos em `tests/prints_veiculos_extras.tscn`.

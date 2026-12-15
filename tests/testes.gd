@@ -826,6 +826,18 @@ func _teste_extras_e_decoracao() -> void:
 	checar(est != null and est.itens == ["coxinha", "pastel", "hot_dog"], "estufa expõe coxinha, pastel e hot dog")
 	checar(doces != null and doces.itens.has("cupcake") and doces.itens.has("donut"), "vitrine de doces com cupcake e donut")
 	checar(freezer != null and freezer.itens == ["sorvete"], "freezer com sorvete")
+	for e in [est, doces, freezer]:
+		checar(e.visual.name != "Placeholder" and e.visual.get_child_count() > 0, e.id_peca + " com o modelo próprio da Marin")
+		var it: Node3D = e.alvos[e.itens[0]]
+		checar(it.position.y < e.tamanho.y - 0.2, e.id_peca + ": itens dentro do vidro, não em cima")
+	# itens atrás do vidro: vale o que o jogador mira
+	j.camera.global_position = est.to_global(Vector3(0.35, 1.0, 1.2))
+	j.camera.look_at(est.alvos["hot_dog"].global_position)
+	checar(est.item_mirado(j) == "hot_dog", "mirando o hot dog na estufa: pega o hot dog")
+	j.camera.look_at(est.alvos["coxinha"].global_position)
+	checar(est.item_mirado(j) == "coxinha", "mirando a coxinha: pega a coxinha")
+	j.camera.position = Vector3(0, 1.35, 0)
+	j.camera.rotation = Vector3.ZERO
 	var mi: Array = est.alvos["coxinha"].find_children("*", "MeshInstance3D", true, false)
 	checar(not mi.is_empty(), "coxinha aparece com o modelo de verdade")
 	var pediu := 0
@@ -1070,6 +1082,9 @@ func _teste_zelador_ferramentas() -> void:
 
 func _teste_equipe_nova() -> void:
 	print("Equipe nova: atendente anota, cozinheiro faz, garçom serve a bebida e entrega, zelador varre")
+	for f in Jogo.FUNCOES:
+		checar(Jogo.sexos_da_funcao(f).size() == 2, f + ": tem modelo dos dois sexos")
+	checar(Jogo.modelo_funcionario("cozinheiro", "m") == "funcionario_cozinheiro_m", "cozinheiro homem usa o modelo da Marin")
 	var pesos := _so_clientes("normal")
 	var loja := _nova_loja()
 	for ing in ["pao", "queijo", "alface", "tomate", "batata", "carne"]:
@@ -1313,10 +1328,16 @@ func _teste_entrega() -> void:
 		var roda: Node3D = rodas[0]
 		var antes := roda.basis
 		await _esperar(0.12)
-		var eixo := roda.basis.y.normalized()  # o cilindro da roda: eixo local Y, deitado no Z do caminhão
-		checar(absf(eixo.dot(Vector3(0, 0, 1))) > 0.99, "a roda gira no eixo do caminhão, não de lado")
+		var eixo := roda.basis.y.normalized()  # o cilindro da roda: eixo local Y, deitado no X do modelo
+		checar(absf(eixo.dot(Vector3(1, 0, 0))) > 0.99, "a roda gira no eixo do caminhão, não de lado")
 		checar(roda.basis.x.angle_to(antes.x) > 0.3, "a roda rola enquanto o caminhão anda")
-		checar(roda.basis.x.cross(antes.x).z > 0.0, "rola pra frente (o topo da roda vai pro lado que o caminhão anda)")
+		checar(antes.x.cross(roda.basis.x).x > 0.0, "rola pra frente (o topo da roda vai pro lado que o caminhão anda)")
+		var cam: Node3D = loja.entregas.caminhoes[0]["no"]
+		checar(cam.get_node("Modelo").scene_file_path.ends_with("veiculos/caminhao.glb"), "caminhão novo da Marin")
+		checar(cam.get_node_or_null("Motorista") == null and not cam.find_children("*", "Skeleton3D", true, false).is_empty(),
+			"motorista já vem sentado no modelo (sem NPC a mais)")
+		var cab: Vector3 = cam.get_node("Modelo/cabine_teto").global_position - cam.global_position
+		checar(cab.x > 1.0, "a cabine vai na frente, pro lado que ele anda")
 	await _esperar(6.68)
 	checar(loja.entregas.caminhoes.is_empty(), "caminhão vai embora sem parar")
 	checar(loja.entregas.caixas.size() == 1, "jogou uma caixa")

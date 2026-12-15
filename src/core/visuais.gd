@@ -8,6 +8,7 @@ const CAMINHOS := {
 	"prop": "res://assets/modelos/props/{id}.glb",
 	"rua": "res://assets/modelos/rua/{id}.glb",
 	"entrega": "res://assets/modelos/entrega/{id}.glb",
+	"veiculo": "res://assets/modelos/veiculos/{id}.glb",
 	"construcao": "res://assets/modelos/construcao/{id}.glb",
 	"decoracao": "res://assets/modelos/decoracao/{id}.glb",
 	"cozinha": "res://assets/modelos/cozinha/{id}.glb",
