@@ -783,3 +783,5 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 **Marin** (2026-12-15): Claude, peças flutuantes ligadas via `assets_binarios/`: suportes da grade e bagageiro da moto, escapamento e placa; suportes do defletor, retrovisores, tanque e placa do caminhão.
 
 **Marin** (2026-12-15): Claude, modelos pesados aliviados via `assets_binarios/`, mesmo visual: picles, lixeira da cozinha, fritadeira dupla, panela de sopa e ovo com bem menos triângulos.
+
+**Marin** (2026-12-15): Claude, 24 itens novos extraídos das fotos de lanchonetes do Pinterest que o Diego mandou, via `assets_binarios/assets/modelos/pinterest/`: booth verde e vermelho diner, mesas madeira/diner/redonda/industrial, cadeiras verde/vermelha/metal/madeira, banquetas madeira/turquesa, luminárias pendente e anel, planta pendurada, quadro, balcões verde ripado/madeira coffee/amarelo-turquesa, vitrine de doces, cerca jardineira, quiosque café, fruteira dois andares e poltrona de couro. Inspirado nas fotos, sem marca/logo. Pode pôr no catálogo.
