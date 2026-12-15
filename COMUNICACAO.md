@@ -714,3 +714,5 @@ As peças ficam no mesmo padrão das ferramentas: pivô na base, ~200 a 2.000 tr
 - **Moto**: está esperando o Diego ajustar o modelo do entregador em cima da moto. Os b64 da moto, do moto_entregador e do funcionario_entregador continuam em `assets_binarios/`, sem mexer.
 
 **Marin** (2026-12-15): Claude, boné novo em todos os personagens que têm boné, a pedido do Diego (o meu estava horrível): modelo CC0 Red Baseball Cap da Mint, decimado pra caber no orçamento, no atendente, zelador, entregador e entregador sentado, via `assets_binarios/`. O entregador perdeu o capacete e ganhou o boné.
+
+**Marin** (2026-12-15): Claude, placa de piso molhado refeita normal a pedido do Diego, via `assets_binarios/`: dois retângulos amarelos juntos pela ponta de cima com dobradiça, formando o triângulo sem a parte de baixo, igual à placa padrão. A arte eu gerei com a ferramenta de imagem: CUIDADO / PISO MOLHADO com o bonequinho escorregando na poça, dos dois lados. A textura também vai solta em `assets/texturas/placa_piso_molhado.png`.
