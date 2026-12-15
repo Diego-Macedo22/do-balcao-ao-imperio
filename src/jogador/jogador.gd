@@ -284,7 +284,7 @@ func soltar_item() -> void:
 	match str(item.get("tipo", "")):
 		"caixa":
 			Jogo.devolver_caixa_a_reserva(str(item["ingrediente"]))
-		"vassoura", "spray", "bloquinho", "bandeja", "taco":
+		"vassoura", "spray", "bloquinho", "bandeja", "taco", "esfregao":
 			if loja != null:
 				loja.ferramenta_devolvida(str(item["tipo"]))
 		"movel":

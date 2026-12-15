@@ -888,6 +888,36 @@ func sujeira_limpa(s: Sujeira, j: Node3D, modo := "voando") -> void:
 	s.queue_free()
 
 
+## Placa amarela de piso molhado: abre em A no lugar limpo e some sozinha depois de `segundos`.
+## Devolve a placa (o zelador fica com ela enquanto limpa e chama remover_placa no fim).
+func por_placa_molhado(onde: Vector3, segundos := 6.0, quem: Node3D = null) -> Node3D:
+	var placa := Ferramentas.modelo("placa_piso_molhado")
+	placa.name = "PlacaPisoMolhado"
+	add_child(placa)
+	# do outro lado da mancha (longe de quem limpa), de frente pra quem vem
+	var longe := Vector3(0.3, 0, 0.3)
+	if quem != null:
+		longe = ((onde - quem.global_position) * Vector3(1, 0, 1)).normalized() * 0.5
+	placa.global_position = Vector3(onde.x, 0.0, onde.z) + longe
+	placa.rotation.y = atan2(longe.x, longe.z) + _rng.randf_range(-0.3, 0.3)
+	placa.scale = Vector3(1, 0.05, 1)
+	var tw := placa.create_tween()
+	tw.tween_property(placa, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if segundos > 0.0:
+		tw.tween_interval(segundos)
+		tw.tween_callback(remover_placa.bind(placa))
+	return placa
+
+
+func remover_placa(placa: Node3D) -> void:
+	if not is_instance_valid(placa) or placa.has_meta("saindo"):
+		return
+	placa.set_meta("saindo", true)
+	var tw := placa.create_tween()
+	tw.tween_property(placa, "scale", Vector3(1, 0.05, 1), 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tw.tween_callback(placa.queue_free)
+
+
 func vassoura_devolvida() -> void:
 	suporte_vassoura.devolver()
 

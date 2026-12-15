@@ -207,5 +207,10 @@
   "aviso_lixeira_cheia": "A lixeira encheu! Tire o saco e jogue lá fora pela porta",
   "acao_jogar_saco_fora": "Jogar o lixo lá fora",
   "aviso_lixo_fora": "Lixo lá fora!",
-  "acao_anotar_bloquinho": "Anotar no bloquinho"
+  "acao_anotar_bloquinho": "Anotar no bloquinho",
+  "eq_balde_esfregao": "Balde e esfregão",
+  "eqd_balde_esfregao": "Limpa a mancha numa passada só e deixa a placa de piso molhado",
+  "acao_passar_esfregao": "Passar o esfregão",
+  "acao_precisa_esfregao": "!Precisa do esfregão ou do spray (painel de ferramentas)",
+  "eq_placa_piso_molhado": "Placa de piso molhado"
 }

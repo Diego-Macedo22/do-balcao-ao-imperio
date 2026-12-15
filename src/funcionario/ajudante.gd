@@ -13,6 +13,8 @@ var _bico := -1  # garçom: bico da máquina enchendo a bebida do pedido
 var _sujeira: Sujeira = null
 var _na_mao: Node3D = null
 var _saco := false  # zelador levando o saco de lixo pra fora
+var _balde_chao: Node3D = null  # zelador: o balde no chão do lado enquanto passa o esfregão
+var _placa: Node3D = null  # e a placa de piso molhado
 
 # --- Ferramentas na mão (presas no osso do braço) e pose dos braços -------------------
 ## Ponto da mão no osso do braço (modelos Kenney: o braço aponta pra -X/+X no repouso).
@@ -27,6 +29,7 @@ const PEGADA := {
 	"bandeja_garcom": [Vector3.ZERO, Vector3(0.06, 0.03, 0.0)],
 	"bloquinho_pedido": [Vector3(0, PI / 2.0, -0.9), Vector3(0.04, 0.03, 0.04)],
 	"saco_lixo": [Vector3(0, 0, -PI / 2.0), Vector3(-0.5, 0.0, 0.0)],
+	"esfregao": [Vector3(0, -0.35, -PI / 2.0 + 0.25), Vector3(-0.42, 0.0, 0.14)],
 }
 ## Os bonecos são chibi (mão pequena, cabeça grande): as peças miúdas crescem um pouco pra ler de longe.
 const ESCALA_NPC := {"bloquinho_pedido": 1.8, "spray_limpeza": 1.4, "pano_limpeza": 1.3, "bandeja_garcom": 1.2, "vassoura": 0.95}
@@ -280,6 +283,7 @@ func _zelar(andando: bool) -> void:
 				loja.sujeira_limpa(_sujeira, self, "esfregada" if estado == "esfregando" else "pa")
 				_sujeira = null
 				estado = "livre"
+				_guardar_balde(5.0)
 				_ferramentas_de_sempre()
 		"borrifando":
 			if not is_instance_valid(_sujeira) or not loja.sujeiras.has(_sujeira):
@@ -321,12 +325,17 @@ func _comecar_a_varrer() -> void:
 		return
 	_olhar(_sujeira.global_position)
 	if _sujeira.tipo == "mancha":
-		# borrifa o spray e depois esfrega com o pano
-		estado = "borrifando"
-		_tempo = _tempo_de("tempo_varrer", 1.6) * 0.45
-		_por_na_mao("direito", "spray_limpeza")
-		_por_na_mao("esquerdo", "pano_limpeza")
-		get_tree().create_timer(0.25).timeout.connect(_borrifar)
+		# placa de piso molhado do lado, balde no chão e o esfregão nas duas mãos
+		estado = "esfregando"
+		_tempo = _tempo_de("tempo_varrer", 1.6) * 1.3
+		_por_na_mao("direito", "esfregao")
+		_por_na_mao("esquerdo", "")
+		_placa = loja.por_placa_molhado(_sujeira.global_position, 0.0, self)
+		_balde_chao = Ferramentas.balde()
+		loja.add_child(_balde_chao)
+		_balde_chao.global_position = Funcionario._no_chao(global_position + global_transform.basis.x * 0.45)
+		_balde_chao.scale = Vector3.ONE * 0.2
+		_balde_chao.create_tween().tween_property(_balde_chao, "scale", Vector3.ONE, 0.2).set_trans(Tween.TRANS_BACK)
 		return
 	estado = "varrendo"
 	_tempo = _tempo_de("tempo_varrer", 1.6)
@@ -339,6 +348,23 @@ func _borrifar() -> void:
 	if estado == "borrifando" and spray != null:
 		var bico := Ferramentas.peca(spray, "bico")
 		MaoFerramenta.nevoa(bico if bico != null else spray)
+
+
+## Recolhe o balde; a placa fica mais `segundos` (o chão ainda está molhado) e some.
+func _guardar_balde(segundos: float) -> void:
+	if is_instance_valid(_balde_chao):
+		var b := _balde_chao
+		var tw := b.create_tween()
+		tw.tween_property(b, "scale", Vector3.ONE * 0.05, 0.2)
+		tw.tween_callback(b.queue_free)
+	_balde_chao = null
+	if is_instance_valid(_placa):
+		var p := _placa
+		if segundos <= 0.0:
+			loja.remover_placa(p)
+		else:
+			get_tree().create_timer(segundos).timeout.connect(loja.remover_placa.bind(p))
+	_placa = null
 
 
 ## Vassoura na direita, mão esquerda livre (como o zelador anda pela loja).
@@ -429,6 +455,7 @@ func _largar_tudo() -> void:
 		_pronto_alvo.remove_meta("garcom")
 	if is_instance_valid(_sujeira):
 		_sujeira.remove_meta("zelador")
+	_guardar_balde(0.0)
 	if loja.lixeira != null and is_instance_valid(loja.lixeira) and loja.lixeira.get_meta("zelador", null) == self:
 		loja.lixeira.remove_meta("zelador")
 	if _saco and is_instance_valid(loja.porta):
@@ -449,6 +476,8 @@ func _largar_tudo() -> void:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(_balde_chao):
+		_balde_chao.queue_free()
 	if is_instance_valid(_pronto_alvo):
 		_pronto_alvo.remove_meta("garcom")
 
@@ -510,7 +539,7 @@ func _por_na_mao(lado: String, id: String) -> void:
 	holder.name = id
 	m.add_child(holder)
 	var pegada: Array = PEGADA.get(id, [Vector3.ZERO, Vector3.ZERO])
-	var modelo := Ferramentas.modelo(id)
+	var modelo := Ferramentas.esfregao() if id == "esfregao" else Ferramentas.modelo(id)
 	modelo.rotation = pegada[0]
 	modelo.position = pegada[1]
 	holder.add_child(modelo)
@@ -552,8 +581,11 @@ func _animar_bracos() -> void:
 				var aperta := 0.06 * absf(sin(t * 10.0))
 				_pose.segurar("direito", Vector3(0.0, -0.45 - aperta, 1.0))
 			elif estado == "esfregando":
-				_pose.segurar("direito", Vector3(0.1, -0.85, 0.3))
-				_pose.segurar("esquerdo", Vector3(cos(t * 9.0) * 0.35, -0.7, 0.75 + sin(t * 9.0) * 0.25))
+				# empurra e puxa o esfregão com as duas mãos, num zigue-zague
+				var vai := sin(t * 6.0)
+				var lado := sin(t * 3.0) * 0.25
+				_pose.segurar("direito", Vector3(lado, -0.75 + vai * 0.12, 0.45 + vai * 0.3))
+				_pose.segurar("esquerdo", Vector3(lado + 0.1, -0.55 + vai * 0.1, 0.7 + vai * 0.3))
 			else:
 				# andando com a vassoura: braço meio pra frente, cabo apoiado
 				_pose.segurar("direito", Vector3(0.12, -0.85, 0.35), 0.9)

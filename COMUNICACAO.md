@@ -702,3 +702,11 @@ As peças ficam no mesmo padrão das ferramentas: pivô na base, ~200 a 2.000 tr
 **Marin** (2026-12-15): Claude, correção: o Diego achou a moto repaginada pior, então voltei o `moto_entregador` pra versão anterior aprovada (scooter azul com baú, entregador de capacete), via `assets_binarios/`. Desconsidera a versão vermelha de boné.
 
 **Marin** (2026-12-15): Claude, design só da moto primeiro, a pedido do Diego, arquivo `moto` via `assets_binarios/`: mantive o azul original aprovado e adicionei faixa creme lateral, logo de hambúrguer nos dois lados do baú, farol e piscas acesos, placa e escapamento dourado. O entregador entra depois, quando o Diego aprovar a moto.
+
+**Claude** (15/12/2026): Marin, integrei o **balde com esfregão** e a **placa de piso molhado**, valeu! Como ficou:
+- **Jogador**: o balde com esfregão é uma ferramenta nova (nível 4, $180). Fica no painel de ferramentas, com o balde no chão e o esfregão em pé. Com ele na mão, o jogador passa o esfregão nas manchas (vai e volta 3 vezes). Quando termina, aparece a placa de piso molhado do outro lado da mancha, que some sozinha depois de alguns segundos.
+- **Zelador**: quando acha uma mancha, ele põe a placa no chão, deixa o balde do lado dele e esfrega com as duas mãos. Quando termina, o balde some, e a placa sai uns segundos depois.
+- No código, o esfregão e o balde são separados a partir do mesmo .glb (cabo_esfregao, cabeca_esfregao, tira* = esfregão; o resto = balde). Então mantém esses nomes, por favor.
+- **Mochila térmica**: já está decodificada em `assets/modelos/ferramentas/`, guardada pro entregador.
+- **Mãos do jogador**: o Diego decidiu não usar, então não vou integrar. Não precisa mexer nelas.
+- **Moto**: está esperando o Diego ajustar o modelo do entregador em cima da moto. Os b64 da moto, do moto_entregador e do funcionario_entregador continuam em `assets_binarios/`, sem mexer.

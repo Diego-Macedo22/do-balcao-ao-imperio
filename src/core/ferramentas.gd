@@ -16,6 +16,9 @@ const MEDIDA := {
 	"bloquinho_pedido": 0.14,
 	"taco_beisebol": 0.82,
 	"saco_lixo": 0.5,
+	"balde_esfregao": 1.087,  # já vem no tamanho certo (balde 30 cm, esfregão 1,1 m)
+	"placa_piso_molhado": 0.6,
+	"mochila_termica": 0.5,
 }
 
 ## Ferramenta do painel → tipo do item na mão do jogador.
@@ -25,10 +28,17 @@ const TIPO := {
 	"spray_limpeza": "spray",
 	"bandeja_garcom": "bandeja",
 	"taco_beisebol": "taco",
+	"balde_esfregao": "esfregao",
 }
 
 ## Ordem no painel, da esquerda pra direita.
-const PAINEL := ["vassoura", "spray_limpeza", "bloquinho_pedido", "bandeja_garcom", "taco_beisebol"]
+const PAINEL := ["vassoura", "spray_limpeza", "balde_esfregao", "bloquinho_pedido", "bandeja_garcom", "taco_beisebol"]
+
+## Peças do esfregão dentro do modelo do balde (a Marin deixou ele encostado no balde).
+const PECAS_ESFREGAO := ["cabo_esfregao", "cabeca_esfregao"]
+## Inclinação do cabo no modelo (encostado no balde): a cabeça em (0,305; 0,06) e o topo em (0,05; 1,09).
+const BASE_ESFREGAO := Vector3(0.305, 0.06, -0.06)
+const INCLINACAO_ESFREGAO := 0.277
 
 
 ## O jogador já tem? (a vassoura vem com a loja; a pá é acessório dela)
@@ -65,6 +75,36 @@ static func modelo(id: String) -> Node3D:
 		raiz.add_child(p)
 	for g in raiz.find_children("*", "GeometryInstance3D", true, false):
 		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return raiz
+
+
+static func _eh_do_esfregao(nome: String) -> bool:
+	return nome in PECAS_ESFREGAO or nome.begins_with("tira")
+
+
+## Só o balde (com a água), sem o esfregão.
+static func balde() -> Node3D:
+	var m := modelo("balde_esfregao")
+	m.name = "balde"
+	for mi in m.find_children("*", "MeshInstance3D", true, false):
+		if _eh_do_esfregao(str(mi.name)):
+			mi.queue_free()
+	return m
+
+
+## Só o esfregão, em pé, com o pivô no pé das tiras (o cabo pra +Y, ~1,05 m).
+static func esfregao() -> Node3D:
+	var m := modelo("balde_esfregao")
+	for mi in m.find_children("*", "MeshInstance3D", true, false):
+		if not _eh_do_esfregao(str(mi.name)):
+			mi.queue_free()
+	var raiz := Node3D.new()
+	raiz.name = "esfregao"
+	var endireita := Node3D.new()
+	endireita.rotation.z = -INCLINACAO_ESFREGAO
+	raiz.add_child(endireita)
+	m.position = -BASE_ESFREGAO
+	endireita.add_child(m)
 	return raiz
 
 

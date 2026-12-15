@@ -70,6 +70,7 @@ func atualizar() -> void:
 		g.id = id
 		_ganchos[id] = g
 		_frente.add_child(g)
+		g.position.y = tamanho.y + ALTURA_PAINEL - 0.12
 		g.montar()
 	# distribui na largura do painel
 	var n := lista.size()

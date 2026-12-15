@@ -816,10 +816,10 @@ func _teste_ferramentas() -> void:
 	checar(Jogo.situacao("equipamento", "spray_limpeza") == "bloqueado", "spray trancado no nível 1")
 	Jogo.nivel = 5
 	Jogo.dinheiro = 5000.0
-	for id in ["pa_lixo", "bloquinho_pedido", "spray_limpeza", "bandeja_garcom", "taco_beisebol"]:
+	for id in ["pa_lixo", "bloquinho_pedido", "spray_limpeza", "bandeja_garcom", "taco_beisebol", "balde_esfregao"]:
 		checar(Jogo.desbloquear("equipamento", id), "liberou " + id)
 	await _esperar(0.1)
-	checar(painel._ganchos.size() == 5, "cada ferramenta liberada ganha um gancho no painel")
+	checar(painel._ganchos.size() == 6, "cada ferramenta liberada ganha um gancho no painel")
 	checar(painel._ganchos["vassoura"].find_child("pa_lixo", true, false) != null, "a pá fica pendurada do lado da vassoura")
 	# spray e pano: mancha de refri
 	painel._ganchos["spray_limpeza"].interagir(j)
@@ -836,6 +836,19 @@ func _teste_ferramentas() -> void:
 	checar(not loja.sujeiras.has(m), "borrifou e esfregou duas vezes: limpou")
 	j.soltar_item()
 	checar(j.mao_vazia() and not painel.fora.has("spray_limpeza"), "soltar devolve o spray pro painel")
+	# esfregão: uma passada e fica a placa de piso molhado
+	painel._ganchos["balde_esfregao"].interagir(j)
+	checar(j.segura("esfregao"), "pegou o esfregão")
+	var m2 := Sujeira.new()
+	loja.add_child(m2)
+	m2.preparar(loja, "mancha")
+	loja.sujeiras.append(m2)
+	checar(m2.acao(j) == Dados.t("acao_passar_esfregao"), "na mancha: passar o esfregão")
+	m2.interagir(j)
+	await _esperar(1.2)
+	checar(not loja.sujeiras.has(m2) and loja.find_child("PlacaPisoMolhado", false, false) != null,
+		"uma passada limpou e deixou a placa de piso molhado")
+	j.soltar_item()
 	# vassoura com a pá: duas vassouradas e recolhe
 	painel._ganchos["vassoura"].interagir(j)
 	var s := Sujeira.new()
@@ -907,7 +920,7 @@ func _teste_ferramentas() -> void:
 
 
 func _teste_zelador_ferramentas() -> void:
-	print("Zelador com as ferramentas na mão: pá, spray e pano, saco de lixo; garçom com a bandeja")
+	print("Zelador com as ferramentas na mão: pá, esfregão com balde e placa, saco de lixo; garçom com a bandeja")
 	var loja := _nova_loja()
 	for fid in ["zelador", "garcom", "atendente"]:
 		var cand := Jogo.gerar_candidato(RandomNumberGenerator.new(), fid)
@@ -925,13 +938,16 @@ func _teste_zelador_ferramentas() -> void:
 	mancha.position = loja.ponto_pedido + loja.frente_balcao * 2.0
 	loja.sujeiras.append(mancha)
 	Engine.time_scale = 4.0
-	var viu_spray := false
+	var viu_esfregao := false
+	var viu_placa := false
 	var t := 0.0
 	while t < 30.0 and loja.sujeiras.has(mancha):
-		viu_spray = viu_spray or zelador._na_mao_id["direito"] == "spray_limpeza"
+		viu_esfregao = viu_esfregao or zelador._na_mao_id["direito"] == "esfregao"
+		viu_placa = viu_placa or is_instance_valid(zelador._placa) and is_instance_valid(zelador._balde_chao)
 		await _esperar(0.25)
 		t += 0.25
-	checar(not loja.sujeiras.has(mancha) and viu_spray, "zelador limpou a mancha com o spray e o pano")
+	checar(not loja.sujeiras.has(mancha) and viu_esfregao and viu_placa,
+		"zelador pôs a placa e o balde e limpou a mancha com o esfregão")
 	var lx := loja.lixeira
 	for i in lx.capacidade():
 		lx.jogar_fora()

@@ -41,6 +41,12 @@ func _montar(item: Dictionary) -> void:
 				secundaria.get_child(0).position.y = -0.45
 				secundaria.rotation_degrees = Vector3(40, 25, -12)
 				secundaria.position = Vector3(-0.48, 0.0, 0.0)
+		"esfregao":
+			# como a vassoura: a mão perto do topo, as tiras lá no chão na frente
+			ferramenta = Ferramentas.esfregao()
+			ferramenta.get_child(0).position.y = -0.9
+			ferramenta.rotation_degrees = Vector3(64, 0, 16)
+			ferramenta.position = Vector3(0.04, 0.02, 0.1)
 		"spray":
 			ferramenta = Ferramentas.modelo("spray_limpeza")
 			ferramenta.rotation_degrees = Vector3(8, 165, 0)  # o bico (+Z do modelo) pra frente
@@ -127,6 +133,7 @@ func usar(acao: String = "") -> float:
 	var dur := 0.0
 	match tipo:
 		"vassoura": dur = _varrer(acao == "recolher")
+		"esfregao": dur = _passar_esfregao()
 		"spray": dur = _esfregar() if acao == "esfregar" else _borrifar()
 		"bloquinho": dur = _rabiscar()
 		"bandeja": dur = _pulinho()
@@ -161,6 +168,18 @@ func _varrer(recolher: bool) -> float:
 			t2.tween_interval(0.12)
 		t2.tween_property(secundaria, "transform", _base2, 0.2)
 	return 0.74
+
+
+func _passar_esfregao() -> float:
+	# vaivém pra frente e pra trás (empurra e puxa) três vezes, com um zigue-zague de lado
+	var frente := Transform3D(_base.basis * Basis.from_euler(Vector3(-0.32, 0.0, -0.12)), _base.origin + Vector3(-0.03, -0.03, -0.12))
+	var tras := Transform3D(_base.basis * Basis.from_euler(Vector3(0.12, 0.0, 0.14)), _base.origin + Vector3(0.02, 0.02, 0.06))
+	_tw.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	for i in 3:
+		_tw.tween_property(ferramenta, "transform", frente, 0.17)
+		_tw.tween_property(ferramenta, "transform", tras, 0.17)
+	_tw.tween_property(ferramenta, "transform", _base, 0.16)
+	return 1.18
 
 
 func _borrifar() -> float:

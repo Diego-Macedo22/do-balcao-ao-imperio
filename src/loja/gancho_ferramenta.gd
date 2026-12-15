@@ -15,8 +15,17 @@ func montar() -> void:
 	_visual = Node3D.new()
 	add_child(_visual)
 	var altura := float(Ferramentas.MEDIDA.get(id, 0.3))
-	var m := Ferramentas.modelo(id)
+	var m := Ferramentas.modelo(id) if id != "balde_esfregao" else Ferramentas.esfregao()
 	match id:
+		"balde_esfregao":
+			# o esfregão fica em pé encostado no painel, o balde no chão do lado
+			var chao := -position.y if position.y > 0.0 else -1.23
+			m.position = Vector3(0, chao, 0.04)
+			m.rotation.x = -0.06
+			var b := Ferramentas.balde()
+			b.position = Vector3(0.05, chao, 0.3)
+			_visual.add_child(b)
+			altura = 1.0
 		"taco_beisebol":
 			m.rotation.x = -PI / 2.0  # pendurado pelo cabo, o bastão pra baixo
 			m.position.y = -altura / 2.0

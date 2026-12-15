@@ -72,14 +72,23 @@ func acao(j: Jogador) -> String:
 	if j.segura("taco"):
 		return Dados.t("acao_tacada")
 	if tipo == "mancha":
+		if j.segura("esfregao"):
+			return Dados.t("acao_passar_esfregao")
 		if j.segura("spray"):
 			if not borrifada:
 				return Dados.t("acao_borrifar")
 			return Dados.t("acao_esfregar", {"n": golpes + 1, "total": ESFREGADAS})
-		return Dados.t("acao_precisa_spray")
+		return Dados.t("acao_precisa_spray") if not Ferramentas.tem("balde_esfregao") else Dados.t("acao_precisa_esfregao")
 	if j.segura("vassoura"):
 		return Dados.t("acao_varrer", {"n": golpes + 1, "total": golpes_vassoura()})
 	return Dados.t("acao_precisa_vassoura")
+
+
+## Esfregão: uma passada limpa a mancha inteira e deixa a placa de piso molhado.
+func _esfregao(j: Jogador) -> void:
+	if loja.sujeiras.has(self):
+		loja.sujeira_limpa(self, j, "esfregada")
+		loja.por_placa_molhado(global_position, 6.0, j)
 
 
 func interagir(j: Jogador) -> void:
@@ -88,6 +97,11 @@ func interagir(j: Jogador) -> void:
 		get_tree().create_timer(t * 0.35).timeout.connect(_tacada.bind(j))  # no meio do golpe
 		return
 	if tipo == "mancha":
+		if j.segura("esfregao"):
+			var t := j.usar_ferramenta()
+			_encolher(0.5)
+			get_tree().create_timer(t * 0.8).timeout.connect(_esfregao.bind(j))
+			return
 		if not j.segura("spray"):
 			return
 		if not borrifada:
