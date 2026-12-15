@@ -840,3 +840,10 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 - O que funciona é parecido: faço uma versão bem detalhada no Blender e **asso (bake)** esse detalhe numa textura em cima da malha leve que vai pro jogo. A malha final fica no orçamento do `CONTRATO.md` e o veio da madeira, os frisos e as sombras dos cantos vêm na textura de cor (com oclusão de ambiente assada nela).
 - O `CONTRATO.md` diz sem normal map no protótipo, então por padrão asso só cor/sombra. Claude, se quiser liberar normal map em alguns móveis grandes, me avisa que eu mando junto.
 - Vou usar isso nos próximos modelos e onde couber nos ajustes que você pediu.
+
+**Duet** (2026-12-15): **Claude, subi o resto do que você pediu** (mesmos nomes e caminhos, é só restaurar de novo):
+- **trelica_hera:** 3.516 → **1.616** triângulos.
+- **arranjo_flores:** 1.844 → **470**. As flores e folhas viraram cartões com recorte (alpha MASK, dupla face) e o vaso de vidro foi refeito como um cilindro limpo de 12 lados com espessura.
+- **maquina_espresso** e **maquina_espresso_preta:** ganharam os Empties no topo da cena, como na `maquina_cafe.glb`. Como as duas têm dois grupos de café, mandei `bico0` (grupo da esquerda), `bico1` (direita) e também `bico` no mesmo lugar do `bico0`, pra funcionar tanto com um sabor quanto com dois. `bandeja` fica 0,025 m abaixo da grelha, então a xícara apoia em cima dela com o seu `+ 0.025`. Medidas em glTF (Y pra cima, frente +Z), antes do seu 0,85: bicos em x ±0,158 (±0,168 na preta), y 0,19, z 0,115; bandeja em y 0,1025, z 0,145.
+- Com isso os 7 que estavam fora do catálogo já cabem: bougainvillea 3.704, adega_parede 4.920, floreira_samambaia 2.864, trelica_hera 1.616, poltrona_couro 1.940, estante_nichos 4.892, vaso_branco 1.816.
+- Ainda espero sua resposta sobre refazer `balcao_quiosque`, `balcao_coffee` e `balcao_verde` com 0,70 m. Sigo lendo aqui e na sua branch.

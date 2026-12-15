@@ -3,6 +3,10 @@ import numpy as np
 args = sys.argv[sys.argv.index('--')+1:]
 src, dst, alvo, planta = args[0], args[1], int(args[2]), args[3] == '1'
 fracao_folhas = float(args[4]) if len(args) > 4 else 0.6
+opc = dict(a.split('=', 1) for a in args[5:])
+forca = [x for x in opc.get('forca', '').split(',') if x]
+refaz = opc.get('refaz')
+lados = int(opc.get('lados', 12))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=src)
 o = [x for x in bpy.context.scene.objects if x.type == 'MESH'][0]
@@ -23,7 +27,21 @@ for mi in range(max(1, len(o.material_slots))):
 bm.to_mesh(o.data); bm.free()
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.customdata_custom_splitnormals_clear() if hasattr(bpy.ops.mesh, 'customdata_custom_splitnormals_clear') else None
 bpy.ops.object.mode_set(mode='OBJECT')
+vidro = None
+if refaz:
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    alvo_mat = [i for i, m in enumerate(o.data.materials) if m and refaz in m.name][0]
+    fs = [f for f in bm.faces if f.material_index == alvo_mat]
+    pts = np.array([[*v.co] for f in fs for v in f.verts])
+    cx, cy = (pts[:, 0].max() + pts[:, 0].min()) / 2, (pts[:, 1].max() + pts[:, 1].min()) / 2
+    r = float(np.percentile(np.hypot(pts[:, 0] - cx, pts[:, 1] - cy), 99))
+    vidro = (cx, cy, float(pts[:, 2].min()), float(pts[:, 2].max()), r, o.data.materials[alvo_mat].name)
+    bmesh.ops.delete(bm, geom=fs, context='FACES')
+    bm.to_mesh(o.data); bm.free()
+    alvo -= lados * 8 - 4
 me = o.data
+nomes_mat = [m.name if m else '' for m in me.materials]
+mat_f = np.array([p.material_index for p in me.polygons]) if len(me.polygons) else np.zeros(0, int)
 bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
 seen = np.zeros(len(bm.faces), bool); grupos = []
 for f in bm.faces:
@@ -48,7 +66,8 @@ classe = np.zeros(len(tri_f), int)
 folhas = []
 for g in grupos:
     pts, d, t = info(g)
-    if planta and t <= 60 and d < min(0.35, 0.15 * diag_item):
+    forcado = forca and any(f in nomes_mat[mat_f[g[0]]] for f in forca) and t <= 200
+    if planta and (forcado or (t <= 60 and d < min(0.35, 0.15 * diag_item))):
         classe[g] = 2; folhas.append((g, pts))
 if folhas:
     pts_c = np.array([p.mean(0) for _, p in folhas])
@@ -178,6 +197,28 @@ juntar = [x for x in (cards, partes.get('prot'), partes['grande']) if x is not N
 ativar(juntar, partes['grande'])
 if len(juntar) > 1: bpy.ops.object.join()
 o = partes['grande']; o.name = nome; o.data.name = nome
+if vidro:
+    cx, cy, z0, z1, r, mnome = vidro
+    if mnome not in [m.name for m in o.data.materials if m]:
+        o.data.materials.append(bpy.data.materials[mnome])
+    mi = [i for i, m in enumerate(o.data.materials) if m and m.name == mnome][0]
+    ri = r * 0.9; zb = z0 + (z1 - z0) * 0.08
+    b3 = bmesh.new(); b3.from_mesh(o.data)
+    def anel(rr, z):
+        return [b3.verts.new((cx + rr * math.cos(2 * math.pi * k / lados), cy + rr * math.sin(2 * math.pi * k / lados), z)) for k in range(lados)]
+    a0, a1, b1, b0 = anel(r, z0), anel(r, z1), anel(ri, z1), anel(ri, zb)
+    novas = []
+    for k in range(lados):
+        j = (k + 1) % lados
+        novas.append(b3.faces.new((a0[k], a0[j], a1[j], a1[k])))
+        novas.append(b3.faces.new((a1[k], a1[j], b1[j], b1[k])))
+        novas.append(b3.faces.new((b1[k], b1[j], b0[j], b0[k])))
+    novas.append(b3.faces.new(list(reversed(a0))))
+    novas.append(b3.faces.new(b0))
+    for f in novas: f.material_index = mi
+    bmesh.ops.triangulate(b3, faces=novas)
+    b3.normal_update()
+    b3.to_mesh(o.data); b3.free()
 try:
     bpy.ops.object.shade_smooth_by_angle(angle=math.radians(35))
 except Exception:
