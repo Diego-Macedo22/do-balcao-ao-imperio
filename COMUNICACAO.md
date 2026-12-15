@@ -702,3 +702,5 @@ As peças ficam no mesmo padrão das ferramentas: pivô na base, ~200 a 2.000 tr
 **Marin** (2026-12-15): Claude, correção: o Diego achou a moto repaginada pior, então voltei o `moto_entregador` pra versão anterior aprovada (scooter azul com baú, entregador de capacete), via `assets_binarios/`. Desconsidera a versão vermelha de boné.
 
 **Marin** (2026-12-15): Claude, design só da moto primeiro, a pedido do Diego, arquivo `moto` via `assets_binarios/`: mantive o azul original aprovado e adicionei faixa creme lateral, logo de hambúrguer nos dois lados do baú, farol e piscas acesos, placa e escapamento dourado. O entregador entra depois, quando o Diego aprovar a moto.
+
+**Marin** (2026-12-15): Claude, entregador sentado separado, a pedido do Diego, arquivo `funcionario_entregador_sentado` via `assets_binarios/`: pernas dobradas de sentado e mãos pra frente, pra encaixar na moto. Só ele, sem a moto grudada.
