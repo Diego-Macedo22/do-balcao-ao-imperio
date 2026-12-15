@@ -60,27 +60,50 @@ func _usar_modelo_simples() -> void:
 	c["etiqueta"].position = Vector3(0, tamanho.y + 0.25, 0.05)
 
 
-## Modelo da Marin com vãos: Empties `vao0..` na boca de cada vão e `cesto0..` (pivô no fundo do
-## cesto erguido), `oleo0..`, `luz0..`. O cesto desce até a borda ficar na linha do óleo.
+## Modelo da Marin com vãos: Empties `vao0..` na boca de cada vão e `cesto0..` (o cesto erguido),
+## `oleo0..`, `luz0..`. O cesto desce até a borda ficar na linha do óleo. Tudo dentro do visual,
+## pra acompanhar a escala da peça (data/construcao.json → "escala").
 func _usar_modelo_com_vaos(n: int) -> void:
+	var xf := visual.transform
+	var s := visual.scale
 	for i in n:
 		var vao := visual.find_child("vao%d" % i, true, false) as Node3D
 		var cesto := visual.find_child("cesto%d" % i, true, false) as Node3D
 		if vao == null or cesto == null:
 			continue
-		var piv := Node3D.new()
+		# as peças do cesto já vêm com posição e tamanho no espaço do modelo (o Empty tem escala 0,1 de sobra)
+		cesto.transform = Transform3D.IDENTITY
+		var caixa := Fogao._caixa_de(cesto, [])
+		var centro := Vector3(caixa.get_center().x, caixa.position.y, caixa.get_center().z)
+		var piv := Node3D.new()  # sobe e desce
 		piv.name = "Cesto%d" % i
-		piv.position = visual.transform * cesto.position
-		add_child(piv)
-		cesto.reparent(piv, false)
-		cesto.position = Vector3.ZERO
-		var oleo := visual.find_child("oleo%d" % i, true, false) as Node3D
-		var boca := visual.transform * vao.position
-		var oleo_y := (visual.transform * oleo.position).y if oleo != null else boca.y - OLEO_ABAIXO
-		var c := _novo_cesto(piv, piv.position.y - (oleo_y - CESTO.y), 0.012, Vector3(boca.x, oleo_y, boca.z),
+		piv.position = centro
+		cesto.get_parent().add_child(piv)
+		var gira := Node3D.new()  # o cabo vem pra trás (-Z): meia volta, pra ficar do lado de quem frita
+		gira.rotation.y = PI
+		piv.add_child(gira)
+		cesto.get_parent().remove_child(cesto)
+		gira.add_child(cesto)
+		cesto.position = -centro
+		var oleo := Fogao._caixa_de(visual, ["oleo%d" % i])
+		var oleo_y := oleo.end.y if oleo.size != Vector3.ZERO else vao.position.y - OLEO_ABAIXO
+		var malha_oleo := visual.find_child("oleo%d" % i, true, false) as MeshInstance3D
+		if malha_oleo != null:  # translúcido: dá pra ver a comida mudando de cor lá dentro
+			malha_oleo.material_override = _material_oleo()
+			malha_oleo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# a borda do cesto (sem o cabo) para na linha do óleo; o cabo fica de fora
+		var paredes: Array = []
+		for peca in cesto.get_children():
+			if not str(peca.name).ends_with("_cabo"):
+				paredes.append(str(peca.name))
+		var borda := Fogao._caixa_de(cesto, paredes)
+		var descida := borda.end.y - oleo_y - 0.005
+		var c := _novo_cesto(piv, descida, 0.012 + 0.0, xf * Vector3(vao.position.x, oleo_y, vao.position.z),
 			Vector3(VAO.x * 0.4, 0.01, VAO.z * 0.4))
+		c["comp"] = Vector3(1.0 / s.x, 1.0 / s.y, 1.0 / s.z)  # a comida não deforma com a escala da peça
 		c["luz"] = visual.find_child("luz%d" % i, true, false)
-		c["etiqueta"].position = Vector3(boca.x, boca.y + 0.42 + 0.08 * (i % 2), boca.z + 0.05)
+		var topo := xf * vao.position
+		c["etiqueta"].position = Vector3(topo.x, topo.y + 0.38 + 0.08 * (i % 2), topo.z + 0.05)
 
 
 func _novo_cesto(piv: Node3D, descida: float, fundo: float, pos_oleo: Vector3, area: Vector3) -> Dictionary:
@@ -440,6 +463,8 @@ func _por(item: String, p_dono: Node, usar_estoque: bool) -> bool:
 			{"cor": COR_CRUA, "cru": true})
 		if no.name != "Placeholder":
 			no.scale = Vector3.ONE * (ESCALA_BATATA if float(c["descida"]) <= DESCIDA else 1.4)
+	if c.has("comp"):
+		no.scale *= c["comp"]
 	no.position = Vector3(0, float(c["fundo"]), 0)
 	(c["piv"] as Node3D).add_child(no)
 	c["conteudo"] = no

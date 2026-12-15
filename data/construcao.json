@@ -730,7 +730,12 @@
       "tamanho": [
         1.14,
         0.92,
-        0.69
+        0.7
+      ],
+      "escala": [
+        0.97,
+        1.25,
+        0.72
       ],
       "grupo": "cozinha",
       "interagivel": true,

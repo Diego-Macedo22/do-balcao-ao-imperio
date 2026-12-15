@@ -10,6 +10,7 @@ const ALTURA_PULO_PANELA := 0.3
 const VOLTAS_PANELA := 1.5  # uma volta e meia: cai com o outro lado pra baixo
 const TEMPO_TRANCO := 0.62
 
+const FRIGIDEIRA_NOVA := "res://assets/modelos/loja/lanchonete/frigideira.glb"
 const FRIGIDEIRA_MARIN := "res://assets/modelos/cozinha/frigideira.glb"
 const PANELA_MARIN := "res://assets/modelos/cozinha/panela_sopa.glb"
 const LARGURA_PANELA := 0.34  # com as alças
@@ -54,19 +55,22 @@ func _achar_bocas() -> void:
 
 ## Frigideira da Marin (loja/frigideira.glb) ou uma em código: fundo, borda baixa e cabo pra frente.
 func _frigideira() -> Node3D:
-	if ResourceLoader.exists(FRIGIDEIRA_MARIN):
-		# a da Marin vem com um ovo frito de enfeite (fica escondido: a comida é a do jogo)
-		var v: Node3D = (load(FRIGIDEIRA_MARIN) as PackedScene).instantiate()
+	# a de 24 cm que pedi (loja/lanchonete) ou a da cozinha (com ovo de enfeite, que fica escondido)
+	var c := FRIGIDEIRA_NOVA if ResourceLoader.exists(FRIGIDEIRA_NOVA) else FRIGIDEIRA_MARIN
+	if ResourceLoader.exists(c):
+		var v: Node3D = (load(c) as PackedScene).instantiate()
 		for nome in ["ovo_clara", "ovo_gema"]:
 			var ovo := v.find_child(nome, true, false)
 			if ovo != null:
 				ovo.free()
-		var corpo := _caixa_de(v, ["frigideira_corpo", "frigideira_borda"])
-		var k := RAIO * 2.0 / maxf(corpo.size.x, corpo.size.z)
+		var nova := c == FRIGIDEIRA_NOVA
+		var corpo := _caixa_de(v, ["corpo"] if nova else ["frigideira_corpo", "frigideira_borda"])
+		var k := RAIO * 2.0 / maxf(minf(corpo.size.x, corpo.size.z) if nova else maxf(corpo.size.x, corpo.size.z), 0.01)
 		v.scale = Vector3.ONE * k
-		v.rotation.y = -PI / 2.0  # o cabo vem pra +X; vira pra frente, pro lado de quem cozinha
+		# o cabo tem que vir pra frente (+Z), pro lado de quem cozinha
+		v.rotation.y = PI if nova else -PI / 2.0
 		v.position.y = -corpo.position.y * k
-		var fundo := _caixa_de(v, ["frigideira_fundo"])
+		var fundo := _caixa_de(v, ["fundo_interno"] if nova else ["frigideira_fundo"])
 		if fundo.size != Vector3.ZERO:
 			_fundo = (fundo.end.y - corpo.position.y) * k + 0.004
 		for g in v.find_children("*", "GeometryInstance3D", true, false):

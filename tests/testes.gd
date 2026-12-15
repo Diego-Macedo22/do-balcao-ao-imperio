@@ -735,13 +735,14 @@ func _teste_fogao_e_dupla() -> void:
 	# fritadeira dupla
 	var dupla := loja.colocar_peca({"id": "fritadeira_dupla", "pos": [1.5, 0, -4.5]}) as Fritadeira
 	checar(dupla.cestos.size() == 2 and loja.fritadeira == dupla, "fritadeira dupla: dois cestos e vira a principal")
-	checar(dupla.find_child("Corpo", false, false) != null, "dupla com vãos fundos montados")
+	checar(dupla.find_child("Corpo", false, false) != null or dupla.visual.find_child("vao0", true, false) != null,
+		"dupla com vãos fundos (modelo da Marin ou montada em código)")
 	checar(dupla.por_batata(null, false) and dupla.por_peixe() and not dupla.por_batata(null, false),
 		"batata num cesto, peixe no outro, o terceiro não cabe")
 	checar(int(Jogo.estoque_estacao["peixe"]) == 2, "o peixe sai do estoque")
 	var piv: Node3D = dupla.cestos[1]["piv"]
 	await _esperar(0.6)
-	checar(piv.position.y < dupla.tamanho.y - 0.2, "o cesto desce fundo no vão (%.2f)" % piv.position.y)
+	checar(piv.position.y < float(dupla.cestos[1]["y0"]) - 0.12, "o cesto desce fundo no vão (%.2f)" % piv.position.y)
 	dupla.cestos[1]["segundos"] = dupla.tempo_fritar("peixe") + 0.5
 	dupla.cestos[0]["segundos"] = 1.0
 	dupla.interagir(j)
