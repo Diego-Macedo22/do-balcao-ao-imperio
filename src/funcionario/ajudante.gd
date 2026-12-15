@@ -518,7 +518,7 @@ func _largar_tudo() -> void:
 		_sujeira.remove_meta("zelador")
 	_guardar_balde(0.0)
 	_soltar_placa_mao()
-	if loja.lixeira != null and is_instance_valid(loja.lixeira) and loja.lixeira.get_meta("zelador", null) == self:
+	if loja.lixeira != null and is_instance_valid(loja.lixeira) and loja.lixeira.has_meta("zelador") and loja.lixeira.get_meta("zelador") == self:
 		loja.lixeira.remove_meta("zelador")
 	if _saco and is_instance_valid(loja.porta):
 		loja.porta.arremessar_saco(global_position + Vector3(0, 1.0, 0))  # não some com o lixo
