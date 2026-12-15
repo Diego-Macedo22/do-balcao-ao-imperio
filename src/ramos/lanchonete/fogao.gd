@@ -10,8 +10,13 @@ const ALTURA_PULO_PANELA := 0.3
 const VOLTAS_PANELA := 1.5  # uma volta e meia: cai com o outro lado pra baixo
 const TEMPO_TRANCO := 0.62
 
+const FRIGIDEIRA_MARIN := "res://assets/modelos/cozinha/frigideira.glb"
+const PANELA_MARIN := "res://assets/modelos/cozinha/panela_sopa.glb"
+const LARGURA_PANELA := 0.34  # com as alças
+
 var _bocas: Array[Vector3] = []  # centro de cada boca (no espaço do fogão), da frente pra trás
 var _frigideiras: Array[Node3D] = []
+var _fundo := 0.014  # altura do fundo da frigideira, onde a comida assenta
 
 
 func preparar() -> void:
@@ -21,6 +26,10 @@ func preparar() -> void:
 		f.position = _bocas[i]
 		add_child(f)
 		_frigideiras.append(f)
+	if _bocas.size() > lugares() and ResourceLoader.exists(PANELA_MARIN):
+		var panela := _panela()
+		panela.position = _bocas[lugares()]  # numa boca de trás, só fazendo cena
+		add_child(panela)
 
 
 ## As bocas do modelo da Marin (anel0..3, mescladas no visual: lê do .glb cru) ou, sem modelo, duas na frente.
@@ -45,8 +54,23 @@ func _achar_bocas() -> void:
 
 ## Frigideira da Marin (loja/frigideira.glb) ou uma em código: fundo, borda baixa e cabo pra frente.
 func _frigideira() -> Node3D:
-	if Visuais.existe("loja", "frigideira", Jogo.ramo):
-		var v := Visuais.modelo("loja", "frigideira", Jogo.ramo, Vector3(RAIO * 2.0, 0.05, RAIO * 2.0), {"cru": true})
+	if ResourceLoader.exists(FRIGIDEIRA_MARIN):
+		# a da Marin vem com um ovo frito de enfeite (fica escondido: a comida é a do jogo)
+		var v: Node3D = (load(FRIGIDEIRA_MARIN) as PackedScene).instantiate()
+		for nome in ["ovo_clara", "ovo_gema"]:
+			var ovo := v.find_child(nome, true, false)
+			if ovo != null:
+				ovo.free()
+		var corpo := _caixa_de(v, ["frigideira_corpo", "frigideira_borda"])
+		var k := RAIO * 2.0 / maxf(corpo.size.x, corpo.size.z)
+		v.scale = Vector3.ONE * k
+		v.rotation.y = -PI / 2.0  # o cabo vem pra +X; vira pra frente, pro lado de quem cozinha
+		v.position.y = -corpo.position.y * k
+		var fundo := _caixa_de(v, ["frigideira_fundo"])
+		if fundo.size != Vector3.ZERO:
+			_fundo = (fundo.end.y - corpo.position.y) * k + 0.004
+		for g in v.find_children("*", "GeometryInstance3D", true, false):
+			(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var piv := Node3D.new()
 		piv.name = "Frigideira"
 		piv.add_child(v)
@@ -89,6 +113,69 @@ func _frigideira() -> Node3D:
 
 # --- Regras ------------------------------------------------------------------------
 
+## Panela de sopa da Marin, com vapor subindo.
+func _panela() -> Node3D:
+	var piv := Node3D.new()
+	piv.name = "PanelaSopa"
+	var v: Node3D = Visuais.modelo("cozinha", "panela_sopa", "", Vector3.ONE * LARGURA_PANELA)
+	var caixa := _caixa_de(v, [])
+	var k := LARGURA_PANELA / maxf(caixa.size.x, caixa.size.z)
+	v.scale = Vector3.ONE * k
+	v.position.y = -caixa.position.y * k
+	v.rotation.y = PI / 2.0  # alças pros lados do fogão viram frente/fundo: não esbarram nas frigideiras
+	piv.add_child(v)
+	var vapor := CPUParticles3D.new()
+	vapor.amount = 12
+	vapor.lifetime = 2.2
+	vapor.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	vapor.emission_sphere_radius = LARGURA_PANELA * 0.25
+	vapor.direction = Vector3.UP
+	vapor.spread = 12.0
+	vapor.initial_velocity_min = 0.08
+	vapor.initial_velocity_max = 0.16
+	vapor.gravity = Vector3(0, 0.02, 0)
+	var curva := Curve.new()
+	curva.add_point(Vector2(0, 0.4))
+	curva.add_point(Vector2(1, 1.6))
+	vapor.scale_amount_curve = curva
+	var cor := Gradient.new()
+	cor.set_color(0, Color(1, 1, 1, 0.45))
+	cor.set_color(1, Color(1, 1, 1, 0.0))
+	vapor.color_ramp = cor
+	var m := SphereMesh.new()
+	m.radius = 0.035
+	m.height = 0.07
+	m.radial_segments = 6
+	m.rings = 3
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.material = mat
+	vapor.mesh = m
+	vapor.position.y = caixa.size.y * k * 0.9
+	piv.add_child(vapor)
+	return piv
+
+
+## Caixa das malhas com esses nomes (todas, se vazio), no espaço de `no` (sem contar a escala dele).
+static func _caixa_de(no: Node3D, nomes: Array) -> AABB:
+	var total := AABB()
+	var primeiro := true
+	for mi in no.find_children("*", "MeshInstance3D", true, false):
+		if not nomes.is_empty() and not nomes.has(str(mi.name)):
+			continue
+		var t := Transform3D()
+		var atual: Node = mi
+		while atual != null and atual != no:
+			t = (atual as Node3D).transform * t
+			atual = atual.get_parent()
+		var a := t * (mi as MeshInstance3D).get_aabb()
+		total = a if primeiro else total.merge(a)
+		primeiro = false
+	return total
+
+
 func limites() -> Dictionary:
 	return Dados.ramo(Jogo.ramo).get("fogao", {"lado": 12.0, "margem": 9.0})
 
@@ -99,7 +186,7 @@ func lugares() -> int:
 
 func _posicao_lugar(lugar: int) -> Vector3:
 	if lugar < _bocas.size():
-		return _bocas[lugar] + Vector3(0, 0.014, 0)
+		return _bocas[lugar] + Vector3(0, _fundo, 0)
 	return Vector3(0, tamanho.y + 0.02, 0)
 
 

@@ -6,9 +6,27 @@ extends ObjetoLoja
 const ACEITA := ["carne", "lanche", "fritas", "batata_palito"]
 
 var _tampa: Node3D
+var _pedal: Node3D
 
 
 func preparar() -> void:
+	_pedal = visual.find_child("pedal", true, false) as Node3D
+	var dobradica := visual.find_child("dobradica", true, false) as Node3D
+	if dobradica != null and visual.find_child("tampa_topo", true, false) != null:
+		# lixeira nova da Marin: a tampa vem em três peças soltas; vão pra um pivô na dobradiça
+		var piv := Node3D.new()
+		piv.name = "PivoTampa"
+		piv.position = dobradica.position
+		dobradica.get_parent().add_child(piv)
+		for nome in ["tampa", "tampa_topo", "puxador"]:
+			var peca := visual.find_child(nome, true, false) as Node3D
+			if peca != null:
+				var xf := peca.transform
+				peca.get_parent().remove_child(peca)
+				piv.add_child(peca)
+				peca.transform = Transform3D(xf.basis, xf.origin - piv.position)
+		_tampa = piv
+		return
 	_tampa = visual.find_child("tampa", true, false) as Node3D
 	if _tampa == null:
 		# placeholder: tampa com a dobradiça atrás
@@ -41,6 +59,12 @@ func interagir(j: Jogador) -> void:
 ## Abre a tampa, cai lá dentro, fecha (jogador ou cozinheiro).
 func jogar_fora() -> void:
 	Visuais.tocar("lixo")
+	if _pedal != null:  # o pé pisa no pedal
+		var y0 := _pedal.position.y
+		var tp := _pedal.create_tween()
+		tp.tween_property(_pedal, "position:y", y0 - 0.02, 0.08)
+		tp.tween_interval(0.4)
+		tp.tween_property(_pedal, "position:y", y0, 0.15)
 	var tw := create_tween()
 	tw.tween_property(_tampa, "rotation:x", -1.3, 0.12)
 	tw.tween_interval(0.35)
