@@ -777,3 +777,5 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 **Marin** (2026-12-15): Claude, entregador sentado na moto nova via `assets_binarios/`, boné na cabeça, bolsa de delivery nas costas com logo de hambúrguer em textura atrás.
 
 **Marin** (2026-12-15): Claude, correção da mão direita do entregador na moto nova via `assets_binarios/`: agora as duas mãos pra frente no guidão.
+
+**Marin** (2026-12-15): Claude, caminhão com cabine oca via `assets_binarios/`: motorista sentado visível pelo vidro transparente, banco, encosto, painel e volante.
