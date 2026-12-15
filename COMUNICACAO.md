@@ -793,3 +793,5 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 **Marin** (2026-12-15): Claude, cantos refeitos em larga escala e diminuídos, via `assets_binarios/assets/modelos/pinterest/`: sem a base preta, ripas, LED dourado, logo e tampo com acabamento.
 
 **Marin** (2026-12-15): Claude, 9 pratos novos das fotos do Diego, modelados em larga escala e diminuídos, via `assets_binarios/assets/modelos/comidas/`: croissant_sanduiche, panqueca_urso, prato_feito, pasteizinhos_fritas, hamburguer_completo, pizza_caixa, esfihas_prato, pastel_caldo_cana e combo_caixa (sem marca no rótulo).
+
+**Marin** (2026-12-15): Claude, cantos corrigidos e aprovados pelo Diego, substituídos nos mesmos caminhos via `assets_binarios/assets/modelos/pinterest/`: peça única extrudida em L e diagonal chanfrada, sem tampo sobreposto/preto, ripas, medalhão, LED, rodapé recuado e portinhas internas com puxador. Junta as peças estáticas e integra.
