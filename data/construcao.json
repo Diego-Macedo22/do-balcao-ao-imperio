@@ -751,6 +751,67 @@
         ]
       }
     },
+    "maquina_cafe": {
+      "categoria": "cozinha",
+      "tamanho": [
+        0.5,
+        0.64,
+        0.45
+      ],
+      "elevar": 0.9,
+      "balcaozinho": true,
+      "cor": "#2E2E33",
+      "grupo": "cozinha",
+      "interagivel": true,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 220,
+      "caixa": "m",
+      "script": "maquina_bebida",
+      "rotulo": "obj_maquina_cafe",
+      "papel": "bebida",
+      "sabores": ["cafe"],
+      "tempo": 3.0,
+      "cru": true,
+      "pontos": {
+        "ponto_uso": [
+          0,
+          0,
+          0.6
+        ]
+      }
+    },
+    "liquidificador": {
+      "categoria": "cozinha",
+      "tamanho": [
+        0.5,
+        0.88,
+        0.4
+      ],
+      "elevar": 0.9,
+      "balcaozinho": true,
+      "cor": "#C8433A",
+      "grupo": "cozinha",
+      "interagivel": true,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 260,
+      "caixa": "m",
+      "script": "maquina_bebida",
+      "rotulo": "obj_liquidificador",
+      "papel": "bebida",
+      "sabores": ["milkshake"],
+      "tempo": 4.0,
+      "modo": "bater",
+      "cru": true,
+      "pontos": {
+        "ponto_uso": [
+          0,
+          0,
+          0.6
+        ]
+      }
+    },
     "fritadeira_dupla": {
       "categoria": "cozinha",
       "tamanho": [

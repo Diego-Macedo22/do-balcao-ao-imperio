@@ -171,6 +171,8 @@
     }
   },
   "moveis": {
+    "maquina_cafe": 2,
+    "liquidificador": 3,
     "chapa_grande": 5,
     "fritadeira_dupla": 6
   }

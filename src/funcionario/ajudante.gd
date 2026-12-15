@@ -99,7 +99,7 @@ func _servir_mesa(andando: bool) -> void:
 				_largar_tudo()  # o jogador pegou antes
 		"servindo":
 			_rotulo.text = nome() + "\n" + MaquinaBebida.nome(cliente.pedido.bebida if is_instance_valid(cliente) else "")
-			var m: MaquinaBebida = loja.maquina_bebida
+			var m: MaquinaBebida = loja.maquina_do_sabor(cliente.pedido.bebida) if is_instance_valid(cliente) else null
 			if not is_instance_valid(m) or not _cliente_valido(["esperando"]):
 				_levar_ao_cliente()
 			elif _bico < 0 and not andando:
@@ -148,7 +148,7 @@ func _pegar_da_janela() -> void:
 		_largar_tudo()
 		return
 	_mostrar_na_mao()
-	var m: MaquinaBebida = loja.maquina_bebida
+	var m: MaquinaBebida = loja.maquina_do_sabor(cliente.pedido.bebida)
 	if cliente.pedido.bebida != "" and str(_lanche.get("bebida", "")) == "" and is_instance_valid(m):
 		estado = "servindo"
 		_bico = -1
@@ -294,8 +294,9 @@ func _largar_tudo() -> void:
 		_pronto_alvo.remove_meta("garcom")
 	if is_instance_valid(_sujeira):
 		_sujeira.remove_meta("zelador")
-	if _bico >= 0 and is_instance_valid(loja.maquina_bebida):
-		loja.maquina_bebida.tirar(_bico)  # copo de pedido abandonado: fora
+	var m: MaquinaBebida = loja.maquina_do_sabor(cliente.pedido.bebida) if is_instance_valid(cliente) else loja.maquina_bebida
+	if _bico >= 0 and is_instance_valid(m):
+		m.tirar(_bico)  # copo de pedido abandonado: fora
 	_bico = -1
 	_pronto_alvo = null
 	_sujeira = null

@@ -34,7 +34,8 @@ var bancada: BancadaMontagem
 var lixeira: Lixeira
 var fritadeira: Fritadeira
 var fogao: Fogao
-var maquina_bebida: MaquinaBebida
+var maquina_bebida: MaquinaBebida  # a primeira estação de bebida (compatível com quem só usa uma)
+var maquinas_bebida: Array = []  # todas: refrigerante, café, liquidificador
 var funcionarios_nos: Array = []
 var construcao: Construcao
 var entregas: Entregas
@@ -289,7 +290,9 @@ func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
 			if fritadeira == null or int(cat.get("cestos", 1)) > int(Dados.peca(fritadeira.id_peca).get("cestos", 1)):
 				fritadeira = obj as Fritadeira
 		"fogao": fogao = obj as Fogao if fogao == null else fogao
-		"bebida": maquina_bebida = obj as MaquinaBebida if maquina_bebida == null else maquina_bebida
+		"bebida":
+			maquinas_bebida.append(obj)
+			maquina_bebida = obj as MaquinaBebida if maquina_bebida == null else maquina_bebida
 		"balcao": balcao = obj if balcao == null else balcao
 	if obj.has_method("preparar"):
 		obj.preparar()
@@ -579,7 +582,7 @@ func _novo_cliente() -> void:
 			tipo = k
 			break
 	var pedido := Pedido.gerar(Dados.ramo(Jogo.ramo), _rng, Dados.clientes, fritadeira != null,
-		Jogo.receitas_disponiveis(), maquina_bebida != null)
+		Jogo.receitas_disponiveis(), sabores_disponiveis())
 	var c := Cliente.new()
 	c.name = "Cliente%d" % _numero_cliente
 	add_child(c)
@@ -613,6 +616,25 @@ func cliente_aguardando_anotacao() -> Cliente:
 	var c: Cliente = fila_pedido[0]
 	if c.estado == "balcao" and c.chegou() and c.pedido.responsavel == "" and not c.reservado:
 		return c
+	return null
+
+
+## Sabores que as estações de bebida da loja servem (o que o cliente pode pedir).
+func sabores_disponiveis() -> Array:
+	var lista: Array = []
+	for m in maquinas_bebida:
+		if is_instance_valid(m):
+			for s in (m as MaquinaBebida).sabores:
+				if not lista.has(s):
+					lista.append(s)
+	return lista
+
+
+## Estação que serve esse sabor (null se não tem).
+func maquina_do_sabor(sabor: String) -> MaquinaBebida:
+	for m in maquinas_bebida:
+		if is_instance_valid(m) and (m as MaquinaBebida).sabores.has(sabor):
+			return m
 	return null
 
 

@@ -24,6 +24,7 @@ func _ready() -> void:
 	await _teste_fritadeira()
 	await _teste_fogao_e_dupla()
 	await _teste_bebidas_e_combo()
+	await _teste_cafe_e_milkshake()
 	await _teste_equipe_nova()
 	await _teste_cozinha()
 	_testes_negociacao()
@@ -691,6 +692,40 @@ func _teste_fritadeira() -> void:
 	await get_tree().process_frame
 
 
+func _teste_cafe_e_milkshake() -> void:
+	print("Máquina de café e liquidificador (milkshake)")
+	var loja := _nova_loja()
+	var ramo := Dados.ramo(Jogo.ramo)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var cafe := loja.colocar_peca({"id": "maquina_cafe", "pos": [-1.5, 0, -4.4]}) as MaquinaBebida
+	var liq := loja.colocar_peca({"id": "liquidificador", "pos": [-0.6, 0, -4.4]}) as MaquinaBebida
+	checar(cafe != null and liq != null and cafe.bicos.size() == 1 and liq.bicos.size() == 1, "as duas estações no catálogo, uma saída cada")
+	checar(loja.sabores_disponiveis() == ["cafe", "milkshake"], "a loja serve café e milkshake (e nada de refri sem a máquina)")
+	checar(loja.maquina_do_sabor("milkshake") == liq and loja.maquina_do_sabor("cola") == null, "cada sabor acha a sua estação")
+	var vistos := {}
+	for i in 120:
+		var pg := Pedido.gerar(ramo, rng, Dados.clientes, true, [], loja.sabores_disponiveis())
+		if pg.bebida != "":
+			vistos[pg.bebida] = true
+	checar(vistos.size() == 2 and vistos.has("cafe") and vistos.has("milkshake"), "clientes pedem café e milkshake")
+	checar(cafe.servir(0) and liq.servir(0), "xícara na máquina de café, copo no liquidificador")
+	await _esperar(maxf(cafe.tempo_encher, liq.tempo_encher) + 0.3)
+	checar(cafe.cheio(0) and liq.cheio(0), "café passado e milkshake batido")
+	checar(cafe.tirar(0) == {"tipo": "bebida", "sabor": "cafe"} and liq.tirar(0) == {"tipo": "bebida", "sabor": "milkshake"}, "pegou os dois")
+	var p := Pedido.new()
+	p.receita = ramo["cardapio"].keys()[0]
+	p.bebida = "milkshake"
+	var lanche := {"tipo": "lanche", "ingredientes": p.esperado(ramo), "bebida": "milkshake"}
+	var p2 := Pedido.new()
+	p2.receita = p.receita
+	p2.bebida = "cafe"
+	var lanche2 := lanche.duplicate()
+	lanche2["bebida"] = "cafe"
+	checar(p.preco(lanche, ramo) > p2.preco(lanche2, ramo), "milkshake custa mais que o café")
+	loja.queue_free()
+
+
 func _teste_bebidas_e_combo() -> void:
 	print("Máquina de refrigerante, bebida no pedido e combo")
 	var loja := _nova_loja()
@@ -700,7 +735,7 @@ func _teste_bebidas_e_combo() -> void:
 	rng.seed = 3
 	var sem_maquina := false
 	for i in 40:
-		if Pedido.gerar(ramo, rng, Dados.clientes, true, [], false).bebida != "":
+		if Pedido.gerar(ramo, rng, Dados.clientes, true, [], []).bebida != "":
 			sem_maquina = true
 	checar(not sem_maquina, "sem máquina, ninguém pede bebida")
 	var maq := loja.colocar_peca({"id": "maquina_refrigerante", "pos": [-1.5, 0, -4.4]}) as MaquinaBebida
@@ -709,7 +744,7 @@ func _teste_bebidas_e_combo() -> void:
 	var pediu := 0
 	var combos := 0
 	for i in 200:
-		var pg := Pedido.gerar(ramo, rng, Dados.clientes, true, [], true)
+		var pg := Pedido.gerar(ramo, rng, Dados.clientes, true, [], loja.sabores_disponiveis())
 		if pg.bebida != "":
 			pediu += 1
 			if pediu == 1:

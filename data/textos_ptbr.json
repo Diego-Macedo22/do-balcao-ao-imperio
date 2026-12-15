@@ -172,5 +172,11 @@
   "pc_dica_atendente": "Fica no caixa: anota os pedidos e passa pro cozinheiro.",
   "pc_dica_garcom": "Leva o lanche da janela pro cliente e serve a bebida.",
   "pc_dica_zelador": "Varre a sujeira do salão.",
-  "pc_candidato_funcao": "{funcao}: {nome}\\n{trait} · R$ {salario}/dia"
+  "pc_candidato_funcao": "{funcao}: {nome}\\n{trait} · R$ {salario}/dia",
+  "bebida_cafe": "Café",
+  "bebida_milkshake": "Milkshake",
+  "obj_maquina_cafe": "Máquina de café",
+  "peca_maquina_cafe": "Máquina de café",
+  "obj_liquidificador": "Liquidificador",
+  "peca_liquidificador": "Liquidificador"
 }

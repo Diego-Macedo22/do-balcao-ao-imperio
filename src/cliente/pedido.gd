@@ -14,7 +14,7 @@ var responsavel: String = ""  # "", "jogador", "funcionario"
 ## com_fritas: a loja tem fritadeira (sem ela, ninguém pede fritas).
 ## disponiveis: receitas que a loja consegue fazer agora (vazio = o cardápio todo).
 static func gerar(ramo_dados: Dictionary, rng: RandomNumberGenerator, dados_clientes: Dictionary,
-		com_fritas: bool = true, disponiveis: Array = [], com_bebida: bool = false) -> Pedido:
+		com_fritas: bool = true, disponiveis: Array = [], bebidas: Array = []) -> Pedido:
 	var p := Pedido.new()
 	var cardapio: Dictionary = ramo_dados.get("cardapio", {})
 	if not disponiveis.is_empty():
@@ -47,8 +47,8 @@ static func gerar(ramo_dados: Dictionary, rng: RandomNumberGenerator, dados_clie
 	if not acomp.is_empty() and com_fritas and rng.randf() < float(acomp.get("chance", 0.0)):
 		p.fritas = true
 	var beb: Dictionary = ramo_dados.get("acompanhamentos", {}).get("bebida", {})
-	if not beb.is_empty() and com_bebida and rng.randf() < float(beb.get("chance", 0.0)):
-		p.bebida = MaquinaBebida.SABORES[rng.randi() % MaquinaBebida.SABORES.size()]
+	if not beb.is_empty() and not bebidas.is_empty() and rng.randf() < float(beb.get("chance", 0.0)):
+		p.bebida = str(bebidas[rng.randi() % bebidas.size()])
 	p.fala = p._montar_fala(rng, dados_clientes)
 	return p
 
@@ -164,7 +164,8 @@ func preco(lanche: Dictionary, ramo_dados: Dictionary) -> float:
 	if fritas and str(lanche.get("fritas", "")) != "":
 		total += float(ramo_dados.get("acompanhamentos", {}).get("fritas", {}).get("preco", 0.0))
 	if bebida != "" and str(lanche.get("bebida", "")) == bebida:
-		total += float(ramo_dados.get("acompanhamentos", {}).get("bebida", {}).get("preco", 0.0))
+		var beb: Dictionary = ramo_dados.get("acompanhamentos", {}).get("bebida", {})
+		total += float(beb.get("precos", {}).get(bebida, beb.get("preco", 0.0)))
 	if combo_completo(lanche):
 		total = snappedf(total * (1.0 - float(ramo_dados.get("acompanhamentos", {}).get("combo", {}).get("desconto", 0.0))), 0.5)
 	return total
