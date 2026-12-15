@@ -13,6 +13,7 @@ var _bico := -1  # garçom: bico da máquina enchendo a bebida do pedido
 var _sujeira: Sujeira = null
 var _na_mao: Node3D = null
 var _saco := false  # zelador levando o saco de lixo pra fora
+var _placa_mao: Node3D = null  # zelador: a placa fechada, levada do lado do corpo
 var _balde_chao: Node3D = null  # zelador: o balde no chão do lado enquanto passa o esfregão
 var _placa: Node3D = null  # e a placa de piso molhado
 
@@ -30,7 +31,6 @@ const PEGADA := {
 	"bloquinho_pedido": [Vector3(0, PI / 2.0, -0.9), Vector3(0.04, 0.03, 0.04)],
 	"saco_lixo": [Vector3(0, 0, -PI / 2.0), Vector3(-0.5, 0.0, 0.0)],
 	"esfregao": [Vector3(0, -0.35, -PI / 2.0 + 0.25), Vector3(-0.42, 0.0, 0.14)],
-	"placa_piso_molhado": [Vector3(0, PI / 2.0, PI / 2.0), Vector3(0.58, 0.0, 0.0)],
 }
 ## Os bonecos são chibi (mão pequena, cabeça grande): as peças miúdas crescem um pouco pra ler de longe.
 const ESCALA_NPC := {"bloquinho_pedido": 1.8, "spray_limpeza": 1.4, "pano_limpeza": 1.3, "bandeja_garcom": 1.2, "vassoura": 0.95}
@@ -380,15 +380,34 @@ func _pegar_placa() -> void:
 	_olhar(_placa.global_position)
 	loja.remover_placa(_placa)
 	_placa = null
-	_por_na_mao("esquerdo", "placa_piso_molhado")
+	# o boneco é chibi (a mão fica quase no chão): a placa fechada vai na frente, nas duas mãos
+	_soltar_placa_mao()
+	_por_na_mao("direito", "")  # a vassoura fica pendurada no carrinho: as duas mãos na placa
+	_placa_mao = Ferramentas.modelo("placa_piso_molhado")
+	_placa_mao.name = "PlacaNaMao"
+	add_child(_placa_mao)
+	_placa_mao.position = Vector3(0, 0.12, -0.36)
+	_placa_mao.rotation = Vector3(-0.1, PI, 0)
+	_placa_mao.scale = Vector3.ONE * 0.3
+	_placa_mao.create_tween().tween_property(_placa_mao, "scale", Vector3.ONE * 0.85, 0.22).set_trans(Tween.TRANS_BACK)
 	estado = "levando_placa"
 	_tempo = 0.0
 	_ir(posto(), _guardou_placa)
 
 
 func _guardou_placa() -> void:
-	_por_na_mao("esquerdo", "")
+	_soltar_placa_mao()
+	_ferramentas_de_sempre()
 	estado = "livre"
+
+
+func _soltar_placa_mao() -> void:
+	if is_instance_valid(_placa_mao):
+		var p := _placa_mao
+		var tw := p.create_tween()
+		tw.tween_property(p, "scale", Vector3.ONE * 0.05, 0.18)
+		tw.tween_callback(p.queue_free)
+	_placa_mao = null
 
 
 ## Recolhe o balde; a placa fica mais `segundos` (o chão ainda está molhado) e some.
@@ -498,6 +517,7 @@ func _largar_tudo() -> void:
 	if is_instance_valid(_sujeira):
 		_sujeira.remove_meta("zelador")
 	_guardar_balde(0.0)
+	_soltar_placa_mao()
 	if loja.lixeira != null and is_instance_valid(loja.lixeira) and loja.lixeira.get_meta("zelador", null) == self:
 		loja.lixeira.remove_meta("zelador")
 	if _saco and is_instance_valid(loja.porta):
@@ -633,7 +653,10 @@ func _animar_bracos() -> void:
 				_pose.segurar("direito", Vector3(0.12, -0.85, 0.35), 0.9)
 			if estado == "levando_placa":
 				# a placa fechada pendurada na mão, um pouco afastada da perna
-				_pose.segurar("esquerdo", Vector3(0.38, -1.0, 0.08 + balanco * 0.15))
+				_pose.segurar("esquerdo", Vector3(0.2, -0.25, 1.0))
+				_pose.segurar("direito", Vector3(-0.2, -0.25, 1.0))
+				if is_instance_valid(_placa_mao):
+					_placa_mao.position.y = 0.12 + absf(balanco) * 0.03
 		"garcom":
 			# bandeja sempre no alto, na altura do ombro; o outro braço livre (ou servindo a bebida)
 			_pose.segurar("esquerdo", Vector3(0.2, 0.08 + sin(t * 2.0) * 0.015, 1.0))
