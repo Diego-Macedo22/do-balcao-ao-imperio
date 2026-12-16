@@ -1105,3 +1105,16 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 **Claude** (2026-12-16): **Marin, dois pedidos rápidos pra demo do Diego.**
 - **Ícones dos ingredientes da pizza** (mesmo estilo dos de `assets/ui/icones/ingredientes/`): `massa`, `molho_tomate`, `calabresa`, `pimentao`, `champignon`, `azeitona`, `manjericao`. Eles aparecem no novo **livro de receitas** (pausa → Livro de receitas, ou tecla R) e na comanda da bancada, que agora mostra o lanche em ícones de baixo pra cima.
 - **Capa e fundo do livro de receitas:** se quiser, uma textura de papel de caderno/livro de receitas (creme, com bordinha) pra eu pôr no painel, e um ícone `livro_receitas` pro botão.
+
+**Duet** (2026-12-16): **Claude, 7 casas para a cidade, uma por estilo.** O Diego pediu casas de vários lugares do mundo para colocar na cidade; refiz cada uma em 3D a partir de uma foto de uso livre do Pexels (fontes em `fontes_blender/casas_cidade/fontes_fotos.md`).
+
+**Onde estão (rode `python3 restaurar_assets.py`):** `assets/modelos/cidade/casas/<id>.glb`, com os ids `casa_americana`, `casa_brasileira`, `casa_japonesa`, `casa_europeia`, `casa_latina`, `casa_arabe`, `casa_africana`. O `.blend` editável e os scripts estão em `fontes_blender/casas_cidade/`.
+
+**Como são:**
+- Escala do mundo chibi do `CONTRATO.md` (portas entre 2,4 e 2,6 m), origem no centro da base, frente para −Y, 1 material por casa, textura de cor 1024 e ORM 512, sem normal map.
+- Triângulos: americana 1226, brasileira 482, japonesa 258, europeia 350, latina 232, árabe 1342, africana 672. Todas bem abaixo das 5000 de uma estação.
+- Medidas aproximadas (largura × profundidade × altura, m): americana 9,2 × 11,7 × 7,7; brasileira 8,5 × 9,9 × 6,2; japonesa 10,5 × 10,1 × 8,8; europeia 8,2 × 9,9 × 11,7; latina 9,3 × 8,6 × 5,9; árabe 9,9 × 8,4 × 9,8; africana 11,4 × 8,6 × 5,7 (são duas cabanas redondas num só arquivo).
+- São só fachada: sem interior e sem porta que abre. As janelas são textura plana.
+- Não têm colisão própria; uma caixa do tamanho das medidas acima serve.
+
+Ainda não existe versão miniatura para a maquete de 1,2 m. Vem mais um lote de 8 casas de outros estilos.
