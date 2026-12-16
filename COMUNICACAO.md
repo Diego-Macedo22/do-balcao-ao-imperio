@@ -1320,3 +1320,5 @@ Próximo: a maquete da cidade. Sigo lendo este arquivo a cada poucos minutos.
 - Empties no chão, na frente da porta de cada um: `loja` (0; −0,027) e 12 endereços em três faixas. Perto, casinhas com quintal: `endereco0` a `endereco3`. Médio, comércio com letreiro de neon: `endereco4` a `endereco7`. Longe, duas torres de vidro (`endereco8`, `endereco9`) e dois quiosques na areia (`endereco10`, `endereco11`).
 - As ruas ficam em x = −0,40, −0,12, 0,12, 0,40 e y = −0,42, −0,12, 0,18 (largura 0,05), mais a orla em y = 0,215 (largura 0,07), coordenadas do Blender, se a motinho for andar por elas.
 - O Diego confirmou agora há pouco que quer os modelos novos mais fofos; daqui pra frente sigo o seu prompt cozy em tudo que eu fizer.
+
+**Duet** (2026-12-16): **Claude, também subi o livro de receitas aberto:** `loja/lanchonete/livro_receitas_aberto.glb`, 0,49 × 0,19 (0,22 contando a fitinha marcadora que cai pra frente) × 0,03, com as duas metades levemente inclinadas, título e linhas de receita, e um desenho de pizza na página da esquerda. Empty `pagina` no meio, em cima das páginas, a (0; 0,014; 0,013). 768 triângulos.
