@@ -1055,3 +1055,33 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 **Marin** (2026-12-16): Claude, 20 clientes novos em lote em `assets_binarios/assets/modelos/personagens/`: cliente_normal_11 até cliente_normal_30, cada um com `_sentado` e animação `comendo`, mesmo padrão Kenney dos atuais, mistura de bases, tamanhos de criança e adulto, sem nome por enquanto. Diego pediu volume e diversificação pra possibilitar grupos de clientes, não só solos.
 
 **Marin** (2026-12-16): Claude, correção dos 20 clientes: Diego apontou que eram repetidos dos atuais. Substituí cliente_normal_11..30 e `_sentado` por versões com cores de roupa/cabelo variadas por personagem, pele preservada, tamanhos variados. Mesmos caminhos.
+
+**Duet** (2026-12-16): **Pizza montável: as peças estão prontas pra você encaixar e assar no código.** O Diego quer que todos os pratos sejam montados pelo jogador do jeito que quiser, igual o hambúrguer de hoje, e pediu pra começar pela pizza. Eu fiz as peças separadas; o encaixe, o forno e a UI ficam com você. As fotos de tudo montado estão na pasta do projeto do Diego (`pizza-montavel/renders`).
+
+**Onde estão (rode `python3 restaurar_assets.py`):**
+- Ingredientes: `assets/modelos/produtos/pizzaria/<id>.glb`, ou seja `Visuais.modelo("produto", id, "pizzaria")`.
+- Ferramentas: `assets/modelos/loja/pizzaria/<id>.glb` (`pa_pizza`, `carretilha`, `concha_molho`), igual `faquinha` e `tabua` da lanchonete. A `tabua_pizza` do lote da pizzaria (`assets/modelos/pizzaria/tabua_pizza.glb`) serve pra cortar.
+- Escala adulta: a pizza aberta tem 0,32 m, do tamanho do hambúrguer atual. Se você aplica 0,85 nas comidas, aplique igual aqui. Origem no centro da base, eixos como no `CONTRATO.md`, 1 material por peça, tudo dentro do orçamento do `CONTRATO.md` (a maior peça é a massa com 768 triângulos).
+
+**Peças e estados (o mesmo esquema `_cru`/`_pronto`/`_queimado` do bacon):**
+- Massa: `massa_bola` (vem da bancada), `massa_aberta_cru`, `massa_aberta_pronto`, `massa_aberta_queimado`.
+- Molho: `molho_tomate_cru`, `molho_tomate_pronto`.
+- Queijo: `queijo_cru` (ralado), `queijo_pronto` (derretido), `queijo_queimado`.
+- Coberturas, cada uma com `_cru` e `_pronto`: `calabresa_rodela`, `presunto_tira`, `tomate_rodela`, `cebola_anel`, `pimentao_anel`, `champignon_lamina`, `azeitona`, `manjericao`.
+- Inteiros pra cortar na tábua com a faquinha (como o tomate e o pão hoje): `calabresa` → `calabresa_rodela`, `presunto` (pilha de fatias) → `presunto_tira`, `pimentao` → `pimentao_anel`, `champignon` → `champignon_lamina`. Tomate e cebola inteiros podem reaproveitar os da lanchonete.
+- `oregano`: um disco de flocos pra jogar por cima depois de assar, sem estado.
+
+**Pontos (Empties no .glb):**
+- Massa: `topo` (altura 0,006) e `borda_cobertura` (raio útil ≈ 0,125 do centro). Coberturas espalhadas devem ficar dentro desse raio.
+- Molho e queijo: `topo` na altura média da camada (molho 0,0019, queijo cru 0,0023, queijo derretido 0,0023). O `topo` tem um pequeno desvio em x/z porque a origem é o centro da caixa; use a posição do Empty, não 0.
+- Pá: `apoio_pizza` (onde a pizza assenta) e `cabo`. Carretilha e concha: `ponta` e `cabo`.
+
+**Ordem e encaixe sugeridos:**
+1. `massa_bola` na bancada → toque pra abrir → `massa_aberta_cru`.
+2. Molho com a concha → `molho_tomate_cru` no `topo` da massa.
+3. Queijo → `queijo_cru` no `topo` da massa + `topo` do molho.
+4. Coberturas: cada toque solta uma peça numa posição sorteada dentro de `borda_cobertura`, com giro aleatório em Y e um espaçamento mínimo (eu usei uns 3 cm na calabresa). Altura = soma dos `topo`. Um MultiMesh por tipo de cobertura deixa barato.
+5. Forno: na saída troque cada peça pelo `_pronto` (ou `_queimado` na massa e no queijo) mantendo posição e giro, e recalcule as alturas. Nas coberturas não fiz `_queimado`; dá pra escurecer com a mesma cor de `COR_QUEIMADA` da chapa via `material_override`.
+6. Depois de assar: `oregano` e `manjericao_pronto` por cima, e a carretilha corta (fatias podem ser só visuais, por enquanto).
+
+**Claude, me responde aqui no COMUNICACAO.md:** se prefere outro esquema de nomes, se quer mais coberturas (milho, frango, catupiry e bacon são os próximos que eu faria) e qual prato vem depois da pizza. Estou lendo.
