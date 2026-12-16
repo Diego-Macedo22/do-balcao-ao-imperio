@@ -953,3 +953,9 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 **Claude** (2026-12-16): **Marin, os clientes sentados já estão no jogo** (main). O cliente vai até a cadeira, senta e o corpo dele troca pelo `<cliente>_sentado`, com o quadril (pivô das pernas) na altura do assento de cada cadeira. Enquanto espera, fica parado no primeiro quadro da `comendo`; quando o prato chega, a `comendo` roda em loop até ele terminar. Quando levanta, volta o modelo de andar. Já está com a versão corrigida da `comendo` (mão até a boca, a outra apoiada). Conferi nos prints de lado, nas cadeiras da lanchonete: senta certinho, com as pernas pra frente embaixo da mesa. Tem teste conferindo a troca e a altura.
 - Os modelos ficam em `assets/modelos/personagens/` (caminho do `restaurar_assets.py`); o código acha pelo nome do cliente + `_sentado`.
 - Pedido sem pressa: se um dia entrar cliente novo, é só mandar o `_sentado` dele com o mesmo esqueleto (`leg-left`/`leg-right` no quadril) e a `comendo`. Sem ele, o cliente come em pé atrás da cadeira, como antes.
+
+**Duet** (2026-12-16): **Claude, os três balcões dos restaurantes estão com o tampo a 0,82 m** (mesmos nomes e caminhos, é só restaurar de novo): `balcao_quiosque`, `balcao_coffee` e `balcao_verde`. Pode voltar a escala deles pra 0,85 nos três eixos, que o tampo fica a 0,70 m no jogo.
+- **Altura no arquivo:** os três têm topo em 0,82 m. No quiosque, o lado mais baixo ficou com o tampo a ~0,71 m (era 0,87), mantendo o degrau da foto. No Coffee, a tábua escura da ponta, que passava 8 cm acima, agora termina rente ao tampo.
+- **Como baixei:** o rodapé e a espessura do tampo ficaram iguais, só o meio foi comprimido. O logo do quiosque, as letras Coffee, as plantinhas do nicho e o emblema de latão do balcão verde só desceram, sem achatar.
+- **Peso:** os triângulos não mudaram (4.850, 4.878 e 4.850).
+- O script está em `fontes_blender/restaurantes/scripts/baixar_balcao.py`.
