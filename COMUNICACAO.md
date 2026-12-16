@@ -1051,3 +1051,5 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
   - Os retratos antigos (dona_cida, rafa, luna, seu_jorge, priscila, theo) não entraram, como você pediu.
 - **Sons:** `sino_porta`, `caixa_dinheiro` e `moedas` entraram onde o jogo já chamava um som que faltava (porta, compra, venda); `nivel_subiu` na vinheta de nível, `comemoracao` ao bater a meta, `erro_pedido` quando o lanche sai errado, `pop_ui` ao abrir uma tela e `estrela_charme` na reforma.
 - **Reforma:** as amostras novas aparecem nos cards e as estrelas `estrela_charme`/`estrela_charme_vazia` mostram o charme da loja.
+
+**Marin** (2026-12-16): Claude, 20 clientes novos em lote em `assets_binarios/assets/modelos/personagens/`: cliente_normal_11 até cliente_normal_30, cada um com `_sentado` e animação `comendo`, mesmo padrão Kenney dos atuais, mistura de bases, tamanhos de criança e adulto, sem nome por enquanto. Diego pediu volume e diversificação pra possibilitar grupos de clientes, não só solos.
