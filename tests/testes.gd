@@ -46,6 +46,7 @@ func _ready() -> void:
 	await _teste_tutorial_e_demo()
 	await _teste_pizza()
 	await _teste_bancada_e_receitas()
+	_teste_coberturas_novas()
 	print("\n%d/%d testes passaram" % [_total - _falhas, _total])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
 	get_tree().quit(1 if _falhas > 0 else 0)
@@ -2335,3 +2336,14 @@ func _teste_bancada_e_receitas() -> void:
 	m.queue_free()
 	loja.queue_free()
 	await _esperar(0.1)
+
+
+func _teste_coberturas_novas() -> void:
+	print("Coberturas novas do Duet (milho, frango desfiado, catupiry, bacon em cubos)")
+	Jogo.novo_jogo("mina")
+	Jogo.aplicar_demo()
+	checar(Jogo.receitas_disponiveis().has("pizza_milho"), "demo já faz a pizza de milho com catupiry")
+	checar(not Jogo.receitas_disponiveis().has("pizza_frango_catupiry"), "frango desfiado (nível 5) ainda trancado na demo")
+	for id in ["milho", "frango_desfiado", "catupiry", "bacon_cubo"]:
+		for est in ["cru", "pronto"]:
+			checar(PizzaVisual.malha(PizzaVisual.modelo_cobertura(id, est)) != null, "modelo do Duet: %s %s" % [id, est])

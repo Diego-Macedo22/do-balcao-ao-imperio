@@ -166,6 +166,26 @@
       "nivel": 5,
       "preco_liberar": 120,
       "preco_no_lanche": 3.0
+    },
+    "milho": {
+      "nivel": 4,
+      "preco_liberar": 60,
+      "preco_no_lanche": 1.5
+    },
+    "catupiry": {
+      "nivel": 4,
+      "preco_liberar": 90,
+      "preco_no_lanche": 3.0
+    },
+    "frango_desfiado": {
+      "nivel": 5,
+      "preco_liberar": 110,
+      "preco_no_lanche": 4.0
+    },
+    "bacon_cubo": {
+      "nivel": 5,
+      "preco_liberar": 90,
+      "preco_no_lanche": 3.5
     }
   },
   "equipamentos": {
@@ -354,7 +374,11 @@
     "pimentao",
     "champignon",
     "azeitona",
-    "manjericao"
+    "manjericao",
+    "milho",
+    "catupiry",
+    "frango_desfiado",
+    "bacon_cubo"
   ],
   "_doc_pizza": "Pizza (peças do Duet): a bancada de massa e o forno a lenha do catálogo (nível 3) liberam a pizza. Massa e molho vêm com a bancada (com_bancada_pizza); as coberturas próprias (da_pizza) ficam nos potes da bancada de pizza, fora das cubas do hambúrguer. Queijo, tomate, cebola e presunto são os mesmos do hambúrguer."
 }

@@ -24,5 +24,9 @@
   "pimentao": {"ramo": "lanchonete", "custo_caixa": 14, "unidades_caixa": 10, "cor_placeholder": "#3F8F3A", "altura": 0.003, "prato": "pizza"},
   "champignon": {"ramo": "lanchonete", "custo_caixa": 24, "unidades_caixa": 10, "cor_placeholder": "#D8C3A0", "altura": 0.003, "prato": "pizza"},
   "azeitona": {"ramo": "lanchonete", "custo_caixa": 16, "unidades_caixa": 10, "cor_placeholder": "#2E2A26", "altura": 0.013, "prato": "pizza"},
+  "milho": {"ramo": "lanchonete", "custo_caixa": 14, "unidades_caixa": 10, "cor_placeholder": "#F2C94C", "altura": 0.012, "prato": "pizza"},
+  "frango_desfiado": {"ramo": "lanchonete", "custo_caixa": 30, "unidades_caixa": 10, "cor_placeholder": "#E0B07A", "altura": 0.014, "prato": "pizza"},
+  "catupiry": {"ramo": "lanchonete", "custo_caixa": 24, "unidades_caixa": 10, "cor_placeholder": "#FFF4DC", "altura": 0.013, "prato": "pizza"},
+  "bacon_cubo": {"ramo": "lanchonete", "custo_caixa": 26, "unidades_caixa": 10, "cor_placeholder": "#C0634A", "altura": 0.012, "prato": "pizza"},
   "manjericao": {"ramo": "lanchonete", "custo_caixa": 10, "unidades_caixa": 10, "cor_placeholder": "#3E8E41", "altura": 0.003, "prato": "pizza"}
 }

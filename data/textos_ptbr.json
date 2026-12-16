@@ -290,6 +290,8 @@
   "bancada_dica": "Clique num potinho pra pegar e leve até o lanche (ou até a tábua, se for de cortar). Botão direito larga. Na tábua, clique na faca pra cortar.",
   "bancada_dica_pizza": "Clique num potinho e solte em cima da pizza: massa, molho, queijo e as coberturas. Botão direito larga.",
   "bancada_clique_faca": "Clique na faca!",
+  "ing_milho": "Milho", "ing_frango_desfiado": "Frango desfiado", "ing_catupiry": "Catupiry", "ing_bacon_cubo": "Bacon em cubos",
+  "receita_pizza_frango_catupiry": "Pizza de Frango com Catupiry", "receita_pizza_bacon": "Pizza de Bacon", "receita_pizza_milho": "Pizza de Milho com Catupiry",
   "pausa_receitas": "Livro de receitas (R)",
   "receitas_titulo": "Livro de receitas",
   "receitas_ordem": "Monte nesta ordem (de baixo pra cima):",

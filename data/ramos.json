@@ -30,7 +30,11 @@
       "pimentao",
       "champignon",
       "azeitona",
-      "manjericao"
+      "manjericao",
+      "milho",
+      "frango_desfiado",
+      "catupiry",
+      "bacon_cubo"
     ],
     "ingredientes_fixos": [
       "pao",
@@ -327,6 +331,43 @@
         ],
         "preco": 38,
         "peso": 1
+      },
+      "pizza_frango_catupiry": {
+        "prato": "pizza",
+        "ingredientes": [
+          "massa",
+          "molho_tomate",
+          "queijo",
+          "frango_desfiado",
+          "catupiry",
+          "milho"
+        ],
+        "preco": 38,
+        "peso": 2
+      },
+      "pizza_bacon": {
+        "prato": "pizza",
+        "ingredientes": [
+          "massa",
+          "molho_tomate",
+          "queijo",
+          "bacon_cubo",
+          "cebola"
+        ],
+        "preco": 34,
+        "peso": 1
+      },
+      "pizza_milho": {
+        "prato": "pizza",
+        "ingredientes": [
+          "massa",
+          "molho_tomate",
+          "queijo",
+          "milho",
+          "catupiry"
+        ],
+        "preco": 30,
+        "peso": 1
       }
     },
     "extras": {
@@ -388,7 +429,11 @@
         "pimentao": 6,
         "champignon": 8,
         "azeitona": 9,
-        "manjericao": 5
+        "manjericao": 5,
+        "milho": 7,
+        "frango_desfiado": 7,
+        "catupiry": 5,
+        "bacon_cubo": 7
       },
       "modelo": {
         "calabresa": "calabresa_rodela",
@@ -398,7 +443,11 @@
         "pimentao": "pimentao_anel",
         "champignon": "champignon_lamina",
         "azeitona": "azeitona",
-        "manjericao": "manjericao"
+        "manjericao": "manjericao",
+        "milho": "milho",
+        "frango_desfiado": "frango",
+        "catupiry": "catupiry",
+        "bacon_cubo": "bacon_cubo"
       },
       "inteiro": {
         "calabresa": [
