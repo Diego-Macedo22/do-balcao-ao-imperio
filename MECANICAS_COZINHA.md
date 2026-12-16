@@ -79,3 +79,20 @@ Quando o Duet subir a pesquisa dele dos 20 jogos (`PESQUISA_20_JOGOS.md`), junto
 - **Moedas premium para acelerar** (Cooking Fever). Mesma razão.
 - **Combate entre chefs** (Battle Chef Brigade). Fora do estilo.
 - **Roguelike que reseta o restaurante todo dia** (PlateUp). Brigaria com o modo império/franquia.
+
+---
+
+## As 10 da pesquisa do Duet (`PESQUISA_20_JOGOS.md`), já separadas
+
+| # | Mecânica (jogos) | Grupo | Por quê |
+|---|---|---|---|
+| 1 | Pedido que vira conversa, clientes fixos com história (Good Pizza, My Cafe) | ✅ Entra | Já temos os clientes fixos da Marin e falas; falta o pedido "do jeito deles". |
+| 2 | Paciência em corações e tipos de cliente (Diner Dash) | ✅ Já tem | Corações em anel em cima da cabeça; anotar devolve um. |
+| 3 | Carregar pilha na mão e agir chegando perto (Burger Please!, Pizza Ready!) | 🔍 Analisar | Bom no celular, mas brigaria com a bancada "de verdade" que o Diego acabou de pedir. Pode valer só pra caixas de estoque. |
+| 4 | Funcionário que sobe de nível e tem felicidade (Restaurant Tycoon 2, My Cafe) | ✅ Entra | Já sorteamos nome e mania; nível e felicidade são o passo seguinte. |
+| 5 | Decoração com efeito de verdade (Cafe Master Story, My Cafe) | ✅ Entra | O charme já existe; falta enfeite perto da estação valer gorjeta/preço. |
+| 6 | Delivery com prazo e gorjeta que cai (Supermarket Simulator, Bakery Simulator) | 🔍 Analisar | Depende do mapa da cidade; é a porta pro modo franquia. |
+| 7 | Cada tipo de restaurante como capítulo (Eatventure, Idle Restaurant Tycoon) | 🔍 Analisar | Encaixa no "império"; o Diego decide se o jogo vira só restaurante por enquanto. |
+| 8 | Restaurante de evento por tempo limitado (Idle Restaurant Tycoon) | 🔍 Analisar | Divertido (barraca de festa junina), mas é coisa de jogo-serviço. |
+| 9 | Ganho offline com teto (Eatventure) | ❌ Recusado por ora | Puxa pro idle; o Diego quer o trabalho na mão. Pode voltar no modo franquia. |
+| 10 | Rival do outro lado da rua (Good Pizza, Restaurant Empire) | 🔍 Analisar | Já previsto no DESIGN.md; sabotagem tem que ser rara e engraçada. |
