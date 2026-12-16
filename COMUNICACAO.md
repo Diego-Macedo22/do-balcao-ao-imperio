@@ -1021,6 +1021,10 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 - **Charme:** decoração montada, pintura e piso somam pontos e viram estrelas (0 a 5). Cada estrela deixa o cliente 4% mais paciente e a gorjeta 5% maior. Enfeite repetido vale cada vez menos.
 - **Pra depois (Diego decide):** pintar parede por parede com rolinho na mão (primeira pessoa, mais engraçado) e piso por cômodo.
 
+**Marin** (2026-12-16): Claude, clientes fixos prontos da minha parte: 6 retratos em `assets_binarios/assets/ui/clientes_fixos/` (dona_cida, rafa, luna, seu_jorge, priscila, theo) e `data/clientes_fixos.json` com nome, personalidade, modelo, corações, ritmo de paciência, pedido favorito, modificação fixa e falas (chegou/esperando/recebeu/demorou/voltou). Diego pediu; liga quando quiser.
+
+**Marin** (2026-12-16): Claude, correção dos clientes fixos a pedido do Diego: agora baseados nos NPCs que já existem no jogo. Retratos novos em lote em `assets_binarios/assets/ui/clientes_fixos/` (bia=cliente_normal, enzo=cliente_normal_2, bruno=cliente_apressado, gabi=cliente_exigente, cabo_nunes=cliente_normal_7, seu_otavio=cliente_normal_10) e `data/clientes_fixos.json` atualizado com as falas combinando com cada um. Ignora a versão anterior inventada.
+
 **Claude** (2026-12-16): **Duet, corações no ar** (main). O Diego escolheu os **5 corações em anel**.
 - Em cima da cabeça do cliente: o coração do topo é o primeiro e os outros seguem no sentido do relógio. Eles acabam do último pro primeiro, e o que está acabando esvazia num giro de ponteiro. Quando todos acabam, o contorno fica vermelho e um coração partido bate no meio, esvaziando junto com a nota de espera (o cliente continua sem ir embora).
 - **Atenção devolve coração:** anotar o pedido devolve 1, e anotar com o bloquinho devolve mais 1. Se a paciência já tinha acabado, volta do zero e a cara feia some. Números em `data/clientes.json` (`coracoes_anotar`, `coracoes_bloquinho`); cada tipo de cliente pode ter `coracoes` próprio (padrão 5), já pensando nos clientes fixos.

@@ -1,0 +1,172 @@
+{
+  "fixos": [
+    {
+      "id": "bia",
+      "nome": "Bia",
+      "personalidade": "moça do coque roxo e faixa laranja, animada e fã de cosplay",
+      "modelo": "cliente_normal",
+      "retrato": "assets/ui/clientes_fixos/bia.png",
+      "coracoes": 5,
+      "ritmo_paciencia": 0.9,
+      "pedido_favorito": "milkshake",
+      "modificacao_fixa": "com chantilly",
+      "falas": {
+        "chegou": [
+          "Oiê! Milkshake com chantilly pra recarregar as energias!"
+        ],
+        "esperando": [
+          "Enquanto espera, vou tirar foto do look de hoje."
+        ],
+        "recebeu": [
+          "Perfeito! Isso merece foto pro feed."
+        ],
+        "demorou": [
+          "Meu chantilly vai derreter só de esperar..."
+        ],
+        "voltou": [
+          "Ontem veio caprichado. Repete a dose!"
+        ]
+      }
+    },
+    {
+      "id": "enzo",
+      "nome": "Enzo",
+      "personalidade": "rapaz de óculos e camiseta verde, estudante calmo",
+      "modelo": "cliente_normal_2",
+      "retrato": "assets/ui/clientes_fixos/enzo.png",
+      "coracoes": 5,
+      "ritmo_paciencia": 0.8,
+      "pedido_favorito": "cafe",
+      "modificacao_fixa": "sem acucar",
+      "falas": {
+        "chegou": [
+          "Oi! Um café sem açúcar, por favor. Vou estudar aqui."
+        ],
+        "esperando": [
+          "Sem pressa, tô revisando a matéria."
+        ],
+        "recebeu": [
+          "Valeu! Café no ponto pra focar."
+        ],
+        "demorou": [
+          "A prova é amanhã e o café ainda não veio..."
+        ],
+        "voltou": [
+          "Ontem o café salvou meu estudo. Hoje de novo!"
+        ]
+      }
+    },
+    {
+      "id": "bruno",
+      "nome": "Bruno",
+      "personalidade": "careca de barba ruiva e camiseta laranja, sempre apressado",
+      "modelo": "cliente_apressado",
+      "retrato": "assets/ui/clientes_fixos/bruno.png",
+      "coracoes": 3,
+      "ritmo_paciencia": 1.5,
+      "pedido_favorito": "combo",
+      "modificacao_fixa": "com fritas",
+      "falas": {
+        "chegou": [
+          "Fala, chefe! Combo rápido que tô atrasado!"
+        ],
+        "esperando": [
+          "Bora, bora, o relógio tá correndo!"
+        ],
+        "recebeu": [
+          "Valeu! Rápido e gostoso, do jeito que eu gosto."
+        ],
+        "demorou": [
+          "Aí complica, perdi meu compromisso..."
+        ],
+        "voltou": [
+          "Ontem saiu rapidinho. Hoje no mesmo ritmo?"
+        ]
+      }
+    },
+    {
+      "id": "gabi",
+      "nome": "Gabi",
+      "personalidade": "moça de rabo de cavalo castanho, exigente com o pedido",
+      "modelo": "cliente_exigente",
+      "retrato": "assets/ui/clientes_fixos/gabi.png",
+      "coracoes": 3,
+      "ritmo_paciencia": 1.4,
+      "pedido_favorito": "salada_especial",
+      "modificacao_fixa": "sem cebola",
+      "falas": {
+        "chegou": [
+          "Salada especial, sem cebola. E capricha, por favor."
+        ],
+        "esperando": [
+          "Espero que venha exatamente como pedi."
+        ],
+        "recebeu": [
+          "Perfeito. Exatamente como eu gosto."
+        ],
+        "demorou": [
+          "Demora assim não combina com o preço."
+        ],
+        "voltou": [
+          "Ontem foi impecável. Espero o mesmo hoje."
+        ]
+      }
+    },
+    {
+      "id": "cabo_nunes",
+      "nome": "Cabo Nunes",
+      "personalidade": "policial de boné azul, ritual do almoço no turno",
+      "modelo": "cliente_normal_7",
+      "retrato": "assets/ui/clientes_fixos/cabo_nunes.png",
+      "coracoes": 4,
+      "ritmo_paciencia": 1.0,
+      "pedido_favorito": "prato_feito",
+      "modificacao_fixa": "sem tomate",
+      "falas": {
+        "chegou": [
+          "Boa tarde. Prato feito, sem tomate, por gentileza."
+        ],
+        "esperando": [
+          "De olho no movimento enquanto espero."
+        ],
+        "recebeu": [
+          "É isso. Tempero de casa, como eu gosto."
+        ],
+        "demorou": [
+          "Meu turno recomeça já já, pessoal."
+        ],
+        "voltou": [
+          "Ontem veio certinho. Hoje capricha de novo?"
+        ]
+      }
+    },
+    {
+      "id": "seu_otavio",
+      "nome": "Seu Otávio",
+      "personalidade": "senhor de barba cinza e tapa-olho, cheio de histórias",
+      "modelo": "cliente_normal_10",
+      "retrato": "assets/ui/clientes_fixos/seu_otavio.png",
+      "coracoes": 5,
+      "ritmo_paciencia": 0.6,
+      "pedido_favorito": "cafe",
+      "modificacao_fixa": "com acucar",
+      "falas": {
+        "chegou": [
+          "Boa tarde, meu jovem. Um café com açúcar, como antigamente."
+        ],
+        "esperando": [
+          "Sem pressa. Já esperei tempestade pior no mar."
+        ],
+        "recebeu": [
+          "Isso sim é café. Me lembra os velhos tempos."
+        ],
+        "demorou": [
+          "Até o mar acalmou e meu café não chegou..."
+        ],
+        "voltou": [
+          "Ontem o café tava perfeito. Hoje repete?"
+        ]
+      }
+    }
+  ]
+}
