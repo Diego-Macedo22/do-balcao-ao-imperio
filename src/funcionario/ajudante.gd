@@ -276,7 +276,7 @@ func _mostrar_na_mao() -> void:
 	if bandeja != null and _na_mao_id["esquerdo"] == "bandeja_garcom":
 		# o lanche vai em cima da bandeja (e a bandeja balança junto com o braço)
 		_na_mao = Node3D.new()
-		var lv := LancheVisual.criar(_lanche.get("ingredientes", []), Jogo.ramo, true)
+		var lv := LancheVisual.criar_do(_lanche)
 		lv.scale = Vector3.ONE * 0.42
 		_na_mao.add_child(lv)
 		if str(_lanche.get("bebida", "")) != "":
@@ -295,7 +295,7 @@ func _mostrar_na_mao() -> void:
 		_na_mao.create_tween().tween_property(_na_mao, "scale", Vector3.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		return
 	_na_mao = Node3D.new()
-	var v := LancheVisual.criar(_lanche.get("ingredientes", []), Jogo.ramo, true)
+	var v := LancheVisual.criar_do(_lanche)
 	v.scale = Vector3.ONE * 0.5
 	_na_mao.add_child(v)
 	if str(_lanche.get("bebida", "")) != "":

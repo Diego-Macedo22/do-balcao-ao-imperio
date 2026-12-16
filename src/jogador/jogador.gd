@@ -276,7 +276,7 @@ func soltar_item() -> void:
 	if mao_vazia():
 		return
 	if segura("carne") or segura("lanche") or segura("fritas") or segura("batata_palito") or segura("bebida") \
-			or segura("extra"):
+			or segura("extra") or segura("pizza"):
 		Eventos.avisar(Dados.t("aviso_jogue_no_lixo"))
 		return
 	if segura("dinheiro"):
@@ -311,7 +311,7 @@ func _montar_visual_mao() -> void:
 		return
 	match t:
 		"lanche":
-			var v := LancheVisual.criar(segurando.get("ingredientes", []), Jogo.ramo, true)
+			var v := LancheVisual.criar_do(segurando)
 			v.scale = Vector3.ONE * 0.6
 			mao.add_child(v)
 			# aparece na mão com um "pop"
@@ -332,6 +332,20 @@ func _montar_visual_mao() -> void:
 				ex.scale = Vector3.ONE * 0.6
 				ex.position = Vector3(0.0, -0.08, 0.14)
 				mao.add_child(ex)
+		"pizza":  # na pá, a caminho do forno (ou saindo dele)
+			var pa := Visuais.modelo("loja", "pa_pizza", PizzaVisual.RAMO, Vector3(0.34, 0.035, 0.75), {"cor": Color("#C89B62")})
+			var suporte := Node3D.new()
+			suporte.add_child(pa)
+			var pz := PizzaVisual.criar(segurando)
+			pa.scale = Vector3.ONE * 0.85
+			pz.position = Vector3(0, 0.0105, -0.2326) * 0.85  # no Empty apoio_pizza da pá
+			suporte.add_child(pz)
+			suporte.scale = Vector3.ONE * 0.62
+			suporte.position = Vector3(-0.04, -0.1, 0.02)
+			suporte.rotation_degrees = Vector3(8, 0, 0)
+			mao.add_child(suporte)
+			suporte.scale = Vector3.ONE * 0.3
+			create_tween().tween_property(suporte, "scale", Vector3.ONE * 0.62, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		"extra":
 			var ex := Extras.visual(str(segurando.get("item", "")))
 			ex.position = Vector3(-0.1, -0.1, 0.0)

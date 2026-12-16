@@ -81,7 +81,7 @@ func _montar(p_sujo: bool) -> void:
 	_comida.name = "Comida"
 	_comida.position = Vector3(x_prato, 0.02, 0)
 	_visual.add_child(_comida)
-	var l := LancheVisual.criar(lanche.get("ingredientes", []), Jogo.ramo, true)
+	var l := LancheVisual.criar_do(lanche)
 	l.scale = Vector3.ONE * ESCALA_LANCHE
 	_comida.add_child(l)
 	if str(lanche.get("fritas", "")) != "":

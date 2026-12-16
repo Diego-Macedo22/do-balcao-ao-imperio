@@ -95,7 +95,7 @@ func _por_itens(itens: Array) -> void:
 	ferramenta.add_child(grupo)
 	for i in itens.size():
 		var l: Dictionary = itens[i]
-		var v := LancheVisual.criar(l.get("ingredientes", []), Jogo.ramo, true)
+		var v := LancheVisual.criar_do(l)
 		v.scale = Vector3.ONE * 0.4
 		v.position = Vector3((i - (itens.size() - 1) / 2.0) * 0.11, 0.03, 0.0)
 		grupo.add_child(v)

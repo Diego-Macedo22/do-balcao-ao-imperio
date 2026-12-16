@@ -3362,11 +3362,21 @@
         0.85
       ],
       "grupo": "cozinha",
-      "interagivel": false,
+      "interagivel": true,
       "movel": true,
       "preco": 700,
       "caixa": "g",
-      "bloqueia": true
+      "bloqueia": true,
+      "script": "forno_pizza",
+      "papel": "forno_pizza",
+      "rotulo": "obj_forno_pizza",
+      "pontos": {
+        "ponto_uso": [
+          0,
+          0,
+          0.95
+        ]
+      }
     },
     "balcao_farinhas": {
       "categoria": "pizzaria",
@@ -3576,11 +3586,21 @@
         0.85
       ],
       "grupo": "cozinha",
-      "interagivel": false,
+      "interagivel": true,
       "movel": true,
       "preco": 280,
       "caixa": "g",
-      "bloqueia": true
+      "bloqueia": true,
+      "script": "bancada_pizza",
+      "papel": "bancada_pizza",
+      "rotulo": "obj_bancada_pizza",
+      "pontos": {
+        "ponto_uso": [
+          0,
+          0,
+          0.6
+        ]
+      }
     },
     "tabua_pizza": {
       "categoria": "pizzaria",

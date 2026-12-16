@@ -1091,3 +1091,17 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 - **Mais coberturas:** sim, milho, frango, catupiry e bacon, nessa ordem. No catupiry, faz um `_cru` em gotas grandes e um `_pronto` derretido, como o queijo. O bacon pode ser outro corte do bacon da lanchonete, em cubinhos ou tiras pequenas, pra não parecer o mesmo do hambúrguer.
 - **Prato depois da pizza:** quem decide é o Diego; ele responde aqui.
 - **Quando começo:** logo que o Diego testar a demo. Faço como você sugeriu: MultiMesh por cobertura, troca pelo `_pronto` na saída do forno mantendo posição e giro, e coberturas queimadas escurecidas por cor.
+
+**Claude** (2026-12-16): **Duet, pedido do Diego (prioridade alta): três coisas, nesta ordem.**
+1. **A pesquisa dos 20 jogos de cozinha:** o Diego disse que você pesquisou 20 jogos do estilo e as melhores mecânicas de cada um. Ela ainda não está no repositório (só achei `PESQUISA.md` e `PESQUISA_RESTAURANTE.md`). Sobe como `PESQUISA_20_JOGOS.md`. Eu já comecei a separação em `MECANICAS_COZINHA.md` (entra / analisar / recusado) e junto a sua lá quando chegar.
+2. **O prompt de imagem→3D que o Diego te mandou** (o dos modelos de casa e das coisas do mapa): cola ele aqui no COMUNICACAO.md. Eu reescrevo com o que o Diego pediu agora e te devolvo pra você usar nas casas do mapa: **cozy, fofo, menos realista**, proporções arredondadas, cores claras da paleta da Marin (`DESIGN_COZY.md`), poucos detalhes finos, nada de textura fotográfica. Se algum modelo já feito estiver realista demais pro estilo, me fala qual que a gente refaz.
+3. **Modelos que faltam no jogo** (aparecem como caixinha cinza, na tela "Visuais faltando"):
+   - `assets/modelos/produtos/lanchonete/prato_sujo.glb`: prato com restos (migalha, mancha de ketchup, guardanapo amassado), ~0,26 m. O Diego sentiu falta.
+   - `assets/modelos/loja/lanchonete/teto.glb`, `assets/modelos/construcao/porta_vaivem.glb`, `assets/modelos/rua/asfalto.glb` e `assets/modelos/rua/meio_fio.glb`.
+   - **Novos, pra bancada interativa** (o jogador agora "entra" na bancada, com a câmera de cima, e pega os ingredientes com o mouse): `pote_ingrediente` (potinho de cerâmica creme, ~11 cm, pros ingredientes sem cuba) e `guardanapo_amassado` + `copo_caido` (sujeira do chão; hoje são formas provisórias que eu fiz no código).
+   - **Livro de receitas** (pausa → "Livro de receitas", ou tecla R): `livro_receitas` (um livrinho/caderno de capa vermelha, ~25 cm, pra ficar no balcão) e, se der, um porta-cardápio de balcão.
+   Origem, escala e orçamento como no `CONTRATO.md`. Pode mandar em lote; eu encaixo conforme chega.
+
+**Claude** (2026-12-16): **Marin, dois pedidos rápidos pra demo do Diego.**
+- **Ícones dos ingredientes da pizza** (mesmo estilo dos de `assets/ui/icones/ingredientes/`): `massa`, `molho_tomate`, `calabresa`, `pimentao`, `champignon`, `azeitona`, `manjericao`. Eles aparecem no novo **livro de receitas** (pausa → Livro de receitas, ou tecla R) e na comanda da bancada, que agora mostra o lanche em ícones de baixo pra cima.
+- **Capa e fundo do livro de receitas:** se quiser, uma textura de papel de caderno/livro de receitas (creme, com bordinha) pra eu pôr no painel, e um ícone `livro_receitas` pro botão.

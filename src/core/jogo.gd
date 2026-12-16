@@ -69,6 +69,12 @@ func aplicar_demo() -> void:
 	for ing in cfg.get("ingredientes", []):
 		if not liberados.has(ing):
 			liberados.append(ing)
+			estoque_estacao[ing] = int(Dados.produtos.get(ing, {}).get("unidades_caixa", 10))  # já começa nas cubas/potes
+	var extras: Array = cfg.get("pecas_extras", [])
+	if not extras.is_empty():
+		layout = Dados.layout_inicial(ramo)
+		for p in extras:
+			(layout["pecas"] as Array).append((p as Dictionary).duplicate(true))
 	salvar()
 
 
@@ -220,7 +226,20 @@ func intervalo_clientes() -> float:
 	var base := float(Dados.cfg("intervalo_cliente_segundos", 13))
 	var fator_rep := 0.55 + reputacao / 5.0 * 0.9  # 0.55 .. 1.45
 	var fator_preco := pow(preco_mult, 1.6)
-	return base * fator_preco / fator_rep
+	return base * fator_preco / fator_rep * calma_do_comeco()
+
+
+## Os primeiros dias são mais calmos (dá tempo de aprender): clientes mais espaçados.
+func calma_do_comeco() -> float:
+	var lista: Array = Dados.cfg("calma_primeiros_dias", [2.2, 1.6, 1.25])
+	return float(lista[dia - 1]) if dia >= 1 and dia <= lista.size() else 1.0
+
+
+## Quantos clientes cabem na loja ao mesmo tempo (menos nos primeiros dias).
+func max_clientes() -> int:
+	var lista: Array = Dados.cfg("max_clientes_primeiros_dias", [3, 4, 5])
+	var maximo := int(Dados.cfg("max_clientes_na_loja", 7))
+	return mini(int(lista[dia - 1]), maximo) if dia >= 1 and dia <= lista.size() else maximo
 
 
 # --- Equipe -------------------------------------------------------------------
@@ -395,6 +414,26 @@ func efeito(chave: String, padrao: float) -> float:
 	return padrao if valor == -INF else valor
 
 
+## Ingrediente só da pizza (massa, molho de tomate, calabresa...): fica nos potes da bancada de pizza.
+func eh_da_pizza(ing: String) -> bool:
+	return ing in Dados.progressao.get("da_pizza", [])
+
+
+## A bancada de pizza vem com massa e molho de tomate (e uma caixa de cada na geladeira, na primeira vez).
+func liberar_pizza_basica() -> void:
+	var novos := false
+	for id in Dados.progressao.get("ingredientes", {}):
+		if Dados.progressao["ingredientes"][id].get("com_bancada_pizza", false) and not liberados.has(id):
+			liberados.append(id)
+			estoque_estacao[id] = int(estoque_estacao.get(id, 0)) + int(Dados.produtos.get(id, {}).get("unidades_caixa", 10))
+			estoque_reserva[id] = int(estoque_reserva.get(id, 0)) + 1
+			novos = true
+	if novos:
+		Eventos.desbloqueio.emit("ingrediente", "massa")
+		Eventos.estoque_mudou.emit()
+		Eventos.avisar(Dados.t("aviso_pizza_bancada"), "bom")
+
+
 func eh_molho(ing: String) -> bool:
 	return ing in Dados.progressao.get("molhos", [])
 
@@ -406,7 +445,7 @@ func ingredientes_nas_cubas() -> Array:
 	var fora: Array = Dados.progressao.get("fora_das_cubas", [])
 	var lista: Array = []
 	for ing in liberados:
-		if fora.has(ing) or eh_molho(ing) or item_progressao("ingrediente", ing).get("em_breve", false):
+		if fora.has(ing) or eh_molho(ing) or eh_da_pizza(ing) or item_progressao("ingrediente", ing).get("em_breve", false):
 			continue
 		if lista.size() < vagas:
 			lista.append(ing)
@@ -419,7 +458,7 @@ func sem_cuba() -> Array:
 	var fora: Array = Dados.progressao.get("fora_das_cubas", [])
 	var lista: Array = []
 	for i in liberados:
-		if not nas.has(i) and not fora.has(i) and not eh_molho(i) \
+		if not nas.has(i) and not fora.has(i) and not eh_molho(i) and not eh_da_pizza(i) \
 				and not item_progressao("ingrediente", i).get("em_breve", false):
 			lista.append(i)
 	return lista
@@ -433,7 +472,7 @@ func ingredientes_em_uso() -> Array:
 	for ing in Dados.ramo(ramo).get("ingredientes", []):
 		if not liberados.has(ing):
 			continue
-		if fora.has(ing) or nas.has(ing) or eh_molho(ing):
+		if fora.has(ing) or nas.has(ing) or eh_molho(ing) or eh_da_pizza(ing):
 			lista.append(ing)
 	return lista
 

@@ -11,6 +11,7 @@ var loja: Node = null
 var dados: Dictionary = {}  # {nome, trait, funcao, salario}
 var trait_dados: Dictionary = {}
 var funcao_dados: Dictionary = {}
+var _sem_sono := 60.0  # segundos até poder cochilar de novo
 var estado := "livre"  # livre, anotando, preparando, sem_estoque, dormindo
 const VELOCIDADE := 2.0  # m/s (dividida pelo tempo_mult do trait)
 const TEMPO_CORTAR := 1.5  # segundos pra cortar a batata em palitos
@@ -177,9 +178,11 @@ func _process(delta: float) -> void:
 		"livre":
 			_rotulo.text = nome()
 			if Jogo.fase == "aberta" or Jogo.fase == "fechando":
-				if _rng.randf() < float(trait_dados.get("chance_dormir", 0.0)) * delta:
+				_sem_sono -= delta
+				if _sem_sono <= 0.0 and _rng.randf() < float(trait_dados.get("chance_dormir", 0.0)) * delta:
 					estado = "dormindo"
-					_tempo = 15.0
+					_tempo = 8.0
+					_sem_sono = 120.0  # depois de um cochilo, fica um bom tempo acordado
 					Eventos.avisar(Dados.t("aviso_funcionario_dormiu", {"nome": nome()}), "ruim")
 					return
 				# pedido que o atendente anotou e ninguém está fazendo: pega direto
@@ -352,6 +355,8 @@ func _peixes_faltam(fr: Fritadeira) -> int:
 
 ## Dá pra fazer esse pedido com o que a loja tem? (frango/linguiça pedem fogão; peixe, fritadeira)
 func sabe_fazer(pedido: Pedido) -> bool:
+	if PizzaVisual.eh_receita(pedido.receita):
+		return false  # pizza é do jogador (ainda não tem pizzaiolo)
 	for ing in pedido.esperado(Dados.ramo(Jogo.ramo)):
 		if Proteina.eh(ing) and _estacao(ing) == null:
 			return false

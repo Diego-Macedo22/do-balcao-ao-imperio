@@ -11,11 +11,18 @@ var _bts_ing: Dictionary = {}
 var _rot_montagem: Label
 var _bt_embrulhar: Button
 var _bt_cortar: Button
+var _icones_ticket: HBoxContainer  # a pilha do pedido em ícones, de baixo (esquerda) pra cima
+var _ticket_desenhado := "-"
+var modo: ModoBancada  # a câmera em cima da bancada e os potinhos 3D
 
 
 func montar() -> void:
 	titulo.text = Dados.t("montagem_titulo")
-	painel.custom_minimum_size = Vector2(1000, 0)
+	titulo.visible = false  # a bancada fica à vista: o painel é só uma faixa embaixo
+	painel.custom_minimum_size = Vector2(1100, 0)
+	_fundo.color = Color(0, 0, 0, 0.0)
+	var centro := painel.get_parent() as Control
+	centro.anchor_top = 0.7
 
 	var topo := linha()
 	var bt_ant := Tema.botao("◀", func(): _trocar_ticket(-1), Vector2(64, 56))
@@ -26,6 +33,9 @@ func montar() -> void:
 	topo.add_child(bt_ant)
 	topo.add_child(_rot_ticket)
 	topo.add_child(bt_prox)
+	_icones_ticket = linha()
+	_icones_ticket.alignment = BoxContainer.ALIGNMENT_CENTER
+	_icones_ticket.add_theme_constant_override("separation", 4)
 
 	var meio := linha()
 	# coluna da chapa
@@ -38,12 +48,13 @@ func montar() -> void:
 	col_chapa.add_child(_rot_ponto)
 	# grade de ingredientes
 	var grade := GridContainer.new()
-	var lista := Jogo.ingredientes_em_uso().filter(func(i): return not Proteina.eh(i))  # carne, frango... vêm do fogo
+	var lista := Jogo.ingredientes_em_uso().filter(func(i): return not Proteina.eh(i) and not Jogo.eh_da_pizza(i))  # carne, frango... vêm do fogo; massa e cia. são da pizza
 	grade.columns = 2 if lista.size() <= 8 else 3
 	var tam := Vector2(190, 80) if lista.size() <= 8 else Vector2(150, 62)
 	grade.add_theme_constant_override("h_separation", 10)
 	grade.add_theme_constant_override("v_separation", 10)
 	meio.add_child(grade)
+	grade.visible = false  # os ingredientes agora são os potinhos 3D em cima da bancada (ModoBancada)
 	for ing in lista:
 		var b := Tema.botao("", _on_ingrediente.bind(ing), tam)
 		var icone := Visuais.icone(ing)
@@ -62,6 +73,16 @@ func montar() -> void:
 	col_mont.add_child(_rot_montagem)
 	_bt_cortar = Tema.botao("", _on_cortar, Vector2(240, 72))
 	col_mont.add_child(_bt_cortar)
+	_rot_montagem.add_theme_font_size_override("font_size", 18)
+	_rot_ponto.add_theme_font_size_override("font_size", 18)
+	var dica := Tema.rotulo(Dados.t("bancada_dica"), 18, Color(Tema.TEXTO, 0.8))
+	dica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dica.custom_minimum_size = Vector2(300, 0)
+	dica.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	meio.add_child(dica)
+	if bancada != null and bancada.is_inside_tree():
+		modo = ModoBancada.new()
+		modo.iniciar(bancada, lista)
 
 	var baixo := linha()
 	baixo.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -89,6 +110,9 @@ func _process(_delta: float) -> void:
 		if p.extra != "":
 			nomes.append(Extras.nome(p.extra))
 		_rot_ticket.text = "#%d %s\n%s" % [p.numero, p.resumo(), " + ".join(nomes)]
+		_desenhar_ticket(p.esperado(Dados.ramo(Jogo.ramo)), str(p.numero))
+	if tickets.is_empty():
+		_desenhar_ticket([], "")
 	# como anda cada carne na chapa
 	var chapa: Chapa = loja.chapa
 	if chapa == null or chapa.carnes.is_empty():
@@ -144,6 +168,28 @@ func _process(_delta: float) -> void:
 	_bt_embrulhar.disabled = bancada.montagem.is_empty() or bancada.na_tabua != "" or bancada.cortando
 
 
+## Mostra a pilha do pedido em ícones (Papa Louie): pão → carne → ... → tampa.
+func _desenhar_ticket(ings: Array, chave: String) -> void:
+	if chave == _ticket_desenhado:
+		return
+	_ticket_desenhado = chave
+	for f in _icones_ticket.get_children():
+		f.queue_free()
+	var ordem := ings.duplicate()
+	if ordem.has("pao"):
+		ordem.append("pao")
+	for k in ordem.size():
+		if k > 0:
+			_icones_ticket.add_child(Tema.rotulo("›", 22, Color(Tema.TEXTO, 0.5)))
+		var ic := TextureRect.new()
+		ic.custom_minimum_size = Vector2(34, 34)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.texture = Visuais.icone(str(ordem[k]))
+		ic.tooltip_text = Dados.nome_ingrediente(str(ordem[k]))
+		_icones_ticket.add_child(ic)
+
+
 func _trocar_ticket(d: int) -> void:
 	_indice_ticket += d
 	if loja.tickets.size() > 0:
@@ -174,3 +220,33 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pausa"):
 		get_viewport().set_input_as_handled()
 		fechar()
+
+
+## Clique fora da faixa de botões vai pra bancada 3D: pegar, soltar, cortar. Botão direito larga.
+func _input(event: InputEvent) -> void:
+	if modo == null or not is_instance_valid(modo):
+		return
+	if event is InputEventMouseButton and event.pressed:
+		if painel.get_global_rect().has_point(event.position):
+			return
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			modo.clicar(event.position)
+			get_viewport().set_input_as_handled()
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			modo._largar()
+			get_viewport().set_input_as_handled()
+	elif event is InputEventScreenTouch and event.pressed and not painel.get_global_rect().has_point(event.position):
+		modo.clicar(event.position)
+		get_viewport().set_input_as_handled()
+
+
+func fechar() -> void:
+	if modo != null and is_instance_valid(modo):
+		modo.sair()
+	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+	super.fechar()
+
+
+func _exit_tree() -> void:
+	if modo != null and is_instance_valid(modo) and not modo._saindo:
+		modo.sair()

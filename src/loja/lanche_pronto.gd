@@ -19,7 +19,7 @@ func preparar(p_loja: Node, p_lanche: Dictionary) -> void:
 	forma.shape = caixa
 	forma.position.y = 0.15
 	add_child(forma)
-	var v := LancheVisual.criar(lanche.get("ingredientes", []), Jogo.ramo, true)
+	var v := LancheVisual.criar_do(lanche)
 	v.scale = Vector3.ONE * 0.75
 	add_child(v)
 	if str(lanche.get("fritas", "")) != "":

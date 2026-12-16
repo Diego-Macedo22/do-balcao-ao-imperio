@@ -12,6 +12,7 @@ func montar() -> void:
 	titulo.text = Dados.t("pausa_titulo")
 	painel.custom_minimum_size = Vector2(560, 0)
 	conteudo.add_child(Tema.botao(Dados.t("pausa_continuar"), fechar, Vector2(480, 68)))
+	conteudo.add_child(Tema.botao(Dados.t("pausa_receitas"), func(): loja.abrir_receitas(true), Vector2(480, 68)))
 	conteudo.add_child(Tema.botao(Dados.t("pausa_visuais"), _on_visuais, Vector2(480, 68)))
 	_bt_graficos = Tema.botao("", _on_graficos, Vector2(480, 68))
 	conteudo.add_child(_bt_graficos)
@@ -77,7 +78,9 @@ func _on_menu() -> void:
 
 
 func _exit_tree() -> void:
-	get_tree().paused = false
+	# indo pra outra tela que também pausa (pausa <-> receitas), o jogo continua parado
+	if loja == null or not loja.tem_tela_aberta() or loja._tela_aberta == self:
+		get_tree().paused = false
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -6,7 +6,7 @@ extends ObjetoLoja
 ## base (vai pra pilha) e topo (fica de lado até embrulhar); o tomate vira fatia. A batata também
 ## chega inteira: cortada, vira palitos que ficam ao lado da tábua até alguém levar pra fritadeira.
 
-const TEMPO_CORTE := 0.75
+const TEMPO_CORTE := 1.15  # dá pra ver a faca trabalhando
 # faquinha da Marin: cabo na origem (pivô), lâmina pro +x local, fio embaixo (y -0.03)
 const FACA_DEITADA := Vector3(PI / 2.0, PI, 0.0)  # de lado, lâmina pra esquerda
 const FACA_EM_PE := Vector3(0.0, PI, 0.0)  # fio pra baixo, lâmina pra esquerda (por cima da tábua)
@@ -301,7 +301,7 @@ func cortar() -> void:
 	var ing := na_tabua
 	Visuais.tocar("cortar")
 	var rapidez := Jogo.efeito("velocidade_corte", 1.0)  # faca de aço corta mais rápido
-	var tw := _faca.create_tween().set_speed_scale(rapidez).set_trans(Tween.TRANS_SINE)
+	var tw := _faca.create_tween().set_speed_scale(rapidez * 0.65).set_trans(Tween.TRANS_SINE)
 	var alvo := _no_tampo(LUGAR_CORTE)
 	var cabo := alvo + Vector3(0.2, 0.03, 0.0)  # o cabo fica à direita; a lâmina passa por cima do alimento
 	if ing == "pao":
@@ -345,7 +345,7 @@ func cortar() -> void:
 		palitos = true
 		_atualizar_palitos()
 	else:
-		montagem.append(ing)
+		_empilhar(ing)
 	_atualizar_tabua()
 	_atualizar_pilha()
 
@@ -383,9 +383,17 @@ func por_extra(id: String) -> void:
 func adicionar(ing: String) -> bool:
 	if Proteina.eh(ing) or not Jogo.usar_da_estacao(ing):
 		return false
-	montagem.append(ing)
+	_empilhar(ing)
 	_atualizar_pilha()
 	return true
+
+
+## Põe o ingrediente na pilha. O pão é sempre a base: se a carne chegou antes, o pão entra por baixo dela.
+func _empilhar(ing: String) -> void:
+	if ing == "pao":
+		montagem.insert(0, ing)
+	else:
+		montagem.append(ing)
 
 
 func descartar() -> void:

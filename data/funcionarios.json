@@ -37,7 +37,7 @@
       "tempo_mult": 0.9,
       "chance_erro": 0.05,
       "gorjeta_mult": 1.0,
-      "chance_dormir": 0.04,
+      "chance_dormir": 0.006,
       "salario_mult": 0.8
     },
     "cantor": {

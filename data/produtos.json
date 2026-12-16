@@ -17,5 +17,12 @@
   "linguica": {"ramo": "lanchonete", "custo_caixa": 30, "unidades_caixa": 10, "cor_placeholder": "#A8523A", "altura": 0.03},
   "pimenta": {"ramo": "lanchonete", "custo_caixa": 14, "unidades_caixa": 10, "cor_placeholder": "#D2452E", "altura": 0.006},
   "barbecue": {"ramo": "lanchonete", "custo_caixa": 14, "unidades_caixa": 10, "cor_placeholder": "#6A2E1E", "altura": 0.006},
-  "presunto": {"ramo": "lanchonete", "custo_caixa": 28, "unidades_caixa": 10, "cor_placeholder": "#E89A9A", "altura": 0.01}
+  "presunto": {"ramo": "lanchonete", "custo_caixa": 28, "unidades_caixa": 10, "cor_placeholder": "#E89A9A", "altura": 0.01},
+  "massa": {"ramo": "lanchonete", "custo_caixa": 18, "unidades_caixa": 10, "cor_placeholder": "#F1DDB0", "altura": 0.013, "prato": "pizza"},
+  "molho_tomate": {"ramo": "lanchonete", "custo_caixa": 12, "unidades_caixa": 10, "cor_placeholder": "#C73A2B", "altura": 0.002, "prato": "pizza"},
+  "calabresa": {"ramo": "lanchonete", "custo_caixa": 28, "unidades_caixa": 10, "cor_placeholder": "#A8423A", "altura": 0.005, "prato": "pizza"},
+  "pimentao": {"ramo": "lanchonete", "custo_caixa": 14, "unidades_caixa": 10, "cor_placeholder": "#3F8F3A", "altura": 0.003, "prato": "pizza"},
+  "champignon": {"ramo": "lanchonete", "custo_caixa": 24, "unidades_caixa": 10, "cor_placeholder": "#D8C3A0", "altura": 0.003, "prato": "pizza"},
+  "azeitona": {"ramo": "lanchonete", "custo_caixa": 16, "unidades_caixa": 10, "cor_placeholder": "#2E2A26", "altura": 0.013, "prato": "pizza"},
+  "manjericao": {"ramo": "lanchonete", "custo_caixa": 10, "unidades_caixa": 10, "cor_placeholder": "#3E8E41", "altura": 0.003, "prato": "pizza"}
 }

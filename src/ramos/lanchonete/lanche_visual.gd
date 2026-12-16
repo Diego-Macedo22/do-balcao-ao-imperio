@@ -15,6 +15,13 @@ const ENCAIXE := {"alface": 0.45, "queijo": 0.5, "bacon": 0.4, "presunto": 0.4}
 const ASSENTAR := 0.22
 
 
+## Lanche pronto (mão, bandeja, balcão, mesa): hambúrguer fechado ou a pizza (PizzaVisual).
+static func criar_do(lanche: Dictionary) -> Node3D:
+	if PizzaVisual.eh_lanche_pizza(lanche):
+		return PizzaVisual.criar(lanche)
+	return criar(lanche.get("ingredientes", []), Jogo.ramo, true)
+
+
 static func criar(ingredientes: Array, ramo: String, fechado: bool = false) -> Node3D:
 	var raiz := Node3D.new()
 	raiz.name = "Lanche"

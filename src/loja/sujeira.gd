@@ -9,7 +9,9 @@ extends StaticBody3D
 
 const VASSOURADAS := 3
 const ESFREGADAS := 2
-const CORES_MANCHA := [Color("#5A2E1A"), Color("#E8912D"), Color("#6FA83C"), Color("#D9C23A")]
+## Refri de verdade: cola (caramelo translúcido), laranja, guaraná e limão. Nada de "petróleo".
+const CORES_MANCHA := [Color("#9C5A2E"), Color("#F29A2E"), Color("#E3B04B"), Color("#B9D36A")]
+const COR_GUARDANAPO := [Color("#FFFDF6"), Color("#F3EBDD"), Color("#FFF4E0")]
 
 var loja: Node = null
 var tipo := "sujeira"
@@ -32,8 +34,7 @@ func preparar(p_loja: Node, p_tipo := "sujeira") -> void:
 	if tipo == "mancha":
 		_visual = _poca(CORES_MANCHA[randi() % CORES_MANCHA.size()])
 	else:
-		_visual = Visuais.modelo("prop", "sujeira", "", Vector3(0.6, 0.02, 0.6),
-			{"forma": "cilindro", "cor": Color("#5A4632")})
+		_visual = _bagunca()
 	_visual.rotation.y = randf() * TAU
 	add_child(_visual)
 
@@ -43,7 +44,7 @@ func _poca(cor: Color) -> Node3D:
 	var raiz := Node3D.new()
 	raiz.name = "Mancha"
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(cor, 0.82)
+	mat.albedo_color = Color(cor, 0.55)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.roughness = 0.08
 	mat.metallic_specular = 0.9
@@ -61,6 +62,76 @@ func _poca(cor: Color) -> Node3D:
 		mi.scale = Vector3(1.0, 1.0, [0.75, 1.0, 0.8][i])
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		raiz.add_child(mi)
+	# o copo que derrubou, deitado do lado (às vezes)
+	if randf() < 0.6:
+		var copo := MeshInstance3D.new()
+		var cc := CylinderMesh.new()
+		cc.top_radius = 0.045
+		cc.bottom_radius = 0.035
+		cc.height = 0.13
+		cc.radial_segments = 12
+		copo.mesh = cc
+		copo.material_override = Visuais.material(Color("#E4572E") if randf() < 0.5 else Color("#FFFDF6"))
+		copo.rotation = Vector3(0, 0, PI / 2.0)
+		copo.position = Vector3(-0.24, 0.042, -0.08)
+		raiz.add_child(copo)
+	return raiz
+
+
+## Bagunça de mesa caída no chão: guardanapos amassados, migalhas e um pinguinho de ketchup.
+func _bagunca() -> Node3D:
+	var raiz := Node3D.new()
+	raiz.name = "Bagunca"
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	for i in rng.randi_range(2, 3):
+		var g := MeshInstance3D.new()
+		var bola := SphereMesh.new()
+		bola.radius = 0.065
+		bola.height = 0.09
+		bola.radial_segments = 6  # poucas faces = papel amassado
+		bola.rings = 3
+		g.mesh = bola
+		g.material_override = Visuais.material(COR_GUARDANAPO[i % COR_GUARDANAPO.size()])
+		g.position = Vector3(rng.randf_range(-0.2, 0.2), 0.03, rng.randf_range(-0.2, 0.2))
+		g.rotation = Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU)
+		g.scale = Vector3(rng.randf_range(0.8, 1.3), rng.randf_range(0.6, 1.0), rng.randf_range(0.8, 1.2))
+		raiz.add_child(g)
+	# guardanapo aberto, chapado no chão
+	var aberto := MeshInstance3D.new()
+	var folha := BoxMesh.new()
+	folha.size = Vector3(0.16, 0.003, 0.16)
+	aberto.mesh = folha
+	aberto.material_override = Visuais.material(COR_GUARDANAPO[0])
+	aberto.position = Vector3(rng.randf_range(-0.15, 0.15), 0.003, rng.randf_range(-0.15, 0.15))
+	aberto.rotation.y = rng.randf() * TAU
+	raiz.add_child(aberto)
+	var cor_migalha := Visuais.material(Color("#C98B4A"))
+	for i in 8:
+		var m := MeshInstance3D.new()
+		var cx := BoxMesh.new()
+		cx.size = Vector3.ONE * rng.randf_range(0.012, 0.022)
+		m.mesh = cx
+		m.material_override = cor_migalha
+		m.position = Vector3(rng.randf_range(-0.25, 0.25), 0.008, rng.randf_range(-0.25, 0.25))
+		m.rotation.y = rng.randf() * TAU
+		raiz.add_child(m)
+	if rng.randf() < 0.5:
+		var k := MeshInstance3D.new()
+		var d := CylinderMesh.new()
+		d.top_radius = 0.035
+		d.bottom_radius = 0.035
+		d.height = 0.004
+		d.radial_segments = 12
+		k.mesh = d
+		var mk := StandardMaterial3D.new()
+		mk.albedo_color = Color("#C8302A")
+		mk.roughness = 0.15
+		k.material_override = mk
+		k.position = Vector3(rng.randf_range(-0.15, 0.15), 0.003, rng.randf_range(-0.15, 0.15))
+		raiz.add_child(k)
+	for filho in raiz.get_children():
+		(filho as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return raiz
 
 

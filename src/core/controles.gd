@@ -14,6 +14,7 @@ static func configurar() -> void:
 	_acao("mover", [KEY_F], [], [], [JOY_BUTTON_Y])
 	_acao("vender", [KEY_V], [], [], [JOY_BUTTON_X])
 	_acao("pausa", [KEY_ESCAPE, KEY_P], [], [], [JOY_BUTTON_START])
+	_acao("receitas", [KEY_R, KEY_TAB], [], [], [JOY_BUTTON_BACK])
 
 
 static func _acao(nome: String, teclas: Array, mouse: Array, eixos: Array, botoes: Array = []) -> void:

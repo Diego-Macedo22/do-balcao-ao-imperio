@@ -45,14 +45,15 @@ static func gerar(ramo_dados: Dictionary, rng: RandomNumberGenerator, dados_clie
 			removiveis.append(ing)
 	if not removiveis.is_empty() and rng.randf() < float(dados_clientes.get("chance_modificacao", 0.3)):
 		p.sem.append(removiveis[rng.randi() % removiveis.size()])
+	var eh_pizza := str(cardapio[p.receita].get("prato", "")) == "pizza"  # pizza vem só com bebida
 	var acomp: Dictionary = ramo_dados.get("acompanhamentos", {}).get("fritas", {})
-	if not acomp.is_empty() and com_fritas and rng.randf() < float(acomp.get("chance", 0.0)):
+	if not acomp.is_empty() and com_fritas and not eh_pizza and rng.randf() < float(acomp.get("chance", 0.0)):
 		p.fritas = true
 	var beb: Dictionary = ramo_dados.get("acompanhamentos", {}).get("bebida", {})
 	if not beb.is_empty() and not bebidas.is_empty() and rng.randf() < float(beb.get("chance", 0.0)):
 		p.bebida = str(bebidas[rng.randi() % bebidas.size()])
 	var ext: Dictionary = ramo_dados.get("extras", {})
-	if not ext.is_empty() and not extras.is_empty() and rng.randf() < float(ext.get("chance", 0.0)):
+	if not ext.is_empty() and not extras.is_empty() and not eh_pizza and rng.randf() < float(ext.get("chance", 0.0)):
 		p.extra = str(extras[rng.randi() % extras.size()])
 	p.fala = p._montar_fala(rng, dados_clientes)
 	return p
@@ -176,7 +177,18 @@ func avaliar(lanche: Dictionary, ramo_dados: Dictionary, rigoroso: bool = false)
 		elif veio_extra != extra:
 			erros += 1
 			nota -= 1.0
-	return {"nota": clampf(nota, 0.0, 5.0), "erros": erros, "carne": pior_carne, "fritas": veio_fritas,
+	# pizza: queimada amarga a nota; sem cortar, o cliente reclama um pouco
+	var ponto_pizza := ""
+	if str(lanche.get("prato", "")) == "pizza":
+		var cfg: Dictionary = ramo_dados.get("pizza", {})
+		ponto_pizza = str(lanche.get("ponto", "pronto"))
+		if ponto_pizza == "queimado":
+			nota -= float(cfg.get("nota_queimada", 2.5))
+		elif ponto_pizza == "cru":
+			nota -= 3.0
+		if not lanche.get("fatiada", false):
+			nota -= float(cfg.get("nota_sem_cortar", 0.5))
+	return {"nota": clampf(nota, 0.0, 5.0), "erros": erros, "carne": pior_carne, "ponto_pizza": ponto_pizza, "fritas": veio_fritas,
 		"bebida": veio_bebida, "extra": veio_extra, "combo": combo_completo(lanche)}
 
 

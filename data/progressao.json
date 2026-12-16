@@ -129,6 +129,43 @@
       "nivel": 9,
       "preco_liberar": 280,
       "preco_no_lanche": 5.0
+    },
+    "massa": {
+      "nivel": 3,
+      "preco_liberar": 0,
+      "preco_no_lanche": 4.0,
+      "com_bancada_pizza": true
+    },
+    "molho_tomate": {
+      "nivel": 3,
+      "preco_liberar": 0,
+      "preco_no_lanche": 1.5,
+      "com_bancada_pizza": true
+    },
+    "calabresa": {
+      "nivel": 3,
+      "preco_liberar": 90,
+      "preco_no_lanche": 4.0
+    },
+    "azeitona": {
+      "nivel": 3,
+      "preco_liberar": 60,
+      "preco_no_lanche": 1.5
+    },
+    "manjericao": {
+      "nivel": 4,
+      "preco_liberar": 60,
+      "preco_no_lanche": 1.0
+    },
+    "pimentao": {
+      "nivel": 4,
+      "preco_liberar": 80,
+      "preco_no_lanche": 1.5
+    },
+    "champignon": {
+      "nivel": 5,
+      "preco_liberar": 120,
+      "preco_no_lanche": 3.0
     }
   },
   "equipamentos": {
@@ -285,7 +322,7 @@
     "caixote_baguetes": 2,
     "pendente_vidro": 3,
     "balcao_padaria": 2,
-    "forno_cupula": 5,
+    "forno_cupula": 3,
     "balcao_farinhas": 3,
     "pilha_caixas_pizza": 2,
     "balanca_antiga": 3,
@@ -309,5 +346,15 @@
     "barril_mesa": 3,
     "poste_luminaria": 4
   },
-  "_doc_ferramentas": "Ferramentas do jogador (modelos da Marin em assets/modelos/ferramentas/): equipamentos com ferramenta=true. Liberam pelo nível e compram na aba Melhorias; aparecem no painel de ferramentas (o antigo suporte da vassoura). A vassoura vem com a loja; a pá é acessório dela (2 vassouradas e recolhe); o spray vem com o pano (manchas de refri); o bloquinho dá gorjeta_anotar; a bandeja leva até 3 lanches; o taco manda a sujeira longe. O balde com esfregão limpa a mancha numa passada só e deixa a placa de piso molhado (o zelador já vem com o dele)."
+  "_doc_ferramentas": "Ferramentas do jogador (modelos da Marin em assets/modelos/ferramentas/): equipamentos com ferramenta=true. Liberam pelo nível e compram na aba Melhorias; aparecem no painel de ferramentas (o antigo suporte da vassoura). A vassoura vem com a loja; a pá é acessório dela (2 vassouradas e recolhe); o spray vem com o pano (manchas de refri); o bloquinho dá gorjeta_anotar; a bandeja leva até 3 lanches; o taco manda a sujeira longe. O balde com esfregão limpa a mancha numa passada só e deixa a placa de piso molhado (o zelador já vem com o dele).",
+  "da_pizza": [
+    "massa",
+    "molho_tomate",
+    "calabresa",
+    "pimentao",
+    "champignon",
+    "azeitona",
+    "manjericao"
+  ],
+  "_doc_pizza": "Pizza (peças do Duet): a bancada de massa e o forno a lenha do catálogo (nível 3) liberam a pizza. Massa e molho vêm com a bancada (com_bancada_pizza); as coberturas próprias (da_pizza) ficam nos potes da bancada de pizza, fora das cubas do hambúrguer. Queijo, tomate, cebola e presunto são os mesmos do hambúrguer."
 }

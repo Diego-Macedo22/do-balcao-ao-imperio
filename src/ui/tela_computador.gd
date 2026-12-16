@@ -157,7 +157,7 @@ func _grupo_melhorias(g: String) -> void:
 ## Ids da progressão por nível (e preço), do mais cedo ao mais tarde.
 static func itens_melhoria(tipo: String) -> Array:
 	var tabela: Dictionary = Dados.progressao.get("ingredientes" if tipo == "ingrediente" else "equipamentos", {})
-	var ids: Array = tabela.keys()
+	var ids: Array = tabela.keys().filter(func(i): return not tabela[i].get("com_bancada_pizza", false))  # vêm com a bancada
 	ids.sort_custom(func(a, b):
 		var na := int(tabela[a].get("nivel", 1))
 		var nb := int(tabela[b].get("nivel", 1))

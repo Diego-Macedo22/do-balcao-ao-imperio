@@ -44,6 +44,8 @@ func _ready() -> void:
 	await _teste_coracoes()
 	await _teste_clientes_fixos()
 	await _teste_tutorial_e_demo()
+	await _teste_pizza()
+	await _teste_bancada_e_receitas()
 	print("\n%d/%d testes passaram" % [_total - _falhas, _total])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
 	get_tree().quit(1 if _falhas > 0 else 0)
@@ -508,7 +510,9 @@ func _teste_layout_e_caminhos() -> void:
 
 func _teste_clientes_nao_se_atravessam() -> void:
 	print("Colisão entre clientes")
+	var dia_antes := Jogo.dia
 	var loja := _nova_loja()
+	Jogo.dia = 10  # loja cheia de verdade: os primeiros dias são calmos de propósito
 	loja.abrir_loja()
 	Engine.time_scale = 4.0
 	var amostras := 0
@@ -533,6 +537,7 @@ func _teste_clientes_nao_se_atravessam() -> void:
 		await _esperar(0.5)
 		t += 0.5
 	Engine.time_scale = 1.0
+	Jogo.dia = dia_antes
 	var frac := float(grudados) / maxf(1.0, amostras)
 	checar(amostras > 50, "loja ficou cheia de clientes (%d pares medidos)" % amostras)
 	checar(frac < 0.003, "clientes quase nunca ficam um dentro do outro (%.1f%%)" % (frac * 100.0))
@@ -2157,3 +2162,176 @@ func _teste_tutorial_e_demo() -> void:
 	Jogo.demo = false
 	Dados.config["tutorial"] = false
 
+
+func _teste_pizza() -> void:
+	print("Pizza montável (peças do Duet): bancada, forno, carretilha e entrega")
+	Jogo.novo_jogo("mina")
+	Jogo.aplicar_demo()
+	var loja := Loja.new()
+	add_child(loja)
+	await _esperar(0.2)
+	checar(loja.tem_pizzaria(), "demo já vem com o forno a lenha e a bancada de pizza")
+	var possiveis := loja.receitas_possiveis()
+	checar(possiveis.has("pizza_mussarela") and possiveis.has("pizza_calabresa") and possiveis.has("pizza_marguerita"),
+		"com forno, bancada e coberturas, as pizzas entram no cardápio")
+	checar(not possiveis.has("pizza_champignon"), "champignon (nível 5) ainda fora")
+	checar(Jogo.ingredientes_em_uso().has("massa") and not Jogo.ingredientes_nas_cubas().has("massa")
+		and not Jogo.ingredientes_nas_cubas().has("calabresa"), "massa e calabresa ficam na bancada de pizza, fora das cubas do hambúrguer")
+	checar(TelaPizza.ingredientes_da_tela().has("calabresa") and TelaPizza.ingredientes_da_tela().has("queijo"),
+		"a tela da pizza mostra a massa, o queijo e as coberturas")
+	var bp: BancadaPizza = loja.bancada_pizza
+	var forno: FornoPizza = loja.forno_pizza
+	var j := loja.jogador
+	Engine.time_scale = 4.0
+	checar(not bp.pode("molho_tomate") and bp.pode("massa"), "sem massa aberta não dá pra pôr molho")
+	var massa_antes := int(Jogo.estoque_estacao.get("massa", 0))
+	checar(bp.escolher("massa"), "abre a massa")
+	checar(int(Jogo.estoque_estacao.get("massa", 0)) == massa_antes - 1, "gasta uma massa do estoque")
+	checar(not bp.escolher("molho_tomate"), "durante a animação, espera")
+	await _esperar(1.2)
+	for ing in ["molho_tomate", "queijo", "calabresa"]:
+		checar(bp.escolher(ing), "põe " + ing)
+		await _esperar(1.4)
+	checar(not bp.pode("queijo"), "queijo é uma camada só")
+	checar(bp.pizza["coberturas"] == ["massa", "molho_tomate", "queijo", "calabresa"], "a pizza guarda o que entrou, na ordem")
+	var rodada := bp.find_child("Rodada0", true, false) as MultiMeshInstance3D
+	checar(rodada != null and rodada.visible and rodada.multimesh.instance_count == 8, "a calabresa vira 8 rodelas numa MultiMesh")
+	checar(bp.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.get_parent() == bp).is_empty(),
+		"os pedaços voando somem depois de pousar")
+	# pá e forno
+	var item := bp.para_a_pa()
+	checar(item.get("tipo", "") == "pizza" and bp.pizza.is_empty(), "a pizza crua vai pra pá")
+	j.segurar(item)
+	checar(forno.acao(j) == Dados.t("acao_pizza_no_forno"), "forno oferece pôr a pizza")
+	forno.interagir(j)
+	checar(j.mao_vazia() and forno.pizzas.size() == 1, "pizza entra no forno")
+	await _esperar(0.6)
+	var e: Dictionary = forno.pizzas[0]
+	checar(forno.ponto(e) == "cru" and forno.acao(j).begins_with(Dados.t("acao_forno_assando", {"barra": ""}).strip_edges().left(6)),
+		"assando: o forno mostra quanto falta")
+	e["t"] = forno.tempo() * 0.6
+	await _esperar(0.1)
+	checar(e["estagio"] == "assando", "no meio do caminho o queijo derrete")
+	e["t"] = forno.tempo() + 0.5
+	await _esperar(0.1)
+	checar(forno.ponto(e) == "pronto" and forno.acao(j) == Dados.t("acao_tirar_pizza"), "assou: forno oferece tirar")
+	forno.interagir(j)
+	checar(j.segura("pizza") and str(j.segurando.get("ponto", "")) == "pronto" and forno.pizzas.is_empty(), "pizza assada sai na pá")
+	checar(forno.acao(j) == Dados.t("acao_mao_cheia"), "pizza assada não volta pro forno")
+	bp.interagir(j)
+	checar(j.mao_vazia() and bp.assada(), "volta pra bancada pra finalizar")
+	checar(not bp.pode("calabresa"), "assada não leva mais cobertura")
+	checar(bp.por_oregano(), "orégano")
+	checar(bp.cortar(), "carretilha")
+	await _esperar(1.5)
+	checar(bp.pizza.get("fatiada", false) and bp.find_child("Corte2", true, false) != null, "cortada em 6 (três traços)")
+	var lanche := bp.servir()
+	checar(lanche.get("prato", "") == "pizza" and lanche["ingredientes"] == ["massa", "molho_tomate", "queijo", "calabresa"]
+		and lanche["fatiada"] and lanche["oregano"], "servir: vira lanche de pizza")
+	checar(LancheVisual.criar_do(lanche).name == "Pizza", "na mão, na mesa e no balcão aparece a pizza")
+	# nota
+	var p := Pedido.new()
+	p.receita = "pizza_calabresa"
+	var ramo := Dados.ramo(Jogo.ramo)
+	checar(is_equal_approx(float(p.avaliar(lanche, ramo)["nota"]), 3.5), "faltou a cebola: um erro")
+	lanche["ingredientes"].append("cebola")
+	checar(is_equal_approx(float(p.avaliar(lanche, ramo)["nota"]), 5.0), "calabresa completa, assada e cortada: nota 5")
+	lanche["fatiada"] = false
+	checar(float(p.avaliar(lanche, ramo)["nota"]) < 5.0, "sem cortar perde um pouco")
+	lanche["fatiada"] = true
+	lanche["ponto"] = "queimado"
+	checar(float(p.avaliar(lanche, ramo)["nota"]) <= 2.5, "queimada amarga a nota")
+	# queimar no forno
+	j.segurar({"tipo": "pizza", "coberturas": ["massa", "queijo"], "ponto": "cru", "seed": 3, "forno_t": 0.0})
+	forno.interagir(j)
+	await _esperar(0.6)
+	forno.pizzas[0]["t"] = forno.tempo() + forno.margem() + 1.0
+	await _esperar(0.1)
+	checar(forno.ponto(forno.pizzas[0]) == "queimado" and forno.acao(j) == Dados.t("acao_tirar_pizza_queimada"), "esqueceu: queimou")
+	forno.interagir(j)
+	checar(j.segura("pizza") and loja.lixeira.acao(j) == Dados.t("acao_jogar_lixo"), "queimada vai pro lixo")
+	loja.lixeira.interagir(j)
+	checar(j.mao_vazia(), "jogou fora")
+	# pedidos e cozinheiro
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var com_fritas := 0
+	for i in 40:
+		var pp := Pedido.gerar(ramo, rng, Dados.clientes, true, ["pizza_mussarela"], ["refri"], ["coxinha"])
+		if pp.fritas or pp.extra != "":
+			com_fritas += 1
+	checar(com_fritas == 0, "pedido de pizza não vem com fritas nem salgado")
+	var f := Funcionario.new()
+	checar(not f.sabe_fazer(p), "o cozinheiro deixa a pizza pro jogador")
+	f.free()
+	Engine.time_scale = 1.0
+	Jogo.demo = false
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+func _teste_bancada_e_receitas() -> void:
+	print("Começo calmo, bancada por cima, livro de receitas e sujeira")
+	var loja := _nova_loja()
+	await _esperar(0.2)
+	Jogo.dia = 1
+	var calmo := Jogo.intervalo_clientes()
+	var max1 := Jogo.max_clientes()
+	Jogo.dia = 8
+	checar(calmo > Jogo.intervalo_clientes() * 2.0, "dia 1 tem clientes bem mais espaçados que o dia 8")
+	checar(max1 <= 3 and Jogo.max_clientes() > max1, "dia 1 cabe pouca gente na loja; depois enche")
+	Jogo.dia = 1
+	# pão sempre por baixo, mesmo se a carne chegou antes
+	var b: BancadaMontagem = loja.bancada
+	b.descartar()
+	b.adicionar_carne("ponto")
+	b.adicionar("queijo")
+	b._empilhar("pao")
+	checar(b.montagem.size() == 3 and b.montagem[0] == "pao", "pão entra por baixo da carne que chegou antes")
+	b.descartar()
+	# a bancada por cima: câmera sobe, cuba de verdade vira pote, clicar pega e soltar põe no lanche
+	loja.abrir_montagem(b)
+	await _esperar(0.6)
+	var tela := loja._tela_aberta as TelaMontagem
+	checar(tela != null and tela.modo != null and get_viewport().get_camera_3d() == tela.modo._cam,
+		"entrar na bancada troca pra câmera de cima")
+	var i_queijo := -1
+	for k in tela.modo._potes.size():
+		if tela.modo._potes[k]["ing"] == "queijo":
+			i_queijo = k
+	checar(i_queijo >= 0 and tela.modo._potes[i_queijo]["no"] == null, "o queijo é pego direto da cuba da bancada")
+	tela.modo._pegar(i_queijo)
+	checar(tela.modo.segurando() == "queijo", "clicar na cuba pega o ingrediente")
+	checar(tela.modo.alvo_de("queijo") == "pilha" and tela.modo.alvo_de("tomate") == "tabua", "queijo vai pro lanche; tomate vai pra tábua")
+	tela.modo._soltar_em("pilha")
+	checar(b.montagem == ["queijo"] and tela.modo.segurando() == "", "soltar em cima do lanche empilha")
+	tela.fechar()
+	await _esperar(0.6)
+	checar(get_viewport().get_camera_3d() == loja.jogador.get_viewport().get_camera_3d() and not loja.tem_tela_aberta(),
+		"sair da bancada devolve a câmera do jogador")
+	b.descartar()
+	# livro de receitas
+	loja.abrir_receitas()
+	await _esperar(0.3)
+	var livro := loja._tela_aberta as TelaReceitas
+	checar(livro != null and get_tree().paused, "livro de receitas abre e pausa o jogo")
+	checar(TelaReceitas.receitas_ordenadas()[0] in Jogo.receitas_disponiveis(), "o livro começa pelo que a loja já faz")
+	checar(livro._ordem.get_child_count() >= 3 and livro._prato != null, "mostra a ordem dos ingredientes e o prato em 3D")
+	livro._on_fechar()
+	await _esperar(0.5)
+	checar(not get_tree().paused, "fechar o livro volta o jogo")
+	# sujeira: refri translúcido e guardanapo, nada de mancha preta
+	var s := Sujeira.new()
+	loja.add_child(s)
+	s.preparar(loja, "sujeira")
+	checar(s.find_child("Bagunca", true, false) != null, "sujeira do chão é guardanapo e migalha")
+	var m := Sujeira.new()
+	loja.add_child(m)
+	m.preparar(loja, "mancha")
+	var mi := m.find_child("Mancha", true, false).get_child(0) as MeshInstance3D
+	var cor := (mi.material_override as StandardMaterial3D).albedo_color
+	checar(cor.a < 0.7 and cor.get_luminance() > 0.25, "mancha de refri é clara e translúcida")
+	s.queue_free()
+	m.queue_free()
+	loja.queue_free()
+	await _esperar(0.1)

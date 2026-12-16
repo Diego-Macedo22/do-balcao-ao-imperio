@@ -33,6 +33,9 @@ var bancada: BancadaMontagem
 var lixeira: Lixeira
 var fritadeira: Fritadeira
 var fogao: Fogao
+var forno_pizza: FornoPizza
+var bancada_pizza: BancadaPizza
+var _avisou_pizza := false
 var maquina_bebida: MaquinaBebida  # a primeira estação de bebida (compatível com quem só usa uma)
 var maquinas_bebida: Array = []  # todas: refrigerante, café, liquidificador
 var estacoes_extras: Array = []  # VitrineExtras: estufa de salgados, vitrine de doces, freezer de sorvete
@@ -303,6 +306,8 @@ func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
 			if fritadeira == null or int(cat.get("cestos", 1)) > int(Dados.peca(fritadeira.id_peca).get("cestos", 1)):
 				fritadeira = obj as Fritadeira
 		"fogao": fogao = obj as Fogao if fogao == null else fogao
+		"forno_pizza": forno_pizza = obj as FornoPizza if forno_pizza == null else forno_pizza
+		"bancada_pizza": bancada_pizza = obj as BancadaPizza if bancada_pizza == null else bancada_pizza
 		"bebida":
 			maquinas_bebida.append(obj)
 			maquina_bebida = obj as MaquinaBebida if maquina_bebida == null else maquina_bebida
@@ -401,6 +406,8 @@ func _nova_peca(script: String) -> ObjetoLoja:
 		"lixeira": return Lixeira.new()
 		"fritadeira": return Fritadeira.new()
 		"fogao": return Fogao.new()
+		"forno_pizza": return FornoPizza.new()
+		"bancada_pizza": return BancadaPizza.new()
 		"maquina_bebida": return MaquinaBebida.new()
 		"vitrine_extras": return VitrineExtras.new()
 		"decoracao_viva": return DecoracaoViva.new()
@@ -624,8 +631,12 @@ func _process(delta: float) -> void:
 			tempo_dia += delta
 			_proximo_cliente -= delta
 			if _proximo_cliente <= 0.0:
-				_proximo_cliente = Jogo.intervalo_clientes() * _rng.randf_range(0.7, 1.3)
-				if clientes.size() < int(Dados.cfg("max_clientes_na_loja", 7)):
+				_proximo_cliente = Jogo.intervalo_clientes() * _rng.randf_range(0.8, 1.2)
+				var cabe := Jogo.max_clientes()
+				if tutorial != null and is_instance_valid(tutorial):
+					cabe = 1  # no tutorial, um cliente de cada vez
+					_proximo_cliente *= 1.5
+				if clientes.size() < cabe:
 					_novo_cliente()
 			_proxima_sujeira -= delta
 			if _proxima_sujeira <= 0.0:
@@ -708,12 +719,12 @@ func _novo_cliente() -> void:
 	var pedido: Pedido
 	if fixo.is_empty():
 		pedido = Pedido.gerar(Dados.ramo(Jogo.ramo), _rng, Dados.clientes, fritadeira != null,
-			Jogo.receitas_disponiveis(), sabores_disponiveis(), extras_disponiveis())
+			receitas_possiveis(), sabores_disponiveis(), extras_disponiveis())
 	else:
 		var id_fixo := str(fixo.get("id", ""))
 		var voltou := float(Jogo.fixos.get(id_fixo, {}).get("ultima_nota", 0.0)) >= 4.0
 		pedido = ClientesFixos.pedido(fixo, Dados.ramo(Jogo.ramo), _rng, fritadeira != null,
-			Jogo.receitas_disponiveis(), sabores_disponiveis(), voltou)
+			receitas_possiveis(), sabores_disponiveis(), voltou)
 		Jogo.registrar_fixo(id_fixo)
 		Eventos.avisar_retrato(Dados.t("aviso_fixo_chegou", {"nome": fixo.get("nome", "")}), ClientesFixos.retrato(fixo))
 	var c := Cliente.new()
@@ -827,6 +838,9 @@ func anotar_pedido(c: Cliente, quem: String) -> void:
 	if quem == "jogador" or quem == "atendente":
 		tickets.append(c.pedido)  # do atendente: fica no quadro até o cozinheiro pegar (ou o jogador fazer)
 		Eventos.avisar(Dados.t("aviso_pedido_anotado", {"n": c.numero}))
+		if PizzaVisual.eh_receita(c.pedido.receita) and not _avisou_pizza:
+			_avisou_pizza = true
+			Eventos.avisar(Dados.t("aviso_pizza_nova"), "bom")
 	Visuais.tocar("anotar")
 	_atualizar_filas()
 	Eventos.pedidos_mudaram.emit()
@@ -1281,7 +1295,25 @@ func abrir_montagem(p_bancada: BancadaMontagem) -> void:
 
 
 func montagem_aberta() -> bool:
-	return _tela_aberta is TelaMontagem
+	return _tela_aberta is TelaMontagem or _tela_aberta is TelaPizza
+
+
+func abrir_pizza(p_bancada: BancadaPizza) -> void:
+	var tela := TelaPizza.new()
+	tela.bancada = p_bancada
+	tela.loja = self
+	abrir_tela(tela)
+
+
+## Tem forno a lenha e bancada de pizza: dá pra fazer pizza.
+func tem_pizzaria() -> bool:
+	return is_instance_valid(forno_pizza) and is_instance_valid(bancada_pizza)
+
+
+## Receitas que a loja consegue fazer agora: as do Jogo (ingredientes) menos as pizzas, se faltar forno ou bancada.
+func receitas_possiveis() -> Array:
+	var pizza := tem_pizzaria()
+	return Jogo.receitas_disponiveis().filter(func(r): return pizza or not PizzaVisual.eh_receita(r))
 
 
 func abrir_computador(aba: String = "") -> void:
@@ -1314,6 +1346,14 @@ func tem_tela_aberta() -> bool:
 	return _tela_aberta != null and is_instance_valid(_tela_aberta)
 
 
+func abrir_receitas(da_pausa := false) -> void:
+	var t := TelaReceitas.new()
+	t.loja = self
+	if da_pausa:
+		t.vindo_da_pausa()
+	abrir_tela(t)
+
+
 func abrir_pausa() -> void:
 	var t := TelaPausa.new()
 	t.loja = self
@@ -1326,6 +1366,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pausa"):
 		get_viewport().set_input_as_handled()
 		abrir_pausa()
+	elif event.is_action_pressed("receitas"):
+		get_viewport().set_input_as_handled()
+		abrir_receitas()
 	elif event is InputEventMouseButton and event.pressed and not Jogo.usar_toque() \
 			and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
