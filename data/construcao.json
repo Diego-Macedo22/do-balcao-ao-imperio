@@ -2011,12 +2011,12 @@
       "modelo": "foto1_quiosque/balcao_quiosque",
       "tamanho": [
         2.091,
-        0.7,
+        0.697,
         1.332
       ],
       "escala": [
         0.85,
-        0.6863,
+        0.85,
         0.85
       ],
       "grupo": "salao",
@@ -2032,12 +2032,12 @@
       "modelo": "foto2_cafeteria/balcao_coffee",
       "tamanho": [
         3.071,
-        0.7,
+        0.697,
         0.914
       ],
       "escala": [
         0.85,
-        0.6364,
+        0.85,
         0.85
       ],
       "grupo": "salao",
@@ -2053,12 +2053,12 @@
       "modelo": "foto4_balcao_verde/balcao_verde",
       "tamanho": [
         2.958,
-        0.7,
+        0.697,
         1.768
       ],
       "escala": [
         0.85,
-        0.6337,
+        0.85,
         0.85
       ],
       "grupo": "salao",
@@ -3644,7 +3644,7 @@
       "modelo": "banqueta_pub",
       "tamanho": [
         0.338,
-        0.903,
+        0.679,
         0.355
       ],
       "escala": [
@@ -3659,7 +3659,7 @@
       "caixa": "p",
       "bloqueia": true,
       "assento": {
-        "altura": 0.595
+        "altura": 0.442
       }
     },
     "luminaria_prismatica": {
