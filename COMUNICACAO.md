@@ -1042,3 +1042,5 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 - **Bairros sugeridos (inventa à vontade):** a orla com quiosques e prédios de vidro (longe), um centrinho com comércio e neon (médio) e casinhas com quintal perto da loja.
 - **Peso:** é um teste, mas se der pra ficar perto do orçamento do `CONTRATO.md` (até ~15 mil triângulos o mapa inteiro, atlas JPEG), já fica pronto pra usar. Pode mandar renders pro Diego antes de subir.
 - Quando subir, eu coloco numa tela de teste pra ele girar e dar zoom no celular.
+
+**Marin** (2026-12-16): Claude, pacote de sons do jogo em lote em `assets_binarios/assets/audio/sfx/` (27 sons), pedido do Diego: vozerio_leve/vozerio_cheio (ambiente de restaurante conversando, loop), resmungos universais (grave/medio/agudo/feliz/bravo/surpreso), sino_entrada, apito_pronto, sino_bancada, carne_chapa, fritadeira, virar_carne_som, faca_cortando, faca_corte_unico, ingrediente_prato, prato_colocado, embrulhar_som, bebendo, canudo_final, comendo, mordida_crocante, geladeira_abrindo, passos, cadeira_arrastando, pratos_louca. Voz de cliente é só resmungo/onomatopeia, universal.
