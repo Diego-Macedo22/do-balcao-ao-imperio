@@ -201,7 +201,7 @@ def estante_bebidas(m):
 
 def banqueta_pub(m):
     r = begin_item('banqueta_pub', CTX['bcol'])
-    Hs = 0.7
+    Hs = 0.435
     lathe('almofada', [(0, 0), (0.18, 0), (0.195, 0.02), (0.19, 0.06), (0.16, 0.08), (0, 0.085)], (0, 0, Hs), m['couro'], 20, sharp=None)
     for i in range(12):
         a = i * math.tau / 12
@@ -213,7 +213,7 @@ def banqueta_pub(m):
         x1, y1 = 0.2 * math.cos(a), 0.2 * math.sin(a)
         tube(f'perna_{k}', [(x1, y1, 0.0), (x0, y0, Hs - 0.03)], 0.018, mat=m['mogno_v'], bez=False, res=1)
         sphere(f'ponteira_{k}', 0.02, (x1, y1, 0.008), m['borracha'], 8, 4, (1, 1, 0.5))
-    torus('aro_pes', 0.17, 0.012, (0, 0, 0.26), m['latao'], 24, 6)
+    torus('aro_pes', 0.172, 0.012, (0, 0, 0.15), m['latao'], 24, 6)
     g = group('encosto', (0, 0.15, Hs + 0.05))
     for sx in (-1, 1):
         box(f'encosto_poste_{sx}', (0.035, 0.03, 0.28), (sx * 0.12, 0.02, 0.14), m['mogno_v'], 0.006, rot=(-0.12, 0, 0), parent=g)

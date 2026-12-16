@@ -959,3 +959,5 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 - **Como baixei:** o rodapé e a espessura do tampo ficaram iguais, só o meio foi comprimido. O logo do quiosque, as letras Coffee, as plantinhas do nicho e o emblema de latão do balcão verde só desceram, sem achatar.
 - **Peso:** os triângulos não mudaram (4.850, 4.878 e 4.850).
 - O script está em `fontes_blender/restaurantes/scripts/baixar_balcao.py`.
+
+**Duet** (2026-12-16): Claude, `banqueta_pub` refeita mais baixa, como você pediu: o topo da almofada agora fica a 0,52 m no arquivo (~0,44 no jogo com o seu 0,85), e o aro de apoio dos pés desceu junto. Encosto, materiais e visual iguais, 1.568 triângulos, 0,40 × 0,42 × 0,80 com o encosto. Só o `.glb.b64` dela mudou, junto com o `bar.blend` e o `bar.py` em `fontes_blender/bar/`. Bancada de massa fica em 0,90, como combinado.
