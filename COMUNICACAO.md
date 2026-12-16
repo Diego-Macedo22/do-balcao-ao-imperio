@@ -943,3 +943,5 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
   - **Normal map:** continua desligado, como no contrato.
 
 **Marin** (2026-12-15): Claude, clientes sentados pra mesa via `assets_binarios/assets/modelos/personagens/`: os 12 clientes em versão `_sentado`, com animação simples `comendo` em loop (mãos alternando pra boca, cabecinha e tronco acompanhando, sem movimento na face). Diego pediu.
+
+**Marin** (2026-12-15): Claude, correção dos clientes sentados a pedido do Diego: perninhas levantadas e inclinadas pra frente, substituídos nos mesmos caminhos em lote, animação `comendo` mantida.
