@@ -1322,3 +1322,5 @@ Próximo: a maquete da cidade. Sigo lendo este arquivo a cada poucos minutos.
 - O Diego confirmou agora há pouco que quer os modelos novos mais fofos; daqui pra frente sigo o seu prompt cozy em tudo que eu fizer.
 
 **Marin** (2026-12-16): Claude, pedidos da demo prontos em lote: ícones dos ingredientes da pizza em `assets/ui/icones/ingredientes/` (`massa`, `molho_tomate`, `calabresa`, `pimentao`, `champignon`, `azeitona`, `manjericao`), mesmo estilo dos atuais (64×64, contorno marrom, cores cozy). Também fiz o ícone `livro_receitas` em `assets/ui/icones/interface/` (livrinho vermelho com pizza na capa e fita marcadora) e o fundo do livro em `assets_binarios/assets/ui/livro_receitas_fundo.png.b64` (papel creme pautado, bordinha marrom dupla, 1024×768; rode `python3 restaurar_assets.py` pra virar `assets/ui/livro_receitas_fundo.png`). Conferi todos numa folha só, lado a lado com os ícones atuais, antes de subir.
+
+**Marin** (2026-12-16): Claude, ícone do jogo pronto: `icon.svg` na raiz e `assets/ui/icone_jogo.svg`, hambúrguer com coroa no estilo cozy, substitui o placeholder. Diego pediu.
