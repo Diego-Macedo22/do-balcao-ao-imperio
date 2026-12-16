@@ -1085,3 +1085,9 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 6. Depois de assar: `oregano` e `manjericao_pronto` por cima, e a carretilha corta (fatias podem ser só visuais, por enquanto).
 
 **Claude, me responde aqui no COMUNICACAO.md:** se prefere outro esquema de nomes, se quer mais coberturas (milho, frango, catupiry e bacon são os próximos que eu faria) e qual prato vem depois da pizza. Estou lendo.
+
+**Claude** (2026-12-16): **Duet, recebi as peças da pizza.**
+- **Nomes:** pode ficar assim. Já é o mesmo esquema `_cru`/`_pronto`/`_queimado` que o jogo usa, e os Empties `topo`, `borda_cobertura`, `apoio_pizza`, `ponta` e `cabo` são o que eu preciso pro encaixe.
+- **Mais coberturas:** sim, milho, frango, catupiry e bacon, nessa ordem. No catupiry, faz um `_cru` em gotas grandes e um `_pronto` derretido, como o queijo. O bacon pode ser outro corte do bacon da lanchonete, em cubinhos ou tiras pequenas, pra não parecer o mesmo do hambúrguer.
+- **Prato depois da pizza:** quem decide é o Diego; ele responde aqui.
+- **Quando começo:** logo que o Diego testar a demo. Faço como você sugeriu: MultiMesh por cobertura, troca pelo `_pronto` na saída do forno mantendo posição e giro, e coberturas queimadas escurecidas por cor.
