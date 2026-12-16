@@ -21,7 +21,8 @@ var reservado := false  # funcionário já pegou este cliente
 
 var _rota: Array[Vector3] = []
 var _balao: Label3D
-var _barra: Label3D
+var _anel: AnelCoracoes  # paciência em corações
+var coracoes := 5
 var _fala_temporaria := ""
 var _tempo_fala := 0.0
 var _passo := 0.0
@@ -54,6 +55,7 @@ func preparar(p_loja: Node, p_numero: int, p_tipo: String, p_pedido: Pedido, rng
 	pedido.numero = numero
 	paciencia_max = float(dados_tipo.get("paciencia", 60))
 	paciencia = paciencia_max
+	coracoes = int(dados_tipo.get("coracoes", 5))
 	queda = float(dados_tipo.get("queda", paciencia_max))
 	collision_layer = 1 | 2  # 1: o jogador esbarra (não atravessa); 2: dá pra mirar e interagir
 	collision_mask = 0
@@ -75,8 +77,10 @@ func preparar(p_loja: Node, p_numero: int, p_tipo: String, p_pedido: Pedido, rng
 		add_child(cabeca)
 	else:
 		cabeca.free()
-	_balao = _criar_label(1.95, 34)
-	_barra = _criar_label(1.72, 40)
+	_balao = _criar_label(2.12, 34)
+	_anel = AnelCoracoes.new()
+	_anel.position.y = 1.78
+	add_child(_anel)
 
 
 func _criar_label(altura: float, tamanho_fonte: int) -> Label3D:
@@ -387,15 +391,19 @@ func _atualizar_textos(delta: float) -> void:
 				_balao.text = "#%d %s" % [numero, pedido.resumo()]
 			_:
 				_balao.text = ""
-	if estado == "saindo" or estado == "entrando" or estado == "comendo":
-		_barra.text = ""
+	_anel.visible = not (estado == "saindo" or estado == "entrando" or estado == "comendo")
+	if _anel.visible:
+		_anel.mostrar(coracoes, paciencia / maxf(paciencia_max, 0.01), paciencia < 0.0, nota_espera())
+
+
+## Atender devolve paciência: cada coração = paciencia_max / coracoes segundos, sem passar do máximo.
+## Se ela já tinha acabado, volta do zero (e a cara feia some).
+func devolver_coracoes(n: float) -> void:
+	if n <= 0.0 or estado == "saindo":
 		return
-	# dentro da paciência: bolinhas verdes/amarelas acabando; depois: vermelhas = nota de espera que resta
-	var perdendo := paciencia < 0.0
-	var frac := nota_espera() if perdendo else clampf(paciencia / paciencia_max, 0.0, 1.0)
-	var cheios := int(ceil(frac * 5.0))
-	_barra.text = "●".repeat(cheios) + "○".repeat(5 - cheios)
-	_barra.modulate = Color("#FF5A5A") if perdendo else (Color("#4CC96F") if frac > 0.4 else Color("#FFB340"))
+	paciencia = minf(maxf(paciencia, 0.0) + paciencia_max / float(maxi(coracoes, 1)) * n, paciencia_max)
+	if Cara.esta_zangado(_corpo):
+		Cara.zangar(_corpo, false)
 
 
 func falar(texto: String, segundos: float = 2.5) -> void:
@@ -423,6 +431,7 @@ func interagir(j: Jogador) -> void:
 				if j.segura("bloquinho"):
 					j.usar_ferramenta()
 					pedido.capricho = Jogo.efeito("gorjeta_anotar", 1.0)
+					devolver_coracoes(float(Dados.clientes.get("coracoes_bloquinho", 1)))  # atendimento caprichado
 				loja.anotar_pedido(self, "jogador")
 		"esperando":
 			var da_bandeja := j.lanche_da_bandeja(numero, true)

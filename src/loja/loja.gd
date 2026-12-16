@@ -769,6 +769,7 @@ func anotar_pedido(c: Cliente, quem: String) -> void:
 	esperando.append(c)
 	c.estado = "esperando"
 	reservar_assento(c)  # tem mesa livre? espera sentado e come lá
+	c.devolver_coracoes(float(Dados.clientes.get("coracoes_anotar", 1)))  # atenção devolve coração
 	if quem == "jogador" or quem == "atendente":
 		tickets.append(c.pedido)  # do atendente: fica no quadro até o cozinheiro pegar (ou o jogador fazer)
 		Eventos.avisar(Dados.t("aviso_pedido_anotado", {"n": c.numero}))

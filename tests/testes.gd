@@ -40,6 +40,7 @@ func _ready() -> void:
 	await _teste_progressao()
 	await _teste_vinhetas()
 	await _teste_reforma_e_charme()
+	await _teste_coracoes()
 	print("\n%d/%d testes passaram" % [_total - _falhas, _total])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
 	get_tree().quit(1 if _falhas > 0 else 0)
@@ -2006,5 +2007,57 @@ func _teste_reforma_e_charme() -> void:
 	await _esperar(0.1)
 	checar(loja2.pintura_atual() == "lilas" and loja2.piso_atual() == "terracota", "pintura e piso voltam do save")
 	loja2.queue_free()
+	await _esperar(0.1)
+
+
+func _teste_coracoes() -> void:
+	print("Paciência em corações (anel) e atenção devolvendo coração")
+	var loja := _nova_loja()
+	await _esperar(0.1)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var p := Pedido.gerar(Dados.ramo(Jogo.ramo), rng, Dados.clientes, false, Jogo.receitas_disponiveis(), [], [])
+	var c := Cliente.new()
+	loja.add_child(c)
+	c.preparar(loja, 900, "normal", p, rng)
+	c.set_process(false)
+	c.set_physics_process(false)
+	c.estado = "balcao"
+	var anel := c.find_child("AnelCoracoes", true, false) as AnelCoracoes
+	checar(anel != null and c.coracoes == 5, "cliente tem anel com 5 corações")
+	c.paciencia = c.paciencia_max * 0.47
+	c._atualizar_textos(0.0)
+	checar(anel.visible and is_equal_approx(anel.cheios, 2.35) and not anel.perdendo, "47%% de paciência = 2 corações e o 3º com 35%% (%.2f)" % anel.cheios)
+	c.paciencia = -c.queda * 0.4
+	Cara.zangar(c._corpo, true)
+	c._atualizar_textos(0.0)
+	checar(anel.perdendo and is_equal_approx(anel.nota, 0.6), "acabou: anel em alerta com a nota que resta (60%)")
+	# anotar devolve 1 coração, a partir do zero
+	loja.fila_pedido.append(c)
+	loja.anotar_pedido(c, "jogador")
+	checar(is_equal_approx(c.paciencia, c.paciencia_max / 5.0) and not Cara.esta_zangado(c._corpo), "anotar devolve 1 coração e tira a cara feia")
+	c.devolver_coracoes(10)
+	checar(is_equal_approx(c.paciencia, c.paciencia_max), "não passa de 5 corações")
+	c.estado = "comendo"
+	c._atualizar_textos(0.0)
+	checar(not anel.visible, "comendo: anel some")
+	# bloquinho devolve um a mais
+	var c2 := Cliente.new()
+	loja.add_child(c2)
+	c2.preparar(loja, 901, "normal", Pedido.gerar(Dados.ramo(Jogo.ramo), rng, Dados.clientes, false, Jogo.receitas_disponiveis(), [], []), rng)
+	c2.set_process(false)
+	c2.set_physics_process(false)
+	c2.global_position = loja.ponto_pedido
+	c2.estado = "balcao"
+	c2.paciencia = 0.0
+	loja.fila_pedido.append(c2)
+	var j := loja.jogador
+	j.segurando = {"tipo": "bloquinho"}
+	if c2.chegou() and j.segura("bloquinho"):
+		c2.interagir(j)
+		checar(is_equal_approx(c2.paciencia, c2.paciencia_max * 2.0 / 5.0), "com o bloquinho: 2 corações de volta (%.1f)" % c2.paciencia)
+	else:
+		checar(false, "montar o teste do bloquinho (chegou=%s)" % c2.chegou())
+	loja.queue_free()
 	await _esperar(0.1)
 
