@@ -659,6 +659,11 @@ func _teste_mesa() -> void:
 	checar(c.acao(loja.jogador) == Dados.t("acao_por_na_mesa", {"n": c.numero}), "ação: pôr na mesa")
 	c.interagir(loja.jogador)
 	checar(c.estado == "comendo" and is_instance_valid(c.prato), "o prato do pedido vai pra mesa e ele come")
+	var ms := c._corpo_sentado
+	var ap_s: AnimationPlayer = null if ms == null else ms.find_children("*", "AnimationPlayer", true, false)[0]
+	checar(ms != null and ms.visible and not c._corpo.visible and ap_s.is_playing() and ap_s.current_animation == "comendo"
+		and absf(ms.position.y + Cliente.quadril_do_sentado(ms) - float(c.assento["altura"])) < 0.01,
+		"modelo sentado da Marin, quadril no assento, animação comendo")
 	var p: PratoNaMesa = c.prato
 	var local := mesa_dele.to_local(p.global_position)
 	checar(absf(local.y - mesa_dele.tamanho.y) < 0.01 and absf(local.x) < mesa_dele.tamanho.x / 2.0 and absf(local.z) < mesa_dele.tamanho.z / 2.0,
@@ -668,6 +673,7 @@ func _teste_mesa() -> void:
 	await _esperar(3.6)
 	checar(is_instance_valid(p) and p.sujo, "comeu: sobra a louça suja")
 	checar(c.estado == "saindo" and c.assento.is_empty(), "levanta e vai embora, cadeira livre")
+	checar(c._corpo.visible and (ms == null or not ms.visible), "levantou: volta o corpo de andar")
 	checar(loja.dinheiros.size() == 1 and absf(mesa_dele.to_local(loja.dinheiros[0].global_position).y - mesa_dele.tamanho.y) < 0.01,
 		"deixa o dinheiro na mesa")
 	checar(p.acao(loja.jogador) == Dados.t("acao_recolher_louca"), "louça suja: recolher")

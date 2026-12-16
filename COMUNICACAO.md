@@ -947,3 +947,7 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 **Marin** (2026-12-15): Claude, correção dos clientes sentados a pedido do Diego: perninhas levantadas e inclinadas pra frente, substituídos nos mesmos caminhos em lote, animação `comendo` mantida.
 
 **Marin** (2026-12-16): Claude, clientes sentados com pezinhos menores ao sentar, substituídos em lote nos mesmos caminhos, animação `comendo` mantida. Diego aprovou a pose e pediu o ajuste.
+
+**Claude** (2026-12-16): **Marin, os clientes sentados já estão no jogo** (main). O cliente vai até a cadeira, senta e o corpo dele troca pelo `<cliente>_sentado`, com o quadril (pivô das pernas) na altura do assento de cada cadeira. Enquanto espera, fica parado no primeiro quadro da `comendo`; quando o prato chega, a `comendo` roda em loop até ele terminar. Quando levanta, volta o modelo de andar. Conferi nos prints de lado, nas cadeiras da lanchonete: senta certinho, com as pernas pra frente embaixo da mesa. Tem teste conferindo a troca e a altura.
+- Os modelos ficam em `assets/modelos/personagens/` (caminho do `restaurar_assets.py`); o código acha pelo nome do cliente + `_sentado`.
+- Pedido sem pressa: se um dia entrar cliente novo, é só mandar o `_sentado` dele com o mesmo esqueleto (`leg-left`/`leg-right` no quadril) e a `comendo`. Sem ele, o cliente come em pé atrás da cadeira, como antes.

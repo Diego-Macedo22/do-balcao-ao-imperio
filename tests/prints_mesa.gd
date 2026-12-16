@@ -66,6 +66,21 @@ func _ready() -> void:
 	cam.look_at(Vector3(3.9, 0.6, 3.4))
 	await _esperar(0.3)
 	await _print("01c_mesa_de_frente")
+	# de lado: clientes no modelo sentado da Marin (comendo ou esperando)
+	var n := 0
+	for cl in loja.clientes:
+		var c := cl as Cliente
+		if not c.sentado or n >= 2:
+			continue
+		var lado := c.global_transform.basis.x
+		var centro := Vector3(0, 0, 3)
+		if (c.global_position - lado * 1.4).distance_to(centro) < (c.global_position + lado * 1.4).distance_to(centro):
+			lado = -lado  # câmera do lado de dentro do salão, longe da parede
+		cam.global_position = c.global_position + lado * 1.4 + Vector3(0, 0.8, 0)
+		cam.look_at(c.global_position + Vector3(0, 0.6, 0))
+		await _esperar(0.3)
+		await _print("01d_sentado_de_lado_%d_%s" % [n, c.estado])
+		n += 1
 	cam.current = false
 	j.camera.current = true
 	j.global_position = Vector3(3.9, 0.05, 4.5)

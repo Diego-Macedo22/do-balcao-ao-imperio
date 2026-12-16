@@ -26,6 +26,8 @@ var _fala_temporaria := ""
 var _tempo_fala := 0.0
 var _passo := 0.0
 var _corpo: Node3D
+var _modelo_id := ""
+var _corpo_sentado: Node3D = null  # modelo sentado da Marin (pose de mesa, animação "comendo")
 var _animado := false  # o modelo tem esqueleto/animações (senão balança o placeholder)
 var _andando := false
 var _tempo_travado := 0.0
@@ -63,7 +65,8 @@ func preparar(p_loja: Node, p_numero: int, p_tipo: String, p_pedido: Pedido, rng
 	forma.position.y = 0.85
 	add_child(forma)
 	var cor := Color(str(CORES[rng.randi() % CORES.size()]))
-	_corpo = Visuais.modelo("personagem", _sortear_modelo(rng), "", Vector3(0.6, 1.6, 0.6), {"forma": "capsula", "cor": cor})
+	_modelo_id = _sortear_modelo(rng)
+	_corpo = Visuais.modelo("personagem", _modelo_id, "", Vector3(0.6, 1.6, 0.6), {"forma": "capsula", "cor": cor})
 	_animado = Visuais.animar(_corpo, "parado")
 	add_child(_corpo)
 	var cabeca := Visuais.placeholder(Vector3(0.36, 0.3, 0.3), {"cor": Color("#E8B796")})
@@ -168,7 +171,9 @@ func _sentar() -> void:
 	_andando = false
 	var p := _no_chao(assento["pos"])
 	rotation.y = _olhar_mesa()
-	if Visuais.animar(_corpo, "sentado"):
+	if _mostrar_sentado(true):
+		_altura_corpo = 0.0
+	elif Visuais.animar(_corpo, "sentado"):
 		_altura_corpo = float(assento.get("altura", 0.45)) - float(Dados.cfg("quadril_sentado", 0.32))
 	else:
 		# modelo sem animação de sentar: come em pé, atrás da cadeira
@@ -179,8 +184,58 @@ func _sentar() -> void:
 	create_tween().tween_property(self, "global_position", p, 0.3)
 
 
+## Troca o corpo pelo modelo sentado da Marin, com o quadril na altura do assento. false = esse cliente não tem.
+func _mostrar_sentado(sim: bool) -> bool:
+	if not sim:
+		if _corpo_sentado != null:
+			_corpo_sentado.visible = false
+		_corpo.visible = true
+		return false
+	if _corpo_sentado == null:
+		if _modelo_id == "" or not ResourceLoader.exists(Visuais.caminho("personagem_sentado", _modelo_id)):
+			return false
+		_corpo_sentado = Visuais.modelo("personagem_sentado", _modelo_id, "", Vector3(0.6, 1.0, 0.6))
+		_corpo_sentado.name = "Sentado"
+		add_child(_corpo_sentado)
+	_corpo_sentado.position.y = float(assento.get("altura", 0.45)) - quadril_do_sentado(_corpo_sentado)
+	_corpo_sentado.visible = true
+	_corpo.visible = false
+	_anim_sentado(estado == "comendo")
+	return true
+
+
+## Altura do quadril (onde as pernas encaixam) do modelo sentado, medida do pé do modelo.
+static func quadril_do_sentado(m: Node3D) -> float:
+	var perna := m.find_child("leg-left", true, false) as Node3D
+	if perna == null:
+		return 0.3
+	var xf := perna.transform
+	var no := perna.get_parent()
+	while no != null and no != m and no is Node3D:
+		xf = (no as Node3D).transform * xf
+		no = no.get_parent()
+	return (m.transform.basis * xf.origin).y + float(Dados.cfg("ajuste_quadril_sentado", -0.04))
+
+
+## Esperando o prato: pose parada; com o prato na mesa: "comendo" em loop.
+func _anim_sentado(comendo: bool) -> void:
+	if _corpo_sentado == null:
+		return
+	Visuais.animar(_corpo_sentado, "comendo")
+	var aps := _corpo_sentado.find_children("*", "AnimationPlayer", true, false)
+	if aps.is_empty():
+		return
+	var ap := aps[0] as AnimationPlayer
+	if comendo:
+		ap.play()
+	else:
+		ap.seek(0.0, true)
+		ap.pause()
+
+
 func _levantar() -> void:
 	sentado = false
+	_mostrar_sentado(false)
 	_altura_corpo = 0.0
 	_corpo.position.y = 0.0
 
@@ -192,6 +247,7 @@ func comecar_a_comer(lanche: Dictionary) -> bool:
 		return false
 	estado = "comendo"
 	_comendo_t = 0.0
+	_anim_sentado(true)
 	reservado = false
 	return true
 
@@ -398,7 +454,9 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 	falar(_sortear(chave))
 	Cara.zangar(_corpo, not pagamento["paga"])
 	_andando = false
-	if sentado:
+	if sentado and _corpo_sentado != null and _corpo_sentado.visible:
+		pass  # já está no modelo sentado: segue a pose
+	elif sentado:
 		Visuais.animar(_corpo, "sentado")  # recebe sentado, sem levantar
 	else:
 		Visuais.animar(_corpo, "feliz" if nota >= 4.0 else ("parado" if pagamento["paga"] else "bravo"), "parado")

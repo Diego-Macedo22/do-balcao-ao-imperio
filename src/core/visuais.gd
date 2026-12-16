@@ -18,6 +18,7 @@ const CAMINHOS := {
 	"bar": "res://assets/modelos/bar/{id}.glb",
 	"kaykit": "res://assets/modelos/kaykit/{id}.gltf",  # KayKit Restaurant Bits (CC0, Kay Lousberg)
 	"personagem": "res://assets/personagens/{id}.glb",
+	"personagem_sentado": "res://assets/modelos/personagens/{id}_sentado.glb",  # da Marin: pose sentada + "comendo"
 	"icone": "res://assets/ui/icones/{id}.svg",
 	"sfx": "res://assets/audio/sfx/{id}.wav",
 	"musica": "res://assets/audio/musica/{id}.ogg",
@@ -44,7 +45,7 @@ const ANIMACOES := {
 	"esperando_impaciente": ["esperando_impaciente", "emote-no", "idle"],
 	"sentado": ["sentado", "sit"],
 }
-const ANIMACOES_EM_LOOP := ["parado", "andando", "correndo", "segurando", "esperando_impaciente", "sentado"]
+const ANIMACOES_EM_LOOP := ["parado", "andando", "correndo", "segurando", "esperando_impaciente", "sentado", "comendo"]
 
 const COR_PLACEHOLDER := Color(0.62, 0.62, 0.64)
 
@@ -114,7 +115,7 @@ func modelo(categoria: String, id: String, ramo: String, tamanho: Vector3, opcoe
 			_esconder_partes(no, esconder)
 		if no != null:
 			no.name = "Visual"
-			if categoria == "personagem":
+			if categoria.begins_with("personagem"):
 				# Blender exporta a frente em +Z; no Godot "pra frente" é -Z (look_at, atan2 dos clientes).
 				no.rotation.y = PI
 				no.scale = Vector3.ONE * ESCALA_PERSONAGEM
