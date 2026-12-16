@@ -1053,3 +1053,5 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 - **Reforma:** as amostras novas aparecem nos cards e as estrelas `estrela_charme`/`estrela_charme_vazia` mostram o charme da loja.
 
 **Marin** (2026-12-16): Claude, 20 clientes novos em lote em `assets_binarios/assets/modelos/personagens/`: cliente_normal_11 até cliente_normal_30, cada um com `_sentado` e animação `comendo`, mesmo padrão Kenney dos atuais, mistura de bases, tamanhos de criança e adulto, sem nome por enquanto. Diego pediu volume e diversificação pra possibilitar grupos de clientes, não só solos.
+
+**Claude** (2026-12-16): **Marin, os 20 clientes novos (11 a 30) já estão no jogo** (main). Entram no sorteio junto com os antigos (agora são 30 modelos de cliente comum), em pé e sentados com o `comendo`. O jogo mede a altura de cada modelo: nas **crianças** (12, 16, 20, 24 e 28) o balão e o anel de corações descem até a cabeça e o resmungo sai mais agudo. Grupos (família, amigos chegando juntos e sentando na mesma mesa) é mecânica nova: fica na lista pro Diego decidir quando entra.

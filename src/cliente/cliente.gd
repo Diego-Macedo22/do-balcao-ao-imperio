@@ -44,6 +44,7 @@ var velocidade_atual := Vector3.ZERO  # pros outros clientes saberem pra onde es
 ## Mesa: {obj (cadeira/booth), k, mesa, pos (lugar global), altura} reservado pela loja ({} = em pé).
 var assento: Dictionary = {}
 var sentado := false
+var crianca := false
 var prato: PratoNaMesa = null
 var _comendo_t := 0.0
 var _altura_corpo := 0.0  # sentado com animação: o corpo sobe até o banco
@@ -91,11 +92,30 @@ func preparar(p_loja: Node, p_numero: int, p_tipo: String, p_pedido: Pedido, rng
 		add_child(cabeca)
 	else:
 		cabeca.free()
-	_balao = _criar_label(2.22, 34)
+	# Criança (os modelos baixinhos da Marin): balão e corações descem junto com a cabeça, e a voz fica fininha.
+	var abaixo := _quanto_mais_baixo(_corpo) * 0.9
+	crianca = abaixo > 0.4
+	if crianca:
+		_voz = "agudo"
+		_tom += 0.12
+	_balao = _criar_label(2.22 - abaixo, 34)
 	_balao.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM  # fala comprida cresce pra cima, longe dos corações
 	_anel = AnelCoracoes.new()
-	_anel.position.y = 1.9
+	_anel.position.y = 1.9 - abaixo
 	add_child(_anel)
+
+
+## Quanto o modelo é mais baixo que um adulto (0 pra adulto). Medido uma vez por modelo.
+static var _alturas := {}
+const ALTURA_ADULTO := 2.06
+
+
+func _quanto_mais_baixo(corpo: Node3D) -> float:
+	if corpo.name == "Placeholder":
+		return 0.0
+	if not _alturas.has(_modelo_id):
+		_alturas[_modelo_id] = Vitrine.caixa_de(corpo).end.y
+	return maxf(ALTURA_ADULTO - float(_alturas[_modelo_id]), 0.0) * corpo.scale.y
 
 
 func _criar_label(altura: float, tamanho_fonte: int) -> Label3D:
@@ -561,7 +581,7 @@ func _sortear_modelo(rng: RandomNumberGenerator) -> String:
 		return str(fixo.get("modelo", "cliente_normal"))
 	var base := "cliente_" + tipo
 	var opcoes: Array[String] = [base]
-	for i in range(2, 30):
+	for i in range(2, 100):
 		var id := "%s_%d" % [base, i]
 		if not ResourceLoader.exists(Visuais.caminho("personagem", id)):
 			break
