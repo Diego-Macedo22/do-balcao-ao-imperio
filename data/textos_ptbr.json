@@ -224,5 +224,21 @@
   "balanco_charme": "Charme: {estrelas}",
   "reforma_creme_cozy": "Creme aconchego", "reforma_creme": "Creme", "reforma_pessego": "Pêssego", "reforma_menta": "Menta", "reforma_ceu": "Céu", "reforma_lilas": "Lilás", "reforma_rosa_pastel": "Rosa pastel",
   "reforma_madeira_clara": "Madeira clara", "reforma_madeira_escura": "Madeira escura", "reforma_terracota": "Terracota", "reforma_azulejo_menta": "Azulejo menta", "reforma_azulejo_ceu": "Azulejo céu", "reforma_xadrez_suave": "Xadrez suave",
-  "aviso_fixo_chegou": "{nome} chegou!"
+  "aviso_fixo_chegou": "{nome} chegou!",
+  "menu_demo": "Demo: testar tudo",
+  "intro_demo": "Modo demo! Você começa com R$ 3.000 e no nível 4: dá pra comprar máquinas, móveis, reformar a loja, contratar já no primeiro dia e conhecer os clientes fixos. Um tutorial rapidinho mostra o básico; se já souber, é só pular.",
+  "tut_titulo": "Tutorial · {n}/{total}", "tut_titulo_fim": "Pronto, chefia!", "tut_pular": "Pular tutorial",
+  "tut_andar": "Ande com W A S D e olhe com o mouse (clique na tela pra prender o mouse).",
+  "tut_andar_toque": "Ande com o joystick da esquerda e arraste o dedo na direita pra olhar.",
+  "tut_abrir": "Vá até a porta da frente e abra a loja. Mire nela e aperte E.",
+  "tut_abrir_toque": "Vá até a porta da frente e abra a loja: mire nela e toque no botão de ação.",
+  "tut_anotar": "Chegou cliente! Mire nele no balcão e anote o pedido. Os corações em cima da cabeça são a paciência: anotar devolve um.",
+  "tut_chapa": "Na cozinha, ponha uma carne na chapa (mire na chapa e aja).",
+  "tut_carne_bancada": "Quando aparecer \"Virar!\", vire a carne. Quando ficar \"Pronta!\", tire e leve até a bancada de montagem.",
+  "tut_montar": "Na bancada, monte o lanche na ordem do pedido e feche com o pão de cima.",
+  "tut_entregar": "Leve o lanche até o cliente (ou até a mesa onde ele sentou) e entregue.",
+  "tut_dinheiro": "O cliente deixou o dinheiro no balcão: pegue e guarde no caixa.",
+  "tut_computador": "Agora o computador da loja: compre ingredientes, máquinas e móveis, reforme a loja (pintura e piso dão charme) e contrate gente.",
+  "tut_mover": "Pra mudar um móvel de lugar, mire nele com a mão vazia e aperte F (ou o botão Mover). Gire olhando pros lados e aja pra colocar.",
+  "tut_fim": "Agora é com você! Bata a meta do dia, decore pra subir o charme e fique de olho nos clientes fixos: eles lembram de como foram atendidos."
 }

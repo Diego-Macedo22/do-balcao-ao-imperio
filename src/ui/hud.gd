@@ -239,6 +239,7 @@ func _on_marco(id: String) -> void:
 	match id:
 		"meta":
 			Visuais.tocar("comemoracao")
+			Efeitos.confete_tela(self)
 			vinheta("meta", Dados.t("vinheta_meta"), Dados.t("vinheta_meta_sub", {"xp": int(Dados.progressao.get("xp_meta", 50))}),
 				Color("#3E9B62"))
 		"primeiro":
@@ -247,6 +248,7 @@ func _on_marco(id: String) -> void:
 
 func _on_nivel(n: int) -> void:
 	Visuais.tocar("nivel_subiu")
+	Efeitos.confete_tela(self)
 	vinheta("nivel", Dados.t("vinheta_nivel", {"n": n}), Dados.t("vinheta_nivel_sub"), Color("#D98A2B"))
 	_caixa_xp.pivot_offset = _caixa_xp.size / 2.0
 	var tw := create_tween()

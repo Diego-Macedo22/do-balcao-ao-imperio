@@ -130,6 +130,7 @@ func colocar(j: Jogador) -> bool:
 	var pos := transform_alvo.origin
 	var giro := transform_alvo.basis.get_euler().y
 	var dados: Dictionary
+	var colocado: ObjetoLoja = objeto
 	if objeto != null:
 		var antes := objeto.global_transform
 		objeto.global_position = pos
@@ -147,7 +148,10 @@ func colocar(j: Jogador) -> bool:
 		dados = {"id": id, "pos": [snappedf(pos.x, 0.01), snappedf(pos.y, 0.001), snappedf(pos.z, 0.01)],
 			"giro": snappedf(rad_to_deg(giro), 0.1)}
 		loja.layout["pecas"].append(dados)
-		loja.colocar_peca(dados)
+		colocado = loja.colocar_peca(dados)
+	Efeitos.poeira(loja, pos)
+	if colocado != null and colocado.visual != null:
+		Efeitos.pulinho(colocado.visual, 0.1)
 	_limpar()
 	j.esvaziar_mao()
 	loja.layout_mudou()

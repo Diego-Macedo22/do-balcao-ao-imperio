@@ -61,6 +61,7 @@ var ui: CanvasLayer
 var hud: Hud
 var _tela_aberta: Control = null
 var teto: Node3D
+var tutorial: Tutorial  # só na primeira partida
 var piso: ObjetoLoja  # chão de dentro (o módulo vem da reforma: piso_<id>)
 
 
@@ -87,6 +88,10 @@ func _ready() -> void:
 	_montar_ui()
 	Eventos.funcionario_contratado.connect(_on_contratado)
 	_preparar_dia()
+	if not Jogo.tutorial_feito and bool(Dados.cfg("tutorial", true)):
+		tutorial = Tutorial.new()
+		tutorial.loja = self
+		add_child(tutorial)
 
 
 # --- Montagem do espaço --------------------------------------------------------
@@ -352,6 +357,10 @@ func reformar(tipo: String, id_reforma: String) -> bool:
 				obj.refazer_visual(str(Dados.peca(obj.id_peca).get("categoria", "loja")), modelo_da_peca(obj.id_peca),
 					opcoes_peca(Dados.peca(obj.id_peca)))
 	Visuais.tocar("estrela_charme")
+	if jogador != null:
+		for k in 3:  # brilho espalhado em volta de quem reformou
+			var ang := TAU * k / 3.0
+			Efeitos.brilho(self, jogador.global_position + Vector3(cos(ang) * 1.6, 1.4, sin(ang) * 1.6))
 	Eventos.avisar(Dados.t("aviso_reforma_" + tipo), "bom")
 	layout_mudou()
 	return true
@@ -628,6 +637,34 @@ func _process(delta: float) -> void:
 			if clientes.is_empty():
 				_terminar_dia()
 	_caixa_automatico(delta)
+	_ambiente_som(delta)
+
+
+# --- Vozerio: o salão conversando (loop da Marin), mais cheio com mais gente ---------------------
+
+var _vozerio: AudioStreamPlayer
+var _vozerio_alvo := -80.0
+
+
+func _ambiente_som(delta: float) -> void:
+	var n := clientes.size()
+	var qual := "vozerio_cheio" if n >= int(Dados.cfg("vozerio_cheio_a_partir", 4)) else "vozerio_leve"
+	_vozerio_alvo = -80.0 if n == 0 else (-15.0 if qual == "vozerio_leve" else -12.0)
+	if _vozerio == null:
+		_vozerio = AudioStreamPlayer.new()
+		_vozerio.name = "Vozerio"
+		_vozerio.volume_db = -80.0
+		_vozerio.finished.connect(func(): if _vozerio_alvo > -60.0: _vozerio.play())  # loop
+		add_child(_vozerio)
+	var c := Visuais.caminho("sfx", qual)
+	if n > 0 and ResourceLoader.exists(c) and (_vozerio.stream == null or _vozerio.stream.resource_path != c):
+		_vozerio.stream = load(c)
+		_vozerio.play()
+	_vozerio.volume_db = move_toward(_vozerio.volume_db, _vozerio_alvo, delta * 20.0)
+	if _vozerio.volume_db <= -79.0 and _vozerio.playing:
+		_vozerio.stop()
+	elif n > 0 and not _vozerio.playing and _vozerio.stream != null:
+		_vozerio.play()
 
 
 func _terminar_dia() -> void:
@@ -908,6 +945,7 @@ func guardar_dinheiro(valor: float, gorjeta: float) -> void:
 	Visuais.tocar("caixa_registradora")
 	if caixa != null:
 		caixa.animar_cobranca()
+		Efeitos.moedas(self, caixa.global_position + Vector3.UP * (caixa.tamanho.y + 0.2))
 
 
 ## Com funcionário na equipe, dinheiro parado no balcão há mais de alguns segundos ele leva pro caixa.
@@ -1124,7 +1162,7 @@ func louca_recolhida(p: PratoNaMesa) -> void:
 	pratos_na_mesa.erase(p)
 	if is_instance_valid(p):
 		p.queue_free()
-	Visuais.tocar("pegar")
+	Visuais.tocar("pratos_louca", -4.0)
 	Eventos.avisar(Dados.t("aviso_louca_recolhida"))
 
 

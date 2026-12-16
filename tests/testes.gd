@@ -11,6 +11,7 @@ func _ready() -> void:
 	Jogo.caminho_save = "user://save_teste_%d.json" % OS.get_process_id()
 	# os testes antigos são do cliente em pé (paga no balcão); a mesa tem o teste dela (_teste_mesa)
 	Dados.config["comer_na_mesa"] = false
+	Dados.config["tutorial"] = false  # o tutorial tem o teste dele (_teste_tutorial_e_demo)
 	_testes_pedido()
 	_testes_economia()
 	_testes_save()
@@ -42,6 +43,7 @@ func _ready() -> void:
 	await _teste_reforma_e_charme()
 	await _teste_coracoes()
 	await _teste_clientes_fixos()
+	await _teste_tutorial_e_demo()
 	print("\n%d/%d testes passaram" % [_total - _falhas, _total])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
 	get_tree().quit(1 if _falhas > 0 else 0)
@@ -2120,4 +2122,38 @@ func _teste_clientes_fixos() -> void:
 	cfg["chance"] = chance_antes
 	loja.queue_free()
 	await _esperar(0.1)
+
+
+func _teste_tutorial_e_demo() -> void:
+	print("Tutorial da primeira partida e modo demo")
+	Dados.config["tutorial"] = true
+	var loja := _nova_loja()
+	await _esperar(0.1)
+	var tut := loja.tutorial
+	checar(tut != null and tut.id_passo() == "andar", "partida nova começa o tutorial pelo andar")
+	checar(loja.ui.find_child("CartaoTutorial", true, false) != null, "cartão do tutorial na tela")
+	loja.jogador.global_position += Vector3(2.0, 0, 0)
+	await _esperar(0.1)
+	checar(tut.id_passo() == "abrir", "andou: passo de abrir a loja")
+	var seta := loja.find_child("SetaTutorial", true, false) as Label3D
+	checar(seta != null and seta.visible and seta.global_position.distance_to(loja.porta.global_position) < 4.0, "setinha em cima da porta")
+	loja.porta.interagir(loja.jogador)
+	await _esperar(0.1)
+	checar(tut.id_passo() == "anotar", "abriu: passo de anotar")
+	tut.pular_tutorial()
+	await _esperar(0.1)
+	checar(Jogo.tutorial_feito and not is_instance_valid(tut) and loja.find_child("SetaTutorial", true, false) == null, "pular encerra e marca como feito")
+	var salvo := Jogo.para_dict()
+	Jogo.tutorial_feito = false
+	Jogo.de_dict(salvo)
+	checar(Jogo.tutorial_feito, "tutorial feito vai pro save")
+	loja.queue_free()
+	await _esperar(0.1)
+	# demo
+	Jogo.novo_jogo("mina")
+	Jogo.aplicar_demo()
+	checar(Jogo.demo and Jogo.dinheiro >= 3000.0 and Jogo.nivel == 4 and Jogo.liberados.has("cebola"), "demo: R$ 3.000, nível 4 e cebola liberada")
+	checar(not Jogo.tutorial_feito, "demo também tem tutorial")
+	Jogo.demo = false
+	Dados.config["tutorial"] = false
 

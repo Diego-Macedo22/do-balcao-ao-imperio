@@ -21,6 +21,8 @@ var nivel: int = 1
 var liberados: Array = []  # ingredientes que a loja já pode usar (data/progressao.json)
 var equipamentos: Array = []  # melhorias compradas
 var novidades: Dictionary = {}  # id -> dia em que foi comprado (selo "novo!" por um dia)
+var tutorial_feito := false  # passou (ou pulou) o tutorial da primeira partida
+var demo := false  # partida de demonstração: começa com dinheiro e nível pra testar tudo
 var fixos: Dictionary = {}  # cliente fixo -> {visitas, dia (última vinda), ultima_nota}
 var fase: String = "fechada"  # fechada, aberta, fechando, balanco
 var registro: Dictionary = {}  # contabilidade do dia em andamento
@@ -50,7 +52,23 @@ func novo_jogo(p_personagem: String) -> void:
 	equipamentos = equipamentos_iniciais()
 	novidades = {}
 	fixos = {}
+	tutorial_feito = false
+	demo = false
 	iniciar_dia()
+	salvar()
+
+
+## Demo pra testar tudo (data/config.json → demo): dinheiro e nível pra liberar máquinas, móveis,
+## reforma e clientes fixos logo no primeiro dia. O tutorial continua, ensinando o básico.
+func aplicar_demo() -> void:
+	var cfg: Dictionary = Dados.cfg("demo", {})
+	demo = true
+	dinheiro = float(cfg.get("dinheiro", 3000))
+	xp = xp_do_nivel(int(cfg.get("nivel", 4)))
+	nivel = nivel_de_xp(xp)
+	for ing in cfg.get("ingredientes", []):
+		if not liberados.has(ing):
+			liberados.append(ing)
 	salvar()
 
 
@@ -498,7 +516,7 @@ func para_dict() -> Dictionary:
 		"funcionarios": funcionarios, "controles_toque": controles_toque,
 		"layout": layout, "encomendas": encomendas,
 		"xp": xp, "liberados": liberados, "equipamentos": equipamentos, "novidades": novidades,
-		"fixos": fixos,
+		"fixos": fixos, "tutorial_feito": tutorial_feito, "demo": demo,
 	}
 
 
@@ -522,6 +540,8 @@ func de_dict(d: Dictionary) -> void:
 	equipamentos = d.get("equipamentos", equipamentos_iniciais())
 	novidades = d.get("novidades", {})
 	fixos = d.get("fixos", {})
+	tutorial_feito = bool(d.get("tutorial_feito", true))  # save antigo: já sabe jogar
+	demo = bool(d.get("demo", false))
 	iniciar_dia()
 
 

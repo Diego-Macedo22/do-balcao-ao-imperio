@@ -528,6 +528,8 @@ func _process(delta: float) -> void:
 		var agora := ponto(i)
 		if agora == "queimado" and antes != "queimado":
 			_queimou(i)
+		if agora == "ponto" and antes == "cru":
+			Visuais.tocar("apito_pronto", -6.0)
 		var t := tempo_fritar(c["item"])
 		if not c["avisou"] and agora == "ponto" and float(c["segundos"]) > t + margem(c["item"]) - 3.0 \
 				and not (loja != null and loja.montagem_aberta()):

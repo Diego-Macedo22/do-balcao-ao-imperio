@@ -25,6 +25,11 @@ var _anel: AnelCoracoes  # paciência em corações
 var coracoes := 5
 var fixo: Dictionary = {}  # cliente fixo da Marin (ClientesFixos); vazio = cliente comum
 var _voz_tocada := false
+var _voz := "medio"  # resmungo da Marin: grave, medio ou agudo (sorteado pelo modelo)
+var _tom := 1.0
+var _passou_porta := false
+var _som_comer_t := 2.0
+var _bebeu := false
 var _fala_temporaria := ""
 var _tempo_fala := 0.0
 var _passo := 0.0
@@ -75,6 +80,8 @@ func preparar(p_loja: Node, p_numero: int, p_tipo: String, p_pedido: Pedido, rng
 	add_child(forma)
 	var cor := Color(str(CORES[rng.randi() % CORES.size()]))
 	_modelo_id = _sortear_modelo(rng)
+	_voz = ["grave", "medio", "agudo"][absi(hash(_modelo_id)) % 3]
+	_tom = rng.randf_range(0.92, 1.1)
 	_corpo = Visuais.modelo("personagem", _modelo_id, "", Vector3(0.6, 1.6, 0.6), {"forma": "capsula", "cor": cor})
 	_animado = Visuais.animar(_corpo, "parado")
 	add_child(_corpo)
@@ -131,8 +138,12 @@ func _process(delta: float) -> void:
 	_andar(delta)
 	_atualizar_paciencia(delta)
 	_atualizar_textos(delta)
+	if not _passou_porta and loja != null and global_position.distance_to(loja.porta_entrada) < 0.9:
+		_passou_porta = true
+		Visuais.tocar_em("sino_porta", loja.porta_entrada + Vector3.UP * 2.2, -6.0)
 	if estado == "comendo" and sentado:
 		_comendo_t += delta
+		_sons_comendo(delta)
 		var tempo := float(Dados.cfg("tempo_comer_segundos", 14.0))
 		if is_instance_valid(prato):
 			prato.comer(_comendo_t / tempo)
@@ -179,6 +190,7 @@ func _olhar_mesa() -> float:
 
 func _sentar() -> void:
 	sentado = true
+	Visuais.tocar_em("cadeira_arrastando", global_position, -8.0)
 	_rota.clear()
 	_andando = false
 	var p := _no_chao(assento["pos"])
@@ -244,6 +256,7 @@ func _anim_sentado(comendo: bool) -> void:
 
 func _levantar() -> void:
 	sentado = false
+	Visuais.tocar_em("cadeira_arrastando", global_position, -10.0, 1.1)
 	_mostrar_sentado(false)
 	_altura_corpo = 0.0
 	_corpo.position.y = 0.0
@@ -256,6 +269,7 @@ func comecar_a_comer(lanche: Dictionary) -> bool:
 		return false
 	estado = "comendo"
 	_comendo_t = 0.0
+	Visuais.tocar_em("prato_colocado", global_position + Vector3.UP * 0.8, -4.0)
 	_anim_sentado(true)
 	reservado = false
 	return true
@@ -380,7 +394,9 @@ func _atualizar_paciencia(delta: float) -> void:
 	if paciencia < 0.0 and not Cara.esta_zangado(_corpo):
 		Cara.zangar(_corpo, true)
 		if not fixo.is_empty():
-			falar(ClientesFixos.fala(fixo, "demorou"), 3.0)
+			falar(ClientesFixos.fala(fixo, "demorou"), 3.0, "bravo")
+		else:
+			resmungar("bravo")
 
 
 ## 1 enquanto está dentro da paciência; depois cai até 0 em `queda` segundos.
@@ -401,6 +417,9 @@ func _atualizar_textos(delta: float) -> void:
 				if not fixo.is_empty() and not _voz_tocada and chegou():
 					_voz_tocada = true
 					Visuais.tocar_arquivo(ClientesFixos.voz(fixo))  # a voz dele, chegando no balcão
+				elif fixo.is_empty() and not _voz_tocada and chegou() and pedido.responsavel == "":
+					_voz_tocada = true
+					resmungar()  # "hmm, um x-burger..."
 			"esperando":
 				_balao.text = "#%d %s" % [numero, pedido.resumo()]
 			_:
@@ -420,9 +439,33 @@ func devolver_coracoes(n: float) -> void:
 		Cara.zangar(_corpo, false)
 
 
-func falar(texto: String, segundos: float = 2.5) -> void:
+func falar(texto: String, segundos: float = 2.5, humor := "") -> void:
 	_fala_temporaria = texto
 	_tempo_fala = segundos
+	resmungar(humor)
+
+
+## A "voz" do cliente: resmungo da Marin (universal, sem palavras), no tom dele.
+func resmungar(humor := "") -> void:
+	var id := "resmungo_" + (humor if humor != "" else _voz)
+	Visuais.tocar_em(id, global_position + Vector3.UP * 1.5, -4.0, _tom)
+
+
+## Mastigando na mesa: mordidas de vez em quando e, se pediu bebida, um gole e o canudinho no fim.
+func _sons_comendo(delta: float) -> void:
+	_som_comer_t -= delta
+	var tempo := float(Dados.cfg("tempo_comer_segundos", 14.0))
+	var pos := global_position + Vector3.UP * 1.0
+	if pedido != null and pedido.bebida != "" and not _bebeu and _comendo_t > tempo * 0.55:
+		_bebeu = true
+		Visuais.tocar_em("bebendo", pos, -8.0, _tom)
+		return
+	if _som_comer_t <= 0.0:
+		_som_comer_t = randf_range(2.8, 4.5)
+		Visuais.tocar_em("mordida_crocante" if randf() < 0.35 else "comendo", pos, -10.0, _tom)
+	if _bebeu and _comendo_t > tempo - 0.6 and _som_comer_t > 0.0 and not has_meta("canudo"):
+		set_meta("canudo", true)
+		Visuais.tocar_em("canudo_final", pos, -8.0, _tom)
 
 
 # --- Interação com o jogador ---------------------------------------------------
@@ -474,12 +517,17 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 	avaliacao["nota_final"] = nota
 	Jogo.registrar_atendimento(nota)
 	var chave := "falas_feliz" if nota >= 4.0 else ("falas_ok" if pagamento["paga"] else "falas_bravo")
+	var humor := "feliz" if nota >= 4.0 else ("bravo" if not pagamento["paga"] else "")
+	if nota_lanche < 3.0 and pagamento["paga"]:
+		humor = "surpreso"  # "ué, não foi isso que eu pedi"
 	if fixo.is_empty():
-		falar(_sortear(chave))
+		falar(_sortear(chave), 2.5, humor)
 	else:
-		falar(ClientesFixos.fala(fixo, "recebeu" if nota >= 3.0 else "demorou"), 3.0)
+		falar(ClientesFixos.fala(fixo, "recebeu" if nota >= 3.0 else "demorou"), 3.0, humor)
 		Jogo.registrar_fixo(str(fixo.get("id", "")), nota)
 	Cara.zangar(_corpo, not pagamento["paga"])
+	if nota >= 4.0:
+		Efeitos.coracoes(loja, global_position + Vector3.UP * 2.1)
 	_andando = false
 	if sentado and _corpo_sentado != null and _corpo_sentado.visible:
 		pass  # já está no modelo sentado: segue a pose

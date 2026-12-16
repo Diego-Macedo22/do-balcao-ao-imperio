@@ -29,22 +29,29 @@ func preparar() -> void:
 	tabua.material_override = Visuais.material(Color("#D9B98A"))
 	tabua.position = Vector3(0, tamanho.y + ALTURA_PAINEL / 2.0, -tamanho.z / 2.0 + 0.02)
 	_painel.add_child(tabua)
-	# furinhos do quadro de pinos
-	var furo := Visuais.material(Color("#A8865C"))
+	# furinhos do quadro de pinos: 81 furos num MultiMesh só (um draw call, não 81)
+	var c := CylinderMesh.new()
+	c.top_radius = 0.008
+	c.bottom_radius = 0.008
+	c.height = 0.005
+	c.radial_segments = 8
+	c.rings = 0
+	c.material = Visuais.material(Color("#A8865C"))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = c
+	mm.instance_count = 81
+	var deitado := Basis(Vector3.RIGHT, PI / 2.0)
 	for ix in 9:
 		for iy in 9:
-			var f := MeshInstance3D.new()
-			var c := CylinderMesh.new()
-			c.top_radius = 0.008
-			c.bottom_radius = 0.008
-			c.height = 0.005
-			f.mesh = c
-			f.rotation.x = PI / 2.0
-			f.material_override = furo
-			f.position = tabua.position + Vector3(-LARGURA / 2.0 + 0.07 + ix * (LARGURA - 0.14) / 8.0,
+			var pos := tabua.position + Vector3(-LARGURA / 2.0 + 0.07 + ix * (LARGURA - 0.14) / 8.0,
 				-ALTURA_PAINEL / 2.0 + 0.07 + iy * (ALTURA_PAINEL - 0.14) / 8.0, 0.016)
-			f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			_painel.add_child(f)
+			mm.set_instance_transform(ix * 9 + iy, Transform3D(deitado, pos))
+	var furos := MultiMeshInstance3D.new()
+	furos.name = "Furos"
+	furos.multimesh = mm
+	furos.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_painel.add_child(furos)
 	atualizar()
 	if not Eventos.desbloqueio.is_connected(_on_desbloqueio):
 		Eventos.desbloqueio.connect(_on_desbloqueio)

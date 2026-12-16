@@ -1,6 +1,8 @@
 {
   "versao_save": 1,
   "dinheiro_inicial": 120,
+  "tutorial": true,
+  "demo": {"_doc": "Botão Demo do menu: começa com esse dinheiro, nível e ingredientes já liberados, contrata desde o dia 1 e os clientes fixos aparecem mais (chance_demo em clientes.json).", "dinheiro": 3000, "nivel": 4, "ingredientes": ["bacon", "cebola", "picles"]},
   "reputacao_inicial": 3.0,
   "duracao_dia_segundos": 240,
   "comida_kaykit": true,

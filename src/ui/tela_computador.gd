@@ -619,7 +619,7 @@ func _montar_equipe() -> void:
 	for f in Jogo.funcionarios:
 		_area_equipe.add_child(Tema.rotulo(Dados.t("pc_funcionario_linha", {"funcao": Dados.t("funcao_" + str(f.get("funcao", "cozinheiro"))),
 			"nome": f["nome"], "trait": Dados.t("trait_" + str(f["trait"]))}), 22))
-	var dia_libera := int(Dados.cfg("dia_libera_contratacao", 2))
+	var dia_libera := 1 if Jogo.demo else int(Dados.cfg("dia_libera_contratacao", 2))
 	if Jogo.dia < dia_libera:
 		_area_equipe.add_child(Tema.rotulo(Dados.t("pc_contratacao_bloqueada", {"dia": dia_libera}), 22, Color(Tema.TEXTO, 0.6)))
 		return

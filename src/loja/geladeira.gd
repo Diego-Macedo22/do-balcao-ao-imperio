@@ -24,4 +24,5 @@ func interagir(j: Jogador) -> void:
 		return
 	var ing := Jogo.ingrediente_para_repor()
 	if ing != "" and Jogo.tirar_caixa_da_reserva(ing):
+		Visuais.tocar("geladeira_abrindo", -4.0)
 		j.segurar({"tipo": "caixa", "ingrediente": ing})

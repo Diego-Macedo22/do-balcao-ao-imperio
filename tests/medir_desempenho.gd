@@ -1,0 +1,64 @@
+extends Node
+## Mede draw calls e triângulos numa loja cheia (7 clientes, decoração, reforma), nos 3 perfis de gráficos.
+## xvfb-run godot --rendering-method gl_compatibility res://tests/medir_desempenho.tscn
+## (FPS no xvfb não vale; o que importa aqui são draw calls e triângulos, iguais no celular.)
+
+const DECOR := ["planta_vaso", "planta_grande", "luminaria_chao", "quadro_hamburguer", "quadro_fritas",
+	"tapete", "estante", "planta_mesa", "bougainvillea", "poltrona_couro", "estante_nichos", "vaso_branco"]
+
+
+func _ready() -> void:
+	Jogo.caminho_save = "user://save_medir.json"
+	Jogo.controles_toque = 0
+	Dados.config["tutorial"] = false
+	Jogo.novo_jogo("mina")
+	Jogo.aplicar_demo()
+	var loja := Loja.new()
+	add_child(loja)
+	await get_tree().create_timer(0.4).timeout
+	var x := -4.5
+	for id in DECOR:
+		if not Dados.peca(id).is_empty():
+			loja.colocar_peca({"id": id, "pos": [x, 0, 6.2]})
+			x += 0.8
+	loja.reformar("pintura", "menta")
+	loja.reformar("piso", "terracota")
+	loja.porta.interagir(loja.jogador)
+	for i in 7:
+		loja._novo_cliente()
+	Engine.time_scale = 4.0
+	await get_tree().create_timer(6.0).timeout
+	Engine.time_scale = 1.0
+	var j := loja.jogador
+	var vistas := {"balcao": [Vector3(-1.5, 0.05, -1.0), PI], "salao": [Vector3(4.5, 0.05, 6.0), deg_to_rad(35.0)],
+		"cozinha": [Vector3(-1.5, 0.05, -1.5), 0.0]}
+	for perfil in ["ultra", "normal", "desempenho"]:
+		Graficos.definir(perfil, false)
+		for v in vistas:
+			j.global_position = vistas[v][0]
+			j.rotation.y = vistas[v][1]
+			await get_tree().create_timer(0.3).timeout
+			await RenderingServer.frame_post_draw
+			var dc := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+			var tri := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+			var obj := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)
+			print("MEDIDA perfil=%s vista=%s draw_calls=%d triangulos=%d objetos=%d" % [perfil, v, dc, tri, obj])
+	# quem mais gasta: malhas visíveis por dono (peça, cliente, jogador...)
+	var por: Dictionary = {}
+	for mi in loja.find_children("*", "GeometryInstance3D", true, false):
+		if not (mi as GeometryInstance3D).is_visible_in_tree():
+			continue
+		var dono: Node = mi
+		while dono.get_parent() != loja and dono.get_parent() != null:
+			dono = dono.get_parent()
+		var chave := str(dono.get("id_peca")) if dono.get("id_peca") != null and str(dono.get("id_peca")) != "" else dono.get_class() + ":" + str(dono.name).rstrip("0123456789")
+		var n := 1
+		if mi is MultiMeshInstance3D:
+			n = 1
+		por[chave] = int(por.get(chave, 0)) + n
+	var lista := por.keys()
+	lista.sort_custom(func(a, b): return por[a] > por[b])
+	for k in lista.slice(0, 25):
+		print("MEDIDA malhas %s = %d" % [k, por[k]])
+	print("MEDIDA memoria_textura_MB=%.1f" % (RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0))
+	get_tree().quit()

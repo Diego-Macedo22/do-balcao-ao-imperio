@@ -108,8 +108,11 @@ func _physics_process(delta: float) -> void:
 	velocity.z = dir.z * VELOCIDADE
 	velocity.y = 0.0 if is_on_floor() else velocity.y - 9.8 * delta
 	move_and_slide()
-	# leve balanço da mão ao andar
+	# leve balanço da mão ao andar; um passo a cada meia volta do balanço
+	var fase_antes := int(_balanco / PI)
 	_balanco += delta * 9.0 * dir2.length()
+	if int(_balanco / PI) != fase_antes and is_on_floor():
+		Visuais.tocar("passos", -16.0)
 	mao.position.y = -0.34 + sin(_balanco) * 0.012 * dir2.length()
 	_atualizar_alvo()
 

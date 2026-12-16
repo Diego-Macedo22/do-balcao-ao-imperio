@@ -23,7 +23,8 @@ static func _cfg(chave: String, padrao):
 
 ## Sorteia um fixo pra chegar agora ({} = cliente comum). presentes = ids que já estão na loja.
 static func sortear(rng: RandomNumberGenerator, nivel: int, dia: int, historico: Dictionary, presentes: Array) -> Dictionary:
-	if nivel < int(_cfg("nivel_minimo", 2)) or rng.randf() >= float(_cfg("chance", 0.15)):
+	var chance := float(_cfg("chance_demo", 0.35)) if Jogo.demo else float(_cfg("chance", 0.15))
+	if nivel < int(_cfg("nivel_minimo", 2)) or rng.randf() >= chance:
 		return {}
 	var candidatos: Array = []
 	var pesos: Array = []

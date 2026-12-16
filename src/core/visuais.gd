@@ -78,6 +78,7 @@ var _mesclados: Dictionary = {}  # caminho -> {"mesh": ArrayMesh, "pontos": [[no
 var _material_paleta: StandardMaterial3D = null
 var _niveis: Dictionary = {}  # "id da malha@erro" -> malha travada num nível de detalhe
 var _sons: Array[AudioStreamPlayer] = []
+var _sons_3d: Array[AudioStreamPlayer3D] = []  # sons com lugar (cliente falando, comendo, cadeira)
 
 
 func _ready() -> void:
@@ -86,6 +87,12 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_sons.append(p)
+	for i in 8:
+		var p3 := AudioStreamPlayer3D.new()
+		p3.unit_size = 4.0
+		p3.max_distance = 22.0
+		add_child(p3)
+		_sons_3d.append(p3)
 
 
 func caminho(categoria: String, id: String, ramo: String = "") -> String:
@@ -754,7 +761,8 @@ func icone(id: String) -> Texture2D:
 
 
 ## Sons que o código chamava antes de existirem, agora com os da Marin.
-const APELIDOS_SOM := {"sininho": "sino_porta", "comprou": "caixa_dinheiro", "vendeu": "moedas"}
+const APELIDOS_SOM := {"sininho": "sino_bancada", "comprou": "caixa_dinheiro", "vendeu": "moedas",
+	"fritando": "fritadeira", "pegar": "ingrediente_prato", "lixo": "pratos_louca"}
 
 
 func tocar(id_som: String, volume_db: float = 0.0) -> void:
@@ -766,6 +774,22 @@ func tocar(id_som: String, volume_db: float = 0.0) -> void:
 		if not p.playing:
 			p.stream = load(c)
 			p.volume_db = volume_db
+			p.play()
+			return
+
+
+## Som num ponto do mundo: some com a distância (cliente lá na mesa fala mais baixo).
+func tocar_em(id_som: String, pos: Vector3, volume_db: float = 0.0, tom := 1.0) -> void:
+	var c := caminho("sfx", APELIDOS_SOM.get(id_som, id_som))
+	if not ResourceLoader.exists(c):
+		_marcar_faltando(c, "sfx")
+		return
+	for p in _sons_3d:
+		if not p.playing:
+			p.stream = load(c)
+			p.volume_db = volume_db
+			p.pitch_scale = tom
+			p.global_position = pos
 			p.play()
 			return
 

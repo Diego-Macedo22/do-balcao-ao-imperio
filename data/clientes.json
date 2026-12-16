@@ -8,6 +8,7 @@
     "_doc": "Clientes fixos (lista e falas em data/clientes_fixos.json, da Marin). A partir de nivel_minimo, cada cliente que chega tem 'chance' de ser um fixo; cada fixo vem no máximo uma vez por dia, e quem saiu com nota 4+ pesa peso_voltou_feliz no sorteio. pedido = como o favorito vira pedido do jogo: receita, sem, fritas, bebida (sabor) ou qualquer_bebida (combo). O que a loja não tiver sai do pedido.",
     "nivel_minimo": 2,
     "chance": 0.15,
+    "chance_demo": 0.35,
     "peso_voltou_feliz": 2.5,
     "pedido": {
       "bia": {"bebida": "milkshake"},

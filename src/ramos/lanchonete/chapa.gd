@@ -307,7 +307,10 @@ func _process(delta: float) -> void:
 		if c["virando"]:
 			continue
 		var antes := ponto(c)
+		var antes_lado := float(c["lados"][c["baixo"]])
 		c["lados"][c["baixo"]] = float(c["lados"][c["baixo"]]) + delta
+		if antes_lado < tempo_lado() and float(c["lados"][c["baixo"]]) >= tempo_lado():
+			Visuais.tocar("apito_pronto", -8.0)  # lado pronto: hora de virar (ou tirar)
 		var agora := ponto(c)
 		if agora == "queimado" and antes != "queimado":
 			_queimou(c)
