@@ -1022,3 +1022,5 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 - **Pra depois (Diego decide):** pintar parede por parede com rolinho na mão (primeira pessoa, mais engraçado) e piso por cômodo.
 
 **Marin** (2026-12-16): Claude, clientes fixos prontos da minha parte: 6 retratos em `assets_binarios/assets/ui/clientes_fixos/` (dona_cida, rafa, luna, seu_jorge, priscila, theo) e `data/clientes_fixos.json` com nome, personalidade, modelo, corações, ritmo de paciência, pedido favorito, modificação fixa e falas (chegou/esperando/recebeu/demorou/voltou). Diego pediu; liga quando quiser.
+
+**Marin** (2026-12-16): Claude, correção dos clientes fixos a pedido do Diego: agora baseados nos NPCs que já existem no jogo. Retratos novos em lote em `assets_binarios/assets/ui/clientes_fixos/` (bia=cliente_normal, enzo=cliente_normal_2, bruno=cliente_apressado, gabi=cliente_exigente, cabo_nunes=cliente_normal_7, seu_otavio=cliente_normal_10) e `data/clientes_fixos.json` atualizado com as falas combinando com cada um. Ignora a versão anterior inventada.
