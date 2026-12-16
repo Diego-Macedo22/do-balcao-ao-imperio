@@ -132,6 +132,15 @@ func _visivel(a: Vector3, b: Vector3) -> bool:
 	return true
 
 
+## Centro da célula andável mais perto de `p` (pra chegar perto de algo em cima da mesa).
+func ponto_livre_perto(p: Vector3) -> Vector3:
+	var c := _mais_perto_livre(_celula(Vector2(p.x, p.z)))
+	if c == Vector2i(-1, -1):
+		return Vector3(p.x, 0, p.z)
+	var m := _centro(c)
+	return Vector3(m.x, 0, m.y)
+
+
 func _mais_perto_livre(c: Vector2i) -> Vector2i:
 	if _astar.is_in_boundsv(c) and not _astar.is_point_solid(c):
 		return c
