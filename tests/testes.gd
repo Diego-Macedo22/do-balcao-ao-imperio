@@ -41,6 +41,7 @@ func _ready() -> void:
 	await _teste_vinhetas()
 	await _teste_reforma_e_charme()
 	await _teste_coracoes()
+	await _teste_clientes_fixos()
 	print("\n%d/%d testes passaram" % [_total - _falhas, _total])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
 	get_tree().quit(1 if _falhas > 0 else 0)
@@ -1992,7 +1993,8 @@ func _teste_reforma_e_charme() -> void:
 	var card_menta := pc.find_child("Reforma_pintura_menta", true, false) as Button
 	var card_lilas := pc.find_child("Reforma_pintura_lilas", true, false) as Button
 	checar(card_menta != null and card_menta.button_pressed, "aba Reforma marca a pintura atual")
-	checar(pc.find_child("Charme", true, false) != null and (pc.find_child("Charme", true, false) as Label).text.contains("★"), "aba mostra o charme em estrelas")
+	var estrela0 := pc.find_child("EstrelaCharme0", true, false) as TextureRect
+	checar(estrela0 != null and estrela0.texture != null and pc.find_child("EstrelaCharme4", true, false) != null, "aba mostra o charme em 5 estrelas da Marin")
 	checar(TelaComputador.amostra_reforma("pintura", "lilas") != null and TelaComputador.amostra_reforma("piso", "xadrez_suave") != null, "amostras das cores existem")
 	card_lilas.emit_signal("pressed")
 	checar(loja.pintura_atual() == "lilas" and card_lilas.button_pressed and not card_menta.button_pressed, "card do lilás pinta e fica marcado")
@@ -2058,6 +2060,64 @@ func _teste_coracoes() -> void:
 		checar(is_equal_approx(c2.paciencia, c2.paciencia_max * 2.0 / 5.0), "com o bloquinho: 2 corações de volta (%.1f)" % c2.paciencia)
 	else:
 		checar(false, "montar o teste do bloquinho (chegou=%s)" % c2.chegou())
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+func _teste_clientes_fixos() -> void:
+	print("Clientes fixos da Marin (nome, corações, pedido favorito, falas, voz e retrato)")
+	var lista := ClientesFixos.lista()
+	checar(lista.size() == 6, "6 clientes fixos (%d)" % lista.size())
+	var todos_ok := true
+	for f in lista:
+		todos_ok = todos_ok and ClientesFixos.retrato(f) != null and ResourceLoader.exists(ClientesFixos.voz(f)) \
+			and ResourceLoader.exists(Visuais.caminho("personagem", str(f["modelo"])))
+	checar(todos_ok, "todos têm retrato, voz e modelo")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	checar(ClientesFixos.sortear(rng, 1, 1, {}, []).is_empty(), "nível 1: nenhum fixo")
+	var cfg: Dictionary = Dados.clientes["fixos"]
+	var chance_antes := float(cfg["chance"])
+	cfg["chance"] = 1.0
+	var f1 := ClientesFixos.sortear(rng, 2, 3, {}, [])
+	checar(not f1.is_empty(), "nível 2: fixo pode chegar")
+	var hist := {}
+	for f in lista:
+		hist[f["id"]] = {"dia": 3}
+	checar(ClientesFixos.sortear(rng, 2, 3, hist, []).is_empty(), "cada um vem no máximo uma vez por dia")
+	checar(not ClientesFixos.sortear(rng, 2, 4, hist, []).is_empty(), "no dia seguinte voltam")
+	var ramo := Dados.ramo(Jogo.ramo)
+	var gabi := ClientesFixos.por_id("gabi")
+	var pg := ClientesFixos.pedido(gabi, ramo, rng, true, [], [], false)
+	checar(pg.receita == "x_salada_especial" and pg.fala.begins_with("Gabi: "), "Gabi pede o x-salada especial: " + pg.fala)
+	checar(pg.sem == ["cebola"] or not (ramo["cardapio"]["x_salada_especial"]["ingredientes"] as Array).has("cebola"), "Gabi: sem cebola")
+	var bia := ClientesFixos.por_id("bia")
+	var sem_maquina := ClientesFixos.pedido(bia, ramo, rng, true, [], [], false)
+	checar(sem_maquina.bebida == "" and not sem_maquina.fala.contains("hantilly"), "sem máquina de milkshake, a Bia pede outra coisa com a fala comum: " + sem_maquina.fala)
+	checar(ClientesFixos.pedido(bia, ramo, rng, true, [], ["cafe", "milkshake"], false).bebida == "milkshake", "com a máquina, milkshake")
+	var bruno := ClientesFixos.por_id("bruno")
+	var pb := ClientesFixos.pedido(bruno, ramo, rng, true, [], ["refri"], false)
+	checar(pb.combo(), "Bruno pede combo")
+	checar(ClientesFixos.pedido(bia, ramo, rng, true, [], ["milkshake"], true).fala.contains(ClientesFixos.fala(bia, "voltou")), "bem atendido ontem: fala de quem voltou")
+	# na loja
+	var loja := _nova_loja()
+	await _esperar(0.1)
+	Jogo.xp = Jogo.xp_do_nivel(2)
+	Jogo.nivel = 2
+	loja._novo_cliente()
+	var c: Cliente = loja.clientes[-1]
+	var id := str(c.fixo.get("id", ""))
+	checar(id != "" and Jogo.fixos.get(id, {}).get("dia", -1) == Jogo.dia, "fixo chegou e ficou anotado no dia (%s)" % id)
+	checar(c._modelo_id == str(c.fixo["modelo"]) and c.coracoes == int(c.fixo["coracoes"]), "modelo e corações do fixo")
+	var base := float(Dados.clientes["tipos"][c.tipo]["paciencia"]) / pow(Jogo.preco_mult, 1.2) * Charme.mult_paciencia(loja.charme_estrelas())
+	checar(is_equal_approx(c.paciencia_max, base * c.coracoes / 5.0), "paciência proporcional aos corações")
+	c.receber_lanche({}, 1.0)  # lanche vazio: nota baixa, mas conta a visita
+	checar(int(Jogo.fixos[id].get("visitas", 0)) == 1 and Jogo.fixos[id].has("ultima_nota"), "atendimento entra no histórico")
+	var salvo := Jogo.para_dict()
+	Jogo.fixos = {}
+	Jogo.de_dict(salvo)
+	checar(Jogo.fixos.has(id), "histórico dos fixos vai pro save")
+	cfg["chance"] = chance_antes
 	loja.queue_free()
 	await _esperar(0.1)
 

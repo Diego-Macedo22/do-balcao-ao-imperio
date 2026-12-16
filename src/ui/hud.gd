@@ -110,6 +110,7 @@ func _ready() -> void:
 	add_child(_toque)
 
 	Eventos.aviso.connect(_on_aviso)
+	Eventos.aviso_imagem.connect(func(texto: String, imagem: Texture2D): _on_aviso(texto, "fixo", imagem))
 	Eventos.nivel_subiu.connect(_on_nivel)
 	Eventos.fase_mudou.connect(_on_fase)
 	Eventos.marco.connect(_on_marco)
@@ -237,6 +238,7 @@ func _on_fase(fase: String) -> void:
 func _on_marco(id: String) -> void:
 	match id:
 		"meta":
+			Visuais.tocar("comemoracao")
 			vinheta("meta", Dados.t("vinheta_meta"), Dados.t("vinheta_meta_sub", {"xp": int(Dados.progressao.get("xp_meta", 50))}),
 				Color("#3E9B62"))
 		"primeiro":
@@ -244,6 +246,7 @@ func _on_marco(id: String) -> void:
 
 
 func _on_nivel(n: int) -> void:
+	Visuais.tocar("nivel_subiu")
 	vinheta("nivel", Dados.t("vinheta_nivel", {"n": n}), Dados.t("vinheta_nivel_sub"), Color("#D98A2B"))
 	_caixa_xp.pivot_offset = _caixa_xp.size / 2.0
 	var tw := create_tween()
@@ -252,11 +255,11 @@ func _on_nivel(n: int) -> void:
 
 
 const ICONE_AVISO := {"bom": "estrela_xp", "ruim": "paciencia", "info": "relogio"}
-const COR_AVISO := {"bom": Color("#3E9B62"), "ruim": Color("#D9534F"), "info": Color("#B07A55")}
+const COR_AVISO := {"bom": Color("#3E9B62"), "ruim": Color("#D9534F"), "info": Color("#B07A55"), "fixo": Color("#8A63D2")}
 
 
 ## Aviso em cartãozinho creme: faixa colorida do lado, ícone, entra com pop e sobe sumindo.
-func _on_aviso(texto: String, tipo: String) -> void:
+func _on_aviso(texto: String, tipo: String, imagem: Texture2D = null) -> void:
 	var cor: Color = COR_AVISO.get(tipo, COR_AVISO["info"])
 	var cartao := PanelContainer.new()
 	cartao.name = "Aviso"
@@ -281,10 +284,10 @@ func _on_aviso(texto: String, tipo: String) -> void:
 	linha.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cartao.add_child(linha)
 	var icone := TextureRect.new()
-	icone.texture = Visuais.icone(ICONE_AVISO.get(tipo, "relogio"))
+	icone.texture = imagem if imagem != null else Visuais.icone(ICONE_AVISO.get(tipo, "relogio"))
 	icone.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icone.custom_minimum_size = Vector2(34, 34)
+	icone.custom_minimum_size = Vector2(64, 64) if imagem != null else Vector2(34, 34)  # retrato maior
 	icone.visible = icone.texture != null
 	linha.add_child(icone)
 	var l := Tema.rotulo(texto, 22, Tema.TEXTO)

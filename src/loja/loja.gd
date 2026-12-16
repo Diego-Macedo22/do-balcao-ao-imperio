@@ -351,7 +351,7 @@ func reformar(tipo: String, id_reforma: String) -> bool:
 			if is_instance_valid(obj) and _pintavel(obj.id_peca):
 				obj.refazer_visual(str(Dados.peca(obj.id_peca).get("categoria", "loja")), modelo_da_peca(obj.id_peca),
 					opcoes_peca(Dados.peca(obj.id_peca)))
-	Visuais.tocar("brilho")
+	Visuais.tocar("estrela_charme")
 	Eventos.avisar(Dados.t("aviso_reforma_" + tipo), "bom")
 	layout_mudou()
 	return true
@@ -663,10 +663,25 @@ func _novo_cliente() -> void:
 		if sorteio <= 0.0:
 			tipo = k
 			break
-	var pedido := Pedido.gerar(Dados.ramo(Jogo.ramo), _rng, Dados.clientes, fritadeira != null,
-		Jogo.receitas_disponiveis(), sabores_disponiveis(), extras_disponiveis())
+	var presentes: Array = []
+	for outro in clientes:
+		if is_instance_valid(outro) and not outro.fixo.is_empty():
+			presentes.append(str(outro.fixo.get("id", "")))
+	var fixo := ClientesFixos.sortear(_rng, Jogo.nivel, Jogo.dia, Jogo.fixos, presentes)
+	var pedido: Pedido
+	if fixo.is_empty():
+		pedido = Pedido.gerar(Dados.ramo(Jogo.ramo), _rng, Dados.clientes, fritadeira != null,
+			Jogo.receitas_disponiveis(), sabores_disponiveis(), extras_disponiveis())
+	else:
+		var id_fixo := str(fixo.get("id", ""))
+		var voltou := float(Jogo.fixos.get(id_fixo, {}).get("ultima_nota", 0.0)) >= 4.0
+		pedido = ClientesFixos.pedido(fixo, Dados.ramo(Jogo.ramo), _rng, fritadeira != null,
+			Jogo.receitas_disponiveis(), sabores_disponiveis(), voltou)
+		Jogo.registrar_fixo(id_fixo)
+		Eventos.avisar_retrato(Dados.t("aviso_fixo_chegou", {"nome": fixo.get("nome", "")}), ClientesFixos.retrato(fixo))
 	var c := Cliente.new()
 	c.name = "Cliente%d" % _numero_cliente
+	c.fixo = fixo
 	add_child(c)
 	c.preparar(self, _numero_cliente, tipo, pedido, _rng)
 	# paciência menor quando o preço está alto
@@ -770,6 +785,8 @@ func anotar_pedido(c: Cliente, quem: String) -> void:
 	c.estado = "esperando"
 	reservar_assento(c)  # tem mesa livre? espera sentado e come lá
 	c.devolver_coracoes(float(Dados.clientes.get("coracoes_anotar", 1)))  # atenção devolve coração
+	if not c.fixo.is_empty():
+		c.falar(ClientesFixos.fala(c.fixo, "esperando"), 3.0)
 	if quem == "jogador" or quem == "atendente":
 		tickets.append(c.pedido)  # do atendente: fica no quadro até o cozinheiro pegar (ou o jogador fazer)
 		Eventos.avisar(Dados.t("aviso_pedido_anotado", {"n": c.numero}))
@@ -1244,6 +1261,7 @@ func abrir_tela(tela: Control) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hud.mostrar_controles(false)
 	ui.add_child(tela)
+	Visuais.tocar("pop_ui", -4.0)
 
 
 func fechar_tela() -> void:

@@ -5,6 +5,7 @@ var config: Dictionary = {}
 var ramos: Dictionary = {}
 var produtos: Dictionary = {}
 var clientes: Dictionary = {}
+var clientes_fixos: Dictionary = {}  # da Marin: nome, modelo, corações, falas
 var funcionarios: Dictionary = {}
 var textos: Dictionary = {}
 var construcao: Dictionary = {}
@@ -21,6 +22,7 @@ func carregar() -> void:
 	ramos = _ler("res://data/ramos.json")
 	produtos = _ler("res://data/produtos.json")
 	clientes = _ler("res://data/clientes.json")
+	clientes_fixos = _ler("res://data/clientes_fixos.json")
 	funcionarios = _ler("res://data/funcionarios.json")
 	textos = _ler("res://data/textos_ptbr.json")
 	construcao = _ler("res://data/construcao.json")

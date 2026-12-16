@@ -753,10 +753,26 @@ func icone(id: String) -> Texture2D:
 	return null
 
 
+## Sons que o código chamava antes de existirem, agora com os da Marin.
+const APELIDOS_SOM := {"sininho": "sino_porta", "comprou": "caixa_dinheiro", "vendeu": "moedas"}
+
+
 func tocar(id_som: String, volume_db: float = 0.0) -> void:
-	var c := caminho("sfx", id_som)
+	var c := caminho("sfx", APELIDOS_SOM.get(id_som, id_som))
 	if not ResourceLoader.exists(c):
 		_marcar_faltando(c, "sfx")
+		return
+	for p in _sons:
+		if not p.playing:
+			p.stream = load(c)
+			p.volume_db = volume_db
+			p.play()
+			return
+
+
+## Toca um arquivo de áudio pelo caminho (voz de cliente fixo). Sem o arquivo, fica quieto.
+func tocar_arquivo(c: String, volume_db: float = 0.0) -> void:
+	if not ResourceLoader.exists(c):
 		return
 	for p in _sons:
 		if not p.playing:

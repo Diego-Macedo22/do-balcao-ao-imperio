@@ -4,6 +4,20 @@
   "_doc_coracoes": "A paciência aparece em corações (coracoes por tipo, padrão 5). Anotar o pedido devolve coracoes_anotar corações; anotar com o bloquinho devolve mais coracoes_bloquinho. Cada coração = paciencia / coracoes segundos.",
   "coracoes_anotar": 1,
   "coracoes_bloquinho": 1,
+  "fixos": {
+    "_doc": "Clientes fixos (lista e falas em data/clientes_fixos.json, da Marin). A partir de nivel_minimo, cada cliente que chega tem 'chance' de ser um fixo; cada fixo vem no máximo uma vez por dia, e quem saiu com nota 4+ pesa peso_voltou_feliz no sorteio. pedido = como o favorito vira pedido do jogo: receita, sem, fritas, bebida (sabor) ou qualquer_bebida (combo). O que a loja não tiver sai do pedido.",
+    "nivel_minimo": 2,
+    "chance": 0.15,
+    "peso_voltou_feliz": 2.5,
+    "pedido": {
+      "bia": {"bebida": "milkshake"},
+      "enzo": {"bebida": "cafe"},
+      "bruno": {"fritas": true, "qualquer_bebida": true},
+      "gabi": {"receita": "x_salada_especial", "sem": ["cebola"]},
+      "cabo_nunes": {"receita": "x_tudo", "sem": ["tomate"]},
+      "seu_otavio": {"receita": "classico", "bebida": "cafe"}
+    }
+  },
   "tipos": {
     "normal":    { "paciencia": 90, "queda": 90, "peso": 6, "gorjeta_mult": 1.0, "velocidade": 1.6 },
     "apressado": { "paciencia": 60, "queda": 60, "peso": 3, "gorjeta_mult": 1.4, "velocidade": 2.4 },

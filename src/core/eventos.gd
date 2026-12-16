@@ -3,6 +3,7 @@ extends Node
 
 signal dinheiro_mudou(valor: float)
 signal aviso(texto: String, tipo: String)  # tipo: "info", "bom", "ruim"
+signal aviso_imagem(texto: String, imagem: Texture2D)  # aviso com retrato (cliente fixo chegando)
 signal fase_mudou(fase: String)
 signal pedidos_mudaram()
 signal mao_mudou()
@@ -13,6 +14,10 @@ signal funcionario_contratado(dados: Dictionary)
 
 func avisar(texto: String, tipo: String = "info") -> void:
 	aviso.emit(texto, tipo)
+
+
+func avisar_retrato(texto: String, imagem: Texture2D) -> void:
+	aviso_imagem.emit(texto, imagem)
 signal xp_mudou(xp: int, nivel: int)
 signal nivel_subiu(nivel: int)
 signal marco(id: String)  # momentos de vinheta: "meta" (bateu a meta do dia), "primeiro" (primeiro cliente do jogo)

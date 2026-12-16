@@ -23,6 +23,8 @@ var _rota: Array[Vector3] = []
 var _balao: Label3D
 var _anel: AnelCoracoes  # paciência em corações
 var coracoes := 5
+var fixo: Dictionary = {}  # cliente fixo da Marin (ClientesFixos); vazio = cliente comum
+var _voz_tocada := false
 var _fala_temporaria := ""
 var _tempo_fala := 0.0
 var _passo := 0.0
@@ -56,6 +58,11 @@ func preparar(p_loja: Node, p_numero: int, p_tipo: String, p_pedido: Pedido, rng
 	paciencia_max = float(dados_tipo.get("paciencia", 60))
 	paciencia = paciencia_max
 	coracoes = int(dados_tipo.get("coracoes", 5))
+	if not fixo.is_empty():
+		# fixo: os corações dele (3 = impaciente). Cada coração vale o mesmo tempo de um cliente comum.
+		coracoes = int(fixo.get("coracoes", 5))
+		paciencia_max *= float(coracoes) / 5.0
+		paciencia = paciencia_max
 	queda = float(dados_tipo.get("queda", paciencia_max))
 	collision_layer = 1 | 2  # 1: o jogador esbarra (não atravessa); 2: dá pra mirar e interagir
 	collision_mask = 0
@@ -77,9 +84,10 @@ func preparar(p_loja: Node, p_numero: int, p_tipo: String, p_pedido: Pedido, rng
 		add_child(cabeca)
 	else:
 		cabeca.free()
-	_balao = _criar_label(2.12, 34)
+	_balao = _criar_label(2.22, 34)
+	_balao.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM  # fala comprida cresce pra cima, longe dos corações
 	_anel = AnelCoracoes.new()
-	_anel.position.y = 1.78
+	_anel.position.y = 1.9
 	add_child(_anel)
 
 
@@ -366,10 +374,13 @@ func _atualizar_paciencia(delta: float) -> void:
 	# atrás de outros clientes na fila a culpa não é do jogador: o tempo pesa bem menos
 	if estado == "fila":
 		ritmo *= float(Dados.clientes.get("ritmo_fila", 0.25))
+	ritmo *= float(fixo.get("ritmo_paciencia", 1.0))
 	paciencia = maxf(paciencia - delta * ritmo, -queda)
 	# não vai embora: passou da paciência, fica de cara feia e a nota de espera vai caindo
 	if paciencia < 0.0 and not Cara.esta_zangado(_corpo):
 		Cara.zangar(_corpo, true)
+		if not fixo.is_empty():
+			falar(ClientesFixos.fala(fixo, "demorou"), 3.0)
 
 
 ## 1 enquanto está dentro da paciência; depois cai até 0 em `queda` segundos.
@@ -387,6 +398,9 @@ func _atualizar_textos(delta: float) -> void:
 		match estado:
 			"balcao":
 				_balao.text = pedido.fala if pedido.responsavel == "" and chegou() else ""
+				if not fixo.is_empty() and not _voz_tocada and chegou():
+					_voz_tocada = true
+					Visuais.tocar_arquivo(ClientesFixos.voz(fixo))  # a voz dele, chegando no balcão
 			"esperando":
 				_balao.text = "#%d %s" % [numero, pedido.resumo()]
 			_:
@@ -447,6 +461,8 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 	var espera := nota_espera()
 	avaliacao["espera"] = espera
 	var nota_lanche := float(avaliacao["nota"])
+	if nota_lanche < 3.0:
+		Visuais.tocar("erro_pedido")  # lanche errado
 	var bonus_combo := float(ramo_dados.get("acompanhamentos", {}).get("combo", {}).get("gorjeta", 1.0)) \
 		if bool(avaliacao.get("combo", false)) else 1.0
 	pagamento = Pedido.calcular_pagamento(pedido.preco(lanche, ramo_dados), nota_lanche,
@@ -458,7 +474,11 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 	avaliacao["nota_final"] = nota
 	Jogo.registrar_atendimento(nota)
 	var chave := "falas_feliz" if nota >= 4.0 else ("falas_ok" if pagamento["paga"] else "falas_bravo")
-	falar(_sortear(chave))
+	if fixo.is_empty():
+		falar(_sortear(chave))
+	else:
+		falar(ClientesFixos.fala(fixo, "recebeu" if nota >= 3.0 else "demorou"), 3.0)
+		Jogo.registrar_fixo(str(fixo.get("id", "")), nota)
 	Cara.zangar(_corpo, not pagamento["paga"])
 	_andando = false
 	if sentado and _corpo_sentado != null and _corpo_sentado.visible:
@@ -489,6 +509,8 @@ func sair(chave_fala: String = "") -> void:
 
 ## Cliente "normal" sorteia entre as variações que a Marin fez (cliente_normal, _2, _3...).
 func _sortear_modelo(rng: RandomNumberGenerator) -> String:
+	if not fixo.is_empty():
+		return str(fixo.get("modelo", "cliente_normal"))
 	var base := "cliente_" + tipo
 	var opcoes: Array[String] = [base]
 	for i in range(2, 30):

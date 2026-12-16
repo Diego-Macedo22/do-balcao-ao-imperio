@@ -463,10 +463,29 @@ func _escolher(id: String) -> void:
 # --- Reforma: pintura das paredes e piso, na hora -------------------------------------------------
 
 var _rotulo_charme: Label
+var _estrelas_charme: Array = []  # TextureRect com a estrela da Marin (cheia/vazia)
+const ESTRELA := "res://assets/ui/reforma/estrela_charme%s.png"
 
 
 func _montar_reforma() -> void:
-	_rotulo_charme = Tema.rotulo("", 22, Tema.TEXTO)
+	var linha_charme := HBoxContainer.new()
+	linha_charme.alignment = BoxContainer.ALIGNMENT_CENTER
+	linha_charme.add_theme_constant_override("separation", 6)
+	_area.add_child(linha_charme)
+	var titulo_c := Tema.rotulo(Dados.t("pc_charme_titulo"), 24, Tema.TEXTO)
+	titulo_c.add_theme_font_override("font", Tema.fonte(true))
+	titulo_c.autowrap_mode = TextServer.AUTOWRAP_OFF
+	linha_charme.add_child(titulo_c)
+	_estrelas_charme.clear()
+	for i in 5:
+		var est := TextureRect.new()
+		est.name = "EstrelaCharme%d" % i
+		est.custom_minimum_size = Vector2(34, 34)
+		est.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		est.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		linha_charme.add_child(est)
+		_estrelas_charme.append(est)
+	_rotulo_charme = Tema.rotulo("", 20, Tema.TEXTO)
 	_rotulo_charme.name = "Charme"
 	_rotulo_charme.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_rotulo_charme.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -493,7 +512,9 @@ func _montar_reforma() -> void:
 ## Textura do módulo da Marin (parede_menta → a png que veio dentro do .glb), pra servir de amostra.
 static func amostra_reforma(tipo: String, id: String) -> Texture2D:
 	var modulo := ("parede_" if tipo == "pintura" else "piso_") + id
-	var c := "res://assets/modelos/construcao/%s_%s.png" % [modulo, modulo]
+	var c := "res://assets/ui/reforma/amostra_%s.png" % modulo  # amostras da Marin
+	if not ResourceLoader.exists(c):
+		c = "res://assets/modelos/construcao/%s_%s.png" % [modulo, modulo]  # a textura do módulo
 	return load(c) if ResourceLoader.exists(c) else null
 
 
@@ -551,9 +572,14 @@ func _atualizar_reforma() -> void:
 	if _rotulo_charme == null or not is_instance_valid(_rotulo_charme):
 		return
 	var e := loja.charme_estrelas()
-	_rotulo_charme.text = Dados.t("pc_charme", {"estrelas": Charme.texto_estrelas(e),
+	_rotulo_charme.text = Dados.t("pc_charme", {
 		"paciencia": int(round((Charme.mult_paciencia(e) - 1.0) * 100.0)),
 		"gorjeta": int(round((Charme.mult_gorjeta(e) - 1.0) * 100.0))})
+	var cheias := clampi(int(round(e)), 0, 5)
+	for i in _estrelas_charme.size():
+		var c := ESTRELA % ("" if i < cheias else "_vazia")
+		(_estrelas_charme[i] as TextureRect).texture = load(c) if ResourceLoader.exists(c) else null
+		(_estrelas_charme[i] as TextureRect).set_meta("cheia", i < cheias)
 	for tipo in ["pintura", "piso"]:
 		var atual: String = loja.pintura_atual() if tipo == "pintura" else loja.piso_atual()
 		var fileira := _area.find_child("Fileira_" + tipo, true, false)

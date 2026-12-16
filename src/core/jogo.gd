@@ -21,6 +21,7 @@ var nivel: int = 1
 var liberados: Array = []  # ingredientes que a loja já pode usar (data/progressao.json)
 var equipamentos: Array = []  # melhorias compradas
 var novidades: Dictionary = {}  # id -> dia em que foi comprado (selo "novo!" por um dia)
+var fixos: Dictionary = {}  # cliente fixo -> {visitas, dia (última vinda), ultima_nota}
 var fase: String = "fechada"  # fechada, aberta, fechando, balanco
 var registro: Dictionary = {}  # contabilidade do dia em andamento
 
@@ -48,6 +49,7 @@ func novo_jogo(p_personagem: String) -> void:
 	liberados = liberados_iniciais()
 	equipamentos = equipamentos_iniciais()
 	novidades = {}
+	fixos = {}
 	iniciar_dia()
 	salvar()
 
@@ -167,6 +169,17 @@ func registrar_atendimento(nota: float) -> void:
 	if int(registro["atendidos"]) == meta_do_dia():
 		Eventos.marco.emit("meta")
 	ganhar_xp(int(round(nota * float(Dados.progressao.get("xp_por_nota", 10)))))
+
+
+## Cliente fixo veio hoje (chegando) ou foi atendido (com nota): o histórico decide se ele volta e o que lembra.
+func registrar_fixo(id: String, nota := -1.0) -> void:
+	var h: Dictionary = fixos.get(id, {"visitas": 0})
+	if nota < 0.0:
+		h["dia"] = dia
+	else:
+		h["visitas"] = int(h.get("visitas", 0)) + 1
+		h["ultima_nota"] = nota
+	fixos[id] = h
 
 
 func registrar_perda() -> void:
@@ -485,6 +498,7 @@ func para_dict() -> Dictionary:
 		"funcionarios": funcionarios, "controles_toque": controles_toque,
 		"layout": layout, "encomendas": encomendas,
 		"xp": xp, "liberados": liberados, "equipamentos": equipamentos, "novidades": novidades,
+		"fixos": fixos,
 	}
 
 
@@ -507,6 +521,7 @@ func de_dict(d: Dictionary) -> void:
 	liberados = d.get("liberados", liberados_iniciais() + ["bacon"])
 	equipamentos = d.get("equipamentos", equipamentos_iniciais())
 	novidades = d.get("novidades", {})
+	fixos = d.get("fixos", {})
 	iniciar_dia()
 
 
