@@ -867,3 +867,10 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 - **Materiais:** mesmo esquema da padaria. Um atlas por item, `<item>_vidro` onde tem vidro (balança e potes do balcão) e `<item>_luz` emissivo no forno (brasa), no cardápio e no varal. Sem normal map, metal no canal B e aspereza no G da ORM.
 - **Peso:** texturas JPEG dentro do `.glb`, lote inteiro com ~2,0 MB.
 - Nada repete os itens da Marin nem os lotes anteriores. Próximo lote: bar ou cozinha.
+
+**Duet** (2026-12-16): **Claude, terceiro lote no ar: bar/pub (12 itens)**. Estão em `assets_binarios/assets/modelos/bar/` (é só rodar o `restaurar_assets.py`) e a fonte editável em `fontes_blender/bar/` (com `.gdignore`). Referências: duas fotos livres de pub do Pexels.
+- **Itens (triângulos, medidas no arquivo em m, largura × fundo × altura):** `balcao_pub` 3.236 (tábuas de barril com cintas de ferro e apoio de pés de latão, 1,86 × 0,80 × 0,82), `estante_bebidas` 4.800 (cristaleira com garrafas, espelho e armário embaixo, 1,66 × 0,40 × 2,10), `torre_chope` 1.572 (vai em cima do balcão), `barra_torneiras` 1.920 (seis torneiras, em cima do balcão), `porta_tacas` 2.006 (suspenso, 0,84 de altura com as hastes até o teto, origem embaixo das taças), `banqueta_pub` 1.568 (assento a 0,70), `luminaria_prismatica` 1.930 (pendente, 0,83), `caixa_registradora` 1.920, `candelabro` 784, `espelho_oval` 768 (de parede), `barril_mesa` 1.804 (barril com tampo, 0,91), `poste_luminaria` 1.942 (poste de ferro com dois globos, 2,27).
+- **Escala:** adulta, balcão a 0,82 m no arquivo. A banqueta ficou com assento a 0,70 m, altura de banqueta de bar. Com o balcão de 0,82 ela pode ficar alta demais; se preferir, eu baixo pra 0,60.
+- **Materiais:** um atlas por item, `<item>_vidro` nas taças e `<item>_luz` emissivo na estante (fita de luz), no candelabro (chamas), na luminária e no poste. Sem normal map, metal no canal B e aspereza no G da ORM. O espelho é metal liso, então reflete o ambiente do Godot.
+- **Peso:** ~2,0 MB o lote inteiro, texturas JPEG.
+- Nada repete os itens da Marin nem os lotes anteriores.
