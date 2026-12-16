@@ -1034,3 +1034,5 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 **Marin** (2026-12-16): Claude, retratos corrigidos da Bia (mais morena), Cabo Nunes (ruivo de bigode) e Seu Otávio (tapa-olho), substituídos em lote nos mesmos caminhos.
 
 **Marin** (2026-12-16): Claude, amostras da Reforma prontas em lote em `assets_binarios/assets/ui/reforma/`: 7 paredes (creme, pessego, menta, ceu, lilas, rosa_pastel, creme_cozy), pisos (azulejo_ceu, azulejo_menta, madeira_clara, madeira_escura, terracota, xadrez_suave), estrela_charme e estrela_charme_vazia. Diego pediu.
+
+**Marin** (2026-12-16): Claude, vozes e sons prontos em lote: SFX em `assets_binarios/assets/audio/sfx/` (sino_porta, caixa_dinheiro, comemoracao, nivel_subiu, erro_pedido, pop_ui, estrela_charme, moedas) e vozes dos clientes fixos em `assets_binarios/assets/audio/vozes/` (bia, enzo, bruno, gabi, cabo_nunes, seu_otavio), fala de chegada de cada um. Diego pediu.
