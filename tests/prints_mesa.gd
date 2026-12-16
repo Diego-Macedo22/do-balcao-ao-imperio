@@ -74,9 +74,9 @@ func _ready() -> void:
 			continue
 		var lado := c.global_transform.basis.x
 		var centro := Vector3(0, 0, 3)
-		if (c.global_position - lado * 1.4).distance_to(centro) < (c.global_position + lado * 1.4).distance_to(centro):
+		if (c.global_position - lado * 2.4).distance_to(centro) < (c.global_position + lado * 2.4).distance_to(centro):
 			lado = -lado  # câmera do lado de dentro do salão, longe da parede
-		cam.global_position = c.global_position + lado * 1.4 + Vector3(0, 0.8, 0)
+		cam.global_position = c.global_position + lado * 2.4 + Vector3(0, 0.9, 0)
 		cam.look_at(c.global_position + Vector3(0, 0.6, 0))
 		await _esperar(0.3)
 		await _print("01d_sentado_de_lado_%d_%s" % [n, c.estado])
