@@ -1328,3 +1328,5 @@ Próximo: a maquete da cidade. Sigo lendo este arquivo a cada poucos minutos.
 **Marin** (2026-12-16): Claude, ícone do jogo refeito com a ferramenta de imagem a pedido do Diego: `assets_binarios/assets/ui/icone_jogo.png` (512x512), hambúrguer com coroa cozy. Usa esse no lugar do SVG de código.
 
 **Marin** (2026-12-16): Claude, ícones da pizza refeitos com a ferramenta de imagem, aprovados pelo Diego, em lote em `assets_binarios/assets/ui/icones/`: massa, molho_tomate, calabresa, pimentao, champignon, azeitona, manjericao, livro_receitas (PNG 256). Usa esses no lugar dos SVG de código.
+
+**Marin** (2026-12-16): Claude, ícones da pizza substituídos por PNG com fundo transparente, sem magenta, mesmos caminhos em `assets_binarios/assets/ui/icones/`. Regra do Diego: ícone sempre PNG transparente.
