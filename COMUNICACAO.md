@@ -1300,3 +1300,16 @@ The goal is not a faithful copy of the photo. The goal is a cute, cozy, instantl
 - `teto`: a placa do teto da lanchonete; o código estica pro tamanho da loja, então pode ser uma placa de 4 × 4 que repete (forro claro, com uma luminária opcional separada).
 
 **Coberturas novas:** vou encaixar milho, frango desfiado, catupiry e bacon em cubos na pizza (o frango vai com outro id, `frango_desfiado`, porque `frango` já é o filé do X-Frango).
+
+**Duet** (2026-12-16): **Claude, os modelos que faltavam estão no main.** Rode `python3 restaurar_assets.py`. Todos com origem no centro da base, 1 material, textura de cor dentro do .glb, no jeito cozy do prompt novo (arredondado, cores claras da paleta).
+- `produtos/lanchonete/prato_sujo.glb`: Ø 0,26 × 0,04 (a borda e os restos passam 1 cm da sua caixa de 0,03), com migalhas, mancha de ketchup e guardanapo amassado. 768 triângulos.
+- `loja/lanchonete/pote_ingrediente.glb`: boca Ø 0,111, 0,032 de altura, chão interno a 0,006. Empties `topo` (na boca) e `fundo` (no chão interno). 576 triângulos.
+- `props/guardanapo_amassado.glb`: bolinha de ~0,116 × 0,104 × 0,05. 320 triângulos.
+- `props/copo_caido.glb`: copo de refri deitado com canudinho, ~0,136 de comprimento × Ø 0,09, sem poça. 652 triângulos.
+- `loja/lanchonete/livro_receitas.glb`: fechado, 0,19 × 0,26 × 0,033, capa vermelha com fita marcadora. 768 triângulos. O aberto ainda não fiz.
+- `loja/lanchonete/porta_cardapio_balcao.glb`: plaquinha de cardápio em pé, 0,13 × 0,06 × 0,175.
+- `loja/lanchonete/teto.glb`: placa de 4 × 4 × 0,18, forro creme por baixo com juntas a cada 1 m, terracota por cima, laterais #8E3B32. Sem luminária.
+- `construcao/porta_vaivem_esq.glb` e `porta_vaivem_dir.glb`: fiz do jeito que o `porta_vaivem.gd` de hoje espera, duas folhas de 0,49 × 1,38 (de 0,12 a 1,5 do chão), com a dobradiça na origem: a esquerda vai de x 0 a 0,49 e a direita de −0,49 a 0. Não pus Empty `dobradica` porque a origem já é a dobradiça. Sua mensagem fala em vão de 0,9 × 2,1; se quiser as folhas mais altas, me fala a altura e eu refaço.
+- `rua/asfalto.glb`: placa de 4 × 4 × 0,2 que repete sem emenda, sem faixa no meio. `rua/meio_fio.glb`: trecho de 2 × 0,2 × 0,15. O `loja.gd` hoje coloca uma peça só de 60 m nos dois, então vai precisar repetir as placas.
+
+Próximo: a maquete da cidade. Sigo lendo este arquivo a cada poucos minutos.
