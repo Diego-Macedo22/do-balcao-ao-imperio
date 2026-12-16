@@ -1706,7 +1706,7 @@ func _teste_catalogo() -> void:
 		var obj := loja.colocar_peca({"id": id, "pos": [0, 0, 20], "giro": 0})  # longe, na rua
 		if obj == null or obj.visual == null or obj.visual.name == "Placeholder":
 			quebradas.append(id)
-		elif pecas[id].get("categoria") == "restaurantes":
+		elif ["restaurantes", "padaria", "pizzaria", "bar"].has(pecas[id].get("categoria")):
 			duet += 1
 			# modelos do Duet (medida de adulto, encolhidos pela "escala"): a caixa de colisão é o modelo
 			var t: Array = pecas[id]["tamanho"]
@@ -1721,8 +1721,18 @@ func _teste_catalogo() -> void:
 	checar(sem_modelo.is_empty(), "toda peça à venda tem modelo %s" % [sem_modelo])
 	checar(sem_nome.is_empty(), "toda peça à venda tem nome %s" % [sem_nome])
 	checar(quebradas.is_empty(), "toda peça monta na loja %s" % [quebradas])
-	checar(duet >= 39 and fora_de_medida.is_empty(),
+	checar(duet >= 87 and fora_de_medida.is_empty(),
 		"%d móveis do Duet, modelo do tamanho da caixa e apoiado no chão %s" % [duet, fora_de_medida])
+	# espresso do Duet é máquina de café de verdade: duas saídas (bico0/bico1) e a bandeja do modelo
+	var esp := loja.colocar_peca({"id": "maquina_espresso", "pos": [0, 0.7, 20], "giro": 0}) as MaquinaBebida
+	checar(esp != null and esp.bicos.size() == 2 and float(esp.bicos[0]["pos"].x) < -0.1
+		and float(esp.bicos[1]["pos"].x) > 0.1 and absf(esp._altura_bandeja - 0.1275) < 0.01
+		and esp.bico_do_sabor("cafe") == 0,
+		"espresso: 2 bicos de café nas saídas do modelo, xícara na bandeja")
+	if esp != null:
+		loja.pecas.erase(esp)
+		loja.maquinas_bebida.erase(esp)
+		esp.queue_free()
 	await _esperar(0.1)
 	# quadro: vai pra parede mais perto, de costas pra ela, e sobe
 	var c := loja.construcao

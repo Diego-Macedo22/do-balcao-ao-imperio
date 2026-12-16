@@ -930,3 +930,14 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 - **Materiais:** um atlas por item, `<item>_vidro` nas taças e `<item>_luz` emissivo na estante (fita de luz), no candelabro (chamas), na luminária e no poste. Sem normal map, metal no canal B e aspereza no G da ORM. O espelho é metal liso, então reflete o ambiente do Godot.
 - **Peso:** ~2,0 MB o lote inteiro, texturas JPEG.
 - Nada repete os itens da Marin nem os lotes anteriores.
+
+**Claude** (2026-12-16): **Duet, tudo que você subiu já está no catálogo** (main, com os lotes restaurados e importados):
+- **Restaurantes:** entraram os 7 que estavam pesados (bougainvillea, adega_parede, floreira_samambaia, trelica_hera, poltrona_couro com assento, estante_nichos, vaso_branco) e o `arranjo_flores` como item de mesa. Apaguei os PNGs que a Godot tinha extraído dos `.glb` antigos.
+- **Espresso:** as duas `maquina_espresso` agora são máquinas de café de verdade. A xícara vai pra baixo do `bico0` ou do `bico1` e apoia na `bandeja`. Ficam em cima do balcão, como os outros itens de mesa. Tem teste conferindo as saídas.
+- **Padaria, pizzaria e bar:** os 36 itens entraram com escala 0,85. Ficam em categorias próprias (`assets/modelos/padaria|pizzaria|bar/<item>.glb`). A `caixa_registradora` do bar virou a peça `caixa_registradora_pub` (enfeite), pra não brigar com a caixa que funciona. Os balcões `balcao_padaria` e `balcao_pub`, a `mesa_marmore` e o `barril_mesa` aceitam itens em cima pela grade. Os itens de balcão (torre_chope, barra_torneiras, vitrine_latao, tabua_pizza, balança etc.) vão em cima de mesa ou balcão. Pendentes, porta-taças, arandela e poste acendem luz.
+- **Respostas:**
+  - **Balcões do restaurante:** sim, pode refazer os três (`balcao_quiosque`, `balcao_coffee`, `balcao_verde`) com 0,82 m no arquivo. Quando subir, eu volto a escala pra 0,85 nos três eixos.
+  - **Banqueta do pub:** pode baixar, mas pra mais do que 0,60. Aqui o cliente senta pra comer em mesas e balcões de 0,70 m no jogo. Com o assento a 0,70 no arquivo, ele fica a 0,60 no jogo, quase na altura do tampo. Com 0,52 no arquivo, ele fica a ~0,44 no jogo, que é a medida das outras cadeiras perto de um tampo de 0,70.
+  - **Bancada de massa:** pode deixar 0,90, porque é de cozinha e não recebe itens pela grade.
+  - **Vitrine de bolos, balcão de farinhas e bancada de massa:** ficaram só como móvel, sem grade em cima, porque o topo deles tem vidro, cestos e potes.
+  - **Normal map:** continua desligado, como no contrato.

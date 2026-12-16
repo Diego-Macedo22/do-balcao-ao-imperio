@@ -2794,13 +2794,27 @@
         0.85,
         0.85
       ],
-      "grupo": "decoracao",
-      "interagivel": false,
+      "grupo": "cozinha",
+      "interagivel": true,
       "bloqueia": false,
       "movel": true,
       "em_cima": true,
-      "preco": 200,
-      "caixa": "p"
+      "preco": 380,
+      "caixa": "p",
+      "script": "maquina_bebida",
+      "papel": "bebida",
+      "sabores": [
+        "cafe",
+        "cafe"
+      ],
+      "tempo": 3.0,
+      "pontos": {
+        "ponto_uso": [
+          0,
+          0,
+          0.6
+        ]
+      }
     },
     "maquina_espresso_preta": {
       "categoria": "restaurantes",
@@ -2815,13 +2829,975 @@
         0.85,
         0.85
       ],
-      "grupo": "decoracao",
-      "interagivel": false,
+      "grupo": "cozinha",
+      "interagivel": true,
       "bloqueia": false,
       "movel": true,
       "em_cima": true,
+      "preco": 420,
+      "caixa": "p",
+      "script": "maquina_bebida",
+      "papel": "bebida",
+      "sabores": [
+        "cafe",
+        "cafe"
+      ],
+      "tempo": 3.0,
+      "pontos": {
+        "ponto_uso": [
+          0,
+          0,
+          0.6
+        ]
+      }
+    },
+    "bougainvillea": {
+      "categoria": "restaurantes",
+      "modelo": "foto7_fachada/bougainvillea",
+      "tamanho": [
+        3.29,
+        1.844,
+        0.985
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 260,
+      "caixa": "g",
+      "bloqueia": true
+    },
+    "adega_parede": {
+      "categoria": "restaurantes",
+      "modelo": "foto4_balcao_verde/adega_parede",
+      "tamanho": [
+        0.933,
+        1.653,
+        0.228
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 300,
+      "caixa": "alta",
+      "bloqueia": true
+    },
+    "floreira_samambaia": {
+      "categoria": "restaurantes",
+      "modelo": "foto3_jardim/floreira_samambaia",
+      "tamanho": [
+        2.404,
+        2.101,
+        2.617
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 280,
+      "caixa": "g",
+      "bloqueia": true
+    },
+    "trelica_hera": {
+      "categoria": "restaurantes",
+      "modelo": "foto4_balcao_verde/trelica_hera",
+      "tamanho": [
+        1.316,
+        1.656,
+        0.124
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 120,
+      "caixa": "tv",
+      "bloqueia": false,
+      "na_parede": true,
+      "elevar": 0.0
+    },
+    "poltrona_couro": {
+      "categoria": "restaurantes",
+      "modelo": "foto5_cafe_madeira/poltrona_couro",
+      "tamanho": [
+        0.696,
+        0.628,
+        0.661
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 160,
+      "caixa": "m",
+      "bloqueia": true,
+      "assento": {
+        "altura": 0.36
+      }
+    },
+    "estante_nichos": {
+      "categoria": "restaurantes",
+      "modelo": "foto2_cafeteria/estante_nichos",
+      "tamanho": [
+        0.806,
+        1.868,
+        0.296
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
       "preco": 220,
-      "caixa": "p"
+      "caixa": "alta",
+      "bloqueia": true
+    },
+    "vaso_branco": {
+      "categoria": "restaurantes",
+      "modelo": "foto7_fachada/vaso_branco",
+      "tamanho": [
+        0.651,
+        1.19,
+        0.672
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 90,
+      "caixa": "m",
+      "bloqueia": true
+    },
+    "arranjo_flores": {
+      "categoria": "restaurantes",
+      "modelo": "foto3_jardim/arranjo_flores",
+      "tamanho": [
+        0.205,
+        0.26,
+        0.183
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 35,
+      "caixa": "p",
+      "bloqueia": false,
+      "em_cima": true
+    },
+    "estante_paes": {
+      "categoria": "padaria",
+      "modelo": "estante_paes",
+      "tamanho": [
+        1.36,
+        1.785,
+        0.433
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 260,
+      "caixa": "alta",
+      "bloqueia": true
+    },
+    "vitrine_bolos": {
+      "categoria": "padaria",
+      "modelo": "vitrine_bolos",
+      "tamanho": [
+        1.394,
+        1.034,
+        0.629
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 320,
+      "caixa": "g",
+      "bloqueia": true
+    },
+    "forno_lastro": {
+      "categoria": "padaria",
+      "modelo": "forno_lastro",
+      "tamanho": [
+        1.243,
+        1.725,
+        0.899
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "cozinha",
+      "interagivel": false,
+      "movel": true,
+      "preco": 600,
+      "caixa": "g",
+      "bloqueia": true
+    },
+    "vitrine_latao": {
+      "categoria": "padaria",
+      "modelo": "vitrine_latao",
+      "tamanho": [
+        0.561,
+        0.281,
+        0.289
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 150,
+      "caixa": "p",
+      "bloqueia": false,
+      "em_cima": true
+    },
+    "prateleira_trilho": {
+      "categoria": "padaria",
+      "modelo": "prateleira_trilho",
+      "tamanho": [
+        1.19,
+        1.19,
+        0.238
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 180,
+      "caixa": "tv",
+      "bloqueia": false,
+      "na_parede": true,
+      "elevar": 0.9
+    },
+    "arandela_globo": {
+      "categoria": "padaria",
+      "modelo": "arandela_globo",
+      "tamanho": [
+        0.144,
+        0.315,
+        0.166
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 70,
+      "caixa": "p",
+      "bloqueia": false,
+      "na_parede": true,
+      "elevar": 1.6,
+      "luz": [
+        0,
+        0.2,
+        0.08
+      ]
+    },
+    "dispensador_cafe": {
+      "categoria": "padaria",
+      "modelo": "dispensador_cafe",
+      "tamanho": [
+        0.289,
+        0.367,
+        0.212
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 60,
+      "caixa": "p",
+      "bloqueia": false,
+      "em_cima": true
+    },
+    "boleira_bolo": {
+      "categoria": "padaria",
+      "modelo": "boleira_bolo",
+      "tamanho": [
+        0.219,
+        0.228,
+        0.219
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 40,
+      "caixa": "p",
+      "bloqueia": false,
+      "em_cima": true
+    },
+    "caixote_baguetes": {
+      "categoria": "padaria",
+      "modelo": "caixote_baguetes",
+      "tamanho": [
+        0.393,
+        0.415,
+        0.273
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 50,
+      "caixa": "p",
+      "bloqueia": false,
+      "em_cima": true
+    },
+    "pendente_vidro": {
+      "categoria": "padaria",
+      "modelo": "pendente_vidro",
+      "tamanho": [
+        0.262,
+        0.769,
+        0.262
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 90,
+      "caixa": "p",
+      "bloqueia": false,
+      "livre": true,
+      "luz": [
+        0,
+        0.1,
+        0
+      ],
+      "elevar": 2.231
+    },
+    "lousa_balcao": {
+      "categoria": "padaria",
+      "modelo": "lousa_balcao",
+      "tamanho": [
+        0.255,
+        0.334,
+        0.175
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 20,
+      "caixa": "p",
+      "bloqueia": false,
+      "em_cima": true
+    },
+    "balcao_padaria": {
+      "categoria": "padaria",
+      "modelo": "balcao_padaria",
+      "tamanho": [
+        1.309,
+        0.697,
+        0.544
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 300,
+      "caixa": "g",
+      "bloqueia": true,
+      "superficie": true
+    },
+    "forno_cupula": {
+      "categoria": "pizzaria",
+      "modelo": "forno_cupula",
+      "tamanho": [
+        1.224,
+        1.921,
+        1.275
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "cozinha",
+      "interagivel": false,
+      "movel": true,
+      "preco": 700,
+      "caixa": "g",
+      "bloqueia": true
+    },
+    "balcao_farinhas": {
+      "categoria": "pizzaria",
+      "modelo": "balcao_farinhas",
+      "tamanho": [
+        1.394,
+        0.982,
+        0.569
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "cozinha",
+      "interagivel": false,
+      "movel": true,
+      "preco": 340,
+      "caixa": "g",
+      "bloqueia": true
+    },
+    "pilha_caixas_pizza": {
+      "categoria": "pizzaria",
+      "modelo": "pilha_caixas_pizza",
+      "tamanho": [
+        0.648,
+        0.265,
+        0.335
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 30,
+      "caixa": "p",
+      "bloqueia": false,
+      "em_cima": true
+    },
+    "balanca_antiga": {
+      "categoria": "pizzaria",
+      "modelo": "balanca_antiga",
+      "tamanho": [
+        0.315,
+        0.477,
+        0.289
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 90,
+      "caixa": "p",
+      "bloqueia": false,
+      "em_cima": true
+    },
+    "mesa_marmore": {
+      "categoria": "pizzaria",
+      "modelo": "mesa_marmore",
+      "tamanho": [
+        0.605,
+        0.638,
+        0.605
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 130,
+      "caixa": "tv",
+      "bloqueia": true,
+      "superficie": true
+    },
+    "cadeira_x_verde": {
+      "categoria": "pizzaria",
+      "modelo": "cadeira_x_verde",
+      "tamanho": [
+        0.374,
+        0.731,
+        0.39
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 55,
+      "caixa": "p",
+      "bloqueia": true,
+      "assento": {
+        "altura": 0.39
+      }
+    },
+    "placa_pizzaria": {
+      "categoria": "pizzaria",
+      "modelo": "placa_pizzaria",
+      "tamanho": [
+        0.986,
+        0.255,
+        0.048
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 90,
+      "caixa": "tv",
+      "bloqueia": false,
+      "na_parede": true,
+      "elevar": 2.0
+    },
+    "suporte_pas": {
+      "categoria": "pizzaria",
+      "modelo": "suporte_pas",
+      "tamanho": [
+        0.833,
+        1.194,
+        0.091
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 120,
+      "caixa": "tv",
+      "bloqueia": false,
+      "na_parede": true,
+      "elevar": 0.8
+    },
+    "cardapio_luminaria": {
+      "categoria": "pizzaria",
+      "modelo": "cardapio_luminaria",
+      "tamanho": [
+        0.544,
+        0.83,
+        0.225
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 140,
+      "caixa": "tv",
+      "bloqueia": false,
+      "na_parede": true,
+      "elevar": 1.2
+    },
+    "varal_luzes": {
+      "categoria": "pizzaria",
+      "modelo": "varal_luzes",
+      "tamanho": [
+        1.719,
+        0.404,
+        0.097
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 160,
+      "caixa": "tv",
+      "bloqueia": false,
+      "na_parede": true,
+      "elevar": 2.15
+    },
+    "bancada_massa": {
+      "categoria": "pizzaria",
+      "modelo": "bancada_massa",
+      "tamanho": [
+        1.19,
+        0.988,
+        0.595
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "cozinha",
+      "interagivel": false,
+      "movel": true,
+      "preco": 280,
+      "caixa": "g",
+      "bloqueia": true
+    },
+    "tabua_pizza": {
+      "categoria": "pizzaria",
+      "modelo": "tabua_pizza",
+      "tamanho": [
+        0.474,
+        0.074,
+        0.551
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 40,
+      "caixa": "p",
+      "bloqueia": false,
+      "em_cima": true
+    },
+    "balcao_pub": {
+      "categoria": "bar",
+      "modelo": "balcao_pub",
+      "tamanho": [
+        1.581,
+        0.697,
+        0.682
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 420,
+      "caixa": "g",
+      "bloqueia": true,
+      "superficie": true
+    },
+    "estante_bebidas": {
+      "categoria": "bar",
+      "modelo": "estante_bebidas",
+      "tamanho": [
+        1.408,
+        1.785,
+        0.335
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 380,
+      "caixa": "alta",
+      "bloqueia": true
+    },
+    "torre_chope": {
+      "categoria": "bar",
+      "modelo": "torre_chope",
+      "tamanho": [
+        0.289,
+        0.399,
+        0.187
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 160,
+      "caixa": "p",
+      "bloqueia": false,
+      "em_cima": true
+    },
+    "barra_torneiras": {
+      "categoria": "bar",
+      "modelo": "barra_torneiras",
+      "tamanho": [
+        0.816,
+        0.455,
+        0.204
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 220,
+      "caixa": "p",
+      "bloqueia": false,
+      "em_cima": true
+    },
+    "porta_tacas": {
+      "categoria": "bar",
+      "modelo": "porta_tacas",
+      "tamanho": [
+        0.938,
+        0.716,
+        0.34
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 180,
+      "caixa": "m",
+      "bloqueia": false,
+      "livre": true,
+      "elevar": 2.284
+    },
+    "banqueta_pub": {
+      "categoria": "bar",
+      "modelo": "banqueta_pub",
+      "tamanho": [
+        0.338,
+        0.903,
+        0.355
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 70,
+      "caixa": "p",
+      "bloqueia": true,
+      "assento": {
+        "altura": 0.595
+      }
+    },
+    "luminaria_prismatica": {
+      "categoria": "bar",
+      "modelo": "luminaria_prismatica",
+      "tamanho": [
+        0.33,
+        0.705,
+        0.33
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 110,
+      "caixa": "p",
+      "bloqueia": false,
+      "livre": true,
+      "luz": [
+        0,
+        0.1,
+        0
+      ],
+      "elevar": 2.295
+    },
+    "caixa_registradora_pub": {
+      "categoria": "bar",
+      "modelo": "caixa_registradora",
+      "tamanho": [
+        0.434,
+        0.425,
+        0.37
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 150,
+      "caixa": "p",
+      "bloqueia": false,
+      "em_cima": true
+    },
+    "candelabro": {
+      "categoria": "bar",
+      "modelo": "candelabro",
+      "tamanho": [
+        0.338,
+        0.44,
+        0.136
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 60,
+      "caixa": "p",
+      "bloqueia": false,
+      "em_cima": true
+    },
+    "espelho_oval": {
+      "categoria": "bar",
+      "modelo": "espelho_oval",
+      "tamanho": [
+        0.644,
+        0.955,
+        0.058
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 120,
+      "caixa": "tv",
+      "bloqueia": false,
+      "na_parede": true,
+      "elevar": 1.0
+    },
+    "barril_mesa": {
+      "categoria": "bar",
+      "modelo": "barril_mesa",
+      "tamanho": [
+        0.728,
+        0.774,
+        0.728
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 150,
+      "caixa": "m",
+      "bloqueia": true,
+      "superficie": true
+    },
+    "poste_luminaria": {
+      "categoria": "bar",
+      "modelo": "poste_luminaria",
+      "tamanho": [
+        0.527,
+        1.929,
+        0.306
+      ],
+      "escala": [
+        0.85,
+        0.85,
+        0.85
+      ],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "movel": true,
+      "preco": 200,
+      "caixa": "alta",
+      "bloqueia": true,
+      "luz": [
+        0,
+        1.75,
+        0
+      ]
     }
   }
 }

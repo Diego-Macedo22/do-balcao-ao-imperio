@@ -13,6 +13,9 @@ const CAMINHOS := {
 	"cozinha": "res://assets/modelos/cozinha/{id}.glb",
 	"ambiente": "res://assets/modelos/ambiente/{id}.glb",
 	"restaurantes": "res://assets/modelos/restaurantes/{id}.glb",  # do Duet: {id} = "<foto>/<item>"
+	"padaria": "res://assets/modelos/padaria/{id}.glb",  # lotes do Duet (escala adulta, "escala" 0,85)
+	"pizzaria": "res://assets/modelos/pizzaria/{id}.glb",
+	"bar": "res://assets/modelos/bar/{id}.glb",
 	"kaykit": "res://assets/modelos/kaykit/{id}.gltf",  # KayKit Restaurant Bits (CC0, Kay Lousberg)
 	"personagem": "res://assets/personagens/{id}.glb",
 	"icone": "res://assets/ui/icones/{id}.svg",

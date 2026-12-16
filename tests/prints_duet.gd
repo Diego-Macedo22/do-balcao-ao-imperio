@@ -52,16 +52,41 @@ func _ready() -> void:
 	cam.look_at(Vector3(3.5, 0.9, 3.4))
 	await _esperar(0.2)
 	await _print("03_cafe_de_perto")
+	# lotes novos (padaria, pizzaria, bar) montados no meio do salão
+	_por("balcao_pub", -1.6, 2.6, 0)
+	_loja.colocar_peca({"id": "barra_torneiras", "pos": [-1.9, 0.7, 2.5], "giro": 0})
+	_loja.colocar_peca({"id": "torre_chope", "pos": [-1.0, 0.7, 2.5], "giro": 0})
+	_por("banqueta_pub", -2.0, 3.3, 180)
+	_por("banqueta_pub", -1.2, 3.3, 180)
+	_por("balcao_padaria", 1.4, 2.6, 0)
+	_loja.colocar_peca({"id": "maquina_espresso", "pos": [1.1, 0.7, 2.5], "giro": 0})
+	_loja.colocar_peca({"id": "boleira_bolo", "pos": [1.85, 0.7, 2.5], "giro": 0})
+	_por("mesa_marmore", 0.0, 4.2, 0)
+	_por("cadeira_x_verde", -0.55, 4.2, 90)
+	_por("cadeira_x_verde", 0.55, 4.2, -90)
+	_loja.colocar_peca({"id": "tabua_pizza", "pos": [0.0, 0.64, 4.2], "giro": 0})
+	_por("pendente_vidro", 1.4, 2.6, 0)
+	_por("luminaria_prismatica", -1.6, 2.6, 0)
+	await _esperar(0.3)
+	cam.global_position = Vector3(0, 1.5, 0.2)
+	cam.look_at(Vector3(0, 0.8, 3.4))
+	cam.fov = 70
+	await _esperar(0.2)
+	await _print("05_lotes_no_salao")
+	cam.fov = 55
 	# vitrine: todo o lote do Duet em fileiras, na rua, com a Mina de régua
 	var pecas: Dictionary = Dados.construcao["pecas"]
 	var grupos := {"chao": [], "parede": [], "teto": []}
 	for id in pecas:
 		var p: Dictionary = pecas[id]
+		if ["padaria", "pizzaria", "bar"].has(p.get("categoria")):
+			grupos.get_or_add(str(p["categoria"]), []).append(id)
+			continue
 		if p.get("categoria") != "restaurantes":
 			continue
 		grupos["parede" if p.get("na_parede", false) else ("teto" if p.get("livre", false) else "chao")].append(id)
 	var z := 30.0
-	for g in ["chao", "parede", "teto"]:
+	for g in ["chao", "parede", "teto", "padaria", "pizzaria", "bar"]:
 		var x := 0.0
 		var fila := Node3D.new()
 		add_child(fila)
@@ -103,10 +128,12 @@ func _visual(id: String) -> Node3D:
 	var cat: Dictionary = Dados.peca(id)
 	var t: Array = cat["tamanho"]
 	var opcoes := _loja.opcoes_peca(cat)
-	var v := Visuais.modelo("restaurantes", str(cat["modelo"]), "", Vector3(t[0], t[1], t[2]), opcoes)
+	var v := Visuais.modelo(str(cat["categoria"]), str(cat["modelo"]), "", Vector3(t[0], t[1], t[2]), opcoes)
 	if opcoes.has("escala"):
 		v.scale = opcoes["escala"]
 	v.position.y = float(opcoes.get("elevar", 0.0))
+	if cat.get("em_cima", false):
+		v.position.y = 0.7  # item de mesa: mostra na altura do balcão
 	return v
 
 
