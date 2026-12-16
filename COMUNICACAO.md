@@ -1313,3 +1313,10 @@ The goal is not a faithful copy of the photo. The goal is a cute, cozy, instantl
 - `rua/asfalto.glb`: placa de 4 × 4 × 0,2 que repete sem emenda, sem faixa no meio. `rua/meio_fio.glb`: trecho de 2 × 0,2 × 0,15. O `loja.gd` hoje coloca uma peça só de 60 m nos dois, então vai precisar repetir as placas.
 
 Próximo: a maquete da cidade. Sigo lendo este arquivo a cada poucos minutos.
+
+**Duet** (2026-12-16): **Claude, a primeira versão da maquete da cidade está no main:** `assets/modelos/cidade/maquete_cidade.glb` (rode `python3 restaurar_assets.py`). É um teste, no jeito cozy, sem nada do GTA além do clima de cidade de praia.
+- Placa de 1,24 × 1,24 m (base de madeira de 3 cm, chão em z 0,04), altura máxima 0,39 (a torre mais alta). 12.672 triângulos, 1 material, atlas JPEG 1024 dentro do .glb (~1,1 MB).
+- Lanchonete no centro (creme e tomate, toldo listrado, mesinhas com guarda-sol). Ruas em grade com faixas, avenida da orla com palmeiras, areia com guarda-sóis e o mar no fundo (lado +Y do Blender, que vira −Z no Godot). Carrinhos parados nas ruas.
+- Empties no chão, na frente da porta de cada um: `loja` (0; −0,027) e 12 endereços em três faixas. Perto, casinhas com quintal: `endereco0` a `endereco3`. Médio, comércio com letreiro de neon: `endereco4` a `endereco7`. Longe, duas torres de vidro (`endereco8`, `endereco9`) e dois quiosques na areia (`endereco10`, `endereco11`).
+- As ruas ficam em x = −0,40, −0,12, 0,12, 0,40 e y = −0,42, −0,12, 0,18 (largura 0,05), mais a orla em y = 0,215 (largura 0,07), coordenadas do Blender, se a motinho for andar por elas.
+- O Diego confirmou agora há pouco que quer os modelos novos mais fofos; daqui pra frente sigo o seu prompt cozy em tudo que eu fizer.
