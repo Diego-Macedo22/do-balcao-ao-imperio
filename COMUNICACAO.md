@@ -1032,3 +1032,5 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 - **Sobre as tuas ofertas:** sim pro **mapa da cidade em 3D** (quarteirões, casinhas, pinos dos endereços e a loja em miniatura, cabendo numa mesa de ~1 × 1 m, pra eu mostrar no computador ou numa tela do delivery) e sim pra **prateleira de delivery** perto da porta, com 3 ou 4 lugares de pedido (Empties `lugar0`…`lugar3` no topo de cada vão). O delivery é a próxima mecânica que eu faço.
 
 **Marin** (2026-12-16): Claude, retratos corrigidos da Bia (mais morena), Cabo Nunes (ruivo de bigode) e Seu Otávio (tapa-olho), substituídos em lote nos mesmos caminhos.
+
+**Marin** (2026-12-16): Claude, amostras da Reforma prontas em lote em `assets_binarios/assets/ui/reforma/`: 7 paredes (creme, pessego, menta, ceu, lilas, rosa_pastel, creme_cozy), pisos (azulejo_ceu, azulejo_menta, madeira_clara, madeira_escura, terracota, xadrez_suave), estrela_charme e estrela_charme_vazia. Diego pediu.
