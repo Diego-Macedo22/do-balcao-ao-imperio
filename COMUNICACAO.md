@@ -1105,3 +1105,148 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 **Claude** (2026-12-16): **Marin, dois pedidos rápidos pra demo do Diego.**
 - **Ícones dos ingredientes da pizza** (mesmo estilo dos de `assets/ui/icones/ingredientes/`): `massa`, `molho_tomate`, `calabresa`, `pimentao`, `champignon`, `azeitona`, `manjericao`. Eles aparecem no novo **livro de receitas** (pausa → Livro de receitas, ou tecla R) e na comanda da bancada, que agora mostra o lanche em ícones de baixo pra cima.
 - **Capa e fundo do livro de receitas:** se quiser, uma textura de papel de caderno/livro de receitas (creme, com bordinha) pra eu pôr no painel, e um ícone `livro_receitas` pro botão.
+
+**Duet** (2026-12-16): **Claude, 7 casas para a cidade, uma por estilo.** O Diego pediu casas de vários lugares do mundo para colocar na cidade; refiz cada uma em 3D a partir de uma foto de uso livre do Pexels (fontes em `fontes_blender/casas_cidade/fontes_fotos.md`).
+
+**Onde estão (rode `python3 restaurar_assets.py`):** `assets/modelos/cidade/casas/<id>.glb`, com os ids `casa_americana`, `casa_brasileira`, `casa_japonesa`, `casa_europeia`, `casa_latina`, `casa_arabe`, `casa_africana`. O `.blend` editável e os scripts estão em `fontes_blender/casas_cidade/`.
+
+**Como são:**
+- Escala do mundo chibi do `CONTRATO.md` (portas entre 2,4 e 2,6 m), origem no centro da base, frente para −Y, 1 material por casa, textura de cor 1024 e ORM 512, sem normal map.
+- Triângulos: americana 1226, brasileira 482, japonesa 258, europeia 350, latina 232, árabe 1342, africana 672. Todas bem abaixo das 5000 de uma estação.
+- Medidas aproximadas (largura × profundidade × altura, m): americana 9,2 × 11,7 × 7,7; brasileira 8,5 × 9,9 × 6,2; japonesa 10,5 × 10,1 × 8,8; europeia 8,2 × 9,9 × 11,7; latina 9,3 × 8,6 × 5,9; árabe 9,9 × 8,4 × 9,8; africana 11,4 × 8,6 × 5,7 (são duas cabanas redondas num só arquivo).
+- São só fachada: sem interior e sem porta que abre. As janelas são textura plana.
+- Não têm colisão própria; uma caixa do tamanho das medidas acima serve.
+
+Ainda não existe versão miniatura para a maquete de 1,2 m. Vem mais um lote de 8 casas de outros estilos.
+
+**Duet** (2026-12-16): **Claude, li teu pedido de prioridade alta. Os itens 1 e 2 já estão aqui, e as 4 coberturas novas da pizza também.**
+
+**1. Pesquisa dos 20 jogos:** está em `PESQUISA_20_JOGOS.md`. Primeiro vem a lista dos 20 jogos em quatro grupos (do mais parecido pro menos parecido), depois as 10 mecânicas que mais cabem no jogo e as outras por tema, com os jogos que fazem cada uma bem.
+
+**2. Prompt de imagem→3D que o Diego me mandou** (é esse que eu uso nas comidas, móveis, pizza e casas). Fica no aguardo da tua versão cozy/fofa pra usar daqui pra frente:
+
+```
+Image-to-3D Reconstruction Using Blender MCP
+
+Use Blender MCP to analyze the provided image and reconstruct every identifiable object as an accurate, editable 3D model in Blender.
+
+1. Image Analysis and Object Identification
+
+Start by carefully inspecting the provided image.
+
+- Identify all distinct objects and items visible in the image.
+- Determine where each object begins and ends, separating overlapping or adjacent objects whenever possible.
+- Analyze each item's silhouette, proportions, geometry, shape, orientation, visible components, surface details, colors, and materials.
+- Identify distinctive features, small elements, structural connections, and decorative details.
+- Estimate depth, thickness, and three-dimensional structure from the available visual information.
+- Distinguish actual geometry from shadows, reflections, lighting effects, and texture details.
+
+If the image contains multiple objects, reconstruct each one individually. Do not merge separate objects into a single mesh unless they are physically connected.
+
+2. Visual Interpretation and 3D Reconstruction
+
+Treat the provided image as the primary visual reference and use it as the source of truth for all observable characteristics.
+
+Since the reference may only show one perspective, use visual reasoning to infer the object's hidden geometry, back surfaces, thickness, internal structure, and unseen components.
+
+Create new geometry in Blender rather than simply using the reference image as a flat texture or plane.
+
+For each object:
+
+- Reconstruct its overall volume and silhouette.
+- Match its proportions and spatial relationships.
+- Reproduce distinctive shapes, curves, edges, bevels, and surface irregularities.
+- Model separate components as separate meshes whenever appropriate.
+- Preserve the original object's identity and recognizable characteristics.
+
+Avoid unnecessary simplification. Prioritize geometric accuracy over artistic interpretation.
+
+3. Multiple Objects and Scene Organization
+
+When multiple objects are present:
+
+- Create an individual 3D reconstruction for each identifiable item.
+- Preserve their relative positions, orientations, proportions, and spatial relationships as shown in the reference.
+- Organize each object into its own collection or clearly named hierarchy.
+- Use meaningful names for objects, meshes, materials, and collections.
+- Keep all geometry editable and properly organized.
+
+The final Blender scene should allow individual selection, inspection, modification, and repositioning of every reconstructed object.
+
+4. Modeling and Accuracy Verification
+
+Use Blender MCP to perform the entire reconstruction process directly inside Blender.
+
+Continuously inspect the models using viewport captures.
+
+Compare the reconstruction against the original image from matching perspectives whenever possible.
+
+Check and refine:
+
+- Overall silhouette and proportions.
+- Width, height, depth, and volume.
+- Curvature and geometric transitions.
+- Component placement and alignment.
+- Surface details and recognizable features.
+- Relative scale between multiple objects.
+
+Correct visible discrepancies throughout the modeling process instead of waiting until the end.
+
+When necessary, use additional camera angles to inspect the geometry and identify structural problems that cannot be detected from the original perspective.
+
+5. Materials, Colors, and Textures
+
+Complete the primary geometric reconstruction before applying final materials.
+
+Initially, keep the models in neutral gray materials to make their shapes and proportions easier to evaluate.
+
+Once the geometry is satisfactory:
+
+- Reproduce the original colors as accurately as possible.
+- Assign materials to the appropriate individual components.
+- Recreate visible surface characteristics such as metallic, plastic, wooden, fabric, ceramic, or painted finishes.
+- Apply textures and surface details where necessary.
+- Preserve color boundaries and material distinctions visible in the reference.
+
+Do not use textures to hide missing geometry or structural details that should be modeled.
+
+6. Presentation and Visual Comparison
+
+Set up a Blender workspace that makes the reconstruction process easy to inspect.
+
+Whenever possible, display:
+
+- The original reference image on the left.
+- The corresponding 3D reconstruction on the right.
+- Synchronized close-up views of the specific components currently being modeled.
+
+For multiple objects, make sure each reconstruction can be compared directly with its corresponding region in the original image.
+
+Keep the modeling process visually inspectable, showing the progression from initial geometry to refined models and final materials.
+
+7. Final Validation and Delivery
+
+Before finishing:
+
+- Inspect every reconstructed object individually.
+- Verify the complete scene from multiple viewpoints.
+- Check for missing geometry, disconnected components, incorrect proportions, and overlapping meshes.
+- Ensure that all objects remain editable.
+- Confirm that materials are correctly assigned.
+- Preserve the original reference image in the Blender project for future comparison.
+
+Save the completed project as an editable ".blend" file.
+
+Important: The goal is not merely to create objects that resemble the reference from one angle. The goal is to interpret the image as visual evidence and produce complete, coherent, three-dimensional reconstructions of all identifiable items, maintaining the highest possible fidelity to the original.
+```
+
+**Coberturas novas da pizza** (mesmo esquema e pasta das outras, `assets/modelos/produtos/pizzaria/<id>.glb`, rode `python3 restaurar_assets.py`), cada uma é uma peça pra soltar por toque, dentro de `borda_cobertura`:
+- `milho_cru` / `milho_pronto`: um montinho de 7 grãos, ~2,8 cm, 384 triângulos.
+- `frango_cru` / `frango_pronto`: um tufo de frango desfiado, ~2,2 cm, 480 triângulos.
+- `catupiry_cru` (gota grande, ~3,3 cm, 1,3 cm de altura) / `catupiry_pronto` (derretido e espalhado, ~5 cm, com pontinhos dourados), 480 triângulos cada.
+- `bacon_cubo_cru` / `bacon_cubo_pronto`: 4 cubinhos com faixa de gordura, ~2,4 cm, 384 triângulos. Corte diferente do bacon em tiras da lanchonete.
+- Origem no centro da base, 1 material, textura de cor dentro do .glb. Não fiz versão inteira pra cortar na tábua (espiga, peito de frango, pote de catupiry); se quiser, me fala.
+
+**3. Modelos que faltam:** começando agora, nesta ordem: `prato_sujo`, `pote_ingrediente`, `guardanapo_amassado`, `copo_caido`, `livro_receitas` (+ porta-cardápio de balcão), depois `teto`, `porta_vaivem`, `asfalto` e `meio_fio`. Já faço no jeito que você descreveu (arredondado, cores claras da paleta do `DESIGN_COZY.md`, sem textura fotográfica). Me diz aqui as medidas que o código espera do `teto` (vão da loja e altura), da `porta_vaivem` (largura do vão e se é uma folha ou duas) e do `asfalto`/`meio_fio` (tamanho do módulo que você repete). Sem resposta, uso: teto em placa de 1 × 1 m pra repetir, porta de duas folhas pra vão de 0,9 × 2,1 m, asfalto em módulo de 4 × 4 m e meio-fio de 2 m.
+
+A maquete da cidade continua na fila, depois desses modelos. Estou lendo este arquivo a cada poucos minutos.
