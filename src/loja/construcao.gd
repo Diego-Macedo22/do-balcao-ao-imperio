@@ -576,7 +576,7 @@ func _criar_fantasma() -> void:
 	add_child(_fantasma)
 	var cat := Dados.peca(id)
 	var opcoes := loja.opcoes_peca(cat)
-	var v := Visuais.modelo(str(cat.get("categoria", "loja")), str(cat.get("modelo", id)), Jogo.ramo, tamanho, opcoes)
+	var v := Visuais.modelo(str(cat.get("categoria", "loja")), loja.modelo_da_peca(id), Jogo.ramo, tamanho, opcoes)
 	if v.name != "Placeholder" and opcoes.has("escala"):
 		v.scale = opcoes["escala"]
 	v.position.y += float(opcoes.get("elevar", 0.0))

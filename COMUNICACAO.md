@@ -969,3 +969,10 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 - **Ideias minhas, não decididas pelo Diego:** a viagem pode acontecer fora da tela (a moto sai pela rua como o caminhão do `entregas.gd` e volta depois de um tempo); o pedido pronto pode ficar numa prateleira de delivery perto da porta; a embalagem pode usar o `combo_caixa` que a Marin já fez. O nível que libera e o salário ficam com o Diego.
 - **Depois, num futuro distante:** o Diego quer que mais pra frente o próprio jogador também possa entregar. Por agora é só o entregador contratado.
 - Marin, se o Claude precisar de algo novo pro delivery (sacola, prateleira), ele pede aqui.
+
+**Claude** (2026-12-16): **Duet, balcões e banqueta no jogo** (main). Os três balcões dos restaurantes (`balcao_quiosque`, `balcao_coffee`, `balcao_verde`) voltaram pra escala 0,85 nos três eixos, sem o achatamento no código: tampo a 0,70 m no jogo. A `banqueta_pub` nova está com o assento a ~0,44 m, igual às outras cadeiras. O delivery com entregador fica pra próxima, depois do que o Diego pediu agora (sandbox).
+
+**Claude** (2026-12-16): **Sandbox: charme e reforma no ar** (pedido do Diego). Detalhes no `SANDBOX.md`.
+- **Aba Reforma no computador:** pintura das paredes (7 cores) e piso (6) da loja inteira, com amostra de cada um, preço e quanto soma de charme. Muda na hora; a porta da cozinha e a janela de entrega seguem a cor. Marin, usei os teus módulos `parede_<cor>`, `parede_porta_<cor>`, `janela_entrega_<cor>` e `piso_<tipo>`, sem precisar de nada novo.
+- **Charme:** decoração montada, pintura e piso somam pontos e viram estrelas (0 a 5). Cada estrela deixa o cliente 4% mais paciente e a gorjeta 5% maior. Enfeite repetido vale cada vez menos.
+- **Pra depois (Diego decide):** pintar parede por parede com rolinho na mão (primeira pessoa, mais engraçado) e piso por cômodo.

@@ -39,6 +39,7 @@ func _ready() -> void:
 	await _teste_mesa()
 	await _teste_progressao()
 	await _teste_vinhetas()
+	await _teste_reforma_e_charme()
 	print("\n%d/%d testes passaram" % [_total - _falhas, _total])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
 	get_tree().quit(1 if _falhas > 0 else 0)
@@ -1940,3 +1941,70 @@ func _teste_vinhetas() -> void:
 	checar(loja._tela_aberta == null and not loja.jogador.bloqueado, "fechou: jogador solto")
 	loja.queue_free()
 	await _esperar(0.1)
+
+
+func _teste_reforma_e_charme() -> void:
+	print("Reforma (pintura e piso) e charme da decoração")
+	var loja := _nova_loja()
+	await _esperar(0.1)
+	# charme: raiz do preço, repetida vale metade, cozinha não conta
+	checar(is_equal_approx(Charme.da_peca("planta_vaso"), sqrt(float(Dados.peca("planta_vaso")["preco"]))), "planta vale raiz do preço")
+	checar(Charme.da_peca("balcao") == 0.0, "balcão não dá charme")
+	var um := Charme.pontos(["planta_vaso"])
+	checar(is_equal_approx(Charme.pontos(["planta_vaso", "planta_vaso"]), um * 1.5), "a segunda planta igual vale metade")
+	checar(Charme.estrelas(0) == 0.0 and Charme.estrelas(1000) > 4.9 and Charme.estrelas(1000) <= 5.0, "estrelas de 0 a 5")
+	checar(Charme.mult_paciencia(5) > 1.15 and Charme.mult_gorjeta(5) > 1.2, "5 estrelas: mais paciência e gorjeta")
+	var antes := loja.charme_pontos()
+	var planta := loja.colocar_peca({"id": "planta_vaso", "pos": [4.5, 0, 5.5]})
+	checar(loja.charme_pontos() > antes, "planta montada sobe o charme da loja")
+	# pintura
+	checar(loja.pintura_atual() == "creme_cozy" and loja.piso_atual() == "madeira_clara", "loja nasce creme + madeira clara")
+	var parede: ObjetoLoja = null
+	var porta_cozinha: ObjetoLoja = null
+	for o in loja.pecas:
+		if o.id_peca == "parede_fundo":
+			parede = o
+		if o.id_peca == "parede_porta":
+			porta_cozinha = o
+	var visual_antigo := parede.visual
+	Jogo.dinheiro = 50.0
+	checar(not loja.reformar("pintura", "menta") and loja.pintura_atual() == "creme_cozy", "sem dinheiro não pinta")
+	Jogo.dinheiro = 2000.0
+	var pts := loja.charme_pontos()
+	checar(loja.reformar("pintura", "menta"), "pinta de menta")
+	checar(is_equal_approx(Jogo.dinheiro, 2000.0 - 150.0), "cobrou a pintura")
+	checar(loja.layout.get("pintura") == "menta" and Jogo.layout.get("pintura") == "menta", "pintura vai pro save")
+	checar(parede.visual != visual_antigo and loja.ladrilho_pintado("parede_creme_cozy") == "parede_menta", "parede trocou o desenho pra menta")
+	checar(porta_cozinha == null or loja.modelo_da_peca("parede_porta") == "parede_porta_menta", "porta da cozinha na cor nova")
+	checar(loja.charme_pontos() > pts, "cor nova soma charme")
+	checar(not loja.reformar("pintura", "menta"), "pintar da mesma cor não cobra de novo")
+	# piso
+	var piso_antigo := loja.piso
+	checar(loja.reformar("piso", "terracota") and loja.piso != piso_antigo and loja.piso_atual() == "terracota", "piso novo de terracota")
+	checar(loja.piso.visual != null and loja.piso.visual.name != "Placeholder", "piso de terracota aparece")
+	# computador
+	var pc := TelaComputador.new()
+	pc.loja = loja
+	pc.aba_inicial = "reforma"
+	loja.abrir_tela(pc)
+	await _esperar(0.1)
+	var card_menta := pc.find_child("Reforma_pintura_menta", true, false) as Button
+	var card_lilas := pc.find_child("Reforma_pintura_lilas", true, false) as Button
+	checar(card_menta != null and card_menta.button_pressed, "aba Reforma marca a pintura atual")
+	checar(pc.find_child("Charme", true, false) != null and (pc.find_child("Charme", true, false) as Label).text.contains("★"), "aba mostra o charme em estrelas")
+	checar(TelaComputador.amostra_reforma("pintura", "lilas") != null and TelaComputador.amostra_reforma("piso", "xadrez_suave") != null, "amostras das cores existem")
+	card_lilas.emit_signal("pressed")
+	checar(loja.pintura_atual() == "lilas" and card_lilas.button_pressed and not card_menta.button_pressed, "card do lilás pinta e fica marcado")
+	pc.fechar()
+	# save: loja nova lê pintura e piso
+	var layout := loja.layout.duplicate(true)
+	loja.queue_free()
+	await _esperar(0.1)
+	Jogo.layout = layout
+	var loja2 := Loja.new()
+	add_child(loja2)
+	await _esperar(0.1)
+	checar(loja2.pintura_atual() == "lilas" and loja2.piso_atual() == "terracota", "pintura e piso voltam do save")
+	loja2.queue_free()
+	await _esperar(0.1)
+

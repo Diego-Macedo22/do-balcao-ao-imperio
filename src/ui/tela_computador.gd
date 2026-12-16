@@ -3,11 +3,13 @@ extends TelaBase
 ## Computador da loja, em abas: estoque (caixas vão pra geladeira), móveis (chegam de caminhão) e equipe.
 ## Móveis é um catálogo de loja de verdade (Sims/House Flipper): filtro por grupo, cards com a foto 3D
 ## da peça na diagonal, nome e preço; o card escolhido aparece grande, girando, com o botão de encomendar.
+## Reforma troca a pintura das paredes e o piso da loja inteira, na hora, e mostra o charme da loja.
 
 const ICONES := "res://assets/ui/icones/menu/%s.svg"
 const ICONE_ABA := {"melhorias": "estrela_xp"}  # sem ícone no menu: usa um da interface
 const ICONE_EQUIP := {"jarrinha_gorjeta": "dinheiro", "faca_aco": "cozinha", "chapa_grande": "cozinha",
 	"fritadeira_dupla": "cozinha", "cubas_p": "estoque", "cubas_m": "estoque", "cubas_refrigerada": "estoque"}
+const ICONE_MENU := {"reforma": "decoracao"}  # aba sem ícone próprio no menu
 const COLUNAS := 4
 const TAM_FOTO := Vector2(150, 118)
 
@@ -39,8 +41,8 @@ func montar() -> void:
 	painel.custom_minimum_size = Vector2(1180, 0)
 	var abas := linha()
 	abas.alignment = BoxContainer.ALIGNMENT_CENTER
-	for aba in ["estoque", "melhorias", "moveis", "equipe"]:
-		var b := Tema.botao(Dados.t("pc_aba_" + aba), _mostrar_aba.bind(aba), Vector2(220, 64))
+	for aba in ["estoque", "melhorias", "moveis", "reforma", "equipe"]:
+		var b := Tema.botao(Dados.t("pc_aba_" + aba), _mostrar_aba.bind(aba), Vector2(196, 64))
 		b.name = "Aba_" + aba
 		_com_icone(b, aba, 40)
 		abas.add_child(b)
@@ -63,7 +65,7 @@ func montar() -> void:
 
 
 func _com_icone(b: Button, nome: String, largura: int) -> void:
-	var c := ICONES % nome
+	var c := ICONES % ICONE_MENU.get(nome, nome)
 	if ICONE_ABA.has(nome):
 		c = "res://assets/ui/icones/interface/%s.svg" % ICONE_ABA[nome]
 	if ResourceLoader.exists(c):
@@ -87,6 +89,7 @@ func _mostrar_aba(aba: String) -> void:
 		"estoque": _montar_estoque()
 		"moveis": _montar_moveis()
 		"melhorias": _montar_melhorias()
+		"reforma": _montar_reforma()
 		"equipe":
 			_area_equipe = VBoxContainer.new()
 			_area_equipe.add_theme_constant_override("separation", 10)
@@ -450,8 +453,122 @@ func _escolher(id: String) -> void:
 	var tipo := Dados.t("pc_funciona") if cat.has("script") else Dados.t("pc_enfeite")
 	_det_info.text = "%s\n%s" % [Dados.t("pc_grupo_" + str(cat.get("grupo", "salao"))) + " · " + tipo,
 		Dados.t("pc_medidas", {"x": "%.1f" % float(t[0]), "z": "%.1f" % float(t[2]), "y": "%.1f" % float(t[1])})]
+	var charme := Charme.da_peca(id)
+	if charme > 0.0:
+		_det_info.text += "\n" + Dados.t("pc_charme_peca", {"pontos": int(round(charme))})
 	_det_comprar.visible = true
 	_det_comprar.text = Dados.t("pc_encomendar_botao", {"preco": "%.0f" % float(cat["preco"])})
+
+
+# --- Reforma: pintura das paredes e piso, na hora -------------------------------------------------
+
+var _rotulo_charme: Label
+
+
+func _montar_reforma() -> void:
+	_rotulo_charme = Tema.rotulo("", 22, Tema.TEXTO)
+	_rotulo_charme.name = "Charme"
+	_rotulo_charme.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_rotulo_charme.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_area.add_child(_rotulo_charme)
+	var reforma: Dictionary = Dados.construcao.get("reforma", {})
+	for tipo in ["pintura", "piso"]:
+		var titulo_l := Tema.rotulo(Dados.t("pc_reforma_" + tipo), 24, Tema.TEXTO)
+		titulo_l.add_theme_font_override("font", Tema.fonte(true))
+		_area.add_child(titulo_l)
+		var fileira := HBoxContainer.new()
+		fileira.name = "Fileira_" + tipo
+		fileira.add_theme_constant_override("separation", 10)
+		_area.add_child(fileira)
+		var tabela: Dictionary = reforma.get("pinturas" if tipo == "pintura" else "pisos", {})
+		for id in tabela:
+			fileira.add_child(_card_reforma(tipo, str(id), tabela[id]))
+	var dica := Tema.rotulo(Dados.t("pc_reforma_dica"), 16, Color(Tema.TEXTO, 0.55))
+	dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_area.add_child(dica)
+	_atualizar_reforma()
+
+
+## Textura do módulo da Marin (parede_menta → a png que veio dentro do .glb), pra servir de amostra.
+static func amostra_reforma(tipo: String, id: String) -> Texture2D:
+	var modulo := ("parede_" if tipo == "pintura" else "piso_") + id
+	var c := "res://assets/modelos/construcao/%s_%s.png" % [modulo, modulo]
+	return load(c) if ResourceLoader.exists(c) else null
+
+
+func _card_reforma(tipo: String, id: String, dados_r: Dictionary) -> Button:
+	var b := Button.new()
+	b.name = "Reforma_%s_%s" % [tipo, id]
+	b.custom_minimum_size = Vector2(150, 176)
+	b.toggle_mode = true
+	b.pressed.connect(_reformar.bind(tipo, id))
+	Tema.pintar_botao(b, Tema.LANCHONETE_CREME)
+	for estado in ["pressed", "hover_pressed"]:
+		var sb := (b.get_theme_stylebox(estado) as StyleBoxFlat).duplicate() as StyleBoxFlat
+		sb.border_color = Tema.DESTAQUE
+		sb.set_border_width_all(4)
+		b.add_theme_stylebox_override(estado, sb)
+	var v := VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 8
+	v.offset_right = -8
+	v.offset_top = 8
+	v.offset_bottom = -8
+	v.add_theme_constant_override("separation", 2)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(v)
+	var amostra := TextureRect.new()
+	amostra.custom_minimum_size = Vector2(134, 96)
+	amostra.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	amostra.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	amostra.texture = amostra_reforma(tipo, id)
+	amostra.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(amostra)
+	var nome := Tema.rotulo(Dados.t("reforma_" + id), 16, Tema.TEXTO)
+	nome.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nome.autowrap_mode = TextServer.AUTOWRAP_OFF
+	nome.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	nome.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(nome)
+	var preco := Tema.rotulo("", 18, Tema.SUCESSO.darkened(0.35))
+	preco.name = "Preco"
+	preco.set_meta("preco", float(dados_r.get("preco", 0)))
+	preco.set_meta("charme", float(dados_r.get("charme", 0)))
+	preco.add_theme_font_override("font", Tema.fonte(true))
+	preco.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	preco.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(preco)
+	return b
+
+
+func _reformar(tipo: String, id: String) -> void:
+	loja.reformar(tipo, id)
+	_atualizar_reforma()
+
+
+func _atualizar_reforma() -> void:
+	if _rotulo_charme == null or not is_instance_valid(_rotulo_charme):
+		return
+	var e := loja.charme_estrelas()
+	_rotulo_charme.text = Dados.t("pc_charme", {"estrelas": Charme.texto_estrelas(e),
+		"paciencia": int(round((Charme.mult_paciencia(e) - 1.0) * 100.0)),
+		"gorjeta": int(round((Charme.mult_gorjeta(e) - 1.0) * 100.0))})
+	for tipo in ["pintura", "piso"]:
+		var atual: String = loja.pintura_atual() if tipo == "pintura" else loja.piso_atual()
+		var fileira := _area.find_child("Fileira_" + tipo, true, false)
+		if fileira == null:
+			continue
+		for b in fileira.get_children():
+			var id := str(b.name).trim_prefix("Reforma_%s_" % tipo)
+			var e_atual := id == atual
+			var preco := b.find_child("Preco", true, false) as Label
+			var valor := float(preco.get_meta("preco"))
+			(b as Button).set_pressed_no_signal(e_atual)
+			(b as Button).disabled = not e_atual and Jogo.dinheiro < valor
+			preco.text = Dados.t("pc_reforma_atual") if e_atual else "R$ %.0f" % valor
+			if not e_atual and float(preco.get_meta("charme")) > 0.0:
+				preco.text += "  ✿%d" % int(preco.get_meta("charme"))
 
 
 func _encomendar(id: String) -> void:
@@ -530,6 +647,8 @@ func _process(_delta: float) -> void:
 			else Dados.t("pc_encomendar_botao", {"preco": "%.0f" % p})
 		if not Jogo.movel_liberado(escolhido):
 			_det_comprar.text = Dados.t("pc_nivel_x", {"n": Jogo.nivel_movel(escolhido)})
+	if _aba == "reforma":
+		_atualizar_reforma()  # dinheiro mudou: liga/desliga os cards
 	if _rotulo_a_caminho != null:
 		var n := Jogo.encomendas.size()
 		_rotulo_a_caminho.text = Dados.t("pc_a_caminho", {"n": n}) if n > 0 else ""

@@ -107,8 +107,22 @@ maior. Assim decorar não é só bonito, ajuda o negócio.
 1. **2a: Mover o que já existe.** ✅ Feito (giro pela mira, encaixes, vermelho com motivo, loja aberta ou fechada).
 2. **2b: Encomendar e receber.** ✅ Aba Móveis no computador, caminhão, caixa física na calçada, abrir e montar.
    Falta: vender/guardar no depósito (esperando o Diego).
-3. **2c: Decoração.** Itens de chão, de apoiar e de parede, mais o "charme" somando na nota.
-4. **Depois:** paredes/piso/pintura (fase 3), zonas e cozinha reservada (fase 4), lote crescendo (fase 5).
+3. **2c: Decoração.** ✅ Itens de chão, de apoiar e de parede, mais o **charme** (ver abaixo).
+4. **3: Pintura e piso.** ✅ Aba **Reforma** no computador: pintura das paredes e piso da loja inteira, na hora.
+   Falta (depois): pintar parede por parede com o rolinho na mão, e piso por cômodo.
+5. **Depois:** zonas e cozinha reservada (fase 4), lote crescendo (fase 5).
+
+## Charme e reforma (2026-12-16)
+
+- **Charme** (`src/loja/charme.gd`, números em `data/construcao.json → charme`): cada peça de decoração montada
+  vale a raiz do preço em pontos (vaso de R$ 60 ≈ 8, peça de R$ 400 ≈ 20). A segunda peça igual vale metade, a
+  terceira um quarto, pra decorar não virar encher de vaso. Pintura e piso diferentes dos de fábrica somam também.
+  Estrelas = 5 × (1 − e^(−pontos/60)). Cada estrela: **+4% de paciência** do cliente e **+5% de gorjeta**.
+  Aparece na aba Reforma, no balanço do dia e na ficha do móvel no catálogo ("✿ +8 de charme").
+- **Reforma** (`Loja.reformar`, tabela em `data/construcao.json → reforma`): 7 pinturas (creme aconchego de fábrica,
+  creme, pêssego, menta, céu, lilás, rosa pastel) e 6 pisos (madeira clara de fábrica, madeira escura, terracota,
+  azulejo menta, azulejo céu, xadrez suave), com os módulos da Marin. Paga na hora e muda a loja inteira; a porta
+  da cozinha e a janela de entrega trocam junto pra cor nova. Fica no save (`layout.pintura`, `layout.piso`).
 
 ## O que precisa da Marin
 

@@ -441,7 +441,8 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 	var bonus_combo := float(ramo_dados.get("acompanhamentos", {}).get("combo", {}).get("gorjeta", 1.0)) \
 		if bool(avaliacao.get("combo", false)) else 1.0
 	pagamento = Pedido.calcular_pagamento(pedido.preco(lanche, ramo_dados), nota_lanche,
-		espera, float(dados_tipo.get("gorjeta_mult", 1.0)) * gorjeta_mult_extra * Jogo.efeito("gorjeta_mult", 1.0) * bonus_combo * pedido.capricho)
+		espera, float(dados_tipo.get("gorjeta_mult", 1.0)) * gorjeta_mult_extra * Jogo.efeito("gorjeta_mult", 1.0) * bonus_combo * pedido.capricho \
+			* (Charme.mult_gorjeta(loja.charme_estrelas()) if loja != null and loja.has_method("charme_estrelas") else 1.0))
 	if bool(avaliacao.get("combo", false)) and pagamento["paga"]:
 		Eventos.avisar(Dados.t("aviso_combo"), "bom")
 	var nota := Pedido.nota_final(nota_lanche, espera) if pagamento["paga"] else nota_lanche

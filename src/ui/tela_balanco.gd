@@ -34,6 +34,8 @@ func montar() -> void:
 	var estrelas := "★".repeat(int(round(Jogo.reputacao))) + "☆".repeat(5 - int(round(Jogo.reputacao)))
 	conteudo.add_child(Tema.rotulo(Dados.t("balanco_atendidos", {"a": _balanco["atendidos"], "p": _balanco["perdidos"]}), 22))
 	conteudo.add_child(Tema.rotulo(Dados.t("balanco_reputacao", {"estrelas": estrelas}), 22))
+	if loja != null and loja.has_method("charme_estrelas"):
+		conteudo.add_child(Tema.rotulo(Dados.t("balanco_charme", {"estrelas": Charme.texto_estrelas(loja.charme_estrelas())}), 22))
 	# XP: clientes do dia + fechar o dia (+ a meta, se bateu). O do fechamento entra ao passar pro próximo dia.
 	var a := int(_balanco["atendidos"])
 	var m := int(_balanco["meta"])

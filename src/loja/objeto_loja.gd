@@ -47,6 +47,23 @@ func montar(p_loja: Node, categoria: String, id: String, p_tamanho: Vector3, opc
 	return self
 
 
+## Troca só o desenho (pintura nova da parede, porta na cor nova). Colisão e posição ficam.
+func refazer_visual(categoria: String, id: String, opcoes: Dictionary) -> void:
+	var ramo := Jogo.ramo if categoria == "loja" or categoria == "produto" else ""
+	var novo: Node3D = null
+	if opcoes.has("ladrilho"):
+		novo = Visuais.ladrilhar("construcao", str(opcoes["ladrilho"]), tamanho)
+	if novo == null:
+		novo = Visuais.modelo(categoria, id, ramo, tamanho, opcoes)
+		if novo.name != "Placeholder" and opcoes.has("escala"):
+			novo.scale = opcoes["escala"]
+		novo.position.y += float(opcoes.get("elevar", 0.0))
+	if visual != null:
+		visual.queue_free()
+	visual = novo
+	add_child(visual)
+
+
 func acao(_jogador: Jogador) -> String:
 	return ""
 

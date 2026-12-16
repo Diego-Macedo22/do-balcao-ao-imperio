@@ -9,7 +9,6 @@ const ESPACO_FILA := 1.1
 ## Mundo ajustado aos personagens chibi (~1,4 m): balcão e chapa mais baixos (as medidas e
 ## escalas de cada peça ficam no catálogo data/construcao.json).
 const ALTURA_BALCAO := 0.70  # baixo, pra ver o rosto do cliente chibi (era 0,84)
-const PISO_INICIAL := "piso_madeira_clara"  # da Marin; os outros pisos/paredes entram no catálogo depois
 const LIMITE_JOGADOR := 8  # camada das paredes invisíveis da calçada
 
 ## Layout em uso: {"lote", "rua", "pecas": [{id, pos, rot}]} (vem do save ou de data/layouts).
@@ -62,6 +61,7 @@ var ui: CanvasLayer
 var hud: Hud
 var _tela_aberta: Control = null
 var teto: Node3D
+var piso: ObjetoLoja  # chão de dentro (o módulo vem da reforma: piso_<id>)
 
 
 func _ready() -> void:
@@ -121,7 +121,7 @@ func _montar_ambiente() -> void:
 
 func _montar_loja() -> void:
 	# chão de dentro e calçada de fora (por enquanto fixos; piso por célula vem na etapa 3)
-	_peca_fixa("loja", "piso", Vector3(0, -0.2, 1.0), Vector3(12, 0.2, 12), Color("#A8916E"), PISO_INICIAL)
+	piso = _peca_fixa("loja", "piso", Vector3(0, -0.2, 1.0), Vector3(12, 0.2, 12), Color("#A8916E"), "piso_" + piso_atual())
 	_peca_fixa("rua", "calcada", Vector3(0, -0.2, 10.0), Vector3(20, 0.2, 6), Color("#9A9A9A"))
 	_peca_fixa("rua", "asfalto", Vector3(0, -0.3, 15.6), Vector3(60, 0.2, 5.2), Color("#4A4A50"))
 	_peca_fixa("rua", "meio_fio", Vector3(0, -0.3, 13.0), Vector3(60, 0.3, 0.12), Color("#C9C9C9"))
@@ -222,7 +222,7 @@ func _atualizar_teto() -> void:
 	teto.visible = cam == null or cam.global_position.y < 2.9
 
 
-func _peca_fixa(categoria: String, id: String, pos: Vector3, tam: Vector3, cor: Color, ladrilho := "") -> void:
+func _peca_fixa(categoria: String, id: String, pos: Vector3, tam: Vector3, cor: Color, ladrilho := "") -> ObjetoLoja:
 	var obj := ObjetoLoja.new()
 	var opcoes := {"cor": cor}
 	if ladrilho != "":
@@ -230,6 +230,7 @@ func _peca_fixa(categoria: String, id: String, pos: Vector3, tam: Vector3, cor: 
 	obj.montar(self, categoria, id, tam, opcoes, false)
 	add_child(obj)
 	obj.position = pos
+	return obj
 
 
 ## Opções visuais de uma peça do catálogo (cor, escala, rótulo), iguais pro móvel e pro fantasma.
@@ -240,7 +241,7 @@ func opcoes_peca(cat: Dictionary) -> Dictionary:
 	if cat.get("cru", false):
 		opcoes["cru"] = true
 	if cat.has("ladrilho"):
-		opcoes["ladrilho"] = str(cat["ladrilho"])
+		opcoes["ladrilho"] = ladrilho_pintado(str(cat["ladrilho"]))
 	if cat.has("elevar"):
 		opcoes["elevar"] = float(cat["elevar"])  # quadro/luminária na parede ou no teto
 	if cat.has("luz"):
@@ -268,7 +269,7 @@ func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
 	var obj := _nova_peca(str(cat.get("script", "")))
 	var t: Array = cat["tamanho"]
 	# "modelo": usa o .glb de outro id (ex.: o fogão usa o modelo antigo da chapa)
-	obj.montar(self, str(cat.get("categoria", "loja")), str(cat.get("modelo", id)), Vector3(t[0], t[1], t[2]),
+	obj.montar(self, str(cat.get("categoria", "loja")), modelo_da_peca(id), Vector3(t[0], t[1], t[2]),
 		opcoes_peca(cat), bool(cat.get("interagivel", true)))
 	obj.id_peca = id
 	obj.name = id.capitalize().replace(" ", "")
@@ -305,6 +306,72 @@ func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
 	if obj.has_method("preparar"):
 		obj.preparar()
 	return obj
+
+
+# --- Reforma (pintura das paredes e piso) e charme -------------------------------------------------
+
+func pintura_atual() -> String:
+	return str(layout.get("pintura", Dados.construcao.get("reforma", {}).get("pintura_inicial", "creme_cozy")))
+
+
+func piso_atual() -> String:
+	return str(layout.get("piso", Dados.construcao.get("reforma", {}).get("piso_inicial", "madeira_clara")))
+
+
+## Módulo de parede na cor da pintura atual (parede_creme_cozy → parede_menta). Piso e o resto passam reto.
+func ladrilho_pintado(ladrilho: String) -> String:
+	return "parede_" + pintura_atual() if ladrilho.begins_with("parede_") else ladrilho
+
+
+## .glb da peça; porta e janela de entrega na parede seguem a pintura (parede_porta_creme → parede_porta_menta).
+func modelo_da_peca(id: String) -> String:
+	var modelo := str(Dados.peca(id).get("modelo", id))
+	var cor := pintura_atual().replace("creme_cozy", "creme")
+	for base in ["parede_porta", "janela_entrega"]:
+		if modelo == base + "_creme" and ResourceLoader.exists(Visuais.caminho("construcao", base + "_" + cor)):
+			return base + "_" + cor
+	return modelo
+
+
+## Compra e aplica na hora. tipo = "pintura" ou "piso". false se já é essa, não existe ou falta dinheiro.
+func reformar(tipo: String, id_reforma: String) -> bool:
+	var tabela: Dictionary = Dados.construcao.get("reforma", {}).get("pinturas" if tipo == "pintura" else "pisos", {})
+	var atual := pintura_atual() if tipo == "pintura" else piso_atual()
+	if not tabela.has(id_reforma) or id_reforma == atual:
+		return false
+	if not Jogo.gastar(float(tabela[id_reforma].get("preco", 0)), "compras"):
+		return false
+	layout[tipo] = id_reforma
+	if tipo == "piso":
+		var antigo := piso
+		piso = _peca_fixa("loja", "piso", antigo.position, antigo.tamanho, Color("#A8916E"), "piso_" + id_reforma)
+		antigo.queue_free()
+	else:
+		for obj in pecas:
+			if is_instance_valid(obj) and _pintavel(obj.id_peca):
+				obj.refazer_visual(str(Dados.peca(obj.id_peca).get("categoria", "loja")), modelo_da_peca(obj.id_peca),
+					opcoes_peca(Dados.peca(obj.id_peca)))
+	Visuais.tocar("brilho")
+	Eventos.avisar(Dados.t("aviso_reforma_" + tipo), "bom")
+	layout_mudou()
+	return true
+
+
+func _pintavel(id: String) -> bool:
+	var cat := Dados.peca(id)
+	return str(cat.get("ladrilho", "")).begins_with("parede_") or str(cat.get("modelo", "")) in ["parede_porta_creme", "janela_entrega_creme"]
+
+
+func charme_pontos() -> float:
+	var ids := []
+	for obj in pecas:
+		if is_instance_valid(obj) and not obj.is_queued_for_deletion():
+			ids.append(obj.id_peca)
+	return Charme.pontos(ids, pintura_atual(), piso_atual())
+
+
+func charme_estrelas() -> float:
+	return Charme.estrelas(charme_pontos())
 
 
 static func giro_da_entrada(dados_peca: Dictionary) -> float:
@@ -604,6 +671,7 @@ func _novo_cliente() -> void:
 	c.preparar(self, _numero_cliente, tipo, pedido, _rng)
 	# paciência menor quando o preço está alto
 	c.paciencia_max /= pow(Jogo.preco_mult, 1.2)
+	c.paciencia_max *= Charme.mult_paciencia(charme_estrelas())  # loja bonita: o cliente espera mais feliz
 	c.paciencia = c.paciencia_max
 	c.global_position = nascer + Vector3(_rng.randf_range(-2, 2), 0, 0)
 	clientes.append(c)
