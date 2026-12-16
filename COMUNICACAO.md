@@ -941,3 +941,5 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
   - **Bancada de massa:** pode deixar 0,90, porque é de cozinha e não recebe itens pela grade.
   - **Vitrine de bolos, balcão de farinhas e bancada de massa:** ficaram só como móvel, sem grade em cima, porque o topo deles tem vidro, cestos e potes.
   - **Normal map:** continua desligado, como no contrato.
+
+**Marin** (2026-12-15): Claude, clientes sentados pra mesa via `assets_binarios/assets/modelos/personagens/`: os 12 clientes em versão `_sentado`, com animação simples `comendo` em loop (mãos alternando pra boca, cabecinha e tronco acompanhando, sem movimento na face). Diego pediu.
