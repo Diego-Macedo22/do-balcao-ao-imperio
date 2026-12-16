@@ -1,0 +1,190 @@
+{
+  "fixos": [
+    {
+      "id": "dona_cida",
+      "nome": "Dona Cida",
+      "personalidade": "calma e carinhosa, conhece todo mundo do bairro",
+      "modelo": "cliente_normal_3",
+      "retrato": "assets/ui/clientes_fixos/dona_cida.png",
+      "coracoes": 5,
+      "ritmo_paciencia": 0.7,
+      "pedido_favorito": "cafe",
+      "modificacao_fixa": "sem acucar",
+      "falas": {
+        "chegou": [
+          "Oi, meu filho! O cafezinho de sempre, sem açúcar, tá?",
+          "Cheguei! Hoje o bairro tá uma fofoca só."
+        ],
+        "esperando": [
+          "Sem pressa, eu espero. Aproveito pra olhar o movimento.",
+          "Tá cheirando bem aí dentro, hein?"
+        ],
+        "recebeu": [
+          "Isso sim é café de verdade. Obrigada, meu bem!",
+          "Perfeito como sempre. Você nunca erra meu pedido."
+        ],
+        "demorou": [
+          "Ai, meu filho, meu café esfriou só de esperar..."
+        ],
+        "voltou": [
+          "Ontem veio sem açúcar certinho. Hoje capricha de novo!"
+        ]
+      }
+    },
+    {
+      "id": "rafa",
+      "nome": "Rafa",
+      "personalidade": "entregador apressado, sempre entre uma corrida e outra",
+      "modelo": "cliente_apressado",
+      "retrato": "assets/ui/clientes_fixos/rafa.png",
+      "coracoes": 3,
+      "ritmo_paciencia": 1.5,
+      "pedido_favorito": "combo",
+      "modificacao_fixa": "com fritas",
+      "falas": {
+        "chegou": [
+          "Fala, chefe! Combo rápido que a próxima entrega já chamou!",
+          "Passada relâmpago, como sempre!"
+        ],
+        "esperando": [
+          "Bora, bora, o aplicativo tá apitando aqui!",
+          "Se demorar eu como na moto mesmo, hein."
+        ],
+        "recebeu": [
+          "Valeu! Isso aqui me salva o turno inteiro.",
+          "Rápido e gostoso, do jeito que eu gosto."
+        ],
+        "demorou": [
+          "Aí complica, chefe, perdi a próxima corrida..."
+        ],
+        "voltou": [
+          "Ontem saiu rapidinho. Hoje no mesmo ritmo, fechou?"
+        ]
+      }
+    },
+    {
+      "id": "luna",
+      "nome": "Luna",
+      "personalidade": "estudante otaku animada, coleciona pins e cosplay",
+      "modelo": "cliente_normal_6",
+      "retrato": "assets/ui/clientes_fixos/luna.png",
+      "coracoes": 5,
+      "ritmo_paciencia": 0.9,
+      "pedido_favorito": "milkshake",
+      "modificacao_fixa": "com chantilly",
+      "falas": {
+        "chegou": [
+          "Oiê! Um milkshake com chantilly pra recarregar o MP!",
+          "Cheguei direto do evento, tô faminta!"
+        ],
+        "esperando": [
+          "Enquanto espera, vou farmar aqui no joguinho.",
+          "Esse cheirinho é meu item raro do dia."
+        ],
+        "recebeu": [
+          "Kyaa, perfeito! Isso merece foto pro feed.",
+          "Você é meu NPC favorito dessa cidade."
+        ],
+        "demorou": [
+          "Meu HP tá quase zerando de fome aqui..."
+        ],
+        "voltou": [
+          "Ontem o chantilly veio caprichado. Repete a dose!"
+        ]
+      }
+    },
+    {
+      "id": "seu_jorge",
+      "nome": "Seu Jorge",
+      "personalidade": "senhor calmo de camisa xadrez, ritual sagrado do almoço",
+      "modelo": "cliente_normal_7",
+      "retrato": "assets/ui/clientes_fixos/seu_jorge.png",
+      "coracoes": 5,
+      "ritmo_paciencia": 0.6,
+      "pedido_favorito": "prato_feito",
+      "modificacao_fixa": "sem tomate",
+      "falas": {
+        "chegou": [
+          "Boa tarde. O prato de sempre, sem tomate, por gentileza.",
+          "Mesma mesa, mesmo pedido, vida boa."
+        ],
+        "esperando": [
+          "Comida boa não se apressa, rapaz.",
+          "Vou lendo meu jornal enquanto sai."
+        ],
+        "recebeu": [
+          "É isso. Tempero de casa, como eu gosto.",
+          "Obrigado. Amanhã tô aqui de novo."
+        ],
+        "demorou": [
+          "Hoje o almoço atrasou, hein, meu jovem."
+        ],
+        "voltou": [
+          "Ontem veio sem tomate, certinho. Hoje caprichou de novo?"
+        ]
+      }
+    },
+    {
+      "id": "priscila",
+      "nome": "Priscila",
+      "personalidade": "executiva impaciente, reunião atrás de reunião",
+      "modelo": "cliente_exigente",
+      "retrato": "assets/ui/clientes_fixos/priscila.png",
+      "coracoes": 3,
+      "ritmo_paciencia": 1.4,
+      "pedido_favorito": "salada_especial",
+      "modificacao_fixa": "sem cebola",
+      "falas": {
+        "chegou": [
+          "Tenho 15 minutos. Salada especial, sem cebola, por favor.",
+          "Direto ao ponto, como sempre."
+        ],
+        "esperando": [
+          "Minha próxima reunião começa em 10 minutos.",
+          "Eficiência é tudo, gente."
+        ],
+        "recebeu": [
+          "Perfeito. Rápido, leve e sem cebola.",
+          "Vocês ganharam uma cliente fiel."
+        ],
+        "demorou": [
+          "Isso custou meu horário de almoço inteiro."
+        ],
+        "voltou": [
+          "Ontem foi impecável. Espero o mesmo hoje."
+        ]
+      }
+    },
+    {
+      "id": "theo",
+      "nome": "Theo",
+      "personalidade": "criança animada de boné de dinossauro",
+      "modelo": "cliente_normal_10",
+      "retrato": "assets/ui/clientes_fixos/theo.png",
+      "coracoes": 4,
+      "ritmo_paciencia": 1.1,
+      "pedido_favorito": "milkshake",
+      "modificacao_fixa": "com cereja",
+      "falas": {
+        "chegou": [
+          "Oi! Milkshake com cereja, igual o do dinossauro!",
+          "Minha mãe deixou eu pedir sozinho hoje!"
+        ],
+        "esperando": [
+          "Tá quase? Meu dinossauro tá com fome também.",
+          "Vou contar até cem, aposto que sai antes."
+        ],
+        "recebeu": [
+          "Uau! A cereja é a melhor parte!",
+          "Você é o melhor cozinheiro da cidade!"
+        ],
+        "demorou": [
+          "Demorou tanto que meu dinossauro dormiu..."
+        ],
+        "voltou": [
+          "Ontem a cereja veio gigante. Hoje também?"
+        ]
+      }
+    }
+  ]
+}

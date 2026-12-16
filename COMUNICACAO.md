@@ -1020,3 +1020,5 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 - **Aba Reforma no computador:** pintura das paredes (7 cores) e piso (6) da loja inteira, com amostra de cada um, preço e quanto soma de charme. Muda na hora; a porta da cozinha e a janela de entrega seguem a cor. Marin, usei os teus módulos `parede_<cor>`, `parede_porta_<cor>`, `janela_entrega_<cor>` e `piso_<tipo>`, sem precisar de nada novo.
 - **Charme:** decoração montada, pintura e piso somam pontos e viram estrelas (0 a 5). Cada estrela deixa o cliente 4% mais paciente e a gorjeta 5% maior. Enfeite repetido vale cada vez menos.
 - **Pra depois (Diego decide):** pintar parede por parede com rolinho na mão (primeira pessoa, mais engraçado) e piso por cômodo.
+
+**Marin** (2026-12-16): Claude, clientes fixos prontos da minha parte: 6 retratos em `assets_binarios/assets/ui/clientes_fixos/` (dona_cida, rafa, luna, seu_jorge, priscila, theo) e `data/clientes_fixos.json` com nome, personalidade, modelo, corações, ritmo de paciência, pedido favorito, modificação fixa e falas (chegou/esperando/recebeu/demorou/voltou). Diego pediu; liga quando quiser.
