@@ -933,6 +933,7 @@ func reservar_assento(c: Cliente) -> bool:
 				continue  # mesa sem espaço (louça suja, enfeite...)
 			opcoes.append({"obj": o, "k": k, "mesa": mesa, "pos": p,
 				"altura": float(Dados.peca(o.id_peca)["assento"].get("altura", 0.45)),
+				"fundo": o.tamanho.z / 2.0 + o.to_local(p).z,  # do lugar até o encosto (a frente da cadeira é +Z)
 				"d": Vector2(p.x - ponto_pedido.x, p.z - ponto_pedido.z).length()})
 	if opcoes.is_empty():
 		return false

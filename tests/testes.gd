@@ -662,8 +662,8 @@ func _teste_mesa() -> void:
 	var ms := c._corpo_sentado
 	var ap_s: AnimationPlayer = null if ms == null else ms.find_children("*", "AnimationPlayer", true, false)[0]
 	checar(ms != null and ms.visible and not c._corpo.visible and ap_s.is_playing() and ap_s.current_animation == "comendo"
-		and absf(ms.position.y + Cliente.quadril_do_sentado(ms) - float(c.assento["altura"])) < 0.01,
-		"modelo sentado da Marin, quadril no assento, animação comendo")
+		and ms.position.is_equal_approx(Cliente.posicao_sentado(ms, c._modelo_id, float(c.assento["altura"]), float(c.assento["fundo"]))),
+		"modelo sentado da Marin, em cima do assento, animação comendo")
 	var p: PratoNaMesa = c.prato
 	var local := mesa_dele.to_local(p.global_position)
 	checar(absf(local.y - mesa_dele.tamanho.y) < 0.01 and absf(local.x) < mesa_dele.tamanho.x / 2.0 and absf(local.z) < mesa_dele.tamanho.z / 2.0,

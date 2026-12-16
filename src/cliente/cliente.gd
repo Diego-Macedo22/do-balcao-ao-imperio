@@ -184,7 +184,7 @@ func _sentar() -> void:
 	create_tween().tween_property(self, "global_position", p, 0.3)
 
 
-## Troca o corpo pelo modelo sentado da Marin, com o quadril na altura do assento. false = esse cliente não tem.
+## Troca o corpo pelo modelo sentado da Marin, apoiado em cima do assento. false = esse cliente não tem.
 func _mostrar_sentado(sim: bool) -> bool:
 	if not sim:
 		if _corpo_sentado != null:
@@ -197,24 +197,21 @@ func _mostrar_sentado(sim: bool) -> bool:
 		_corpo_sentado = Visuais.modelo("personagem_sentado", _modelo_id, "", Vector3(0.6, 1.0, 0.6))
 		_corpo_sentado.name = "Sentado"
 		add_child(_corpo_sentado)
-	_corpo_sentado.position.y = float(assento.get("altura", 0.45)) - quadril_do_sentado(_corpo_sentado)
+	_corpo_sentado.position = posicao_sentado(_corpo_sentado, _modelo_id, float(assento.get("altura", 0.45)),
+		float(assento.get("fundo", 0.2)))
 	_corpo_sentado.visible = true
 	_corpo.visible = false
 	_anim_sentado(estado == "comendo")
 	return true
 
 
-## Altura do quadril (onde as pernas encaixam) do modelo sentado, medida do pé do modelo.
-static func quadril_do_sentado(m: Node3D) -> float:
-	var perna := m.find_child("leg-left", true, false) as Node3D
-	if perna == null:
-		return 0.3
-	var xf := perna.transform
-	var no := perna.get_parent()
-	while no != null and no != m and no is Node3D:
-		xf = (no as Node3D).transform * xf
-		no = no.get_parent()
-	return (m.transform.basis * xf.origin).y + float(Dados.cfg("ajuste_quadril_sentado", -0.04))
+## Onde o modelo sentado fica (no espaço do cliente) pra apoiar o bumbum em cima do assento
+## e as costas encostarem no encosto, sem atravessar. `fundo`: do lugar até o encosto.
+static func posicao_sentado(m: Node3D, chave: String, altura_assento: float, fundo: float) -> Vector3:
+	var med := PoseSentado.medir(m, chave)
+	var folga := float(Dados.cfg("folga_encosto", 0.05))  # espessura do encosto
+	var pra_frente := clampf(float(med["costas"]) - (fundo - folga), 0.0, 0.25)
+	return Vector3(0, altura_assento - float(med["base"]) + 0.01, -pra_frente)
 
 
 ## Esperando o prato: pose parada; com o prato na mesa: "comendo" em loop.
