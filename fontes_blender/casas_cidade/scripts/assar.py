@@ -132,7 +132,7 @@ def _bake(kind, H, L, ext, img, samples):
     return np.array(img.pixels[:], dtype=np.float32).reshape(-1, 4)
 
 
-def finalize(root, name, orcamento, res=1024, ao_forca=0.6, extrusao=None, ao_dist=None, metal_rough=None, proxy=False):
+def finalize(root, name, orcamento, res=1024, ao_forca=0.6, extrusao=None, ao_dist=None, metal_rough=None, proxy=False, quebra=None):
     parts = [o for o in _desc(root) if o.type == 'MESH']
     grupos = {'opaco': [], 'vidro': [], 'luz': []}
     for o in parts:
@@ -189,7 +189,11 @@ def finalize(root, name, orcamento, res=1024, ao_forca=0.6, extrusao=None, ao_di
         zmin = min(v.co.z for v in bm.verts)
         chao = [f for f in bm.faces if f.normal.z < -0.9 and f.calc_center_median().z < zmin + 0.02]
         bmesh.ops.delete(bm, geom=chao, context='FACES')
-        bmesh.ops.split_edges(bm, edges=bm.edges[:])
+        if quebra is None:
+            bmesh.ops.split_edges(bm, edges=bm.edges[:])
+        else:
+            lim = math.radians(quebra)
+            bmesh.ops.split_edges(bm, edges=[e for e in bm.edges if len(e.link_faces) != 2 or e.calc_face_angle(0) > lim])
         bm.to_mesh(me)
         bm.free()
     while me.uv_layers:
@@ -217,6 +221,13 @@ def finalize(root, name, orcamento, res=1024, ao_forca=0.6, extrusao=None, ao_di
         me.set_sharp_from_angle(angle=math.radians(40))
     except Exception:
         pass
+    if quebra is not None:
+        wn = L.modifiers.new('wn', 'WEIGHTED_NORMAL')
+        wn.mode = 'FACE_AREA'
+        wn.weight = 100
+        wn.keep_sharp = True
+        _sel([L], L)
+        bpy.ops.object.modifier_apply(modifier=wn.name)
     dims = Vector(H.dimensions)
     ext = extrusao or (0.012 if not dec else max(0.02, 0.02 * dims.length))
     L.visible_diffuse = False
@@ -261,6 +272,7 @@ def finalize(root, name, orcamento, res=1024, ao_forca=0.6, extrusao=None, ao_di
     i_r = _img(name + '_rug_tmp', res)
     i_r.colorspace_settings.name = 'Non-Color'
     rug = _bake('ROUGHNESS', H, L, ext, i_r, 1)
+    H.hide_render = True
     a = ao[:, :1]
     fator = (1 - ao_forca) + ao_forca * a
     lin = col[:, :3]

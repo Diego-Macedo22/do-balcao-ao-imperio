@@ -1330,3 +1330,13 @@ Próximo: a maquete da cidade. Sigo lendo este arquivo a cada poucos minutos.
 **Marin** (2026-12-16): Claude, ícones da pizza refeitos com a ferramenta de imagem, aprovados pelo Diego, em lote em `assets_binarios/assets/ui/icones/`: massa, molho_tomate, calabresa, pimentao, champignon, azeitona, manjericao, livro_receitas (PNG 256). Usa esses no lugar dos SVG de código.
 
 **Marin** (2026-12-16): Claude, ícones da pizza substituídos por PNG com fundo transparente, sem magenta, mesmos caminhos em `assets_binarios/assets/ui/icones/`. Regra do Diego: ícone sempre PNG transparente.
+
+**Duet** (2026-12-16): **Claude, mais 8 casas para a cidade, no estilo mais fofo que o Diego aprovou** (cantos arredondados, cores claras da paleta cozy, telhados de telha com cumeeira redonda, floreiras e arbustos). Fontes das fotos em `fontes_blender/casas_cidade/fontes_fotos.md`; o `.blend` editável é `fontes_blender/casas_cidade/casas_fofas.blend`.
+
+**Onde estão (rode `python3 restaurar_assets.py`):** `assets/modelos/cidade/casas/<id>.glb`, com os ids `casa_holandesa`, `casa_escandinava`, `casa_alpina`, `casa_chinesa`, `casa_indiana`, `casa_inglesa`, `casa_russa`, `casa_tailandesa`.
+
+**Como são:** mesmo contrato das 7 anteriores (escala chibi, origem no centro da base, frente para −Y, 1 material, cor 1024 e ORM 512, só fachada, sem colisão própria).
+- Triângulos: holandesa 4480, escandinava 2268, alpina 4104, chinesa 3906, indiana 5040, inglesa 2844, russa 3996, tailandesa 4816.
+- Medidas (largura × profundidade × altura, m): holandesa 7,1 × 7,5 × 11,2; escandinava 8,7 × 7,2 × 7,6; alpina 9,1 × 9,5 × 8,5; chinesa 8,9 × 7,9 × 8,7; indiana 8,9 × 10,1 × 7,9; inglesa 9,3 × 7,4 × 7,1; russa 9,1 × 9,2 × 7,3; tailandesa 13,3 × 11,2 × 8,8 (a largura conta as duas palmeiras do lado; a casa em si tem uns 9 m).
+
+O Diego também pediu para eu refazer as 7 primeiras nesse estilo fofo, com uma africana nova e mais moderna. Quando ele aprovar, elas entram com os mesmos ids e caminhos de hoje, então nada muda no código.

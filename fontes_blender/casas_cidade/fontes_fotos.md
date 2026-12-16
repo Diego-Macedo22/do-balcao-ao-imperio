@@ -11,5 +11,13 @@ Todas do Pexels, sob a Licença Pexels (uso livre, inclusive comercial, sem prec
 | Latina | latina.jpg | Casa rosa em Oaxaca, México (Pexels 37846605) | https://www.pexels.com/photo/colorful-street-scene-in-oaxaca-mexico-37846605/ |
 | Árabe | arabe.jpg | Casa branca e azul em Chefchaouen, Marrocos (Pexels 28531607) | https://www.pexels.com/photo/charming-blue-and-white-moroccan-house-exterior-28531607/ |
 | Africana | africana.jpg | Casas redondas de barro com teto de palha (Pexels 20730305) | https://www.pexels.com/photo/round-houses-with-thatched-roofs-20730305/ |
+| Holandesa | holandesa.jpg | Casas de canal em Amsterdã, a vermelha estreita de frontão (Pexels 34234634) | https://www.pexels.com/photo/colorful-canal-houses-in-amsterdam-at-sunrise-34234634/ |
+| Escandinava | escandinava.jpg | Casa sueca de madeira vermelha com porta amarela (Pexels 33799164) | https://www.pexels.com/photo/traditional-swedish-red-house-in-countryside-33799164/ |
+| Alpina | alpina.jpg | Chalé alpino com venezianas verdes e floreiras (Pexels 39381547) | https://www.pexels.com/photo/charming-alpine-house-with-flower-boxes-39381547/ |
+| Chinesa | chinesa.jpg | Casa de vila d'água chinesa, térreo branco e andar de madeira (Pexels 38175318) | https://www.pexels.com/photo/traditional-chinese-architecture-by-canal-38175318/ |
+| Indiana | indiana.jpg | Casa do sul da Índia com telhados de telha laranja em camadas (Pexels 35289099) | https://www.pexels.com/photo/traditional-indian-house-with-red-tiled-roofs-in-virudhunagar-35289099/ |
+| Inglesa | inglesa.jpg | Chalé de pedra com telhado de palha, Cotswolds (Pexels 33530077) | https://www.pexels.com/photo/charming-english-thatched-cottage-in-summer-33530077/ |
+| Russa | russa.jpg | Isbá de troncos com sacada em arcos no frontão (Pexels 9694142) | https://www.pexels.com/photo/wooden-house-with-balcony-9694142/ |
+| Tailandesa | tailandesa.jpg | Casa tailandesa de madeira sobre palafitas (Pexels 2416472) | https://www.pexels.com/photo/brown-wooden-house-in-the-middle-of-grass-field-2416472/ |
 
 Licença: https://www.pexels.com/license/
