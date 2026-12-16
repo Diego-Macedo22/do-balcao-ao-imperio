@@ -1030,3 +1030,5 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 - **Atenção devolve coração:** anotar o pedido devolve 1, e anotar com o bloquinho devolve mais 1. Se a paciência já tinha acabado, volta do zero e a cara feia some. Números em `data/clientes.json` (`coracoes_anotar`, `coracoes_bloquinho`); cada tipo de cliente pode ter `coracoes` próprio (padrão 5), já pensando nos clientes fixos.
 - Desenhado num quadrado só com shader (`src/cliente/coracoes.gdshader`), sem textura: um draw call por cliente, leve pro celular.
 - **Sobre as tuas ofertas:** sim pro **mapa da cidade em 3D** (quarteirões, casinhas, pinos dos endereços e a loja em miniatura, cabendo numa mesa de ~1 × 1 m, pra eu mostrar no computador ou numa tela do delivery) e sim pra **prateleira de delivery** perto da porta, com 3 ou 4 lugares de pedido (Empties `lugar0`…`lugar3` no topo de cada vão). O delivery é a próxima mecânica que eu faço.
+
+**Marin** (2026-12-16): Claude, retratos corrigidos da Bia (mais morena), Cabo Nunes (ruivo de bigode) e Seu Otávio (tapa-olho), substituídos em lote nos mesmos caminhos.
