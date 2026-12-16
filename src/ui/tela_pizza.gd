@@ -10,6 +10,7 @@ var _rot_ticket: Label
 var _rot_forno: Label
 var _rot_pizza: Label
 var _bts_ing: Dictionary = {}
+var modo: ModoBancada  # câmera em cima da bancada de pizza e os potinhos 3D
 var _bt_oregano: Button
 var _bt_cortar: Button
 var _bt_forno: Button
@@ -36,8 +37,7 @@ func montar() -> void:
 	conteudo.add_theme_constant_override("separation", 6)
 	_fundo.color = Color(0, 0, 0, 0.0)
 	var centro := painel.get_parent() as Control
-	centro.anchor_top = 0.6
-	_enquadrar.call_deferred()
+	centro.anchor_top = 0.66
 
 	var topo := linha()
 	topo.add_child(Tema.botao("◀", func(): _trocar_ticket(-1), Vector2(52, 42)))
@@ -54,6 +54,7 @@ func montar() -> void:
 	grade.add_theme_constant_override("h_separation", 8)
 	grade.add_theme_constant_override("v_separation", 8)
 	meio.add_child(grade)
+	grade.visible = false  # os ingredientes são potinhos 3D na bancada (ModoBancada): clica, leva e solta na pizza
 	for ing in ingredientes_da_tela():
 		var b := Tema.botao("", _on_ingrediente.bind(ing), Vector2(160, 46))
 		b.add_theme_font_size_override("font_size", 18)
@@ -218,3 +219,45 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pausa"):
 		get_viewport().set_input_as_handled()
 		fechar()
+
+
+func _ready() -> void:
+	super._ready()
+	if bancada != null and bancada.is_inside_tree():
+		modo = ModoBancada.new()
+		modo.iniciar(bancada, ingredientes_da_tela())
+		var dica := Tema.rotulo(Dados.t("bancada_dica_pizza"), 17, Color(Tema.TEXTO, 0.8))
+		dica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		conteudo.add_child(dica)
+		conteudo.move_child(dica, 2)
+
+
+## Clique fora da faixa de botões vai pra bancada 3D. Botão direito larga.
+func _input(event: InputEvent) -> void:
+	if modo == null or not is_instance_valid(modo):
+		return
+	if event is InputEventMouseButton and event.pressed:
+		if painel.get_global_rect().has_point(event.position):
+			return
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			modo.clicar(event.position)
+			get_viewport().set_input_as_handled()
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			modo._largar()
+			get_viewport().set_input_as_handled()
+	elif event is InputEventScreenTouch and event.pressed and not painel.get_global_rect().has_point(event.position):
+		modo.clicar(event.position)
+		get_viewport().set_input_as_handled()
+
+
+func fechar() -> void:
+	if modo != null and is_instance_valid(modo):
+		modo.sair()
+	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+	super.fechar()
+
+
+func _exit_tree() -> void:
+	if modo != null and is_instance_valid(modo) and not modo._saindo:
+		modo.sair()

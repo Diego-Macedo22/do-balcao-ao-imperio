@@ -13,7 +13,8 @@ const DURACAO_CAMERA := 0.45
 const COR_POTE := Color("#F4E6D0")
 const COR_ALVO := Color("#7BD389")
 
-var bancada: BancadaMontagem
+var bancada: Node3D  # BancadaMontagem (lanche) ou BancadaPizza
+var pizza := false
 var ingredientes: Array = []
 var _cam: Camera3D
 var _cam_antiga: Camera3D
@@ -29,6 +30,8 @@ var _mira: MeshInstance3D  # anel amarelo no pote/cuba embaixo do mouse
 
 ## Cuba ou bisnaga da própria bancada que guarda esse ingrediente (null se não tem).
 func _no_da_bancada(ing: String) -> Node3D:
+	if pizza:
+		return null
 	if bancada.estacao != null and bancada.estacao._cubas.has(ing):
 		var c = bancada.estacao._cubas[ing]
 		if c is Dictionary and c.get("no") is Node3D:
@@ -38,8 +41,9 @@ func _no_da_bancada(ing: String) -> Node3D:
 	return null
 
 
-func iniciar(p_bancada: BancadaMontagem, lista: Array) -> void:
+func iniciar(p_bancada: Node3D, lista: Array) -> void:
 	bancada = p_bancada
+	pizza = bancada is BancadaPizza
 	ingredientes = lista
 	name = "ModoBancada"
 	bancada.add_child(self)
@@ -49,7 +53,12 @@ func iniciar(p_bancada: BancadaMontagem, lista: Array) -> void:
 
 
 func _tampo() -> float:
-	return bancada.tamanho.y
+	return BancadaPizza.LUGAR_PIZZA.y - 0.004 if pizza else bancada.tamanho.y
+
+
+## Meio do que a câmera olha (na pizza, entre os potes e a pizza).
+func _centro_x() -> float:
+	return -0.12 if pizza else 0.0
 
 
 # --- Câmera -------------------------------------------------------------------------------------
@@ -60,8 +69,8 @@ func _montar_camera() -> void:
 	_cam.fov = 52.0
 	add_child(_cam)
 	var alvo := Transform3D.IDENTITY
-	alvo.origin = Vector3(0.0, _tampo() + ALTURA_CAM, 0.72)
-	alvo = alvo.looking_at(Vector3(0.0, _tampo(), 0.2), Vector3.UP)  # mira à frente: a bancada sobe acima da faixa de botões
+	alvo.origin = Vector3(_centro_x(), _tampo() + ALTURA_CAM, 0.72)
+	alvo = alvo.looking_at(Vector3(_centro_x(), _tampo(), 0.2), Vector3.UP)  # mira à frente: a bancada sobe acima da faixa de botões
 	if _cam_antiga != null:
 		_cam.global_transform = _cam_antiga.global_transform
 		_cam.fov = _cam_antiga.fov
@@ -128,6 +137,10 @@ func _montar_potes() -> void:
 		var lin := extra / colunas
 		extra += 1
 		var base := Vector3(0.12 + col * passo_x, _tampo() + 0.005, -0.31 + lin * passo_z)
+		if pizza:  # metade esquerda da bancada de pizza, na frente dos pães de massa
+			# uma fileira na beirada de trás (atrás da bandeja de massas); o que sobrar, na beirada da frente
+			var k := extra - 1
+			base = Vector3(-0.58 + (k % 9) * 0.09, _tampo() + 0.005, -0.2 if k < 9 else 0.21)
 		var no := Node3D.new()
 		no.position = base
 		add_child(no)
@@ -198,7 +211,7 @@ func _montar_alvos() -> void:
 	for nome in ["pilha", "tabua"]:
 		var anel := MeshInstance3D.new()
 		var t := TorusMesh.new()
-		t.inner_radius = 0.085 if nome == "pilha" else 0.1
+		t.inner_radius = (0.15 if pizza else 0.085) if nome == "pilha" else 0.1
 		t.outer_radius = t.inner_radius + 0.012
 		t.rings = 24
 		t.ring_segments = 6
@@ -227,11 +240,15 @@ func _montar_alvos() -> void:
 
 
 func _lugar_alvo(nome: String) -> Vector3:
+	if pizza:
+		return BancadaPizza.LUGAR_PIZZA
 	return bancada._no_tampo(BancadaMontagem.LUGAR_PILHA if nome == "pilha" else BancadaMontagem.LUGAR_CORTE)
 
 
 ## Pra onde vai o ingrediente: os de cortar vão pra tábua; o resto, pro lanche.
 func alvo_de(ing: String) -> String:
+	if pizza:
+		return "pilha"  # tudo vai pra pizza (as coberturas inteiras a bancada corta sozinha)
 	return "tabua" if bancada.precisa_cortar(ing) else "pilha"
 
 
@@ -277,7 +294,7 @@ func clicar(mouse: Vector2) -> void:
 			_largar()
 		return
 	# faca: corta o que está na tábua
-	if bancada.na_tabua != "" and not bancada.cortando:
+	if not pizza and bancada.na_tabua != "" and not bancada.cortando:
 		if perto_de(mouse, bancada._faca.position) or perto_de(mouse, _lugar_alvo("tabua")):
 			bancada.cortar()
 			return
@@ -289,7 +306,7 @@ func clicar(mouse: Vector2) -> void:
 func _pegar(i: int) -> void:
 	var p: Dictionary = _potes[i]
 	var ing: String = p["ing"]
-	if int(Jogo.estoque_estacao.get(ing, 0)) <= 0:
+	if int(Jogo.estoque_estacao.get(ing, 0)) <= 0 or (pizza and not bancada.pode(ing)):
 		if p["no"] is Node3D:
 			_tremer(p["no"])
 		Visuais.tocar("erro_pedido", -10.0)
@@ -311,7 +328,7 @@ func _soltar_em(alvo: String) -> void:
 	var f := _fantasma
 	_fantasma = null
 	_segurando = ""
-	var ok := bancada.escolher(ing)
+	var ok: bool = bancada.escolher(ing)
 	if f != null:
 		var tw := f.create_tween()
 		if ok:
@@ -384,7 +401,7 @@ func _process(_delta: float) -> void:
 		if anel.visible:
 			((anel.mesh as TorusMesh).material as StandardMaterial3D).albedo_color.a = pulso
 	# dica da faca
-	var cortar := bancada.na_tabua != "" and not bancada.cortando
+	var cortar: bool = not pizza and bancada.na_tabua != "" and not bancada.cortando
 	_dica_faca.visible = cortar
 	if cortar:
 		_dica_faca.position = bancada._faca.position + Vector3(0, 0.09, 0)
