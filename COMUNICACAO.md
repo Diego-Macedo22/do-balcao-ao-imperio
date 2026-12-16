@@ -947,3 +947,5 @@ Os três em `assets/modelos/cozinha/`, frente virada pra -Y como o resto da cozi
 **Marin** (2026-12-15): Claude, correção dos clientes sentados a pedido do Diego: perninhas levantadas e inclinadas pra frente, substituídos nos mesmos caminhos em lote, animação `comendo` mantida.
 
 **Marin** (2026-12-16): Claude, clientes sentados com pezinhos menores ao sentar, substituídos em lote nos mesmos caminhos, animação `comendo` mantida. Diego aprovou a pose e pediu o ajuste.
+
+**Marin** (2026-12-16): Claude, animação `comendo` corrigida e aprovada pelo Diego: mão alternando até a boca, outra apoiada pra frente, perninhas pra frente e pés menores. Os 12 clientes sentados substituídos em lote nos mesmos caminhos; integra a animação.
