@@ -204,8 +204,11 @@ func avaliar(lanche: Dictionary, ramo_dados: Dictionary, rigoroso: bool = false)
 			nota -= 3.0
 		if not lanche.get("fatiada", false):
 			nota -= float(cfg.get("nota_sem_cortar", 0.5))
+	# minigame de mira: ingrediente que caiu torto
+	var miras: Array = lanche.get("mira", [])
+	nota -= Mira.penalidade_nota(miras)
 	return {"nota": clampf(nota, 0.0, 5.0), "erros": erros, "carne": pior_carne, "ponto_pizza": ponto_pizza, "fritas": veio_fritas,
-		"bebida": veio_bebida, "extra": veio_extra, "combo": combo_completo(lanche)}
+		"bebida": veio_bebida, "extra": veio_extra, "combo": combo_completo(lanche), "mira": miras}
 
 
 ## Preço do pedido: a receita mais fritas e bebida, se pediu e vieram (a bebida só no sabor certo).
@@ -252,7 +255,7 @@ static func etapas(avaliacao: Dictionary) -> Dictionary:
 	else:
 		var c := str(avaliacao.get("carne", "ponto"))
 		ponto = {"ponto": 5.0, "": 5.0, "morna": 3.5, "mal_passada": 3.0, "cru": 1.0, "queimada": 1.0, "queimado": 1.0}.get(c, 3.0)
-	var montagem := clampf(5.0 - float(avaliacao.get("erros", 0)) * 1.5, 0.0, 5.0)
+	var montagem := clampf(5.0 - float(avaliacao.get("erros", 0)) * 1.5 - Mira.estrelas_perdidas(avaliacao.get("mira", [])), 0.0, 5.0)
 	return {"espera": snappedf(espera, 0.5), "ponto": ponto, "montagem": snappedf(montagem, 0.5)}
 
 

@@ -48,6 +48,11 @@ var _bisnagas: Dictionary = {}  # molho -> Node3D
 var _altura_tabua := 0.03  # do tampo até a superfície da tábua
 var _geracao := 0  # descartar no meio do corte cancela o corte
 var _camadas_mostradas := 0  # pra só a camada nova cair na pilha
+# Minigame de mira (Mira): desvio de cada camada (Vector2 em x/z, metros) e a nota de cada momento mirado
+var desvios: Array = []
+var miras: Array = []
+var proximo_desvio := Vector2.INF  # a tela de cima põe aqui antes de soltar; INF = sem mira
+var ultima_mira := ""
 
 const QUEDA := 0.12  # de quanto mais alto a camada nova cai
 const TEMPO_QUEDA := 0.22
@@ -256,6 +261,7 @@ func interagir(j: Jogador) -> void:
 ## Carne, frango, linguiça ou peixe que veio do fogo (cada um com o seu ponto).
 func adicionar_carne(ponto: String, ing := "carne") -> void:
 	montagem.append(ing)
+	desvios.append(Vector2.ZERO)
 	pontos_carne.append(ponto)
 	_atualizar_pilha()
 
@@ -412,14 +418,44 @@ func adicionar(ing: String) -> bool:
 
 ## Põe o ingrediente na pilha. O pão é sempre a base: se a carne chegou antes, o pão entra por baixo dela.
 func _empilhar(ing: String) -> void:
+	var d := Vector2.ZERO
+	ultima_mira = ""
+	if proximo_desvio != Vector2.INF:
+		d = Mira.limitar(proximo_desvio)
+		ultima_mira = Mira.nota(d)
+		miras.append(ultima_mira)
+		if ultima_mira == "perfeito":
+			Jogo.contar("mira_perfeita")
+	proximo_desvio = Vector2.INF
 	if ing == "pao":
 		montagem.insert(0, ing)
+		desvios.insert(0, d)
 	else:
 		montagem.append(ing)
+		desvios.append(d)
+
+
+## Momento de mira: ingrediente que cai direto no lanche (não molho), até `por_prato` por lanche.
+func aceita_mira(ing: String) -> bool:
+	if preparando() or ing in Dados.progressao.get("molhos", []):
+		return false
+	return miras.size() < Mira.por_prato()
+
+
+## Meio do topo do lanche (onde a marquinha aparece), no espaço da bancada.
+func centro_mira() -> Vector3:
+	var c := _no_tampo(LUGAR_PILHA)
+	if _pilha_visual != null and _pilha_visual.get_child_count() > 0:
+		var topo := Vitrine.caixa_de(_pilha_visual).end.y
+		c.y += maxf(topo, 0.0)  # o meio é sempre o do pão: camada torta não arrasta a marquinha
+	return c
 
 
 func descartar() -> void:
 	montagem.clear()
+	desvios.clear()
+	miras.clear()
+	proximo_desvio = Vector2.INF
 	pontos_carne.clear()
 	na_tabua = ""
 	fritas = ""
@@ -437,6 +473,8 @@ func descartar() -> void:
 func embrulhar() -> Dictionary:
 	var lanche := {"tipo": "lanche", "ingredientes": montagem.duplicate(), "pontos_carne": pontos_carne.duplicate(),
 		"fritas": fritas, "bebida": bebida, "extra": extra}
+	if not miras.is_empty():
+		lanche["mira"] = miras.duplicate()
 	_animar_fechando(montagem.duplicate())
 	descartar()
 	return lanche
@@ -481,6 +519,9 @@ func _atualizar_pilha() -> void:
 	_pilha_visual = LancheVisual.criar(montagem, Jogo.ramo)
 	_pilha_visual.position = _no_tampo(LUGAR_PILHA)
 	add_child(_pilha_visual)
+	for i in mini(desvios.size(), _pilha_visual.get_child_count()):
+		if desvios[i] != Vector2.ZERO:
+			Mira.entortar(_pilha_visual.get_child(i), desvios[i])
 	# a camada nova cai do alto, uma por uma
 	var n := _pilha_visual.get_child_count()
 	if n > _camadas_mostradas and n > 0 and is_inside_tree():

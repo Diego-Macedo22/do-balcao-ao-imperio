@@ -50,6 +50,32 @@ func _ready() -> void:
 	await _foto(cam, "novo_2_trilho", func():
 		cam.global_position = bp + b.global_basis * Vector3(0.1, 1.5, 1.2)
 		cam.look_at(bp + Vector3(0, 1.1, 0)))
+	# minigame de mira: queijo no ar em cima do lanche, com a sombra e a marquinha do meio
+	loja.tickets.clear()
+	Eventos.pedidos_mudaram.emit()
+	Jogo.fase = "aberta"
+	for ing in ["pao", "queijo", "alface", "tomate"]:
+		Jogo.estoque_estacao[ing] = 5
+	b.adicionar("pao") if not b.precisa_cortar("pao") else b._empilhar("pao")
+	b.adicionar_carne("ponto")
+	loja.abrir_montagem(b)
+	await get_tree().create_timer(0.8).timeout
+	var tm := loja._tela_aberta as TelaMontagem
+	var m := tm.modo
+	for k in m._potes.size():
+		if m._potes[k]["ing"] == "queijo":
+			m._pegar(k)
+	var meio := m._cam.unproject_position(m.to_global(m.centro_mira()))
+	Input.warp_mouse(meio + Vector2(22, 10))
+	await get_tree().create_timer(0.5).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(_saida.path_join("novo_4_mira_no_ar.png"))
+	m.clicar(meio + Vector2(70, 30))
+	await get_tree().create_timer(0.25).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(_saida.path_join("novo_5_mira_torto.png"))
+	tm.fechar()
+	await get_tree().create_timer(0.5).timeout
 	# retrato com cada chapéu
 	for id in ["bone", "chef", "dourado"]:
 		var ret := RetratoChef.new()

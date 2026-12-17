@@ -71,6 +71,7 @@ static func criar(pizza: Dictionary, estagio := "") -> Node3D:
 		var molho := _camada("molho_tomate_" + ("cru" if estagio == "cru" else "pronto"), 0.27, 0.002, Color("#C73A2B"))
 		molho.name = "Molho"
 		molho.position.y = y
+		_desviar(molho, pizza, "molho_tomate")
 		corpo.add_child(molho)
 		y += TOPO_MOLHO
 	if cob.has("queijo"):
@@ -78,6 +79,7 @@ static func criar(pizza: Dictionary, estagio := "") -> Node3D:
 		var queijo := _camada("queijo_" + est_q, 0.26, 0.004, Color("#F6E3A0"))
 		queijo.name = "Queijo"
 		queijo.position.y = y
+		_desviar(queijo, pizza, "queijo")
 		corpo.add_child(queijo)
 		y += TOPO_QUEIJO
 	var rodadas := posicoes(pizza)
@@ -102,6 +104,14 @@ static func criar(pizza: Dictionary, estagio := "") -> Node3D:
 
 
 ## Um traço do corte da carretilha (k = 0, 1, 2: a 0°, 60° e 120°): 6 fatias.
+## Minigame de mira: molho/queijo que caiu fora do meio fica fora do meio (desvio em metros da bancada).
+static func _desviar(camada: Node3D, pizza: Dictionary, ing: String) -> void:
+	var d = pizza.get("desvios", {}).get(ing)
+	if d is Array and d.size() == 2:
+		camada.position.x += float(d[0]) / ESCALA
+		camada.position.z += float(d[1]) / ESCALA
+
+
 static func linha_de_corte(k: int) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = "Corte%d" % k

@@ -128,6 +128,11 @@ static func toque_na_bancada(tela: TelaBase, ui: Dictionary, modo: ModoBancada, 
 		return
 	var pos := Vector2.INF
 	var direito := false
+	# arrastar e soltar: dedo (ou botão) levantado longe de onde pegou solta no prato
+	if event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if not sobre_ui(tela, ui, event.position):
+			modo.soltar_arrasto(event.position)
+		return
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			pos = event.position

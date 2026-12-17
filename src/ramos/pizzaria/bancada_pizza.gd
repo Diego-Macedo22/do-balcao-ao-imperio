@@ -16,6 +16,11 @@ var animando := false
 var _visual_pizza: Node3D
 var _bebida_visual: Node3D
 var _rng := RandomNumberGenerator.new()
+# minigame de mira (Mira): molho e queijo caem onde o dedo soltar
+const ESCALA_MIRA := 2.0  # a pizza é grande: folga em dobro
+const MIRAVEIS := ["molho_tomate", "queijo"]
+var proximo_desvio := Vector2.INF
+var ultima_mira := ""
 
 
 func preparar() -> void:
@@ -92,6 +97,16 @@ func pode(ing: String) -> bool:
 	return true
 
 
+## Momento de mira: molho e queijo (cada um uma vez), com a massa já aberta.
+func aceita_mira(ing: String) -> bool:
+	return ing in MIRAVEIS and not pizza.is_empty() and pode(ing) and not animando
+
+
+## Meio da massa (onde a marquinha aparece), um pouco acima dela.
+func centro_mira() -> Vector3:
+	return LUGAR_PIZZA + Vector3(0, PizzaVisual.TOPO_MASSA * PizzaVisual.ESCALA + 0.01, 0)
+
+
 ## O que a tela chama ao tocar num ingrediente.
 func escolher(ing: String) -> bool:
 	if not pode(ing) or not Jogo.usar_da_estacao(ing):
@@ -102,6 +117,18 @@ func escolher(ing: String) -> bool:
 		_animar_massa()
 	else:
 		(pizza["coberturas"] as Array).append(ing)
+		ultima_mira = ""
+		if proximo_desvio != Vector2.INF and ing in MIRAVEIS:
+			var d := Mira.limitar(proximo_desvio, ESCALA_MIRA)
+			ultima_mira = Mira.nota(d, ESCALA_MIRA)
+			if not pizza.has("desvios"):
+				pizza["desvios"] = {}
+				pizza["mira"] = []
+			pizza["desvios"][ing] = [d.x, d.y]
+			(pizza["mira"] as Array).append(ultima_mira)
+			if ultima_mira == "perfeito":
+				Jogo.contar("mira_perfeita")
+		proximo_desvio = Vector2.INF
 		if ing == "molho_tomate":
 			_animar_molho()
 		elif ing == "queijo":

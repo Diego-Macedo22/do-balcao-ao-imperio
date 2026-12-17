@@ -50,6 +50,7 @@ func _ready() -> void:
 	_teste_coberturas_novas()
 	await _teste_mecanicas_cozinha()
 	await _teste_telas_cabem()
+	await _teste_mira()
 	print("\n%d/%d testes passaram" % [_total - _falhas, _total])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
 	get_tree().quit(1 if _falhas > 0 else 0)
@@ -2519,5 +2520,88 @@ func _teste_telas_cabem() -> void:
 	get_tree().paused = false
 	loja.queue_free()
 	get_tree().root.size = antes
+	await _esperar(0.2)
+
+
+func _teste_mira() -> void:
+	print("Minigame de mira: soltar o ingrediente na marquinha do meio")
+	Jogo.novo_jogo("mina")
+	Jogo.aplicar_demo()
+	Jogo.fase = "aberta"
+	var loja := Loja.new()
+	add_child(loja)
+	await _esperar(0.3)
+	var b: BancadaMontagem = loja.bancada
+	for ing in ["queijo", "alface", "bacon", "cebola"]:
+		Jogo.estoque_estacao[ing] = 5
+	b.adicionar_carne("ponto")
+	checar(b.aceita_mira("queijo") and not b.aceita_mira("ketchup"), "queijo é momento de mira; molho não")
+	b.proximo_desvio = Vector2(0.004, 0.0)
+	b.escolher("queijo")
+	checar(b.miras == ["perfeito"] and b.ultima_mira == "perfeito", "soltou no meio: perfeito")
+	b.proximo_desvio = Vector2(0.05, 0.02)
+	b.escolher("alface")
+	checar(b.miras.back() == "torto", "longe do meio: torto")
+	var camada := b._pilha_visual.get_child(2) as Node3D
+	checar(camada.position.x > 0.03, "a camada torta fica fora do meio")
+	b.proximo_desvio = Vector2(0.0, 0.02)
+	b.escolher("bacon")
+	checar(b.miras.back() == "bom", "perto do meio: quase")
+	checar(not b.aceita_mira("cebola"), "no máximo 3 momentos de mira por lanche")
+	var centro := b.centro_mira()
+	checar(centro.y > b.tamanho.y + 0.03, "a marquinha fica no topo do lanche")
+	var lanche := b.embrulhar()
+	checar(lanche.get("mira", []) == ["perfeito", "torto", "bom"], "o lanche leva as miras junto")
+	checar(b.miras.is_empty() and b.desvios.is_empty(), "lanche novo começa sem mira")
+	var limpo := Pedido.etapas({"erros": 0, "espera": 1.0})
+	var torto := Pedido.etapas({"erros": 0, "espera": 1.0, "mira": ["torto", "bom"]})
+	checar(limpo["montagem"] == 5.0 and torto["montagem"] <= 4.0, "torto derruba a estrela de montagem")
+	var ped := Pedido.new()
+	ped.receita = "x_burger"
+	var r: Dictionary = Dados.ramos[Jogo.ramo]
+	var a1 := ped.avaliar({"ingredientes": ["pao", "carne", "queijo"], "pontos_carne": ["ponto"]}, r)
+	var a2 := ped.avaliar({"ingredientes": ["pao", "carne", "queijo"], "pontos_carne": ["ponto"], "mira": ["torto"]}, r)
+	checar(float(a2["nota"]) < float(a1["nota"]) and a2["mira"] == ["torto"], "torto tira um pouco da nota do lanche")
+	checar(int(Jogo.contadores.get("mira_perfeita", 0)) == 1, "acerto no meio conta pras medalhas")
+	# a tela de cima: com queijo na mão em cima do lanche, a sombra e a marquinha aparecem
+	b.adicionar_carne("ponto")
+	loja.abrir_montagem(b)
+	await _esperar(0.7)
+	var tela := loja._tela_aberta as TelaMontagem
+	var m := tela.modo
+	checar(m != null, "a bancada abre o modo de cima")
+	if m != null:
+		var i := -1
+		for k in m._potes.size():
+			if m._potes[k]["ing"] == "queijo":
+				i = k
+		checar(i >= 0, "tem pote de queijo")
+		if i >= 0:
+			m._pegar(i)
+			checar(m.mira_ativa(), "com queijo na mão, é momento de mira")
+			var meio := m._cam.unproject_position(m.to_global(m.centro_mira()))
+			Input.warp_mouse(meio)
+			m._process(0.016)
+			m.clicar(meio)
+			checar(b.miras.size() == 1 and b.miras[0] in ["perfeito", "bom"], "tocar na marquinha solta no meio (%s)" % str(b.miras))
+		tela.fechar()
+	await _esperar(0.4)
+	# pizza: molho e queijo também
+	var bp: BancadaPizza = loja.bancada_pizza
+	Engine.time_scale = 4.0
+	bp.escolher("massa")
+	await _esperar(1.2)
+	checar(bp.aceita_mira("molho_tomate") and not bp.aceita_mira("calabresa"), "na pizza, mira no molho e no queijo")
+	bp.proximo_desvio = Vector2(0.03, 0.0)
+	bp.escolher("molho_tomate")
+	checar(bp.pizza.get("mira", []) == ["bom"], "pizza tem folga maior (3 cm ainda é quase)")
+	var vis := PizzaVisual.criar(bp.pizza)
+	var molho := vis.find_child("Molho", true, false) as Node3D
+	checar(molho != null and molho.position.x > 0.02, "o molho fora do meio aparece fora do meio")
+	vis.free()
+	await _esperar(1.2)
+	Engine.time_scale = 1.0
+	loja.queue_free()
+	Jogo.demo = false
 	await _esperar(0.2)
 

@@ -23,5 +23,6 @@
   "dia_libera_contratacao": 2,
   "preco_mult_min": 0.7,
   "preco_mult_max": 1.6,
-  "penalidade_reputacao_sujeira_noite": 0.08
+  "penalidade_reputacao_sujeira_noite": 0.08,
+  "mira": {"_doc": "Minigame de precisão (jeito do Diego, como Papa Louie/Good Pizza): o ingrediente fica no ar em cima do lanche/pizza, a sombra mostra onde cai e uma marquinha mostra o meio. Até por_prato momentos por prato. Distâncias em metros do meio.", "perfeito": 0.012, "bom": 0.028, "max_desvio": 0.04, "por_prato": 3, "nota_torto": 0.3, "estrela_torto": 1.0, "estrela_bom": 0.25}
 }

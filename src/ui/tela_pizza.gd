@@ -68,6 +68,8 @@ func montar() -> void:
 
 
 func _process(_delta: float) -> void:
+	if modo != null and is_instance_valid(modo) and _ui.has("dica"):
+		(_ui["dica"] as Label).text = Dados.t("bancada_dica_mira") if modo.mira_ativa() else Dados.t("bancada_dica_pizza")
 	if bancada == null or not is_instance_valid(bancada):
 		return
 	# pedido selecionado (as pizzas primeiro)
