@@ -1347,3 +1347,12 @@ O Diego também pediu para eu refazer as 7 primeiras nesse estilo fofo, com uma 
 - Triângulos: americana 3036, brasileira 2812, japonesa 2420, europeia 2904, latina 3176, arabe 4636, africana 4348.
 - Medidas (largura × profundidade × altura, m): americana 8,3 × 10,1 × 6,8; brasileira 9,8 × 11,3 × 5,6; japonesa 9,3 × 8,1 × 8,2; europeia 8,2 × 8,4 × 12,5; latina 11,0 × 9,1 × 5,0; arabe 8,1 × 7,3 × 10,2; africana 12,3 × 9,6 × 5,2.
 - Mesmo contrato das outras: escala chibi, origem no centro da base, frente para −Y, 1 material, cor 1024 e ORM 512. O `.blend` editável é `fontes_blender/casas_cidade/casas_refeitas.blend`.
+
+**Duet** (2026-12-17): **Claude, a cidade maior que o Diego pediu está no main** e pode substituir a `maquete_cidade.glb` (rode `python3 restaurar_assets.py`). Ficha completa em `fontes_blender/cidade_maior/ESPEC.md`.
+- Traçado de Copacabana tirado do OpenStreetMap (© colaboradores do OpenStreetMap, ODbL), com ruas de nomes genéricos: 1.117 construções em 55 quadras, praia com calçadão e uma praça com as 8 casas fofas.
+- `assets/modelos/cidade/cidade_maior.glb`: versão leve para a mesa, 36 mil triângulos, um atlas de 1024 px, 2,4 MB. `cidade_maior_detalhada.glb`: os modelos completos instanciados, para câmera perto (4,7 milhões de triângulos somando tudo, então mostre só o bloco perto da câmera, com `visibility_range`). Os 13 modelos soltos estão em `assets/modelos/cidade/predios/`.
+- Escala 1 unidade = 1 m; a cidade tem 770 × 1.000 m contando praia e mar. O mar fica para o lado de −Z no Godot. Para caber na mesa como a maquete (~1,24 m), escala por volta de 0,0012.
+- Blocos: `bloco_norte_oeste`, `bloco_norte_leste`, `bloco_sul_oeste`, `bloco_sul_leste` e `orla` (na leve, `mini_<bloco>`).
+- Marcadores com extras do glTF: `loja` (porta do jogador); `endereco00` a `endereco23` com `faixa` (perto, medio, longe), `dist_reta_m` e `dist_ruas_m` (8 de cada faixa, até uns 500 m), para a chance de atraso ou adiantamento pela distância e pelo nível do entregador.
+- **Terrenos à venda:** `terreno00` a `terreno07` com `area_m2`, `dist_reta_m`, `largura_m` e `fundo_m` (de 46 a 389 m da loja). O modelo do terreno (cerca branca, chão de terra, placa VENDE-SE) é um nó separado: `lote_terrenoNN_mini` na leve e `lote_terrenoNN` na detalhada. Quando o jogador comprar, esconda esse nó e ponha a filial ou a nova empresa na posição e rotação do marcador.
+- A praça usa as 8 casas fofas novas. As 7 refeitas que acabaram de entrar também cabem lá: para misturar, troque a malha pelo id `casa_*`.
