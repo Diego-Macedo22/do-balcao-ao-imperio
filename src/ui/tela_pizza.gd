@@ -211,7 +211,7 @@ func _on_servir() -> void:
 	if lanche.is_empty():
 		return
 	loja.jogador.receber_lanche(lanche)
-	Visuais.tocar("embrulhar")
+	Visuais.tocar("embrulhar_som")
 	fechar()
 
 

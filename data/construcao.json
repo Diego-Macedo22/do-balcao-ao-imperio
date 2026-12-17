@@ -635,11 +635,21 @@
         0.69
       ],
       "grupo": "cozinha",
-      "interagivel": false,
+      "interagivel": true,
       "bloqueia": true,
       "movel": true,
       "preco": 150,
-      "caixa": "g"
+      "caixa": "g",
+      "script": "pia",
+      "papel": "pia",
+      "rotulo": "obj_pia",
+      "pontos": {
+        "ponto_uso": [
+          0,
+          0,
+          0.75
+        ]
+      }
     },
     "pia_retro": {
       "categoria": "cozinha",
@@ -649,11 +659,21 @@
         0.69
       ],
       "grupo": "cozinha",
-      "interagivel": false,
+      "interagivel": true,
       "bloqueia": true,
       "movel": true,
       "preco": 260,
-      "caixa": "g"
+      "caixa": "g",
+      "script": "pia",
+      "papel": "pia",
+      "rotulo": "obj_pia",
+      "pontos": {
+        "ponto_uso": [
+          0,
+          0,
+          0.75
+        ]
+      }
     },
     "pia_dupla": {
       "categoria": "cozinha",
@@ -663,11 +683,21 @@
         0.69
       ],
       "grupo": "cozinha",
-      "interagivel": false,
+      "interagivel": true,
       "bloqueia": true,
       "movel": true,
       "preco": 320,
-      "caixa": "g"
+      "caixa": "g",
+      "script": "pia",
+      "papel": "pia",
+      "rotulo": "obj_pia",
+      "pontos": {
+        "ponto_uso": [
+          0,
+          0,
+          0.75
+        ]
+      }
     },
     "armario_alto": {
       "categoria": "cozinha",
@@ -3887,6 +3917,36 @@
         1.75,
         0
       ]
+    },
+    "estufa_carnes": {
+      "categoria": "cozinha",
+      "modelo": "estufa_salgados",
+      "tamanho": [
+        1.2,
+        1.32,
+        0.78
+      ],
+      "escala": [
+        0.8,
+        0.8,
+        0.8
+      ],
+      "grupo": "cozinha",
+      "interagivel": true,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 320,
+      "caixa": "g",
+      "script": "estufa",
+      "papel": "estufa",
+      "rotulo": "obj_estufa",
+      "pontos": {
+        "ponto_uso": [
+          0,
+          0,
+          0.85
+        ]
+      }
     }
   }
 }

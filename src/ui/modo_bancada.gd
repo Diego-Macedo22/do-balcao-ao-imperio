@@ -144,22 +144,11 @@ func _montar_potes() -> void:
 		var no := Node3D.new()
 		no.position = base
 		add_child(no)
-		var pote := MeshInstance3D.new()
-		var cil := CylinderMesh.new()
-		cil.top_radius = 0.054
-		cil.bottom_radius = 0.043
-		cil.height = 0.032
-		cil.radial_segments = 16
-		cil.rings = 1
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = COR_POTE
-		mat.roughness = 0.6
-		cil.material = mat
-		pote.mesh = cil
-		pote.position.y = 0.016
+		# potinho de cerâmica do Duet (boca Ø 0,111; o ingrediente assenta no fundo, a 0,006)
+		var pote := Visuais.modelo("loja", "pote_ingrediente", Jogo.ramo, Vector3(0.111, 0.032, 0.111), {"cor": COR_POTE, "forma": "cilindro"})
 		no.add_child(pote)
 		var peca := _modelo(ing, 0.08)
-		peca.position.y = 0.03
+		peca.position.y = 0.012
 		no.add_child(peca)
 		rotulo.position = Vector3(0, 0.075, 0.035)
 		no.add_child(rotulo)
@@ -197,7 +186,11 @@ func _modelo(ing: String, lado: float) -> Node3D:
 func _atualizar_rotulos() -> void:
 	for p in _potes:
 		var n := int(Jogo.estoque_estacao.get(p["ing"], 0))
-		(p["rotulo"] as Label3D).text = "%s ×%d" % [Dados.nome_ingrediente(p["ing"]), n] if p == _pote(_sobre) or n <= 0 else "×%d" % n
+		var txt := "%s ×%d" % [Dados.nome_ingrediente(p["ing"]), n] if p == _pote(_sobre) or n <= 0 else "×%d" % n
+		var prontas := int(Jogo.precortado.get(p["ing"], 0))
+		if prontas > 0:
+			txt += "  ✂%d" % prontas  # porções cortadas de manhã
+		(p["rotulo"] as Label3D).text = txt
 		(p["rotulo"] as Label3D).modulate = Color.WHITE if n > 0 else Color("#FF8A80")
 
 
@@ -249,6 +242,8 @@ func _lugar_alvo(nome: String) -> Vector3:
 func alvo_de(ing: String) -> String:
 	if pizza:
 		return "pilha"  # tudo vai pra pizza (as coberturas inteiras a bancada corta sozinha)
+	if bancada.precisa_cortar(ing) and int(Jogo.precortado.get(ing, 0)) > 0 and not bancada.eh_de_fritar(ing) and ing != "pao":
+		return "pilha"  # já cortado de manhã
 	return "tabua" if bancada.precisa_cortar(ing) else "pilha"
 
 
@@ -367,11 +362,41 @@ func _tremer(no: Node3D) -> void:
 	tw.tween_property(no, "position:x", x, 0.03)
 
 
+# --- Som da estação: debruçado na bancada, a chapa e a fritadeira ao lado chiam alto ------------
+
+var _chiado: AudioStreamPlayer
+
+
+func _som_da_estacao(delta: float) -> void:
+	var loja: Node = bancada.loja if bancada != null else null
+	var fritando := false
+	if loja != null:
+		if loja.chapa != null and is_instance_valid(loja.chapa) and not loja.chapa.carnes.is_empty():
+			fritando = true
+		if loja.fritadeira != null and is_instance_valid(loja.fritadeira) and loja.fritadeira.fritando_algo():
+			fritando = true
+	var alvo := -4.0 if fritando and not _saindo else -60.0
+	if _chiado == null:
+		var c := Visuais.caminho("sfx", "carne_chapa")
+		if not ResourceLoader.exists(c):
+			return
+		_chiado = AudioStreamPlayer.new()
+		_chiado.name = "ChiadoEstacao"
+		_chiado.stream = load(c)
+		_chiado.volume_db = -60.0
+		_chiado.finished.connect(func(): if _chiado.volume_db > -55.0: _chiado.play())  # loop
+		add_child(_chiado)
+	_chiado.volume_db = move_toward(_chiado.volume_db, alvo, delta * 40.0)
+	if alvo > -55.0 and not _chiado.playing:
+		_chiado.play()
+
+
 func segurando() -> String:
 	return _segurando
 
 
 func _process(_delta: float) -> void:
+	_som_da_estacao(_delta)
 	if _cam == null or _saindo:
 		return
 	var mouse := get_viewport().get_mouse_position()

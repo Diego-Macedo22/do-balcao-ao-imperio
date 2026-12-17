@@ -1,0 +1,105 @@
+class_name Pia
+extends ObjetoLoja
+## Pia da cozinha (PlateUp, Overcooked): a louça suja das mesas chega aqui (na mão do jogador ou do garçom),
+## o jogador lava um prato por vez (espuma e barulho de água) e ele vai pro escorredor do lado.
+## Louça que dorme suja na pia tira um pouco de reputação no fim do dia.
+
+const MAX_NA_MAO := 4
+
+var suja := 0  # pratos esperando na pia
+var limpos := 0  # no escorredor (só visual: até 6)
+var lavando := false
+var _pilha_suja: Node3D
+var _pilha_limpa: Node3D
+
+
+func preparar() -> void:
+	_pilha_suja = Node3D.new()
+	_pilha_suja.position = Vector3(-tamanho.x * 0.22, tamanho.y * 0.82, 0.0)
+	add_child(_pilha_suja)
+	_pilha_limpa = Node3D.new()
+	_pilha_limpa.position = Vector3(tamanho.x * 0.3, tamanho.y * 0.82, -0.05)
+	add_child(_pilha_limpa)
+
+
+func receber(n: int) -> void:
+	suja += n
+	_desenhar()
+
+
+func acao(j: Jogador) -> String:
+	if lavando:
+		return Dados.t("acao_lavando")
+	if j.segura("louca"):
+		return Dados.t("acao_por_louca", {"n": int(j.segurando.get("n", 1))})
+	if j.mao_vazia() and suja > 0:
+		return Dados.t("acao_lavar_louca", {"n": suja})
+	if suja == 0 and j.mao_vazia():
+		return Dados.t("acao_pia_vazia")
+	return ""
+
+
+func interagir(j: Jogador) -> void:
+	if lavando:
+		return
+	if j.segura("louca"):
+		receber(int(j.esvaziar_mao().get("n", 1)))
+		Visuais.tocar("pratos_louca", -6.0)
+		return
+	if j.mao_vazia() and suja > 0:
+		lavar()
+
+
+## Lava um prato: ~1,2 s de espuma e água, depois ele vai pro escorredor.
+func lavar() -> void:
+	if suja <= 0 or lavando:
+		return
+	lavando = true
+	Visuais.tocar("agua_pia" if ResourceLoader.exists(Visuais.caminho("sfx", "agua_pia")) else "spray", -4.0)  # som da água: pedido à Marin
+	var espuma := Efeitos.rajada(self, global_position + Vector3(0, tamanho.y * 0.95, 0), Color("#FFFFFF"), 14, 0.05, 0.6, 0.8, 1.0)
+	if espuma != null:
+		espuma.direction = Vector3.UP
+	await get_tree().create_timer(float(Dados.cfg("tempo_lavar_prato", 1.2))).timeout
+	if not is_inside_tree():
+		return
+	lavando = false
+	suja -= 1
+	limpos = mini(limpos + 1, 6)
+	Jogo.contar("louca_lavada")
+	Jogo.ganhar_xp(2)
+	Visuais.tocar("pop_ui", -10.0)
+	_desenhar()
+
+
+func _desenhar() -> void:
+	for p in [_pilha_suja, _pilha_limpa]:
+		for f in p.get_children():
+			f.queue_free()
+	for i in mini(suja, 8):
+		var prato := Visuais.modelo("produto", "prato_sujo", Jogo.ramo, Vector3(0.26, 0.04, 0.26), {"cor": Color("#F4F1EA")})
+		prato.scale *= 0.85
+		prato.position.y = i * 0.03
+		prato.rotation.y = i * 0.7
+		_pilha_suja.add_child(prato)
+	for i in limpos:
+		var limpo := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = 0.11
+		c.bottom_radius = 0.09
+		c.height = 0.015
+		limpo.mesh = c
+		limpo.material_override = Visuais.material(Color("#FFFDF6"))
+		limpo.position.y = i * 0.018
+		_pilha_limpa.add_child(limpo)
+
+
+## Visual da louça empilhada na mão.
+static func visual_na_mao(n: int) -> Node3D:
+	var raiz := Node3D.new()
+	for i in n:
+		var prato := Visuais.modelo("produto", "prato_sujo", Jogo.ramo, Vector3(0.26, 0.04, 0.26), {"cor": Color("#F4F1EA")})
+		prato.scale *= 0.6
+		prato.position.y = i * 0.025
+		prato.rotation.y = i * 0.9
+		raiz.add_child(prato)
+	return raiz

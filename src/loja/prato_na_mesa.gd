@@ -166,13 +166,37 @@ func sujar() -> void:
 	collision_layer = 2
 
 
-func acao(_j: Jogador) -> String:
-	return Dados.t("acao_recolher_louca") if sujo else ""
+func acao(j: Jogador) -> String:
+	if not sujo:
+		return ""
+	if _tem_pia() and not _cabe_na_mao(j):
+		return Dados.t("acao_mao_cheia")
+	return Dados.t("acao_recolher_louca")
 
 
-func interagir(_j: Jogador) -> void:
-	if sujo:
+## Com pia na loja, a louça vai pra mão (empilha até 4) e o jogador leva pra lavar.
+func interagir(j: Jogador) -> void:
+	if not sujo:
+		return
+	if not _tem_pia():
 		recolher()
+		return
+	if not _cabe_na_mao(j):
+		return
+	var n := int(j.segurando.get("n", 0)) if j.segura("louca") else 0
+	if loja != null:
+		loja.pratos_na_mesa.erase(self)
+	j.segurar({"tipo": "louca", "n": n + 1})
+	Visuais.tocar("pratos_louca", -6.0)
+	queue_free()
+
+
+func _tem_pia() -> bool:
+	return loja != null and loja.get("pia") != null and is_instance_valid(loja.pia)
+
+
+func _cabe_na_mao(j: Jogador) -> bool:
+	return j.mao_vazia() or (j.segura("louca") and int(j.segurando.get("n", 1)) < Pia.MAX_NA_MAO)
 
 
 ## Um clique: some da mesa e vai pra cozinha (volta lavada).

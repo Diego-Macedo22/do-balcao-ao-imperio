@@ -48,6 +48,11 @@ func _rect_pausa() -> Rect2:
 	return Rect2(size.x - 120, 24, 90, 70)
 
 
+## Livro de receitas, do lado da pausa (no celular não tem tecla R).
+func _rect_livro() -> Rect2:
+	return Rect2(size.x - 225, 24, 90, 70)
+
+
 func _input(event: InputEvent) -> void:
 	if not ativo or not is_visible_in_tree():
 		return
@@ -65,6 +70,8 @@ func _input(event: InputEvent) -> void:
 				loja.jogador.vender()
 			elif _rect_pausa().has_point(p):
 				loja.abrir_pausa()
+			elif _rect_livro().has_point(p):
+				loja.abrir_receitas()
 			elif p.x < size.x * 0.45 and _joy_idx == -1:
 				_joy_idx = event.index
 				_joy_centro = p
@@ -135,6 +142,14 @@ func _draw() -> void:
 	var rp := _rect_pausa()
 	draw_rect(rp, Color(Tema.SUPERFICIE, 0.7))
 	_texto_centralizado("II", rp.get_center(), rp.size.x, Tema.TEXTO)
+	var rl := _rect_livro()
+	draw_rect(rl, Color(Tema.SUPERFICIE, 0.7))
+	var ic := Visuais.icone("livro_receitas")
+	if ic != null:
+		var lado := minf(rl.size.x, rl.size.y) - 14.0
+		draw_texture_rect(ic, Rect2(rl.get_center() - Vector2(lado, lado) / 2.0, Vector2(lado, lado)), false)
+	else:
+		_texto_centralizado("📖", rl.get_center(), rl.size.x, Tema.TEXTO)
 
 
 func _texto_centralizado(texto: String, centro: Vector2, largura: float, cor: Color) -> void:

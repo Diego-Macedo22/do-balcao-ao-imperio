@@ -387,6 +387,7 @@ func _etiqueta(e: Dictionary) -> void:
 
 
 func _queimou(e: Dictionary) -> void:
+	Jogo.registro["queimados"] = int(Jogo.registro.get("queimados", 0)) + 1
 	var p := CPUParticles3D.new()
 	p.amount = 12
 	p.lifetime = 1.6

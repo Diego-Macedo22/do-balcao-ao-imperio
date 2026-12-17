@@ -31,6 +31,8 @@ var caixa: CaixaRegistradora
 var suporte_vassoura: SuporteVassoura
 var bancada: BancadaMontagem
 var lixeira: Lixeira
+var pia: Pia
+var estufa: Estufa
 var fritadeira: Fritadeira
 var fogao: Fogao
 var forno_pizza: FornoPizza
@@ -302,6 +304,8 @@ func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
 		"suporte_vassoura": suporte_vassoura = obj as SuporteVassoura if suporte_vassoura == null else suporte_vassoura
 		"bancada": bancada = obj as BancadaMontagem if bancada == null else bancada
 		"lixeira": lixeira = obj as Lixeira if lixeira == null else lixeira
+		"pia": pia = obj as Pia if pia == null else pia
+		"estufa": estufa = obj as Estufa if estufa == null else estufa
 		"fritadeira":  # com duas, a que tem mais cestos é a principal
 			if fritadeira == null or int(cat.get("cestos", 1)) > int(Dados.peca(fritadeira.id_peca).get("cestos", 1)):
 				fritadeira = obj as Fritadeira
@@ -404,6 +408,8 @@ func _nova_peca(script: String) -> ObjetoLoja:
 		"suporte_vassoura": return SuporteVassoura.new()
 		"bancada": return BancadaMontagem.new()
 		"lixeira": return Lixeira.new()
+		"pia": return Pia.new()
+		"estufa": return Estufa.new()
 		"fritadeira": return Fritadeira.new()
 		"fogao": return Fogao.new()
 		"forno_pizza": return FornoPizza.new()
@@ -683,9 +689,13 @@ func _terminar_dia() -> void:
 	var n := sujeiras.size()
 	if n > 0:
 		Jogo.penalizar_reputacao(n * float(Dados.cfg("penalidade_reputacao_sujeira_noite", 0.08)))
+	var louca := pia.suja if pia != null and is_instance_valid(pia) else 0
+	if louca > 0:
+		Jogo.penalizar_reputacao(louca * float(Dados.cfg("penalidade_louca_suja_noite", 0.03)))
 	Jogo.mudar_fase("balanco")
 	var tela := TelaBalanco.new()
 	tela.sujeira_deixada = n
+	tela.louca_deixada = louca
 	tela.loja = self
 	abrir_tela(tela)
 
@@ -828,6 +838,7 @@ func pedido_sem_cozinheiro() -> Cliente:
 
 func anotar_pedido(c: Cliente, quem: String) -> void:
 	c.pedido.responsavel = quem
+	_receita_nova(c.pedido.receita, quem)
 	fila_pedido.erase(c)
 	esperando.append(c)
 	c.estado = "esperando"
@@ -1172,12 +1183,16 @@ func louca_suja_perto(p: Vector3, quem: Node = null) -> PratoNaMesa:
 
 
 ## Recolheu: some da mesa e vai pra cozinha; volta lavada sozinha.
+## Louça recolhida pelo garçom: vai direto pra pia (sem pia, some como antes).
 func louca_recolhida(p: PratoNaMesa) -> void:
 	pratos_na_mesa.erase(p)
 	if is_instance_valid(p):
 		p.queue_free()
 	Visuais.tocar("pratos_louca", -4.0)
-	Eventos.avisar(Dados.t("aviso_louca_recolhida"))
+	if pia != null and is_instance_valid(pia):
+		pia.receber(1)
+	else:
+		Eventos.avisar(Dados.t("aviso_louca_recolhida"))
 
 
 # --- Sujeira e vassoura -------------------------------------------------------
@@ -1344,6 +1359,20 @@ func fechar_tela() -> void:
 
 func tem_tela_aberta() -> bool:
 	return _tela_aberta != null and is_instance_valid(_tela_aberta)
+
+
+## Primeiro pedido de uma receita que o jogador anota: abre o livro nela, com "Receita nova!" (Good Pizza).
+func _receita_nova(receita: String, quem: String) -> void:
+	if receita == "" or Jogo.receitas_vistas.has(receita) or quem != "jogador":
+		return
+	Jogo.receitas_vistas.append(receita)
+	if not bool(Dados.cfg("cartao_receita_nova", true)):
+		return
+	var t := TelaReceitas.new()
+	t.loja = self
+	t.foco = receita
+	t.nova = true
+	(func(): abrir_tela(t)).call_deferred()
 
 
 func abrir_receitas(da_pausa := false) -> void:

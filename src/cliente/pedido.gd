@@ -59,6 +59,13 @@ static func gerar(ramo_dados: Dictionary, rng: RandomNumberGenerator, dados_clie
 	return p
 
 
+## Ingredientes que dão a cara do lanche (sem pão, carne, queijo, massa e molho, que todo mundo tem).
+func _marcantes() -> Array:
+	var r: Dictionary = Dados.ramo(Jogo.ramo).get("cardapio", {}).get(receita, {})
+	var base := ["pao", "carne", "queijo", "massa", "molho_tomate"]
+	return (r.get("ingredientes", []) as Array).filter(func(i): return not base.has(i) and not sem.has(i))
+
+
 func _montar_fala(rng: RandomNumberGenerator, dados_clientes: Dictionary) -> String:
 	if combo():
 		var fc: Array = dados_clientes.get("falas_combo", ["Combo {item} com {bebida}!"])
@@ -70,6 +77,14 @@ func _montar_fala(rng: RandomNumberGenerator, dados_clientes: Dictionary) -> Str
 		return t + _fala_extra(rng, dados_clientes)
 	var falas: Array = dados_clientes.get("falas_pedido", ["{item}"])
 	var texto := str(falas[rng.randi() % falas.size()]).format({"item": Dados.nome_receita(receita)})
+	# do jeito deles (Good Pizza): a partir do dia 2, às vezes o cliente descreve o lanche pelo que vai dentro
+	var marcantes := _marcantes()
+	if Jogo.dia >= 2 and marcantes.size() >= 1 and rng.randf() < float(dados_clientes.get("chance_descricao", 0.0)):
+		var fd: Array = dados_clientes.get("falas_descricao", [])
+		if not fd.is_empty():
+			var nomes := marcantes.slice(0, 2).map(func(i): return Dados.nome_ingrediente(i).to_lower())
+			texto = str(fd[rng.randi() % fd.size()]).format({"ings": " e ".join(nomes), "ing1": nomes[0],
+				"item": Dados.nome_receita(receita)})
 	for ing in sem:
 		var mods: Array = dados_clientes.get("falas_modificacao", ["Sem {ing}!"])
 		texto += " " + str(mods[rng.randi() % mods.size()]).format({"ing": Dados.nome_ingrediente(ing).to_lower()})
@@ -145,13 +160,14 @@ func avaliar(lanche: Dictionary, ramo_dados: Dictionary, rigoroso: bool = false)
 		erros += absi(int(quer.get(k, 0)) - int(veio.get(k, 0)))
 	var nota := 5.0 - erros * (2.0 if rigoroso else 1.5)
 	var pior_carne := ""
+	var gravidade := {"": 0, "ponto": 1, "morna": 2, "cru": 3, "queimado": 3}
 	for ponto in lanche.get("pontos_carne", []):
-		if ponto != "ponto":
+		if int(gravidade.get(ponto, 3)) > int(gravidade.get(pior_carne, 0)):
 			pior_carne = ponto
-		elif pior_carne == "":
-			pior_carne = "ponto"
 	if pior_carne == "cru" or pior_carne == "queimado":
 		nota -= 2.0
+	elif pior_carne == "morna":
+		nota -= 0.75  # ficou tempo demais na estufa
 	var veio_fritas := str(lanche.get("fritas", ""))
 	if fritas:
 		if veio_fritas == "":
@@ -223,3 +239,24 @@ static func calcular_pagamento(preco: float, nota: float, espera: float, gorjeta
 	if final > 3.5:
 		gorjeta = preco * 0.25 * ((final - 3.0) / 2.0) * gorjeta_mult * (0.5 + 0.5 * clampf(espera, 0.0, 1.0))
 	return {"paga": true, "valor": preco, "gorjeta": snappedf(gorjeta, 0.5)}
+
+
+
+## Nota por etapa (como o Papa Louie): espera, ponto (carne/pizza) e montagem, de 0 a 5 estrelas.
+static func etapas(avaliacao: Dictionary) -> Dictionary:
+	var espera := clampf(float(avaliacao.get("espera", 1.0)), 0.0, 1.0) * 5.0
+	var ponto := 5.0
+	var pp := str(avaliacao.get("ponto_pizza", ""))
+	if pp != "":
+		ponto = {"pronto": 5.0, "cru": 1.0, "queimado": 1.5}.get(pp, 4.0)
+	else:
+		var c := str(avaliacao.get("carne", "ponto"))
+		ponto = {"ponto": 5.0, "": 5.0, "morna": 3.5, "mal_passada": 3.0, "cru": 1.0, "queimada": 1.0, "queimado": 1.0}.get(c, 3.0)
+	var montagem := clampf(5.0 - float(avaliacao.get("erros", 0)) * 1.5, 0.0, 5.0)
+	return {"espera": snappedf(espera, 0.5), "ponto": ponto, "montagem": snappedf(montagem, 0.5)}
+
+
+## "★★★★☆" com meia estrela arredondada pra cima.
+static func estrelas(n: float) -> String:
+	var cheias := int(round(n))
+	return "★".repeat(cheias) + "☆".repeat(5 - cheias)

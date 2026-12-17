@@ -75,7 +75,7 @@ func montar() -> void:
 	col_mont.add_child(_bt_cortar)
 	_rot_montagem.add_theme_font_size_override("font_size", 18)
 	_rot_ponto.add_theme_font_size_override("font_size", 18)
-	var dica := Tema.rotulo(Dados.t("bancada_dica"), 18, Color(Tema.TEXTO, 0.8))
+	var dica := Tema.rotulo(Dados.t("bancada_dica_preparo" if Jogo.fase == "fechada" else "bancada_dica"), 18, Color(Tema.TEXTO, 0.8))
 	dica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dica.custom_minimum_size = Vector2(300, 0)
 	dica.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -212,7 +212,7 @@ func _on_embrulhar() -> void:
 	if bancada.montagem.is_empty():
 		return
 	loja.jogador.receber_lanche(bancada.embrulhar())
-	Visuais.tocar("embrulhar")
+	Visuais.tocar("embrulhar_som")
 	fechar()
 
 

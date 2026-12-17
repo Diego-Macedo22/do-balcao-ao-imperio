@@ -13,6 +13,7 @@ func montar() -> void:
 	painel.custom_minimum_size = Vector2(560, 0)
 	conteudo.add_child(Tema.botao(Dados.t("pausa_continuar"), fechar, Vector2(480, 68)))
 	conteudo.add_child(Tema.botao(Dados.t("pausa_receitas"), func(): loja.abrir_receitas(true), Vector2(480, 68)))
+	conteudo.add_child(Tema.botao(Dados.t("pausa_conquistas"), _on_conquistas, Vector2(480, 68)))
 	conteudo.add_child(Tema.botao(Dados.t("pausa_visuais"), _on_visuais, Vector2(480, 68)))
 	_bt_graficos = Tema.botao("", _on_graficos, Vector2(480, 68))
 	conteudo.add_child(_bt_graficos)
@@ -64,6 +65,12 @@ func _on_desempenho() -> void:
 func _on_toque() -> void:
 	Jogo.controles_toque = 0 if Jogo.usar_toque() else 1
 	_atualizar()
+
+
+func _on_conquistas() -> void:
+	var t := TelaConquistas.new()
+	t.loja = loja
+	loja.abrir_tela(t)
 
 
 func _on_visuais() -> void:

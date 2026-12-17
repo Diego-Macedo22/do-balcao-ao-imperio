@@ -62,18 +62,11 @@ func _poca(cor: Color) -> Node3D:
 		mi.scale = Vector3(1.0, 1.0, [0.75, 1.0, 0.8][i])
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		raiz.add_child(mi)
-	# o copo que derrubou, deitado do lado (às vezes)
+	# o copo que derrubou, deitado do lado (às vezes): modelo do Duet
 	if randf() < 0.6:
-		var copo := MeshInstance3D.new()
-		var cc := CylinderMesh.new()
-		cc.top_radius = 0.045
-		cc.bottom_radius = 0.035
-		cc.height = 0.13
-		cc.radial_segments = 12
-		copo.mesh = cc
-		copo.material_override = Visuais.material(Color("#E4572E") if randf() < 0.5 else Color("#FFFDF6"))
-		copo.rotation = Vector3(0, 0, PI / 2.0)
-		copo.position = Vector3(-0.24, 0.042, -0.08)
+		var copo := Visuais.modelo("prop", "copo_caido", "", Vector3(0.136, 0.09, 0.09), {"cor": Color("#E4572E")})
+		copo.position = Vector3(-0.26, 0.0, -0.08)
+		copo.rotation.y = randf_range(-0.6, 0.6)
 		raiz.add_child(copo)
 	return raiz
 
@@ -130,7 +123,7 @@ func _bagunca() -> Node3D:
 		k.material_override = mk
 		k.position = Vector3(rng.randf_range(-0.15, 0.15), 0.003, rng.randf_range(-0.15, 0.15))
 		raiz.add_child(k)
-	for filho in raiz.get_children():
+	for filho in raiz.find_children("*", "GeometryInstance3D", true, false):
 		(filho as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return raiz
 

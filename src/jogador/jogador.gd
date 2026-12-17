@@ -288,6 +288,9 @@ func soltar_item() -> void:
 	if segura("saco_lixo"):
 		Eventos.avisar(Dados.t("aviso_saco_lixo"))
 		return
+	if segura("louca"):
+		Eventos.avisar(Dados.t("aviso_louca_pia"))
+		return
 	var item := esvaziar_mao()
 	match str(item.get("tipo", "")):
 		"caixa":
@@ -373,6 +376,10 @@ func _montar_visual_mao() -> void:
 			porcao.scale = Vector3.ONE * 0.7
 			porcao.position = Vector3(-0.12, -0.06, 0.0)
 			mao.add_child(porcao)
+		"louca":
+			var pilha := Pia.visual_na_mao(int(segurando.get("n", 1)))
+			pilha.position = Vector3(0, -0.06, 0)
+			mao.add_child(pilha)
 		"carne":
 			var ing := str(segurando.get("ingrediente", "carne"))
 			var carne := Visuais.carne(str(segurando.get("ponto", "")), Chapa.TAMANHO_CARNE * 1.2,

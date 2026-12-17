@@ -12,11 +12,20 @@ var _passos: Label
 var _palco: Node3D
 var _prato: Node3D
 var _voltar_pausa := false
+var foco := ""  # abre já nessa receita
+var nova := false  # cartão "Receita nova!" (primeiro pedido dela)
 
 
 func montar() -> void:
-	titulo.text = Dados.t("receitas_titulo")
+	titulo.text = Dados.t("receitas_nova_titulo" if nova else "receitas_titulo")
 	painel.custom_minimum_size = Vector2(1180, 0)
+	# papel pautado de livro de receitas (Marin)
+	if ResourceLoader.exists("res://assets/ui/livro_receitas_fundo.png"):
+		var papel := StyleBoxTexture.new()
+		papel.texture = load("res://assets/ui/livro_receitas_fundo.png")
+		papel.set_texture_margin_all(48)
+		papel.set_content_margin_all(44)
+		painel.add_theme_stylebox_override("panel", papel)
 	var corpo := HBoxContainer.new()
 	corpo.add_theme_constant_override("separation", 18)
 	corpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -116,6 +125,8 @@ func _preencher_lista() -> void:
 		_lista.add_child(b)
 		if primeira == "" and tem:
 			primeira = id
+	if foco != "":
+		primeira = foco
 	if primeira == "" and _lista.get_child_count() > 0:
 		primeira = str(receitas_ordenadas()[0])
 	if primeira != "":

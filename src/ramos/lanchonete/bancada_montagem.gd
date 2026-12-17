@@ -75,6 +75,7 @@ func preparar() -> void:
 	_faca.add_child(f)
 	add_child(_faca)
 	_faca_descansando()
+	_por_trilho()
 	_atualizar_pilha()
 
 
@@ -84,6 +85,7 @@ func _tuc() -> void:
 		return
 	var base := _tabua_visual.get_meta("escala", _tabua_visual.scale) as Vector3
 	_tabua_visual.set_meta("escala", base)
+	Visuais.tocar("faca_corte_unico", -3.0)
 	var tw := _tabua_visual.create_tween()
 	tw.tween_property(_tabua_visual, "scale", base * Vector3(1.08, 0.85, 1.08), 0.04)
 	tw.tween_property(_tabua_visual, "scale", base, 0.08)
@@ -266,6 +268,12 @@ func escolher(ing: String) -> bool:
 		return adicionar(ing)
 	if ing == "pao" and montagem.has("pao"):
 		return false
+	# cortado de manhã (preparo): vai direto pro lanche, sem passar pela tábua
+	if int(Jogo.precortado.get(ing, 0)) > 0 and not eh_de_fritar(ing) and ing != "pao":
+		Jogo.precortado[ing] = int(Jogo.precortado[ing]) - 1
+		_empilhar(ing)
+		_atualizar_pilha()
+		return true
 	if eh_de_fritar(ing) and palitos:
 		return false
 	if not Jogo.usar_da_estacao(ing):
@@ -273,6 +281,11 @@ func escolher(ing: String) -> bool:
 	na_tabua = ing
 	_atualizar_tabua()
 	return true
+
+
+## Loja fechada e sem lanche começado: o que corta vira preparo do dia (porções na cuba).
+func preparando() -> bool:
+	return Jogo.fase == "fechada" and montagem.is_empty()
 
 
 func precisa_cortar(ing: String) -> bool:
@@ -299,7 +312,7 @@ func cortar() -> void:
 	cortando = true
 	var g := _geracao
 	var ing := na_tabua
-	Visuais.tocar("cortar")
+	Visuais.tocar("faca_cortando")
 	var rapidez := Jogo.efeito("velocidade_corte", 1.0)  # faca de aço corta mais rápido
 	var tw := _faca.create_tween().set_speed_scale(rapidez * 0.65).set_trans(Tween.TRANS_SINE)
 	var alvo := _no_tampo(LUGAR_CORTE)
@@ -344,6 +357,15 @@ func cortar() -> void:
 	if eh_de_fritar(ing):
 		palitos = true
 		_atualizar_palitos()
+	elif preparando() and ing != "pao":
+		# preparo (PlateUp, Cook Serve Delicious): de manhã, um corte rende várias porções pro dia
+		var extra := 0
+		var lote := int(Dados.cfg("porcoes_por_preparo", 4))
+		while extra < lote - 1 and Jogo.usar_da_estacao(ing):
+			extra += 1
+		Jogo.precortado[ing] = int(Jogo.precortado.get(ing, 0)) + 1 + extra
+		Jogo.contar("precortes")
+		Eventos.avisar(Dados.t("aviso_precortado", {"n": 1 + extra, "ing": Dados.nome_ingrediente(ing).to_lower()}), "bom")
 	else:
 		_empilhar(ing)
 	_atualizar_tabua()
@@ -519,6 +541,13 @@ func _atualizar_tabua() -> void:
 		_tabua_visual.scale *= quer / lado
 	_tabua_visual.position = _no_tampo(LUGAR_CORTE)
 	add_child(_tabua_visual)
+
+
+## Trilho com as comandinhas penduradas no fundo da bancada, por cima das cubas.
+func _por_trilho() -> void:
+	var t := TrilhoTickets.criar(loja, minf(tamanho.x - 0.1, 0.9))
+	add_child(t)
+	t.position = Vector3(0.12, tamanho.y + 0.4, -tamanho.z / 2.0 + 0.03)
 
 
 ## Ponto no tampo a partir de um lugar relativo à tábua (no placeholder a tábua fica em x 0.2).

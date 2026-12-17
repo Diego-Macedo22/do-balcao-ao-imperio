@@ -220,7 +220,7 @@ func virar(c: Dictionary) -> void:
 		no.position = base
 		_pintar(c)
 		Visuais.tocar("chapa_chiando"))
-	Visuais.tocar("virar_carne")
+	Visuais.tocar("virar_carne_som")
 
 
 ## A animação da virada (a chapa usa a espátula; o fogão sacode a frigideira). Devolve o tween,
@@ -314,6 +314,7 @@ func _process(delta: float) -> void:
 		var agora := ponto(c)
 		if agora == "queimado" and antes != "queimado":
 			_queimou(c)
+			Jogo.registro["queimados"] = int(Jogo.registro.get("queimados", 0)) + 1
 		_pintar(c)
 		if not _avisou_queimando and agora != "queimado" and tempo_ate_queimar(c) < 3.0 \
 				and not (loja != null and loja.montagem_aberta()):

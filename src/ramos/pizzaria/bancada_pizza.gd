@@ -21,6 +21,9 @@ var _rng := RandomNumberGenerator.new()
 func preparar() -> void:
 	_rng.randomize()
 	Jogo.liberar_pizza_basica()
+	var t := TrilhoTickets.criar(loja, minf(tamanho.x - 0.1, 0.9), func(p): return PizzaVisual.eh_receita(p.receita))
+	add_child(t)
+	t.position = Vector3(0, tamanho.y + 0.4, -tamanho.z / 2.0 + 0.03)
 
 
 # --- Interação --------------------------------------------------------------------------

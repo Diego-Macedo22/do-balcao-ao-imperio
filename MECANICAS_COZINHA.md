@@ -45,21 +45,26 @@ Quando o Duet subir a pesquisa dele dos 20 jogos (`PESQUISA_20_JOGOS.md`), junto
 | **Funcionário com mania que não atrapalha demais** | Restaurant Tycoon 2, Sims Dine Out | "Dorme em pé" cochila raramente (~a cada 3 min parado), dorme 8 s e fica 2 min sem cochilar de novo. |
 | **Sujeira que parece sujeira de lanchonete** | PlateUp, Overcooked | Poça de refri translúcida (cola, laranja, guaraná, limão), às vezes com o copo caído. A outra sujeira virou guardanapo amassado, migalha e pingo de ketchup. |
 
-### Próximas (combinam, ainda não feitas)
-1. **Ticket com desenho do lanche:** a comanda mostra a pilha desenhada em ícones, não só texto (Papa Louie). É o que mais ajuda o jogador a não errar.
-2. **Ticket preso no trilho em cima da bancada**, sempre à vista enquanto monta (Papa Louie, Order Up!!).
-3. **Nota por etapa no fim do pedido:** espera, ponto da carne, montagem e precisão, com estrelinhas (Papa Louie).
-4. **Pedido novo só destrava devagar:** cada receita nova chega com um cartão "Receita nova!" e o primeiro cliente que pede vem com a receita aberta (Good Pizza).
-5. **Clientes que explicam o pedido do jeito deles:** "quero o de sempre", "capricha no queijo" (Good Pizza). Combina com os clientes fixos da Marin.
-6. **Fim do dia com resumo e gorjetas por cliente** (Papa Louie, Cook Serve Delicious).
-7. **Pratos sujos voltando pra pia:** recolher, lavar e guardar (PlateUp, Overcooked). Precisa do `prato_sujo` do Duet.
-8. **Preparo antes de abrir:** cortar tomate e cebola de manhã e deixar nas cubas (PlateUp, Cook Serve Delicious "prep"). Dá calma no começo e estratégia depois.
-9. **Holding / manter quente:** carne pronta pode esperar numa estufa por um tempo sem queimar (Cook Serve Delicious). Destrava quando o ritmo aperta.
-10. **Mini-pausa automática** quando abre o livro de receitas ou a montagem, no tutorial (Good Pizza).
-11. **Medalhas e conquistas simples:** 10 lanches perfeitos, nenhum queimado no dia (Papa Louie).
-12. **Decoração que muda o humor do cliente** (Papa Louie, PlateUp). Já temos o charme; falta o cliente comentar.
-13. **Uniforme e chapéu do jogador** como prêmio de nível (Papa Louie).
-14. **Sons de cozinha mais altos na estação:** chiado da chapa e faca na tábua, mais fortes quando está dentro da bancada (Cooking Simulator).
+### Segunda rodada (as 14 que o Diego aprovou, todas no jogo)
+
+| # | Mecânica | Como ficou no nosso |
+|---|---|---|
+| 1 | **Ticket com desenho do lanche** | Na bancada, a comanda mostra a pilha em ícones, na ordem (pão › carne › queijo › pão). |
+| 2 | **Trilho de comandinhas em cima da bancada** | Até 3 papeizinhos pendurados num trilho atrás da bancada (e da bancada de pizza), com número, nome e os ingredientes desenhados. Entram balançando quando o pedido é anotado. |
+| 3 | **Nota por etapa** | Quando o cliente recebe, sobe um cartãozinho com estrelas de **Espera**, **Ponto** e **Montagem**, mais a gorjeta. |
+| 4 | **Cartão "Receita nova!"** | O primeiro pedido de cada receita que você anota abre o livro de receitas já nela, com o título "Receita nova!". Só uma vez por receita. |
+| 5 | **Cliente explica do jeito dele** | A partir do dia 2, às vezes o cliente pede descrevendo ("quero aquele com bacon e queijo") em vez do nome. |
+| 6 | **Fim do dia com gorjeta por cliente** | O fechamento ganhou uma coluna "Quem veio hoje": cada cliente, o que pediu, as estrelas e a gorjeta. Ao lado, você de avental com o seu chapéu. |
+| 7 | **Pratos sujos voltando pra pia** | A cozinha tem pia. Prato sujo da mesa vai pra mão (empilha até 4), você leva pra pia e lava um por vez (espuma, ~1 s cada). Prato que dorme sujo na pia tira um pouco de reputação. O garçom também manda a louça pra pia. |
+| 8 | **Preparo antes de abrir** | Com a loja fechada, cortar tomate/cebola/etc. rende 4 porções pro dia. Depois, no lanche, elas vão direto da cuba pra pilha, sem tábua (a cuba mostra ✂ e quantas tem). O pão continua cortado na hora. |
+| 9 | **Estufa de manter quente** | Peça nova no catálogo (R$ 320, nível 3): guarda até 4 carnes no ponto. Ficou mais de 90 s lá dentro, sai "morna" e perde um pouco de nota. Já vem montada na demo. |
+| 10 | **Mini-pausa no tutorial** | Durante o tutorial, a paciência dos clientes para enquanto você está na bancada ou no livro. |
+| 11 | **Medalhas** | 10 conquistas (primeiro perfeito, 10 perfeitos, 50 clientes, primeira pizza, pizzaiolo, dia sem queimar, louça brilhando, sempre preparado, cliente de casa, 3 metas). Cada uma dá XP. Pausa → "Conquistas e vestiário". |
+| 12 | **Decoração que o cliente comenta** | Com charme de 3 estrelas ou mais, clientes na fila às vezes elogiam a loja e ganham um pouco de paciência. |
+| 13 | **Chapéu como prêmio de nível** | Boné (nível 2), chapéu de chef (nível 4) e chapéu dourado (nível 7). Escolhe no vestiário; aparece no retrato do fechamento. Chapéus provisórios até chegarem os modelos do Duet. |
+| 14 | **Sons de cozinha mais altos na estação** | Debruçado na bancada, o chiado da chapa e da fritadeira fica alto (som novo da Marin). Faca com "tuc" a cada batida, som novo de virar a carne, de embrulhar e sino novo na porta. |
+
+Também no celular: botão do **livro de receitas** no canto de cima da tela de toque.
 
 ## 🔍 Analisar (o Diego decide)
 - **Minigame de precisão em cada etapa** (Papa Louie: barra pra parar no ponto certo do molho; Cooking Mama: traçar o corte). Deixa mais "jogo", mas pode cansar no 50º lanche.

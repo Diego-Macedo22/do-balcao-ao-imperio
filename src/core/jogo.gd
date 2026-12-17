@@ -26,6 +26,11 @@ var demo := false  # partida de demonstração: começa com dinheiro e nível pr
 var fixos: Dictionary = {}  # cliente fixo -> {visitas, dia (última vinda), ultima_nota}
 var fase: String = "fechada"  # fechada, aberta, fechando, balanco
 var registro: Dictionary = {}  # contabilidade do dia em andamento
+var receitas_vistas: Array = []  # receitas que já chegaram com o cartão "Receita nova!"
+var contadores: Dictionary = {}  # perfeitos, pizzas, louça lavada... (conquistas)
+var conquistas: Dictionary = {}  # id -> dia em que ganhou
+var precortado: Dictionary = {}  # ingrediente -> porções já cortadas de manhã (vão direto pro lanche)
+var chapeu := ""  # chapéu escolhido no vestiário ("" = sem)
 
 
 func _ready() -> void:
@@ -54,6 +59,11 @@ func novo_jogo(p_personagem: String) -> void:
 	fixos = {}
 	tutorial_feito = false
 	demo = false
+	receitas_vistas = []
+	contadores = {}
+	conquistas = {}
+	precortado = {}
+	chapeu = ""
 	iniciar_dia()
 	salvar()
 
@@ -83,6 +93,8 @@ func iniciar_dia() -> void:
 		"vendas": 0.0, "gorjetas": 0.0, "compras": 0.0,
 		"atendidos": 0, "perdidos": 0, "notas": [], "xp": 0,
 		"reputacao_inicio": reputacao,
+		"clientes": [],  # [{nome, receita, nota, gorjeta, etapas}] pro resumo do dia
+		"queimados": 0,
 	}
 	mudar_fase("fechada")
 
@@ -334,6 +346,9 @@ func ganhar_xp(qtd: int) -> void:
 	Eventos.xp_mudou.emit(xp, nivel)
 	for n in range(antes + 1, nivel + 1):
 		Eventos.nivel_subiu.emit(n)
+		for c in Dados.progressao.get("chapeus", []):
+			if int(c["nivel"]) == n:  # prêmio de nível: chapéu novo no vestiário
+				Eventos.avisar(Dados.t("aviso_chapeu_novo", {"chapeu": Dados.t("chapeu_" + str(c["id"]))}), "bom")
 
 
 static func liberados_iniciais() -> Array:
@@ -534,8 +549,36 @@ func calcular_balanco() -> Dictionary:
 	}
 
 
+## Conta um feito (lanche perfeito, pizza, louça...) e entrega a conquista quando bate a meta.
+func contar(chave: String, n: int = 1) -> void:
+	contadores[chave] = int(contadores.get(chave, 0)) + n
+	for c in Dados.progressao.get("conquistas", []):
+		var id := str(c["id"])
+		if conquistas.has(id) or str(c["contador"]) != chave:
+			continue
+		if int(contadores[chave]) >= int(c["meta"]):
+			conquistas[id] = dia
+			Eventos.avisar(Dados.t("conquista_ganhou", {"nome": Dados.t("conquista_" + id)}), "bom")
+			Visuais.tocar("comemoracao", -6.0)
+			ganhar_xp(int(c.get("xp", 30)))
+
+
+## Chapéus que o nível já liberou (prêmio de nível, escolhe no vestiário).
+func chapeus_liberados() -> Array:
+	var lista := []
+	for c in Dados.progressao.get("chapeus", []):
+		if nivel >= int(c["nivel"]):
+			lista.append(str(c["id"]))
+	return lista
+
+
 ## Paga as contas, avança o dia e salva.
 func fechar_dia(balanco: Dictionary) -> void:
+	if int(registro.get("queimados", 0)) == 0 and int(registro.get("atendidos", 0)) >= 3:
+		contar("dias_sem_queimar")
+	if bool(balanco.get("bateu_meta", false)):
+		contar("metas")
+	precortado = {}  # o preparo é do dia: não vira pro outro
 	dinheiro -= float(balanco["contas"])
 	Eventos.dinheiro_mudou.emit(dinheiro)
 	ganhar_xp(xp_do_fechamento())
@@ -556,6 +599,8 @@ func para_dict() -> Dictionary:
 		"layout": layout, "encomendas": encomendas,
 		"xp": xp, "liberados": liberados, "equipamentos": equipamentos, "novidades": novidades,
 		"fixos": fixos, "tutorial_feito": tutorial_feito, "demo": demo,
+		"receitas_vistas": receitas_vistas, "contadores": contadores, "conquistas": conquistas,
+		"precortado": precortado, "chapeu": chapeu,
 	}
 
 
@@ -581,6 +626,11 @@ func de_dict(d: Dictionary) -> void:
 	fixos = d.get("fixos", {})
 	tutorial_feito = bool(d.get("tutorial_feito", true))  # save antigo: já sabe jogar
 	demo = bool(d.get("demo", false))
+	receitas_vistas = d.get("receitas_vistas", [])
+	contadores = d.get("contadores", {})
+	conquistas = d.get("conquistas", {})
+	precortado = _para_int(d.get("precortado", {}))
+	chapeu = str(d.get("chapeu", ""))
 	iniciar_dia()
 
 

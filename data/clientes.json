@@ -25,6 +25,21 @@
     "exigente":  { "paciencia": 120, "queda": 120, "peso": 2, "gorjeta_mult": 1.8, "velocidade": 1.3 }
   },
   "chance_modificacao": 0.35,
+  "chance_descricao": 0.25,
+  "falas_descricao": [
+    "Quero aquele com {ings}!",
+    "Me vê um que tem {ings}, sabe qual?",
+    "Aquele de {ings}... esse mesmo!",
+    "Capricha no {ing1}, hein! É o {item}.",
+    "Sabe aquele com {ings}? Me vê um!"
+  ],
+  "falas_charme": [
+    "Que lugar lindo!",
+    "Adorei a decoração!",
+    "Que cheirinho bom aqui dentro!",
+    "Aqui é aconchegante, hein!",
+    "Vou tirar uma foto, posso?"
+  ],
   "falas_pedido": [
     "Me vê um {item}, por favor!",
     "Vou querer um {item}.",

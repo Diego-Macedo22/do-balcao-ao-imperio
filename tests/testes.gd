@@ -12,6 +12,7 @@ func _ready() -> void:
 	# os testes antigos são do cliente em pé (paga no balcão); a mesa tem o teste dela (_teste_mesa)
 	Dados.config["comer_na_mesa"] = false
 	Dados.config["tutorial"] = false  # o tutorial tem o teste dele (_teste_tutorial_e_demo)
+	Dados.config["cartao_receita_nova"] = false  # o cartão "Receita nova!" tem o teste dele (_teste_mecanicas_cozinha)
 	_testes_pedido()
 	_testes_economia()
 	_testes_save()
@@ -47,6 +48,7 @@ func _ready() -> void:
 	await _teste_pizza()
 	await _teste_bancada_e_receitas()
 	_teste_coberturas_novas()
+	await _teste_mecanicas_cozinha()
 	print("\n%d/%d testes passaram" % [_total - _falhas, _total])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
 	get_tree().quit(1 if _falhas > 0 else 0)
@@ -2347,3 +2349,118 @@ func _teste_coberturas_novas() -> void:
 	for id in ["milho", "frango_desfiado", "catupiry", "bacon_cubo"]:
 		for est in ["cru", "pronto"]:
 			checar(PizzaVisual.malha(PizzaVisual.modelo_cobertura(id, est)) != null, "modelo do Duet: %s %s" % [id, est])
+
+
+func _teste_mecanicas_cozinha() -> void:
+	print("Mecânicas de cozinha: trilho, pia, estufa, preparo, conquistas, vestiário, receita nova")
+	var loja := _nova_loja()
+	await _esperar(0.3)
+	var j: Jogador = loja.jogador
+	var b: BancadaMontagem = loja.bancada
+	# trilho de tickets em cima da bancada
+	var trilho := b.find_child("TrilhoTickets", true, false) as TrilhoTickets
+	checar(trilho != null, "bancada tem o trilho de comandinhas")
+	var receita := str(Jogo.receitas_disponiveis()[0])
+	var ped := Pedido.new()
+	ped.receita = receita
+	ped.numero = 7
+	loja.tickets.append(ped)
+	Eventos.pedidos_mudaram.emit()
+	await _esperar(0.1)
+	checar(trilho.find_child("Ticket0", false, false) != null, "pedido anotado vira comandinha no trilho")
+	loja.tickets.clear()
+	Eventos.pedidos_mudaram.emit()
+	# pia: louça na mão vai pra pia; lavar tira um prato e conta
+	checar(loja.pia != null, "a cozinha começa com pia")
+	j.segurar({"tipo": "louca", "n": 2})
+	loja.pia.interagir(j)
+	checar(loja.pia.suja == 2 and j.mao_vazia(), "louça da mão vai pra pia")
+	loja.pia.lavar()
+	await _esperar(1.5)
+	checar(loja.pia.suja == 1 and int(Jogo.contadores.get("louca_lavada", 0)) == 1, "lavar um prato tira ele da pia")
+	# estufa: guarda carne no ponto; muito tempo lá dentro sai morna
+	var est := loja.colocar_peca({"id": "estufa_carnes", "pos": [-4.6, 0, -2.35], "rot": 2}) as Estufa
+	checar(est != null, "estufa de carnes entra na loja")
+	if est != null:
+		j.segurar({"tipo": "carne", "ingrediente": "carne", "ponto": "cru"})
+		checar(est.acao(j) == Dados.t("acao_estufa_so_pronta"), "carne crua não vai pra estufa")
+		j.esvaziar_mao()
+		j.segurar({"tipo": "carne", "ingrediente": "carne", "ponto": "ponto"})
+		est.interagir(j)
+		checar(est.itens.size() == 1 and j.mao_vazia(), "carne no ponto vai pra estufa")
+		est.itens[0]["t"] = est.tempo_quente() + 1.0
+		est.interagir(j)
+		checar(j.segura("carne") and str(j.segurando.get("ponto")) == "morna", "esqueceu na estufa: sai morna")
+		j.esvaziar_mao()
+	var pm := Pedido.new()
+	pm.receita = receita
+	var ings: Array = pm.esperado(Dados.ramo(Jogo.ramo))
+	var n_morna := float(pm.avaliar({"ingredientes": ings, "pontos_carne": ["morna"]}, Dados.ramo(Jogo.ramo))["nota"])
+	var n_pior := float(pm.avaliar({"ingredientes": ings, "pontos_carne": ["cru", "morna"]}, Dados.ramo(Jogo.ramo))["nota"])
+	checar(n_morna < 5.0 and n_morna > n_pior, "carne morna perde pouco; a pior carne é a que conta")
+	# preparo antes de abrir: um corte rende várias porções, que depois vão direto pro lanche
+	Jogo.fase = "fechada"
+	b.descartar()
+	Jogo.estoque_estacao["tomate"] = 10
+	var ok: bool = b.escolher("tomate")
+	b.cortar()
+	await _esperar(BancadaMontagem.TEMPO_CORTE + 0.4)
+	checar(ok and int(Jogo.precortado.get("tomate", 0)) >= 2, "cortar com a loja fechada vira preparo do dia")
+	var antes := int(Jogo.precortado["tomate"])
+	Jogo.fase = "aberta"
+	b.escolher("tomate")
+	checar(b.montagem.has("tomate") and b.na_tabua == "" and int(Jogo.precortado["tomate"]) == antes - 1,
+		"tomate do preparo vai direto pro lanche, sem tábua")
+	b.descartar()
+	# conquistas e chapéus
+	Jogo.contar("perfeitos")
+	checar(Jogo.conquistas.has("primeiro_perfeito"), "primeiro perfeito vira medalha")
+	Jogo.nivel = 1
+	checar(Jogo.chapeus_liberados().is_empty(), "nível 1 ainda sem chapéu")
+	Jogo.nivel = 4
+	checar(Jogo.chapeus_liberados().has("chef"), "nível 4 libera o chapéu de chef")
+	loja.abrir_pausa()
+	await _esperar(0.3)
+	(loja._tela_aberta as TelaPausa)._on_conquistas()
+	await _esperar(0.4)
+	var tc := loja._tela_aberta as TelaConquistas
+	checar(tc != null and get_tree().paused, "conquistas e vestiário abrem pela pausa")
+	if tc != null:
+		tc._escolher("dourado")
+		checar(Jogo.chapeu == "", "chapéu trancado não veste")
+		tc._escolher("chef")
+		checar(Jogo.chapeu == "chef", "vestiário troca o chapéu")
+		tc._on_fechar()
+		await _esperar(0.4)
+		checar(loja._tela_aberta is TelaPausa, "fechar volta pra pausa")
+	loja.fechar_tela()
+	await _esperar(0.4)
+	var d := Jogo.para_dict()
+	checar(d.get("chapeu") == "chef" and (d.get("conquistas", {}) as Dictionary).has("primeiro_perfeito"), "chapéu e medalhas vão pro save")
+	# receita nova: primeiro pedido dela abre o cartão do livro
+	get_tree().paused = false
+	Dados.config["cartao_receita_nova"] = true
+	Jogo.receitas_vistas = []
+	loja._receita_nova(receita, "jogador")
+	await _esperar(0.4)
+	var cartao := loja._tela_aberta as TelaReceitas
+	checar(cartao != null and cartao.nova and cartao.foco == receita, "primeiro pedido de uma receita abre o cartão dela")
+	if cartao != null:
+		cartao._on_fechar()
+	await _esperar(0.5)
+	loja._receita_nova(receita, "jogador")
+	await _esperar(0.3)
+	checar(not loja.tem_tela_aberta(), "a mesma receita não abre o cartão de novo")
+	Dados.config["cartao_receita_nova"] = false
+	get_tree().paused = false
+	# louça que dorme na pia pesa na reputação
+	loja.pia.suja = 3
+	var rep := Jogo.reputacao
+	loja._terminar_dia()
+	await _esperar(0.3)
+	var bal := loja._tela_aberta as TelaBalanco
+	checar(Jogo.reputacao < rep and bal != null and bal.louca_deixada == 3, "louça suja no fim do dia tira reputação")
+	loja.fechar_tela()
+	get_tree().paused = false
+	loja.queue_free()
+	await _esperar(0.2)

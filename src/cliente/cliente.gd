@@ -45,6 +45,7 @@ var velocidade_atual := Vector3.ZERO  # pros outros clientes saberem pra onde es
 var assento: Dictionary = {}
 var sentado := false
 var crianca := false
+var _abaixo := 0.0  # quanto o cliente é mais baixo que um adulto (balão e cartões descem junto)
 var prato: PratoNaMesa = null
 var _comendo_t := 0.0
 var _altura_corpo := 0.0  # sentado com animação: o corpo sobe até o banco
@@ -94,6 +95,7 @@ func preparar(p_loja: Node, p_numero: int, p_tipo: String, p_pedido: Pedido, rng
 		cabeca.free()
 	# Criança (os modelos baixinhos da Marin): balão e corações descem junto com a cabeça, e a voz fica fininha.
 	var abaixo := _quanto_mais_baixo(_corpo) * 0.9
+	_abaixo = abaixo
 	crianca = abaixo > 0.4
 	if crianca:
 		_voz = "agudo"
@@ -160,7 +162,7 @@ func _process(delta: float) -> void:
 	_atualizar_textos(delta)
 	if not _passou_porta and loja != null and global_position.distance_to(loja.porta_entrada) < 0.9:
 		_passou_porta = true
-		Visuais.tocar_em("sino_porta", loja.porta_entrada + Vector3.UP * 2.2, -6.0)
+		Visuais.tocar_em("sino_entrada", loja.porta_entrada + Vector3.UP * 2.2, -6.0)
 	if estado == "comendo" and sentado:
 		_comendo_t += delta
 		_sons_comendo(delta)
@@ -409,7 +411,12 @@ func _atualizar_paciencia(delta: float) -> void:
 	if estado == "fila":
 		ritmo *= float(Dados.clientes.get("ritmo_fila", 0.25))
 	ritmo *= float(fixo.get("ritmo_paciencia", 1.0))
+	# no tutorial, enquanto o jogador está dentro da bancada (ou lendo o livro), o cliente espera sem perder paciência
+	if loja.get("tutorial") != null and is_instance_valid(loja.tutorial) and loja.has_method("montagem_aberta") \
+			and (loja.montagem_aberta() or loja._tela_aberta is TelaReceitas):
+		ritmo = 0.0
 	paciencia = maxf(paciencia - delta * ritmo, -queda)
+	_comentar_charme(delta)
 	# não vai embora: passou da paciência, fica de cara feia e a nota de espera vai caindo
 	if paciencia < 0.0 and not Cara.esta_zangado(_corpo):
 		Cara.zangar(_corpo, true)
@@ -420,6 +427,24 @@ func _atualizar_paciencia(delta: float) -> void:
 
 
 ## 1 enquanto está dentro da paciência; depois cai até 0 em `queda` segundos.
+var _charme_comentado := false
+
+
+## Loja bonita (charme 3+ estrelas): de vez em quando o cliente elogia na entrada e ganha um tiquinho de paciência.
+func _comentar_charme(_delta: float) -> void:
+	if _charme_comentado or estado != "fila" or not loja.has_method("charme_estrelas"):
+		return
+	_charme_comentado = true
+	var estrelas: float = loja.charme_estrelas()
+	if estrelas < 3.0 or randf() > 0.15 + 0.1 * (estrelas - 3.0):
+		return
+	var falas: Array = Dados.clientes.get("falas_charme", [])
+	if falas.is_empty():
+		return
+	falar(str(falas[randi() % falas.size()]), 2.5, "feliz")
+	paciencia = minf(paciencia + 8.0, paciencia_max + 8.0)
+
+
 func nota_espera() -> float:
 	if paciencia >= 0.0:
 		return 1.0
@@ -536,6 +561,7 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 	var nota := Pedido.nota_final(nota_lanche, espera) if pagamento["paga"] else nota_lanche
 	avaliacao["nota_final"] = nota
 	Jogo.registrar_atendimento(nota)
+	_registrar_etapas(lanche, nota)
 	var chave := "falas_feliz" if nota >= 4.0 else ("falas_ok" if pagamento["paga"] else "falas_bravo")
 	var humor := "feliz" if nota >= 4.0 else ("bravo" if not pagamento["paga"] else "")
 	if nota_lanche < 3.0 and pagamento["paga"]:
@@ -556,6 +582,41 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 	else:
 		Visuais.animar(_corpo, "feliz" if nota >= 4.0 else ("parado" if pagamento["paga"] else "bravo"), "parado")
 	loja.lanche_entregue(self, bool(pagamento["paga"]), lanche)
+
+
+## Cartão de nota por etapa em cima da cabeça + linha no resumo do dia + conquistas.
+func _registrar_etapas(lanche: Dictionary, nota: float) -> void:
+	var et := Pedido.etapas(avaliacao)
+	var gorjeta := float(pagamento.get("gorjeta", 0.0))
+	var nome_cli := str(fixo.get("nome", "")) if not fixo.is_empty() else "#%d" % numero
+	(Jogo.registro.get("clientes", []) as Array).append({"nome": nome_cli, "receita": pedido.receita,
+		"nota": snappedf(nota, 0.1), "gorjeta": gorjeta, "etapas": et})
+	if nota >= 4.75:
+		Jogo.contar("perfeitos")
+	Jogo.contar("atendidos")
+	if str(lanche.get("prato", "")) == "pizza":
+		Jogo.contar("pizzas")
+	if not fixo.is_empty() and nota >= 4.0:
+		Jogo.contar("fixos_felizes")
+	if loja == null or not is_inside_tree():
+		return
+	var cartao := Label3D.new()
+	cartao.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	cartao.no_depth_test = true
+	cartao.pixel_size = 0.0022
+	cartao.font_size = 30
+	cartao.outline_size = 10
+	cartao.modulate = Color("#FFF8EE")
+	cartao.outline_modulate = Color("#4A3428")
+	cartao.text = Dados.t("nota_etapas", {"espera": Pedido.estrelas(et["espera"]), "ponto": Pedido.estrelas(et["ponto"]),
+		"montagem": Pedido.estrelas(et["montagem"])}) + ("\n+ R$ %.2f" % gorjeta if gorjeta > 0.0 else "")
+	cartao.position = Vector3.UP * (2.5 - _abaixo)
+	add_child(cartao)
+	var tw := cartao.create_tween()
+	tw.tween_property(cartao, "position:y", cartao.position.y + 0.35, 3.2).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(cartao, "modulate:a", 0.0, 0.8).set_delay(2.4)
+	tw.parallel().tween_property(cartao, "outline_modulate:a", 0.0, 0.8).set_delay(2.4)
+	tw.tween_callback(cartao.queue_free)
 
 
 func valor_a_pagar() -> float:

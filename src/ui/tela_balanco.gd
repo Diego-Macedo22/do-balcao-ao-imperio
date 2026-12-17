@@ -3,6 +3,7 @@ extends TelaBase
 ## Acerto de contas do fim do dia + a decisão de gestão do ciclo (preço do cardápio).
 
 var sujeira_deixada := 0
+var louca_deixada := 0  # pratos que dormiram sujos na pia
 var _balanco: Dictionary
 var _rot_preco: Label
 
@@ -47,6 +48,8 @@ func montar() -> void:
 	conteudo.add_child(Tema.rotulo(Dados.t("balanco_xp", {"xp": xp_dia}) + "  ·  " + Dados.t("balanco_nivel",
 		{"n": Jogo.nivel_de_xp(Jogo.xp + int(_balanco["xp_fechamento"])), "xp": Jogo.xp + int(_balanco["xp_fechamento"]),
 		"prox": maxi(Jogo.xp_do_nivel(Jogo.nivel_de_xp(Jogo.xp + int(_balanco["xp_fechamento"])) + 1), Jogo.xp + int(_balanco["xp_fechamento"]))}), 22, Tema.DESTAQUE))
+	if louca_deixada > 0:
+		conteudo.add_child(Tema.rotulo(Dados.t("balanco_louca", {"n": louca_deixada}), 22, Tema.ALERTA))
 	if sujeira_deixada > 0:
 		conteudo.add_child(Tema.rotulo(Dados.t("balanco_sujeira", {"n": sujeira_deixada}), 22, Tema.ALERTA))
 	if float(_balanco["caixa_final"]) < 0.0:
@@ -66,6 +69,42 @@ func montar() -> void:
 	var h := linha()
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_child(Tema.botao(Dados.t("balanco_proximo"), _on_proximo, Vector2(300, 72)))
+	_coluna_clientes()
+
+
+## Do lado: você de avental (com o chapéu do vestiário) e os clientes do dia, com nota e gorjeta (Papa Louie).
+func _coluna_clientes() -> void:
+	var esquerda := VBoxContainer.new()
+	esquerda.add_theme_constant_override("separation", 6)
+	for filho in conteudo.get_children():
+		if filho != titulo:
+			filho.reparent(esquerda)
+	var lados := HBoxContainer.new()
+	lados.add_theme_constant_override("separation", 28)
+	conteudo.add_child(lados)
+	lados.add_child(esquerda)
+	var direita := VBoxContainer.new()
+	direita.add_theme_constant_override("separation", 4)
+	direita.custom_minimum_size.x = 330
+	lados.add_child(direita)
+	direita.add_child(RetratoChef.criar(Vector2(330, 250)))
+	direita.add_child(Tema.rotulo(Dados.t("balanco_clientes"), 22, Tema.DESTAQUE))
+	var rolar := ScrollContainer.new()
+	rolar.custom_minimum_size = Vector2(330, 260)
+	rolar.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	direita.add_child(rolar)
+	var lista := VBoxContainer.new()
+	rolar.add_child(lista)
+	var clientes: Array = Jogo.registro.get("clientes", [])
+	if clientes.is_empty():
+		lista.add_child(Tema.rotulo(Dados.t("balanco_sem_clientes"), 18, Color(Tema.TEXTO, 0.7)))
+	for c in clientes:
+		var gorjeta := float(c.get("gorjeta", 0.0))
+		var linha_c := Tema.rotulo("%s · %s  %s%s" % [str(c["nome"]), Dados.t("receita_" + str(c["receita"])),
+			Pedido.estrelas(float(c["nota"])), ("  +R$ " + Dados.reais(gorjeta)) if gorjeta > 0.0 else ""], 17)
+		linha_c.autowrap_mode = TextServer.AUTOWRAP_OFF
+		lista.add_child(linha_c)
+	painel.custom_minimum_size.x = 1140
 
 
 func _item(grade: GridContainer, chave: String, valor, sinal: int, fonte: int = 22) -> void:
