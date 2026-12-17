@@ -67,7 +67,7 @@ func mostrar(id_chapeu: String) -> void:
 		esq[0].add_child(osso)
 		osso.add_child(_chapeu_no)
 		_chapeu_no.position = Vector3(0, ALTURA_NO_OSSO, 0.01)
-		_chapeu_no.scale = Vector3.ONE * 1.4  # cabeça grande do boneco
+		_chapeu_no.scale = Vector3.ONE * (1.15 if _chapeu_no.has_meta("modelo") else 1.4)  # cabeça grande do boneco
 		_chapeu_no = osso  # some junto na troca
 		return
 	var topo := Vitrine.caixa_de(_corpo).end.y * _corpo.scale.y
@@ -81,7 +81,19 @@ static func chapeu(id: String) -> Node3D:
 	raiz.name = "Chapeu"
 	var modelo := Visuais.caminho("produto", "chapeu_" + id, "uniforme")
 	if ResourceLoader.exists(modelo):
-		raiz.add_child(Visuais.modelo("produto", "chapeu_" + id, "uniforme", Vector3(0.3, 0.3, 0.3)))
+		var no := Visuais.modelo("produto", "chapeu_" + id, "uniforme", Vector3(0.3, 0.3, 0.3))
+		# o dourado é metálico: sem reflexo (celular, gl_compatibility) metal fica preto. Brilho vem do specular.
+		for mi in no.find_children("*", "MeshInstance3D", true, false):
+			var m := mi as MeshInstance3D
+			for s in m.mesh.get_surface_count():
+				var mat := m.get_active_material(s) as BaseMaterial3D
+				if mat != null and mat.metallic > 0.2:
+					mat = mat.duplicate()
+					mat.metallic = 0.15
+					mat.roughness = minf(mat.roughness, 0.35)
+					m.set_surface_override_material(s, mat)
+		raiz.add_child(no)
+		raiz.set_meta("modelo", true)
 		return raiz
 	var cor := Color("#E4572E") if id == "bone" else (Color("#F2C94C") if id == "dourado" else Color("#FFFDF6"))
 	var mat := Visuais.material(cor)

@@ -28,11 +28,7 @@ func _mostrar_menu() -> void:
 	_menu.add_child(fundo)
 	if ResourceLoader.exists(MENU_FUNDO):  # ilustração da Marin
 		var arte := TextureRect.new()
-		# a ilustração vem com faixas creme nas laterais (99 px de cada lado): corta pra cobrir telas largas
-		var recorte := AtlasTexture.new()
-		recorte.atlas = load(MENU_FUNDO)
-		recorte.region = Rect2(100, 0, recorte.atlas.get_width() - 200, recorte.atlas.get_height())
-		arte.texture = recorte
+		arte.texture = load(MENU_FUNDO)  # 2400×1080, já sem faixas: cobre o 20:9 do celular
 		arte.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		arte.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		arte.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

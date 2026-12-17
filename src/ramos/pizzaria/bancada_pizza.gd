@@ -23,7 +23,7 @@ func preparar() -> void:
 	Jogo.liberar_pizza_basica()
 	var t := TrilhoTickets.criar(loja, minf(tamanho.x - 0.1, 0.9), func(p): return PizzaVisual.eh_receita(p.receita))
 	add_child(t)
-	t.position = Vector3(0, tamanho.y + 0.4, -tamanho.z / 2.0 + 0.03)
+	t.position = Vector3(0, tamanho.y + TrilhoTickets.ALTURA_BARRA, -tamanho.z / 2.0 + 0.06)
 
 
 # --- Interação --------------------------------------------------------------------------

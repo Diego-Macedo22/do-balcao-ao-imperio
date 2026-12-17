@@ -8,6 +8,9 @@ const MAX := 3
 const PAPEL := Vector2(0.19, 0.24)
 const PASSO := 0.215
 const ICONE := 0.046
+const ALTURA_BARRA := 0.42  # trilho_comandas.glb: centro da barra acima da base
+
+var com_modelo := false  # com o modelo, cada comanda vai num prendedor fixo (x −0,215, 0, +0,215)
 
 var loja: Node
 var filtro: Callable  # (Pedido) -> bool: a pizzaria só mostra pizza; vazio = tudo
@@ -19,6 +22,13 @@ static func criar(p_loja: Node, largura: float, p_filtro := Callable()) -> Trilh
 	t.name = "TrilhoTickets"
 	t.loja = p_loja
 	t.filtro = p_filtro
+	if Visuais.existe("loja", "trilho_comandas", Jogo.ramo):
+		# modelo do Duet: pés na bancada e barra em y 0,42; o nó fica na altura da barra
+		var modelo := Visuais.modelo("loja", "trilho_comandas", Jogo.ramo, Vector3(0.93, 0.44, 0.1))
+		modelo.position.y = -ALTURA_BARRA
+		t.add_child(modelo)
+		t.com_modelo = true
+		return t
 	var barra := MeshInstance3D.new()
 	barra.name = "Barra"
 	var m := BoxMesh.new()
@@ -60,7 +70,7 @@ func atualizar() -> void:
 	for f in get_children():
 		if str(f.name).begins_with("Ticket"):
 			f.queue_free()
-	var x0 := -float(lista.size() - 1) * PASSO / 2.0
+	var x0 := -PASSO if com_modelo else -float(lista.size() - 1) * PASSO / 2.0
 	for k in lista.size():
 		var tk := _ticket(lista[k])
 		tk.name = "Ticket%d" % k

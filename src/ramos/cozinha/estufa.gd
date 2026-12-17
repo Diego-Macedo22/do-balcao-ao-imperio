@@ -16,10 +16,27 @@ func tempo_quente() -> float:
 	return float(Dados.cfg("estufa_tempo_quente", 90.0))
 
 
+const ALTURA_BALCAO := 0.88  # a estufa do Duet é de balcão: fica em cima de um gabinete de inox
+
+var _slots: Array = []  # Empties slot_1..slot_4 do modelo (prateleira de baixo)
+
+
 func preparar() -> void:
 	_visuais = Node3D.new()
 	_visuais.position = Vector3(0, tamanho.y * 0.55, 0.05)
-	add_child(_visuais)
+	if visual != null and visual.name != "Placeholder":
+		visual.position.y += ALTURA_BALCAO
+		var base := Visuais.modelo("cozinha", "bancada_inox", "", Vector3(1.3, 0.88, 0.77))
+		base.scale = Vector3(tamanho.x / 1.3, ALTURA_BALCAO / 0.88, tamanho.z / 0.77)
+		add_child(base)
+		for i in 4:
+			var s := visual.get_node_or_null("slot_%d" % (i + 1))
+			if s is Node3D:
+				_slots.append(s)
+		_visuais.position = Vector3.ZERO
+		visual.add_child(_visuais)
+	else:
+		add_child(_visuais)
 	var luz := OmniLight3D.new()
 	luz.light_color = Color("#FFB070")
 	luz.light_energy = 0.6
@@ -71,5 +88,9 @@ func _desenhar() -> void:
 		var ing := str(itens[i]["ingrediente"])
 		var v := Visuais.carne("ponto", Chapa.TAMANHO_CARNE, Chapa.COR_CRUA, Chapa.COR_PRONTA, Chapa.COR_QUEIMADA) if ing == "carne" \
 			else Proteina.visual(ing, "ponto")
-		v.position = Vector3(-0.3 + i * 0.2, 0, 0)
+		if i < _slots.size():
+			v.position = (_slots[i] as Node3D).position
+			v.scale *= 0.62
+		else:
+			v.position = Vector3(-0.3 + i * 0.2, 0, 0)
 		_visuais.add_child(v)

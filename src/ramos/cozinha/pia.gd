@@ -11,6 +11,7 @@ var limpos := 0  # no escorredor (só visual: até 6)
 var lavando := false
 var _pilha_suja: Node3D
 var _pilha_limpa: Node3D
+var _escorredor: Array = []  # Empties do modelo, já girados de pé
 
 
 func preparar() -> void:
@@ -20,6 +21,15 @@ func preparar() -> void:
 	_pilha_limpa = Node3D.new()
 	_pilha_limpa.position = Vector3(tamanho.x * 0.3, tamanho.y * 0.82, -0.05)
 	add_child(_pilha_limpa)
+	# pia_cozinha.glb do Duet: cuba (pilha_suja) e escorredor com 6 lugares de pé (prato_limpo_1..6)
+	if visual != null:
+		var cuba := visual.get_node_or_null("pilha_suja")
+		if cuba is Node3D:
+			_pilha_suja.position = visual.position + (cuba as Node3D).position + Vector3(0, 0.12, 0)
+		for i in 6:
+			var e := visual.get_node_or_null("prato_limpo_%d" % (i + 1))
+			if e is Node3D:
+				_escorredor.append(e)
 
 
 func receber(n: int) -> void:
@@ -56,7 +66,11 @@ func lavar() -> void:
 		return
 	lavando = true
 	Visuais.tocar("agua_pia", -4.0)
-	var espuma := Efeitos.rajada(self, global_position + Vector3(0, tamanho.y * 0.95, 0), Color("#FFFFFF"), 14, 0.05, 0.6, 0.8, 1.0)
+	var boca := global_position + Vector3(0, tamanho.y * 0.95, 0)
+	var torneira := visual.get_node_or_null("torneira") if visual != null else null
+	if torneira is Node3D:
+		boca = (torneira as Node3D).global_position
+	var espuma := Efeitos.rajada(self, boca, Color("#FFFFFF"), 14, 0.05, 0.6, 0.8, 1.0)
 	if espuma != null:
 		espuma.direction = Vector3.UP
 	await get_tree().create_timer(float(Dados.cfg("tempo_lavar_prato", 1.2))).timeout
@@ -82,6 +96,12 @@ func _desenhar() -> void:
 		prato.rotation.y = i * 0.7
 		_pilha_suja.add_child(prato)
 	for i in limpos:
+		if i < _escorredor.size():
+			var de_pe := Visuais.modelo("produto", "prato_limpo", Jogo.ramo, Vector3(0.26, 0.04, 0.26), {"cor": Color("#FFFDF6")})
+			de_pe.transform = (_escorredor[i] as Node3D).transform
+			de_pe.position += visual.position - _pilha_limpa.position
+			_pilha_limpa.add_child(de_pe)
+			continue
 		var limpo := MeshInstance3D.new()
 		var c := CylinderMesh.new()
 		c.top_radius = 0.11
