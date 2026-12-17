@@ -46,7 +46,7 @@
 
   "montagem_titulo": "Bancada de montagem", "montagem_livre": "Nenhum pedido anotado: monte à vontade",
   "montagem_colocar_carne": "Colocar carne ({n})", "montagem_tirar_carne": "Tirar carne",
-  "montagem_vazia": "(vazio)", "montagem_embrulhar": "Embrulhar", "montagem_lixo": "Jogar fora", "montagem_sair": "Sair",
+  "montagem_vazia": "(vazio)", "montagem_embrulhar": "Embrulhar", "montagem_lixo": "Jogar fora", "montagem_sair": "Sair da bancada", "menu_sair": "Sair do jogo", "menu_voltar": "Voltar", "montagem_no_lanche": "No lanche:",
   "ponto_cru": "Crua", "ponto_ponto": "No ponto!", "ponto_queimado": "Queimou!", "ponto_vazia": "Chapa vazia",
 
   "pc_aba_estoque": "Estoque", "pc_aba_moveis": "Móveis", "pc_aba_equipe": "Equipe", "pc_encomendar": "R$ {preco}",
@@ -287,8 +287,8 @@
   "aviso_pizza_nova": "Pedido de pizza! Monte na bancada de pizza, asse no forno a lenha e corte antes de servir.",
   "aviso_pizza_pronta": "Pizza assada: tire do forno!",
   "aviso_pizza_bancada": "Massa e molho de tomate chegaram com a bancada de pizza.",
-  "bancada_dica": "Clique num potinho pra pegar e leve até o lanche (ou até a tábua, se for de cortar). Botão direito larga. Na tábua, clique na faca pra cortar.",
-  "bancada_dica_pizza": "Clique num potinho e solte em cima da pizza: massa, molho, queijo e as coberturas. Botão direito larga.",
+  "bancada_dica": "Toque num potinho pra pegar e toque no lanche (ou na tábua, se for de cortar). Na tábua, toque na faca. Pode sair quando quiser: o lanche fica guardado.",
+  "bancada_dica_pizza": "Toque num potinho e depois na pizza: massa, molho, queijo e as coberturas. Pode sair quando quiser: a pizza fica guardada.",
   "bancada_clique_faca": "Clique na faca!",
   "ing_milho": "Milho", "ing_frango_desfiado": "Frango desfiado", "ing_catupiry": "Catupiry", "ing_bacon_cubo": "Bacon em cubos",
   "receita_pizza_frango_catupiry": "Pizza de Frango com Catupiry", "receita_pizza_bacon": "Pizza de Bacon", "receita_pizza_milho": "Pizza de Milho com Catupiry",

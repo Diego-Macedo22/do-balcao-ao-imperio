@@ -49,6 +49,7 @@ func _ready() -> void:
 	await _teste_bancada_e_receitas()
 	_teste_coberturas_novas()
 	await _teste_mecanicas_cozinha()
+	await _teste_telas_cabem()
 	print("\n%d/%d testes passaram" % [_total - _falhas, _total])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
 	get_tree().quit(1 if _falhas > 0 else 0)
@@ -2464,3 +2465,59 @@ func _teste_mecanicas_cozinha() -> void:
 	get_tree().paused = false
 	loja.queue_free()
 	await _esperar(0.2)
+
+
+## Celular: toda janela cabe na tela (encolhe se precisar) e tem uma saída que dá pra ver e tocar.
+func _dentro_da_tela(c: Control) -> bool:
+	var r := c.get_global_rect()
+	var tela := get_viewport().get_visible_rect().size
+	return c.is_visible_in_tree() and r.position.x >= -1.0 and r.position.y >= -1.0 \
+		and r.end.x <= tela.x + 1.0 and r.end.y <= tela.y + 1.0
+
+
+func _teste_telas_cabem() -> void:
+	print("Janelas cabem na tela do celular e têm como sair")
+	var antes := get_tree().root.size
+	get_tree().root.size = Vector2i(1600, 720)  # celular 20:9
+	await _esperar(0.1)
+	var loja := _nova_loja()
+	await _esperar(0.3)
+	# pausa (mais alta que a tela): encolhe inteira e o ✕ fica à vista
+	loja.abrir_pausa()
+	await _esperar(0.6)
+	var pausa := loja._tela_aberta as TelaBase
+	var r := pausa.painel.get_global_rect()
+	var tela := get_viewport().get_visible_rect().size
+	print("    tela de teste: ", tela)
+	checar(r.position.y >= -1.0 and r.end.y <= tela.y + 1.0, "menu de pausa cabe na altura da tela (%s)" % [r])
+	checar(pausa.bt_x != null and _dentro_da_tela(pausa.bt_x), "pausa tem ✕ à vista")
+	pausa._on_x()
+	await _esperar(0.5)
+	checar(not loja.tem_tela_aberta(), "o ✕ fecha a pausa")
+	get_tree().paused = false
+	# bancada: embrulhar, jogar fora e sair sempre à vista
+	loja.abrir_montagem(loja.bancada)
+	await _esperar(0.8)
+	var tm := loja._tela_aberta as TelaMontagem
+	var visiveis := 0
+	for b in (tm._ui["lado"] as Control).get_children():
+		if b is Button and b.visible and _dentro_da_tela(b):
+			visiveis += 1
+	checar(visiveis >= 3 and _dentro_da_tela(tm._bt_embrulhar) and _dentro_da_tela(tm.bt_x),
+		"bancada mostra embrulhar, jogar fora, sair e ✕ dentro da tela")
+	checar(_dentro_da_tela(tm._ui["topo_painel"]), "o pedido aparece em cima, dentro da tela")
+	tm._on_x()
+	await _esperar(0.6)
+	checar(not loja.tem_tela_aberta(), "o ✕ sai da bancada")
+	# fechamento do dia: o "Próximo dia" sempre alcançável
+	loja._terminar_dia()
+	await _esperar(0.8)
+	var bal := loja._tela_aberta as TelaBase
+	var r2 := bal.painel.get_global_rect()
+	checar(r2.position.y >= -1.0 and r2.end.y <= tela.y + 1.0, "fechamento do dia cabe na tela")
+	loja.fechar_tela()
+	get_tree().paused = false
+	loja.queue_free()
+	get_tree().root.size = antes
+	await _esperar(0.2)
+

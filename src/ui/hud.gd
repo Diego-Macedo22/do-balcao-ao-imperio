@@ -137,6 +137,12 @@ static func _ancorar(c: Control, preset: int, r: Rect2) -> void:
 	c.offset_bottom = r.position.y + r.size.y
 
 
+## Na bancada o pedido já aparece no cartão de cima: a lista da direita sai pra dar lugar aos botões.
+func mostrar_tickets(visivel: bool) -> void:
+	if _tickets != null:
+		_tickets.visible = visivel
+
+
 func mostrar_controles(visivel: bool) -> void:
 	var toque := Jogo.usar_toque()
 	_toque.ativo = visivel and toque

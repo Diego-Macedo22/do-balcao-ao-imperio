@@ -28,7 +28,11 @@ func _mostrar_menu() -> void:
 	_menu.add_child(fundo)
 	if ResourceLoader.exists(MENU_FUNDO):  # ilustração da Marin
 		var arte := TextureRect.new()
-		arte.texture = load(MENU_FUNDO)
+		# a ilustração vem com faixas creme nas laterais (99 px de cada lado): corta pra cobrir telas largas
+		var recorte := AtlasTexture.new()
+		recorte.atlas = load(MENU_FUNDO)
+		recorte.region = Rect2(100, 0, recorte.atlas.get_width() - 200, recorte.atlas.get_height())
+		arte.texture = recorte
 		arte.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		arte.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		arte.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -56,9 +60,11 @@ func _mostrar_menu() -> void:
 	caixa.add_child(titulo)
 	var sub := _plaquinha(Tema.rotulo(Dados.t("subtitulo"), 22, Tema.TEXTO))
 	caixa.add_child(sub)
-	var fileira := HBoxContainer.new()
-	fileira.alignment = BoxContainer.ALIGNMENT_CENTER
-	fileira.add_theme_constant_override("separation", 20)
+	var fileira := HFlowContainer.new()  # quebra em duas linhas em tela estreita (tablet 4:3)
+	fileira.alignment = FlowContainer.ALIGNMENT_CENTER
+	fileira.add_theme_constant_override("h_separation", 20)
+	fileira.add_theme_constant_override("v_separation", 12)
+	fileira.custom_minimum_size.x = minf(1180.0, get_viewport().get_visible_rect().size.x - 40.0)
 	caixa.add_child(fileira)
 	var botoes: Array[Control] = []
 	if Jogo.carregar():
@@ -73,6 +79,10 @@ func _mostrar_menu() -> void:
 		Graficos.definir(Graficos.proxima())
 		bt_graficos.text = Dados.t("pausa_graficos", {"qual": Graficos.nome()}))
 	botoes.append(bt_graficos)
+	var bt_sair := Tema.botao(Dados.t("menu_sair"), func(): get_tree().quit(), Vector2(180, 72))
+	bt_sair.name = "SairDoJogo"
+	Tema.pintar_botao(bt_sair, Tema.ALERTA.darkened(0.15))
+	botoes.append(bt_sair)
 	for b in botoes:
 		fileira.add_child(b)
 	_animar_menu(titulo, sub, botoes)
@@ -178,6 +188,7 @@ func _escolher_personagem(caixa: VBoxContainer, demo := false) -> void:
 	# Mina e o protagonista masculino com o mesmo peso (direção do Diego)
 	for id in ["mina", "masculino"]:
 		h.add_child(Tema.botao(Dados.t("personagem_" + id), _intro.bind(caixa, id, demo), Vector2(290, 160)))
+	dentro.add_child(_bt_voltar_menu())
 
 
 func _intro(caixa: VBoxContainer, personagem: String, demo := false) -> void:
@@ -197,6 +208,7 @@ func _intro(caixa: VBoxContainer, personagem: String, demo := false) -> void:
 	texto.custom_minimum_size.x = 620
 	dentro.add_child(texto)
 	dentro.add_child(Tema.botao(Dados.t("intro_botao"), _iniciar_loja, Vector2(0, 80)))
+	dentro.add_child(_bt_voltar_menu())
 
 
 func _iniciar_loja() -> void:
@@ -204,3 +216,13 @@ func _iniciar_loja() -> void:
 	_loja = Loja.new()
 	_loja.name = "Loja"
 	add_child(_loja)
+
+
+## Volta pro menu do começo (escolha de personagem e história têm saída).
+func _bt_voltar_menu() -> Button:
+	var b := Tema.botao(Dados.t("menu_voltar"), func():
+		if _menu != null and is_instance_valid(_menu):
+			_menu.get_parent().queue_free()
+		_mostrar_menu(), Vector2(0, 64))
+	b.name = "VoltarMenu"
+	return b

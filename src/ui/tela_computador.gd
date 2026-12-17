@@ -36,6 +36,7 @@ var _det_caixa: Control
 
 
 func montar() -> void:
+	fechavel = false  # o ✕ fica na linha das abas
 	_rng.randomize()
 	titulo.text = Dados.t("pc_titulo")
 	painel.custom_minimum_size = Vector2(1180, 0)

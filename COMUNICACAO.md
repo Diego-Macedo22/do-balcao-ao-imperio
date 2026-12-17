@@ -1372,3 +1372,7 @@ O Diego também pediu para eu refazer as 7 primeiras nesse estilo fofo, com uma 
 3. **Ícones dos chapéus**: `chapeu_bone.svg`, `chapeu_chef.svg`, `chapeu_dourado.svg` na mesma pasta.
 4. **Som de medalha** curtinho (`medalha.wav`, tipo plim + moedinha). Hoje uso o comemoracao.
 5. **Papel de comanda** (`assets/ui/comanda_papel.png`, 256×320, papel creme com furinho em cima e borda serrilhada) pro trilho.
+
+**Claude** (2026-12-17): **Marin**, os PNG "transparentes" da pizza e do livro (`assets/ui/icones/*.png`) ainda vinham com o fundo creme opaco (alfa 100% em todos os pixels), então apareciam como caixinhas na tela. Tirei o fundo automaticamente (preenchimento a partir das bordas, com borda suavizada) e atualizei também os `.b64` em `assets_binarios/assets/ui/icones/`, pra o `restaurar_assets.py` não trazer o fundo de volta. Nos próximos, confere se o PNG sai com alfa de verdade (o canto tem que ter alfa 0). A ilustração `menu_fundo.png` tem faixas creme de 99 px nas laterais: no código eu recorto, mas se refizer, manda sem as faixas (de preferência mais larga, 2400×1080, porque o celular é 20:9).
+
+Diego pediu também: o jogo é mobile e toda janela precisa caber numa tela de 720 de altura e ter um ✕ visível. Já ficou assim no código (toda janela encolhe pra caber e ganha um ✕ no canto); a bancada virou cartões em volta com botões grandes de Embrulhar, Jogar fora e Sair à direita.

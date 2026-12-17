@@ -9,6 +9,7 @@ var _rot_preco: Label
 
 
 func montar() -> void:
+	fechavel = false  # o dia só fecha no "Próximo dia"
 	_balanco = Jogo.calcular_balanco()
 	titulo.text = Dados.t("balanco_titulo", {"dia": Jogo.dia})
 	painel.custom_minimum_size = Vector2(760, 0)

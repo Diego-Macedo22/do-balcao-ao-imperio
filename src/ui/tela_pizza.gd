@@ -9,8 +9,8 @@ var _indice_ticket := 0
 var _rot_ticket: Label
 var _rot_forno: Label
 var _rot_pizza: Label
-var _bts_ing: Dictionary = {}
 var modo: ModoBancada  # câmera em cima da bancada de pizza e os potinhos 3D
+var _ui: Dictionary = {}  # cartões e botões em volta da bancada (LayoutBancada)
 var _bt_oregano: Button
 var _bt_cortar: Button
 var _bt_forno: Button
@@ -32,62 +32,39 @@ static func ingredientes_da_tela() -> Array:
 
 func montar() -> void:
 	titulo.text = Dados.t("pizza_titulo")
-	titulo.visible = false  # painel baixinho: a pizza na bancada fica à vista em cima
-	painel.custom_minimum_size = Vector2(1240, 0)
-	conteudo.add_theme_constant_override("separation", 6)
 	_fundo.color = Color(0, 0, 0, 0.0)
-	var centro := painel.get_parent() as Control
-	centro.anchor_top = 0.66
-
-	var topo := linha()
-	topo.add_child(Tema.botao("◀", func(): _trocar_ticket(-1), Vector2(52, 42)))
-	_rot_ticket = Tema.rotulo("", 20, Tema.DESTAQUE)
+	esconder_painel()  # nada de painel no meio: a pizza fica à vista e livre pro toque
+	_ui = LayoutBancada.criar(self)
+	var topo: VBoxContainer = _ui["topo"]
+	var linha_t := HBoxContainer.new()
+	topo.add_child(linha_t)
+	linha_t.add_child(Tema.botao("◀", func(): _trocar_ticket(-1), Vector2(60, 56)))
+	_rot_ticket = Tema.rotulo("", 19, Tema.DESTAQUE)
 	_rot_ticket.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_rot_ticket.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_rot_ticket.autowrap_mode = TextServer.AUTOWRAP_WORD
-	topo.add_child(_rot_ticket)
-	topo.add_child(Tema.botao("▶", func(): _trocar_ticket(1), Vector2(52, 42)))
-
-	var meio := linha()
-	var grade := GridContainer.new()
-	grade.columns = 5
-	grade.add_theme_constant_override("h_separation", 8)
-	grade.add_theme_constant_override("v_separation", 8)
-	meio.add_child(grade)
-	grade.visible = false  # os ingredientes são potinhos 3D na bancada (ModoBancada): clica, leva e solta na pizza
-	for ing in ingredientes_da_tela():
-		var b := Tema.botao("", _on_ingrediente.bind(ing), Vector2(160, 46))
-		b.add_theme_font_size_override("font_size", 18)
-		var icone := Visuais.icone(ing)
-		if icone != null:
-			b.icon = icone
-			b.expand_icon = true
-		grade.add_child(b)
-		_bts_ing[ing] = b
-	var col := VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.custom_minimum_size = Vector2(300, 0)
-	meio.add_child(col)
-	_rot_pizza = Tema.rotulo("", 19)
-	_rot_pizza.autowrap_mode = TextServer.AUTOWRAP_WORD
-	col.add_child(_rot_pizza)
-	_rot_forno = Tema.rotulo("", 18, Tema.DESTAQUE)
-	_rot_forno.autowrap_mode = TextServer.AUTOWRAP_WORD
-	col.add_child(_rot_forno)
-
-	var baixo := linha()
-	baixo.alignment = BoxContainer.ALIGNMENT_CENTER
-	_bt_lixo = Tema.botao(Dados.t("montagem_lixo"), _on_lixo, Vector2(170, 52))
-	baixo.add_child(_bt_lixo)
-	_bt_oregano = Tema.botao(Dados.t("pizza_oregano"), func(): bancada.por_oregano(), Vector2(160, 52))
-	baixo.add_child(_bt_oregano)
-	_bt_cortar = Tema.botao(Dados.t("pizza_cortar"), func(): bancada.cortar(), Vector2(160, 52))
-	baixo.add_child(_bt_cortar)
-	_bt_forno = Tema.botao(Dados.t("pizza_ao_forno"), _on_forno, Vector2(220, 52))
-	baixo.add_child(_bt_forno)
-	_bt_servir = Tema.botao(Dados.t("pizza_servir"), _on_servir, Vector2(200, 52))
-	baixo.add_child(_bt_servir)
-	baixo.add_child(Tema.botao(Dados.t("montagem_sair"), fechar, Vector2(150, 52)))
+	_rot_ticket.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_rot_ticket.max_lines_visible = 3
+	linha_t.add_child(_rot_ticket)
+	linha_t.add_child(Tema.botao("▶", func(): _trocar_ticket(1), Vector2(60, 56)))
+	var info: VBoxContainer = _ui["info"]
+	_rot_pizza = Tema.rotulo("", 17)
+	_rot_pizza.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_rot_pizza.max_lines_visible = 8
+	info.add_child(_rot_pizza)
+	info.add_child(HSeparator.new())
+	_rot_forno = Tema.rotulo("", 17, Tema.DESTAQUE)
+	_rot_forno.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.add_child(_rot_forno)
+	var lado: VBoxContainer = _ui["lado"]
+	_bt_oregano = LayoutBancada.acao(Dados.t("pizza_oregano"), func(): bancada.por_oregano(), Tema.DESTAQUE, lado)
+	_bt_cortar = LayoutBancada.acao(Dados.t("pizza_cortar"), func(): bancada.cortar(), Tema.DESTAQUE, lado)
+	_bt_lixo = LayoutBancada.acao(Dados.t("montagem_lixo"), _on_lixo, Color(), lado)
+	_bt_forno = LayoutBancada.acao(Dados.t("pizza_ao_forno"), _on_forno, Tema.SUCESSO.darkened(0.15), lado)
+	_bt_servir = LayoutBancada.acao(Dados.t("pizza_servir"), _on_servir, Tema.SUCESSO.darkened(0.15), lado)
+	LayoutBancada.acao(Dados.t("montagem_sair"), fechar, Tema.ALERTA.darkened(0.15), lado)
+	(_ui["dica"] as Label).text = Dados.t("bancada_dica_pizza")
+	if loja != null and loja.hud != null:
+		loja.hud.mostrar_tickets(false)
 
 
 func _process(_delta: float) -> void:
@@ -106,10 +83,6 @@ func _process(_delta: float) -> void:
 		if p.bebida != "":
 			nomes.append(MaquinaBebida.nome(p.bebida))
 		_rot_ticket.text = "#%d %s: %s" % [p.numero, p.resumo(), " + ".join(nomes)]
-	for ing in _bts_ing:
-		var b: Button = _bts_ing[ing]
-		b.text = "%s (%d)" % [Dados.nome_ingrediente(ing), int(Jogo.estoque_estacao.get(ing, 0))]
-		b.disabled = not bancada.pode(ing)
 	# o que tem na pizza
 	var pz := bancada.pizza
 	if pz.is_empty():
@@ -226,32 +199,16 @@ func _ready() -> void:
 	if bancada != null and bancada.is_inside_tree():
 		modo = ModoBancada.new()
 		modo.iniciar(bancada, ingredientes_da_tela())
-		var dica := Tema.rotulo(Dados.t("bancada_dica_pizza"), 17, Color(Tema.TEXTO, 0.8))
-		dica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		conteudo.add_child(dica)
-		conteudo.move_child(dica, 2)
 
 
-## Clique fora da faixa de botões vai pra bancada 3D. Botão direito larga.
+## Toque fora dos cartões e botões vai pra bancada 3D. Botão direito larga.
 func _input(event: InputEvent) -> void:
-	if modo == null or not is_instance_valid(modo):
-		return
-	if event is InputEventMouseButton and event.pressed:
-		if painel.get_global_rect().has_point(event.position):
-			return
-		if event.button_index == MOUSE_BUTTON_LEFT:
-			modo.clicar(event.position)
-			get_viewport().set_input_as_handled()
-		elif event.button_index == MOUSE_BUTTON_RIGHT:
-			modo._largar()
-			get_viewport().set_input_as_handled()
-	elif event is InputEventScreenTouch and event.pressed and not painel.get_global_rect().has_point(event.position):
-		modo.clicar(event.position)
-		get_viewport().set_input_as_handled()
+	LayoutBancada.toque_na_bancada(self, _ui, modo, event)
 
 
 func fechar() -> void:
+	if loja != null and loja.hud != null:
+		loja.hud.mostrar_tickets(true)
 	if modo != null and is_instance_valid(modo):
 		modo.sair()
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
@@ -259,5 +216,7 @@ func fechar() -> void:
 
 
 func _exit_tree() -> void:
+	if loja != null and is_instance_valid(loja) and loja.hud != null:
+		loja.hud.mostrar_tickets(true)
 	if modo != null and is_instance_valid(modo) and not modo._saindo:
 		modo.sair()

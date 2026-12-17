@@ -24,12 +24,21 @@ var _joy_pos := Vector2.ZERO
 var _olhar_idx := -1
 var _brilho_acao := 0.0
 var _fonte: Font
+var _icone_livro: TextureRect  # ícone da Marin num nó próprio (desenhado no _draw ficava branco)
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fonte = ThemeDB.fallback_font
+	var ic := Visuais.icone("livro_receitas")
+	if ic != null:
+		_icone_livro = TextureRect.new()
+		_icone_livro.texture = ic
+		_icone_livro.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_icone_livro.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_icone_livro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_icone_livro)
 
 
 func _centro_acao() -> Vector2:
@@ -144,10 +153,9 @@ func _draw() -> void:
 	_texto_centralizado("II", rp.get_center(), rp.size.x, Tema.TEXTO)
 	var rl := _rect_livro()
 	draw_rect(rl, Color(Tema.SUPERFICIE, 0.7))
-	var ic := Visuais.icone("livro_receitas")
-	if ic != null:
-		var lado := minf(rl.size.x, rl.size.y) - 14.0
-		draw_texture_rect(ic, Rect2(rl.get_center() - Vector2(lado, lado) / 2.0, Vector2(lado, lado)), false)
+	if _icone_livro != null:
+		_icone_livro.position = rl.position + Vector2(4, 4)
+		_icone_livro.size = rl.size - Vector2(8, 8)
 	else:
 		_texto_centralizado("📖", rl.get_center(), rl.size.x, Tema.TEXTO)
 

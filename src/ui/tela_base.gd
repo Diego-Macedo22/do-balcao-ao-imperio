@@ -8,6 +8,12 @@ var conteudo: VBoxContainer
 var titulo: Label
 var _fundo: ColorRect
 var _fechando := false
+var _centro: CenterContainer
+var _ancora: Control  # ponto no meio da tela onde o painel fica pendurado (é ele que encolhe)
+var fechavel := true  # mostra o ✕ no canto (desligue em montar() se a tela tem a própria saída obrigatória)
+var bt_x: Button  # o ✕ grande, sempre dentro da tela (celular)
+
+const MARGEM_TELA := Vector2(24, 12)
 
 
 func _ready() -> void:
@@ -21,16 +27,75 @@ func _ready() -> void:
 	var centro := CenterContainer.new()
 	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(centro)
+	# o painel pendura num ponto fixo no meio da tela: só esse ponto encolhe quando a janela não cabe
+	_ancora = Control.new()
+	_ancora.name = "Ancora"
+	_ancora.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	centro.add_child(_ancora)
 	painel = PanelContainer.new()
-	centro.add_child(painel)
+	_ancora.add_child(painel)
+	painel.resized.connect(_encaixar)
+	painel.minimum_size_changed.connect(func(): _encaixar.call_deferred())
 	conteudo = VBoxContainer.new()
 	conteudo.add_theme_constant_override("separation", 12)
 	painel.add_child(conteudo)
 	titulo = Tema.titulo("", 36)
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	conteudo.add_child(titulo)
+	_centro = centro
 	montar()
+	if fechavel:
+		bt_x = Tema.botao("✕", _on_x, Vector2(80, 80))
+		bt_x.name = "BotaoFechar"
+		bt_x.tooltip_text = Dados.t("fechar")
+		bt_x.add_theme_font_size_override("font_size", 36)
+		Tema.pintar_botao(bt_x, Tema.ALERTA.darkened(0.15))
+		add_child(bt_x)
+	_centro.resized.connect(_encaixar)
+	get_viewport().size_changed.connect(_encaixar)
+	_encaixar.call_deferred()
 	_animar_entrada()
+
+
+## Celular: a janela nunca passa da tela (encolhe inteira se precisar) e o ✕ fica no canto dela.
+func _encaixar() -> void:
+	if not is_inside_tree() or _centro == null:
+		return
+	var tela := get_viewport_rect().size
+	var minimo := painel.get_combined_minimum_size()
+	if not painel.size.is_equal_approx(minimo):
+		painel.size = minimo  # fora de container o tamanho só cresce: aqui volta pro justo
+	var tam := painel.size
+	var f := 1.0
+	if tam.x > 0.0 and tam.y > 0.0:
+		f = minf(1.0, minf((tela.x - MARGEM_TELA.x * 2.0) / tam.x, (tela.y - MARGEM_TELA.y * 2.0) / tam.y))
+	painel.position = -tam / 2.0
+	_ancora.scale = Vector2(f, f)
+	if bt_x == null:
+		return
+	var lado := bt_x.size.x if bt_x.size.x > 0.0 else 80.0
+	var canto := Vector2(tela.x - lado - 16.0, 16.0)
+	if painel_visivel():
+		canto = tela / 2.0 + Vector2(tam.x, -tam.y) * f / 2.0 + Vector2(-lado * 0.6, -lado * 0.4)
+	bt_x.position = canto.clamp(Vector2(8, 8), tela - Vector2(lado + 8.0, lado + 8.0))
+
+
+func painel_visivel() -> bool:
+	return _centro.visible and _ancora.visible and painel.visible
+
+
+## Telas que não usam o painel do meio (bancadas): o ✕ vai pro canto da tela.
+func esconder_painel() -> void:
+	_centro.visible = false
+	_encaixar.call_deferred()
+
+
+## ✕: a tela decide o que é fechar (o livro volta pra pausa, a bancada guarda a câmera...).
+func _on_x() -> void:
+	if has_method("_on_fechar"):
+		call("_on_fechar")
+	else:
+		fechar()
 
 
 ## Janela entra com pop elástico (0,9 → 1,05 → 1, DESIGN_COZY), a não ser que a tela tenha o seu.
@@ -70,6 +135,8 @@ func fechar() -> void:
 	if _fechando:
 		return
 	_fechando = true
+	if bt_x != null:
+		bt_x.visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(painel, "scale", Vector2(1.06, 1.06), 0.07)
