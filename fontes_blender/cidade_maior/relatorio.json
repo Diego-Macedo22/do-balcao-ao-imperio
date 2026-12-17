@@ -1,0 +1,545 @@
+{
+ "tri_chao": 8667,
+ "tri_cidade_mini": 36230,
+ "tri_cidade_detalhada": 4715469,
+ "kb_cidade": 2450,
+ "kb_cidade_detalhada": 6809,
+ "predios": 1117,
+ "contagem": {
+  "predio_faixas_menta": 239,
+  "predio_faixas_amarelo": 284,
+  "loja_toldo_tomate": 110,
+  "predio_faixas_rosa": 227,
+  "loja_toldo_azul": 121,
+  "predio_artdeco": 80,
+  "casa_inglesa": 6,
+  "casa_holandesa": 4,
+  "casa_tailandesa": 4,
+  "casa_russa": 7,
+  "casa_chinesa": 5,
+  "casa_alpina": 3,
+  "casa_indiana": 8,
+  "casa_escandinava": 2,
+  "torre_orla": 9,
+  "terreno_vende": 8,
+  "arvore": 718,
+  "quiosque_orla": 6,
+  "posto_salva_vidas": 3,
+  "palmeira": 29,
+  "banca_jornal": 7
+ },
+ "tri_mini_por_bloco": {
+  "lote_terreno05_mini": 4,
+  "lote_terreno02_mini": 4,
+  "lote_terreno03_mini": 4,
+  "lote_terreno07_mini": 4,
+  "lote_terreno06_mini": 4,
+  "lote_terreno00_mini": 4,
+  "lote_terreno01_mini": 4,
+  "lote_terreno04_mini": 4,
+  "mini_sul_leste": 6750,
+  "mini_norte_leste": 6646,
+  "mini_norte_oeste": 6278,
+  "mini_sul_oeste": 6926,
+  "mini_orla": 931
+ },
+ "materiais_mini": {
+  "lote_terreno05_mini": 1,
+  "lote_terreno02_mini": 1,
+  "lote_terreno03_mini": 1,
+  "lote_terreno07_mini": 1,
+  "lote_terreno06_mini": 1,
+  "lote_terreno00_mini": 1,
+  "lote_terreno01_mini": 1,
+  "lote_terreno04_mini": 1,
+  "mini_sul_leste": 2,
+  "mini_norte_leste": 2,
+  "mini_norte_oeste": 2,
+  "mini_sul_oeste": 2,
+  "mini_orla": 2
+ },
+ "medidas_m": [
+  770.0,
+  1000.0
+ ],
+ "loja": {
+  "x": 57.48,
+  "y": -254.76
+ },
+ "enderecos": [
+  {
+   "nome": "endereco00",
+   "faixa": "perto",
+   "dist_reta_m": 55.7,
+   "dist_ruas_m": 78.0,
+   "x": 23.9,
+   "y": -299.18,
+   "predio": "predio_faixas_amarelo"
+  },
+  {
+   "nome": "endereco01",
+   "faixa": "perto",
+   "dist_reta_m": 69.2,
+   "dist_ruas_m": 77.3,
+   "x": -11.2,
+   "y": -246.12,
+   "predio": "loja_toldo_azul"
+  },
+  {
+   "nome": "endereco02",
+   "faixa": "perto",
+   "dist_reta_m": 83.3,
+   "dist_ruas_m": 93.5,
+   "x": 140.09,
+   "y": -243.82,
+   "predio": "predio_faixas_menta"
+  },
+  {
+   "nome": "endereco03",
+   "faixa": "perto",
+   "dist_reta_m": 103.6,
+   "dist_ruas_m": 130.7,
+   "x": 155.87,
+   "y": -287.09,
+   "predio": "predio_faixas_rosa"
+  },
+  {
+   "nome": "endereco04",
+   "faixa": "perto",
+   "dist_reta_m": 114.3,
+   "dist_ruas_m": 160.5,
+   "x": -12.96,
+   "y": -344.84,
+   "predio": "predio_faixas_amarelo"
+  },
+  {
+   "nome": "endereco05",
+   "faixa": "perto",
+   "dist_reta_m": 157.2,
+   "dist_ruas_m": 157.4,
+   "x": -99.73,
+   "y": -254.95,
+   "predio": "predio_faixas_amarelo"
+  },
+  {
+   "nome": "endereco06",
+   "faixa": "perto",
+   "dist_reta_m": 168.1,
+   "dist_ruas_m": 173.2,
+   "x": 52.32,
+   "y": -422.81,
+   "predio": "loja_toldo_tomate"
+  },
+  {
+   "nome": "endereco07",
+   "faixa": "perto",
+   "dist_reta_m": 169.3,
+   "dist_ruas_m": 235.3,
+   "x": -82.31,
+   "y": -159.27,
+   "predio": "predio_faixas_amarelo"
+  },
+  {
+   "nome": "endereco08",
+   "faixa": "medio",
+   "dist_reta_m": 176.2,
+   "dist_ruas_m": 238.3,
+   "x": 140.16,
+   "y": -410.41,
+   "predio": "loja_toldo_azul"
+  },
+  {
+   "nome": "endereco09",
+   "faixa": "medio",
+   "dist_reta_m": 181.4,
+   "dist_ruas_m": 256.2,
+   "x": -76.73,
+   "y": -376.74,
+   "predio": "predio_faixas_amarelo"
+  },
+  {
+   "nome": "endereco10",
+   "faixa": "medio",
+   "dist_reta_m": 218.5,
+   "dist_ruas_m": 303.9,
+   "x": 181.49,
+   "y": -434.67,
+   "predio": "predio_artdeco"
+  },
+  {
+   "nome": "endereco11",
+   "faixa": "medio",
+   "dist_reta_m": 234.8,
+   "dist_ruas_m": 331.8,
+   "x": 229.34,
+   "y": -414.7,
+   "predio": "predio_artdeco"
+  },
+  {
+   "nome": "endereco12",
+   "faixa": "medio",
+   "dist_reta_m": 274.7,
+   "dist_ruas_m": 379.2,
+   "x": -174.55,
+   "y": -107.64,
+   "predio": "predio_faixas_rosa"
+  },
+  {
+   "nome": "endereco13",
+   "faixa": "medio",
+   "dist_reta_m": 282.0,
+   "dist_ruas_m": 376.1,
+   "x": 311.9,
+   "y": -133.08,
+   "predio": "predio_faixas_rosa"
+  },
+  {
+   "nome": "endereco14",
+   "faixa": "medio",
+   "dist_reta_m": 323.3,
+   "dist_ruas_m": 361.1,
+   "x": 378.23,
+   "y": -295.09,
+   "predio": "predio_faixas_amarelo"
+  },
+  {
+   "nome": "endereco15",
+   "faixa": "medio",
+   "dist_reta_m": 336.0,
+   "dist_ruas_m": 414.0,
+   "x": -266.09,
+   "y": -164.35,
+   "predio": "loja_toldo_azul"
+  },
+  {
+   "nome": "endereco16",
+   "faixa": "longe",
+   "dist_reta_m": 373.8,
+   "dist_ruas_m": 414.3,
+   "x": 14.49,
+   "y": -626.07,
+   "predio": "predio_faixas_menta"
+  },
+  {
+   "nome": "endereco17",
+   "faixa": "longe",
+   "dist_reta_m": 373.9,
+   "dist_ruas_m": 526.9,
+   "x": -228.53,
+   "y": -13.9,
+   "predio": "predio_faixas_amarelo"
+  },
+  {
+   "nome": "endereco18",
+   "faixa": "longe",
+   "dist_reta_m": 394.9,
+   "dist_ruas_m": 415.2,
+   "x": -336.88,
+   "y": -275.62,
+   "predio": "predio_faixas_amarelo"
+  },
+  {
+   "nome": "endereco19",
+   "faixa": "longe",
+   "dist_reta_m": 414.6,
+   "dist_ruas_m": 586.0,
+   "x": 341.13,
+   "y": -557.13,
+   "predio": "loja_toldo_tomate"
+  },
+  {
+   "nome": "endereco20",
+   "faixa": "longe",
+   "dist_reta_m": 419.6,
+   "dist_ruas_m": 589.0,
+   "x": 388.1,
+   "y": -513.15,
+   "predio": "predio_faixas_amarelo"
+  },
+  {
+   "nome": "endereco21",
+   "faixa": "longe",
+   "dist_reta_m": 438.8,
+   "dist_ruas_m": 586.6,
+   "x": -337.05,
+   "y": -446.87,
+   "predio": "predio_faixas_rosa"
+  },
+  {
+   "nome": "endereco22",
+   "faixa": "longe",
+   "dist_reta_m": 445.1,
+   "dist_ruas_m": 627.8,
+   "x": -233.17,
+   "y": -591.89,
+   "predio": "predio_faixas_menta"
+  },
+  {
+   "nome": "endereco23",
+   "faixa": "longe",
+   "dist_reta_m": 456.3,
+   "dist_ruas_m": 608.1,
+   "x": -138.48,
+   "y": -666.87,
+   "predio": "casa_russa"
+  }
+ ],
+ "terrenos": [
+  {
+   "nome": "terreno00",
+   "area_m2": 261,
+   "dist_reta_m": 46.2,
+   "x": 95.05,
+   "y": -290.29,
+   "largura_m": 14.24,
+   "fundo_m": 18.34
+  },
+  {
+   "nome": "terreno01",
+   "area_m2": 261,
+   "dist_reta_m": 100.3,
+   "x": -40.66,
+   "y": -231.56,
+   "largura_m": 14.24,
+   "fundo_m": 18.34
+  },
+  {
+   "nome": "terreno02",
+   "area_m2": 261,
+   "dist_reta_m": 238.6,
+   "x": 261.67,
+   "y": -386.92,
+   "largura_m": 14.24,
+   "fundo_m": 18.34
+  },
+  {
+   "nome": "terreno03",
+   "area_m2": 261,
+   "dist_reta_m": 282.6,
+   "x": 87.61,
+   "y": -546.41,
+   "largura_m": 14.24,
+   "fundo_m": 18.34
+  },
+  {
+   "nome": "terreno04",
+   "area_m2": 261,
+   "dist_reta_m": 287.2,
+   "x": 322.99,
+   "y": -159.06,
+   "largura_m": 14.24,
+   "fundo_m": 18.34
+  },
+  {
+   "nome": "terreno05",
+   "area_m2": 261,
+   "dist_reta_m": 365.7,
+   "x": -240.84,
+   "y": -59.38,
+   "largura_m": 14.24,
+   "fundo_m": 18.34
+  },
+  {
+   "nome": "terreno06",
+   "area_m2": 261,
+   "dist_reta_m": 375.9,
+   "x": -167.99,
+   "y": -563.69,
+   "largura_m": 14.24,
+   "fundo_m": 18.34
+  },
+  {
+   "nome": "terreno07",
+   "area_m2": 261,
+   "dist_reta_m": 389.0,
+   "x": -304.2,
+   "y": -412.86,
+   "largura_m": 14.24,
+   "fundo_m": 18.34
+  }
+ ],
+ "pecas": [
+  {
+   "item": "predio_faixas_amarelo",
+   "tri_alto": 40284,
+   "tri_final": 3908,
+   "medidas_m": [
+    11.45,
+    10.575,
+    28.98
+   ],
+   "decimado": false,
+   "materiais": 1,
+   "kb": 341,
+   "segundos": 15.6
+  },
+  {
+   "item": "predio_faixas_menta",
+   "tri_alto": 38236,
+   "tri_final": 3796,
+   "medidas_m": [
+    10.45,
+    10.575,
+    31.98
+   ],
+   "decimado": false,
+   "materiais": 1,
+   "kb": 317,
+   "segundos": 16.0
+  },
+  {
+   "item": "predio_faixas_rosa",
+   "tri_alto": 29508,
+   "tri_final": 3340,
+   "medidas_m": [
+    12.45,
+    11.575,
+    22.98
+   ],
+   "decimado": false,
+   "materiais": 1,
+   "kb": 294,
+   "segundos": 20.5
+  },
+  {
+   "item": "predio_artdeco",
+   "tri_alto": 27088,
+   "tri_final": 5986,
+   "medidas_m": [
+    15.231,
+    12.6,
+    28.48
+   ],
+   "decimado": false,
+   "materiais": 1,
+   "kb": 408,
+   "segundos": 21.8
+  },
+  {
+   "item": "torre_orla",
+   "tri_alto": 22612,
+   "tri_final": 5944,
+   "medidas_m": [
+    14.3,
+    13.45,
+    38.2
+   ],
+   "decimado": false,
+   "materiais": 1,
+   "kb": 476,
+   "segundos": 20.1
+  },
+  {
+   "item": "loja_toldo_azul",
+   "tri_alto": 8344,
+   "tri_final": 2558,
+   "medidas_m": [
+    7.6,
+    10.261,
+    9.404
+   ],
+   "decimado": false,
+   "materiais": 1,
+   "kb": 270,
+   "segundos": 18.1
+  },
+  {
+   "item": "loja_toldo_tomate",
+   "tri_alto": 8344,
+   "tri_final": 2558,
+   "medidas_m": [
+    7.6,
+    10.261,
+    9.404
+   ],
+   "decimado": false,
+   "materiais": 1,
+   "kb": 271,
+   "segundos": 19.8
+  },
+  {
+   "item": "quiosque_orla",
+   "tri_alto": 4956,
+   "tri_final": 4390,
+   "medidas_m": [
+    12.178,
+    10.19,
+    7.65
+   ],
+   "decimado": false,
+   "materiais": 1,
+   "kb": 347,
+   "segundos": 22.2
+  },
+  {
+   "item": "banca_jornal",
+   "tri_alto": 1224,
+   "tri_final": 430,
+   "medidas_m": [
+    4.2,
+    3.35,
+    2.875
+   ],
+   "decimado": false,
+   "materiais": 1,
+   "kb": 51,
+   "segundos": 18.4
+  },
+  {
+   "item": "posto_salva_vidas",
+   "tri_alto": 1624,
+   "tri_final": 1492,
+   "medidas_m": [
+    4.9,
+    4.875,
+    6.25
+   ],
+   "decimado": false,
+   "materiais": 1,
+   "kb": 98,
+   "segundos": 9.8
+  },
+  {
+   "item": "terreno_vende",
+   "tri_alto": 7436,
+   "tri_final": 4026,
+   "medidas_m": [
+    14.24,
+    18.339,
+    4.3
+   ],
+   "decimado": false,
+   "materiais": 1,
+   "kb": 341,
+   "segundos": 16.8
+  },
+  {
+   "item": "arvore",
+   "tri_alto": 744,
+   "tri_final": 736,
+   "medidas_m": [
+    5.628,
+    5.542,
+    6.27
+   ],
+   "decimado": false,
+   "materiais": 1,
+   "kb": 45,
+   "segundos": 9.6
+  },
+  {
+   "item": "palmeira",
+   "tri_alto": 1816,
+   "tri_final": 1808,
+   "medidas_m": [
+    5.871,
+    5.881,
+    8.45
+   ],
+   "decimado": false,
+   "materiais": 1,
+   "kb": 88,
+   "segundos": 8.6
+  }
+ ]
+}
