@@ -20,17 +20,17 @@ const PERFIS := {
 	"ultra": {
 		"escala_3d": 1.0, "msaa": Viewport.MSAA_4X, "fps": 60, "fisica": 60,
 		"sombra": true, "sombra_atlas": 4096, "sombra_alcance": 18.0,
-		"luzes": true, "particulas": 1.0, "lod": 1.0, "ladrilho": 0.008, "ambiente": 1.0,
+		"luzes": true, "particulas": 1.0, "lod": 1.0, "ladrilho": 0.008, "ambiente": 1.0, "cidade_perto": 240.0,
 	},
 	"normal": {
 		"escala_3d": 0.8, "msaa": Viewport.MSAA_2X, "fps": 60, "fisica": 60,
 		"sombra": true, "sombra_atlas": 2048, "sombra_alcance": 12.0,
-		"luzes": false, "particulas": 0.6, "lod": 3.0, "ladrilho": 0.016, "ambiente": 1.3,
+		"luzes": false, "particulas": 0.6, "lod": 3.0, "ladrilho": 0.016, "ambiente": 1.3, "cidade_perto": 200.0,
 	},
 	"desempenho": {
 		"escala_3d": 0.6, "msaa": Viewport.MSAA_DISABLED, "fps": 30, "fisica": 30,
 		"sombra": false, "sombra_atlas": 1024, "sombra_alcance": 8.0,
-		"luzes": false, "particulas": 0.35, "lod": 12.0, "ladrilho": 0.032, "ambiente": 1.3,
+		"luzes": false, "particulas": 0.35, "lod": 12.0, "ladrilho": 0.032, "ambiente": 1.3, "cidade_perto": 150.0,
 	},
 }
 

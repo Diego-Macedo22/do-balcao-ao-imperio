@@ -33,6 +33,8 @@ var bancada: BancadaMontagem
 var lixeira: Lixeira
 var pia: Pia
 var estufa: Estufa
+var rua: Array = []  # asfalto e meio-fio da loja: com a cidade, a rua de verdade é a dela
+var cidade: Cidade  # a cidade 2 do Duet em volta (só quando os modelos existem e a config deixa)
 var fritadeira: Fritadeira
 var fogao: Fogao
 var forno_pizza: FornoPizza
@@ -74,6 +76,7 @@ func _ready() -> void:
 	_rng.randomize()
 	_montar_ambiente()
 	_montar_loja()
+	_montar_cidade()
 	construcao = Construcao.new()
 	construcao.name = "Construcao"
 	construcao.loja = self
@@ -133,8 +136,8 @@ func _montar_loja() -> void:
 	# chão de dentro e calçada de fora (por enquanto fixos; piso por célula vem na etapa 3)
 	piso = _peca_fixa("loja", "piso", Vector3(0, -0.2, 1.0), Vector3(12, 0.2, 12), Color("#A8916E"), "piso_" + piso_atual())
 	_peca_fixa("rua", "calcada", Vector3(0, -0.2, 10.0), Vector3(20, 0.2, 6), Color("#9A9A9A"))
-	_peca_fixa("rua", "asfalto", Vector3(0, -0.3, 15.6), Vector3(60, 0.2, 5.2), Color("#4A4A50"))
-	_peca_fixa("rua", "meio_fio", Vector3(0, -0.3, 13.0), Vector3(60, 0.3, 0.12), Color("#C9C9C9"))
+	rua = [_peca_fixa("rua", "asfalto", Vector3(0, -0.3, 15.6), Vector3(60, 0.2, 5.2), Color("#4A4A50")),
+		_peca_fixa("rua", "meio_fio", Vector3(0, -0.3, 13.0), Vector3(60, 0.3, 0.12), Color("#C9C9C9"))]
 	# limites invisíveis da calçada (só pro jogador: a caixa voando do caminhão passa por cima)
 	for dados_limite in [[Vector3(0, 0, 13.2), Vector3(20, 3, 0.2)], [Vector3(-10.1, 0, 10), Vector3(0.2, 3, 6)],
 			[Vector3(10.1, 0, 10), Vector3(0.2, 3, 6)]]:
@@ -156,6 +159,17 @@ func _montar_loja() -> void:
 	for dados_peca in layout.get("pecas", []):
 		colocar_peca(dados_peca)
 	reconstruir_navegacao()
+
+
+func _montar_cidade() -> void:
+	if not bool(Dados.cfg("cidade", {}).get("ligada", true)) or not Cidade.disponivel():
+		return
+	cidade = Cidade.new()
+	add_child(cidade)
+	cidade.montar()
+	for r in rua:
+		(r as ObjetoLoja).visual.visible = false  # o chão continua (o caminhão e os limites contam com ele)
+	ceu.aumentar(float(Dados.cfg("cidade", {}).get("ceu", 16.0)))
 
 
 ## Teto: laje por fora (com beiral), forro claro por dentro e luminárias acesas.

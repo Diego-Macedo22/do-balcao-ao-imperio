@@ -131,7 +131,16 @@ func definir_hora(h: float) -> void:
 					m.albedo_color = Color(tom, m.albedo_color.a)
 
 
+## Com a cidade em volta, a cúpula cresce (senão vira uma bolha no meio dos prédios) e anda com a câmera.
+func aumentar(fator: float) -> void:
+	scale = Vector3.ONE * fator
+
+
 func _process(delta: float) -> void:
+	if scale.x > 1.0:
+		var cam := get_viewport().get_camera_3d()
+		if cam != null:
+			global_position = Vector3(cam.global_position.x, 0, cam.global_position.z)
 	for n in _nuvens:
 		n.position += VENTO * float(n.get_meta("vel")) * delta
 		var plano := Vector2(n.position.x, n.position.z)

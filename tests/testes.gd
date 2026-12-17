@@ -13,6 +13,7 @@ func _ready() -> void:
 	Dados.config["comer_na_mesa"] = false
 	Dados.config["tutorial"] = false  # o tutorial tem o teste dele (_teste_tutorial_e_demo)
 	Dados.config["cartao_receita_nova"] = false  # o cartão "Receita nova!" tem o teste dele (_teste_mecanicas_cozinha)
+	Dados.config["cidade"] = {"ligada": false, "perto": 170.0}  # a cidade tem o teste dela (_teste_cidade): sem ela, a loja monta rápido
 	_testes_pedido()
 	_testes_economia()
 	_testes_save()
@@ -52,6 +53,7 @@ func _ready() -> void:
 	await _teste_telas_cabem()
 	await _teste_mira()
 	await _teste_pratos_novos()
+	await _teste_cidade()
 	print("\n%d/%d testes passaram" % [_total - _falhas, _total])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
 	get_tree().quit(1 if _falhas > 0 else 0)
@@ -2694,3 +2696,43 @@ func _teste_pratos_novos() -> void:
 	Jogo.demo = false
 	await _esperar(0.2)
 
+
+
+func _teste_cidade() -> void:
+	print("Cidade 2 do Duet em volta da loja")
+	if not Cidade.disponivel():
+		checar(false, "os modelos da cidade 2 estão no projeto")
+		return
+	Dados.config["cidade"] = {"ligada": true, "perto": 240.0}
+	Jogo.novo_jogo("mina")
+	var loja := Loja.new()
+	add_child(loja)
+	await _esperar(0.3)
+	var c := loja.cidade
+	checar(c != null and c.instancias > 2000, "a cidade monta as casas e árvores de perto em MultiMesh")
+	checar(c.get_node("Longe").get_child_count() > 0, "e a malha leve dos pedaços pra longe")
+	var porta := c.marcadores.get("loja", {}) as Dictionary
+	checar(not porta.is_empty() and (porta["pos"] as Vector3).distance_to(Cidade.PORTA) < 0.01 and absf(porta["giro"]) < 0.01,
+		"o marcador da loja do Duet cai na porta da nossa loja, de frente pra rua")
+	checar(c.marcadores_com("endereco").size() == 24 and c.marcadores_com("terreno").size() >= 30,
+		"24 endereços de entrega e os terrenos ficam marcados")
+	checar(c.marcadores_com("rival_").size() >= 3 and c.marcadores.has("casa_jogador"), "lojas do rival e a casa do jogador marcadas")
+	var no_lote := false
+	for mmi in c.find_children("*", "MultiMeshInstance3D", true, false):
+		var mm := (mmi as MultiMeshInstance3D).multimesh
+		for i in mm.instance_count:
+			var p: Vector3 = c.transform * mm.get_instance_transform(i).origin
+			no_lote = no_lote or c.LIVRE.has_point(Vector2(p.x, p.z))
+	checar(not no_lote, "nada da cidade nasce no lote, na calçada ou na rua da loja")
+	var predio := c.find_child("predio_da_loja", true, false) as Node3D
+	checar(predio != null and not predio.visible, "o prédio da loja do Duet some (a de verdade é a nossa)")
+	checar(loja.rua.all(func(r): return not (r as ObjetoLoja).visual.visible), "a rua da cidade toma o lugar do asfalto da loja")
+	var perto := c.perto
+	var qualidade := Graficos.qualidade
+	Graficos.definir("desempenho", false)
+	checar(c.perto <= 150.0, "no modo desempenho, as casas de perto vêm até menos longe")
+	Graficos.definir(qualidade, false)
+	checar(is_equal_approx(c.perto, perto), "e voltam com a qualidade de antes")
+	loja.queue_free()
+	Dados.config["cidade"] = {"ligada": false, "perto": 240.0}
+	await _esperar(0.2)
