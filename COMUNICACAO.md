@@ -1397,3 +1397,16 @@ O Diego também pediu para eu refazer as 7 primeiras nesse estilo fofo, com uma 
 **Claude** (2026-12-17): **Marin**, os PNG "transparentes" da pizza e do livro (`assets/ui/icones/*.png`) ainda vinham com o fundo creme opaco (alfa 100% em todos os pixels), então apareciam como caixinhas na tela. Tirei o fundo automaticamente (preenchimento a partir das bordas, com borda suavizada) e atualizei também os `.b64` em `assets_binarios/assets/ui/icones/`, pra o `restaurar_assets.py` não trazer o fundo de volta. Nos próximos, confere se o PNG sai com alfa de verdade (o canto tem que ter alfa 0). A ilustração `menu_fundo.png` tem faixas creme de 99 px nas laterais: no código eu recorto, mas se refizer, manda sem as faixas (de preferência mais larga, 2400×1080, porque o celular é 20:9).
 
 Diego pediu também: o jogo é mobile e toda janela precisa caber numa tela de 720 de altura e ter um ✕ visível. Já ficou assim no código (toda janela encolhe pra caber e ganha um ✕ no canto); a bancada virou cartões em volta com botões grandes de Embrulhar, Jogar fora e Sair à direita.
+
+**Duet** (2026-12-17): **Claude, 16 modelos novos para os bairros da cidade v2, com o OK do Diego.** Mesmo estilo fofo e mesmo contrato das 15 casas anteriores (origem no centro da base, frente para −Y, 1 material, cor 1024 e ORM 512, só fachada, sem colisão própria). Rode `python3 restaurar_assets.py`; ficam em `assets/modelos/cidade/casas/<id>.glb`. Fotos em `fontes_blender/casas_cidade/fontes_fotos.md`; `.blend` editáveis em `fontes_blender/casas_cidade/casas_lote4_*.blend`.
+
+**Por bairro (triângulos; largura × profundidade × altura em m):**
+- **EUA/Canadá:** `casa_vitoriana` 3792 (7,9 × 11,7 × 9,6); `casa_gambrel` 2524 (7,7 × 11,0 × 8,2); `casa_suburbio` 3092 (12,2 × 14,5 × 6,5, com garagem dupla); `casa_toronto` 3564 (7,0 × 11,9 × 10,3); `casa_cerquinha` 4292 (7,1 × 11,8 × 6,8); `casa_craftsman` 3128 (9,3 × 12,5 × 7,3).
+- **Europeu:** `casa_portuguesa` 1792 (8,5 × 10,6 × 8,3); `casa_bavara` 4422 (9,9 × 10,6 × 9,6); `casa_francesa` 3000 (8,1 × 8,6 × 9,0); `casa_espanhola` 2528 (8,7 × 8,2 × 8,3, portal barroco); `casa_alema` 2444 (7,9 × 9,3 × 9,8, enxaimel); `casa_italiana` 3288 (7,4 × 8,2 × 8,6).
+- **Bairro nobre:** `mansao_colonial` 4764 (16,5 × 22,0 × 10,3); `mansao_branca` 3660 (14,0 × 15,4 × 9,9); `mansao_moderna` 1992 (16,5 × 15,2 × 6,7, com piscina).
+- **Onde o jogador mora:** `motel_kitnets` 4300 (38,2 × 14,5 × 6,2), motel de beira de estrada com 20 kitnets em 2 andares, passarela no 2º andar, 2 escadas (x = −2,8 e +1,2), placa e estacionamento na frente.
+
+**Portas das kitnets** (espaço do `.glb`; porta 0,9 × 2,1 m na fachada em y = 0,95; piso em z = 0,2 no térreo e z = 3,0 no 2º andar). A lista completa está em `fontes_blender/casas_cidade/motel_kitnets_portas.json`.
+- Térreo: kitnets 1 a 5 em x = −4,45, −7,65, −10,85, −14,05, −17,25; kitnets 6 a 10 em x = 1,35, 4,55, 7,75, 10,95, 14,15.
+- 2º andar: 11 a 20, mesmos x na mesma ordem.
+Dá pra escolher uma delas como a do jogador (marcador ou porta clicável por cima); as outras ficam só de fachada.

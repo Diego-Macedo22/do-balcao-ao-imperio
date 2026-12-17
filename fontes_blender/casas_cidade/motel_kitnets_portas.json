@@ -1,0 +1,145 @@
+{
+ "nota": "posicoes no espaco do motel_kitnets.glb (origem no centro da base, frente para -Y). Porta 0,9 x 2,1 m. Andar 2 pela passarela, escadas em x = -2,8 e +1,2.",
+ "portas": [
+  {
+   "kitnet": 1,
+   "andar": 1,
+   "x": -4.45,
+   "y": 0.95,
+   "z_piso": 0.2
+  },
+  {
+   "kitnet": 2,
+   "andar": 1,
+   "x": -7.65,
+   "y": 0.95,
+   "z_piso": 0.2
+  },
+  {
+   "kitnet": 3,
+   "andar": 1,
+   "x": -10.85,
+   "y": 0.95,
+   "z_piso": 0.2
+  },
+  {
+   "kitnet": 4,
+   "andar": 1,
+   "x": -14.05,
+   "y": 0.95,
+   "z_piso": 0.2
+  },
+  {
+   "kitnet": 5,
+   "andar": 1,
+   "x": -17.25,
+   "y": 0.95,
+   "z_piso": 0.2
+  },
+  {
+   "kitnet": 6,
+   "andar": 1,
+   "x": 1.35,
+   "y": 0.95,
+   "z_piso": 0.2
+  },
+  {
+   "kitnet": 7,
+   "andar": 1,
+   "x": 4.55,
+   "y": 0.95,
+   "z_piso": 0.2
+  },
+  {
+   "kitnet": 8,
+   "andar": 1,
+   "x": 7.75,
+   "y": 0.95,
+   "z_piso": 0.2
+  },
+  {
+   "kitnet": 9,
+   "andar": 1,
+   "x": 10.95,
+   "y": 0.95,
+   "z_piso": 0.2
+  },
+  {
+   "kitnet": 10,
+   "andar": 1,
+   "x": 14.15,
+   "y": 0.95,
+   "z_piso": 0.2
+  },
+  {
+   "kitnet": 11,
+   "andar": 2,
+   "x": -4.45,
+   "y": 0.95,
+   "z_piso": 3.0
+  },
+  {
+   "kitnet": 12,
+   "andar": 2,
+   "x": -7.65,
+   "y": 0.95,
+   "z_piso": 3.0
+  },
+  {
+   "kitnet": 13,
+   "andar": 2,
+   "x": -10.85,
+   "y": 0.95,
+   "z_piso": 3.0
+  },
+  {
+   "kitnet": 14,
+   "andar": 2,
+   "x": -14.05,
+   "y": 0.95,
+   "z_piso": 3.0
+  },
+  {
+   "kitnet": 15,
+   "andar": 2,
+   "x": -17.25,
+   "y": 0.95,
+   "z_piso": 3.0
+  },
+  {
+   "kitnet": 16,
+   "andar": 2,
+   "x": 1.35,
+   "y": 0.95,
+   "z_piso": 3.0
+  },
+  {
+   "kitnet": 17,
+   "andar": 2,
+   "x": 4.55,
+   "y": 0.95,
+   "z_piso": 3.0
+  },
+  {
+   "kitnet": 18,
+   "andar": 2,
+   "x": 7.75,
+   "y": 0.95,
+   "z_piso": 3.0
+  },
+  {
+   "kitnet": 19,
+   "andar": 2,
+   "x": 10.95,
+   "y": 0.95,
+   "z_piso": 3.0
+  },
+  {
+   "kitnet": 20,
+   "andar": 2,
+   "x": 14.15,
+   "y": 0.95,
+   "z_piso": 3.0
+  }
+ ]
+}
