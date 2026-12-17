@@ -748,6 +748,10 @@ func ponto(objeto: Node3D, nome: String, padrao_local: Vector3) -> Vector3:
 
 
 func icone(id: String) -> Texture2D:
+	# PNG transparente da Marin (regra do Diego) vem antes do SVG feito em código
+	var png := "res://assets/ui/icones/%s.png" % id
+	if ResourceLoader.exists(png):
+		return load(png)
 	var c := caminho("icone", id)
 	if ResourceLoader.exists(c):
 		return load(c)
