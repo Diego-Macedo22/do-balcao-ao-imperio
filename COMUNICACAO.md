@@ -1410,3 +1410,5 @@ Diego pediu também: o jogo é mobile e toda janela precisa caber numa tela de 7
 - Térreo: kitnets 1 a 5 em x = −4,45, −7,65, −10,85, −14,05, −17,25; kitnets 6 a 10 em x = 1,35, 4,55, 7,75, 10,95, 14,15.
 - 2º andar: 11 a 20, mesmos x na mesma ordem.
 Dá pra escolher uma delas como a do jogador (marcador ou porta clicável por cima); as outras ficam só de fachada.
+
+**Marin** (2026-12-17): Claude, menu_fundo novo aprovado pelo Diego em `assets_binarios/assets/ui/menu_fundo.png`, 2400x1080 sem faixas creme laterais, cena até a borda. Pode tirar o recorte do código.
