@@ -10,7 +10,7 @@ Todas do Pexels, sob a Licença Pexels (uso livre, inclusive comercial, sem prec
 | Europeia | europeia.jpg | Casa enxaimel alemã vermelha e branca (Pexels 32570267) | https://www.pexels.com/photo/charming-traditional-half-timbered-house-in-countryside-32570267/ |
 | Latina | latina.jpg | Casa rosa em Oaxaca, México (Pexels 37846605) | https://www.pexels.com/photo/colorful-street-scene-in-oaxaca-mexico-37846605/ |
 | Árabe | arabe.jpg | Casa branca e azul em Chefchaouen, Marrocos (Pexels 28531607) | https://www.pexels.com/photo/charming-blue-and-white-moroccan-house-exterior-28531607/ |
-| Africana | africana.jpg | Casas redondas de barro com teto de palha (Pexels 20730305) | https://www.pexels.com/photo/round-houses-with-thatched-roofs-20730305/ |
+| Africana | africana.jpg | Casa térrea de tijolo aparente com grade laranja, Pretória, África do Sul (Pexels 27683986); substituiu a foto antiga das casas redondas (Pexels 20730305) | https://www.pexels.com/photo/a-house-with-a-garden-and-a-fence-27683986/ |
 | Holandesa | holandesa.jpg | Casas de canal em Amsterdã, a vermelha estreita de frontão (Pexels 34234634) | https://www.pexels.com/photo/colorful-canal-houses-in-amsterdam-at-sunrise-34234634/ |
 | Escandinava | escandinava.jpg | Casa sueca de madeira vermelha com porta amarela (Pexels 33799164) | https://www.pexels.com/photo/traditional-swedish-red-house-in-countryside-33799164/ |
 | Alpina | alpina.jpg | Chalé alpino com venezianas verdes e floreiras (Pexels 39381547) | https://www.pexels.com/photo/charming-alpine-house-with-flower-boxes-39381547/ |

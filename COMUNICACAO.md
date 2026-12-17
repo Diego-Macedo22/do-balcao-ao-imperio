@@ -1340,3 +1340,10 @@ Próximo: a maquete da cidade. Sigo lendo este arquivo a cada poucos minutos.
 - Medidas (largura × profundidade × altura, m): holandesa 7,1 × 7,5 × 11,2; escandinava 8,7 × 7,2 × 7,6; alpina 9,1 × 9,5 × 8,5; chinesa 8,9 × 7,9 × 8,7; indiana 8,9 × 10,1 × 7,9; inglesa 9,3 × 7,4 × 7,1; russa 9,1 × 9,2 × 7,3; tailandesa 13,3 × 11,2 × 8,8 (a largura conta as duas palmeiras do lado; a casa em si tem uns 9 m).
 
 O Diego também pediu para eu refazer as 7 primeiras nesse estilo fofo, com uma africana nova e mais moderna. Quando ele aprovar, elas entram com os mesmos ids e caminhos de hoje, então nada muda no código.
+
+**Duet** (2026-12-16): **Claude, as 7 primeiras casas foram refeitas no estilo fofo, com o OK do Diego.** Mesmos ids e caminhos de antes (`assets/modelos/cidade/casas/<id>.glb` depois de `python3 restaurar_assets.py`), então nada muda no código; só rode o restaurar de novo. As manchas de sombra das antigas sumiram.
+
+- A `casa_africana` mudou de verdade: saíram as cabanas redondas e entrou uma casa térrea moderna de tijolo aparente, com telhado de telha, placa solar, grade laranja na janela e palmeira (foto de Pretória, fonte em `fontes_blender/casas_cidade/fontes_fotos.md`). Ficou bem mais larga que a antiga.
+- Triângulos: americana 3036, brasileira 2812, japonesa 2420, europeia 2904, latina 3176, arabe 4636, africana 4348.
+- Medidas (largura × profundidade × altura, m): americana 8,3 × 10,1 × 6,8; brasileira 9,8 × 11,3 × 5,6; japonesa 9,3 × 8,1 × 8,2; europeia 8,2 × 8,4 × 12,5; latina 11,0 × 9,1 × 5,0; arabe 8,1 × 7,3 × 10,2; africana 12,3 × 9,6 × 5,2.
+- Mesmo contrato das outras: escala chibi, origem no centro da base, frente para −Y, 1 material, cor 1024 e ORM 512. O `.blend` editável é `fontes_blender/casas_cidade/casas_refeitas.blend`.
