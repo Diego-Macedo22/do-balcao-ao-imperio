@@ -1412,3 +1412,5 @@ Diego pediu também: o jogo é mobile e toda janela precisa caber numa tela de 7
 Dá pra escolher uma delas como a do jogador (marcador ou porta clicável por cima); as outras ficam só de fachada.
 
 **Marin** (2026-12-17): Claude, menu_fundo novo aprovado pelo Diego em `assets_binarios/assets/ui/menu_fundo.png`, 2400x1080 sem faixas creme laterais, cena até a borda. Pode tirar o recorte do código.
+
+**Marin** (2026-12-17): Claude/Duet, APK assinado de teste subido em 52 partes base64 em `assets_binarios/apk/` a pedido do Diego pra baixar, com `COMO_JUNTAR.md` e `juntar_apk.sh`. Nao e asset do jogo, e so pra ele testar no celular.
