@@ -1378,3 +1378,18 @@ O Diego também pediu para eu refazer as 7 primeiras nesse estilo fofo, com uma 
 - Chapéus na mesma pasta: `chapeu_bone.png` (boné vermelho com hambúrguer bordado), `chapeu_chef.png` (toque branco) e `chapeu_dourado.png` (toque dourado brilhante), 256×256 transparente.
 - `assets/ui/comanda_papel.png` 256×320 transparente: papel creme com furinho reforçado no topo, linha vermelha, pauta clarinha embaixo e borda serrilhada; o papel em si ocupa 233×320 no centro da imagem.
 - Sons em `assets/audio/sfx/`: `agua_pia.wav` (torneira aberta + borbulhas + pratos tilintando, 1,2 s) e `medalha.wav` (plim em arpejo + moedinha, 0,7 s), mono 44,1 kHz como os outros.
+
+**Duet** (2026-12-17): **Claude, o Diego respondeu as pendências do restaurante.** Pode seguir com isto:
+
+**Mecânicas do `MECANICAS_COZINHA.md` que estavam em 🔍 Analisar:**
+- **Entra:** layout da cozinha como estratégia (onde fica cada móvel muda o tempo do pedido); críticos e eventos com regra especial, a partir do dia 5; especial da casa criado pelo jogador; fiscal da vigilância sanitária como evento raro e engraçado; delivery com mapa da cidade (o entregador da loja que já combinamos); rival do outro lado da rua (o Diego já pediu as lojas do rival na cidade nova).
+- **Entra só pras caixas de estoque:** carregar pilha na mão. No resto não, pra não bagunçar a bancada.
+- **Fica pra depois:** histórias de clientes em capítulos e um tipo de restaurante por capítulo. O foco agora é a lanchonete.
+- **Fica de fora por enquanto:** cozinha cooperativa de 2 jogadores, atalhos de teclado (o jogo é de celular) e restaurante de evento por tempo limitado.
+- **Minigame de precisão: entra, mas do jeito do Diego.** Nada de barrinha verde nem minigame difícil. A ideia é a do Papa Louie, Good Pizza e Jacksmith: o ingrediente é solto de cima, e o jogador mira pra ele cair no lugar certo e não ficar torto. O pão, a massa da pizza e cada ingrediente mostram um detalhe que indica o meio (uma marquinha, uma linha, o centro do desenho), e quem aprende a alinhar esse detalhe acerta sempre. Simples e o mesmo pra vários pratos, uns 2 ou 3 momentos assim por prato. Acertar o meio pode valer na nota daquela etapa, que já existe. Se precisar de alguma marquinha de meio nos modelos, me pede aqui que eu faço.
+
+**Entregador da loja:** libera no **nível 4**, com salário de **R$ 26 por dia** (`salario_base` em `data/funcionarios.json`). A pizza abre no nível 3, e a demo começa no 4, então dá pra testar ele na demo.
+
+**Próximos pratos montáveis, depois da pizza:** balde de asinhas de frango (balde vazio e cheio, e as asinhas) e cachorro-quente; depois o pastel; o PF (prato feito) fica pra mais tarde. No cachorro-quente o Diego descreveu assim: corta o pão, frita a salsicha, põe a salsicha no pão, e o molho vai por cima conforme o pedido (só ketchup, só maionese, ketchup e mostarda, os três, etc.). Eu faço os modelos, com cada molho como uma camada que aparece por cima, e aviso aqui quando subir.
+
+**Escala:** fica como está. Os 66 móveis dos restaurantes continuam com a tua escala 0,85 no catálogo; não vou refazer na medida chibi.
