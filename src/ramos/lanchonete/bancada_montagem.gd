@@ -190,9 +190,9 @@ func _placeholder_bancada() -> void:
 
 func acao(j: Jogador) -> String:
 	if j.segura("caixa"):
-		var ing := str(j.segurando["ingrediente"])
-		if Jogo.estacao_cheia(ing):
-			return Dados.t("acao_estacao_cheia", {"ing": Dados.nome_ingrediente(ing)})
+		var ing := j.caixa_para()
+		if ing == "":
+			return Dados.t("acao_estacao_cheia", {"ing": Dados.nome_ingrediente(str(j.segurando["ingrediente"]))})
 		return Dados.t("acao_repor", {"ing": Dados.nome_ingrediente(ing).to_lower()})
 	if j.segura("carne"):
 		var ing := str(j.segurando.get("ingrediente", "carne"))
@@ -230,9 +230,9 @@ func acao(j: Jogador) -> String:
 
 func interagir(j: Jogador) -> void:
 	if j.segura("caixa"):
-		var ing := str(j.segurando["ingrediente"])
-		if not Jogo.estacao_cheia(ing):
-			j.esvaziar_mao()
+		var ing := j.caixa_para()
+		if ing != "":
+			j.usar_caixa(ing)
 			Jogo.repor_estacao(ing)
 			Visuais.tocar("repor")
 	elif j.segura("carne") and Pratos.DA_ESPERA.has(str(j.segurando.get("ingrediente", ""))):

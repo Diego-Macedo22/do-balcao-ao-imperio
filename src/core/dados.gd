@@ -73,6 +73,8 @@ func nome_ingrediente(id: String) -> String:
 
 
 func nome_receita(id: String) -> String:
+	if id == EspecialDaCasa.ID:
+		return EspecialDaCasa.nome()
 	return t("receita_" + id)
 
 

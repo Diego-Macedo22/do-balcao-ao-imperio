@@ -54,6 +54,10 @@ func _ready() -> void:
 	await _teste_mira()
 	await _teste_pratos_novos()
 	await _teste_cidade()
+	await _teste_pilha_caixas()
+	await _teste_delivery()
+	await _teste_dia_especial()
+	await _teste_especial_e_fluxo()
 	print("\n%d/%d testes passaram" % [_total - _falhas, _total])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
 	get_tree().quit(1 if _falhas > 0 else 0)
@@ -2735,4 +2739,235 @@ func _teste_cidade() -> void:
 	checar(is_equal_approx(c.perto, perto), "e voltam com a qualidade de antes")
 	loja.queue_free()
 	Dados.config["cidade"] = {"ligada": false, "perto": 240.0}
+	await _esperar(0.2)
+
+
+func _teste_pilha_caixas() -> void:
+	print("Pilha de caixas na mão (só as caixas de estoque)")
+	Jogo.novo_jogo("mina")
+	var loja := Loja.new()
+	add_child(loja)
+	await _esperar(0.3)
+	var j: Jogador = loja.jogador
+	var usados := Jogo.ingredientes_em_uso()
+	for ing in usados:
+		Jogo.estoque_estacao[ing] = 0
+		Jogo.estoque_reserva[ing] = 2
+	var gel: Geladeira = null
+	for o in loja.pecas:
+		if o is Geladeira:
+			gel = o
+	checar(gel != null, "a loja tem geladeira")
+	gel.interagir(j)
+	var primeira := str(j.segurando.get("ingrediente", ""))
+	checar(j.segura("caixa") and j.caixas().size() == 1, "pega a primeira caixa")
+	checar(gel.acao(j).begins_with(Dados.t("acao_empilhar_caixa").get_slice(":", 0)), "com caixa na mão, a geladeira oferece pôr mais uma na pilha")
+	gel.interagir(j)
+	gel.interagir(j)
+	checar(j.caixas().size() == 3, "empilha até 3 caixas")
+	var tres := j.caixas().duplicate()
+	checar(tres.size() == 3 and tres[0] != tres[1] and tres[1] != tres[2] and tres[0] != tres[2], "cada caixa é de uma coisa diferente")
+	checar(not j.pode_empilhar_caixa() and gel.acao(j) == Dados.t("acao_soltar"), "com 3, a geladeira só aceita de volta")
+	var b := loja.bancada
+	var ing := j.caixa_para()
+	b.interagir(j)
+	checar(int(Jogo.estoque_estacao.get(ing, 0)) > 0 and j.caixas().size() == 2, "a bancada repõe uma e as outras ficam na mão")
+	var reserva_antes := 0
+	for k in usados:
+		reserva_antes += int(Jogo.estoque_reserva.get(k, 0))
+	j.soltar_item()
+	var reserva_depois := 0
+	for k in usados:
+		reserva_depois += int(Jogo.estoque_reserva.get(k, 0))
+	checar(j.mao_vazia() and reserva_depois == reserva_antes + 2, "soltar devolve a pilha toda pra geladeira")
+	checar(primeira != "", "a primeira era a mais em falta")
+	loja.queue_free()
+	await _esperar(0.2)
+
+
+func _teste_delivery() -> void:
+	print("Delivery com o entregador da loja e o mapa da cidade")
+	Jogo.novo_jogo("mina")
+	Jogo.aplicar_demo()
+	var ch := Delivery.chances("longe", 1)
+	checar(is_equal_approx(ch[2], 0.35) and is_equal_approx(ch[0] + ch[1] + ch[2], 1.0), "longe, nível 1: 35% de atraso")
+	var ch5 := Delivery.chances("longe", 5)
+	checar(ch5[2] < 0.12 and ch5[2] >= 0.05 and ch5[0] > 0.36, "longe, nível 5: atrasa bem menos e chega mais antes")
+	checar(Delivery.chances("perto", 5)[2] >= 0.05 - 0.001, "o atraso nunca passa de 5% pra baixo")
+	checar(Delivery.nivel_de(0) == 1 and Delivery.nivel_de(15) == 3 and Delivery.nivel_de(80) == 5, "nível do entregador pelas entregas")
+	checar(int(Dados.funcionarios["funcoes"]["entregador"]["salario_base"]) == 26 and int(Dados.cfg("nivel_funcao", {}).get("entregador", 0)) == 4,
+		"entregador: nível 4 e R$ 26 por dia")
+	var loja := Loja.new()
+	add_child(loja)
+	await _esperar(0.3)
+	var d := loja.delivery
+	checar(d != null and not d.ativo(), "sem entregador, não tem delivery")
+	var cand := Jogo.gerar_candidato(RandomNumberGenerator.new(), "entregador")
+	Jogo.contratar(cand)
+	await _esperar(0.1)
+	checar(d.ativo() and d._corpo != null and d._corpo.visible, "contratou: ele espera na calçada, do lado da moto")
+	checar(d.enderecos().size() >= 9, "os endereços do mapa vêm da cidade")
+	Jogo.fase = "aberta"
+	var longe: Dictionary = d.enderecos().filter(func(e): return e["faixa"] == "longe")[0]
+	var e := d.novo_pedido(longe)
+	var p: Pedido = e["pedido"]
+	checar(loja.tickets.has(p) and p.delivery != "", "o pedido de delivery vai pro trilho, sem cliente no balcão")
+	var j: Jogador = loja.jogador
+	checar(d.acao_entregador(j) == Dados.t("acao_delivery_mapa"), "de mão vazia, o entregador mostra o mapa")
+	j.segurar({"tipo": "lanche", "ingredientes": p.esperado(Dados.ramo(Jogo.ramo)), "pontos_carne": ["ponto"]})
+	checar(d.acao_entregador(j) == Dados.t("acao_delivery_entregar"), "com o lanche, entrega pro motoboy")
+	d._rng.seed = 3
+	d.interagir_entregador(j)
+	checar(j.mao_vazia() and not d.viagem().is_empty() and not loja.tickets.has(p), "a moto sai e o ticket sai do trilho")
+	checar(not d._corpo.visible and not d.ocioso(), "o entregador some (está na rua)")
+	var dinheiro_antes := loja.dinheiros.size()
+	var v := d.viagem()
+	d._andar(float(v["ida"]) + 0.01)
+	checar(v.has("pagamento") and bool(v["pagamento"]["paga"]), "chegou: o cliente paga o lanche certo")
+	checar(is_equal_approx(float(v["avaliacao"]["espera"]), 1.0), "saiu logo: chegou dentro do prazo")
+	d._andar(float(v["volta"]) + 0.01)
+	checar(d.viagem().is_empty() and loja.dinheiros.size() == dinheiro_antes + 1, "voltou com o dinheiro e deixou no balcão")
+	checar(int(d.dados_entregador().get("entregas", 0)) == 1 and d.ocioso(), "conta uma entrega pro nível dele")
+	# atrasado: prazo já estourado na saída
+	var e2 := d.novo_pedido(longe)
+	e2["criado"] = loja.tempo_dia - Delivery.prazo(e2) * 1.2
+	j.segurar({"tipo": "lanche", "ingredientes": (e2["pedido"] as Pedido).esperado(Dados.ramo(Jogo.ramo)), "pontos_carne": ["ponto"]})
+	d.interagir_entregador(j)
+	d._andar(float(d.viagem()["ida"]) + 0.01)
+	checar(float(e2["avaliacao"]["espera"]) < 0.7, "demorou na cozinha: chega atrasado e a nota cai")
+	d._andar(100.0)
+	var mapa := TelaMapa.new()
+	mapa.loja = loja
+	loja.abrir_tela(mapa)
+	await _esperar(0.3)
+	checar(mapa.no_mapa(Vector3(0, 0, 7)).x > 0 and mapa.no_mapa(longe["pos"]).x >= 0 and mapa.no_mapa(longe["pos"]).x <= TelaMapa.TAMANHO.x,
+		"o mapa mostra a loja e os endereços longe dentro dele")
+	loja.fechar_tela()
+	Jogo.fase = "fechando"
+	checar(d.ocioso(), "sem delivery pendente, o dia pode fechar")
+	loja.queue_free()
+	Jogo.demo = false
+	await _esperar(0.2)
+
+
+func _teste_dia_especial() -> void:
+	print("Críticos e eventos (dia 5+), rival do outro lado da rua e fiscal")
+	Jogo.novo_jogo("mina")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var com_evento := 0
+	for i in 40:
+		DiaEspecial.sortear(2, rng, ["x_burger"])
+		com_evento += 1 if DiaEspecial.tipo() != "" else 0
+	checar(com_evento == 0 and Jogo.rival.is_empty(), "antes do dia 5 não tem evento, antes do dia 4 não tem rival")
+	var tipos := {}
+	for i in 60:
+		DiaEspecial.sortear(6, rng, ["x_burger"])
+		tipos[DiaEspecial.tipo()] = true
+	checar(tipos.has("critico") and tipos.has("rush") and tipos.has("chuva") and tipos.has("festival") and tipos.has(""),
+		"do dia 5 em diante sorteia crítico, rush, chuva, festival (ou dia comum)")
+	checar(DiaEspecial.rival_aberto() and DiaEspecial.jogada_rival() in DiaEspecial.JOGADAS_RIVAL, "o rival abre e faz uma jogada por dia")
+	Jogo.evento_dia = {"tipo": "rush"}
+	Jogo.rival = {}
+	checar(DiaEspecial.mult_intervalo(0.5) < 0.6 and is_equal_approx(DiaEspecial.mult_intervalo(0.1), 1.0), "rush: clientes em dobro só no meio do dia")
+	checar(DiaEspecial.mult_gorjeta("x_burger", 0.5) > 1.0, "e gorjeta maior no rush")
+	Jogo.evento_dia = {"tipo": "chuva"}
+	checar(DiaEspecial.mult_intervalo(0.5) > 1.0 and DiaEspecial.mult_paciencia() > 1.0 and DiaEspecial.mult_delivery() < 1.0,
+		"chuva: menos gente, mais paciência, mais delivery")
+	Jogo.evento_dia = {"tipo": "festival", "receita": "x_salada"}
+	checar(DiaEspecial.mult_gorjeta("x_salada", 0.1) > 1.2 and is_equal_approx(DiaEspecial.mult_gorjeta("x_burger", 0.1), 1.0),
+		"festival: a receita do dia dá gorjeta melhor")
+	Jogo.rival = {"aberto": 4, "vitorias": 0, "jogada": "promocao"}
+	Jogo.evento_dia = {}
+	checar(DiaEspecial.mult_intervalo(0.5) > 1.1, "promoção do rival: vem menos gente")
+	Jogo.rival["jogada"] = "boato"
+	checar(DiaEspecial.mult_paciencia() < 1.0, "boato do rival: clientes com menos paciência")
+	Jogo.rival["jogada"] = "normal"
+	Jogo.dia = 6
+	checar(DiaEspecial.placar_rival(4.9, 10) != "" and int(Jogo.rival["vitorias"]) == 1, "nota média melhor que a dele: ganha o dia do rival")
+	Jogo.rival["vitorias"] = 3
+	DiaEspecial.sortear(7, rng, [])
+	checar(DiaEspecial.jogada_rival() == "fechado", "apanhou 3 dias seguidos: o rival fecha um dia")
+	# crítico: entra no meio do dia, avalia e mexe na reputação
+	Jogo.evento_dia = {"tipo": "critico"}
+	Jogo.rival = {"aberto": 4, "vitorias": 0, "jogada": "promocao"}
+	var loja := Loja.new()
+	add_child(loja)
+	await _esperar(0.3)
+	if loja._tela_aberta != null:
+		loja.fechar_tela()
+	checar(loja.rival != null and loja.rival._placa.text == Dados.t("rival_placa_promocao"), "a Bigode Lanches aparece do outro lado da rua com a placa do dia")
+	Jogo.fase = "aberta"
+	loja.tempo_dia = float(Dados.cfg("duracao_dia_segundos", 240)) * 0.35
+	loja._eventos_do_dia()
+	checar(loja._critico_vem, "chegou a hora do crítico")
+	loja._novo_cliente()
+	var crit: Cliente = loja.clientes.back()
+	checar(crit.critico and crit.tipo == "exigente", "o próximo cliente é o crítico (exigente)")
+	var rep := Jogo.reputacao
+	loja.anotar_pedido(crit, "teste")
+	crit.receber_lanche({"tipo": "lanche", "ingredientes": crit.pedido.esperado(Dados.ramo(Jogo.ramo)), "pontos_carne": ["ponto"]}, 1.0)
+	checar(Jogo.reputacao > rep, "lanche certinho pro crítico: reputação sobe")
+	# fiscal: avisa, vem e julga
+	for s in loja.sujeiras:
+		s.queue_free()
+	loja.sujeiras.clear()  # o crítico pode ter deixado sujeira ao sair
+	var limpo := Fiscal.avaliar(loja)
+	checar(bool(limpo["aprovado"]), "loja limpa: o fiscal aprova")
+	loja.criar_sujeira()
+	loja.criar_sujeira()
+	var sujo := Fiscal.avaliar(loja)
+	checar(not bool(sujo["aprovado"]) and int(sujo["problemas"]) == loja.sujeiras.size() and float(sujo["multa"]) > 0.0, "sujeira no chão vira multa")
+	var din := Jogo.dinheiro
+	var f := loja.chamar_fiscal()
+	f._julgar()
+	checar(Jogo.dinheiro < din and bool(Jogo.evento_dia.get("fiscal_veio", false)), "o fiscal multa e não volta no mesmo dia")
+	loja.queue_free()
+	Jogo.evento_dia = {}
+	Jogo.rival = {}
+	await _esperar(0.2)
+
+
+func _teste_especial_e_fluxo() -> void:
+	print("Especial da casa e layout da cozinha como estratégia")
+	Jogo.novo_jogo("mina")
+	Jogo.aplicar_demo()
+	checar(EspecialDaCasa.liberado() and not EspecialDaCasa.opcoes().is_empty(), "no nível da demo dá pra criar o especial")
+	var extras: Array = EspecialDaCasa.opcoes().slice(0, 3)
+	EspecialDaCasa.criar("Lanchão da Mina", extras)
+	var cardapio: Dictionary = Dados.ramo(Jogo.ramo)["cardapio"]
+	checar(cardapio.has("especial_casa") and Dados.nome_receita("especial_casa") == "Lanchão da Mina", "o especial entra no cardápio com o nome que você deu")
+	checar((cardapio["especial_casa"]["ingredientes"] as Array) == ["pao", "carne"] + extras, "pão, carne e o que você escolheu")
+	checar(Jogo.receitas_disponiveis().has("especial_casa"), "os clientes já podem pedir")
+	var salvo := Jogo.para_dict()
+	Jogo.novo_jogo("mina")
+	checar(not cardapio.has("especial_casa"), "jogo novo: sem especial")
+	Jogo.de_dict(salvo)
+	checar(cardapio.has("especial_casa"), "e volta quando carrega o save")
+	var loja := Loja.new()
+	add_child(loja)
+	await _esperar(0.3)
+	var t := TelaEspecial.new()
+	t.loja = loja
+	loja.abrir_tela(t)
+	await _esperar(0.3)
+	checar(t._botoes.size() > 0 and not t._criar.disabled, "a tela do especial mostra os ingredientes e o botão")
+	loja.fechar_tela()
+	var av := FluxoCozinha.avaliar(loja)
+	checar(float(av["nota"]) >= 1.0 and float(av["nota"]) <= 5.0 and not (av["ligacoes"] as Array).is_empty(), "o fluxo da cozinha tem nota de 1 a 5")
+	var b := loja.bancada
+	var antes := float(av["mult"])
+	var pos := b.global_position
+	b.global_position = pos + Vector3(0, 0, 14)  # bancada lá na rua
+	var longe := FluxoCozinha.avaliar(loja)
+	checar(float(longe["nota"]) < float(av["nota"]) and float(longe["mult"]) > antes, "bancada longe de tudo: nota cai e o cozinheiro demora mais")
+	checar(FluxoCozinha.texto(longe).find("m") > 0, "o aviso diz qual caminho está comprido")
+	b.global_position = loja.chapa.global_position + Vector3(0.9, 0, 0)
+	var perto := FluxoCozinha.avaliar(loja)
+	checar(float(perto["mult"]) <= antes + 0.001, "bancada colada na chapa: mais rápido")
+	b.global_position = pos
+	loja.queue_free()
+	Jogo.especial = {}
+	EspecialDaCasa.aplicar()
+	Jogo.demo = false
 	await _esperar(0.2)

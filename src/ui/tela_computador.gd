@@ -634,6 +634,10 @@ func _montar_equipe() -> void:
 				continue
 			var b := Tema.botao(Dados.t("pc_contratar_funcao", {"funcao": Dados.t("funcao_" + fid)}), _novo_candidato.bind(fid), Vector2(300, 60))
 			b.tooltip_text = Dados.t("pc_dica_" + fid)
+			var nivel_f := int(Dados.cfg("nivel_funcao", {}).get(fid, 1))
+			if Jogo.nivel < nivel_f:
+				b.disabled = true
+				b.text = Dados.t("pc_funcao_nivel", {"funcao": Dados.t("funcao_" + fid), "n": nivel_f})
 			grade.add_child(b)
 		_area_equipe.add_child(grade)
 		return

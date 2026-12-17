@@ -399,11 +399,11 @@ static func nome_item(item: String) -> String:
 
 func acao(j: Jogador) -> String:
 	if j.segura("caixa"):
-		var ing := str(j.segurando["ingrediente"])
-		if ing != "batata" and ing != "peixe" and ing != "asinha":
+		if not j.caixas().any(_da_fritadeira):
 			return Dados.t("acao_so_batata")
-		if Jogo.estacao_cheia(ing):
-			return Dados.t("acao_estacao_cheia", {"ing": Dados.nome_ingrediente(ing)})
+		var ing := j.caixa_para(_da_fritadeira)
+		if ing == "":
+			return Dados.t("acao_estacao_cheia", {"ing": Dados.nome_ingrediente(str(j.caixas().filter(_da_fritadeira)[0]))})
 		return Dados.t("acao_repor", {"ing": Dados.nome_ingrediente(ing).to_lower()})
 	if j.segura("batata_palito"):
 		if cesto_livre() < 0:
@@ -439,9 +439,9 @@ func acao(j: Jogador) -> String:
 
 func interagir(j: Jogador) -> void:
 	if j.segura("caixa"):
-		var ing := str(j.segurando["ingrediente"])
-		if (ing == "batata" or ing == "peixe" or ing == "asinha") and not Jogo.estacao_cheia(ing):
-			j.esvaziar_mao()
+		var ing := j.caixa_para(_da_fritadeira)
+		if ing != "":
+			j.usar_caixa(ing)
 			Jogo.repor_estacao(ing)
 			Visuais.tocar("repor")
 		return
@@ -692,3 +692,8 @@ func _queimou(i: int) -> void:
 	add_child(f)
 	c["fumaca"] = f
 	Eventos.avisar(Dados.t("aviso_peixe_queimou" if c["item"] == "peixe" else "aviso_fritas_queimaram"), "ruim")
+
+
+## Caixas que a fritadeira guarda (o resto vai pras outras estações).
+func _da_fritadeira(ing: String) -> bool:
+	return ing == "batata" or ing == "peixe" or ing == "asinha"

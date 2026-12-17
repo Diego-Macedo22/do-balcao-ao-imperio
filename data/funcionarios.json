@@ -16,6 +16,9 @@
     "zelador": {
       "salario_base": 18,
       "tempo_varrer": 1.6
+    },
+    "entregador": {
+      "salario_base": 26
     }
   },
   "traits": {

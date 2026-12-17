@@ -564,7 +564,8 @@ func _preparar(delta: float) -> void:
 	if not _pronto:
 		if _montar < 0.0:
 			_ir(_ponto_de(loja.bancada), func():
-				_montar = float(funcao_dados.get("tempo_montar", 3.0)) * float(trait_dados.get("tempo_mult", 1.0)))
+				_montar = float(funcao_dados.get("tempo_montar", 3.0)) * float(trait_dados.get("tempo_mult", 1.0)) \
+					* float(loja.fluxo.get("mult", 1.0)))  # cozinha bem montada: monta mais rápido
 			return
 		_montar -= delta
 		if _montar <= 0.0:

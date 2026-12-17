@@ -13,6 +13,8 @@ func montar() -> void:
 	painel.custom_minimum_size = Vector2(560, 0)
 	conteudo.add_child(Tema.botao(Dados.t("pausa_continuar"), fechar, Vector2(480, 68)))
 	conteudo.add_child(Tema.botao(Dados.t("pausa_receitas"), func(): loja.abrir_receitas(true), Vector2(480, 68)))
+	conteudo.add_child(Tema.botao(Dados.t("pausa_mapa"), func(): loja.delivery.abrir_mapa(), Vector2(480, 68)))
+	conteudo.add_child(Tema.botao(Dados.t("pausa_especial"), func(): loja.abrir_tela(_nova_especial()), Vector2(480, 68)))
 	conteudo.add_child(Tema.botao(Dados.t("pausa_conquistas"), _on_conquistas, Vector2(480, 68)))
 	conteudo.add_child(Tema.botao(Dados.t("pausa_visuais"), _on_visuais, Vector2(480, 68)))
 	_bt_graficos = Tema.botao("", _on_graficos, Vector2(480, 68))
@@ -94,3 +96,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pausa"):
 		get_viewport().set_input_as_handled()
 		fechar()
+
+
+func _nova_especial() -> TelaEspecial:
+	var t := TelaEspecial.new()
+	t.loja = loja
+	return t

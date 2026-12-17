@@ -49,6 +49,54 @@ func _ready() -> void:
 		await get_tree().create_timer(0.4).timeout
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(_saida.path_join(v[0] + ".png"))
+	# entregador com a moto na calçada, e o mapa com dois pedidos e a moto na rua
+	Jogo.aplicar_demo()
+	Jogo.contratar(Jogo.gerar_candidato(RandomNumberGenerator.new(), "entregador"))
+	await get_tree().create_timer(0.3).timeout
+	cam.global_position = Vector3(2.0, 1.6, 15.5)
+	cam.look_at(Vector3(5.0, 0.8, 11.0))
+	await get_tree().create_timer(0.4).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(_saida.path_join("c7_entregador.png"))
+	Jogo.fase = "aberta"
+	var d := loja.delivery
+	var lista := d.enderecos()
+	d.novo_pedido(lista[2])
+	var e := d.novo_pedido(lista[18])
+	d.novo_pedido(lista[9])
+	loja.jogador.segurar({"tipo": "lanche", "ingredientes": (e["pedido"] as Pedido).esperado(Dados.ramo(Jogo.ramo)), "pontos_carne": ["ponto"], "numero": (e["pedido"] as Pedido).numero})
+	d.interagir_entregador(loja.jogador)
+	d._andar(float(d.viagem()["ida"]) * 0.6)
+	d.abrir_mapa()
+	await get_tree().create_timer(1.0).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(_saida.path_join("c8_mapa.png"))
+	loja.fechar_tela()
+	# rival do outro lado da rua, visto da porta
+	Jogo.rival = {"aberto": 4, "vitorias": 0, "jogada": "promocao"}
+	loja._montar_rival()
+	cam.current = true
+	cam.global_position = Vector3(0, 1.7, 8.5)
+	cam.look_at(Vector3(-2, 3.0, 36))
+	await get_tree().create_timer(0.4).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(_saida.path_join("c9_rival.png"))
+	# fiscal no salão
+	var f := loja.chamar_fiscal()
+	f.global_position = loja.porta_entrada + Vector3(0, 0, -1.5)
+	f.falar(Dados.t("fiscal_fala_2"))
+	cam.global_position = loja.porta_entrada + Vector3(1.5, 1.6, -4.0)
+	cam.look_at(f.global_position + Vector3(0, 1.2, 0))
+	await get_tree().create_timer(0.4).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(_saida.path_join("c10_fiscal.png"))
+	var te := TelaEspecial.new()
+	te.loja = loja
+	loja.abrir_tela(te)
+	te._alternar(EspecialDaCasa.opcoes()[0])
+	await get_tree().create_timer(0.8).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(_saida.path_join("c11_especial.png"))
 	for k in ["casa_jogador", "rival_restaurante_1", "endereco00", "ponto_da_praia"]:
 		print(k, " ", loja.cidade.marcadores.get(k, {}).get("pos"))
 	get_tree().quit()

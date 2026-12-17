@@ -31,18 +31,10 @@ func montar() -> void:
 	perto = _alcance()
 	Graficos.mudou.connect(_on_graficos)
 	var chao: Node3D = (load(CHAO) as PackedScene).instantiate()
-	var porta := chao.find_child("loja", true, false) as Node3D
-	var giro := -porta.rotation.y if porta != null else 0.0
-	var b := Basis(Vector3.UP, giro)
-	transform = Transform3D(b, PORTA - b * (porta.position if porta != null else Vector3.ZERO))
+	transform = _encaixe(chao)
 	add_child(chao)
 	_sem_sombra(chao)
-	for no in chao.find_children("*", "Node3D", true, false):
-		if no is MeshInstance3D:
-			continue
-		var n3 := no as Node3D
-		marcadores[str(no.name)] = {"pos": transform * _pos_no_glb(n3, chao), "giro": n3.rotation.y + giro,
-			"extras": no.get_meta("extras", {})}
+	marcadores = _ler_marcadores(chao, transform)
 	if ResourceLoader.exists(LOJAS):
 		var lojas: Node3D = (load(LOJAS) as PackedScene).instantiate()
 		add_child(lojas)
@@ -79,6 +71,37 @@ func _on_graficos(_q: String) -> void:
 
 func _alcance() -> float:
 	return minf(float(Dados.cfg("cidade", {}).get("perto", 240.0)), float(Graficos.perfil().get("cidade_perto", 240.0)))
+
+
+## Onde a cidade fica no espaço da loja: o marcador `loja` do Duet na nossa porta, de frente pra rua.
+static func _encaixe(chao: Node3D) -> Transform3D:
+	var porta := chao.find_child("loja", true, false) as Node3D
+	var giro := -porta.rotation.y if porta != null else 0.0
+	var b := Basis(Vector3.UP, giro)
+	return Transform3D(b, PORTA - b * (porta.position if porta != null else Vector3.ZERO))
+
+
+static func _ler_marcadores(chao: Node3D, xf: Transform3D) -> Dictionary:
+	var r := {}
+	var giro := xf.basis.get_euler().y
+	for no in chao.find_children("*", "Node3D", true, false):
+		if no is MeshInstance3D:
+			continue
+		r[str(no.name)] = {"pos": xf * _pos_no_glb(no as Node3D, chao), "giro": (no as Node3D).rotation.y + giro,
+			"extras": no.get_meta("extras", {})}
+	return r
+
+
+static var _marcadores_lidos: Dictionary = {}
+
+
+## Os marcadores sem montar a cidade (o delivery usa mesmo com a cidade desligada). {} sem os modelos.
+static func marcadores_sem_montar() -> Dictionary:
+	if _marcadores_lidos.is_empty() and ResourceLoader.exists(CHAO):
+		var chao: Node3D = (load(CHAO) as PackedScene).instantiate()
+		_marcadores_lidos = _ler_marcadores(chao, _encaixe(chao))
+		chao.free()
+	return _marcadores_lidos
 
 
 ## Posição de um nó do .glb no espaço da raiz do .glb (antes de entrar na árvore).

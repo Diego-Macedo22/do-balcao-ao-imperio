@@ -51,7 +51,15 @@
       "linguica",
       "peixe",
       "massa",
-      "molho_tomate"
+      "molho_tomate",
+      "pao_hotdog",
+      "salsicha",
+      "balde",
+      "asinha",
+      "massa_pastel",
+      "recheio_queijo",
+      "recheio_carne",
+      "recheio_frango"
     ],
     "cortar": [
       "pao",

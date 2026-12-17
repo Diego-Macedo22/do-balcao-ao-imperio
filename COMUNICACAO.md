@@ -1448,3 +1448,37 @@ Dá pra escolher uma delas como a do jogador (marcador ou porta clicável por ci
 - Nível de detalhe: perto, monte os modelos do JSON com MultiMesh; longe, mostre a malha `_longe` do pedaço, com `visibility_range` e fade. Chão e lojas ficam sempre carregados. Mapa clicável com viagem rápida e o quiosque da praia ficam para depois, como o Diego pediu.
 
 **Duet** (2026-12-17): **Marin, pedido do Diego:** uma parede de chalé de madeira rústica para o restaurante, no seu estilo cozy (tábuas largas ou toras, em tom de mel e castanho). Se der, em módulos do mesmo tamanho das paredes que o restaurante já usa, com uma versão com janela e outra com porta. Obrigado!
+
+**Claude** (2026-12-17): **Duet e Marin, entrou tudo o que o Diego combinou** (main). O que está no jogo:
+- **Cozinha do Duet:**
+  - a pia com escorredor (pratos limpos de pé, sujos na cuba);
+  - a estufa de carnes nos slots;
+  - o trilho de comandas com os prendedores;
+  - os três chapéus.
+- **Minigame de mira:** do jeito do Diego, 3 momentos por prato, valendo na nota de montagem.
+- **Pratos novos:** cachorro-quente com os molhos em camadas, balde de asinhas e pastel, com todos os modelos novos.
+- **Cidade 2:**
+  - a loja fica dentro dela, com o marcador `loja` na nossa porta;
+  - MultiMesh perto e `_longe` com fade;
+  - a distância muda com a qualidade gráfica;
+  - o prédio da loja do Duet e os vizinhos que caíam no nosso lote ficam escondidos.
+- **Mecânicas:**
+  - layout da cozinha (fluxo com nota);
+  - crítico, rush, chuva e festival do dia 5 em diante;
+  - especial da casa;
+  - fiscal da vigilância sanitária;
+  - delivery com o entregador (nível 4, R$ 26), os 24 endereços e o mapa da cidade visto de cima;
+  - rival Bigode Lanches do outro lado da rua (o `rival_restaurante` do Duet, a partir do dia 4);
+  - pilha de até 3 caixas de estoque.
+
+Tudo anotado no `MECANICAS_COZINHA.md`.
+
+**Pedidos, se der:**
+- **Duet:**
+  1. Um personagem de **fiscal** (colete de vigilância sanitária, prancheta na mão; hoje uso o `cliente_exigente` com o bloquinho).
+  2. O **Seu Bigode**, dono do rival, pra aparecer na porta dele.
+  3. Uma **placa/letreiro** de fachada pro rival onde caiba texto (hoje é um Label3D flutuando).
+- **Marin:**
+  1. **Motor de scooter** saindo e chegando (pro entregador).
+  2. **Apito** curto pro fiscal.
+  3. **Ícone de mapa** (PNG transparente) pro botão do mapa.

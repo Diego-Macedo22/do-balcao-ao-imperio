@@ -33,6 +33,13 @@ var bancada: BancadaMontagem
 var lixeira: Lixeira
 var pia: Pia
 var estufa: Estufa
+var delivery: Delivery  # pedidos sem cliente, levados pelo entregador (nível 4)
+var rival: Rival  # Bigode Lanches, do outro lado da rua (a partir do dia 4)
+var fiscal: Fiscal
+var _critico_vem := false
+var _rush_avisou := false
+var _fiscal_avisou := false
+var fluxo: Dictionary = {}  # nota do layout da cozinha (FluxoCozinha), refeita quando um móvel muda
 var rua: Array = []  # asfalto e meio-fio da loja: com a cidade, a rua de verdade é a dela
 var cidade: Cidade  # a cidade 2 do Duet em volta (só quando os modelos existem e a config deixa)
 var fritadeira: Fritadeira
@@ -77,6 +84,7 @@ func _ready() -> void:
 	_montar_ambiente()
 	_montar_loja()
 	_montar_cidade()
+	fluxo = FluxoCozinha.avaliar(self)
 	construcao = Construcao.new()
 	construcao.name = "Construcao"
 	construcao.loja = self
@@ -85,6 +93,9 @@ func _ready() -> void:
 	entregas.name = "Entregas"
 	entregas.loja = self
 	add_child(entregas)
+	delivery = Delivery.new()
+	delivery.loja = self
+	add_child(delivery)
 	jogador = Jogador.new()
 	jogador.name = "Jogador"
 	jogador.loja = self
@@ -553,6 +564,8 @@ func ponto_espera(i: int) -> Vector3:
 
 
 func _criar_funcionario(dados_f: Dictionary) -> void:
+	if str(dados_f.get("funcao", "")) == "entregador":
+		return  # o entregador fica lá fora, com a moto (Delivery)
 	var f: Funcionario = Funcionario.new() if str(dados_f.get("funcao", "cozinheiro")) == "cozinheiro" else Ajudante.new()
 	f.name = "Funcionario"
 	add_child(f)
@@ -580,6 +593,9 @@ func layout_mudou() -> void:
 			c.recalcular_rota()
 	for f in funcionarios_nos:
 		_posicionar_funcionario(f)
+	fluxo = FluxoCozinha.avaliar(self)
+	if is_inside_tree() and Jogo.fase != "balanco":
+		Eventos.avisar(FluxoCozinha.texto(fluxo), "bom" if float(fluxo["nota"]) >= 4.0 else "")
 	Jogo.salvar()
 
 
@@ -597,7 +613,69 @@ func _montar_ui() -> void:
 
 # --- Dia ------------------------------------------------------------------------
 
+## Quanto do dia aberto já passou (0 a 1).
+func fracao_do_dia() -> float:
+	return clampf(tempo_dia / float(Dados.cfg("duracao_dia_segundos", 240)), 0.0, 1.0)
+
+
+## Crítico, rush e fiscal na hora certa do dia (DiaEspecial sorteou na véspera).
+func _eventos_do_dia() -> void:
+	var fr := fracao_do_dia()
+	var ev := Jogo.evento_dia
+	var c := DiaEspecial.cfg("eventos")
+	if DiaEspecial.tipo() == "critico" and not ev.get("critico_veio", false) and fr >= float(c.get("critico_hora", 0.3)):
+		ev["critico_veio"] = true
+		_critico_vem = true
+		_proximo_cliente = minf(_proximo_cliente, 1.0)
+	if DiaEspecial.eh_rush(fr) and not _rush_avisou:
+		_rush_avisou = true
+		Eventos.avisar(Dados.t("aviso_rush"), "bom")
+	if ev.has("fiscal") and not ev.get("fiscal_veio", false):
+		var dur := float(Dados.cfg("duracao_dia_segundos", 240))
+		var chega := float(ev["fiscal"]) * dur
+		var aviso := float(DiaEspecial.cfg("fiscal").get("aviso_segundos", 20))
+		if not _fiscal_avisou and tempo_dia >= chega - aviso:
+			_fiscal_avisou = true
+			Eventos.avisar(Dados.t("aviso_fiscal_vem", {"s": int(aviso)}), "ruim")
+		if fiscal == null and tempo_dia >= chega:
+			chamar_fiscal()
+
+
+func chamar_fiscal() -> Fiscal:
+	fiscal = Fiscal.new()
+	add_child(fiscal)
+	fiscal.comecar(self)
+	Jogo.evento_dia["fiscal_veio"] = true
+	return fiscal
+
+
+func _montar_rival() -> void:
+	if not DiaEspecial.rival_aberto():
+		return
+	if rival == null:
+		rival = Rival.new()
+		add_child(rival)
+		rival.montar()
+	rival.atualizar()
+
+
 func _preparar_dia() -> void:
+	if delivery != null:
+		delivery.novo_dia()
+	_critico_vem = false
+	_rush_avisou = false
+	_fiscal_avisou = false
+	_montar_rival()
+	var texto_dia := DiaEspecial.texto_do_dia()
+	if Jogo.evento_dia.has("placar_rival"):
+		texto_dia = str(Jogo.evento_dia["placar_rival"]) + ("\n\n" + texto_dia if texto_dia != "" else "")
+	if texto_dia != "" and not Jogo.evento_dia.get("mostrado", false):
+		Jogo.evento_dia["mostrado"] = true
+		var popup := TelaEvento.new()
+		popup.loja = self
+		popup.texto_titulo = Dados.t("evento_dia_titulo")
+		popup.texto = texto_dia
+		(func(): abrir_tela(popup)).call_deferred()
 	for c in clientes.duplicate():
 		c.queue_free()
 	clientes.clear()
@@ -650,8 +728,9 @@ func _process(delta: float) -> void:
 		"aberta":
 			tempo_dia += delta
 			_proximo_cliente -= delta
+			_eventos_do_dia()
 			if _proximo_cliente <= 0.0:
-				_proximo_cliente = Jogo.intervalo_clientes() * _rng.randf_range(0.8, 1.2)
+				_proximo_cliente = Jogo.intervalo_clientes() * DiaEspecial.mult_intervalo(fracao_do_dia()) * _rng.randf_range(0.8, 1.2)
 				var cabe := Jogo.max_clientes()
 				if tutorial != null and is_instance_valid(tutorial):
 					cabe = 1  # no tutorial, um cliente de cada vez
@@ -665,7 +744,7 @@ func _process(delta: float) -> void:
 			if tempo_dia >= float(Dados.cfg("duracao_dia_segundos", 240)):
 				Jogo.mudar_fase("fechando")
 		"fechando":
-			if clientes.is_empty():
+			if clientes.is_empty() and (delivery == null or delivery.ocioso()):
 				_terminar_dia()
 	_caixa_automatico(delta)
 	_ambiente_som(delta)
@@ -751,14 +830,29 @@ func _novo_cliente() -> void:
 			receitas_possiveis(), sabores_disponiveis(), voltou)
 		Jogo.registrar_fixo(id_fixo)
 		Eventos.avisar_retrato(Dados.t("aviso_fixo_chegou", {"nome": fixo.get("nome", "")}), ClientesFixos.retrato(fixo))
+	var festa := DiaEspecial.receita_festival()
+	if fixo.is_empty() and festa != "" and receitas_possiveis().has(festa) \
+			and _rng.randf() < float(DiaEspecial.cfg("eventos").get("festival_chance", 0.35)):
+		pedido.receita = festa  # festival: muita gente pede a receita do dia
+		pedido.sem.clear()
+		pedido.fala = pedido._montar_fala(_rng, Dados.clientes)
+	var critico := _critico_vem and fixo.is_empty()
+	if critico:
+		_critico_vem = false
+		tipo = "exigente"
 	var c := Cliente.new()
 	c.name = "Cliente%d" % _numero_cliente
 	c.fixo = fixo
+	c.critico = critico
 	add_child(c)
 	c.preparar(self, _numero_cliente, tipo, pedido, _rng)
+	if critico:
+		c.falar(Dados.t("critico_fala"), 3.5)
+		Eventos.avisar(Dados.t("aviso_critico_chegou"))
 	# paciência menor quando o preço está alto
 	c.paciencia_max /= pow(Jogo.preco_mult, 1.2)
 	c.paciencia_max *= Charme.mult_paciencia(charme_estrelas())  # loja bonita: o cliente espera mais feliz
+	c.paciencia_max *= DiaEspecial.mult_paciencia()  # chuva: mais paciência; boato do rival: menos
 	c.paciencia = c.paciencia_max
 	c.global_position = nascer + Vector3(_rng.randf_range(-2, 2), 0, 0)
 	clientes.append(c)

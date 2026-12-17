@@ -25,5 +25,12 @@
   "preco_mult_max": 1.6,
   "penalidade_reputacao_sujeira_noite": 0.08,
   "mira": {"_doc": "Minigame de precisão (jeito do Diego, como Papa Louie/Good Pizza): o ingrediente fica no ar em cima do lanche/pizza, a sombra mostra onde cai e uma marquinha mostra o meio. Até por_prato momentos por prato. Distâncias em metros do meio.", "perfeito": 0.012, "bom": 0.028, "max_desvio": 0.04, "por_prato": 3, "nota_torto": 0.3, "estrela_torto": 1.0, "estrela_bom": 0.25},
-  "cidade": {"ligada": true, "perto": 240.0, "ceu": 16.0}
+  "cidade": {"ligada": true, "perto": 240.0, "ceu": 16.0},
+  "nivel_funcao": {"entregador": 4},
+  "delivery": {"primeiro": 25.0, "intervalo": [40, 70], "max_ativos": 2, "tempo_cozinha": 75.0, "viagem": {"perto": 25.0, "medio": 45.0, "longe": 70.0}, "chances": {"perto": [0.2, 0.7, 0.1], "medio": [0.2, 0.6, 0.2], "longe": [0.25, 0.4, 0.35]}, "fator_distancia": {"perto": 1.0, "medio": 1.5, "longe": 2.0}, "melhora_nivel": 0.03, "atraso_min": 0.05, "niveis_entregas": [5, 15, 30, 50], "bonus_antes": 1.3, "ruas": ["Rua das Acácias", "Av. Beira-Mar", "Rua do Sol", "Travessa da Paz", "Rua dos Ipês", "Rua Coqueiral", "Av. Central", "Rua das Gaivotas", "Rua Bela Vista", "Rua do Mercado", "Rua das Palmeiras", "Rua Sete de Setembro"]},
+  "especial_casa": {"nivel": 3, "preco_base": 11, "preco_por_ingrediente": 1.5, "peso": 3, "max_extras": 4, "max_nome": 24},
+  "eventos": {"dia": 5, "chance": 0.6, "rush_janela": [0.4, 0.65], "rush_intervalo": 0.5, "rush_gorjeta": 1.2, "chuva_intervalo": 1.3, "chuva_paciencia": 1.2, "chuva_delivery": 0.6, "festival_chance": 0.35, "festival_gorjeta": 1.5, "critico_hora": 0.3, "critico_bom": 4.5, "critico_ruim": 3.0, "critico_rep": 0.3, "critico_rep_ruim": 0.2, "critico_xp": 40},
+  "rival": {"dia": 4, "intervalo": {"promocao": 1.2, "fechado": 0.85, "normal": 1.08}, "paciencia": {"boato": 0.85}, "media_base": 3.8, "media_por_dia": 0.02, "media_max": 4.4, "minimo_clientes": 6, "rep_vitoria": 0.05, "vitorias_pra_fechar": 3},
+  "fiscal": {"dia": 3, "chance": 0.1, "aviso_segundos": 20, "multa_por_problema": 25, "rep_aprovado": 0.15, "rep_reprovado": 0.1},
+  "fluxo_cozinha": {"bom_metros": 1.5, "ruim_metros": 5.5, "mult_bom": 0.8, "mult_ruim": 1.25}
 }

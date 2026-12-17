@@ -11,6 +11,7 @@ var extra := ""  # salgado/doce/sorvete que quer junto ("" = nenhum; ver Extras)
 var fala: String = ""
 var capricho := 1.0  # anotado no bloquinho: gorjeta um pouco maior (atendimento caprichado)
 var responsavel: String = ""  # "", "jogador", "funcionario"
+var delivery := ""  # endereço, quando é pedido de delivery (sem cliente no balcão)
 
 
 ## com_fritas: a loja tem fritadeira (sem ela, ninguém pede fritas).

@@ -261,6 +261,50 @@ func segurar(item: Dictionary) -> void:
 	Eventos.mao_mudou.emit()
 
 
+# --- Pilha de caixas (só as caixas de estoque empilham na mão) ---------------------
+
+const PILHA_CAIXAS := 3
+
+
+## Todas as caixas na mão, a de cima primeiro.
+func caixas() -> Array:
+	if not segura("caixa"):
+		return []
+	return [str(segurando["ingrediente"])] + (segurando.get("pilha", []) as Array)
+
+
+func pode_empilhar_caixa() -> bool:
+	return segura("caixa") and caixas().size() < PILHA_CAIXAS
+
+
+func empilhar_caixa(ing: String) -> void:
+	var todas := caixas()
+	todas.push_front(ing)
+	_segurar_caixas(todas)
+
+
+## A primeira caixa da pilha que dá pra usar aqui (a estação não está cheia e `aceita` deixa); "" se nenhuma.
+func caixa_para(aceita := Callable()) -> String:
+	for ing in caixas():
+		if not Jogo.estacao_cheia(ing) and (not aceita.is_valid() or aceita.call(ing)):
+			return ing
+	return ""
+
+
+## Usou uma caixa: sai da pilha (a próxima fica por cima). Sem caixa nenhuma, a mão fica vazia.
+func usar_caixa(ing: String) -> void:
+	var todas := caixas()
+	todas.erase(ing)
+	if todas.is_empty():
+		esvaziar_mao()
+	else:
+		_segurar_caixas(todas)
+
+
+func _segurar_caixas(todas: Array) -> void:
+	segurar({"tipo": "caixa", "ingrediente": todas[0], "pilha": todas.slice(1)})
+
+
 ## Tira o item da mão sem efeito colateral (quem chamou já tratou o item).
 func esvaziar_mao() -> Dictionary:
 	var item := segurando
@@ -294,7 +338,8 @@ func soltar_item() -> void:
 	var item := esvaziar_mao()
 	match str(item.get("tipo", "")):
 		"caixa":
-			Jogo.devolver_caixa_a_reserva(str(item["ingrediente"]))
+			for ing in [str(item["ingrediente"])] + (item.get("pilha", []) as Array):
+				Jogo.devolver_caixa_a_reserva(str(ing))
 		"vassoura", "spray", "bloquinho", "bandeja", "taco", "esfregao":
 			if loja != null:
 				loja.ferramenta_devolvida(str(item["tipo"]))
@@ -400,12 +445,17 @@ func _montar_visual_mao() -> void:
 			carne.position = Vector3(-0.15, -0.02, 0.0)
 			mao.add_child(carne)
 		"caixa":
-			var ing := str(segurando["ingrediente"])
-			var caixa := Visuais.modelo("prop", "caixa_papelao", "", Vector3(0.32, 0.22, 0.26),
-				{"cor": Color("#B08A5A")})
-			caixa.position = Vector3(-0.2, -0.05, 0.0)
-			mao.add_child(caixa)
-			var etiqueta := Visuais.modelo("produto", ing, Jogo.ramo, Vector3(0.12, 0.03, 0.12),
-				{"forma": "cilindro", "cor": Color(str(Dados.produtos[ing].get("cor_placeholder", "#999999")))})
-			etiqueta.position = Vector3(-0.2, 0.17, 0.0)
-			mao.add_child(etiqueta)
+			# a pilha: a de cima é a que vai ser usada; as de baixo descem um pouco pra não tapar a vista
+			var todas := caixas()
+			for k in todas.size():
+				var ing := str(todas[todas.size() - 1 - k])
+				var y := -0.05 - (todas.size() - 1) * 0.12 + k * 0.23
+				var caixa := Visuais.modelo("prop", "caixa_papelao", "", Vector3(0.32, 0.22, 0.26),
+					{"cor": Color("#B08A5A")})
+				caixa.position = Vector3(-0.2, y, 0.0)
+				caixa.rotation.y = 0.08 * (k % 2) - 0.04
+				mao.add_child(caixa)
+				var etiqueta := Visuais.modelo("produto", ing, Jogo.ramo, Vector3(0.12, 0.03, 0.12),
+					{"forma": "cilindro", "cor": Color(str(Dados.produtos[ing].get("cor_placeholder", "#999999")))})
+				etiqueta.position = Vector3(-0.2, y + 0.22, 0.0)
+				mao.add_child(etiqueta)

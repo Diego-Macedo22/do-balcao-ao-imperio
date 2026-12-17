@@ -31,6 +31,9 @@ var contadores: Dictionary = {}  # perfeitos, pizzas, louça lavada... (conquist
 var conquistas: Dictionary = {}  # id -> dia em que ganhou
 var precortado: Dictionary = {}  # ingrediente -> porções já cortadas de manhã (vão direto pro lanche)
 var chapeu := ""  # chapéu escolhido no vestiário ("" = sem)
+var evento_dia: Dictionary = {}  # o que muda hoje (DiaEspecial): crítico, rush, chuva, festival, fiscal
+var rival: Dictionary = {}  # o rival do outro lado da rua ({} = ainda não abriu)
+var especial: Dictionary = {}  # especial da casa criado pelo jogador ({nome, ingredientes, preco})
 
 
 func _ready() -> void:
@@ -64,6 +67,10 @@ func novo_jogo(p_personagem: String) -> void:
 	conquistas = {}
 	precortado = {}
 	chapeu = ""
+	evento_dia = {}
+	rival = {}
+	especial = {}
+	EspecialDaCasa.aplicar()
 	iniciar_dia()
 	salvar()
 
@@ -152,11 +159,12 @@ func usar_da_estacao(ingrediente: String, qtd: int = 1) -> bool:
 
 
 ## Ingrediente mais em falta na estação que ainda tem caixa na geladeira ("" se nenhum).
-func ingrediente_para_repor() -> String:
+## `fora`: os que já estão na mão (a pilha de caixas leva coisas diferentes).
+func ingrediente_para_repor(fora: Array = []) -> String:
 	var melhor := ""
 	var menor := 1 << 30
 	for ing in ingredientes_em_uso():
-		if int(estoque_reserva.get(ing, 0)) > 0 and not estacao_cheia(ing):
+		if int(estoque_reserva.get(ing, 0)) > 0 and not estacao_cheia(ing) and not fora.has(ing):
 			var qtd := int(estoque_estacao.get(ing, 0))
 			if qtd < menor:
 				menor = qtd
@@ -256,7 +264,7 @@ func max_clientes() -> int:
 
 # --- Equipe -------------------------------------------------------------------
 
-const FUNCOES := ["cozinheiro", "atendente", "garcom", "zelador"]
+const FUNCOES := ["cozinheiro", "atendente", "garcom", "zelador", "entregador"]
 
 
 ## Sexo do modelo-base de cada função (a Marin fez a versão do outro sexo de cada um).
@@ -582,7 +590,17 @@ func fechar_dia(balanco: Dictionary) -> void:
 	dinheiro -= float(balanco["contas"])
 	Eventos.dinheiro_mudou.emit(dinheiro)
 	ganhar_xp(xp_do_fechamento())
+	var notas: Array = registro.get("notas", [])
+	var media := 0.0
+	for n in notas:
+		media += float(n) / notas.size()
+	var placar := DiaEspecial.placar_rival(media, notas.size())
 	dia += 1
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	DiaEspecial.sortear(dia, rng, receitas_disponiveis())
+	if placar != "":
+		evento_dia["placar_rival"] = placar
 	iniciar_dia()
 	salvar()
 
@@ -601,6 +619,7 @@ func para_dict() -> Dictionary:
 		"fixos": fixos, "tutorial_feito": tutorial_feito, "demo": demo,
 		"receitas_vistas": receitas_vistas, "contadores": contadores, "conquistas": conquistas,
 		"precortado": precortado, "chapeu": chapeu,
+		"evento_dia": evento_dia, "rival": rival, "especial": especial,
 	}
 
 
@@ -631,6 +650,10 @@ func de_dict(d: Dictionary) -> void:
 	conquistas = d.get("conquistas", {})
 	precortado = _para_int(d.get("precortado", {}))
 	chapeu = str(d.get("chapeu", ""))
+	evento_dia = d.get("evento_dia", {})
+	rival = d.get("rival", {})
+	especial = d.get("especial", {})
+	EspecialDaCasa.aplicar()
 	iniciar_dia()
 
 

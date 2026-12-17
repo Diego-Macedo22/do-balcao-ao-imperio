@@ -24,6 +24,7 @@ var _balao: Label3D
 var _anel: AnelCoracoes  # paciência em corações
 var coracoes := 5
 var fixo: Dictionary = {}  # cliente fixo da Marin (ClientesFixos); vazio = cliente comum
+var critico := false  # o crítico gastronômico do dia (DiaEspecial): avalia rigoroso e mexe na reputação
 var _voz_tocada := false
 var _voz := "medio"  # resmungo da Marin: grave, medio ou agudo (sorteado pelo modelo)
 var _tom := 1.0
@@ -553,6 +554,7 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 		Visuais.tocar("erro_pedido")  # lanche errado
 	var bonus_combo := float(ramo_dados.get("acompanhamentos", {}).get("combo", {}).get("gorjeta", 1.0)) \
 		if bool(avaliacao.get("combo", false)) else 1.0
+	bonus_combo *= DiaEspecial.mult_gorjeta(pedido.receita, loja.fracao_do_dia() if loja != null and loja.has_method("fracao_do_dia") else 0.0)
 	pagamento = Pedido.calcular_pagamento(pedido.preco(lanche, ramo_dados), nota_lanche,
 		espera, float(dados_tipo.get("gorjeta_mult", 1.0)) * gorjeta_mult_extra * Jogo.efeito("gorjeta_mult", 1.0) * bonus_combo * pedido.capricho \
 			* (Charme.mult_gorjeta(loja.charme_estrelas()) if loja != null and loja.has_method("charme_estrelas") else 1.0))
@@ -562,6 +564,8 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 	avaliacao["nota_final"] = nota
 	Jogo.registrar_atendimento(nota)
 	_registrar_etapas(lanche, nota)
+	if critico:
+		Eventos.avisar(DiaEspecial.critico_avaliou(nota), "bom" if nota >= 4.0 else "ruim")
 	var chave := "falas_feliz" if nota >= 4.0 else ("falas_ok" if pagamento["paga"] else "falas_bravo")
 	var humor := "feliz" if nota >= 4.0 else ("bravo" if not pagamento["paga"] else "")
 	if nota_lanche < 3.0 and pagamento["paga"]:

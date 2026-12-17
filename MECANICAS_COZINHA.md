@@ -66,16 +66,28 @@ Quando o Duet subir a pesquisa dele dos 20 jogos (`PESQUISA_20_JOGOS.md`), junto
 
 Também no celular: botão do **livro de receitas** no canto de cima da tela de toque.
 
-## 🔍 Analisar (o Diego decide)
-- **Minigame de precisão em cada etapa** (Papa Louie: barra pra parar no ponto certo do molho; Cooking Mama: traçar o corte). Deixa mais "jogo", mas pode cansar no 50º lanche.
-- **Cozinha cooperativa local (2 jogadores)** (Overcooked, PlateUp). Muito pedido pelo público, mas é muito trabalho em primeira pessoa e no celular.
-- **Layout da cozinha como estratégia** (PlateUp): onde você põe a chapa muda o tempo de cada pedido. A gente já tem o "mover móvel"; falta o jogo recompensar o layout.
-- **Pedido por teclado / atalhos de receita** (Cook Serve Delicious). Ótimo no PC, ruim no celular.
-- **Críticos e eventos com regra especial** (Good Pizza: o crítico; Kebab Chefs: rush hour). Bom pra variedade a partir do dia 5.
-- **Histórias de clientes em capítulos** (Good Pizza, Venba). Dá alma, mas pede texto e arte.
-- **Especial da casa criado pelo jogador** (Good Pizza, Papa Louie "Special Recipes"). Combina, mas mexe no sistema de pedidos.
-- **Delivery com mapa da cidade** (Cooking Fever, Restaurant Tycoon 2). É o caminho pro modo franquia; depende do mapa do Duet.
-- **Higiene e fiscal da vigilância sanitária** (Chef Life, Cooking Simulator). Realista; pode ficar engraçado se for cômico.
+### Terceira rodada (o Diego decidiu as que estavam em Analisar, via Duet, 17/12)
+
+| Mecânica | Como ficou no nosso |
+|---|---|
+| **Minigame de precisão, do jeito do Diego** | Nada de barrinha. O ingrediente cai de cima, com a sombra e uma marquinha vermelha no meio do lanche; você solta mirando nela. "No meio!", "Quase!" ou "Ficou torto" (a camada fica torta de verdade). São 3 momentos por prato (pizza: molho e queijo), e a nota vale na etapa **Montagem**. Números em `config.json` → `mira`. |
+| **Pratos novos** | Cachorro-quente (corta o pão, salsicha na frigideira, molhos por cima), balde de asinhas (frita 4 e põe no balde) e pastel (massa, recheio, fecha e frita). Modelos do Duet. |
+| **Layout da cozinha como estratégia** | Toda vez que um móvel muda de lugar aparece "Fluxo da cozinha: ★★★★☆", com o caminho mais comprido (ex.: "a chapa está a 4,2 m da bancada"). As distâncias que contam são geladeira → bancada, chapa → bancada, fritadeira → bancada e bancada → janela/caixa. Pra você, é andar menos; pro cozinheiro, o tempo de montar vai de ×1,25 (espalhada) a ×0,8 (tudo colado). `config.json` → `fluxo_cozinha`. |
+| **Críticos e eventos com regra especial (dia 5+)** | No começo do dia aparece "Hoje na cidade". **Crítico:** chega por volta de 30% do dia, é exigente, e lanche perfeito dá reputação e XP (ruim tira). **Hora do rush:** no meio do dia, clientes em dobro e gorjeta maior. **Chuva:** menos gente, mais paciência e mais delivery. **Festival:** uma receita do dia que muita gente pede e paga gorjeta melhor. `config.json` → `eventos`. |
+| **Especial da casa** | Nível 3, na pausa → "Especial da casa": você dá o nome e escolhe até 4 coisas pro pão com carne. Ele entra no cardápio, os clientes pedem e aparece no livro e no trilho. O preço é R$ 11 + R$ 1,50 por ingrediente. |
+| **Fiscal da vigilância sanitária** | Raro (10% dos dias, a partir do dia 3). A loja avisa 20 s antes, ele entra com a prancheta falando bobagem ("Isso no chão é refrigerante ou arte moderna?"), passa pelo salão e pela pia e dá o veredito. Loja limpa ganha o selo de higiene (reputação). Cada sujeira no chão e cada prato sujo acima de 2 na pia vira R$ 25 de multa. |
+| **Delivery com o mapa da cidade** | O entregador libera no nível 4 e ganha R$ 26 por dia. Ele espera na calçada, do lado da moto. Chega um pedido de delivery (o trilho mostra "DELIVERY"); você faz o lanche e entrega pra ele, que sai pela rua. No mapa (fale com ele de mão vazia, ou pausa → "Mapa da cidade") você vê a cidade 2 de cima, os 24 endereços do Duet (perto, médio e longe), o prazo de cada pedido e a motinha indo e voltando. A tabela de antes, no prazo ou atrasa é a do Duet, e o nível do entregador (5, 15, 30 e 50 entregas) tira atraso, principalmente nas entregas longe. Chegar antes aumenta a gorjeta. Ele volta e deixa o dinheiro no balcão. `config.json` → `delivery`. |
+| **Rival do outro lado da rua** | A partir do dia 4 abre a **Bigode Lanches** (o prédio de restaurante rival do Duet) bem em frente, com a placa da jogada do dia: promoção 2 por 1 (vem menos gente), boato do cabelo no lanche (clientes com menos paciência), "fechado pra reforma" (a clientela dele vem pra cá) ou normal. No fim do dia, a sua nota média contra a dele: ganhar dá um pouco de reputação, e 3 vitórias seguidas fecham o rival por um dia. `config.json` → `rival`. |
+| **Pilha na mão, só pras caixas de estoque** | Com uma caixa na mão, a geladeira oferece "pôr mais uma na pilha", até 3, de coisas diferentes. Cada estação repõe a caixa que cabe nela e as outras continuam na mão. Soltar devolve a pilha toda. Na bancada nada empilha. |
+| **Cidade 2 do Duet** | A loja fica dentro da cidade: bairros, rotatória, praia, shopping, lojas do rival e o motel de kitnets (casa do jogador). Perto vem tudo em MultiMesh, e longe vem a malha leve. A distância muda com a qualidade gráfica. |
+
+## ⏳ Fica pra depois (o Diego decidiu)
+- **Histórias de clientes em capítulos** e **um tipo de restaurante por capítulo**. O foco agora é a lanchonete.
+- **Mapa clicável com viagem rápida** e **quiosque da praia** (o Duet já deixou o marcador `ponto_da_praia`).
+- **O jogador entregar de moto**, num futuro distante.
+
+## ❌ Fora por enquanto
+- **Cozinha cooperativa de 2 jogadores**, **atalhos de teclado** (o jogo é de celular) e **restaurante de evento por tempo limitado**.
 
 ## ❌ Recusado
 - **Cozinha caótica de propósito** (Overcooked: fogo espalhando, cozinha que se mexe). É o oposto do que o Diego pediu ("um pouco mais calmo").
@@ -93,11 +105,11 @@ Também no celular: botão do **livro de receitas** no canto de cima da tela de 
 |---|---|---|---|
 | 1 | Pedido que vira conversa, clientes fixos com história (Good Pizza, My Cafe) | ✅ Entra | Já temos os clientes fixos da Marin e falas; falta o pedido "do jeito deles". |
 | 2 | Paciência em corações e tipos de cliente (Diner Dash) | ✅ Já tem | Corações em anel em cima da cabeça; anotar devolve um. |
-| 3 | Carregar pilha na mão e agir chegando perto (Burger Please!, Pizza Ready!) | 🔍 Analisar | Bom no celular, mas brigaria com a bancada "de verdade" que o Diego acabou de pedir. Pode valer só pra caixas de estoque. |
+| 3 | Carregar pilha na mão e agir chegando perto (Burger Please!, Pizza Ready!) | ✅ Só caixas | Entrou só pras caixas de estoque (até 3 na mão). |
 | 4 | Funcionário que sobe de nível e tem felicidade (Restaurant Tycoon 2, My Cafe) | ✅ Entra | Já sorteamos nome e mania; nível e felicidade são o passo seguinte. |
 | 5 | Decoração com efeito de verdade (Cafe Master Story, My Cafe) | ✅ Entra | O charme já existe; falta enfeite perto da estação valer gorjeta/preço. |
-| 6 | Delivery com prazo e gorjeta que cai (Supermarket Simulator, Bakery Simulator) | 🔍 Analisar | Depende do mapa da cidade; é a porta pro modo franquia. |
-| 7 | Cada tipo de restaurante como capítulo (Eatventure, Idle Restaurant Tycoon) | 🔍 Analisar | Encaixa no "império"; o Diego decide se o jogo vira só restaurante por enquanto. |
-| 8 | Restaurante de evento por tempo limitado (Idle Restaurant Tycoon) | 🔍 Analisar | Divertido (barraca de festa junina), mas é coisa de jogo-serviço. |
+| 6 | Delivery com prazo e gorjeta que cai (Supermarket Simulator, Bakery Simulator) | ✅ Entrou | Entregador da loja, mapa da cidade 2, prazo e gorjeta pela rapidez. |
+| 7 | Cada tipo de restaurante como capítulo (Eatventure, Idle Restaurant Tycoon) | ⏳ Depois | Foco na lanchonete por agora. |
+| 8 | Restaurante de evento por tempo limitado (Idle Restaurant Tycoon) | ❌ Fora por ora | Coisa de jogo-serviço. |
 | 9 | Ganho offline com teto (Eatventure) | ❌ Recusado por ora | Puxa pro idle; o Diego quer o trabalho na mão. Pode voltar no modo franquia. |
-| 10 | Rival do outro lado da rua (Good Pizza, Restaurant Empire) | 🔍 Analisar | Já previsto no DESIGN.md; sabotagem tem que ser rara e engraçada. |
+| 10 | Rival do outro lado da rua (Good Pizza, Restaurant Empire) | ✅ Entrou | Bigode Lanches em frente, com a jogada do dia. |
