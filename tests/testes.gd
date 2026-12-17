@@ -51,6 +51,7 @@ func _ready() -> void:
 	await _teste_mecanicas_cozinha()
 	await _teste_telas_cabem()
 	await _teste_mira()
+	await _teste_pratos_novos()
 	print("\n%d/%d testes passaram" % [_total - _falhas, _total])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
 	get_tree().quit(1 if _falhas > 0 else 0)
@@ -2600,6 +2601,94 @@ func _teste_mira() -> void:
 	checar(molho != null and molho.position.x > 0.02, "o molho fora do meio aparece fora do meio")
 	vis.free()
 	await _esperar(1.2)
+	Engine.time_scale = 1.0
+	loja.queue_free()
+	Jogo.demo = false
+	await _esperar(0.2)
+
+
+func _teste_pratos_novos() -> void:
+	print("Pratos novos do Duet: cachorro-quente, balde de asinhas e pastel")
+	Jogo.novo_jogo("mina")
+	Jogo.aplicar_demo()
+	Jogo.fase = "aberta"
+	var loja := Loja.new()
+	add_child(loja)
+	await _esperar(0.3)
+	var possiveis := loja.receitas_possiveis()
+	checar(possiveis.has("cachorro_ketchup") and possiveis.has("balde_asinhas") and possiveis.has("pastel_queijo"),
+		"na demo, cachorro-quente, asinhas e pastel entram no cardápio")
+	var j: Jogador = loja.jogador
+	var b: BancadaMontagem = loja.bancada
+	var r: Dictionary = Dados.ramos[Jogo.ramo]
+	Engine.time_scale = 4.0
+	# cachorro-quente: corta o pão, salsicha espera na bancada, solta no corte, ketchup por cima
+	checar(b.escolher("pao_hotdog") and b.na_tabua == "pao_hotdog", "o pão de cachorro vai pra tábua")
+	b.cortar()
+	await _esperar(BancadaMontagem.TEMPO_CORTE + 0.4)
+	checar(b.montagem == ["pao_hotdog"] and b.prato() == "cachorro", "cortado, vira a base do cachorro-quente")
+	if loja.fogao != null:
+		checar(loja.fogao.colocar_carne(null, "salsicha"), "a salsicha vai pra frigideira do fogão")
+	j.segurar({"tipo": "carne", "ingrediente": "salsicha", "ponto": "ponto"})
+	checar(b.acao(j) == Dados.t("acao_salsicha_na_bancada"), "com a salsicha na mão, a bancada oferece guardar")
+	b.interagir(j)
+	checar(j.mao_vazia() and b.estoque_pote("salsicha") == 1, "a salsicha espera no potinho da bancada")
+	checar(b.aceita_mira("salsicha"), "soltar a salsicha no pão é momento de mira")
+	b.proximo_desvio = Vector2(0.003, 0.0)
+	checar(b.escolher("salsicha") and b.miras == ["perfeito"], "salsicha no meio do corte")
+	checar(b.escolher("ketchup"), "ketchup por cima")
+	var cachorro := b.embrulhar()
+	var ped := Pedido.new()
+	ped.receita = "cachorro_ketchup"
+	checar(float(ped.avaliar(cachorro, r)["nota"]) >= 4.9, "cachorro-quente certo tira nota cheia")
+	var vis := LancheVisual.criar_do(cachorro)
+	checar(vis.get_child_count() == 3, "o cachorro-quente aparece com pão, salsicha e molho")
+	vis.free()
+	# asinhas: fritadeira, porção na bancada, balde e 4 asinhas
+	var fr: Fritadeira = loja.fritadeira
+	checar(fr.item_para_por() == "asinha" or fr.item_para_por() == "peixe", "a fritadeira oferece as asinhas do estoque")
+	checar(fr.por_asinhas(), "asinhas na fritadeira")
+	var k := fr.cesto_de(null, "asinha")
+	fr.cestos[k]["segundos"] = fr.tempo_fritar("asinha") + 0.5
+	await _esperar(0.1)
+	var porcao := fr.tirar(k)
+	checar(porcao.get("tipo") == "asinhas" and int(porcao.get("n", 0)) == Pratos.ASINHAS_NO_BALDE, "sai uma porção de asinhas no ponto")
+	j.segurar(porcao)
+	b.interagir(j)
+	checar(b.estoque_pote("asinha") == Pratos.ASINHAS_NO_BALDE, "a porção espera na bancada")
+	checar(b.escolher("balde") and b.prato() == "asinhas", "o balde é a base")
+	for i in Pratos.ASINHAS_NO_BALDE:
+		b.escolher("asinha")
+	var balde := b.embrulhar()
+	ped.receita = "balde_asinhas"
+	checar(float(ped.avaliar(balde, r)["nota"]) >= 4.9, "balde com 4 asinhas no ponto tira nota cheia")
+	# pastel: massa, recheio, fecha, frita, entrega
+	checar(b.escolher("massa_pastel") and b.prato() == "pastel", "a massa de pastel abre o pastel")
+	b.proximo_desvio = Vector2(0.0, 0.05)
+	b.escolher("recheio_queijo")
+	checar(b.miras == ["torto"], "recheio longe do anel fica torto")
+	var cru := b.embrulhar()
+	checar(cru.get("tipo") == "pastel_cru", "fechar o pastel dá um pastel cru (não embrulha)")
+	j.segurar(cru)
+	checar(fr.acao(j) == Dados.t("acao_fritar_pastel"), "fritadeira oferece fritar o pastel")
+	fr.interagir(j)
+	checar(j.mao_vazia(), "o pastel vai pro cesto")
+	k = fr.cesto_de(null, "pastel")
+	fr.cestos[k]["segundos"] = fr.tempo_fritar("pastel") + 0.5
+	await _esperar(0.1)
+	var pastel := fr.tirar(k)
+	checar(pastel.get("tipo") == "lanche" and pastel.get("ingredientes") == ["massa_pastel", "recheio_queijo"] and pastel.get("ponto") == "ponto",
+		"frito, o pastel vira lanche pronto")
+	ped.receita = "pastel_queijo"
+	var av := ped.avaliar(pastel, r)
+	checar(float(av["nota"]) < 5.0 and float(av["nota"]) >= 4.0 and av["mira"] == ["torto"], "o recheio torto tira um pouco da nota do pastel")
+	var vp := LancheVisual.criar_do(pastel)
+	checar(vp.get_child_count() == 1, "na mão, o pastel é o pastel frito")
+	vp.free()
+	var coz := Funcionario.new()
+	ped.receita = "pastel_queijo"
+	checar(not coz.sabe_fazer(ped), "o cozinheiro ainda não faz os pratos novos")
+	coz.free()
 	Engine.time_scale = 1.0
 	loja.queue_free()
 	Jogo.demo = false

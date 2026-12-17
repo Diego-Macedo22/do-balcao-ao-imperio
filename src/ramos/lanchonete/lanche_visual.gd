@@ -5,7 +5,8 @@ extends RefCounted
 ## O pão aparece cortado: a base (pao_baixo) embaixo e, com o lanche fechado, a tampa (pao_cima) em cima.
 
 ## Na pilha, o ingrediente aparece já cortado/fatiado.
-const MODELO_NA_PILHA := {"pao": "pao_baixo", "tomate": "tomate_fatia", "cebola": "cebola_fatia"}
+const MODELO_NA_PILHA := {"pao": "pao_baixo", "tomate": "tomate_fatia", "cebola": "cebola_fatia",
+	"asinha": "asinha_pronto", "balde": "balde_asinhas_vazio"}
 ## Quanto cada um "afunda" no de baixo (folha e queijo são molinhos).
 const ENCAIXE := {"alface": 0.45, "queijo": 0.5, "bacon": 0.4, "presunto": 0.4}
 
@@ -19,10 +20,14 @@ const ASSENTAR := 0.22
 static func criar_do(lanche: Dictionary) -> Node3D:
 	if PizzaVisual.eh_lanche_pizza(lanche):
 		return PizzaVisual.criar(lanche)
+	if Pratos.prato(lanche.get("ingredientes", [])) != "":
+		return Pratos.criar_do(lanche)
 	return criar(lanche.get("ingredientes", []), Jogo.ramo, true)
 
 
 static func criar(ingredientes: Array, ramo: String, fechado: bool = false) -> Node3D:
+	if Pratos.prato(ingredientes) != "":
+		return Pratos.criar(ingredientes, fechado)  # cachorro-quente, balde de asinhas, pastel
 	var raiz := Node3D.new()
 	raiz.name = "Lanche"
 	var y := 0.0

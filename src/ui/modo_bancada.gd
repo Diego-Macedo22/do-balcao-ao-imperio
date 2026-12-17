@@ -44,7 +44,16 @@ func _no_da_bancada(ing: String) -> Node3D:
 			return c["no"]
 	if bancada._bisnagas.has(ing):
 		return bancada._bisnagas[ing]
+	if bancada.has_method("no_espera"):
+		return bancada.no_espera(ing)  # salsicha/asinhas fritas esperando no potinho
 	return null
+
+
+## Quanto tem pra pegar daquele pote.
+func estoque(ing: String) -> int:
+	if bancada.has_method("estoque_pote"):
+		return bancada.estoque_pote(ing)
+	return int(Jogo.estoque_estacao.get(ing, 0))
 
 
 func iniciar(p_bancada: Node3D, lista: Array) -> void:
@@ -191,7 +200,7 @@ func _modelo(ing: String, lado: float) -> Node3D:
 
 func _atualizar_rotulos() -> void:
 	for p in _potes:
-		var n := int(Jogo.estoque_estacao.get(p["ing"], 0))
+		var n := estoque(p["ing"])
 		var txt := "%s ×%d" % [Dados.nome_ingrediente(p["ing"]), n] if p == _pote(_sobre) or n <= 0 else "×%d" % n
 		var prontas := int(Jogo.precortado.get(p["ing"], 0))
 		if prontas > 0:
@@ -254,7 +263,7 @@ func _lugar_alvo(nome: String) -> Vector3:
 func alvo_de(ing: String) -> String:
 	if pizza:
 		return "pilha"  # tudo vai pra pizza (as coberturas inteiras a bancada corta sozinha)
-	if bancada.precisa_cortar(ing) and int(Jogo.precortado.get(ing, 0)) > 0 and not bancada.eh_de_fritar(ing) and ing != "pao":
+	if bancada.precisa_cortar(ing) and int(Jogo.precortado.get(ing, 0)) > 0 and not bancada.eh_de_fritar(ing) and not Pratos.eh_base(ing):
 		return "pilha"  # já cortado de manhã
 	return "tabua" if bancada.precisa_cortar(ing) else "pilha"
 
@@ -343,7 +352,7 @@ func clicar(mouse: Vector2) -> void:
 func _pegar(i: int) -> void:
 	var p: Dictionary = _potes[i]
 	var ing: String = p["ing"]
-	if int(Jogo.estoque_estacao.get(ing, 0)) <= 0 or (pizza and not bancada.pode(ing)):
+	if estoque(ing) <= 0 or (pizza and not bancada.pode(ing)):
 		if p["no"] is Node3D:
 			_tremer(p["no"])
 		Visuais.tocar("erro_pedido", -10.0)
@@ -493,7 +502,7 @@ func _process(_delta: float) -> void:
 		_fantasma.position = _fantasma.position.lerp(alvo, 0.45)
 		# mirando, o que aparece no ar é a camada em tamanho de verdade (dá pra ver a beirada contra o pão)
 		if mirando and _no_ar == null and not pizza:
-			_no_ar = LancheVisual._peca(_segurando, Jogo.ramo, 0.0)
+			_no_ar = Pratos.peca(_segurando)
 			_fantasma.add_child(_no_ar)
 			var k := maxf(_fantasma.scale.x, 0.001)
 			_no_ar.scale = Vector3.ONE / k  # o fantasma é miniatura (cabe no pote): desfaz a escala

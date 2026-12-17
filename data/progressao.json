@@ -32,7 +32,15 @@
     "pao",
     "frango",
     "linguica",
-    "peixe"
+    "peixe",
+    "pao_hotdog",
+    "salsicha",
+    "balde",
+    "asinha",
+    "massa_pastel",
+    "recheio_queijo",
+    "recheio_carne",
+    "recheio_frango"
   ],
   "ingredientes": {
     "pao": {
@@ -186,6 +194,46 @@
       "nivel": 5,
       "preco_liberar": 90,
       "preco_no_lanche": 3.5
+    },
+    "pao_hotdog": {
+      "nivel": 3,
+      "preco_liberar": 0,
+      "preco_no_lanche": 2.0
+    },
+    "salsicha": {
+      "nivel": 3,
+      "preco_liberar": 80,
+      "preco_no_lanche": 4.0
+    },
+    "balde": {
+      "nivel": 4,
+      "preco_liberar": 0,
+      "preco_no_lanche": 1.0
+    },
+    "asinha": {
+      "nivel": 4,
+      "preco_liberar": 180,
+      "preco_no_lanche": 5.0
+    },
+    "massa_pastel": {
+      "nivel": 5,
+      "preco_liberar": 0,
+      "preco_no_lanche": 2.0
+    },
+    "recheio_queijo": {
+      "nivel": 5,
+      "preco_liberar": 90,
+      "preco_no_lanche": 3.0
+    },
+    "recheio_carne": {
+      "nivel": 5,
+      "preco_liberar": 110,
+      "preco_no_lanche": 4.0
+    },
+    "recheio_frango": {
+      "nivel": 5,
+      "preco_liberar": 110,
+      "preco_no_lanche": 4.0
     }
   },
   "equipamentos": {
@@ -458,5 +506,6 @@
       "id": "dourado",
       "nivel": 7
     }
-  ]
+  ],
+  "_doc_pratos_novos": "Pratos do Duet depois da pizza, feitos na bancada do lanche (src/ramos/lanchonete/pratos.gd): cachorro-quente no nível 3 (pão de cachorro cortado na tábua, salsicha na frigideira do fogão, molhos das bisnagas), balde de asinhas no 4 (asinhas na fritadeira, 4 por balde) e pastel no 5 (massa, recheio, fecha e frita). Ficam fora das cubas: pão, balde e massa em potinhos; salsicha e asinha no congelador."
 }

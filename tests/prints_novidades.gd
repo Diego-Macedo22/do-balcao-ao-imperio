@@ -76,6 +76,55 @@ func _ready() -> void:
 	get_viewport().get_texture().get_image().save_png(_saida.path_join("novo_5_mira_torto.png"))
 	tm.fechar()
 	await get_tree().create_timer(0.5).timeout
+	# pratos novos do Duet na bancada, vistos lá de cima
+	Jogo.aplicar_demo()
+	for ing in ["pao_hotdog", "balde", "massa_pastel", "recheio_queijo", "recheio_carne", "ketchup", "mostarda", "maionese"]:
+		if not Jogo.liberados.has(ing):
+			Jogo.liberados.append(ing)
+		Jogo.estoque_estacao[ing] = 5
+	b.descartar()
+	b._empilhar("pao_hotdog")
+	b.receber_espera("salsicha", ["ponto"])
+	b._da_espera("salsicha")
+	for molho in ["ketchup", "mostarda", "maionese"]:
+		b.adicionar(molho)
+	b.receber_espera("asinha", ["ponto", "ponto", "ponto", "ponto"])
+	await _bancada_de_cima(b, "novo_6_cachorro")
+	b.descartar()
+	b.escolher("balde")
+	for i in 2:
+		b.proximo_desvio = Vector2(0.01 * i, 0.0)
+		b.escolher("asinha")
+	await _bancada_de_cima(b, "novo_7_balde")
+	b.descartar()
+	b.escolher("massa_pastel")
+	b.escolher("recheio_queijo")
+	b.escolher("recheio_carne")
+	await _bancada_de_cima(b, "novo_8_pastel")
+	# na fritadeira: pastel e asinhas
+	var fr: Fritadeira = loja.fritadeira
+	fr.por_pastel({"ingredientes": ["massa_pastel", "recheio_queijo"]})
+	fr.por_asinhas()
+	await get_tree().create_timer(0.6).timeout
+	for c in fr.cestos:
+		if c["fritando"]:
+			c["segundos"] = fr.tempo_fritar(c["item"]) + 0.5
+	await get_tree().create_timer(0.3).timeout
+	var fp := fr.global_position
+	await _foto(cam, "novo_9_fritadeira", func():
+		cam.global_position = fp + fr.global_basis * Vector3(0.1, 1.5, 0.9)
+		cam.look_at(fp + Vector3(0, 0.8, 0)))
+	# na mão: cachorro, balde cheio e pastel frito
+	var j := loja.jogador
+	for item in [{"tipo": "lanche", "ingredientes": ["pao_hotdog", "salsicha", "ketchup", "mostarda"]},
+			{"tipo": "lanche", "ingredientes": ["balde", "asinha", "asinha", "asinha", "asinha"]},
+			{"tipo": "lanche", "ingredientes": ["massa_pastel", "recheio_queijo"], "ponto": "ponto"}]:
+		j.segurar(item)
+		await get_tree().create_timer(0.3).timeout
+		await _foto(j.camera, "novo_10_mao_%s" % Pratos.prato(item["ingredientes"]), func():
+			j.camera.current = true
+			j.camera.rotation.x = -0.25)
+	j.esvaziar_mao()
 	# retrato com cada chapéu
 	for id in ["bone", "chef", "dourado"]:
 		var ret := RetratoChef.new()
@@ -99,3 +148,13 @@ func _foto(camera: Camera3D, nome: String, preparar: Callable) -> void:
 	await get_tree().create_timer(0.3).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(_saida.path_join(nome + ".png"))
+
+
+func _bancada_de_cima(b: BancadaMontagem, nome: String) -> void:
+	loja.abrir_montagem(b)
+	await get_tree().create_timer(0.8).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(_saida.path_join(nome + ".png"))
+	(loja._tela_aberta as TelaMontagem).fechar()
+	await get_tree().create_timer(0.5).timeout
+

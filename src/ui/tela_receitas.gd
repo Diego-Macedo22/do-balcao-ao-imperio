@@ -184,6 +184,9 @@ func _mostrar(id: String) -> void:
 func _como_fazer(ings: Array, pizza: bool) -> String:
 	if pizza:
 		return Dados.t("receitas_passos_pizza")
+	var prato := Pratos.prato(ings)
+	if prato != "":
+		return Dados.t("receitas_passos_" + prato)  # cachorro-quente, asinhas, pastel
 	var linhas := []
 	var cortar: Array = Dados.ramo(Jogo.ramo).get("cortar", [])
 	for ing in ings:

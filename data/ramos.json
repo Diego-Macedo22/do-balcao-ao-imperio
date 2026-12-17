@@ -34,7 +34,15 @@
       "milho",
       "frango_desfiado",
       "catupiry",
-      "bacon_cubo"
+      "bacon_cubo",
+      "pao_hotdog",
+      "salsicha",
+      "balde",
+      "asinha",
+      "massa_pastel",
+      "recheio_queijo",
+      "recheio_carne",
+      "recheio_frango"
     ],
     "ingredientes_fixos": [
       "pao",
@@ -48,7 +56,8 @@
     "cortar": [
       "pao",
       "tomate",
-      "batata"
+      "batata",
+      "pao_hotdog"
     ],
     "fritar": [
       "batata"
@@ -59,6 +68,14 @@
       "peixe": {
         "tempo": 14.0,
         "margem": 8.0
+      },
+      "asinha": {
+        "tempo": 15.0,
+        "margem": 9.0
+      },
+      "pastel": {
+        "tempo": 10.0,
+        "margem": 7.0
       }
     },
     "acompanhamentos": {
@@ -367,6 +384,107 @@
           "catupiry"
         ],
         "preco": 30,
+        "peso": 1
+      },
+      "cachorro_puro": {
+        "prato": "cachorro",
+        "ingredientes": [
+          "pao_hotdog",
+          "salsicha"
+        ],
+        "preco": 9,
+        "peso": 2
+      },
+      "cachorro_ketchup": {
+        "prato": "cachorro",
+        "ingredientes": [
+          "pao_hotdog",
+          "salsicha",
+          "ketchup"
+        ],
+        "preco": 10,
+        "peso": 2
+      },
+      "cachorro_maionese": {
+        "prato": "cachorro",
+        "ingredientes": [
+          "pao_hotdog",
+          "salsicha",
+          "maionese"
+        ],
+        "preco": 10,
+        "peso": 1
+      },
+      "cachorro_ketchup_mostarda": {
+        "prato": "cachorro",
+        "ingredientes": [
+          "pao_hotdog",
+          "salsicha",
+          "ketchup",
+          "mostarda"
+        ],
+        "preco": 11,
+        "peso": 2
+      },
+      "cachorro_completo": {
+        "prato": "cachorro",
+        "ingredientes": [
+          "pao_hotdog",
+          "salsicha",
+          "ketchup",
+          "maionese",
+          "mostarda"
+        ],
+        "preco": 13,
+        "peso": 1
+      },
+      "balde_asinhas": {
+        "prato": "asinhas",
+        "ingredientes": [
+          "balde",
+          "asinha",
+          "asinha",
+          "asinha",
+          "asinha"
+        ],
+        "preco": 24,
+        "peso": 2
+      },
+      "pastel_queijo": {
+        "prato": "pastel",
+        "ingredientes": [
+          "massa_pastel",
+          "recheio_queijo"
+        ],
+        "preco": 9,
+        "peso": 2
+      },
+      "pastel_carne": {
+        "prato": "pastel",
+        "ingredientes": [
+          "massa_pastel",
+          "recheio_carne"
+        ],
+        "preco": 11,
+        "peso": 2
+      },
+      "pastel_frango": {
+        "prato": "pastel",
+        "ingredientes": [
+          "massa_pastel",
+          "recheio_frango"
+        ],
+        "preco": 11,
+        "peso": 1
+      },
+      "pastel_carne_queijo": {
+        "prato": "pastel",
+        "ingredientes": [
+          "massa_pastel",
+          "recheio_carne",
+          "recheio_queijo"
+        ],
+        "preco": 13,
         "peso": 1
       }
     },

@@ -276,7 +276,7 @@ func soltar_item() -> void:
 	if mao_vazia():
 		return
 	if segura("carne") or segura("lanche") or segura("fritas") or segura("batata_palito") or segura("bebida") \
-			or segura("extra") or segura("pizza"):
+			or segura("extra") or segura("pizza") or segura("asinhas") or segura("pastel_cru"):
 		Eventos.avisar(Dados.t("aviso_jogue_no_lixo"))
 		return
 	if segura("dinheiro"):
@@ -376,6 +376,16 @@ func _montar_visual_mao() -> void:
 			porcao.scale = Vector3.ONE * 0.7
 			porcao.position = Vector3(-0.12, -0.06, 0.0)
 			mao.add_child(porcao)
+		"asinhas":  # porção que saiu da fritadeira, a caminho do balde na bancada
+			var porcao := Pratos.porcao_asinhas(int(segurando.get("n", Pratos.ASINHAS_NO_BALDE)), str(segurando.get("ponto", "")))
+			porcao.scale = Vector3.ONE * 0.8
+			porcao.position = Vector3(-0.14, -0.06, 0.0)
+			mao.add_child(porcao)
+		"pastel_cru":  # fechado, a caminho da fritadeira
+			var pastel := Pratos.modelo("pastel_cru")
+			pastel.scale *= 0.8
+			pastel.position = Vector3(-0.14, -0.06, 0.0)
+			mao.add_child(pastel)
 		"louca":
 			var pilha := Pia.visual_na_mao(int(segurando.get("n", 1)))
 			pilha.position = Vector3(0, -0.06, 0)

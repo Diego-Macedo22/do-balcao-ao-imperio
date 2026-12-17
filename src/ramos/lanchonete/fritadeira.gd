@@ -373,12 +373,34 @@ func pode_peixe() -> bool:
 	return Jogo.ingredientes_em_uso().has("peixe")
 
 
+## Mão vazia na fritadeira: o que entra do estoque (peixe ou asinhas). Vai o que os pedidos pedem.
+func item_para_por() -> String:
+	var opcoes: Array = []
+	for ing in ["asinha", "peixe"]:
+		if Jogo.ingredientes_em_uso().has(ing) and Jogo.tem_na_estacao(ing):
+			opcoes.append(ing)
+	if opcoes.size() <= 1:
+		return "" if opcoes.is_empty() else str(opcoes[0])
+	if loja != null:
+		for p in loja.tickets:
+			var quer: Array = (p as Pedido).esperado(Dados.ramo(Jogo.ramo))
+			for ing in opcoes:
+				if quer.has(ing) and cesto_de(null, ing) < 0:
+					return str(ing)
+	return str(opcoes[0])
+
+
+## Nome do que está no cesto, pros textos ("fritas", "peixe", "asinhas", "pastel").
+static func nome_item(item: String) -> String:
+	return Dados.t("frito_" + (item if item != "" else "batata"))
+
+
 # --- Interação ---------------------------------------------------------------------
 
 func acao(j: Jogador) -> String:
 	if j.segura("caixa"):
 		var ing := str(j.segurando["ingrediente"])
-		if ing != "batata" and ing != "peixe":
+		if ing != "batata" and ing != "peixe" and ing != "asinha":
 			return Dados.t("acao_so_batata")
 		if Jogo.estacao_cheia(ing):
 			return Dados.t("acao_estacao_cheia", {"ing": Dados.nome_ingrediente(ing)})
@@ -387,15 +409,23 @@ func acao(j: Jogador) -> String:
 		if cesto_livre() < 0:
 			return Dados.t("fritadeira_ocupada")
 		return Dados.t("acao_por_palitos")
+	if j.segura("pastel_cru"):
+		return Dados.t("fritadeira_ocupada") if cesto_livre() < 0 else Dados.t("acao_fritar_pastel")
 	if not j.mao_vazia():
 		return Dados.t("acao_mao_cheia")
 	var u := mais_urgente()
 	if u >= 0:
-		var peixe: bool = cestos[u]["item"] == "peixe"
+		var it := str(cestos[u]["item"])
+		if it in ["asinha", "pastel"]:
+			return Dados.t("acao_tirar_frito_queimado" if ponto(u) == "queimado" else "acao_tirar_frito", {"item": nome_item(it)})
+		var peixe: bool = it == "peixe"
 		if ponto(u) == "queimado":
 			return Dados.t("acao_tirar_peixe_queimado" if peixe else "acao_tirar_fritas_queimadas")
 		return Dados.t("acao_tirar_peixe" if peixe else "acao_tirar_fritas")
-	if pode_peixe() and cesto_livre() >= 0 and Jogo.tem_na_estacao("peixe"):
+	var por := item_para_por()
+	if por == "asinha" and cesto_livre() >= 0:
+		return Dados.t("acao_por_asinhas", {"n": int(Jogo.estoque_estacao.get("asinha", 0))})
+	if por == "peixe" and cesto_livre() >= 0:
 		return Dados.t("acao_por_peixe", {"n": int(Jogo.estoque_estacao.get("peixe", 0))})
 	if cesto_de(null) >= 0:
 		return Dados.t("fritadeira_fritando")
@@ -410,13 +440,17 @@ func acao(j: Jogador) -> String:
 func interagir(j: Jogador) -> void:
 	if j.segura("caixa"):
 		var ing := str(j.segurando["ingrediente"])
-		if (ing == "batata" or ing == "peixe") and not Jogo.estacao_cheia(ing):
+		if (ing == "batata" or ing == "peixe" or ing == "asinha") and not Jogo.estacao_cheia(ing):
 			j.esvaziar_mao()
 			Jogo.repor_estacao(ing)
 			Visuais.tocar("repor")
 		return
 	if j.segura("batata_palito"):
 		if por_batata(null, false):
+			j.esvaziar_mao()
+		return
+	if j.segura("pastel_cru"):
+		if por_pastel(j.segurando):
 			j.esvaziar_mao()
 		return
 	if not j.mao_vazia():
@@ -427,7 +461,10 @@ func interagir(j: Jogador) -> void:
 		if not item.is_empty():
 			j.segurar(item)
 		return
-	if pode_peixe() and Jogo.tem_na_estacao("peixe"):
+	var por := item_para_por()
+	if por == "asinha":
+		por_asinhas()
+	elif por == "peixe":
 		por_peixe()
 
 
@@ -444,7 +481,17 @@ func por_peixe(p_dono: Node = null) -> bool:
 	return _por("peixe", p_dono, true)
 
 
-func _por(item: String, p_dono: Node, usar_estoque: bool) -> bool:
+## Porção de asinhas (uma unidade do estoque = um balde), direto do estoque.
+func por_asinhas(p_dono: Node = null) -> bool:
+	return _por("asinha", p_dono, true)
+
+
+## Pastel fechado na bancada (o item cru da mão guarda o recheio e a mira).
+func por_pastel(cru: Dictionary, p_dono: Node = null) -> bool:
+	return _por("pastel", p_dono, false, cru)
+
+
+func _por(item: String, p_dono: Node, usar_estoque: bool, dados: Dictionary = {}) -> bool:
 	var i := cesto_livre()
 	if i < 0 or (usar_estoque and not Jogo.usar_da_estacao(item)):
 		return false
@@ -454,8 +501,12 @@ func _por(item: String, p_dono: Node, usar_estoque: bool) -> bool:
 	c["dono"] = p_dono
 	c["segundos"] = 0.0
 	c["avisou"] = false
+	c["dados"] = dados.duplicate(true)
+	c["estado"] = "cru"
 	var no: Node3D
-	if item == "peixe":
+	if item in ["asinha", "pastel"]:
+		no = _visual_frito(item, "cru")
+	elif item == "peixe":
 		no = Proteina.criar("peixe")
 		no.rotation.y = randf_range(-0.3, 0.3)
 	else:
@@ -477,6 +528,17 @@ func _por(item: String, p_dono: Node, usar_estoque: bool) -> bool:
 	_pintar(i)
 	Visuais.tocar("fritando")
 	return true
+
+
+## Asinhas (porção) ou pastel no cesto, no modelo do ponto.
+func _visual_frito(item: String, estado: String) -> Node3D:
+	var no: Node3D
+	if item == "asinha":
+		no = Pratos.porcao_asinhas(Pratos.ASINHAS_NO_BALDE, estado)
+	else:
+		no = Pratos.modelo("pastel_" + estado)
+	no.rotation.y = randf_range(-0.3, 0.3)
+	return no
 
 
 func _y_erguido(c: Dictionary) -> float:
@@ -513,6 +575,16 @@ func tirar(i := -1) -> Dictionary:
 	_pintar_luz(c, LUZ_DESLIGADA)
 	if item == "peixe":
 		return {"tipo": "carne", "ponto": p, "ingrediente": "peixe"}
+	if item == "asinha":
+		return {"tipo": "asinhas", "ponto": p, "n": Pratos.ASINHAS_NO_BALDE}
+	if item == "pastel":
+		# frito: vira lanche pronto pro cliente (o ponto conta como o da carne)
+		var dados: Dictionary = c.get("dados", {})
+		var lanche := {"tipo": "lanche", "ingredientes": (dados.get("ingredientes", ["massa_pastel"]) as Array).duplicate(),
+			"pontos_carne": [p], "ponto": p, "fritas": "", "bebida": "", "extra": ""}
+		if dados.has("mira"):
+			lanche["mira"] = dados["mira"]
+		return lanche
 	return {"tipo": "fritas", "ponto": p}
 
 
@@ -534,7 +606,9 @@ func _process(delta: float) -> void:
 		if not c["avisou"] and agora == "ponto" and float(c["segundos"]) > t + margem(c["item"]) - 3.0 \
 				and not (loja != null and loja.montagem_aberta()):
 			c["avisou"] = true
-			Eventos.avisar(Dados.t("aviso_peixe_queimando" if c["item"] == "peixe" else "aviso_fritas_queimando"), "ruim")
+			var aviso := Dados.t("aviso_frito_queimando", {"item": nome_item(c["item"])}) if c["item"] in ["asinha", "pastel"] \
+				else Dados.t("aviso_peixe_queimando" if c["item"] == "peixe" else "aviso_fritas_queimando")
+			Eventos.avisar(aviso, "ruim")
 		_pintar(i)
 
 
@@ -552,7 +626,17 @@ func _pintar(i: int) -> void:
 	var t := tempo_fritar(item)
 	var m := margem(item)
 	var s := float(c["segundos"])
-	if c["conteudo"] != null:
+	if c["conteudo"] != null and item in ["asinha", "pastel"]:
+		var estado := Pratos.ponto_do_modelo(ponto(i))
+		if estado != str(c.get("estado", "cru")):  # troca pelo modelo do ponto (Duet: cru, pronto, queimado)
+			c["estado"] = estado
+			var velho: Node3D = c["conteudo"]
+			var novo := _visual_frito(item, estado)
+			novo.transform = velho.transform
+			velho.get_parent().add_child(novo)
+			velho.queue_free()
+			c["conteudo"] = novo
+	elif c["conteudo"] != null:
 		if item == "peixe":
 			var cor := Proteina.cor_do_lado("peixe", s, t, m)
 			Proteina.pintar(c["conteudo"], cor, cor)
@@ -567,7 +651,9 @@ func _pintar(i: int) -> void:
 			et.modulate = Tema.ALERTA
 			_pintar_luz(c, Tema.ALERTA)
 		"ponto":
-			et.text = Dados.t("peixe_pronto" if item == "peixe" else "fritas_prontas") + " " + Chapa._barra(1.0 - (s - t) / m)
+			var pronto_txt := Dados.t("frito_pronto", {"item": nome_item(item)}) if item in ["asinha", "pastel"] \
+				else Dados.t("peixe_pronto" if item == "peixe" else "fritas_prontas")
+			et.text = pronto_txt + " " + Chapa._barra(1.0 - (s - t) / m)
 			et.modulate = Tema.SUCESSO
 			_pintar_luz(c, Tema.SUCESSO)
 		_:

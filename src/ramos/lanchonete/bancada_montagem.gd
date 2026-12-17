@@ -53,6 +53,10 @@ var desvios: Array = []
 var miras: Array = []
 var proximo_desvio := Vector2.INF  # a tela de cima põe aqui antes de soltar; INF = sem mira
 var ultima_mira := ""
+# Pratos novos (Pratos): salsicha e asinhas fritas esperam aqui até irem pro pão/balde (ing -> [pontos])
+var espera: Dictionary = {}
+var _espera_visual: Node3D
+const LUGAR_ESPERA := Vector2(-0.16, 0.16)  # na tábua, na frente do lanche (longe das cubas e dos potinhos)
 
 const QUEDA := 0.12  # de quanto mais alto a camada nova cai
 const TEMPO_QUEDA := 0.22
@@ -192,11 +196,15 @@ func acao(j: Jogador) -> String:
 		return Dados.t("acao_repor", {"ing": Dados.nome_ingrediente(ing).to_lower()})
 	if j.segura("carne"):
 		var ing := str(j.segurando.get("ingrediente", "carne"))
+		if Pratos.DA_ESPERA.has(ing):
+			return Dados.t("acao_salsicha_na_bancada")
 		if str(j.segurando.get("ponto", "")) == "queimado":
 			return Dados.t("acao_carne_queimada_lixo") if ing == "carne" \
 				else Dados.t("acao_proteina_queimada_lixo", {"ing": Dados.nome_ingrediente(ing)})
 		return Dados.t("acao_carne_no_lanche") if ing == "carne" \
 			else Dados.t("acao_proteina_no_lanche", {"ing": Dados.nome_ingrediente(ing).to_lower()})
+	if j.segura("asinhas"):
+		return Dados.t("acao_asinhas_na_bancada")
 	if j.segura("fritas"):
 		if str(j.segurando.get("ponto", "")) == "queimado":
 			return Dados.t("acao_fritas_queimadas_lixo")
@@ -227,6 +235,17 @@ func interagir(j: Jogador) -> void:
 			j.esvaziar_mao()
 			Jogo.repor_estacao(ing)
 			Visuais.tocar("repor")
+	elif j.segura("carne") and Pratos.DA_ESPERA.has(str(j.segurando.get("ingrediente", ""))):
+		var item := j.esvaziar_mao()  # salsicha: espera no potinho, você solta no pão lá de cima
+		receber_espera(str(item["ingrediente"]), [str(item.get("ponto", "ponto"))])
+		Visuais.tocar("repor")
+	elif j.segura("asinhas"):
+		var item := j.esvaziar_mao()
+		var pontos: Array = []
+		for i in int(item.get("n", Pratos.ASINHAS_NO_BALDE)):
+			pontos.append(str(item.get("ponto", "ponto")))
+		receber_espera("asinha", pontos)
+		Visuais.tocar("repor")
 	elif j.segura("carne"):
 		if str(j.segurando.get("ponto", "")) == "queimado":
 			Eventos.avisar(Dados.t("aviso_carne_queimada_lixo"), "ruim")
@@ -261,21 +280,25 @@ func interagir(j: Jogador) -> void:
 ## Carne, frango, linguiça ou peixe que veio do fogo (cada um com o seu ponto).
 func adicionar_carne(ponto: String, ing := "carne") -> void:
 	montagem.append(ing)
-	desvios.append(Vector2.ZERO)
+	desvios.append(_consumir_desvio())
 	pontos_carne.append(ponto)
 	_atualizar_pilha()
 
 
 ## O que a tela chama ao tocar num ingrediente: os que precisam de faca vão inteiros pra tábua.
 func escolher(ing: String) -> bool:
+	if Pratos.DA_ESPERA.has(ing):
+		return _da_espera(ing)
 	if cortando or na_tabua != "":
 		return false
+	if Pratos.eh_base(ing) and ing != "pao" and montagem.any(func(m): return Pratos.eh_base(str(m))):
+		return false  # um prato por vez
 	if not precisa_cortar(ing):
 		return adicionar(ing)
 	if ing == "pao" and montagem.has("pao"):
 		return false
 	# cortado de manhã (preparo): vai direto pro lanche, sem passar pela tábua
-	if int(Jogo.precortado.get(ing, 0)) > 0 and not eh_de_fritar(ing) and ing != "pao":
+	if int(Jogo.precortado.get(ing, 0)) > 0 and not eh_de_fritar(ing) and not Pratos.eh_base(ing):
 		Jogo.precortado[ing] = int(Jogo.precortado[ing]) - 1
 		_empilhar(ing)
 		_atualizar_pilha()
@@ -286,6 +309,20 @@ func escolher(ing: String) -> bool:
 		return false
 	na_tabua = ing
 	_atualizar_tabua()
+	return true
+
+
+## Salsicha/asinha da espera vai pro prato (o ponto dela conta na nota como o da carne).
+func _da_espera(ing: String) -> bool:
+	var lista: Array = espera.get(ing, [])
+	if lista.is_empty():
+		return false
+	var ponto := str(lista.pop_front())
+	montagem.append(ing)
+	pontos_carne.append(ponto)
+	desvios.append(_consumir_desvio())
+	_atualizar_espera()
+	_atualizar_pilha()
 	return true
 
 
@@ -363,7 +400,7 @@ func cortar() -> void:
 	if eh_de_fritar(ing):
 		palitos = true
 		_atualizar_palitos()
-	elif preparando() and ing != "pao":
+	elif preparando() and not Pratos.eh_base(ing):
 		# preparo (PlateUp, Cook Serve Delicious): de manhã, um corte rende várias porções pro dia
 		var extra := 0
 		var lote := int(Dados.cfg("porcoes_por_preparo", 4))
@@ -418,6 +455,17 @@ func adicionar(ing: String) -> bool:
 
 ## Põe o ingrediente na pilha. O pão é sempre a base: se a carne chegou antes, o pão entra por baixo dela.
 func _empilhar(ing: String) -> void:
+	var d := _consumir_desvio()
+	if Pratos.eh_base(ing):
+		montagem.insert(0, ing)
+		desvios.insert(0, d)
+	else:
+		montagem.append(ing)
+		desvios.append(d)
+
+
+## Desvio da mira pendurado pela tela de cima (zero se soltou sem mirar); anota a nota do momento.
+func _consumir_desvio() -> Vector2:
 	var d := Vector2.ZERO
 	ultima_mira = ""
 	if proximo_desvio != Vector2.INF:
@@ -427,17 +475,71 @@ func _empilhar(ing: String) -> void:
 		if ultima_mira == "perfeito":
 			Jogo.contar("mira_perfeita")
 	proximo_desvio = Vector2.INF
-	if ing == "pao":
-		montagem.insert(0, ing)
-		desvios.insert(0, d)
-	else:
-		montagem.append(ing)
-		desvios.append(d)
+	return d
+
+
+## Prato que está sendo montado ("" = hambúrguer; "cachorro", "asinhas", "pastel").
+func prato() -> String:
+	return Pratos.prato(montagem)
+
+
+## Quanto tem pra pegar no potinho: a espera (salsicha/asinhas fritas) ou o estoque da estação.
+func estoque_pote(ing: String) -> int:
+	if Pratos.DA_ESPERA.has(ing):
+		return (espera.get(ing, []) as Array).size()
+	return int(Jogo.estoque_estacao.get(ing, 0))
+
+
+## Salsicha frita ou porção de asinhas chegando da cozinha: espera num potinho da bancada.
+func receber_espera(ing: String, pontos: Array) -> void:
+	if not espera.has(ing):
+		espera[ing] = []
+	(espera[ing] as Array).append_array(pontos)
+	_atualizar_espera()
+
+
+func _atualizar_espera() -> void:
+	if _espera_visual != null:
+		_espera_visual.queue_free()
+		_espera_visual = null
+	var total := 0
+	for k in espera:
+		total += (espera[k] as Array).size()
+	if total == 0 or not is_inside_tree():
+		return
+	_espera_visual = Node3D.new()
+	_espera_visual.name = "Espera"
+	_espera_visual.position = _no_tampo(LUGAR_ESPERA)
+	add_child(_espera_visual)
+	var x := 0.0
+	for k in espera:
+		var lista: Array = espera[k]
+		if lista.is_empty():
+			continue
+		var grupo := Node3D.new()
+		grupo.name = "Espera_" + str(k)
+		grupo.position.x = x
+		_espera_visual.add_child(grupo)
+		if k == "asinha":
+			grupo.add_child(Pratos.porcao_asinhas(lista.size(), str(lista[0])))
+		else:
+			for i in lista.size():
+				var v := Pratos.modelo(str(k) + "_" + Pratos.ponto_do_modelo(str(lista[i])))
+				v.position = Vector3(0, i * 0.026, 0)
+				grupo.add_child(v)
+		x += 0.13
+
+
+## Nó do potinho de espera (a tela de cima usa como pote).
+func no_espera(ing: String) -> Node3D:
+	if _espera_visual == null:
+		return null
+	return _espera_visual.get_node_or_null("Espera_" + ing) as Node3D
 
 
 ## Momento de mira: ingrediente que cai direto no lanche (não molho), até `por_prato` por lanche.
 func aceita_mira(ing: String) -> bool:
-	if preparando() or ing in Dados.progressao.get("molhos", []):
+	if preparando() or ing in Dados.progressao.get("molhos", []) or Pratos.eh_base(ing):
 		return false
 	return miras.size() < Mira.por_prato()
 
@@ -471,6 +573,14 @@ func descartar() -> void:
 
 
 func embrulhar() -> Dictionary:
+	if prato() == "pastel":
+		# pastel não embrulha: fecha (borda de garfo) e vai cru pra fritadeira
+		var cru := {"tipo": "pastel_cru", "ingredientes": montagem.duplicate()}
+		if not miras.is_empty():
+			cru["mira"] = miras.duplicate()
+		descartar()
+		Visuais.tocar("embrulhar_som", -4.0)
+		return cru
 	var lanche := {"tipo": "lanche", "ingredientes": montagem.duplicate(), "pontos_carne": pontos_carne.duplicate(),
 		"fritas": fritas, "bebida": bebida, "extra": extra}
 	if not miras.is_empty():

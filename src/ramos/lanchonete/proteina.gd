@@ -5,13 +5,14 @@ extends RefCounted
 ## Com o modelo da Marin (`frango_file`, `linguica_aberta`, `peixe_empanado`, com malhas
 ## `carne_cima`/`carne_baixo`) usa o dela; sem, monta um placeholder bonitinho em código.
 
-const ONDE := {"carne": "chapa", "frango": "fogao", "linguica": "fogao", "peixe": "fritadeira"}
-const MODELO := {"frango": "frango_file", "linguica": "linguica_aberta", "peixe": "peixe_empanado"}
+const ONDE := {"carne": "chapa", "frango": "fogao", "linguica": "fogao", "peixe": "fritadeira", "salsicha": "fogao"}
+const MODELO := {"frango": "frango_file", "linguica": "linguica_aberta", "peixe": "peixe_empanado", "salsicha": "salsicha_cru"}
 const CORES := {
 	"carne": [Color("#D98A80"), Color("#8A4A2A"), Color("#241812")],
 	"frango": [Color("#F0C2B2"), Color("#D9A25A"), Color("#2E2016")],
 	"linguica": [Color("#C8665E"), Color("#93412A"), Color("#2A1A14")],
 	"peixe": [Color("#EFDDB4"), Color("#DB9234"), Color("#33231A")],
+	"salsicha": [Color("#E08A7A"), Color("#B4532F"), Color("#3A2416")],
 }
 ## Tamanho no fogo (largura, altura, profundidade), em metros.
 const TAMANHO := {
@@ -19,6 +20,7 @@ const TAMANHO := {
 	"frango": Vector3(0.2, 0.04, 0.15),
 	"linguica": Vector3(0.2, 0.04, 0.12),
 	"peixe": Vector3(0.2, 0.035, 0.12),
+	"salsicha": Vector3(0.205, 0.025, 0.03),
 }
 
 
@@ -95,6 +97,8 @@ static func pintar(no: Node, cima: Color, baixo: Color) -> void:
 
 ## Pronta pra mostrar (mão, lanche): já na cor do ponto.
 static func visual(ing: String, ponto: String) -> Node3D:
+	if ing == "salsicha":  # modelos do Duet por ponto (cru, pronto, queimado)
+		return Pratos.modelo("salsicha_" + Pratos.ponto_do_modelo(ponto))
 	if ing == "carne":
 		return Visuais.carne(ponto, TAMANHO["carne"], cor_crua(ing), cor_pronta(ing), cor_queimada(ing))
 	var no := criar(ing)

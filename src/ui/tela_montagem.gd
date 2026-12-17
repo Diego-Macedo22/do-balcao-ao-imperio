@@ -59,7 +59,11 @@ func montar() -> void:
 	LayoutBancada.acao(Dados.t("montagem_sair"), fechar, Tema.ALERTA.darkened(0.15), lado)
 	var dica: Label = _ui["dica"]
 	dica.text = Dados.t("bancada_dica_preparo" if Jogo.fase == "fechada" else "bancada_dica")
-	var lista := Jogo.ingredientes_em_uso().filter(func(i): return not Proteina.eh(i) and not Jogo.eh_da_pizza(i))  # carne, frango... vêm do fogo; massa e cia. são da pizza
+	var lista := Jogo.ingredientes_em_uso().filter(func(i): return not Proteina.eh(i) and not Jogo.eh_da_pizza(i) and not Pratos.DA_ESPERA.has(i))  # carne, frango... vêm do fogo; massa e cia. são da pizza
+	if bancada != null:
+		for ing in bancada.espera:  # salsicha e asinhas fritas esperando no potinho
+			if not (bancada.espera[ing] as Array).is_empty() and not lista.has(ing):
+				lista.append(ing)
 	if bancada != null and bancada.is_inside_tree():
 		modo = ModoBancada.new()
 		modo.iniciar(bancada, lista)
@@ -110,6 +114,7 @@ func _process(_delta: float) -> void:
 	elif bancada.na_tabua != "":
 		_bt_cortar.text = Dados.t("montagem_cortar", {"ing": Dados.nome_ingrediente(bancada.na_tabua).to_lower()})
 	_bt_cortar.disabled = bancada.cortando
+	_bt_embrulhar.text = Dados.t("montagem_fechar_pastel" if bancada.prato() == "pastel" else "montagem_embrulhar")
 	# montagem
 	var tabua := ""
 	if bancada.na_tabua != "":
@@ -136,6 +141,8 @@ func _process(_delta: float) -> void:
 		linhas.reverse()
 		_rot_montagem.text = tabua + "\n".join(linhas)
 	_bt_embrulhar.disabled = bancada.montagem.is_empty() or bancada.na_tabua != "" or bancada.cortando
+	if loja != null and bancada.prato() == "pastel" and not loja.jogador.mao_vazia():
+		_bt_embrulhar.disabled = true  # o pastel cru vai na mão
 	_bt_lixo.disabled = bancada.montagem.is_empty() and bancada.na_tabua == "" and not bancada.palitos
 
 
@@ -182,7 +189,11 @@ func _on_lixo() -> void:
 func _on_embrulhar() -> void:
 	if bancada.montagem.is_empty():
 		return
-	loja.jogador.receber_lanche(bancada.embrulhar())
+	var feito := bancada.embrulhar()
+	if str(feito.get("tipo", "")) == "pastel_cru":
+		loja.jogador.segurar(feito)  # vai na mão pra fritadeira (não na bandeja)
+	else:
+		loja.jogador.receber_lanche(feito)
 	Visuais.tocar("embrulhar_som")
 	fechar()
 

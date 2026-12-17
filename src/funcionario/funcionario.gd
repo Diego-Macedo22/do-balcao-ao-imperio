@@ -355,8 +355,8 @@ func _peixes_faltam(fr: Fritadeira) -> int:
 
 ## Dá pra fazer esse pedido com o que a loja tem? (frango/linguiça pedem fogão; peixe, fritadeira)
 func sabe_fazer(pedido: Pedido) -> bool:
-	if PizzaVisual.eh_receita(pedido.receita):
-		return false  # pizza é do jogador (ainda não tem pizzaiolo)
+	if PizzaVisual.eh_receita(pedido.receita) or Pratos.eh_novo(pedido.receita):
+		return false  # pizza e os pratos novos (cachorro, asinhas, pastel) são do jogador por enquanto
 	for ing in pedido.esperado(Dados.ramo(Jogo.ramo)):
 		if Proteina.eh(ing) and _estacao(ing) == null:
 			return false

@@ -3,7 +3,7 @@ extends ObjetoLoja
 ## Lixeira da cozinha: carne queimada, carne sobrando e lanche errado vão pra cá.
 ## A tampa abre quando joga alguma coisa (no modelo da Marin, a peça "tampa" com pivô na dobradiça).
 
-const ACEITA := ["carne", "lanche", "fritas", "batata_palito", "bebida", "extra", "pizza"]
+const ACEITA := ["carne", "lanche", "fritas", "batata_palito", "bebida", "extra", "pizza", "asinhas", "pastel_cru"]
 
 var _tampa: Node3D
 var _pedal: Node3D

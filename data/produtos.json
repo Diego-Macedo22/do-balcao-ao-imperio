@@ -28,5 +28,13 @@
   "frango_desfiado": {"ramo": "lanchonete", "custo_caixa": 30, "unidades_caixa": 10, "cor_placeholder": "#E0B07A", "altura": 0.014, "prato": "pizza"},
   "catupiry": {"ramo": "lanchonete", "custo_caixa": 24, "unidades_caixa": 10, "cor_placeholder": "#FFF4DC", "altura": 0.013, "prato": "pizza"},
   "bacon_cubo": {"ramo": "lanchonete", "custo_caixa": 26, "unidades_caixa": 10, "cor_placeholder": "#C0634A", "altura": 0.012, "prato": "pizza"},
-  "manjericao": {"ramo": "lanchonete", "custo_caixa": 10, "unidades_caixa": 10, "cor_placeholder": "#3E8E41", "altura": 0.003, "prato": "pizza"}
+  "manjericao": {"ramo": "lanchonete", "custo_caixa": 10, "unidades_caixa": 10, "cor_placeholder": "#3E8E41", "altura": 0.003, "prato": "pizza"},
+  "pao_hotdog": {"ramo": "lanchonete", "custo_caixa": 12, "unidades_caixa": 10, "cor_placeholder": "#E3B26B", "altura": 0.044},
+  "salsicha": {"ramo": "lanchonete", "custo_caixa": 18, "unidades_caixa": 10, "cor_placeholder": "#B4532F", "altura": 0.023},
+  "balde": {"ramo": "lanchonete", "custo_caixa": 10, "unidades_caixa": 10, "cor_placeholder": "#E4572E", "altura": 0.17},
+  "asinha": {"ramo": "lanchonete", "custo_caixa": 40, "unidades_caixa": 8, "cor_placeholder": "#C9772E", "altura": 0.03},
+  "massa_pastel": {"ramo": "lanchonete", "custo_caixa": 12, "unidades_caixa": 10, "cor_placeholder": "#F1DDB0", "altura": 0.004},
+  "recheio_queijo": {"ramo": "lanchonete", "custo_caixa": 18, "unidades_caixa": 10, "cor_placeholder": "#F6E3A0", "altura": 0.012},
+  "recheio_carne": {"ramo": "lanchonete", "custo_caixa": 22, "unidades_caixa": 10, "cor_placeholder": "#7A4A2A", "altura": 0.012},
+  "recheio_frango": {"ramo": "lanchonete", "custo_caixa": 22, "unidades_caixa": 10, "cor_placeholder": "#E8C88A", "altura": 0.012}
 }
