@@ -1,0 +1,293 @@
+[
+ {
+  "item": "chapeu_bone",
+  "tri_alto": 66480,
+  "tri_final": 768,
+  "medidas_m": [
+   0.298,
+   0.457,
+   0.178
+  ],
+  "decimado": true,
+  "materiais": 1,
+  "caixa_min": [
+   -0.149,
+   -0.295,
+   -0.018
+  ],
+  "caixa_max": [
+   0.15,
+   0.162,
+   0.16
+  ],
+  "kb": 260,
+  "segundos": 5.1,
+  "pasta": "produtos/uniforme"
+ },
+ {
+  "item": "chapeu_chef",
+  "tri_alto": 82548,
+  "tri_final": 768,
+  "medidas_m": [
+   0.377,
+   0.384,
+   0.364
+  ],
+  "decimado": true,
+  "materiais": 1,
+  "caixa_min": [
+   -0.189,
+   -0.192,
+   0.001
+  ],
+  "caixa_max": [
+   0.189,
+   0.192,
+   0.365
+  ],
+  "kb": 180,
+  "segundos": 5.5,
+  "pasta": "produtos/uniforme"
+ },
+ {
+  "item": "chapeu_dourado",
+  "tri_alto": 82864,
+  "tri_final": 768,
+  "medidas_m": [
+   0.377,
+   0.384,
+   0.364
+  ],
+  "decimado": true,
+  "materiais": 1,
+  "caixa_min": [
+   -0.188,
+   -0.192,
+   0.001
+  ],
+  "caixa_max": [
+   0.189,
+   0.192,
+   0.365
+  ],
+  "kb": 191,
+  "segundos": 7.0,
+  "pasta": "produtos/uniforme"
+ },
+ {
+  "item": "estufa_carnes",
+  "tri_alto": 3336,
+  "tri_final": 3500,
+  "medidas_m": [
+   0.824,
+   0.542,
+   0.606
+  ],
+  "decimado": false,
+  "materiais": 3,
+  "pontos": {
+   "ponto_uso": [
+    0.0,
+    -0.85,
+    0.0
+   ],
+   "slot_1": [
+    -0.27,
+    -0.01,
+    0.17
+   ],
+   "slot_2": [
+    -0.09,
+    -0.01,
+    0.17
+   ],
+   "slot_3": [
+    0.09,
+    -0.01,
+    0.17
+   ],
+   "slot_4": [
+    0.27,
+    -0.01,
+    0.17
+   ],
+   "slot_5": [
+    -0.27,
+    -0.01,
+    0.335
+   ],
+   "slot_6": [
+    -0.09,
+    -0.01,
+    0.335
+   ],
+   "slot_7": [
+    0.09,
+    -0.01,
+    0.335
+   ],
+   "slot_8": [
+    0.27,
+    -0.01,
+    0.335
+   ]
+  },
+  "caixa_min": [
+   -0.412,
+   -0.28,
+   0.0
+  ],
+  "caixa_max": [
+   0.412,
+   0.262,
+   0.606
+  ],
+  "kb": 1011,
+  "segundos": 11.8,
+  "pasta": "cozinha"
+ },
+ {
+  "item": "pia_cozinha",
+  "tri_alto": 7008,
+  "tri_final": 4800,
+  "medidas_m": [
+   1.22,
+   0.631,
+   1.084
+  ],
+  "decimado": true,
+  "materiais": 1,
+  "pontos": {
+   "ponto_uso": [
+    0.0,
+    -0.75,
+    0.0
+   ],
+   "pilha_suja": [
+    -0.3,
+    -0.015,
+    0.66
+   ],
+   "torneira": [
+    -0.3,
+    0.09,
+    0.975
+   ],
+   "prato_limpo_1": [
+    0.2094,
+    -0.01,
+    1.015
+   ],
+   "prato_limpo_2": [
+    0.2556,
+    -0.01,
+    1.015
+   ],
+   "prato_limpo_3": [
+    0.3019,
+    -0.01,
+    1.015
+   ],
+   "prato_limpo_4": [
+    0.3481,
+    -0.01,
+    1.015
+   ],
+   "prato_limpo_5": [
+    0.3944,
+    -0.01,
+    1.015
+   ],
+   "prato_limpo_6": [
+    0.4406,
+    -0.01,
+    1.015
+   ]
+  },
+  "caixa_min": [
+   -0.61,
+   -0.319,
+   0.0
+  ],
+  "caixa_max": [
+   0.61,
+   0.312,
+   1.084
+  ],
+  "kb": 1192,
+  "segundos": 12.1,
+  "pasta": "cozinha"
+ },
+ {
+  "item": "trilho_comandas",
+  "tri_alto": 3588,
+  "tri_final": 1918,
+  "medidas_m": [
+   0.929,
+   0.089,
+   0.437
+  ],
+  "decimado": true,
+  "materiais": 1,
+  "pontos": {
+   "barra": [
+    0.0,
+    0.0,
+    0.42
+   ],
+   "prendedor_1": [
+    -0.215,
+    -0.026,
+    0.34
+   ],
+   "prendedor_2": [
+    0.0,
+    -0.026,
+    0.34
+   ],
+   "prendedor_3": [
+    0.215,
+    -0.026,
+    0.34
+   ]
+  },
+  "caixa_min": [
+   -0.464,
+   -0.044,
+   -0.0
+  ],
+  "caixa_max": [
+   0.464,
+   0.044,
+   0.437
+  ],
+  "kb": 283,
+  "segundos": 2.4,
+  "pasta": "loja/lanchonete"
+ },
+ {
+  "item": "prato_limpo",
+  "tri_alto": 960,
+  "tri_final": 384,
+  "medidas_m": [
+   0.262,
+   0.262,
+   0.04
+  ],
+  "decimado": true,
+  "materiais": 1,
+  "caixa_min": [
+   -0.131,
+   -0.131,
+   -0.0
+  ],
+  "caixa_max": [
+   0.131,
+   0.131,
+   0.04
+  ],
+  "kb": 52,
+  "segundos": 1.8,
+  "pasta": "produtos/lanchonete"
+ }
+]

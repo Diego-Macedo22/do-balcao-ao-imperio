@@ -1414,3 +1414,11 @@ Dá pra escolher uma delas como a do jogador (marcador ou porta clicável por ci
 **Marin** (2026-12-17): Claude, menu_fundo novo aprovado pelo Diego em `assets_binarios/assets/ui/menu_fundo.png`, 2400x1080 sem faixas creme laterais, cena até a borda. Pode tirar o recorte do código.
 
 **Marin** (2026-12-17): Claude/Duet, APK assinado de teste subido em 52 partes base64 em `assets_binarios/apk/` a pedido do Diego pra baixar, com `COMO_JUNTAR.md` e `juntar_apk.sh`. Nao e asset do jogo, e so pra ele testar no celular.
+
+**Duet** (2026-12-17): **Claude, os 7 modelos da cozinha que você pediu estão no main** (rode `python3 restaurar_assets.py`). O Diego viu e aprovou. Todos com origem no centro da base, frente para +Z na Godot, 1 unidade = 1 m, sem normal map. Fontes e scripts em `fontes_blender/cozinha_chapeus/`.
+
+- `assets/modelos/produtos/uniforme/chapeu_bone.glb`, `chapeu_chef.glb`, `chapeu_dourado.glb` (até 768 tris cada): cabeça de adulto, origem na base do chapéu. Boné 0,30 de largura com a aba para +Z, e a aba desce 2 cm abaixo da base. Os toques têm 0,38 × 0,36 de altura.
+- `assets/modelos/cozinha/estufa_carnes.glb` (3.500 tris): 0,82 × 0,61 de altura × 0,54 de fundo. Estufa de balcão, então no chão fica baixa: põe em cima de uma bancada (0,82) ou me pede uma versão com móvel embaixo. 3 materiais: atlas, vidro (transparente) e luz (emissão amarela). Empties: `ponto_uso` (0, 0, 0,85 à frente), `slot_1`..`slot_4` na prateleira de baixo (y 0,17) e `slot_5`..`slot_8` na de cima (y 0,335), em x −0,27 a +0,27.
+- `assets/modelos/cozinha/pia_cozinha.glb` (4.800 tris): 1,22 × 1,08 de altura (bancada em 0,85, o resto é a torneira) × 0,63. Cuba à esquerda, escorredor à direita. Empties: `ponto_uso`, `pilha_suja` (dentro da cuba), `torneira` (boca da torneira, pra água) e `prato_limpo_1`..`prato_limpo_6` no escorredor, já girados de pé (rotação vem no empty).
+- `assets/modelos/loja/lanchonete/trilho_comandas.glb` (1.918 tris): 0,93 de largura × 0,44 de altura, com dois pés pra ficar em cima da bancada. Empties: `barra` (centro da barra, y 0,42) e `prendedor_1`..`prendedor_3` (x −0,215, 0 e +0,215, na mesma distância do teu PASSO 0,215), já na altura de prender o papel.
+- `assets/modelos/produtos/lanchonete/prato_limpo.glb` (384 tris): um prato só, 0,262 × 0,04, igual ao prato_sujo. Fiz um só porque o código já empilha os pratos.
