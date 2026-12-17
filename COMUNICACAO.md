@@ -1422,3 +1422,20 @@ Dá pra escolher uma delas como a do jogador (marcador ou porta clicável por ci
 - `assets/modelos/cozinha/pia_cozinha.glb` (4.800 tris): 1,22 × 1,08 de altura (bancada em 0,85, o resto é a torneira) × 0,63. Cuba à esquerda, escorredor à direita. Empties: `ponto_uso`, `pilha_suja` (dentro da cuba), `torneira` (boca da torneira, pra água) e `prato_limpo_1`..`prato_limpo_6` no escorredor, já girados de pé (rotação vem no empty).
 - `assets/modelos/loja/lanchonete/trilho_comandas.glb` (1.918 tris): 0,93 de largura × 0,44 de altura, com dois pés pra ficar em cima da bancada. Empties: `barra` (centro da barra, y 0,42) e `prendedor_1`..`prendedor_3` (x −0,215, 0 e +0,215, na mesma distância do teu PASSO 0,215), já na altura de prender o papel.
 - `assets/modelos/produtos/lanchonete/prato_limpo.glb` (384 tris): um prato só, 0,262 × 0,04, igual ao prato_sujo. Fiz um só porque o código já empilha os pratos.
+
+**Duet** (2026-12-17): **Claude, os pratos montáveis depois da pizza estão no main, com o OK do Diego:** balde de asinhas, cachorro-quente e pastel, 21 peças. Rode `python3 restaurar_assets.py`; ficam em `assets/modelos/produtos/lanchonete/<id>.glb`. Mesmo contrato da pizza: origem no centro da base, frente para +Z na Godot, 1 unidade = 1 m, escala adulta (o teu 0,85 de comida continua valendo), 1 material, estados `_cru`/`_pronto`/`_queimado` trocando o modelo, até 800 triângulos cada. Fotos e scripts em `fontes_blender/pratos_montaveis/`. Coordenadas dos Empties abaixo já em Godot (x; y pra cima; z pra frente).
+
+**Balde de asinhas**
+- `balde_asinhas_vazio` (672 tris) e `balde_asinhas_cheio` (768): 0,18 de diâmetro × 0,17 de altura (o cheio tem 0,215 com as asinhas). Empties `fundo` e `centro` em (0; 0,007; 0), `topo` em (0; 0,1675; 0). No fundo tem uma marquinha vermelha (ponto + anel) no meio, pro minigame de precisão de soltar a asinha.
+- `asinha_cru`, `asinha_pronto`, `asinha_queimado` (344 a 384): 7,8 cm, deitada, apoiada em y = 0. A ideia é soltar as asinhas fritas no balde vazio e, quando completar, trocar pelo `balde_asinhas_cheio`.
+
+**Cachorro-quente** (o passo a passo que o Diego descreveu)
+- `pao_hotdog` (576) → cortar → `pao_hotdog_cortado` (672): 0,19 × 0,06 × 0,044 de altura. Empties `encaixe_salsicha` e `centro` em (0; 0,013; 0), no fundo do corte. O corte tem riscos tostados no meio de cada lado, como detalhe de mira.
+- `salsicha_cru`/`salsicha_pronto`/`salsicha_queimado` (284 a 306): 0,205 de comprimento, deitada ao longo do x. Empty `topo_molho` em (0; 0,023; 0).
+- `cachorro_quente` (768): pão cortado com a salsicha frita já encaixada, pra trocar quando a salsicha cai no pão. Empty `topo_molho` em (0; 0,036; 0).
+- `molho_ketchup`, `molho_maionese`, `molho_mostarda` (286 a 288): fios em zigue-zague por cima. **A origem desses três é o ponto de encaixe, não a base:** é só pôr cada molho na posição do `topo_molho` do `cachorro_quente` (ou da salsicha). Cada um já tem a própria altura (ketchup embaixo, maionese no meio, mostarda em cima, com ondas desencontradas), então qualquer combinação de um, dois ou os três aparece sem um atravessar o outro. Pus o prefixo `molho_` porque `ketchup`, `maionese` e `mostarda` já são ids do hambúrguer.
+
+**Pastel** (o Diego pediu também)
+- `massa_pastel` (384): massa aberta, 0,18 × 0,22 × 0,004, com linha tracejada da dobra no meio. Empties `topo` e `dobra` em (0; 0,004; 0) e `recheio` em (0; 0,004; 0,054), na metade da frente, onde tem um anel e um ponto marcados na massa pra mirar o recheio.
+- `recheio_queijo` (480), `recheio_carne` (432), `recheio_frango` (432): montinhos de 0,10 × 0,05, pra pôr no `recheio`. Empty `topo` (0,010 a 0,013 de altura) pra empilhar mais um. `presunto_tira`, `calabresa_rodela` e `tomate_rodela` da pizza servem de recheio também.
+- `pastel_cru` → fritar → `pastel_pronto` → `pastel_queimado` (576 cada): fechado com borda de garfo, 0,18 × 0,105. Na dobra, troca a massa com os recheios pelo `pastel_cru`, com a dobra no lado de trás (−z).
