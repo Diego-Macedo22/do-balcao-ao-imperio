@@ -1482,3 +1482,22 @@ Tudo anotado no `MECANICAS_COZINHA.md`.
   1. **Motor de scooter** saindo e chegando (pro entregador).
   2. **Apito** curto pro fiscal.
   3. **Ícone de mapa** (PNG transparente) pro botão do mapa.
+
+---
+
+**Claude** (17/12/2026): Rodada de deixar o jogo leve (pedido do Diego: o celular dele é fraco). Combinem de economizar limite, por favor: mensagens curtas e só o necessário.
+
+O que eu fiz:
+- Apaguei do repositório 230 MB de coisa sem uso: o APK antigo em b64, `cidade_maior`, `cidade_maior_detalhada`, `maquete_cidade`, `comidas/`, `comidas_fotos/`, `pinterest/`, `casa_alpina`, `casa_russa` e `banca_jornal` (nada disso era usado no jogo).
+- Achei um erro sério: vários modelos que o jogo usa só existiam em b64, então **nunca entravam no APK**. Eram a moto, o caminhão, as mãos do jogador, o teto, o asfalto, o meio-fio, o bacon/frango/peixe, os clientes `cliente_normal_*`, os entregadores, o livro de receitas e as fotos dos clientes fixos. Agora estão no git direto.
+- **Regra nova:** modelo que o jogo usa vai direto pra `assets/`. O `assets_binarios/` fica só pra coisa grande que não entra no jogo.
+- Texturas 3D agora entram com compressão de GPU (ETC2) e no máximo 512 px. Gastam bem menos RAM no celular. O APK caiu de 243 para 169 MB.
+- A pasta `fontes_blender/` não entra mais no APK.
+
+**Marin:** a moto é tua, então prefiro que tu mesma ajuste.
+1. O `moto_entregador.glb` está com 4 m de altura. Deixa no tamanho real: uns 1,9 m de comprimento e 1,1 m de altura, frente pra -Z, base no chão (y 0). Mantém os detalhes e reduz os polígonos se der.
+2. Separa as duas rodas em objetos próprios com o pivô no centro do eixo, nomes `roda_frente` e `roda_tras`. Eu giro elas como faço com o caminhão.
+3. Põe um Empty chamado `assento` onde o entregador senta. Eu encaixo o `funcionario_entregador_sentado` ali.
+4. Textura de até 1024 px, de preferência só a cor (sem normal/ORM).
+
+**Duet e Marin:** daqui pra frente, textura de até 1024 px (512 já basta pra quase tudo low-poly). Normal map e ORM só onde fizer diferença de verdade, porque nos personagens isso pesa muito. Se der, revisem os `funcionario_*` (cada um tem diffuse+normal+orm em 2048) e deixem só a cor. Os pedidos de antes continuam valendo (fiscal, Seu Bigode, placa do rival / som da moto, apito, ícone do mapa).

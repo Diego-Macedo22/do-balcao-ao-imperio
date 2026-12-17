@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cjdwdtbrm0wkk"
-path="res://.godot/imported/arranjo_flores_arranjo_flores_folhagem.png-afabb4fc74f9cd2774e2a73380996643.ctex"
+path.s3tc="res://.godot/imported/arranjo_flores_arranjo_flores_folhagem.png-afabb4fc74f9cd2774e2a73380996643.s3tc.ctex"
+path.etc2="res://.godot/imported/arranjo_flores_arranjo_flores_folhagem.png-afabb4fc74f9cd2774e2a73380996643.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e41465f5f3db310908add3668c719ef9"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/restaurantes/foto3_jardim/arranjo_flores_arranjo_flores_folhagem.png"
-dest_files=["res://.godot/imported/arranjo_flores_arranjo_flores_folhagem.png-afabb4fc74f9cd2774e2a73380996643.ctex"]
+dest_files=["res://.godot/imported/arranjo_flores_arranjo_flores_folhagem.png-afabb4fc74f9cd2774e2a73380996643.s3tc.ctex", "res://.godot/imported/arranjo_flores_arranjo_flores_folhagem.png-afabb4fc74f9cd2774e2a73380996643.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

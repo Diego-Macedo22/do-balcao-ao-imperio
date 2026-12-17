@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dn28ar2hfkm2l"
-path="res://.godot/imported/massa_aberta_queimado_massa_aberta_queimado_rug.png-3f740da2bb596ef8fa97bab13aafc24a.ctex"
+path.s3tc="res://.godot/imported/massa_aberta_queimado_massa_aberta_queimado_rug.png-3f740da2bb596ef8fa97bab13aafc24a.s3tc.ctex"
+path.etc2="res://.godot/imported/massa_aberta_queimado_massa_aberta_queimado_rug.png-3f740da2bb596ef8fa97bab13aafc24a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "82403b27495d79c114abf83787059ee5"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/produtos/pizzaria/massa_aberta_queimado_massa_aberta_queimado_rug.png"
-dest_files=["res://.godot/imported/massa_aberta_queimado_massa_aberta_queimado_rug.png-3f740da2bb596ef8fa97bab13aafc24a.ctex"]
+dest_files=["res://.godot/imported/massa_aberta_queimado_massa_aberta_queimado_rug.png-3f740da2bb596ef8fa97bab13aafc24a.s3tc.ctex", "res://.godot/imported/massa_aberta_queimado_massa_aberta_queimado_rug.png-3f740da2bb596ef8fa97bab13aafc24a.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

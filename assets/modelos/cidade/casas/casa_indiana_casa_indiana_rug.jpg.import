@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://de3qu1k4s0884"
-path="res://.godot/imported/casa_indiana_casa_indiana_rug.jpg-c65a3423194e44dc024e439c7136dee8.ctex"
+path.s3tc="res://.godot/imported/casa_indiana_casa_indiana_rug.jpg-c65a3423194e44dc024e439c7136dee8.s3tc.ctex"
+path.etc2="res://.godot/imported/casa_indiana_casa_indiana_rug.jpg-c65a3423194e44dc024e439c7136dee8.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "739f0211607a1ef7c13817e9e52b37b8"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/cidade/casas/casa_indiana_casa_indiana_rug.jpg"
-dest_files=["res://.godot/imported/casa_indiana_casa_indiana_rug.jpg-c65a3423194e44dc024e439c7136dee8.ctex"]
+dest_files=["res://.godot/imported/casa_indiana_casa_indiana_rug.jpg-c65a3423194e44dc024e439c7136dee8.s3tc.ctex", "res://.godot/imported/casa_indiana_casa_indiana_rug.jpg-c65a3423194e44dc024e439c7136dee8.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

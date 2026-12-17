@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://8tyupgsralyd"
-path="res://.godot/imported/prateleira_trilho_prateleira_trilho_rug.jpg-a8c38a2d19656a5a50a5fb44320cd58b.ctex"
+path.s3tc="res://.godot/imported/prateleira_trilho_prateleira_trilho_rug.jpg-a8c38a2d19656a5a50a5fb44320cd58b.s3tc.ctex"
+path.etc2="res://.godot/imported/prateleira_trilho_prateleira_trilho_rug.jpg-a8c38a2d19656a5a50a5fb44320cd58b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "aa5993dd620bd01328dddd596ad6dfb2"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/padaria/prateleira_trilho_prateleira_trilho_rug.jpg"
-dest_files=["res://.godot/imported/prateleira_trilho_prateleira_trilho_rug.jpg-a8c38a2d19656a5a50a5fb44320cd58b.ctex"]
+dest_files=["res://.godot/imported/prateleira_trilho_prateleira_trilho_rug.jpg-a8c38a2d19656a5a50a5fb44320cd58b.s3tc.ctex", "res://.godot/imported/prateleira_trilho_prateleira_trilho_rug.jpg-a8c38a2d19656a5a50a5fb44320cd58b.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

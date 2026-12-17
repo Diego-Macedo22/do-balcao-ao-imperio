@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bt3io5xr0tq3y"
-path="res://.godot/imported/painel_ripado_R5_Painel_Ripado_rugosidade.png-6625679163cb95cd5d07b7feb7f3d336.ctex"
+path.s3tc="res://.godot/imported/painel_ripado_R5_Painel_Ripado_rugosidade.png-6625679163cb95cd5d07b7feb7f3d336.s3tc.ctex"
+path.etc2="res://.godot/imported/painel_ripado_R5_Painel_Ripado_rugosidade.png-6625679163cb95cd5d07b7feb7f3d336.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4202a47c8c32011b9fe29c40fc28c2f6"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/restaurantes/foto5_cafe_madeira/painel_ripado_R5_Painel_Ripado_rugosidade.png"
-dest_files=["res://.godot/imported/painel_ripado_R5_Painel_Ripado_rugosidade.png-6625679163cb95cd5d07b7feb7f3d336.ctex"]
+dest_files=["res://.godot/imported/painel_ripado_R5_Painel_Ripado_rugosidade.png-6625679163cb95cd5d07b7feb7f3d336.s3tc.ctex", "res://.godot/imported/painel_ripado_R5_Painel_Ripado_rugosidade.png-6625679163cb95cd5d07b7feb7f3d336.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

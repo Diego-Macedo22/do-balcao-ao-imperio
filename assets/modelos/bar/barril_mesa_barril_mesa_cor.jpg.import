@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dr5pvd1mnhsoi"
-path="res://.godot/imported/barril_mesa_barril_mesa_cor.jpg-f6c999edf38e634403c4d91eacd45695.ctex"
+path.s3tc="res://.godot/imported/barril_mesa_barril_mesa_cor.jpg-f6c999edf38e634403c4d91eacd45695.s3tc.ctex"
+path.etc2="res://.godot/imported/barril_mesa_barril_mesa_cor.jpg-f6c999edf38e634403c4d91eacd45695.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "22bd234bd7044aad9ed5545b9dcbfa21"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/bar/barril_mesa_barril_mesa_cor.jpg"
-dest_files=["res://.godot/imported/barril_mesa_barril_mesa_cor.jpg-f6c999edf38e634403c4d91eacd45695.ctex"]
+dest_files=["res://.godot/imported/barril_mesa_barril_mesa_cor.jpg-f6c999edf38e634403c4d91eacd45695.s3tc.ctex", "res://.godot/imported/barril_mesa_barril_mesa_cor.jpg-f6c999edf38e634403c4d91eacd45695.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

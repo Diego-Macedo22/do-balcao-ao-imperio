@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://it351mlwu3wk"
-path="res://.godot/imported/vaso_suspenso_vaso_suspenso_folhagem.png-574478f7bfacdf02b86e08e3ce6f76c6.ctex"
+path.s3tc="res://.godot/imported/vaso_suspenso_vaso_suspenso_folhagem.png-574478f7bfacdf02b86e08e3ce6f76c6.s3tc.ctex"
+path.etc2="res://.godot/imported/vaso_suspenso_vaso_suspenso_folhagem.png-574478f7bfacdf02b86e08e3ce6f76c6.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b04b347440df393051cff83869a16fc0"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/restaurantes/foto4_balcao_verde/vaso_suspenso_vaso_suspenso_folhagem.png"
-dest_files=["res://.godot/imported/vaso_suspenso_vaso_suspenso_folhagem.png-574478f7bfacdf02b86e08e3ce6f76c6.ctex"]
+dest_files=["res://.godot/imported/vaso_suspenso_vaso_suspenso_folhagem.png-574478f7bfacdf02b86e08e3ce6f76c6.s3tc.ctex", "res://.godot/imported/vaso_suspenso_vaso_suspenso_folhagem.png-574478f7bfacdf02b86e08e3ce6f76c6.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

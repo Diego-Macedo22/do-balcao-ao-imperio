@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b5kaj6xme7q6o"
-path="res://.godot/imported/teto_ripado_R2_Teto_Ripado_rugosidade.png-cdcf26739ad5b2654ae6dbb751c8bf45.ctex"
+path.s3tc="res://.godot/imported/teto_ripado_R2_Teto_Ripado_rugosidade.png-cdcf26739ad5b2654ae6dbb751c8bf45.s3tc.ctex"
+path.etc2="res://.godot/imported/teto_ripado_R2_Teto_Ripado_rugosidade.png-cdcf26739ad5b2654ae6dbb751c8bf45.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e745a9335676d52473405ef363fe88df"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/restaurantes/foto2_cafeteria/teto_ripado_R2_Teto_Ripado_rugosidade.png"
-dest_files=["res://.godot/imported/teto_ripado_R2_Teto_Ripado_rugosidade.png-cdcf26739ad5b2654ae6dbb751c8bf45.ctex"]
+dest_files=["res://.godot/imported/teto_ripado_R2_Teto_Ripado_rugosidade.png-cdcf26739ad5b2654ae6dbb751c8bf45.s3tc.ctex", "res://.godot/imported/teto_ripado_R2_Teto_Ripado_rugosidade.png-cdcf26739ad5b2654ae6dbb751c8bf45.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

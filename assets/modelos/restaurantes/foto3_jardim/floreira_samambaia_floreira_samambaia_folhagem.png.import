@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bpc6r4n3njmj7"
-path="res://.godot/imported/floreira_samambaia_floreira_samambaia_folhagem.png-16d12179b0b6a59b9b52f5418f9f73e0.ctex"
+path.s3tc="res://.godot/imported/floreira_samambaia_floreira_samambaia_folhagem.png-16d12179b0b6a59b9b52f5418f9f73e0.s3tc.ctex"
+path.etc2="res://.godot/imported/floreira_samambaia_floreira_samambaia_folhagem.png-16d12179b0b6a59b9b52f5418f9f73e0.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "361ff4d926200e17b0aad0d3eee62a64"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/restaurantes/foto3_jardim/floreira_samambaia_floreira_samambaia_folhagem.png"
-dest_files=["res://.godot/imported/floreira_samambaia_floreira_samambaia_folhagem.png-16d12179b0b6a59b9b52f5418f9f73e0.ctex"]
+dest_files=["res://.godot/imported/floreira_samambaia_floreira_samambaia_folhagem.png-16d12179b0b6a59b9b52f5418f9f73e0.s3tc.ctex", "res://.godot/imported/floreira_samambaia_floreira_samambaia_folhagem.png-16d12179b0b6a59b9b52f5418f9f73e0.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

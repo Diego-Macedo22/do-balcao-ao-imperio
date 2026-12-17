@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dta0jewo13gcq"
-path="res://.godot/imported/tv_parede_tv_futebol.png-01fee7041beab44aaab4f03178208e4b.ctex"
+path.s3tc="res://.godot/imported/tv_parede_tv_futebol.png-01fee7041beab44aaab4f03178208e4b.s3tc.ctex"
+path.etc2="res://.godot/imported/tv_parede_tv_futebol.png-01fee7041beab44aaab4f03178208e4b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1f54edacb8335c0179f846a83355c847"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/decoracao/tv_parede_tv_futebol.png"
-dest_files=["res://.godot/imported/tv_parede_tv_futebol.png-01fee7041beab44aaab4f03178208e4b.ctex"]
+dest_files=["res://.godot/imported/tv_parede_tv_futebol.png-01fee7041beab44aaab4f03178208e4b.s3tc.ctex", "res://.godot/imported/tv_parede_tv_futebol.png-01fee7041beab44aaab4f03178208e4b.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

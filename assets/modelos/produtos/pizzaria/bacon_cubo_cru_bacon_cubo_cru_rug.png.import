@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dbcoxgkrms8sa"
-path="res://.godot/imported/bacon_cubo_cru_bacon_cubo_cru_rug.png-6473c41d1cc43ec84f6e59eb5a2b167b.ctex"
+path.s3tc="res://.godot/imported/bacon_cubo_cru_bacon_cubo_cru_rug.png-6473c41d1cc43ec84f6e59eb5a2b167b.s3tc.ctex"
+path.etc2="res://.godot/imported/bacon_cubo_cru_bacon_cubo_cru_rug.png-6473c41d1cc43ec84f6e59eb5a2b167b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4fa35c051216e8a13a143b00f2485af0"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/produtos/pizzaria/bacon_cubo_cru_bacon_cubo_cru_rug.png"
-dest_files=["res://.godot/imported/bacon_cubo_cru_bacon_cubo_cru_rug.png-6473c41d1cc43ec84f6e59eb5a2b167b.ctex"]
+dest_files=["res://.godot/imported/bacon_cubo_cru_bacon_cubo_cru_rug.png-6473c41d1cc43ec84f6e59eb5a2b167b.s3tc.ctex", "res://.godot/imported/bacon_cubo_cru_bacon_cubo_cru_rug.png-6473c41d1cc43ec84f6e59eb5a2b167b.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

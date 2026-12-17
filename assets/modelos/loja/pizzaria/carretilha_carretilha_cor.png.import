@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bhkl6w0vg3v48"
-path="res://.godot/imported/carretilha_carretilha_cor.png-7ff8b4a3cdeab9ce11ae6d6b146d123e.ctex"
+path.s3tc="res://.godot/imported/carretilha_carretilha_cor.png-7ff8b4a3cdeab9ce11ae6d6b146d123e.s3tc.ctex"
+path.etc2="res://.godot/imported/carretilha_carretilha_cor.png-7ff8b4a3cdeab9ce11ae6d6b146d123e.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c2f5d30f44e5b1250a726c38d35fa314"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/loja/pizzaria/carretilha_carretilha_cor.png"
-dest_files=["res://.godot/imported/carretilha_carretilha_cor.png-7ff8b4a3cdeab9ce11ae6d6b146d123e.ctex"]
+dest_files=["res://.godot/imported/carretilha_carretilha_cor.png-7ff8b4a3cdeab9ce11ae6d6b146d123e.s3tc.ctex", "res://.godot/imported/carretilha_carretilha_cor.png-7ff8b4a3cdeab9ce11ae6d6b146d123e.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

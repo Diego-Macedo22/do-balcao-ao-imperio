@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://m6jmcsksbk3m"
-path="res://.godot/imported/guarda_sol_guarda_sol_rug.jpg-a907d1d1475ab79a3c9556bfb2e4803f.ctex"
+path.s3tc="res://.godot/imported/guarda_sol_guarda_sol_rug.jpg-a907d1d1475ab79a3c9556bfb2e4803f.s3tc.ctex"
+path.etc2="res://.godot/imported/guarda_sol_guarda_sol_rug.jpg-a907d1d1475ab79a3c9556bfb2e4803f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "42fd13eac4891e67c03e6401658232d9"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/cidade/pecas/guarda_sol_guarda_sol_rug.jpg"
-dest_files=["res://.godot/imported/guarda_sol_guarda_sol_rug.jpg-a907d1d1475ab79a3c9556bfb2e4803f.ctex"]
+dest_files=["res://.godot/imported/guarda_sol_guarda_sol_rug.jpg-a907d1d1475ab79a3c9556bfb2e4803f.s3tc.ctex", "res://.godot/imported/guarda_sol_guarda_sol_rug.jpg-a907d1d1475ab79a3c9556bfb2e4803f.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

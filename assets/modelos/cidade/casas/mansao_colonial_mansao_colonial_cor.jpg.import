@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c530qih15w6i2"
-path="res://.godot/imported/mansao_colonial_mansao_colonial_cor.jpg-bd2b8bd3ad6b350c05f12827f20432d8.ctex"
+path.s3tc="res://.godot/imported/mansao_colonial_mansao_colonial_cor.jpg-bd2b8bd3ad6b350c05f12827f20432d8.s3tc.ctex"
+path.etc2="res://.godot/imported/mansao_colonial_mansao_colonial_cor.jpg-bd2b8bd3ad6b350c05f12827f20432d8.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ad539f2a28fa0162069b8503cf3984c0"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/cidade/casas/mansao_colonial_mansao_colonial_cor.jpg"
-dest_files=["res://.godot/imported/mansao_colonial_mansao_colonial_cor.jpg-bd2b8bd3ad6b350c05f12827f20432d8.ctex"]
+dest_files=["res://.godot/imported/mansao_colonial_mansao_colonial_cor.jpg-bd2b8bd3ad6b350c05f12827f20432d8.s3tc.ctex", "res://.godot/imported/mansao_colonial_mansao_colonial_cor.jpg-bd2b8bd3ad6b350c05f12827f20432d8.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

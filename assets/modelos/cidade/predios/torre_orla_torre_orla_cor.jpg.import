@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://wqih3perlreh"
-path="res://.godot/imported/torre_orla_torre_orla_cor.jpg-26cf4f641ec8dea10778525a75977b38.ctex"
+path.s3tc="res://.godot/imported/torre_orla_torre_orla_cor.jpg-26cf4f641ec8dea10778525a75977b38.s3tc.ctex"
+path.etc2="res://.godot/imported/torre_orla_torre_orla_cor.jpg-26cf4f641ec8dea10778525a75977b38.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "142f7e6dec7103606bacaad784689eef"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/cidade/predios/torre_orla_torre_orla_cor.jpg"
-dest_files=["res://.godot/imported/torre_orla_torre_orla_cor.jpg-26cf4f641ec8dea10778525a75977b38.ctex"]
+dest_files=["res://.godot/imported/torre_orla_torre_orla_cor.jpg-26cf4f641ec8dea10778525a75977b38.s3tc.ctex", "res://.godot/imported/torre_orla_torre_orla_cor.jpg-26cf4f641ec8dea10778525a75977b38.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

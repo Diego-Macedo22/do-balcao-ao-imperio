@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cur5qbqigd7a7"
-path="res://.godot/imported/azeitona_pronto_azeitona_pronto_cor.png-47e91e568fb7e4cb174cfe6646a6d263.ctex"
+path.s3tc="res://.godot/imported/azeitona_pronto_azeitona_pronto_cor.png-47e91e568fb7e4cb174cfe6646a6d263.s3tc.ctex"
+path.etc2="res://.godot/imported/azeitona_pronto_azeitona_pronto_cor.png-47e91e568fb7e4cb174cfe6646a6d263.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "bd029507631f028f7e2eae7b599191b2"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/produtos/pizzaria/azeitona_pronto_azeitona_pronto_cor.png"
-dest_files=["res://.godot/imported/azeitona_pronto_azeitona_pronto_cor.png-47e91e568fb7e4cb174cfe6646a6d263.ctex"]
+dest_files=["res://.godot/imported/azeitona_pronto_azeitona_pronto_cor.png-47e91e568fb7e4cb174cfe6646a6d263.s3tc.ctex", "res://.godot/imported/azeitona_pronto_azeitona_pronto_cor.png-47e91e568fb7e4cb174cfe6646a6d263.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

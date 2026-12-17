@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://egsup7ixpwyv"
-path="res://.godot/imported/estante_nichos_R2_Estante_Nichos_cor.png-319adc4a86070627134e96d1966a6913.ctex"
+path.s3tc="res://.godot/imported/estante_nichos_R2_Estante_Nichos_cor.png-319adc4a86070627134e96d1966a6913.s3tc.ctex"
+path.etc2="res://.godot/imported/estante_nichos_R2_Estante_Nichos_cor.png-319adc4a86070627134e96d1966a6913.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1360c997e5593e7d0b8b5ef950380156"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/restaurantes/foto2_cafeteria/estante_nichos_R2_Estante_Nichos_cor.png"
-dest_files=["res://.godot/imported/estante_nichos_R2_Estante_Nichos_cor.png-319adc4a86070627134e96d1966a6913.ctex"]
+dest_files=["res://.godot/imported/estante_nichos_R2_Estante_Nichos_cor.png-319adc4a86070627134e96d1966a6913.s3tc.ctex", "res://.godot/imported/estante_nichos_R2_Estante_Nichos_cor.png-319adc4a86070627134e96d1966a6913.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

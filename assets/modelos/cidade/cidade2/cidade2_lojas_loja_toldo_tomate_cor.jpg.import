@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://rxe43j04oio2"
-path="res://.godot/imported/cidade2_lojas_loja_toldo_tomate_cor.jpg-e761bdce28446b217ad61bd347547e02.ctex"
+path.s3tc="res://.godot/imported/cidade2_lojas_loja_toldo_tomate_cor.jpg-e761bdce28446b217ad61bd347547e02.s3tc.ctex"
+path.etc2="res://.godot/imported/cidade2_lojas_loja_toldo_tomate_cor.jpg-e761bdce28446b217ad61bd347547e02.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2408812522c5af162e231e946115f2bb"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/cidade/cidade2/cidade2_lojas_loja_toldo_tomate_cor.jpg"
-dest_files=["res://.godot/imported/cidade2_lojas_loja_toldo_tomate_cor.jpg-e761bdce28446b217ad61bd347547e02.ctex"]
+dest_files=["res://.godot/imported/cidade2_lojas_loja_toldo_tomate_cor.jpg-e761bdce28446b217ad61bd347547e02.s3tc.ctex", "res://.godot/imported/cidade2_lojas_loja_toldo_tomate_cor.jpg-e761bdce28446b217ad61bd347547e02.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://co17f7kjoepau"
-path="res://.godot/imported/mesa_rustica_R3_Mesa_Rustica_cor.png-17141eb14a12a42e9f156f2e92bdf5de.ctex"
+path.s3tc="res://.godot/imported/mesa_rustica_R3_Mesa_Rustica_cor.png-17141eb14a12a42e9f156f2e92bdf5de.s3tc.ctex"
+path.etc2="res://.godot/imported/mesa_rustica_R3_Mesa_Rustica_cor.png-17141eb14a12a42e9f156f2e92bdf5de.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4390e6751a3bc1b9cfb07e91210e32e5"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/restaurantes/foto3_jardim/mesa_rustica_R3_Mesa_Rustica_cor.png"
-dest_files=["res://.godot/imported/mesa_rustica_R3_Mesa_Rustica_cor.png-17141eb14a12a42e9f156f2e92bdf5de.ctex"]
+dest_files=["res://.godot/imported/mesa_rustica_R3_Mesa_Rustica_cor.png-17141eb14a12a42e9f156f2e92bdf5de.s3tc.ctex", "res://.godot/imported/mesa_rustica_R3_Mesa_Rustica_cor.png-17141eb14a12a42e9f156f2e92bdf5de.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

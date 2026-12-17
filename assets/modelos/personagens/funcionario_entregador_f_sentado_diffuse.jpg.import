@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b8avrtqt502lf"
-path="res://.godot/imported/funcionario_entregador_f_sentado_diffuse.jpg-26bc82b49c2fb287b80018681f32d229.ctex"
+path.s3tc="res://.godot/imported/funcionario_entregador_f_sentado_diffuse.jpg-26bc82b49c2fb287b80018681f32d229.s3tc.ctex"
+path.etc2="res://.godot/imported/funcionario_entregador_f_sentado_diffuse.jpg-26bc82b49c2fb287b80018681f32d229.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "069d6242c190bc14e240d3da98f76eb3"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/personagens/funcionario_entregador_f_sentado_diffuse.jpg"
-dest_files=["res://.godot/imported/funcionario_entregador_f_sentado_diffuse.jpg-26bc82b49c2fb287b80018681f32d229.ctex"]
+dest_files=["res://.godot/imported/funcionario_entregador_f_sentado_diffuse.jpg-26bc82b49c2fb287b80018681f32d229.s3tc.ctex", "res://.godot/imported/funcionario_entregador_f_sentado_diffuse.jpg-26bc82b49c2fb287b80018681f32d229.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

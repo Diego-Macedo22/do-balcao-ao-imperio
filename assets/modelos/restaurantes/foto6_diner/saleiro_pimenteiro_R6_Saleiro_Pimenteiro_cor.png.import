@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://pe1a2ewm161w"
-path="res://.godot/imported/saleiro_pimenteiro_R6_Saleiro_Pimenteiro_cor.png-cc212b5dd53ddf8806cbbc14e267a71c.ctex"
+path.s3tc="res://.godot/imported/saleiro_pimenteiro_R6_Saleiro_Pimenteiro_cor.png-cc212b5dd53ddf8806cbbc14e267a71c.s3tc.ctex"
+path.etc2="res://.godot/imported/saleiro_pimenteiro_R6_Saleiro_Pimenteiro_cor.png-cc212b5dd53ddf8806cbbc14e267a71c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9b1850a0836b62df4383767c954722aa"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/restaurantes/foto6_diner/saleiro_pimenteiro_R6_Saleiro_Pimenteiro_cor.png"
-dest_files=["res://.godot/imported/saleiro_pimenteiro_R6_Saleiro_Pimenteiro_cor.png-cc212b5dd53ddf8806cbbc14e267a71c.ctex"]
+dest_files=["res://.godot/imported/saleiro_pimenteiro_R6_Saleiro_Pimenteiro_cor.png-cc212b5dd53ddf8806cbbc14e267a71c.s3tc.ctex", "res://.godot/imported/saleiro_pimenteiro_R6_Saleiro_Pimenteiro_cor.png-cc212b5dd53ddf8806cbbc14e267a71c.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

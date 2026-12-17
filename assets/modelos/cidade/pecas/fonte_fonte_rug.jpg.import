@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b63ev8nrffie8"
-path="res://.godot/imported/fonte_fonte_rug.jpg-c0e6139667c459c5f1ec0cc4f83bf50f.ctex"
+path.s3tc="res://.godot/imported/fonte_fonte_rug.jpg-c0e6139667c459c5f1ec0cc4f83bf50f.s3tc.ctex"
+path.etc2="res://.godot/imported/fonte_fonte_rug.jpg-c0e6139667c459c5f1ec0cc4f83bf50f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "155ffbb62577f7b4eddb26390123e244"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/cidade/pecas/fonte_fonte_rug.jpg"
-dest_files=["res://.godot/imported/fonte_fonte_rug.jpg-c0e6139667c459c5f1ec0cc4f83bf50f.ctex"]
+dest_files=["res://.godot/imported/fonte_fonte_rug.jpg-c0e6139667c459c5f1ec0cc4f83bf50f.s3tc.ctex", "res://.godot/imported/fonte_fonte_rug.jpg-c0e6139667c459c5f1ec0cc4f83bf50f.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

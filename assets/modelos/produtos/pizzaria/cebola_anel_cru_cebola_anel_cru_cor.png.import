@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://8kcpfdfk3nb4"
-path="res://.godot/imported/cebola_anel_cru_cebola_anel_cru_cor.png-9fbcb454e7c9d9f715a51d1b84196279.ctex"
+path.s3tc="res://.godot/imported/cebola_anel_cru_cebola_anel_cru_cor.png-9fbcb454e7c9d9f715a51d1b84196279.s3tc.ctex"
+path.etc2="res://.godot/imported/cebola_anel_cru_cebola_anel_cru_cor.png-9fbcb454e7c9d9f715a51d1b84196279.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "925cfa524e90ad3b7c7a7d453b955200"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/produtos/pizzaria/cebola_anel_cru_cebola_anel_cru_cor.png"
-dest_files=["res://.godot/imported/cebola_anel_cru_cebola_anel_cru_cor.png-9fbcb454e7c9d9f715a51d1b84196279.ctex"]
+dest_files=["res://.godot/imported/cebola_anel_cru_cebola_anel_cru_cor.png-9fbcb454e7c9d9f715a51d1b84196279.s3tc.ctex", "res://.godot/imported/cebola_anel_cru_cebola_anel_cru_cor.png-9fbcb454e7c9d9f715a51d1b84196279.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://x2ckyjsgsrce"
-path="res://.godot/imported/placa_bandeira_R7_Placa_Bandeira_cor.png-ad20866bbd8277046c9663c098f0453e.ctex"
+path.s3tc="res://.godot/imported/placa_bandeira_R7_Placa_Bandeira_cor.png-ad20866bbd8277046c9663c098f0453e.s3tc.ctex"
+path.etc2="res://.godot/imported/placa_bandeira_R7_Placa_Bandeira_cor.png-ad20866bbd8277046c9663c098f0453e.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b24be227853b010842e38304808f4746"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/restaurantes/foto7_fachada/placa_bandeira_R7_Placa_Bandeira_cor.png"
-dest_files=["res://.godot/imported/placa_bandeira_R7_Placa_Bandeira_cor.png-ad20866bbd8277046c9663c098f0453e.ctex"]
+dest_files=["res://.godot/imported/placa_bandeira_R7_Placa_Bandeira_cor.png-ad20866bbd8277046c9663c098f0453e.s3tc.ctex", "res://.godot/imported/placa_bandeira_R7_Placa_Bandeira_cor.png-ad20866bbd8277046c9663c098f0453e.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -42,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1
