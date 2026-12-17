@@ -26,6 +26,11 @@ func montar() -> void:
 	for c in Dados.progressao.get("chapeus", []):
 		var id := str(c["id"])
 		var b := Tema.botao("", _escolher.bind(id), Vector2(300, 56))
+		var ic := Visuais.icone("chapeu_" + id)
+		if ic != null:
+			b.icon = ic
+			b.expand_icon = true
+			b.add_theme_constant_override("icon_max_width", 44)
 		vest.add_child(b)
 		_bts_chapeu[id] = b
 	# medalhas

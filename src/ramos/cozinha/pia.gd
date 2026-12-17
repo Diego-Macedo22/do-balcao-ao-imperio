@@ -55,7 +55,7 @@ func lavar() -> void:
 	if suja <= 0 or lavando:
 		return
 	lavando = true
-	Visuais.tocar("agua_pia" if ResourceLoader.exists(Visuais.caminho("sfx", "agua_pia")) else "spray", -4.0)  # som da água: pedido à Marin
+	Visuais.tocar("agua_pia", -4.0)
 	var espuma := Efeitos.rajada(self, global_position + Vector3(0, tamanho.y * 0.95, 0), Color("#FFFFFF"), 14, 0.05, 0.6, 0.8, 1.0)
 	if espuma != null:
 		espuma.direction = Vector3.UP

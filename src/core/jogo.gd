@@ -559,7 +559,7 @@ func contar(chave: String, n: int = 1) -> void:
 		if int(contadores[chave]) >= int(c["meta"]):
 			conquistas[id] = dia
 			Eventos.avisar(Dados.t("conquista_ganhou", {"nome": Dados.t("conquista_" + id)}), "bom")
-			Visuais.tocar("comemoracao", -6.0)
+			Visuais.tocar("medalha" if ResourceLoader.exists(Visuais.caminho("sfx", "medalha")) else "comemoracao", -4.0)
 			ganhar_xp(int(c.get("xp", 30)))
 
 

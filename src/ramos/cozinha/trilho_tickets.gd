@@ -80,8 +80,13 @@ func _ticket(p: Pedido) -> Node3D:
 	q.size = PAPEL
 	papel.mesh = q
 	papel.position.y = -PAPEL.y / 2.0
-	var mat := Visuais.material(Color("#FFF8E6"))
+	var mat := Visuais.material(Color("#FFF8E6")).duplicate() as StandardMaterial3D  # o do cache é compartilhado
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if ResourceLoader.exists("res://assets/ui/comanda_papel.png"):  # papel serrilhado da Marin
+		mat.albedo_color = Color.WHITE
+		mat.albedo_texture = load("res://assets/ui/comanda_papel.png")
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		mat.alpha_scissor_threshold = 0.5
 	papel.material_override = mat
 	raiz.add_child(papel)
 	var prendedor := MeshInstance3D.new()

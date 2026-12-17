@@ -757,9 +757,10 @@ func icone(id: String) -> Texture2D:
 		return load(c)
 	# ícones novos da Marin, por pasta (ingredientes/ e interface/)
 	for pasta in ["ingredientes", "equipamentos", "interface"]:
-		var outro := "res://assets/ui/icones/%s/%s.svg" % [pasta, id]
-		if ResourceLoader.exists(outro):
-			return load(outro)
+		for ext in ["png", "svg"]:  # PNG transparente primeiro (regra do Diego)
+			var outro := "res://assets/ui/icones/%s/%s.%s" % [pasta, id, ext]
+			if ResourceLoader.exists(outro):
+				return load(outro)
 	_marcar_faltando(c, "icone")
 	return null
 
