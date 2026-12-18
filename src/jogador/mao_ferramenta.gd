@@ -156,6 +156,11 @@ func _varrer(recolher: bool) -> float:
 	# vassourada: puxa da direita pra esquerda rente ao chão, duas vezes, e volta
 	var ida := _rot(_base, Vector3(0, 0, 28))
 	var volta := _rot(_base, Vector3(-6, 0, -26))
+	# cerdas que dobram e abrem no chão (animação `varrer` da vassoura do Duet, 0,74 s, mesmo tempo)
+	var anim := ferramenta.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if anim != null and anim.has_animation("varrer"):
+		anim.stop()
+		anim.play("varrer")
 	_tw.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_tw.tween_property(ferramenta, "transform", ida, 0.12)
 	_tw.tween_property(ferramenta, "transform", volta, 0.16)

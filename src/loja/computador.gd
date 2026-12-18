@@ -16,11 +16,19 @@ func interagir(j: Jogador) -> void:
 		return
 	var cam := j.camera
 	var fov0 := cam.fov
-	var d := global_position - j.global_position
+	# mira no vidro do monitor (Empty `tela` do modelo do Duet); sem ele, no centro do móvel
+	var tela := find_child("tela", true, false) as Node3D
+	var alvo := tela.global_position if tela != null else global_position
+	var d := alvo - j.global_position
 	var giro := atan2(-d.x, -d.z)
 	j.bloqueado = true
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(j, "rotation:y", lerp_angle(j.rotation.y, giro, 1.0), TEMPO_ZOOM).set_trans(Tween.TRANS_SINE)
+	if tela != null:
+		var dc := alvo - cam.global_position
+		var pitch := clampf(atan2(dc.y, Vector2(dc.x, dc.z).length()), -1.35, 1.35)
+		j._pitch = pitch
+		tw.tween_property(cam, "rotation:x", pitch, TEMPO_ZOOM).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(cam, "fov", fov0 * 0.5, TEMPO_ZOOM).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	tw.chain().tween_callback(func():
 		loja.abrir_computador()
