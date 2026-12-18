@@ -87,6 +87,15 @@ func _mostrar_aba(aba: String) -> void:
 			_montar_equipe()
 
 
+## Feira Express: a caixa vem no caminhão e cai na calçada (sem loja, como nos testes, vai direto pro estoque).
+func _comprar_ingrediente(ing: String) -> void:
+	if loja != null and loja.entregas != null:
+		if loja.entregas.encomendar_ingrediente(ing):
+			Eventos.avisar(Dados.t("aviso_ingrediente_a_caminho", {"ing": Dados.nome_ingrediente(ing)}), "info")
+	else:
+		Jogo.comprar_caixa(ing)
+
+
 func _montar_estoque() -> void:
 	var grade := _grade()
 	for ing in Dados.ramo(Jogo.ramo).get("ingredientes", []).filter(func(i): return Jogo.liberados.has(i)):
@@ -95,7 +104,7 @@ func _montar_estoque() -> void:
 		grade.add_child(l)
 		var custo := float(Dados.produtos[ing].get("custo_caixa", 0))
 		grade.add_child(Tema.botao(Dados.t("pc_comprar", {"custo": "%.0f" % custo}),
-			func(): Jogo.comprar_caixa(ing), Vector2(200, 56)))
+			func(): _comprar_ingrediente(ing), Vector2(200, 56)))
 		_linhas[ing] = l
 
 
@@ -480,6 +489,27 @@ func _montar_reforma() -> void:
 	_rotulo_charme.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_rotulo_charme.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_area.add_child(_rotulo_charme)
+	# ampliação: a loja começa pequena e cresce pros lados (preço e nível no layout da loja)
+	var titulo_a := Tema.rotulo(Dados.t("pc_ampliacao_titulo"), 24, Tema.TEXTO)
+	titulo_a.add_theme_font_override("font", Tema.fonte(true))
+	_area.add_child(titulo_a)
+	var prox := loja.proxima_ampliacao()
+	if prox.is_empty():
+		_area.add_child(Tema.rotulo(Dados.t("pc_ampliacao_max"), 18, Color(Tema.TEXTO, 0.7)))
+	else:
+		var lote: Dictionary = prox["lote"]
+		var largura := float(lote["x"][1]) - float(lote["x"][0])
+		var b_amp := Tema.botao(Dados.t("pc_ampliar", {"m": "%.0f" % largura, "preco": "%.0f" % float(prox.get("preco", 0))}),
+			func():
+				if loja.ampliar():
+					_mostrar_aba("reforma"), Vector2(520, 60))
+		b_amp.name = "Ampliar"
+		if Jogo.nivel < int(prox.get("nivel", 1)):
+			b_amp.disabled = true
+			b_amp.text = Dados.t("pc_ampliar_nivel", {"n": int(prox.get("nivel", 1))})
+		elif Jogo.dinheiro < float(prox.get("preco", 0)):
+			b_amp.disabled = true
+		_area.add_child(b_amp)
 	var reforma: Dictionary = Dados.construcao.get("reforma", {})
 	for tipo in ["pintura", "piso"]:
 		var titulo_l := Tema.rotulo(Dados.t("pc_reforma_" + tipo), 24, Tema.TEXTO)

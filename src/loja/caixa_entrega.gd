@@ -38,7 +38,7 @@ func preparar(p_entregas: Entregas, p_id: String, tam: Vector3, letra: String) -
 	add_child(v)
 	_etiqueta = Label3D.new()
 	var etiqueta := _etiqueta
-	etiqueta.text = entregas.loja.construcao.nome_peca(id) if entregas.loja != null else id
+	etiqueta.text = entregas.nome_caixa(id)
 	etiqueta.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	etiqueta.top_level = true  # não gira junto com a caixa rolando
 	etiqueta.font_size = 40
@@ -70,11 +70,18 @@ func _bateu(_outro: Node) -> void:
 
 
 func acao(j: Jogador) -> String:
+	if Entregas.eh_ingrediente(id):
+		if j.mao_vazia() or (j.segura("caixa") and j.pode_empilhar_caixa()):
+			return Dados.t("acao_pegar_caixa", {"ing": entregas.nome_caixa(id).to_lower()})
+		return Dados.t("acao_mao_cheia")
 	if not j.mao_vazia():
 		return "!" + Dados.t("acao_mao_cheia").trim_prefix("!")
 	return Dados.t("acao_abrir_caixa", {"nome": entregas.loja.construcao.nome_peca(id)})
 
 
 func interagir(j: Jogador) -> void:
+	if Entregas.eh_ingrediente(id):
+		entregas.pegar_ingrediente(self, j)
+		return
 	if j.mao_vazia():
 		entregas.abrir(self, j)

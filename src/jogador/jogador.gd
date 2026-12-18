@@ -108,6 +108,9 @@ func _physics_process(delta: float) -> void:
 	velocity.z = dir.z * VELOCIDADE
 	velocity.y = 0.0 if is_on_floor() else velocity.y - 9.8 * delta
 	move_and_slide()
+	if global_position.y < -6.0:  # rede de segurança: se um dia achar um buraco, volta pra calçada da loja
+		global_position = Vector3(0, 0.1, 10.0)
+		velocity = Vector3.ZERO
 	# leve balanço da mão ao andar; um passo a cada meia volta do balanço
 	var fase_antes := int(_balanco / PI)
 	_balanco += delta * 9.0 * dir2.length()
@@ -264,6 +267,7 @@ func segurar(item: Dictionary) -> void:
 # --- Pilha de caixas (só as caixas de estoque empilham na mão) ---------------------
 
 const PILHA_CAIXAS := 3
+const SOLTAVEIS := ["carne", "lanche", "fritas", "batata_palito", "bebida", "extra", "pizza", "asinhas", "pastel_cru", "caixa"]
 
 
 ## Todas as caixas na mão, a de cima primeiro.
@@ -299,10 +303,21 @@ func usar_caixa(ing: String) -> void:
 		esvaziar_mao()
 	else:
 		_segurar_caixas(todas)
+		segurando["usada"] = true  # já repôs: o resto da pilha volta pro estoque (não pega mais)
+
+
+## Tira a pilha de caixas da mão e devolve os ingredientes (de cima pra baixo).
+func esvaziar_mao_caixas() -> Array:
+	var todas := caixas()
+	esvaziar_mao()
+	return todas
 
 
 func _segurar_caixas(todas: Array) -> void:
-	segurar({"tipo": "caixa", "ingrediente": todas[0], "pilha": todas.slice(1)})
+	var item := {"tipo": "caixa", "ingrediente": todas[0], "pilha": todas.slice(1)}
+	if segurando.get("entrega", false):
+		item["entrega"] = true  # veio do caminhão: o destino é a prateleira/geladeira
+	segurar(item)
 
 
 ## Tira o item da mão sem efeito colateral (quem chamou já tratou o item).
@@ -314,14 +329,19 @@ func esvaziar_mao() -> Dictionary:
 	return item
 
 
-## Botão "Soltar": devolve caixa à geladeira, vassoura ao suporte, cancela o móvel.
-## Carne e lanche não somem no ar: vão pra lixeira da cozinha.
+## Botão "Soltar": comida, bebida e caixa vão pra onde o jogador mira (mesa, bancada) ou pro chão, e dá
+## pra pegar de volta (ItemSolto). Ferramenta volta pro suporte; móvel cancela.
 func soltar_item() -> void:
 	if mao_vazia():
 		return
-	if segura("carne") or segura("lanche") or segura("fritas") or segura("batata_palito") or segura("bebida") \
-			or segura("extra") or segura("pizza") or segura("asinhas") or segura("pastel_cru"):
-		Eventos.avisar(Dados.t("aviso_jogue_no_lixo"))
+	if loja != null and str(segurando.get("tipo", "")) in SOLTAVEIS:
+		var pos := ItemSolto.ponto_de_soltar(self)
+		var visuais := mao.get_children()
+		var item := segurando
+		segurando = {}
+		ItemSolto.largar(loja, item, visuais, pos, rotation.y)
+		_montar_visual_mao()
+		Eventos.mao_mudou.emit()
 		return
 	if segura("dinheiro"):
 		Eventos.avisar(Dados.t("aviso_leve_ao_caixa"))
@@ -337,9 +357,6 @@ func soltar_item() -> void:
 		return
 	var item := esvaziar_mao()
 	match str(item.get("tipo", "")):
-		"caixa":
-			for ing in [str(item["ingrediente"])] + (item.get("pilha", []) as Array):
-				Jogo.devolver_caixa_a_reserva(str(ing))
 		"vassoura", "spray", "bloquinho", "bandeja", "taco", "esfregao":
 			if loja != null:
 				loja.ferramenta_devolvida(str(item["tipo"]))

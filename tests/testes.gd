@@ -278,6 +278,10 @@ func _teste_atendimento_completo() -> void:
 		if cs.estado != "saindo":
 			loja.cliente_desistiu(cs)
 	await _esperar(60.0)
+	if loja.hora_da_limpeza:  # sobrou sujeira/louça: a loja espera o jogador limpar e fechar a porta
+		checar(loja.porta.acao(loja.jogador) == Dados.t("acao_encerrar_dia"), "loja vazia com sujeira: a porta encerra o dia")
+		loja.porta.interagir(loja.jogador)
+		await _esperar(0.5)
 	checar(Jogo.fase == "balanco", "dia termina e mostra balanço depois que todos saem")
 	var tela := loja._tela_aberta as TelaBalanco
 	checar(tela != null, "tela de balanço aberta")
@@ -575,7 +579,7 @@ func _teste_em_cima() -> void:
 	await _esperar(0.1)
 	var c := loja.construcao
 	var j := loja.jogador
-	var mesa := _peca_em(loja, "mesa", 3.9)
+	var mesa := _peca_em(loja, "mesa", 3.3)
 	var g := Superficie.grade(mesa)
 	checar(int(g["nx"]) == 3 and int(g["nz"]) == 3, "mesa de 1,10 m vira grade 3 × 3 de 0,30 m")
 	checar(Superficie.celulas_do_item(Vector2(0.14, 0.1), 0) == Vector2i.ONE, "saleiro ocupa 1 quadrado")
@@ -645,7 +649,7 @@ func _teste_mesa() -> void:
 	Dados.config["tempo_comer_segundos"] = 3.0
 	var loja := _nova_loja()
 	await _esperar(0.1)
-	var mesa := _peca_em(loja, "mesa", 3.9)
+	var mesa := _peca_em(loja, "mesa", 3.3)
 	checar(mesa.visual.find_child("Sphere", true, false) == null, "mesa sem comida de enfeite")
 	var cadeiras := loja.pecas.filter(func(o): return o.id_peca == "cadeira_madeira")
 	checar(cadeiras.size() >= 4 and loja.mesa_do_lugar(loja.lugares_de(cadeiras[0])[0]) != null, "cadeiras do lado das mesas")
@@ -740,15 +744,15 @@ func _teste_mover_moveis() -> void:
 	await _esperar(0.1)
 	var j := loja.jogador
 	var c := loja.construcao
-	var mesa := _peca_em(loja, "mesa", 3.9)
+	var mesa := _peca_em(loja, "mesa", 3.3)
 	# mirar na mesa acha o "Mover"
-	j.global_position = Vector3(3.9, 0.05, 1.6)
+	j.global_position = Vector3(3.3, 0.05, 1.6)
 	j.rotation.y = PI  # olhando pra +Z
 	j.olhar(Vector2(0, 160), 0.0025)  # olha um pouco pra baixo
 	await _esperar(0.15)
 	checar(j.alvo_mover != null and j.acao_mover.begins_with(Dados.t("peca_mesa").substr(0, 0)) and j.acao_mover != "",
 		"mirando na mesa aparece a ação de mover (%s)" % j.acao_mover)
-	checar(c.acao_levantar(_peca_em(loja, "geladeira", -5.35)) != "", "geladeira é móvel")
+	checar(c.acao_levantar(_peca_em(loja, "geladeira", -3.92)) != "", "geladeira é móvel")
 	checar(c.acao_levantar(loja.porta) == "", "porta não é móvel")
 	# levantar
 	checar(c.levantar(mesa, j), "levanta a mesa")
@@ -766,7 +770,7 @@ func _teste_mover_moveis() -> void:
 	var frente := -j.global_transform.basis.z
 	checar((c.transform_alvo.origin - j.global_position).dot(frente) > 0.9, "fantasma fica na frente do jogador")
 	# motivos de não poder
-	var outra := _peca_em(loja, "mesa", 3.9)
+	var outra := _peca_em(loja, "mesa", 3.3)
 	for o in loja.pecas:
 		if o.id_peca == "mesa" and o != mesa:
 			outra = o
@@ -775,7 +779,7 @@ func _teste_mover_moveis() -> void:
 		"em cima de outra mesa: não cabe")
 	j.global_position = Vector3(0, 0.05, 4.3)
 	checar(c.validar(Transform3D(Basis(), Vector3(0, 0, 6.3))) == "motivo_porta", "na frente da porta: não pode")
-	checar(c.validar(Transform3D(Basis(), Vector3(-5.8, 0, 3))) == "motivo_fora", "atravessando a parede: fora da loja")
+	checar(c.validar(Transform3D(Basis(), Vector3(-4.4, 0, 3))) == "motivo_fora", "atravessando a parede: fora da loja")
 	checar(c.validar(Transform3D(Basis(), j.global_position)) == "motivo_pessoa", "em cima do jogador: tem alguém")
 	checar(c.validar(Transform3D(Basis(), Vector3(-2.0, 0, 5.0))) == "", "lugar livre: pode")
 	checar(c.validar(Transform3D(Basis(), Vector3(-4.0, 0, -3.0))) == "motivo_fora", "longe do jogador: não monta")
@@ -800,9 +804,9 @@ func _teste_mover_moveis() -> void:
 	# fechar a passagem: chapa virada pra parede
 	var chapa := loja.chapa
 	c.levantar(chapa, j)
-	j.global_position = Vector3(-3.95, 0.05, -2.6)
-	checar(c.validar(Transform3D(Basis(Vector3.UP, PI), Vector3(-3.95, 0, -4.6))) == "motivo_caminho",
-		"chapa de frente pra parede: fecha a passagem")
+	j.global_position = Vector3(-2.74, 0.05, -2.4)
+	checar(c.validar(Transform3D(Basis(Vector3.UP, PI), Vector3(-2.74, 0, -3.6))) == "",
+		"chapa de frente pra parede: pode (o caminho não trava a construção)")
 	j.soltar_item()
 	# balcão leva a caixa registradora junto
 	var modulo := _peca_em(loja, "balcao", 1.1)
@@ -848,7 +852,10 @@ func _teste_fritadeira() -> void:
 	b.interagir(j)
 	checar(j.segura("batata_palito") and not b.palitos, "mão vazia pega os palitos")
 	j.soltar_item()
-	checar(j.segura("batata_palito"), "palitos não somem no ar")
+	var soltos := get_tree().get_nodes_in_group(ItemSolto.GRUPO)
+	checar(j.mao_vazia() and soltos.size() == 1, "soltar larga os palitos (no chão ou na bancada)")
+	(soltos[0] as ItemSolto).interagir(j)
+	checar(j.segura("batata_palito"), "pega os palitos de volta")
 	fr.interagir(j)
 	checar(fr.fritando_algo() and j.mao_vazia() and int(Jogo.estoque_estacao["batata"]) == 2, "palitos no cesto, sem gastar estoque de novo")
 	checar(not fr.por_batata(), "um cesto por vez")
@@ -1067,7 +1074,9 @@ func _teste_extras_e_decoracao() -> void:
 	pronto.queue_free()
 	j.segurar(est.tirar("hot_dog"))
 	j.soltar_item()
-	checar(j.segura("extra"), "não larga o hot dog no ar")
+	var hd := get_tree().get_nodes_in_group(ItemSolto.GRUPO).filter(func(n): return not n.is_queued_for_deletion())
+	checar(j.mao_vazia() and hd.size() == 1, "solta o hot dog")
+	(hd[0] as ItemSolto).interagir(j)
 	loja.lixeira.interagir(j)
 	checar(j.mao_vazia(), "hot dog vai pro lixo")
 	# decoração viva
@@ -1438,7 +1447,9 @@ func _teste_chapa() -> void:
 	loja.bancada.interagir(j)
 	checar(j.segura("carne") and loja.bancada.pontos_carne.size() == 1, "carne queimada não entra no lanche")
 	j.soltar_item()
-	checar(j.segura("carne"), "não some no ar: tem que ir pra lixeira")
+	var carne_solta := get_tree().get_nodes_in_group(ItemSolto.GRUPO).filter(func(n): return not n.is_queued_for_deletion())
+	checar(j.mao_vazia() and carne_solta.size() == 1, "soltar larga a carne (dá pra pegar depois)")
+	(carne_solta[0] as ItemSolto).interagir(j)
 	checar(loja.lixeira.acao(j) == Dados.t("acao_jogar_lixo"), "lixeira aceita a carne")
 	loja.lixeira.interagir(j)
 	checar(j.mao_vazia(), "jogou no lixo")
@@ -1457,9 +1468,9 @@ func _teste_cozinha() -> void:
 	var loja := _nova_loja()
 	checar(loja.teto != null and loja.teto.visible, "loja tem teto")
 	checar(loja.bancada != null and loja.lixeira != null, "bancada de montagem e lixeira na cozinha")
-	var cozinha := Vector3(-1.45, 0, -3.6)
+	var cozinha := Vector3(-0.77, 0, -2.85)
 	checar(not loja.nav.livre(Vector3(0.5, 0, -1.8)), "parede da cozinha bloqueia")
-	checar(loja.nav.livre(Vector3(3.5, 0, -1.8)), "a porta vai-e-vem deixa passar")
+	checar(loja.nav.livre(Vector3(3.0, 0, -1.8)), "a porta vai-e-vem deixa passar")
 	var rota := loja.caminho(Vector3(-1.5, 0, -1.0), cozinha)
 	checar(not rota.is_empty() and rota[-1].distance_to(cozinha) < 0.3 and not _caminho_atravessa_bloqueio(loja, Vector3(-1.5, 0, -1.0), rota),
 		"do balcão até a bancada passando pela porta")
@@ -1612,10 +1623,10 @@ func _teste_vender_movel() -> void:
 	await _esperar(0.1)
 	var j := loja.jogador
 	var c := loja.construcao
-	var mesa := _peca_em(loja, "mesa", 3.9)
+	var mesa := _peca_em(loja, "mesa", 3.3)
 	var pecas_antes := loja.pecas.size()
 	var layout_antes: int = loja.layout["pecas"].size()
-	j.global_position = Vector3(3.9, 0.05, 1.6)
+	j.global_position = Vector3(3.3, 0.05, 1.6)
 	c.levantar(mesa, j)
 	checar(c.motivo_nao_vender() == "", "mesa pode ser vendida")
 	var dinheiro := Jogo.dinheiro
@@ -1637,7 +1648,7 @@ func _teste_vender_movel() -> void:
 	checar(c.motivo_nao_vender() == "venda_tem_coisa_em_cima", "balcão com a caixa em cima não vende")
 	j.soltar_item()
 	# negociar: fecha acima da venda rápida aceitando a proposta dele
-	var outra := _peca_em(loja, "mesa", 3.9)
+	var outra := _peca_em(loja, "mesa", 3.3)
 	c.levantar(outra, j)
 	j.vender()
 	tela = loja._tela_aberta as TelaVenda
@@ -1648,7 +1659,7 @@ func _teste_vender_movel() -> void:
 	await _esperar(0.05)
 	checar(is_equal_approx(Jogo.dinheiro, dinheiro + oferta) and j.mao_vazia(), "negociação: aceitou a proposta (%s)" % oferta)
 	# comprador que desiste: no mesmo dia só sobra a venda rápida
-	var m2 := _peca_em(loja, "mesa_computador", 4.6)
+	var m2 := _peca_em(loja, "mesa_computador", 2.4)
 	loja.layout["pecas"].append({"id": "geladeira", "pos": [-3.0, 0, -4.0]})
 	var g2 := loja.colocar_peca(loja.layout["pecas"][-1])
 	c.levantar(g2, j)
@@ -1776,7 +1787,7 @@ func _teste_catalogo() -> void:
 	# quadro: vai pra parede mais perto, de costas pra ela, e sobe
 	var c := loja.construcao
 	var j := loja.jogador
-	j.global_position = Vector3(-5.0, 0.05, 2.0)
+	j.global_position = Vector3(-3.5, 0.05, 2.0)
 	j.rotation.y = PI / 2.0  # olhando pra parede da esquerda (-X)
 	c.pegar_novo("quadro_hamburguer", j)
 	var xf := c._pose_desejada(j)
@@ -1796,7 +1807,7 @@ func _teste_catalogo() -> void:
 	if mesa != null:
 		c.pegar_novo("tapete", j)
 		var em_baixo := Transform3D(Basis(), Vector3(mesa.global_position.x, 0, mesa.global_position.z))
-		j.global_position = mesa.global_position + Vector3(1.5, 0.05, 0)
+		j.global_position = mesa.global_position + Vector3(-1.5, 0.05, 0)
 		checar(c.validar(em_baixo) == "", "tapete vai debaixo da mesa (%s)" % c.validar(em_baixo))
 		c.cancelar()
 		j.esvaziar_mao()
@@ -2704,7 +2715,7 @@ func _teste_pratos_novos() -> void:
 	vp.free()
 	var coz := Funcionario.new()
 	ped.receita = "pastel_queijo"
-	checar(not coz.sabe_fazer(ped), "o cozinheiro ainda não faz os pratos novos")
+	checar(coz.sabe_fazer(ped), "o cozinheiro também faz os pratos novos (na bancada)")
 	coz.free()
 	Engine.time_scale = 1.0
 	loja.queue_free()
@@ -2745,7 +2756,7 @@ func _teste_cidade() -> void:
 	var perto := c.perto
 	var qualidade := Graficos.qualidade
 	Graficos.definir("desempenho", false)
-	checar(c.perto <= 150.0, "no modo desempenho, as casas de perto vêm até menos longe")
+	checar(c.perto <= float(Graficos.PERFIS["desempenho"]["cidade_perto"]), "no modo desempenho, as casas de perto vêm até menos longe")
 	Graficos.definir(qualidade, false)
 	checar(is_equal_approx(c.perto, perto), "e voltam com a qualidade de antes")
 	loja.queue_free()
@@ -2778,7 +2789,7 @@ func _teste_pilha_caixas() -> void:
 	checar(j.caixas().size() == 3, "empilha até 3 caixas")
 	var tres := j.caixas().duplicate()
 	checar(tres.size() == 3 and tres[0] != tres[1] and tres[1] != tres[2] and tres[0] != tres[2], "cada caixa é de uma coisa diferente")
-	checar(not j.pode_empilhar_caixa() and gel.acao(j) == Dados.t("acao_soltar"), "com 3, a geladeira só aceita de volta")
+	checar(not j.pode_empilhar_caixa() and gel.acao(j) == Dados.t("acao_guardar_caixa"), "com 3, a geladeira só aceita de volta")
 	var b := loja.bancada
 	var ing := j.caixa_para()
 	b.interagir(j)
@@ -2786,11 +2797,11 @@ func _teste_pilha_caixas() -> void:
 	var reserva_antes := 0
 	for k in usados:
 		reserva_antes += int(Jogo.estoque_reserva.get(k, 0))
-	j.soltar_item()
+	gel.interagir(j)
 	var reserva_depois := 0
 	for k in usados:
 		reserva_depois += int(Jogo.estoque_reserva.get(k, 0))
-	checar(j.mao_vazia() and reserva_depois == reserva_antes + 2, "soltar devolve a pilha toda pra geladeira")
+	checar(j.mao_vazia() and reserva_depois == reserva_antes + 2, "guardar devolve a pilha toda pra geladeira")
 	checar(primeira != "", "a primeira era a mais em falta")
 	loja.queue_free()
 	await _esperar(0.2)
@@ -2870,7 +2881,10 @@ func _teste_dia_especial() -> void:
 	for i in 40:
 		DiaEspecial.sortear(2, rng, ["x_burger"])
 		com_evento += 1 if DiaEspecial.tipo() != "" else 0
-	checar(com_evento == 0 and Jogo.rival.is_empty(), "antes do dia 5 não tem evento, antes do dia 4 não tem rival")
+	Jogo.rival = {}
+	DiaEspecial.sortear(2, rng, ["x_burger"])
+	checar(com_evento == 0 and not Jogo.rival.is_empty() and Jogo.evento_dia.has("rival_abriu") and DiaEspecial.jogada_rival() == "normal",
+		"antes do dia 5 não tem evento; a filial do Bigode abre no dia 2 (e o Bigode vem falar com você)")
 	var tipos := {}
 	for i in 60:
 		DiaEspecial.sortear(6, rng, ["x_burger"])

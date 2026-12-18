@@ -80,10 +80,11 @@ func caminho(de: Vector3, ate: Vector3) -> Array[Vector3]:
 	var b := _mais_perto_livre(_celula(Vector2(ate.x, ate.z)))
 	var res: Array[Vector3] = []
 	if a == Vector2i(-1, -1) or b == Vector2i(-1, -1):
+		res.append(Vector3(ate.x, 0, ate.z))  # sem célula livre: vai direto
 		return res
-	var ids := _astar.get_id_path(a, b)
-	if ids.is_empty():
-		return res
+	var ids := _astar.get_id_path(a, b, true)  # passagem fechada: chega o mais perto possível...
+	if ids.is_empty() or ids[-1] != b:
+		ids.append(b)  # ...e se espreme até o destino (a construção não trava por causa do caminho)
 	var pontos: Array[Vector3] = []
 	for c in ids:
 		var m := _centro(c)

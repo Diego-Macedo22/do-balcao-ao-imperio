@@ -64,6 +64,8 @@ func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 	if cozinheiro:
 		_ajustar_roupa(corpo)
 	_vestir_bone(corpo)
+	if str(dados["funcao"]) == "garcom":
+		_tirar_quepe(corpo)
 	if corpo.name == "Placeholder":
 		var chapeu := Visuais.placeholder(Vector3(0.4, 0.25, 0.4), {"cor": Color("#D64541")})
 		chapeu.position.y = 1.6
@@ -145,6 +147,24 @@ const CORES_BONE: Array[Color] = [
 	Color(0.85, 0.15, 0.12), Color(0.12, 0.35, 0.85), Color(0.15, 0.65, 0.30), Color(0.98, 0.75, 0.10),
 	Color(0.55, 0.25, 0.80), Color(0.95, 0.45, 0.10), Color(0.10, 0.70, 0.75), Color(0.92, 0.40, 0.65),
 ]
+
+
+## O garçom usa a mesma base do Cabo Nunes (policial): o quepe azul vira um boné vermelho de lanchonete
+## (só a cabeça troca de textura; a farda azul do corpo vira a camisa do uniforme).
+const TEXTURA_BONE_GARCOM := "res://assets/personagens/funcionario_garcom_bone_colormap.png"
+
+
+func _tirar_quepe(corpo: Node3D) -> void:
+	var cabeca := corpo.find_child("head-mesh", true, false) as MeshInstance3D
+	if cabeca == null or cabeca.mesh == null or not ResourceLoader.exists(TEXTURA_BONE_GARCOM):
+		return
+	for i in cabeca.mesh.get_surface_count():
+		var mat := cabeca.get_active_material(i) as StandardMaterial3D
+		if mat == null:
+			continue
+		var novo := mat.duplicate() as StandardMaterial3D
+		novo.albedo_texture = load(TEXTURA_BONE_GARCOM)
+		cabeca.set_surface_override_material(i, novo)
 
 
 func _vestir_bone(corpo: Node3D) -> void:
@@ -355,8 +375,9 @@ func _peixes_faltam(fr: Fritadeira) -> int:
 
 ## Dá pra fazer esse pedido com o que a loja tem? (frango/linguiça pedem fogão; peixe, fritadeira)
 func sabe_fazer(pedido: Pedido) -> bool:
-	if PizzaVisual.eh_receita(pedido.receita) or Pratos.eh_novo(pedido.receita):
-		return false  # pizza e os pratos novos (cachorro, asinhas, pastel) são do jogador por enquanto
+	if PizzaVisual.eh_receita(pedido.receita):
+		return false  # pizza (forno e pá) é do jogador por enquanto
+	# cachorro-quente, asinhas e pastel: a salsicha vai pro fogão; o resto ele faz na bancada (mais devagar)
 	for ing in pedido.esperado(Dados.ramo(Jogo.ramo)):
 		if Proteina.eh(ing) and _estacao(ing) == null:
 			return false
@@ -565,7 +586,8 @@ func _preparar(delta: float) -> void:
 		if _montar < 0.0:
 			_ir(_ponto_de(loja.bancada), func():
 				_montar = float(funcao_dados.get("tempo_montar", 3.0)) * float(trait_dados.get("tempo_mult", 1.0)) \
-					* float(loja.fluxo.get("mult", 1.0)))  # cozinha bem montada: monta mais rápido
+					* float(loja.fluxo.get("mult", 1.0)) \
+					* (1.8 if _cliente_valido(["esperando"]) and Pratos.eh_novo(cliente.pedido.receita) else 1.0))  # cozinha bem montada: monta mais rápido
 			return
 		_montar -= delta
 		if _montar <= 0.0:
@@ -585,8 +607,12 @@ func _fazer_lanche() -> Dictionary:
 	var ingredientes: Array = cliente.pedido.esperado(Dados.ramo(Jogo.ramo))
 	if _rng.randf() < float(trait_dados.get("chance_erro", 0.0)) * 0.5 and ingredientes.size() > 2:
 		ingredientes.remove_at(ingredientes.size() - 1)  # desastrado: esquece o último
-	return {"tipo": "lanche", "ingredientes": ingredientes, "pontos_carne": _pontos.duplicate(),
+	var lanche := {"tipo": "lanche", "ingredientes": ingredientes, "pontos_carne": _pontos.duplicate(),
 		"fritas": _fritas, "numero": cliente.numero, "gorjeta_mult": float(trait_dados.get("gorjeta_mult", 1.0))}
+	var prato := str(Dados.ramo(Jogo.ramo).get("cardapio", {}).get(cliente.pedido.receita, {}).get("prato", ""))
+	if prato != "":
+		lanche["prato"] = prato
+	return lanche
 
 
 # --- Andando pela cozinha -----------------------------------------------------------

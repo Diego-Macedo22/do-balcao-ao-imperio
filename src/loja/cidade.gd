@@ -34,6 +34,7 @@ func montar() -> void:
 	transform = _encaixe(chao)
 	add_child(chao)
 	_sem_sombra(chao)
+	_solido(chao, true)
 	marcadores = _ler_marcadores(chao, transform)
 	if ResourceLoader.exists(LOJAS):
 		var lojas: Node3D = (load(LOJAS) as PackedScene).instantiate()
@@ -42,6 +43,7 @@ func montar() -> void:
 		for mi in lojas.find_children("*", "MeshInstance3D", true, false):
 			if str(mi.name).begins_with("predio_da_loja") or _no_lote(transform * _pos_no_glb(mi as Node3D, lojas)):
 				(mi as Node3D).visible = false
+		_solido(lojas, false)
 	var longe: Node3D = (load(LONGE) as PackedScene).instantiate()
 	longe.name = "Longe"
 	add_child(longe)
@@ -115,6 +117,35 @@ static func _pos_no_glb(no: Node3D, raiz: Node3D) -> Vector3:
 	return xf.origin
 
 
+## Colisão do que foi carregado: o chão vira malha sólida; as lojas, uma caixa cada (a nossa, escondida, fica de fora).
+func _solido(raiz: Node3D, chao: bool) -> void:
+	var corpo := StaticBody3D.new()
+	raiz.add_child(corpo)
+	for g in raiz.find_children("*", "MeshInstance3D", true, false):
+		var mi := g as MeshInstance3D
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		var xf := raiz.global_transform.affine_inverse() * mi.global_transform if raiz.is_inside_tree() else Transform3D()
+		if chao:
+			var cs := CollisionShape3D.new()
+			cs.shape = mi.mesh.create_trimesh_shape()
+			cs.transform = xf
+			corpo.add_child(cs)
+		else:
+			var aabb := mi.mesh.get_aabb()
+			if aabb.size.y > 0.8 and aabb.size.x < 60.0 and aabb.size.z < 60.0:
+				_caixa(corpo, xf, aabb)
+
+
+static func _caixa(corpo: StaticBody3D, xf: Transform3D, aabb: AABB) -> void:
+	var cs := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = aabb.size * xf.basis.get_scale()
+	cs.shape = b
+	cs.transform = Transform3D(xf.basis.orthonormalized(), xf * aabb.get_center())
+	corpo.add_child(cs)
+
+
 func _no_lote(p: Vector3) -> bool:
 	return LIVRE.has_point(Vector2(p.x, p.z))
 
@@ -146,6 +177,8 @@ func _montar_pedacos() -> void:
 		var no_pedaco := Node3D.new()
 		no_pedaco.name = str(id_pedaco)
 		add_child(no_pedaco)
+		var corpo := StaticBody3D.new()  # casas, postes e árvores sólidos (uma caixa por peça)
+		no_pedaco.add_child(corpo)
 		for tipo in por_tipo:
 			var malha := _malha(str(modelos.get(tipo, "")))
 			if malha == null:
@@ -155,8 +188,12 @@ func _montar_pedacos() -> void:
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.mesh = malha
 			mm.instance_count = lista.size()
+			var aabb := malha.get_aabb()
+			var solida := aabb.size.y > 0.8 and aabb.size.x < 60.0 and aabb.size.z < 60.0
 			for i in lista.size():
 				mm.set_instance_transform(i, lista[i])
+				if solida:
+					_caixa(corpo, lista[i], aabb)
 			var mmi := MultiMeshInstance3D.new()
 			mmi.name = str(tipo)
 			mmi.multimesh = mm

@@ -15,7 +15,7 @@
   "obj_porta": "Porta", "obj_chapa": "Chapa", "obj_caixa": "Caixa", "obj_geladeira": "Geladeira", "obj_computador": "Computador",
   "obj_vassoura": "Canto da limpeza", "obj_prateleira": "Prateleira", "obj_balcao": "Balcão", "obj_mesa": "Mesa",
 
-  "acao_abrir_loja": "Abrir a loja", "acao_loja_aberta": "!Loja aberta",
+  "acao_abrir_loja": "Abrir a loja", "aviso_ingrediente_a_caminho": "{ing} a caminho! O caminhão deixa a caixa na calçada: busque e guarde na prateleira.", "acao_pegar_item": "Pegar", "acao_levantar_cesto": "Erguer o cesto (para de fritar)", "acao_baixar_cesto": "Baixar o cesto no óleo", "aviso_cesto_erguido": "Cesto erguido: a comida espera aí, sem queimar.", "pc_ampliacao_titulo": "Ampliar a loja:", "pc_ampliacao_max": "A loja já está no tamanho máximo deste ponto.", "pc_ampliar": "Ampliar pra {m} m de largura (R$ {preco})", "pc_ampliar_nivel": "Ampliação libera no nível {n}", "aviso_ampliou": "Reforma pronta: a loja cresceu! Mais espaço pra mesas e pra cozinha.", "acao_guardar_caixa": "Guardar a caixa", "acao_prateleira_vazia": "!Prateleira vazia (compre na Feira Express)", "acao_encerrar_dia": "Fechar a porta e encerrar o dia", "aviso_hora_limpeza": "Loja vazia! Dê uma geral com calma e feche a porta pra encerrar o dia.", "hud_limpeza": "Hora da limpeza: feche a porta quando terminar", "acao_loja_aberta": "!Loja aberta",
   "acao_anotar": "Anotar pedido", "acao_entregar": "Entregar lanche", "acao_cobrar": "Cobrar R$ {valor}",
   "acao_usar_chapa": "Usar a chapa", "acao_repor": "Repor {ing}", "acao_pegar_caixa": "Pegar caixa de {ing}",
   "acao_geladeira_vazia": "!Geladeira vazia (compre no computador)", "acao_mao_cheia": "!Mãos ocupadas",
@@ -437,7 +437,7 @@
   "aviso_critico_ruim": "O crítico detestou… a reputação caiu",
   "aviso_rush": "Hora do rush! Clientes chegando em dobro",
   "rival_nome": "Bigode Lanches",
-  "rival_abriu": "Abriu uma lanchonete rival do outro lado da rua: a {nome}! Todo dia o Seu Bigode apronta alguma. Atenda melhor que ele (nota média acima da dele) pra ganhar o dia.",
+  "rival_abriu": "O Seu Bigode em pessoa entrou na sua loja hoje cedo, de terno roxo e bigodão penteado:\n\n“Então é você o novato da esquina... Escuta bem: essa cidade é minha. Metade das lanchonetes daqui é do Bigode, a outra metade fechou. Abri uma filial da {nome} bem na sua frente, com o dobro de mesa e o triplo de funcionário, só pra você ver como se faz. Daqui a um mês você me vende esse ponto por um pastel de vento.”\n\nTodo dia ele vai aprontar alguma. Atenda melhor que ele (nota média acima da dele) pra ganhar o dia.",
   "rival_jogada_promocao": "{nome} está em promoção hoje (“2 por 1!”): vai vir menos gente aqui.",
   "rival_jogada_boato": "O Seu Bigode espalhou que tem cabelo no nosso lanche. Os clientes chegam desconfiados (menos paciência).",
   "rival_jogada_fechado": "{nome} fechou hoje “pra reforma”. A clientela dele vem toda pra cá!",

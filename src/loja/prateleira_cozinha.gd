@@ -1,35 +1,21 @@
 class_name PrateleiraCozinha
-extends ObjetoLoja
-## Estante da cozinha (pedido do Diego, 18/12): guarda o que não vai na geladeira, com os objetos
-## de verdade à vista: pães, copos, embalagens, baldinhos de batata, panela e utensílios.
+extends Geladeira
+## Estante da cozinha: o estoque de verdade (pedido do Diego). Começa vazia e mostra só o que foi
+## guardado: a caixa que o caminhão deixou na calçada vem pra cá na mão e aparece no andar; pegar
+## daqui (pra repor a estação) tira de lá. Divide o estoque com a geladeira.
 ## Modelo do Duet `loja/lanchonete/prateleira_cozinha.glb` (estante aramada de 4 andares); sem ele,
-## uma estante de madeira com os mesmos andares feita aqui. Os objetos usam modelos que já existem.
+## uma estante de madeira com os mesmos andares feita aqui.
 
 const MADEIRA := Color("#C9935F")
 const MADEIRA_ESCURA := Color("#9C6B43")
 
 ## Altura do tampo de cada andar, de baixo pra cima (as do modelo do Duet).
 const ANDARES: Array[float] = [0.14, 0.58, 1.02, 1.46]
+const ANDARES_ESTOQUE := [1.02, 0.58, 0.14, 1.46]  # na altura da mão primeiro
 
-## [categoria, id, (x, andar, z) relativos (x de -0,5 a 0,5 da largura; andar 0 = o de baixo, 3 = o de cima), escala, giro]
-const ITENS := [
-	["prop", "caixa_papelao", Vector3(-0.30, 3, 0.0), 0.32, 0.2],
-	["prop", "caixa_papelao", Vector3(0.05, 3, 0.0), 0.32, -0.1],
-	["restaurantes", "foto1_quiosque/copos_para_levar", Vector3(0.32, 3, 0.0), 0.85, 0.0],
-	["produto", "pao", Vector3(-0.38, 2, -0.06), 0.55, 0.0],
-	["produto", "pao", Vector3(-0.29, 2, 0.07), 0.55, 0.6],
-	["produto", "pao", Vector3(-0.34, 2, 0.02), 0.55, 1.3, 0.05],
-	["produto", "copo_refrigerante", Vector3(0.05, 2, 0.04), 0.45, 0.0],
-	["produto", "copo_refrigerante", Vector3(0.14, 2, 0.04), 0.45, 0.4],
-	["produto", "copo_refrigerante", Vector3(0.23, 2, 0.04), 0.45, 0.8],
-	["produto", "balde_asinhas_vazio", Vector3(-0.25, 1, -0.02), 0.8, 0.0],
-	["produto", "balde_asinhas_vazio", Vector3(-0.25, 1, -0.02), 0.8, 0.3, 0.045],
-	["produto", "balde_asinhas_vazio", Vector3(0.0, 1, -0.02), 0.8, 0.6],
-	["cozinha", "panela_sopa", Vector3(-0.28, 0, 0.0), 0.8, 0.0],
-	["cozinha", "frigideira", Vector3(0.12, 0, -0.04), 0.7, 0.5],
-	["loja", "espatula", Vector3(0.22, 1, 0.08), 0.9, 1.4],
-	["loja", "tabua", Vector3(0.38, 1, 0.0), 0.8, 0.0],
-]
+const SLOTS_POR_ANDAR := 3
+
+var _estoque: Node3D
 
 
 func preparar() -> void:
@@ -38,12 +24,65 @@ func preparar() -> void:
 			visual.queue_free()
 		visual = _madeira()
 		add_child(visual)
-	for it in ITENS:
-		_por(it)
+	_estoque = Node3D.new()
+	_estoque.name = "Estoque"
+	add_child(_estoque)
+	Eventos.estoque_mudou.connect(_mostrar_estoque)
+	_mostrar_estoque()
 
 
-func acao(_j: Jogador) -> String:
-	return ""
+func acao(j: Jogador) -> String:
+	var t := super(j)
+	return Dados.t("acao_prateleira_vazia") if t == Dados.t("acao_geladeira_vazia") else t
+
+
+## Uma caixinha por ingrediente guardado (com o produto em cima e quantas caixas tem), andar por andar.
+func _mostrar_estoque() -> void:
+	if _estoque == null:
+		return
+	for f in _estoque.get_children():
+		f.queue_free()
+	var i := 0
+	var ings := Jogo.estoque_reserva.keys()
+	ings.sort()
+	for ing in ings:
+		var n := int(Jogo.estoque_reserva[ing])
+		if n <= 0 or not Dados.produtos.has(ing):
+			continue
+		if i >= ANDARES.size() * SLOTS_POR_ANDAR:
+			break
+		var x := (float(i % SLOTS_POR_ANDAR) - 1.0) * tamanho.x / 3.2
+		var slot := Node3D.new()
+		slot.position = Vector3(x, float(ANDARES_ESTOQUE[int(i / SLOTS_POR_ANDAR)]), 0.0)
+		_estoque.add_child(slot)
+		var cx := Visuais.modelo("prop", "caixa_papelao", "", Vector3(0.24, 0.15, 0.2), {"cor": Color("#B08A5A")})
+		_caber(cx, 0.24)
+		slot.add_child(cx)
+		var prod := Visuais.modelo("produto", str(ing), Jogo.ramo, Vector3(0.1, 0.05, 0.1),
+			{"forma": "cilindro", "cor": Color(str(Dados.produtos[ing].get("cor_placeholder", "#999999")))})
+		_caber(prod, 0.11)
+		prod.position.y = Vitrine.caixa_de(cx).end.y * cx.scale.y + 0.005
+		slot.add_child(prod)
+		if n > 1:
+			var l := Label3D.new()
+			l.text = "×%d" % n
+			l.font_size = 48
+			l.outline_size = 10
+			l.pixel_size = 0.003
+			l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			l.position = Vector3(0, prod.position.y + 0.12, 0.1)
+			slot.add_child(l)
+		for g in slot.find_children("*", "GeometryInstance3D", true, false):
+			(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		i += 1
+
+
+## Encolhe o modelo pra caber em `largura` (m) no andar (os modelos vêm em tamanhos variados).
+func _caber(no: Node3D, largura: float) -> void:
+	var c := Vitrine.caixa_de(no)
+	var maior := maxf(c.size.x * no.scale.x, c.size.z * no.scale.z)
+	if maior > largura:
+		no.scale *= largura / maior
 
 
 ## Andares de tábua com laterais e fundo, madeira clara (cozy, sem quinas vivas demais).
@@ -76,18 +115,3 @@ func _madeira() -> Node3D:
 	fundo.position = Vector3(0, 0.14 + (tamanho.y - 0.14) / 2.0, -tamanho.z / 2.0 + 0.01)
 	raiz.add_child(fundo)
 	return raiz
-
-
-func _por(it: Array) -> void:
-	var p: Vector3 = it[2]
-	var v := Visuais.modelo(str(it[0]), str(it[1]), Jogo.ramo, Vector3(0.12, 0.12, 0.12))
-	if v.name == "Placeholder":
-		v.free()
-		return
-	v.scale *= float(it[3])
-	v.rotation.y = float(it[4])
-	var extra_y := float(it[5]) if it.size() > 5 else 0.0
-	v.position = Vector3(p.x * tamanho.x, ANDARES[int(p.y)] + extra_y, p.z * tamanho.z * 2.0)
-	for g in v.find_children("*", "GeometryInstance3D", true, false):
-		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(v)

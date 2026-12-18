@@ -40,10 +40,53 @@ func _ready() -> void:
 	for id in Jogo.encomendas:
 		if Jogo.dia == 0:
 			# Dia 0: o inventário inicial espera em caixas empoeiradas, em fileiras no salão
-			criar_caixa(str(id), Vector3(-4.4 + (i % 5) * 1.25, 0.6, 2.6 + int(i / 5) * 1.3), Vector3.ZERO)
+			criar_caixa(str(id), Vector3(-3.6 + (i % 5) * 1.2, 0.6, 2.4 + int(i / 5) * 1.3), Vector3.ZERO)
 		else:
 			criar_caixa(str(id), Vector3(2.2 + (i % 3) * 1.1, 0.6, 9.0 + int(i / 3) * 1.1), Vector3.ZERO)
 		i += 1
+	# ingredientes comprados e não guardados: as caixinhas continuam na calçada
+	for k in Jogo.ingredientes_entrega.size():
+		criar_caixa(PREFIXO_ING + str(Jogo.ingredientes_entrega[k]), Vector3(-2.2 - (k % 4) * 0.6, 0.4, 9.0 + int(k / 4) * 0.6), Vector3.ZERO)
+
+
+## Caixa de ingrediente comprada no computador (Feira Express): vem no caminhão e cai na calçada; o
+## jogador busca e guarda na prateleira (ou na geladeira). Nada aparece sozinho no estoque.
+const PREFIXO_ING := "ing:"
+
+
+func encomendar_ingrediente(ing: String) -> bool:
+	var custo := float(Dados.produtos.get(ing, {}).get("custo_caixa", 0))
+	if not Jogo.gastar(custo, "compras"):
+		return false
+	Jogo.ingredientes_entrega.append(ing)
+	a_caminho.append({"id": PREFIXO_ING + ing, "t": ESPERA})
+	Visuais.tocar("comprou")
+	return true
+
+
+static func eh_ingrediente(id: String) -> bool:
+	return id.begins_with(PREFIXO_ING)
+
+
+func nome_caixa(id: String) -> String:
+	if eh_ingrediente(id):
+		return Dados.nome_ingrediente(id.trim_prefix(PREFIXO_ING))
+	return loja.construcao.nome_peca(id) if loja != null else id
+
+
+## Pegou a caixa de ingrediente da calçada: vai pra mão (empilha com outras caixas).
+func pegar_ingrediente(cx: CaixaEntrega, j: Jogador) -> void:
+	var ing := cx.id.trim_prefix(PREFIXO_ING)
+	if j.mao_vazia():
+		j.segurar({"tipo": "caixa", "ingrediente": ing, "entrega": true})
+	elif j.segura("caixa") and j.pode_empilhar_caixa():
+		j.empilhar_caixa(ing)
+	else:
+		return
+	Jogo.ingredientes_entrega.erase(ing)
+	Visuais.tocar("pegar")
+	caixas.erase(cx)
+	cx.queue_free()
 
 
 func preco(id: String) -> float:
@@ -303,15 +346,18 @@ func _arremessar(id: String, caminhao: Node3D) -> void:
 	var motorista := caminhao.get_node_or_null("Motorista")
 	if motorista != null:
 		Visuais.animar(motorista, "interact-right", "parado")
-	Eventos.avisar(Dados.t("entrega_chegou", {"nome": loja.construcao.nome_peca(id)}), "bom")
+	Eventos.avisar(Dados.t("entrega_chegou", {"nome": nome_caixa(id)}), "bom")
 
 
 # --- Caixas -------------------------------------------------------------------------------
 
 func criar_caixa(id: String, pos: Vector3, vel: Vector3, giro := Vector3.ZERO) -> CaixaEntrega:
-	var tam: Vector3 = TAMANHOS.get(str(Dados.peca(id).get("caixa", "m")), TAMANHOS["m"])
+	var letra := "p" if eh_ingrediente(id) else str(Dados.peca(id).get("caixa", "m"))
+	var tam: Vector3 = TAMANHOS.get(letra, TAMANHOS["m"])
+	if eh_ingrediente(id):
+		tam *= 0.75
 	var cx := CaixaEntrega.new()
-	cx.preparar(self, id, tam, str(Dados.peca(id).get("caixa", "m")))
+	cx.preparar(self, id, tam, letra)
 	add_child(cx)
 	cx.global_position = pos
 	cx.rotation = Vector3(_rng.randf_range(-0.3, 0.3), _rng.randf_range(-PI, PI), 0) if vel != Vector3.ZERO else Vector3.ZERO

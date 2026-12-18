@@ -460,10 +460,7 @@ func _atualizar_textos(delta: float) -> void:
 		match estado:
 			"balcao":
 				_balao.text = pedido.fala if pedido.responsavel == "" and chegou() else ""
-				if not fixo.is_empty() and not _voz_tocada and chegou():
-					_voz_tocada = true
-					Visuais.tocar_arquivo(ClientesFixos.voz(fixo))  # a voz dele, chegando no balcão
-				elif fixo.is_empty() and not _voz_tocada and chegou() and pedido.responsavel == "":
+				if fixo.is_empty() and not _voz_tocada and chegou() and pedido.responsavel == "":
 					_voz_tocada = true
 					resmungar()  # "hmm, um x-burger..."
 			"esperando":

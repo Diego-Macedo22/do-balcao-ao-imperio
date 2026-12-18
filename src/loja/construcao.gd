@@ -257,31 +257,8 @@ func validar(xf: Transform3D) -> String:
 	for p in pessoas:
 		if is_instance_valid(p) and _dentro(p.global_position, centro, meia + Vector2.ONE * RAIO_PESSOA, giro):
 			return "motivo_pessoa"
-	# 4) não pode fechar o caminho de ninguém
-	var n := loja.montar_nav(objeto, xf, apoiados)
-	if objeto == null and Dados.peca(id).get("bloqueia", true):
-		n.bloquear(centro, tamanho, giro)
-	var pedido := _ponto_simulado(loja.balcao, "ponto_pedido", xf)
-	var caixa_f := _ponto_simulado(loja.caixa, "ponto_cliente", xf)
-	for p in [pedido, caixa_f]:
-		if not n.livre(p) or not n.existe_caminho(loja.nascer, p):
-			return "motivo_caminho"
-	# o jogador (e o cozinheiro) precisam alcançar a frente de cada estação
-	var de := loja.jogador.global_position
-	for outra in loja.pecas + ([] if objeto != null else [null]):
-		var pecas_pontos: Dictionary = Dados.peca(id if outra == null else outra.id_peca).get("pontos", {})
-		for nome_ponto in ["ponto_uso", "ponto_uso_2"]:
-			if not pecas_pontos.has(nome_ponto):
-				continue
-			var ponto: Vector3
-			if outra == null:
-				var l: Array = pecas_pontos[nome_ponto]
-				ponto = xf * Vector3(l[0], 0, l[2])
-			else:
-				ponto = _ponto_simulado(outra, nome_ponto, xf)
-			ponto.y = 0.0
-			if not n.livre(ponto) or not n.existe_caminho(de, ponto):
-				return "motivo_caminho"
+	# 4) o caminho NÃO trava a construção (pedido do Diego): quem anda se adapta à loja (Navegacao.caminho
+	# acha o melhor caminho e, se a passagem fechar de vez, a pessoa se espreme por entre os móveis)
 	return ""
 
 

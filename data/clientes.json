@@ -20,9 +20,9 @@
     }
   },
   "tipos": {
-    "normal":    { "paciencia": 90, "queda": 90, "peso": 6, "gorjeta_mult": 1.0, "velocidade": 1.6 },
-    "apressado": { "paciencia": 60, "queda": 60, "peso": 3, "gorjeta_mult": 1.4, "velocidade": 2.4 },
-    "exigente":  { "paciencia": 120, "queda": 120, "peso": 2, "gorjeta_mult": 1.8, "velocidade": 1.3 }
+    "normal":    { "paciencia": 180, "queda": 180, "peso": 6, "gorjeta_mult": 1.0, "velocidade": 1.6 },
+    "apressado": { "paciencia": 120, "queda": 120, "peso": 3, "gorjeta_mult": 1.4, "velocidade": 2.4 },
+    "exigente":  { "paciencia": 240, "queda": 240, "peso": 2, "gorjeta_mult": 1.8, "velocidade": 1.3 }
   },
   "chance_modificacao": 0.35,
   "chance_descricao": 0.25,

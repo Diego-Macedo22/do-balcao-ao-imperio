@@ -9,7 +9,7 @@ const ESPACO_FILA := 1.1
 ## Mundo ajustado aos personagens chibi (~1,4 m): balcão e chapa mais baixos (as medidas e
 ## escalas de cada peça ficam no catálogo data/construcao.json).
 const ALTURA_BALCAO := 0.70  # baixo, pra ver o rosto do cliente chibi (era 0,84)
-const LIMITE_JOGADOR := 8  # camada das paredes invisíveis da calçada
+const LIMITE_JOGADOR := 8  # camada de paredes só pro jogador (hoje nenhuma: o mundo é livre)
 
 ## Layout em uso: {"lote", "rua", "pecas": [{id, pos, rot}]} (vem do save ou de data/layouts).
 var layout: Dictionary = {}
@@ -68,6 +68,7 @@ var tempo_dia := 0.0
 var ceu: Ceu
 var _proximo_cliente := 3.0
 var _proxima_sujeira := 20.0
+var hora_da_limpeza := false  # loja vazia depois de fechar: tempo livre pra limpar
 var _numero_cliente := 0
 var _rng := RandomNumberGenerator.new()
 
@@ -197,31 +198,104 @@ func _montar_ambiente() -> void:
 
 func _montar_loja() -> void:
 	# chão de dentro e calçada de fora (por enquanto fixos; piso por célula vem na etapa 3)
-	piso = _peca_fixa("loja", "piso", Vector3(0, -0.2, 1.0), Vector3(12, 0.2, 12), Color("#A8916E"), "piso_" + piso_atual())
-	_peca_fixa("rua", "calcada", Vector3(0, -0.2, 10.0), Vector3(20, 0.2, 6), Color("#9A9A9A"))
-	rua = [_peca_fixa("rua", "asfalto", Vector3(0, -0.3, 15.6), Vector3(60, 0.2, 5.2), Color("#4A4A50")),
-		_peca_fixa("rua", "meio_fio", Vector3(0, -0.3, 13.0), Vector3(60, 0.3, 0.12), Color("#C9C9C9"))]
-	# limites invisíveis da calçada (só pro jogador: a caixa voando do caminhão passa por cima)
-	for dados_limite in [[Vector3(0, 0, 13.2), Vector3(20, 3, 0.2)], [Vector3(-10.1, 0, 10), Vector3(0.2, 3, 6)],
-			[Vector3(10.1, 0, 10), Vector3(0.2, 3, 6)]]:
-		var limite := StaticBody3D.new()
-		var cs := CollisionShape3D.new()
-		var b := BoxShape3D.new()
-		b.size = dados_limite[1]
-		cs.shape = b
-		cs.position.y = 1.5
-		limite.add_child(cs)
-		limite.collision_layer = LIMITE_JOGADOR
-		add_child(limite)
-		limite.position = dados_limite[0]
-	_montar_teto()
 	var inicial := Dados.layout_inicial(Jogo.ramo)
 	layout = Jogo.layout
 	if layout.is_empty() or int(layout.get("versao", 1)) < int(inicial.get("versao", 1)):
-		layout = inicial  # save com a loja antiga (antes da cozinha fechada): começa da nova
+		layout = inicial  # save com a loja antiga (antes da loja menor que amplia): começa da nova
+	piso = _montar_piso()
+	_peca_fixa("rua", "calcada", Vector3(0, -0.2, 10.0), Vector3(20, 0.2, 6), Color("#9A9A9A"))
+	rua = [_peca_fixa("rua", "asfalto", Vector3(0, -0.3, 15.6), Vector3(60, 0.2, 5.2), Color("#4A4A50")),
+		_peca_fixa("rua", "meio_fio", Vector3(0, -0.3, 13.0), Vector3(60, 0.3, 0.12), Color("#C9C9C9"))]
+	# chão do mundo todo (a cidade inteira é andável): um plano sólido logo abaixo da rua, pra ninguém cair no limbo
+	var mundo := StaticBody3D.new()
+	mundo.name = "ChaoMundo"
+	var cs_mundo := CollisionShape3D.new()
+	cs_mundo.shape = WorldBoundaryShape3D.new()
+	mundo.add_child(cs_mundo)
+	mundo.position.y = -0.2
+	add_child(mundo)
+	_montar_teto()
 	for dados_peca in layout.get("pecas", []):
 		colocar_peca(dados_peca)
+	_completar_parede_cozinha()
 	reconstruir_navegacao()
+
+
+# --- Tamanho da loja e ampliação (reforma que aumenta o lote) ---------------------------------------
+
+## Paredes de fora que acompanham o lote (posição e tamanho calculados; o layout só diz que existem).
+const CASCA := ["parede_fundo", "parede_esquerda", "parede_direita", "parede_frente_esq", "parede_frente_dir"]
+
+
+func _casca(id: String) -> Array:
+	var r := retangulo_lote()
+	var x0 := r.position.x
+	var x1 := r.end.x
+	var z0 := r.position.y
+	var z1 := r.end.y
+	match id:
+		"parede_fundo": return [Vector3((x0 + x1) / 2.0, 0, z0 - 0.1), Vector3(r.size.x + 0.4, 3.0, 0.2)]
+		"parede_esquerda": return [Vector3(x0 - 0.1, 0, (z0 + z1) / 2.0), Vector3(0.2, 3.0, r.size.y + 0.4)]
+		"parede_direita": return [Vector3(x1 + 0.1, 0, (z0 + z1) / 2.0), Vector3(0.2, 3.0, r.size.y + 0.4)]
+		"parede_frente_esq": return [Vector3((x0 - 0.2 - 1.0) / 2.0, 0, z1 + 0.1), Vector3(-1.0 - (x0 - 0.2), 3.0, 0.2)]
+		"parede_frente_dir": return [Vector3((x1 + 0.2 + 1.0) / 2.0, 0, z1 + 0.1), Vector3(x1 + 0.2 - 1.0, 3.0, 0.2)]
+	return []
+
+
+func _montar_piso() -> ObjetoLoja:
+	var r := retangulo_lote()
+	return _peca_fixa("loja", "piso", Vector3(r.get_center().x, -0.2, r.get_center().y), Vector3(r.size.x, 0.2, r.size.y),
+		Color("#A8916E"), "piso_" + piso_atual())
+
+
+## A parede que separa a cozinha do salão vai de uma parede de fora à outra: com a loja maior,
+## os módulos que faltam nas pontas entram sozinhos.
+func _completar_parede_cozinha() -> void:
+	var z_fileira := -1.8
+	var r := retangulo_lote()
+	var ocupados := {}
+	for obj in pecas:
+		if is_instance_valid(obj) and absf(obj.position.z - z_fileira) < 0.05 and obj.position.y < 0.1:
+			ocupados[roundi(obj.position.x)] = true
+	var x := r.position.x + 0.5
+	while x < r.end.x:
+		if not ocupados.has(roundi(x)):
+			var d := {"id": "parede", "pos": [x, 0, z_fileira]}
+			(layout["pecas"] as Array).append(d)
+			colocar_peca(d)
+		x += 1.0
+
+
+## Próxima ampliação ({lote, preco, nivel}) ou {} se já está no tamanho máximo.
+func proxima_ampliacao() -> Dictionary:
+	var lista: Array = Dados.layout_inicial(Jogo.ramo).get("ampliacoes", [])
+	var i := int(layout.get("ampliacao", 0)) + 1
+	return lista[i] if i < lista.size() else {}
+
+
+## Compra a próxima ampliação: as paredes de fora andam pros lados, o piso e o forro crescem.
+func ampliar() -> bool:
+	var prox := proxima_ampliacao()
+	if prox.is_empty() or Jogo.nivel < int(prox.get("nivel", 1)) or not Jogo.gastar(float(prox.get("preco", 0)), "compras"):
+		return false
+	layout["ampliacao"] = int(layout.get("ampliacao", 0)) + 1
+	layout["lote"] = (prox["lote"] as Dictionary).duplicate(true)
+	for obj in pecas.duplicate():
+		if is_instance_valid(obj) and obj.id_peca in CASCA:
+			pecas.erase(obj)
+			obj.queue_free()
+			colocar_peca(obj.get_meta("dados"))
+	piso.queue_free()
+	piso = _montar_piso()
+	teto.queue_free()
+	_luzes_teto.clear()
+	_montar_teto()
+	_completar_parede_cozinha()
+	reconstruir_navegacao()
+	Visuais.tocar("estrela_charme")
+	Eventos.avisar(Dados.t("aviso_ampliou"), "bom")
+	layout_mudou()
+	return true
 
 
 func _montar_cidade() -> void:
@@ -231,7 +305,7 @@ func _montar_cidade() -> void:
 	add_child(cidade)
 	cidade.montar()
 	for r in rua:
-		(r as ObjetoLoja).visual.visible = false  # o chão continua (o caminhão e os limites contam com ele)
+		(r as ObjetoLoja).visual.visible = false  # o chão continua (o caminhão conta com ele)
 	ceu.aumentar(float(Dados.cfg("cidade", {}).get("ceu", 16.0)))
 
 
@@ -241,7 +315,7 @@ func _montar_teto() -> void:
 	teto = Node3D.new()
 	teto.name = "Teto"
 	add_child(teto)
-	var lote := Rect2(-6.2, -5.2, 12.4, 12.4)  # por fora das paredes
+	var lote := retangulo_lote().grow(0.2)  # por fora das paredes
 	var centro := Vector3(lote.get_center().x, 0, lote.get_center().y)
 	var laje := ObjetoLoja.new()
 	laje.montar(self, "loja", "teto", Vector3(lote.size.x + 0.5, 0.18, lote.size.y + 0.5), {"cor": Color("#8E3B32")}, false)
@@ -252,9 +326,11 @@ func _montar_teto() -> void:
 	# com sombra dos dois lados a luz do sol não atravessa mais pra dentro
 	for g in laje.find_children("*", "GeometryInstance3D", true, false):
 		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
-	_montar_forro(Rect2(-6.0, -5.0, 12.0, 12.0))
-	# luminárias: salão (2), balcão e cozinha
-	for p in [Vector3(-3.0, 0, 3.8), Vector3(3.0, 0, 3.8), Vector3(0, 0, 0.2), Vector3(-2.8, 0, -3.3), Vector3(2.8, 0, -3.3)]:
+	var dentro := retangulo_lote()
+	_montar_forro(dentro)
+	# luminárias: salão (2), balcão e cozinha, espalhadas pela largura da loja
+	var q := dentro.size.x / 4.0
+	for p in [Vector3(-q, 0, 3.8), Vector3(q, 0, 3.8), Vector3(0, 0, 0.2), Vector3(-q, 0, -3.0), Vector3(q, 0, -3.0)]:
 		var lum := Node3D.new()
 		lum.name = "Luminaria"
 		var v := Visuais.modelo("loja", "luminaria_teto", Jogo.ramo, Vector3(0.5, 0.08, 0.5), {"forma": "cilindro", "cor": Color("#FFF6D8")})
@@ -360,6 +436,9 @@ func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
 		return null
 	var obj := _nova_peca(str(cat.get("script", "")))
 	var t: Array = cat["tamanho"]
+	var casca := _casca(id)
+	if not casca.is_empty():
+		t = [casca[1].x, casca[1].y, casca[1].z]
 	# "modelo": usa o .glb de outro id (ex.: o fogão usa o modelo antigo da chapa)
 	obj.montar(self, str(cat.get("categoria", "loja")), modelo_da_peca(id), Vector3(t[0], t[1], t[2]),
 		opcoes_peca(cat), bool(cat.get("interagivel", true)))
@@ -373,7 +452,7 @@ func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
 	obj.set_meta("dados", dados_peca)  # a mesma entrada de layout["pecas"]: mover a peça atualiza o save
 	add_child(obj)
 	var p: Array = dados_peca.get("pos", [0, 0, 0])
-	obj.position = Vector3(p[0], p[1], p[2])
+	obj.position = Vector3(p[0], p[1], p[2]) if casca.is_empty() else casca[0]
 	if cat.get("sobre_balcao", false) and obj.position.y > 0.0:
 		obj.position.y = ALTURA_BALCAO  # save de antes do balcão baixar: a caixa desce junto
 	obj.rotation.y = giro_da_entrada(dados_peca)
@@ -724,6 +803,7 @@ func _preparar_dia() -> void:
 	_rush_avisou = false
 	_fiscal_avisou = false
 	_montar_rival()
+	_bigode_visita(Jogo.evento_dia.has("rival_abriu"))
 	var texto_dia := DiaEspecial.texto_do_dia()
 	if Jogo.evento_dia.has("placar_rival"):
 		texto_dia = str(Jogo.evento_dia["placar_rival"]) + ("\n\n" + texto_dia if texto_dia != "" else "")
@@ -747,6 +827,12 @@ func _preparar_dia() -> void:
 	for s in sujeiras:
 		s.queue_free()
 	sujeiras.clear()
+	for solto in get_tree().get_nodes_in_group(ItemSolto.GRUPO):  # de noite: comida largada vai pro lixo, caixa volta pro estoque
+		var it: Dictionary = (solto as ItemSolto).item
+		if str(it.get("tipo", "")) == "caixa":
+			for ing in [str(it["ingrediente"])] + (it.get("pilha", []) as Array):
+				Jogo.devolver_caixa_a_reserva(str(ing))
+		solto.queue_free()
 	for p in pratos_na_mesa:  # de noite a louça que sobrou é lavada
 		if is_instance_valid(p):
 			p.queue_free()
@@ -757,7 +843,27 @@ func _preparar_dia() -> void:
 	Eventos.pedidos_mudaram.emit()
 
 
+## Dia em que a filial do Bigode abre: ele mesmo vem até o seu balcão (de braços pra trás) e vai embora
+## quando a loja abre.
+var _bigode: Node3D
+
+
+func _bigode_visita(vem: bool) -> void:
+	if is_instance_valid(_bigode):
+		_bigode.queue_free()
+	_bigode = null
+	if not vem:
+		return
+	var b := Visuais.modelo("personagem", "seu_bigode", "", Vector3(0.6, 1.6, 0.6), {"forma": "capsula", "cor": Color("#6E3F8F")})
+	add_child(b)
+	b.position = ponto_pedido + Vector3(0.3, 0, 0.4)
+	b.rotation.y = PI  # de frente pro balcão (pra quem está atrás dele)
+	Visuais.animar(b, "parado")
+	_bigode = b
+
+
 func abrir_loja() -> void:
+	_bigode_visita(false)
 	porta.abrir()
 	Visuais.tocar("porta_enrolar")
 	_proximo_cliente = 2.0
@@ -802,8 +908,14 @@ func _process(delta: float) -> void:
 			if tempo_dia >= float(Dados.cfg("duracao_dia_segundos", 240)):
 				Jogo.mudar_fase("fechando")
 		"fechando":
-			if clientes.is_empty() and (delivery == null or delivery.ocioso()):
-				_terminar_dia()
+			if clientes.is_empty() and (delivery == null or delivery.ocioso()) and not hora_da_limpeza:
+				var louca_suja := pia.suja if pia != null and is_instance_valid(pia) else 0
+				if sujeiras.is_empty() and louca_suja == 0:
+					_terminar_dia()
+				else:
+					# tempinho depois de fechar: sem cliente nenhum, dá pra limpar com calma; a porta encerra o dia
+					hora_da_limpeza = true
+					Eventos.avisar(Dados.t("aviso_hora_limpeza"), "info")
 	_caixa_automatico(delta)
 	_ambiente_som(delta)
 
@@ -835,7 +947,14 @@ func _ambiente_som(delta: float) -> void:
 		_vozerio.play()
 
 
+## A loja já esvaziou: o jogador limpa e fecha a porta (Porta.interagir) pra encerrar o dia.
+func encerrar_dia() -> void:
+	if Jogo.fase == "fechando" and hora_da_limpeza:
+		_terminar_dia()
+
+
 func _terminar_dia() -> void:
+	hora_da_limpeza = false
 	recolher_dinheiro_restante()
 	var n := sujeiras.size()
 	if n > 0:

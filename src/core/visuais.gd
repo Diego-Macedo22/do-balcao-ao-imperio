@@ -726,9 +726,15 @@ func animar(modelo: Node, nome: String, depois: String = "") -> bool:
 	var lista := modelo.find_children("*", "AnimationPlayer", true, false)
 	if lista.is_empty():
 		return false
-	var ap: AnimationPlayer = lista[0]
+	# o personagem pode carregar um modelo com AnimationPlayer próprio (a vassoura do Duet tem o `varrer`):
+	# usa o player que tem a animação pedida, senão as pernas ficam paradas no do objeto da mão
 	for candidato in ANIMACOES.get(nome, [nome]):
-		if ap.has_animation(candidato):
+		var ap: AnimationPlayer = null
+		for cand_ap in lista:
+			if (cand_ap as AnimationPlayer).has_animation(candidato):
+				ap = cand_ap
+				break
+		if ap != null:
 			var anim := ap.get_animation(candidato)
 			anim.loop_mode = Animation.LOOP_LINEAR if nome in ANIMACOES_EM_LOOP else Animation.LOOP_NONE
 			if ap.current_animation == candidato and ap.is_playing():

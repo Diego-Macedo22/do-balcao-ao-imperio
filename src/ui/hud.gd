@@ -322,6 +322,6 @@ func _fim_fase() -> void:
 		"fechada":
 			_fase.text = "" if loja.dia_zero != null else Dados.t("hud_fechada")
 		"fechando":
-			_fase.text = Dados.t("hud_fechando")
+			_fase.text = Dados.t("hud_limpeza" if loja.hora_da_limpeza else "hud_fechando")
 		_:
 			_fase.text = ""

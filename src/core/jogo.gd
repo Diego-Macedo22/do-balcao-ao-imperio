@@ -14,6 +14,7 @@ var preco_mult: float = 1.0
 var estoque_estacao: Dictionary = {}  # ingrediente -> unidades na estação
 var estoque_reserva: Dictionary = {}  # ingrediente -> caixas na geladeira
 var funcionarios: Array = []  # [{nome, trait, funcao, salario}]
+var ingredientes_entrega: Array = []  # caixas de ingrediente compradas e ainda não guardadas (na calçada)
 var encomendas: Array = []  # ids de móveis comprados e ainda não montados (a caminho ou na caixa)
 var layout: Dictionary = {}  # peças da loja; vazio = layout inicial do ramo (data/layouts)
 var controles_toque: int = -1  # -1 automático, 0 desligado, 1 ligado
@@ -56,6 +57,7 @@ func novo_jogo(p_personagem: String, com_dia_zero := false) -> void:
 	estoque_reserva = _para_int(r.get("estoque_inicial_reserva", {}))
 	funcionarios = []
 	encomendas = []
+	ingredientes_entrega = []
 	extrato = []
 	layout = {}
 	xp = 0
@@ -663,7 +665,7 @@ func para_dict() -> Dictionary:
 		"dinheiro": dinheiro, "reputacao": reputacao, "preco_mult": preco_mult,
 		"estoque_estacao": estoque_estacao, "estoque_reserva": estoque_reserva,
 		"funcionarios": funcionarios, "controles_toque": controles_toque,
-		"layout": layout, "encomendas": encomendas,
+		"layout": layout, "encomendas": encomendas, "ingredientes_entrega": ingredientes_entrega,
 		"xp": xp, "liberados": liberados, "equipamentos": equipamentos, "novidades": novidades,
 		"fixos": fixos, "tutorial_feito": tutorial_feito, "demo": demo,
 		"receitas_vistas": receitas_vistas, "contadores": contadores, "conquistas": conquistas,
@@ -685,6 +687,7 @@ func de_dict(d: Dictionary) -> void:
 	controles_toque = int(d.get("controles_toque", -1))
 	layout = d.get("layout", {})
 	encomendas = d.get("encomendas", [])
+	ingredientes_entrega = d.get("ingredientes_entrega", [])
 	xp = int(d.get("xp", 0))
 	nivel = nivel_de_xp(xp)
 	# save de antes da progressão: fica com o que já usava (os 7 ingredientes do começo, bacon incluso)

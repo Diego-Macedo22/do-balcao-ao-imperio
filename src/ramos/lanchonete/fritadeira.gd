@@ -332,6 +332,37 @@ func ponto(i := 0) -> String:
 	return ponto_de(float(c["segundos"]), tempo_fritar(c["item"]), margem(c["item"]))
 
 
+## Cesto do jogador no óleo (fritando, não queimado) que dá pra erguer; -1 se nenhum.
+func cesto_pra_levantar() -> int:
+	for i in cestos.size():
+		var c := cestos[i]
+		if c["fritando"] and c["dono"] == null and not c.get("erguido", false) and ponto(i) != "queimado":
+			return i
+	return -1
+
+
+func _erguido_cru() -> int:
+	for i in cestos.size():
+		var c := cestos[i]
+		if c["fritando"] and c["dono"] == null and c.get("erguido", false) and ponto(i) == "cru":
+			return i
+	return -1
+
+
+## Ergue o cesto do óleo (para de fritar, a comida espera no ponto em que está) ou baixa de novo.
+func erguer(i: int, subir: bool) -> void:
+	var c := cestos[i]
+	c["erguido"] = subir
+	var piv: Node3D = c["piv"]
+	var tw := piv.create_tween()
+	tw.tween_property(piv, "position:y", _y_erguido(c) - (0.0 if subir else float(c["descida"])), 0.35) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	(c["bolhas"] as CPUParticles3D).emitting = not subir
+	Visuais.tocar("pegar" if subir else "fritando", -4.0)
+	if subir:
+		Eventos.avisar(Dados.t("aviso_cesto_erguido"), "info")
+
+
 func cesto_livre() -> int:
 	for i in cestos.size():
 		if not cestos[i]["fritando"]:
@@ -411,8 +442,10 @@ func acao(j: Jogador) -> String:
 		return Dados.t("acao_por_palitos")
 	if j.segura("pastel_cru"):
 		return Dados.t("fritadeira_ocupada") if cesto_livre() < 0 else Dados.t("acao_fritar_pastel")
+	var lev := cesto_pra_levantar()
 	if not j.mao_vazia():
-		return Dados.t("acao_mao_cheia")
+		# mão ocupada: dá pra erguer o cesto (para de fritar e espera) e voltar depois
+		return Dados.t("acao_levantar_cesto") if lev >= 0 else Dados.t("acao_mao_cheia")
 	var u := mais_urgente()
 	if u >= 0:
 		var it := str(cestos[u]["item"])
@@ -427,6 +460,8 @@ func acao(j: Jogador) -> String:
 		return Dados.t("acao_por_asinhas", {"n": int(Jogo.estoque_estacao.get("asinha", 0))})
 	if por == "peixe" and cesto_livre() >= 0:
 		return Dados.t("acao_por_peixe", {"n": int(Jogo.estoque_estacao.get("peixe", 0))})
+	if _erguido_cru() >= 0:
+		return Dados.t("acao_baixar_cesto")
 	if cesto_de(null) >= 0:
 		return Dados.t("fritadeira_fritando")
 	if cesto_livre() < 0:
@@ -453,9 +488,15 @@ func interagir(j: Jogador) -> void:
 		if por_pastel(j.segurando):
 			j.esvaziar_mao()
 		return
+	var lev := cesto_pra_levantar()
 	if not j.mao_vazia():
+		if lev >= 0:
+			erguer(lev, true)
 		return
 	var u := mais_urgente()
+	if u < 0 and _erguido_cru() >= 0:
+		erguer(_erguido_cru(), false)
+		return
 	if u >= 0:
 		var item := tirar(u)
 		if not item.is_empty():
@@ -497,6 +538,7 @@ func _por(item: String, p_dono: Node, usar_estoque: bool, dados: Dictionary = {}
 		return false
 	var c := cestos[i]
 	c["fritando"] = true
+	c["erguido"] = false
 	c["item"] = item
 	c["dono"] = p_dono
 	c["segundos"] = 0.0
@@ -558,6 +600,7 @@ func tirar(i := -1) -> Dictionary:
 	var p := ponto(i)
 	var item := str(c["item"])
 	c["fritando"] = false
+	c["erguido"] = false
 	c["dono"] = null
 	c["segundos"] = 0.0
 	c["item"] = ""
@@ -593,7 +636,7 @@ func tirar(i := -1) -> Dictionary:
 func _process(delta: float) -> void:
 	for i in cestos.size():
 		var c := cestos[i]
-		if not c["fritando"]:
+		if not c["fritando"] or c.get("erguido", false):
 			continue
 		var antes := ponto(i)
 		c["segundos"] = float(c["segundos"]) + delta

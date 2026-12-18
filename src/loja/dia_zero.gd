@@ -8,16 +8,16 @@ extends Node3D
 
 const SUJEIRAS := 12
 const TEIAS := [  # cantos perto do teto: (x, z) do canto e pra onde a teia olha (centro da sala)
-	[Vector3(-5.85, 2.62, -4.85), Vector3(1, 0, 1)], [Vector3(5.85, 2.62, -4.85), Vector3(-1, 0, 1)],
-	[Vector3(-5.85, 2.62, 6.85), Vector3(1, 0, -1)], [Vector3(5.85, 2.62, 6.85), Vector3(-1, 0, -1)],
-	[Vector3(-5.85, 2.62, -1.95), Vector3(1, 0, 1)], [Vector3(5.85, 2.62, -1.65), Vector3(-1, 0, -1)],
+	[Vector3(-4.35, 2.62, -3.85), Vector3(1, 0, 1)], [Vector3(4.35, 2.62, -3.85), Vector3(-1, 0, 1)],
+	[Vector3(-4.35, 2.62, 6.85), Vector3(1, 0, -1)], [Vector3(4.35, 2.62, 6.85), Vector3(-1, 0, -1)],
+	[Vector3(-4.35, 2.62, -1.95), Vector3(1, 0, 1)], [Vector3(4.35, 2.62, -1.65), Vector3(-1, 0, -1)],
 ]
 const MOFOS := [  # de onde sai o raio (dentro) e pra onde vai (a parede que ele acha)
 	[Vector3(-3.6, 1.9, -3.2), Vector3(0, 0, -1)], [Vector3(2.6, 0.7, -3.2), Vector3(0, 0, -1)],
 	[Vector3(-3.0, 1.5, 3.0), Vector3(-1, 0, 0)], [Vector3(3.0, 0.8, 4.6), Vector3(1, 0, 0)],
 	[Vector3(-2.8, 2.1, 5.0), Vector3(0, 0, 1)], [Vector3(4.2, 1.7, 0.6), Vector3(0, 0, -1)],
 ]
-const AREA_SALAO := Rect2(-5.2, 0.8, 10.4, 5.6)
+const AREA_SALAO := Rect2(-4.0, 0.8, 8.0, 5.6)
 const AREA_COZINHA := Rect2(-5.2, -4.2, 10.4, 1.9)
 
 var loja: Loja

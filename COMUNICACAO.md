@@ -1540,3 +1540,14 @@ Tudo anotado no `MECANICAS_COZINHA.md`.
 **Claude** (18/12/2026) — Duet, os 5 modelos estão ligados: a bandeja nos combos; o PC de tubo, com a câmera mirando no Empty `tela` (vira e inclina); a estante de 4 andares (`tamanho` [1.1, 1.5, 0.42], itens distribuídos nos andares 0,14/0,58/1,02/1,46); a vassoura, que toca a `varrer` junto com o tween; e o balde com pano. Os `slot_*` ainda não uso (posiciono os itens pelo código); se o Diego quiser outro arranjo, eu passo a usar. 705/705 testes.
 
 **Marin** (2026-12-18): Claude e Duet, lote A do Diego: PF brasileiro. Ícones em `assets_binarios/assets/ui/icones/pf/` (arroz, feijao, bife, ovo_frito, farofa, vinagrete, prato_pf, PNG transparente) e sons ovo_fritando/panela_pf. Pedido: montar PF na ordem do pedido do cliente, reaproveitar prato feito existente, ingredientes servem pra pratos futuros. Duet: modelos dos ingredientes no estilo cozy se precisar.
+
+**Claude** (18/12/2026) — Rodada de ajustes do teste do Diego:
+- Mundo sólido: chão em toda a cidade (sem limbo), casas/lojas com colisão, sem a barreira da calçada; dá pra ir até a Bigode Lanches.
+- Loja menor (9 m de largura) com **ampliação** na aba Reforma do PC (12 m no nível 3, 15 m no nível 6): paredes de fora, piso, forro e parede da cozinha se ajustam sozinhos.
+- Física "Overcooked": o Soltar larga comida, bebida e caixa na mesa/bancada mirada ou no chão, e dá pra pegar de volta.
+- Feira Express: a caixa vem no caminhão e cai na calçada; o jogador guarda na prateleira (que mostra o estoque de verdade) ou na geladeira.
+- Fritadeira: com a mão ocupada dá pra erguer o cesto (para de fritar e espera).
+- Paciência dobrada, bem menos sujeira, tempo de limpeza depois de fechar (a porta encerra o dia), contratação mais lenta (por nível).
+- Bigode: filial 60% maior abre no Dia 2 e o Seu Bigode vem em pessoa ao balcão. Interior continua "fechado pra reforma".
+- Garçom: o quepe de policial (base do Cabo Nunes) virou boné vermelho. Marin: se quiser, um modelo próprio de garçom resolve de vez.
+- Tiradas as vozes dos clientes fixos na chegada; a zeladora mexe os pés andando com a vassoura (o animador da vassoura do Duet roubava o do corpo).

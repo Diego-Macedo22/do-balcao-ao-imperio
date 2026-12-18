@@ -40,7 +40,7 @@ static func sortear(n: int, rng: RandomNumberGenerator, possiveis: Array) -> voi
 		if rv.is_empty():
 			rv = {"aberto": n, "vitorias": 0}
 			ev["rival_abriu"] = true
-		var jogada: String = JOGADAS_RIVAL[rng.randi() % JOGADAS_RIVAL.size()]
+		var jogada: String = JOGADAS_RIVAL[rng.randi() % JOGADAS_RIVAL.size()] if not ev.has("rival_abriu") else "normal"
 		if int(rv.get("vitorias", 0)) >= int(r.get("vitorias_pra_fechar", 3)):
 			jogada = "fechado"  # apanhou 3 dias seguidos: fecha um dia "pra reforma"
 			rv["vitorias"] = 0
