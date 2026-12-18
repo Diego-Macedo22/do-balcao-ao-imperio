@@ -96,7 +96,12 @@ func _ready() -> void:
 
 
 func caminho(categoria: String, id: String, ramo: String = "") -> String:
-	return str(CAMINHOS[categoria]).format({"id": id, "ramo": ramo})
+	var c := str(CAMINHOS[categoria]).format({"id": id, "ramo": ramo})
+	if categoria == "sfx" and not ResourceLoader.exists(c):
+		var mp3 := c.get_basename() + ".mp3"  # a Marin às vezes manda em mp3
+		if ResourceLoader.exists(mp3):
+			return mp3
+	return c
 
 
 func existe(categoria: String, id: String, ramo: String = "") -> bool:

@@ -15,6 +15,7 @@ var _desenho: Control
 
 func montar() -> void:
 	titulo.text = Dados.t("mapa_titulo")
+	Visuais.tocar("mapa_abrir")
 	var caixa := Control.new()
 	caixa.custom_minimum_size = TAMANHO
 	caixa.clip_contents = true

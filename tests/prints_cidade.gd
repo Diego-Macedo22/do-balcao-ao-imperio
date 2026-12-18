@@ -66,6 +66,13 @@ func _ready() -> void:
 	d.novo_pedido(lista[9])
 	loja.jogador.segurar({"tipo": "lanche", "ingredientes": (e["pedido"] as Pedido).esperado(Dados.ramo(Jogo.ramo)), "pontos_carne": ["ponto"], "numero": (e["pedido"] as Pedido).numero})
 	d.interagir_entregador(loja.jogador)
+	# a moto saindo pela rua com o entregador montado (rodas girando)
+	await get_tree().create_timer(1.4).timeout
+	var m: Node3D = d.get_node("Moto")
+	cam.global_position = m.global_position + Vector3(-1.0, 1.2, 3.2)
+	cam.look_at(m.global_position + Vector3(0, 0.6, 0))
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(_saida.path_join("c7b_moto_na_rua.png"))
 	d._andar(float(d.viagem()["ida"]) * 0.6)
 	d.abrir_mapa()
 	await get_tree().create_timer(1.0).timeout

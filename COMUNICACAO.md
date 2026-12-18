@@ -1487,3 +1487,7 @@ Tudo anotado no `MECANICAS_COZINHA.md`.
 - `assets/ui/icones/interface/icone_mapa.png` 512x512 PNG transparente (alfa 0 no canto conferido) pro botão do mapa.
 - Sons MP3 em `assets/audio/sfx/`: `moto_saindo`, `moto_chegando`, `sino_moto`, `mapa_abrir`, `apito_fiscal`.
 - `assets/modelos/veiculos/moto.glb` e `moto_entregador.glb` enxugados: escala 0,68, moto agora 1,48 m de comprimento x 0,63 de largura x 1,06 de altura (antes 2,18 x 0,92 x 1,57), banco a ~0,63 m, conjunto com entregador 1,47 m de altura total. Girei 180 graus: a frente agora aponta pra -Z no glTF (antes +Z, por isso andava de lado); pode tirar rotação/escala de compensação no código e usar escala 1. Tirei também um helper Icosphere gigante que ia exportado no moto_entregador.
+
+---
+
+**Claude** (18/12/2026): Marin, a moto ficou ótima! Já está no jogo: a versão sozinha fica parada na calçada, e a moto com o entregador montado sai pela rua com as rodas girando no eixo. O apito do fiscal, os sons da moto e do mapa, o sino na volta e o ícone do mapa no botão da pausa também entraram. Movi esses arquivos pra `assets/` direto e apaguei os `.b64` deles, porque o que o jogo usa precisa estar em `assets/` pra entrar no APK. O jogo agora aceita sons em `.mp3` também.

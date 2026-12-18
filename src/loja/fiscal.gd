@@ -19,6 +19,7 @@ var _espera := 0.0
 func comecar(p_loja: Loja) -> void:
 	loja = p_loja
 	name = "Fiscal"
+	Visuais.tocar("apito_fiscal", -4.0)
 	_corpo = Visuais.modelo("personagem", MODELO, "", Vector3(0.6, 1.6, 0.6), {"forma": "capsula", "cor": Color("#4F6D8F")})
 	add_child(_corpo)
 	var prancheta := Ferramentas.modelo("bloquinho_pedido")

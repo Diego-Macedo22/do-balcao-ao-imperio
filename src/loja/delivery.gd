@@ -11,6 +11,7 @@ const PARADA_MOTO := Vector3(5.6, 0, 11.7)  # na calçada, do lado da porta, de 
 const LUGAR_ENTREGADOR := Vector3(4.2, 0, 10.6)
 const SAIDA_X := 48.0  # some no fim da quadra
 const TEMPO_MANOBRA := 2.6
+const RAIO_RODA := 0.2  # rodas da moto da Marin (1,48 m)
 
 var loja: Loja
 var pedidos: Array = []  # ver _novo_pedido
@@ -18,6 +19,10 @@ var _proximo := 20.0
 var _rng := RandomNumberGenerator.new()
 var _corpo: Node3D  # o entregador em pé, esperando
 var _moto: Node3D
+var _moto_parada: Node3D
+var _moto_andando: Node3D
+var _rodas: Array = []
+var _pos_antes := Vector3.ZERO
 var _alvo: StaticBody3D  # onde o jogador mira pra entregar o lanche
 var _viagem: Dictionary = {}  # a entrega na rua agora ({} = em casa)
 var _endereco_ruas: Array = []
@@ -86,6 +91,8 @@ func enderecos() -> Array:
 # --- Pedidos ---------------------------------------------------------------------------------
 
 func _process(delta: float) -> void:
+	if _moto != null and _moto.visible and _moto_andando.visible:
+		_girar_rodas()
 	if not ativo():
 		return
 	if Jogo.fase == "aberta" and (loja.tutorial == null or not is_instance_valid(loja.tutorial)):
@@ -151,13 +158,17 @@ func restante(e: Dictionary) -> float:
 # --- O entregador e a moto ----------------------------------------------------------------------
 
 func _montar() -> void:
-	var c := "res://assets/modelos/veiculos/moto.glb"
-	_moto = (load(c) as PackedScene).instantiate() if ResourceLoader.exists(c) \
-		else Visuais.placeholder(Vector3(0.8, 1.2, 1.9), {"cor": Color("#3A78C8")})
+	# moto da Marin: parada sozinha na guia; na rua vai a versão com o entregador sentado
+	_moto = Node3D.new()
 	_moto.name = "Moto"
 	add_child(_moto)
+	_moto_parada = _carregar_moto("moto")
+	_moto_andando = _carregar_moto("moto_entregador")
+	_moto_andando.visible = false
+	for n in _moto_andando.find_children("roda_*", "Node3D", true, false):
+		_rodas.append(n)
 	_moto.position = PARADA_MOTO
-	_moto.rotation.y = PI / 2.0  # de lado, como quem estaciona na guia, com a frente pra direita da rua
+	_moto.rotation.y = -PI / 2.0  # de lado, como quem estaciona na guia, com a frente (-Z) pra direita da rua
 	var alvo := _AlvoEntregador.new()
 	alvo.delivery = self
 	_alvo = alvo
@@ -174,6 +185,31 @@ func _montar() -> void:
 	add_child(_alvo)
 	_alvo.position = LUGAR_ENTREGADOR
 	_alvo.rotation.y = PI * 0.25  # olhando pra porta (a frente do modelo é o -Z)
+
+
+func _carregar_moto(id: String) -> Node3D:
+	var c := "res://assets/modelos/veiculos/%s.glb" % id
+	var m: Node3D = (load(c) as PackedScene).instantiate() if ResourceLoader.exists(c) \
+		else Visuais.placeholder(Vector3(0.63, 1.06, 1.48), {"cor": Color("#3A78C8")})
+	m.name = id
+	_moto.add_child(m)
+	return m
+
+
+## Na rua aparece a moto com o entregador montado; parada, só a moto (ele fica em pé do lado).
+func _moto_na_rua(sim: bool) -> void:
+	_moto_parada.visible = not sim
+	_moto_andando.visible = sim
+
+
+## Rodas giram pelo eixo (X local) conforme a distância andada: sem patinar.
+func _girar_rodas() -> void:
+	var anda := _moto.position.distance_to(_pos_antes)
+	_pos_antes = _moto.position
+	if anda <= 0.0 or anda > 5.0:
+		return
+	for r in _rodas:
+		(r as Node3D).rotate_object_local(Vector3.RIGHT, -anda / RAIO_RODA)
 
 
 func _atualizar_presenca() -> void:
@@ -332,10 +368,14 @@ func _voltou(e: Dictionary) -> void:
 func _animar_saida() -> void:
 	if not is_inside_tree():
 		return
+	_moto_na_rua(true)
+	Visuais.tocar_em("moto_saindo", _moto.global_position)
 	var tw := create_tween()
 	tw.tween_property(_moto, "position", Vector3(PARADA_MOTO.x + 1.5, 0, 14.6), 0.8)
 	tw.tween_property(_moto, "position", Vector3(SAIDA_X, 0, 14.6), TEMPO_MANOBRA).set_ease(Tween.EASE_IN)
-	tw.tween_callback(func(): _moto.visible = false)
+	tw.tween_callback(func():
+		_moto.visible = false
+		_moto_na_rua(false))
 
 
 func _animar_volta() -> void:
@@ -344,11 +384,17 @@ func _animar_volta() -> void:
 		_moto.position = PARADA_MOTO
 		return
 	_moto.visible = true
+	_moto_na_rua(true)
 	_moto.position = Vector3(-SAIDA_X, 0, 14.6)
+	_pos_antes = _moto.position
+	Visuais.tocar_em("moto_chegando", PARADA_MOTO + global_position)
 	var tw := create_tween()
 	tw.tween_property(_moto, "position", Vector3(PARADA_MOTO.x - 1.5, 0, 14.6), TEMPO_MANOBRA).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_moto, "position", PARADA_MOTO, 0.8)
-	tw.tween_callback(_atualizar_presenca)
+	tw.tween_callback(func():
+		_moto_na_rua(false)
+		Visuais.tocar_em("sino_moto", _moto.global_position)
+		_atualizar_presenca())
 
 
 ## Onde a moto está no mapa (0 = loja, 1 = endereço), pra desenhar a motinha andando.
