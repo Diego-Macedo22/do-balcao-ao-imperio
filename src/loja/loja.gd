@@ -1448,7 +1448,13 @@ func abrir_computador(aba: String = "") -> void:
 
 
 func abrir_tela(tela: Control) -> void:
+	# aberta de uma tela que pausa (mapa/visuais pela pausa): continua parado, mas a nova tela roda
+	# (sem isso o ✕ e as animações dela congelavam junto com o jogo)
+	var pausado := get_tree().paused
 	fechar_tela()
+	if pausado:
+		tela.process_mode = Node.PROCESS_MODE_ALWAYS
+		get_tree().paused = true
 	_tela_aberta = tela
 	jogador.bloqueado = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -1463,6 +1469,7 @@ func fechar_tela() -> void:
 	_tela_aberta = null
 	jogador.bloqueado = false
 	hud.mostrar_controles(true)
+	get_tree().paused = false  # nenhuma tela aberta: o jogo nunca fica parado sozinho
 
 
 func tem_tela_aberta() -> bool:

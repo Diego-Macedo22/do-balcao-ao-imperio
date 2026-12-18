@@ -31,6 +31,13 @@ func montar() -> void:
 	cam.near = 1.0
 	cam.far = 900.0
 	cam.cull_mask = 0xFFFFF & ~(1 << (CAMADA_CEU - 1))
+	# sem a névoa da distância (a câmera fica a 450 m) e com o chão do horizonte em volta da cidade
+	if loja != null and loja.ceu != null and loja.ceu._ambiente != null:
+		var env := loja.ceu._ambiente.duplicate() as Environment
+		env.fog_enabled = false
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = Color("#A9C982")
+		cam.environment = env
 	_foto.add_child(cam)
 	caixa.add_child(_foto)
 	cam.position = CENTRO + Vector3(0, 450, 0)
@@ -53,6 +60,8 @@ func montar() -> void:
 	caixa.add_child(_desenho)
 	if loja != null and loja.ceu != null:
 		for g in loja.ceu.find_children("*", "VisualInstance3D", true, false):
+			if g.name == "ChaoHorizonte":
+				continue
 			(g as VisualInstance3D).layers = 1 << (CAMADA_CEU - 1)
 	var legenda := Tema.rotulo(Dados.t("mapa_legenda"), 18, Color(Tema.TEXTO, 0.75))
 	legenda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

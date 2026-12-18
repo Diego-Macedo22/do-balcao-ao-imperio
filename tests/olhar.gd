@@ -1,0 +1,61 @@
+extends Node
+## Prints rápidos de conferência (Claude): vistas em volta da loja e o mapa.
+## xvfb-run godot --rendering-method gl_compatibility res://tests/olhar.tscn -- <pasta> [vistas]
+
+var _saida := "user://olhar"
+
+
+func _ready() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0:
+		_saida = args[0]
+	var quais: String = args[1] if args.size() > 1 else "fora,mapa"
+	DirAccess.make_dir_recursive_absolute(_saida)
+	Jogo.caminho_save = "user://save_olhar.json"
+	Jogo.novo_jogo("mina")
+	Jogo.tutorial_feito = true
+	var loja := Loja.new()
+	add_child(loja)
+	await _esperar(1.0)
+	var j := loja.jogador
+	if "fora" in quais:
+		j.global_position = Vector3(0, 0.05, 11.5)
+		for d in [["fora_rua", 0.0, -0.05], ["fora_esq", PI / 2, 0.0], ["fora_dir", -PI / 2, 0.0], ["fora_cima", 0.0, 1.2], ["fora_loja", PI, 0.1]]:
+			j.rotation.y = d[1]
+			_olhar(j, d[2])
+			await _print(d[0])
+	if "dentro" in quais:
+		for d in [["dentro_cozinha", Vector3(0, 0.05, -1.0), 0.0, -0.2], ["dentro_salao", Vector3(0, 0.05, -2.0), PI, -0.15], ["dentro_cima", Vector3(0, 0.05, 1.0), 0.0, 1.0]]:
+			j.global_position = d[1]
+			j.rotation.y = d[2]
+			_olhar(j, d[3])
+			await _print(d[0])
+	if "mapa" in quais:
+		var tp := TelaPausa.new()
+		tp.loja = loja
+		loja.abrir_tela(tp)
+		await _esperar(0.5)
+		loja.delivery.abrir_mapa()
+		await _esperar(1.0)
+		await _print("mapa")
+		var t = loja._tela_aberta
+		t._on_x()
+		await _esperar(1.0)
+		print("MAPA_FECHOU=", not loja.tem_tela_aberta(), " PAUSADO=", get_tree().paused)
+	get_tree().quit()
+
+
+func _olhar(j: Node3D, pitch: float) -> void:
+	j.set("_pitch", pitch)
+	(j.get("camera") as Camera3D).rotation.x = pitch
+
+
+func _esperar(s: float) -> void:
+	await get_tree().create_timer(s, true, false, true).timeout
+
+
+func _print(nome: String) -> void:
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(_saida.path_join(nome + ".png"))
+	print("print ", nome)
