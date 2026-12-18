@@ -58,8 +58,9 @@ static func rajada(pai: Node, pos: Vector3, cor: Color, quantidade := 16, tamanh
 	p.global_position = pos
 	p.emitting = true
 	p.finished.connect(p.queue_free)
-	# garantia: se o finished não vier (pausa, troca de cena), some do mesmo jeito
-	pai.get_tree().create_timer(vida + 1.5, false).timeout.connect(func(): if is_instance_valid(p): p.queue_free())
+	# garantia: se o finished não vier, some do mesmo jeito. O tween é do próprio p, então morre junto
+	# com ele (um timer da árvore sobreviveria e chamaria uma função presa a um p já apagado)
+	p.create_tween().tween_callback(p.queue_free).set_delay(vida + 1.5)
 	return p
 
 
