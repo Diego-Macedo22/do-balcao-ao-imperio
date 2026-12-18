@@ -6,6 +6,8 @@ var caminho_save: String = "user://save.json"
 var ramo: String = "lanchonete"
 var personagem: String = "mina"
 var dia: int = 1
+var extrato: Array = []  # movimentações do Banco Ameixa: [{dia, tipo, valor}] (vendas do dia somadas numa linha)
+const EXTRATO_MAX := 60
 var dinheiro: float = 0.0
 var reputacao: float = 3.0
 var preco_mult: float = 1.0
@@ -54,6 +56,7 @@ func novo_jogo(p_personagem: String, com_dia_zero := false) -> void:
 	estoque_reserva = _para_int(r.get("estoque_inicial_reserva", {}))
 	funcionarios = []
 	encomendas = []
+	extrato = []
 	layout = {}
 	xp = 0
 	nivel = 1
@@ -145,6 +148,7 @@ func mudar_fase(nova: String) -> void:
 func receber(valor: float, tipo: String = "vendas") -> void:
 	dinheiro += valor
 	registro[tipo] = float(registro.get(tipo, 0.0)) + valor
+	lancar(tipo, valor)
 	Eventos.dinheiro_mudou.emit(dinheiro)
 
 
@@ -154,8 +158,23 @@ func gastar(valor: float, tipo: String = "compras") -> bool:
 		return false
 	dinheiro -= valor
 	registro[tipo] = float(registro.get(tipo, 0.0)) + valor
+	lancar(tipo, -valor)
 	Eventos.dinheiro_mudou.emit(dinheiro)
 	return true
+
+
+## Lança no extrato do banco: movimentos do mesmo tipo no mesmo dia viram uma linha só.
+func lancar(tipo: String, valor: float) -> void:
+	for i in range(extrato.size() - 1, -1, -1):
+		var u: Dictionary = extrato[i]
+		if int(u.get("dia", -1)) != dia:
+			break
+		if str(u.get("tipo", "")) == tipo and signf(float(u.get("valor", 0.0))) == signf(valor):
+			u["valor"] = float(u["valor"]) + valor
+			return
+	extrato.append({"dia": dia, "tipo": tipo, "valor": valor})
+	if extrato.size() > EXTRATO_MAX:
+		extrato.pop_front()
 
 
 func preco_receita(id_receita: String) -> float:
@@ -617,6 +636,7 @@ func fechar_dia(balanco: Dictionary) -> void:
 		contar("metas")
 	precortado = {}  # o preparo é do dia: não vira pro outro
 	dinheiro -= float(balanco["contas"])
+	lancar("contas", -float(balanco["contas"]))
 	Eventos.dinheiro_mudou.emit(dinheiro)
 	ganhar_xp(xp_do_fechamento())
 	var notas: Array = registro.get("notas", [])
@@ -648,7 +668,7 @@ func para_dict() -> Dictionary:
 		"fixos": fixos, "tutorial_feito": tutorial_feito, "demo": demo,
 		"receitas_vistas": receitas_vistas, "contadores": contadores, "conquistas": conquistas,
 		"precortado": precortado, "chapeu": chapeu,
-		"evento_dia": evento_dia, "rival": rival, "especial": especial,
+		"evento_dia": evento_dia, "rival": rival, "especial": especial, "extrato": extrato,
 	}
 
 
@@ -682,6 +702,7 @@ func de_dict(d: Dictionary) -> void:
 	evento_dia = d.get("evento_dia", {})
 	rival = d.get("rival", {})
 	especial = d.get("especial", {})
+	extrato = d.get("extrato", [])
 	EspecialDaCasa.aplicar()
 	iniciar_dia()
 

@@ -20,7 +20,7 @@ var _area_equipe: VBoxContainer
 var _area: VBoxContainer
 var _aba := "estoque"
 var _rotulo_a_caminho: Label
-var aba_inicial := "estoque"
+var aba_inicial := ""  # "" = abre na área de trabalho; uma aba abre direto o app dela
 var grupo_moveis := "tudo"
 var escolhido := ""
 var _botoes_aba: Dictionary = {}
@@ -36,33 +36,16 @@ var _det_caixa: Control
 
 
 func montar() -> void:
-	fechavel = false  # o ✕ fica na linha das abas
+	fechavel = false  # o "Desligar" da barra e o ✕ de cada janela fecham
 	_rng.randomize()
 	titulo.text = Dados.t("pc_titulo")
-	painel.custom_minimum_size = Vector2(1180, 0)
-	var abas := linha()
-	abas.alignment = BoxContainer.ALIGNMENT_CENTER
-	for aba in ["estoque", "melhorias", "moveis", "reforma", "equipe"]:
-		var b := Tema.botao(Dados.t("pc_aba_" + aba), _mostrar_aba.bind(aba), Vector2(196, 64))
-		b.name = "Aba_" + aba
-		_com_icone(b, aba, 40)
-		abas.add_child(b)
-		_botoes_aba[aba] = b
 	# fotógrafo de miniaturas: fora da tela, tira uma foto por vez
 	_fotografo = Vitrine.new(Vector2i(300, 236))
 	_fotografo.foto_pronta.connect(_foto_pronta)
 	add_child(_fotografo)
-	_area = VBoxContainer.new()
-	_area.add_theme_constant_override("separation", 10)
-	_area.custom_minimum_size = Vector2(0, 520)
-	conteudo.add_child(_area)
-	# fechar fica na linha das abas, na ponta (sobra altura pra vitrine)
-	var fechar_b := Tema.botao("✕", fechar, Vector2(64, 64))
-	fechar_b.name = "Fechar"
-	fechar_b.tooltip_text = Dados.t("pc_fechar")
-	Tema.pintar_botao(fechar_b, Tema.ALERTA.darkened(0.2))
-	abas.add_child(fechar_b)
-	_mostrar_aba(aba_inicial)
+	_montar_desktop()
+	if aba_inicial != "":
+		_mostrar_aba(aba_inicial)
 
 
 func _com_icone(b: Button, nome: String, largura: int) -> void:
@@ -77,6 +60,10 @@ func _com_icone(b: Button, nome: String, largura: int) -> void:
 
 
 func _mostrar_aba(aba: String) -> void:
+	var app := app_da_aba(aba)
+	if app == "":
+		return
+	_janela_do_app(app)
 	_aba = aba
 	_linhas.clear()
 	_cards.clear()
@@ -91,6 +78,8 @@ func _mostrar_aba(aba: String) -> void:
 		"moveis": _montar_moveis()
 		"melhorias": _montar_melhorias()
 		"reforma": _montar_reforma()
+		"banco": _montar_banco()
+		"navegador": _montar_navegador()
 		"equipe":
 			_area_equipe = VBoxContainer.new()
 			_area_equipe.add_theme_constant_override("separation", 10)
@@ -671,6 +660,7 @@ func _contratar() -> void:
 
 
 func _process(_delta: float) -> void:
+	_atualizar_barra()
 	if _det_comprar != null and is_instance_valid(_det_comprar) and escolhido != "":
 		var p := float(Dados.peca(escolhido).get("preco", 0))
 		_det_comprar.disabled = Jogo.dinheiro < p or not Jogo.movel_liberado(escolhido)
@@ -691,4 +681,595 @@ func _process(_delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pausa"):
 		get_viewport().set_input_as_handled()
-		fechar()
+		if _janela != null:
+			_fechar_janela()  # Esc fecha a janela; de novo, desliga o computador
+		else:
+			fechar()
+
+
+## Desliga como tubo: a imagem achata numa linha e some (junto com a saída da TelaBase).
+func fechar() -> void:
+	if _fechando:
+		return
+	_cursor_pc(false)
+	if _tela_pc != null:
+		var tw := create_tween()
+		tw.tween_property(_tela_pc, "scale:y", 0.01, 0.12).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(_monitor, "modulate:a", 0.0, 0.2).set_delay(0.06)
+		_tela_pc.pivot_offset = _tela_pc.size / 2.0
+	Visuais.tocar("pc_desliga" if Visuais.existe("sfx", "pc_desliga") else "pop_ui", -8.0)
+	super.fechar()
+
+
+func _exit_tree() -> void:
+	_cursor_pc(false)
+
+
+# --- Computador de verdade (pedido do Diego, 18/12; referência: Internet Cafe Simulator, Schedule I) -----
+## A tela vira o monitor de tubo da loja: moldura bege, área de trabalho com ícones, barra de tarefas
+## com relógio e saldo, e cada função antiga virou um aplicativo com janela própria. O mouse vira a
+## setinha do PC. Arte da Marin, sem mudar código: assets/ui/pc/app_<id>.png (ícones), papel_parede.png,
+## cursor.png. Sem os arquivos, ícones e fundo são desenhados aqui.
+
+const DESENHO := Vector2(1600, 900)  # o monitor é montado nesse tamanho e escalado pra caber na tela
+const PASTA_PC := "res://assets/ui/pc/%s.png"
+## Aplicativos: abas que cada um abre (as funções antigas do computador), cor da identidade e glifo.
+const APPS := {
+	"moveis": {"abas": ["moveis", "reforma"], "cor": Color("#E07A5F"), "glifo": "sofa"},
+	"feira": {"abas": ["estoque", "melhorias"], "cor": Color("#5FA05A"), "glifo": "cesta"},
+	"equipe": {"abas": ["equipe"], "cor": Color("#3D8FC4"), "glifo": "gente"},
+	"banco": {"abas": ["banco"], "cor": Color("#7B4BB7"), "glifo": "moeda"},
+	"navegador": {"abas": ["navegador"], "cor": Color("#F2A541"), "glifo": "globo"},
+}
+const ORDEM_APPS := ["moveis", "feira", "equipe", "banco", "navegador"]
+
+var app_aberto := ""
+var _monitor: Control
+var _tela_pc: Control  # a área da tela (dentro da moldura)
+var _janela: PanelContainer
+var _titulo_janela: Label
+var _abas_janela: HBoxContainer
+var _relogio_pc: Label
+var _saldo_pc: Label
+var _ultimo_clique := {}  # id do ícone -> tempo (duplo clique no PC; toque simples no celular)
+
+
+## Rótulo de uma linha só (os do Tema quebram palavra e, numa linha horizontal, viravam coluna).
+static func _rot(texto: String, tam := 24, cor: Color = Tema.TEXTO) -> Label:
+	var l := Tema.rotulo(texto, tam, cor)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.clip_text = false
+	return l
+
+
+static func app_da_aba(aba: String) -> String:
+	for id in APPS:
+		if aba in APPS[id]["abas"]:
+			return id
+	return ""
+
+
+func _montar_desktop() -> void:
+	esconder_painel()
+	_fundo.color = Color(0.05, 0.03, 0.02, 0.78)
+	_monitor = Control.new()
+	_monitor.name = "Monitor"
+	_monitor.size = DESENHO
+	_monitor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_monitor)
+	move_child(_monitor, 1)
+	# moldura de plástico bege, cantos bem redondos, LED verde e a marquinha da loja
+	var moldura := Panel.new()
+	moldura.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	moldura.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var cm := StyleBoxFlat.new()
+	cm.bg_color = Color("#E9DCC2")
+	cm.set_corner_radius_all(56)
+	cm.border_color = Color("#CDBB98")
+	cm.set_border_width_all(8)
+	cm.shadow_color = Color(0, 0, 0, 0.45)
+	cm.shadow_size = 30
+	moldura.add_theme_stylebox_override("panel", cm)
+	_monitor.add_child(moldura)
+	var marca := _rot(Dados.t("pc_marca"), 22, Color("#9C8A6A"))
+	marca.position = Vector2(DESENHO.x / 2.0 - 70, DESENHO.y - 44)
+	_monitor.add_child(marca)
+	var led := Panel.new()
+	var cl := StyleBoxFlat.new()
+	cl.bg_color = Color("#7BD96A")
+	cl.set_corner_radius_all(8)
+	led.add_theme_stylebox_override("panel", cl)
+	led.position = Vector2(DESENHO.x - 110, DESENHO.y - 36)
+	led.size = Vector2(16, 16)
+	_monitor.add_child(led)
+	# a tela de vidro (cantos arredondados de tubo) com tudo do sistema dentro
+	_tela_pc = Panel.new()
+	_tela_pc.name = "TelaPC"
+	_tela_pc.clip_contents = true
+	_tela_pc.position = Vector2(48, 40)
+	_tela_pc.size = DESENHO - Vector2(96, 104)
+	var cv := StyleBoxFlat.new()
+	cv.bg_color = Color("#2A2F3A")
+	cv.set_corner_radius_all(30)
+	_tela_pc.add_theme_stylebox_override("panel", cv)
+	_monitor.add_child(_tela_pc)
+	var papel := _PapelParede.new()
+	papel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	papel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tela_pc.add_child(papel)
+	var icones := VBoxContainer.new()
+	icones.name = "Icones"
+	icones.position = Vector2(28, 24)
+	icones.add_theme_constant_override("separation", 14)
+	_tela_pc.add_child(icones)
+	for id in ORDEM_APPS:
+		icones.add_child(_icone_app(id))
+	_barra_tarefas()
+	var vidro := _VidroCRT.new()
+	vidro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vidro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tela_pc.add_child(vidro)
+	get_viewport().size_changed.connect(_encaixar_monitor)
+	_encaixar_monitor()
+	_cursor_pc(true)
+	_ligar_crt()
+
+
+func _encaixar_monitor() -> void:
+	if _monitor == null or not is_inside_tree():
+		return
+	var tela := get_viewport_rect().size
+	var f := minf(tela.x / DESENHO.x, tela.y / DESENHO.y) * 0.97
+	_monitor.pivot_offset = Vector2.ZERO
+	_monitor.scale = Vector2(f, f)
+	_monitor.position = (tela - DESENHO * f) / 2.0
+
+
+## Liga como tubo: uma linha branca que abre na vertical (e a câmera chega perto antes, no Computador).
+func _ligar_crt() -> void:
+	var linha := ColorRect.new()
+	linha.color = Color(1, 1, 1, 0.9)
+	linha.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	linha.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_tela_pc.add_child(linha)
+	linha.pivot_offset = _tela_pc.size / 2.0
+	linha.scale = Vector2(1.0, 0.01)
+	var tw := create_tween()
+	tw.tween_property(linha, "scale:y", 1.0, 0.16).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tw.tween_property(linha, "modulate:a", 0.0, 0.18)
+	tw.tween_callback(linha.queue_free)
+	Visuais.tocar("pc_liga" if Visuais.existe("sfx", "pc_liga") else "pop_ui", -4.0)
+
+
+func _barra_tarefas() -> void:
+	var barra := PanelContainer.new()
+	barra.name = "BarraTarefas"
+	var cb := StyleBoxFlat.new()
+	cb.bg_color = Color("#FFF4E0", 0.94)
+	cb.content_margin_left = 14
+	cb.content_margin_right = 14
+	cb.content_margin_top = 6
+	cb.content_margin_bottom = 6
+	barra.add_theme_stylebox_override("panel", cb)
+	barra.position = Vector2(0, _tela_pc.size.y - 62)
+	barra.size = Vector2(_tela_pc.size.x, 62)
+	_tela_pc.add_child(barra)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 14)
+	barra.add_child(h)
+	var desligar := Tema.botao(Dados.t("pc_desligar"), fechar, Vector2(170, 48))
+	desligar.name = "Fechar"
+	desligar.add_theme_font_size_override("font_size", 20)
+	Tema.pintar_botao(desligar, Tema.ALERTA.darkened(0.1))
+	h.add_child(desligar)
+	for id in ORDEM_APPS:
+		var b := Button.new()
+		b.name = "Tarefa_" + id
+		b.custom_minimum_size = Vector2(50, 48)
+		b.icon = icone_app(id)
+		b.expand_icon = true
+		b.tooltip_text = Dados.t("app_" + id)
+		b.pressed.connect(abrir_app.bind(id))
+		h.add_child(b)
+	var vao := Control.new()
+	vao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(vao)
+	_saldo_pc = _rot("", 22, Color("#4C956C"))
+	h.add_child(_saldo_pc)
+	_relogio_pc = _rot("", 22)
+	h.add_child(_relogio_pc)
+
+
+func _icone_app(id: String) -> Control:
+	var b := Button.new()
+	b.name = "Icone_" + id
+	b.flat = true
+	b.custom_minimum_size = Vector2(132, 124)
+	b.icon = icone_app(id)
+	b.expand_icon = true
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	b.text = Dados.t("app_" + id)
+	b.add_theme_font_size_override("font_size", 18)
+	b.add_theme_color_override("font_color", Color.WHITE)
+	b.add_theme_color_override("font_hover_color", Color("#FFE9A8"))
+	b.add_theme_constant_override("outline_size", 6)
+	b.add_theme_color_override("font_outline_color", Color(0.1, 0.08, 0.12, 0.8))
+	b.pressed.connect(_clicou_icone.bind(id))
+	return b
+
+
+## No computador abre com dois cliques (como um PC de verdade); no celular, um toque basta.
+func _clicou_icone(id: String) -> void:
+	var agora := Time.get_ticks_msec()
+	if Jogo.usar_toque() or agora - int(_ultimo_clique.get(id, -10000)) < 450:
+		abrir_app(id)
+		_ultimo_clique[id] = -10000
+	else:
+		_ultimo_clique[id] = agora
+		Visuais.tocar("pop_ui", -10.0)
+
+
+func abrir_app(id: String) -> void:
+	if not APPS.has(id):
+		return
+	_mostrar_aba(APPS[id]["abas"][0])
+
+
+## Abre (ou reaproveita) a janela do aplicativo; `_area` passa a ser o corpo dela.
+func _janela_do_app(id: String) -> void:
+	if _janela != null and app_aberto == id:
+		return
+	if _janela != null:
+		_janela.queue_free()
+	app_aberto = id
+	var cor: Color = APPS[id]["cor"]
+	_janela = PanelContainer.new()
+	_janela.name = "Janela_" + id
+	var cj := StyleBoxFlat.new()
+	cj.bg_color = Tema.FUNDO
+	cj.set_corner_radius_all(18)
+	cj.border_color = cor.darkened(0.15)
+	cj.set_border_width_all(4)
+	cj.shadow_color = Color(0, 0, 0, 0.35)
+	cj.shadow_size = 16
+	_janela.add_theme_stylebox_override("panel", cj)
+	_janela.position = Vector2(170, 16)
+	_janela.size = Vector2(_tela_pc.size.x - 190, _tela_pc.size.y - 94)
+	_janela.custom_minimum_size = _janela.size
+	_janela.clip_contents = true
+	_tela_pc.add_child(_janela)
+	_tela_pc.move_child(_janela, _tela_pc.get_child_count() - 2)  # o vidro do tubo fica por cima
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	_janela.add_child(v)
+	# barra de título na cor do app: ícone, nome, abas e o ✕
+	var topo := PanelContainer.new()
+	var ct := StyleBoxFlat.new()
+	ct.bg_color = cor
+	ct.corner_radius_top_left = 14
+	ct.corner_radius_top_right = 14
+	ct.content_margin_left = 12
+	ct.content_margin_right = 8
+	ct.content_margin_top = 6
+	ct.content_margin_bottom = 6
+	topo.add_theme_stylebox_override("panel", ct)
+	v.add_child(topo)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	topo.add_child(h)
+	var ic := TextureRect.new()
+	ic.texture = icone_app(id)
+	ic.custom_minimum_size = Vector2(44, 44)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	h.add_child(ic)
+	_titulo_janela = _rot(Dados.t("app_" + id), 28, Tema.TEXTO_CLARO)
+	_titulo_janela.add_theme_constant_override("outline_size", 0)
+	h.add_child(_titulo_janela)
+	var slogan := _rot(Dados.t("app_" + id + "_slogan"), 18, Color(Tema.TEXTO_CLARO, 0.85))
+	h.add_child(slogan)
+	var vao := Control.new()
+	vao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(vao)
+	_abas_janela = HBoxContainer.new()
+	_abas_janela.add_theme_constant_override("separation", 8)
+	h.add_child(_abas_janela)
+	_botoes_aba.clear()
+	var abas: Array = APPS[id]["abas"]
+	if abas.size() > 1:
+		for aba in abas:
+			var b := Tema.botao(Dados.t("pc_aba_" + aba), _mostrar_aba.bind(aba), Vector2(170, 48))
+			b.name = "Aba_" + aba
+			b.add_theme_font_size_override("font_size", 20)
+			_com_icone(b, aba, 30)
+			_abas_janela.add_child(b)
+			_botoes_aba[aba] = b
+	var x := Tema.botao("✕", _fechar_janela, Vector2(48, 48))
+	x.name = "FecharJanela"
+	Tema.pintar_botao(x, Tema.ALERTA.darkened(0.1))
+	h.add_child(x)
+	var corpo := MarginContainer.new()
+	corpo.add_theme_constant_override("margin_left", 14)
+	corpo.add_theme_constant_override("margin_right", 14)
+	corpo.add_theme_constant_override("margin_bottom", 10)
+	corpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(corpo)
+	_area = VBoxContainer.new()
+	_area.add_theme_constant_override("separation", 10)
+	corpo.add_child(_area)
+	_janela.pivot_offset = _janela.size / 2.0
+	_janela.scale = Vector2(0.85, 0.85)
+	_janela.modulate.a = 0.0
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(_janela, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_janela, "modulate:a", 1.0, 0.12)
+	Visuais.tocar("pop_ui", -6.0)
+
+
+func _fechar_janela() -> void:
+	if _janela == null:
+		return
+	var j := _janela
+	_janela = null
+	app_aberto = ""
+	_aba = ""
+	_linhas.clear()
+	_cards.clear()
+	_detalhe = null
+	_det_comprar = null
+	_rotulo_a_caminho = null
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(j, "scale", Vector2(0.85, 0.85), 0.12)
+	tw.tween_property(j, "modulate:a", 0.0, 0.12)
+	tw.chain().tween_callback(j.queue_free)
+
+
+func _atualizar_barra() -> void:
+	if _relogio_pc != null:
+		_relogio_pc.text = Dados.t("hud_dia", {"dia": Jogo.dia}) + " · " + (loja.hora_do_dia() if loja != null else "")
+	if _saldo_pc != null:
+		_saldo_pc.text = "R$ " + Dados.reais(Jogo.dinheiro)
+
+
+## Setinha de PC antigo no lugar do mouse (só no computador; no celular o dedo é o cursor).
+func _cursor_pc(sim: bool) -> void:
+	if Jogo.usar_toque() or DisplayServer.get_name() == "headless":
+		return
+	if not sim:
+		Input.set_custom_mouse_cursor(null)
+		return
+	var tex: Texture2D = load(PASTA_PC % "cursor") if ResourceLoader.exists(PASTA_PC % "cursor") else _seta()
+	Input.set_custom_mouse_cursor(tex, Input.CURSOR_ARROW, Vector2(1, 1))
+	Input.set_custom_mouse_cursor(tex, Input.CURSOR_POINTING_HAND, Vector2(1, 1))
+
+
+static func _seta() -> Texture2D:
+	var img := Image.create(24, 32, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y in 24:
+		for x in y / 1.6 + 1:
+			var borda: bool = x == 0 or x >= int(y / 1.6) or y == 23
+			img.set_pixel(int(x), y, Color.BLACK if borda else Color.WHITE)
+	for y in range(18, 31):
+		for x in range(int(5 + (y - 18) * 0.35), int(9 + (y - 18) * 0.35)):
+			img.set_pixel(x, y, Color.BLACK if x == int(5 + (y - 18) * 0.35) or x == int(8 + (y - 18) * 0.35) or y == 30 else Color.WHITE)
+	return ImageTexture.create_from_image(img)
+
+
+## Ícone do app: o PNG da Marin, ou um quadradinho arredondado na cor do app com um desenho simples.
+static var _icones_feitos := {}
+
+
+static func icone_app(id: String) -> Texture2D:
+	if ResourceLoader.exists(PASTA_PC % ("app_" + id)):
+		return load(PASTA_PC % ("app_" + id))
+	if _icones_feitos.has(id):
+		return _icones_feitos[id]
+	var n := 96
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var cor: Color = APPS[id]["cor"]
+	var r := 22.0
+	for y in n:
+		for x in n:
+			var dx := maxf(maxf(r - x, x - (n - 1 - r)), 0.0)
+			var dy := maxf(maxf(r - y, y - (n - 1 - r)), 0.0)
+			if Vector2(dx, dy).length() <= r:
+				img.set_pixel(x, y, cor.lightened(0.12 * (1.0 - float(y) / n)))
+	var b := Color("#FFF8EE")
+	match str(APPS[id]["glifo"]):
+		"sofa":
+			img.fill_rect(Rect2i(22, 40, 52, 20), b)
+			img.fill_rect(Rect2i(16, 50, 64, 18), b)
+			img.fill_rect(Rect2i(20, 68, 6, 8), b)
+			img.fill_rect(Rect2i(70, 68, 6, 8), b)
+			img.fill_rect(Rect2i(28, 52, 40, 4), cor.darkened(0.2))
+		"cesta":
+			for y in range(46, 76):
+				var w := int(30 - (y - 46) * 0.25)
+				img.fill_rect(Rect2i(48 - w, y, w * 2, 1), b)
+			for x in range(30, 67):
+				var yy := 46 - int(sqrt(maxf(0.0, 324.0 - pow(x - 48.0, 2))))
+				img.fill_rect(Rect2i(x, yy, 1, 4), b)
+			img.fill_rect(Rect2i(26, 54, 44, 3), cor.darkened(0.2))
+			img.fill_rect(Rect2i(26, 64, 44, 3), cor.darkened(0.2))
+		"gente":
+			_circulo(img, Vector2(36, 38), 10, b)
+			_circulo(img, Vector2(62, 38), 10, b)
+			_circulo(img, Vector2(36, 72), 18, b)
+			_circulo(img, Vector2(62, 72), 18, b)
+			img.fill_rect(Rect2i(0, 76, n, 20), Color(0, 0, 0, 0))
+			_cantos(img, cor, r)
+		"moeda":
+			_circulo(img, Vector2(48, 48), 26, b)
+			_circulo(img, Vector2(48, 48), 19, cor.lightened(0.15))
+			img.fill_rect(Rect2i(45, 34, 6, 28), b)
+			img.fill_rect(Rect2i(38, 38, 20, 5), b)
+			img.fill_rect(Rect2i(38, 53, 20, 5), b)
+		"globo":
+			_circulo(img, Vector2(48, 48), 27, b)
+			_circulo(img, Vector2(48, 48), 22, cor.lightened(0.1))
+			img.fill_rect(Rect2i(46, 22, 4, 52), b)
+			img.fill_rect(Rect2i(22, 46, 52, 4), b)
+			for y in range(26, 71):
+				var dx2 := int(11.0 * sqrt(maxf(0.0, 1.0 - pow((y - 48.0) / 22.0, 2))))
+				img.fill_rect(Rect2i(48 - dx2 - 2, y, 3, 1), b)
+				img.fill_rect(Rect2i(48 + dx2, y, 3, 1), b)
+	var tex := ImageTexture.create_from_image(img)
+	_icones_feitos[id] = tex
+	return tex
+
+
+static func _circulo(img: Image, c: Vector2, raio: float, cor: Color) -> void:
+	for y in range(int(c.y - raio), int(c.y + raio) + 1):
+		for x in range(int(c.x - raio), int(c.x + raio) + 1):
+			if x >= 0 and y >= 0 and x < img.get_width() and y < img.get_height() and Vector2(x, y).distance_to(c) <= raio:
+				img.set_pixel(x, y, cor)
+
+
+## Depois de desenhar por cima, recompõe a parte de baixo do quadradinho arredondado.
+static func _cantos(img: Image, cor: Color, r: float) -> void:
+	var n := img.get_width()
+	for y in range(76, n):
+		for x in n:
+			var dx := maxf(maxf(r - x, x - (n - 1 - r)), 0.0)
+			var dy := maxf(maxf(r - y, y - (n - 1 - r)), 0.0)
+			if Vector2(dx, dy).length() <= r and img.get_pixel(x, y).a < 0.5:
+				img.set_pixel(x, y, cor.lightened(0.12 * (1.0 - float(y) / n)))
+
+
+# --- Banco e navegador ----------------------------------------------------------------------------
+
+func _montar_banco() -> void:
+	var roxo: Color = APPS["banco"]["cor"]
+	var topo := PanelContainer.new()
+	var ct := StyleBoxFlat.new()
+	ct.bg_color = roxo
+	ct.set_corner_radius_all(20)
+	ct.content_margin_left = 28
+	ct.content_margin_top = 18
+	ct.content_margin_bottom = 18
+	topo.add_theme_stylebox_override("panel", ct)
+	_area.add_child(topo)
+	var v := VBoxContainer.new()
+	topo.add_child(v)
+	v.add_child(_rot(Dados.t("banco_ola", {"nome": Dados.t("personagem_" + Jogo.personagem)}), 22, Color(1, 1, 1, 0.85)))
+	v.add_child(_rot(Dados.t("banco_saldo"), 20, Color(1, 1, 1, 0.75)))
+	var saldo := _rot("R$ " + Dados.reais(Jogo.dinheiro), 52, Color.WHITE)
+	saldo.name = "Saldo"
+	v.add_child(saldo)
+	var corpo := HBoxContainer.new()
+	corpo.add_theme_constant_override("separation", 18)
+	_area.add_child(corpo)
+	var esq := VBoxContainer.new()
+	esq.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	corpo.add_child(esq)
+	esq.add_child(_rot(Dados.t("banco_extrato"), 26, roxo))
+	var rolar := ScrollContainer.new()
+	rolar.custom_minimum_size = Vector2(0, 330)
+	rolar.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	esq.add_child(rolar)
+	var lista := VBoxContainer.new()
+	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rolar.add_child(lista)
+	if Jogo.extrato.is_empty():
+		lista.add_child(_rot(Dados.t("banco_vazio"), 20, Color(Tema.TEXTO, 0.6)))
+	for i in range(Jogo.extrato.size() - 1, -1, -1):
+		var e: Dictionary = Jogo.extrato[i]
+		var h := HBoxContainer.new()
+		var desc := _rot(Dados.t("hud_dia", {"dia": int(e.get("dia", 1))}) + " · " + Dados.t("banco_mov_" + str(e.get("tipo", "outro"))), 20)
+		desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(desc)
+		var valor := float(e.get("valor", 0.0))
+		h.add_child(_rot(("+ " if valor >= 0.0 else "− ") + "R$ " + Dados.reais(absf(valor)), 20,
+			Tema.SUCESSO.darkened(0.2) if valor >= 0.0 else Tema.ALERTA))
+		lista.add_child(h)
+	var dir := VBoxContainer.new()
+	dir.custom_minimum_size = Vector2(380, 0)
+	dir.add_theme_constant_override("separation", 10)
+	corpo.add_child(dir)
+	dir.add_child(_rot(Dados.t("banco_hoje"), 26, roxo))
+	var r := Jogo.registro
+	for k in ["vendas", "gorjetas", "compras", "melhorias"]:
+		dir.add_child(_rot(Dados.t("banco_mov_" + k) + ": R$ " + Dados.reais(float(r.get(k, 0.0))), 20))
+	var emprestimo := Tema.botao(Dados.t("banco_emprestimo"), func(): pass, Vector2(360, 60))
+	emprestimo.disabled = true
+	dir.add_child(emprestimo)
+	dir.add_child(_rot(Dados.t("banco_em_breve"), 16, Color(Tema.TEXTO, 0.6)))
+
+
+func _montar_navegador() -> void:
+	var barra := HBoxContainer.new()
+	barra.add_theme_constant_override("separation", 8)
+	_area.add_child(barra)
+	for s in ["◀", "▶", "⟳"]:
+		var b := Tema.botao(s, func(): pass, Vector2(48, 44))
+		b.disabled = true
+		barra.add_child(b)
+	var endereco := LineEdit.new()
+	endereco.text = "janelinha://inicio"
+	endereco.editable = false
+	endereco.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	barra.add_child(endereco)
+	var centro := VBoxContainer.new()
+	centro.alignment = BoxContainer.ALIGNMENT_CENTER
+	centro.add_theme_constant_override("separation", 16)
+	centro.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_area.add_child(centro)
+	var logo := Tema.titulo(Dados.t("app_navegador"), 72, APPS["navegador"]["cor"])
+	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	centro.add_child(logo)
+	var busca := LineEdit.new()
+	busca.placeholder_text = Dados.t("nav_busca")
+	busca.custom_minimum_size = Vector2(700, 56)
+	busca.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	busca.editable = false
+	centro.add_child(busca)
+	var sites := HBoxContainer.new()
+	sites.alignment = BoxContainer.ALIGNMENT_CENTER
+	sites.add_theme_constant_override("separation", 18)
+	centro.add_child(sites)
+	for s in ["rede", "noticias", "guia"]:
+		var b := Tema.botao(Dados.t("nav_site_" + s), func(): Eventos.avisar(Dados.t("nav_em_breve"), "info"), Vector2(250, 90))
+		b.name = "Site_" + s
+		sites.add_child(b)
+	var aviso := _rot(Dados.t("nav_em_breve"), 18, Color(Tema.TEXTO, 0.6))
+	aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	centro.add_child(aviso)
+
+
+## Papel de parede: o da Marin, ou um degradê pêssego→lilás com morrinhos e a marquinha da loja.
+class _PapelParede:
+	extends Control
+
+	func _draw() -> void:
+		var c: String = TelaComputador.PASTA_PC % "papel_parede"
+		if ResourceLoader.exists(c):
+			draw_texture_rect(load(c), Rect2(Vector2.ZERO, size), false)
+			return
+		var cima := Color("#F7C6A3")
+		var baixo := Color("#B9A3D9")
+		var faixas := 40
+		for i in faixas:
+			draw_rect(Rect2(0, size.y * i / faixas, size.x, size.y / faixas + 1), cima.lerp(baixo, float(i) / faixas))
+		draw_circle(Vector2(size.x * 0.78, size.y * 0.32), 80.0, Color("#FFE7B0", 0.9))
+		draw_circle(Vector2(size.x * 0.25, size.y * 1.25), size.y * 0.55, Color("#9CC97A", 0.85))
+		draw_circle(Vector2(size.x * 0.75, size.y * 1.35), size.y * 0.62, Color("#86B868", 0.9))
+		var fonte := Tema.fonte(true)
+		draw_string(fonte, Vector2(size.x * 0.5 - 220, size.y * 0.58), Dados.t("pc_papel_titulo"), HORIZONTAL_ALIGNMENT_CENTER, 440, 44, Color(1, 1, 1, 0.75))
+
+
+## Vidro de tubo por cima de tudo: linhas de varredura bem leves e cantos escurecidos.
+class _VidroCRT:
+	extends Control
+
+	func _draw() -> void:
+		var y := 0.0
+		while y < size.y:
+			draw_rect(Rect2(0, y, size.x, 1), Color(0, 0, 0, 0.05))
+			y += 3.0
+		for i in 6:
+			var m := 6.0 + i * 7.0
+			draw_rect(Rect2(Vector2(m, m) * 0.0, size), Color(0, 0, 0, 0.0), false)
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.18), false, 18.0)

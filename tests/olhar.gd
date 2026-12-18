@@ -68,6 +68,19 @@ func _ready() -> void:
 			t._sair()
 		await _esperar(1.0)
 		print("DIA=", Jogo.dia, " dia_zero=", loja.dia_zero, " transicao=", is_instance_valid(t))
+	if "pc" in quais:
+		Jogo.receber(42.5, "vendas")
+		Jogo.gastar(12.0, "compras")
+		loja.abrir_computador()
+		await _esperar(0.6)
+		await _print("pc_desktop")
+		var pc: TelaComputador = loja._tela_aberta
+		for app in ["moveis", "feira", "banco", "navegador"]:
+			pc.abrir_app(app)
+			await _esperar(1.0)
+			await _print("pc_" + app)
+		pc.fechar()
+		await _esperar(0.6)
 	if "mapa" in quais:
 		var tp := TelaPausa.new()
 		tp.loja = loja
