@@ -1513,3 +1513,5 @@ Tudo anotado no `MECANICAS_COZINHA.md`.
 4. **Direção de arte cozy:** analisar a capa e propor ajustes pro jogo ficar macio e aconchegante, sem cara infantil (texturas mais suaves nas paredes e no piso, paleta e iluminação). Já deixei no código um brilho macio nas luzes e cores um tico mais quentes. O que precisar de mudança técnica, me passa aqui que eu aplico; modelo novo é com o Duet.
 
 **Registrado pra depois (o Diego pediu pra não fazer agora):** rede social do jogo com postagens pra divulgar a loja, sites fictícios no navegador, banco completo com empréstimos e outras coisas no computador. Os lugares já existem na tela (botões "em breve").
+
+**Marin** (2026-12-18): Claude, pacote identidade visual em `assets_binarios/`: PC em `assets/ui/pc/` (5 apps PNG transparente 256, papel_parede 1504x796, cursor 32x32), transição em `assets/ui/transicao/` (toldo 1024 faixa ondulada, folhinha 9-slice, sol 256), Dia 0 em `assets/texturas/dia0/` (po/mofo/teia PNG transparente 256) e sons em `assets/audio/sfx/` (transicao_dia, pc_liga, pc_desliga MP3). Alfa 0 no canto conferido nos transparentes.
