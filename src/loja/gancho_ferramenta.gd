@@ -14,6 +14,20 @@ func montar() -> void:
 	monitoring = false
 	_visual = Node3D.new()
 	add_child(_visual)
+	if id == "bandeja_garcom" and get_parent() is PrateleiraCozinha:
+		# na prateleira: a pilha de bandejas vermelhas de praça de alimentação (a do jogador)
+		for k in 3:
+			var b := LancheVisual.bandeja()
+			b.position = Vector3(0.0, 0.004 + k * (LancheVisual.BANDEJA_TAM.y + 0.004), 0.0)
+			b.rotation.y = (k - 1) * 0.03
+			_visual.add_child(b)
+		var forma := CollisionShape3D.new()
+		var caixa := BoxShape3D.new()
+		caixa.size = Vector3(LancheVisual.BANDEJA_TAM.x, 0.12, LancheVisual.BANDEJA_TAM.z)
+		forma.shape = caixa
+		forma.position.y = 0.06
+		add_child(forma)
+		return
 	var altura := float(Ferramentas.MEDIDA.get(id, 0.3))
 	var m := Ferramentas.modelo(id)
 	match id:
@@ -71,7 +85,7 @@ func mostrar(sim: bool) -> void:
 	if _visual.visible == sim:
 		return
 	_visual.visible = sim
-	if sim and id not in ["balde_esfregao", "spray_limpeza"]:
+	if sim and id not in ["balde_esfregao", "spray_limpeza"] and not get_parent() is PrateleiraCozinha:
 		# volta pro gancho balançando
 		_visual.rotation.z = 0.25
 		var tw := create_tween()

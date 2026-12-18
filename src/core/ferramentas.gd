@@ -44,7 +44,8 @@ const INCLINACAO_ESFREGAO := 0.0
 
 ## O jogador já tem? (a vassoura e o balde com pano vêm com a loja, achados no Dia 0; a pá é acessório da vassoura)
 static func tem(id: String) -> bool:
-	return id == "vassoura" or id == "balde_esfregao" or Jogo.tem("equipamento", id)
+	# vassoura, balde e a bandeja (na prateleira da cozinha) vêm com a loja; o resto sai nas Melhorias
+	return id in ["vassoura", "balde_esfregao", "bandeja_garcom"] or Jogo.tem("equipamento", id)
 
 
 static func id_do_tipo(tipo: String) -> String:

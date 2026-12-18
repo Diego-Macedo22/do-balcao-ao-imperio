@@ -1109,11 +1109,12 @@ func _teste_ferramentas() -> void:
 	var loja := _nova_loja()
 	var j := loja.jogador
 	var painel := loja.suporte_vassoura
-	checar(painel._ganchos.size() == 2 and painel._ganchos.has("vassoura") and painel._ganchos.has("balde_esfregao"), "no começo o canto de limpeza tem a vassoura e o balde com pano")
+	checar(painel._ganchos.size() == 3 and painel._ganchos.has("vassoura") and painel._ganchos.has("balde_esfregao"), "no começo o canto de limpeza tem a vassoura e o balde com pano")
+	checar(painel._ganchos.has("bandeja_garcom") and painel._ganchos["bandeja_garcom"].get_parent() is PrateleiraCozinha, "a bandeja já vem com a loja, na prateleira da cozinha")
 	checar(Jogo.situacao("equipamento", "spray_limpeza") == "bloqueado", "spray trancado no nível 1")
 	Jogo.nivel = 5
 	Jogo.dinheiro = 5000.0
-	for id in ["pa_lixo", "bloquinho_pedido", "spray_limpeza", "bandeja_garcom", "taco_beisebol"]:
+	for id in ["pa_lixo", "bloquinho_pedido", "spray_limpeza", "taco_beisebol"]:
 		checar(Jogo.desbloquear("equipamento", id), "liberou " + id)
 	await _esperar(0.1)
 	checar(painel._ganchos.size() == 6, "cada ferramenta liberada ganha um gancho no painel")

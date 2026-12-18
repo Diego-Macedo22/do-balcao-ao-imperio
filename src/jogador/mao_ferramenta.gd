@@ -59,9 +59,11 @@ func _montar(item: Dictionary) -> void:
 			ferramenta.rotation_degrees = Vector3(-40, 18, 0)  # virado pra quem lê
 			ferramenta.position = Vector3(-0.14, 0.08, 0.22)
 		"bandeja":
-			ferramenta = Ferramentas.modelo("bandeja_garcom")
+			# a de praça de alimentação (vermelha, do Duet); a redonda cinza é só do garçom
+			ferramenta = LancheVisual.bandeja()
+			ferramenta.scale = Vector3.ONE * 0.8
 			ferramenta.rotation_degrees = Vector3(10, 0, 0)
-			ferramenta.position = Vector3(-0.2, 0.06, -0.02)
+			ferramenta.position = Vector3(-0.17, -0.02, -0.04)
 			_por_itens(item.get("itens", []))
 		"taco":
 			ferramenta = Ferramentas.modelo("taco_beisebol")

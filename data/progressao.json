@@ -298,14 +298,6 @@
         "manchas": 1
       }
     },
-    "bandeja_garcom": {
-      "nivel": 4,
-      "preco": 250,
-      "ferramenta": true,
-      "efeito": {
-        "bandeja": 3
-      }
-    },
     "taco_beisebol": {
       "nivel": 5,
       "preco": 300,

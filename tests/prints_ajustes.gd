@@ -26,11 +26,18 @@ func _ready() -> void:
 	loja.add_child(cam)
 	cam.current = true
 	for d in [["salao", Vector3(-3.6, 1.9, 1.0), Vector3(3.0, 0.4, 5.5)], ["cozinha", Vector3(2.0, 1.7, -2.1), Vector3(-1.5, 0.7, -4.0)],
-			["prateleira", Vector3(1.0, 1.3, -2.4), Vector3(0.97, 0.9, -3.8)], ["bigode", Vector3(0.3, 1.6, -0.9), Vector3(0.3, 1.0, 1.4)],
+			["prateleira", Vector3(1.0, 1.5, -2.2), Vector3(0.97, 1.1, -3.8)], ["bigode", Vector3(0.3, 1.6, -0.9), Vector3(0.3, 1.0, 1.4)],
 			["rival", Vector3(0, 3.0, 9.5), Vector3(-2.0, 4.0, 30.0)]]:
 		cam.global_position = d[1]
 		cam.look_at(d[2])
 		await _print(d[0])
+	# a bandeja vermelha na mão do jogador
+	j.camera.current = true
+	j.global_position = Vector3(0.97, 0.05, -2.6)
+	j.rotation.y = 0.0
+	loja.suporte_vassoura.pegar(j, "bandeja_garcom")
+	await _print("bandeja_mao")
+	cam.current = true
 	# garçom com boné (no lugar do quepe do Cabo Nunes)
 	var g := Ajudante.new()
 	loja.add_child(g)

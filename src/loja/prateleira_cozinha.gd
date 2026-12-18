@@ -11,7 +11,7 @@ const MADEIRA_ESCURA := Color("#9C6B43")
 
 ## Altura do tampo de cada andar, de baixo pra cima (as do modelo do Duet).
 const ANDARES: Array[float] = [0.14, 0.58, 1.02, 1.46]
-const ANDARES_ESTOQUE := [1.02, 0.58, 0.14, 1.46]  # na altura da mão primeiro
+const ANDARES_ESTOQUE := [1.02, 0.58, 0.14]  # na altura da mão primeiro; o de cima é das bandejas
 
 const SLOTS_POR_ANDAR := 3
 
@@ -29,11 +29,34 @@ func preparar() -> void:
 	add_child(_estoque)
 	Eventos.estoque_mudou.connect(_mostrar_estoque)
 	_mostrar_estoque()
+	_chamar_bandeja.call_deferred()
+
+
+## A bandeja do garçom mora aqui: o painel de ferramentas põe o gancho dela no andar de cima.
+func _chamar_bandeja() -> void:
+	if loja != null and loja.suporte_vassoura != null and is_instance_valid(loja.suporte_vassoura):
+		loja.suporte_vassoura.atualizar()
+
+
+func _exit_tree() -> void:
+	# vendida/levantada: a bandeja volta pro canto da limpeza até a prateleira voltar
+	if loja != null and is_instance_valid(loja) and not loja.is_queued_for_deletion() and loja.is_inside_tree() \
+			and loja.suporte_vassoura != null and is_instance_valid(loja.suporte_vassoura) and not loja.suporte_vassoura.is_queued_for_deletion():
+		loja.suporte_vassoura.atualizar.call_deferred()
 
 
 func acao(j: Jogador) -> String:
+	if j.segura("bandeja") and loja.suporte_vassoura != null:
+		return loja.suporte_vassoura.acao(j)  # guardar a bandeja aqui
 	var t := super(j)
 	return Dados.t("acao_prateleira_vazia") if t == Dados.t("acao_geladeira_vazia") else t
+
+
+func interagir(j: Jogador) -> void:
+	if j.segura("bandeja") and loja.suporte_vassoura != null:
+		loja.suporte_vassoura.interagir(j)
+		return
+	super(j)
 
 
 ## Uma caixinha por ingrediente guardado (com o produto em cima e quantas caixas tem), andar por andar.

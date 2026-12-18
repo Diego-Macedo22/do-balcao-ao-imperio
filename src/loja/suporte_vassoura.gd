@@ -48,20 +48,37 @@ func atualizar() -> void:
 	var lista: Array = Ferramentas.PAINEL.filter(func(id): return Ferramentas.tem(id))
 	for i in lista.size():
 		var id: String = lista[i]
+		var onde := _onde(id)
 		if _ganchos.has(id):
-			continue
+			var velho = _ganchos[id]
+			if is_instance_valid(velho) and not velho.is_queued_for_deletion() and velho.get_parent() == onde:
+				continue
+			if is_instance_valid(velho):
+				velho.queue_free()
 		var g := GanchoFerramenta.new()
 		g.suporte = self
 		g.id = id
 		_ganchos[id] = g
-		_frente.add_child(g)
-		g.position = _lugar(id)
-		g.rotation = Vector3(-0.17, 0.0, 0.0) if id in ENCOSTADAS else Vector3.ZERO
+		onde.add_child(g)
+		g.position = _lugar(id) if onde == _frente else NA_PRATELEIRA
+		g.rotation = Vector3(-0.17, 0.0, 0.0) if id in ENCOSTADAS and onde == _frente else Vector3.ZERO
 		g.montar()
 	for i in lista.size():
 		var g: GanchoFerramenta = _ganchos[lista[i]]
 		g.mostrar(not fora.has(lista[i]))
 	tem_vassoura = not fora.has("vassoura")
+
+
+## A bandeja fica em pé no andar de cima da prateleira da cozinha (pedido do Diego); sem prateleira, no canto.
+const NA_PRATELEIRA := Vector3(0.0, 1.46, 0.0)
+
+
+func _onde(id: String) -> Node3D:
+	if id == "bandeja_garcom" and loja != null:
+		for o in loja.pecas:
+			if is_instance_valid(o) and o is PrateleiraCozinha and not o.is_queued_for_deletion() and o.is_inside_tree():
+				return o
+	return _frente
 
 
 func _lugar(id: String) -> Vector3:
