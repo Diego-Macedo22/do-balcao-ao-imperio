@@ -196,6 +196,10 @@ func _montar_teto() -> void:
 	laje.collision_layer = 0  # nada colide com o teto (o jogador nunca chega lá)
 	teto.add_child(laje)
 	laje.position = centro + Vector3(0, 3.0, 0)
+	# teto sólido (pedido do Diego, 18/12): o modelo é de uma face só e, visto do sol, sumia da sombra;
+	# com sombra dos dois lados a luz do sol não atravessa mais pra dentro
+	for g in laje.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	_montar_forro(Rect2(-6.0, -5.0, 12.0, 12.0))
 	# luminárias: salão (2), balcão e cozinha
 	for p in [Vector3(-3.0, 0, 3.8), Vector3(3.0, 0, 3.8), Vector3(0, 0, 0.2), Vector3(-2.8, 0, -3.3), Vector3(2.8, 0, -3.3)]:
@@ -245,7 +249,7 @@ func _montar_forro(area: Rect2) -> void:
 	mmi.multimesh = mm
 	if mi.material_override != null:
 		mmi.material_override = mi.material_override
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED  # forro também barra o sol
 	teto.add_child(mmi)
 	v.free()
 
@@ -443,6 +447,7 @@ func _nova_peca(script: String) -> ObjetoLoja:
 		"vitrine_extras": return VitrineExtras.new()
 		"decoracao_viva": return DecoracaoViva.new()
 		"porta_vaivem": return PortaVaivem.new()
+		"prateleira_cozinha": return PrateleiraCozinha.new()
 	return ObjetoLoja.new()
 
 

@@ -295,14 +295,6 @@
       ]
     },
     {
-      "id": "fogao",
-      "pos": [
-        -2.75,
-        0,
-        -4.55
-      ]
-    },
-    {
       "id": "bancada_montagem",
       "pos": [
         -1.45,
@@ -319,9 +311,17 @@
       ]
     },
     {
+      "id": "prateleira_cozinha",
+      "pos": [
+        0.85,
+        0,
+        -4.84
+      ]
+    },
+    {
       "id": "fritadeira",
       "pos": [
-        0.55,
+        -2.75,
         0,
         -4.6
       ]
@@ -352,5 +352,22 @@
       "rot": 3
     }
   ],
-  "versao": 3
+  "versao": 3,
+  "_doc_dia0": "Dia 0 (pedido do Diego, 18/12): o jogo novo começa com a loja abandonada, só com as paredes, o balcão, a caixa registradora e o canto da limpeza. As peças de dia0_inventario chegam em caixas dentro do salão e o jogador monta onde quiser. A fritadeira entra junto porque a batata frita é do nível 1 (combo com a bandeja). O fogão (frango, linguiça, salsicha) fica no catálogo até essas receitas liberarem.",
+  "dia0_inventario": [
+    "mesa",
+    "mesa",
+    "cadeira_madeira",
+    "cadeira_madeira",
+    "cadeira_madeira",
+    "cadeira_madeira",
+    "geladeira",
+    "prateleira_cozinha",
+    "chapa",
+    "bancada_montagem",
+    "lixeira",
+    "pia_simples",
+    "mesa_computador",
+    "fritadeira"
+  ]
 }

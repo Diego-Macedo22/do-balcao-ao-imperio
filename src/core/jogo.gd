@@ -41,7 +41,8 @@ func _ready() -> void:
 	iniciar_dia()
 
 
-func novo_jogo(p_personagem: String) -> void:
+## com_dia_zero: o jogo novo começa no Dia 0 (loja abandonada pra limpar e mobiliar; ver DiaZero).
+func novo_jogo(p_personagem: String, com_dia_zero := false) -> void:
 	var r := Dados.ramo("lanchonete")
 	ramo = "lanchonete"
 	personagem = p_personagem
@@ -71,6 +72,34 @@ func novo_jogo(p_personagem: String) -> void:
 	rival = {}
 	especial = {}
 	EspecialDaCasa.aplicar()
+	if com_dia_zero:
+		preparar_dia_zero()
+	iniciar_dia()
+	salvar()
+
+
+## Dia 0: a loja começa só com paredes, balcão, caixa e o canto da limpeza; os móveis do inventário
+## inicial (data/layouts → dia0_inventario) esperam em caixas no salão.
+func preparar_dia_zero() -> void:
+	dia = 0
+	var inicial := Dados.layout_inicial(ramo)
+	var inventario: Array = inicial.get("dia0_inventario", [])
+	var faltam := inventario.duplicate()
+	var pecas: Array = []
+	for p in inicial.get("pecas", []):
+		var i := faltam.find(str(p["id"]))
+		if i >= 0:
+			faltam.remove_at(i)
+		else:
+			pecas.append(p)
+	inicial["pecas"] = pecas
+	layout = inicial
+	encomendas = inventario.duplicate()
+
+
+## Fim do Dia 0: vira o Dia 1 de verdade (sem balanço: ainda não teve venda).
+func concluir_dia_zero() -> void:
+	dia = 1
 	iniciar_dia()
 	salvar()
 

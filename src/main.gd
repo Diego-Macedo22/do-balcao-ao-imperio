@@ -188,7 +188,7 @@ func _escolher_personagem(caixa: VBoxContainer, demo := false) -> void:
 
 
 func _intro(caixa: VBoxContainer, personagem: String, demo := false) -> void:
-	Jogo.novo_jogo(personagem)
+	Jogo.novo_jogo(personagem, not demo and bool(Dados.cfg("dia_zero", true)))
 	if demo:
 		Jogo.aplicar_demo()
 	for filho in caixa.get_children():

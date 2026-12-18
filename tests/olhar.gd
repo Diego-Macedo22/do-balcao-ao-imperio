@@ -24,12 +24,18 @@ func _ready() -> void:
 			j.rotation.y = d[1]
 			_olhar(j, d[2])
 			await _print(d[0])
-	if "dentro" in quais:
-		for d in [["dentro_cozinha", Vector3(0, 0.05, -1.0), 0.0, -0.2], ["dentro_salao", Vector3(0, 0.05, -2.0), PI, -0.15], ["dentro_cima", Vector3(0, 0.05, 1.0), 0.0, 1.0]]:
-			j.global_position = d[1]
-			j.rotation.y = d[2]
-			_olhar(j, d[3])
+	if "dentro" in quais or "dia0" in quais:
+		var cam := Camera3D.new()
+		cam.fov = 70
+		loja.add_child(cam)
+		cam.current = true
+		for d in [["dentro_cozinha", Vector3(1.0, 1.7, -2.2), Vector3(-0.5, 0.6, -4.9)], ["dentro_cozinha2", Vector3(-1.5, 1.7, -2.2), Vector3(4.5, 0.6, -4.4)],
+				["dentro_salao", Vector3(-4.5, 1.8, 0.8), Vector3(3.0, 0.4, 5.5)], ["dentro_porta", Vector3(0.0, 1.7, 0.6), Vector3(0.0, 1.2, 7.0)]]:
+			cam.global_position = d[1]
+			cam.look_at(d[2])
 			await _print(d[0])
+		cam.current = false
+		j.camera.current = true
 	if "mapa" in quais:
 		var tp := TelaPausa.new()
 		tp.loja = loja

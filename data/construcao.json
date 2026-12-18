@@ -199,6 +199,21 @@
       "caixa": "m",
       "grupo": "salao"
     },
+    "prateleira_cozinha": {
+      "categoria": "loja",
+      "tamanho": [
+        1.1,
+        0.9,
+        0.42
+      ],
+      "script": "prateleira_cozinha",
+      "rotulo": "obj_prateleira",
+      "bloqueia": true,
+      "movel": true,
+      "preco": 90,
+      "caixa": "m",
+      "grupo": "cozinha"
+    },
     "suporte_vassoura": {
       "categoria": "loja",
       "tamanho": [
