@@ -284,6 +284,7 @@ func _teste_atendimento_completo() -> void:
 	if tela != null:
 		var dia := Jogo.dia
 		tela._on_proximo()
+		await _esperar(1.3)  # o toldo da transição fecha e o dia vira por trás
 		checar(Jogo.dia == dia + 1 and Jogo.fase == "fechada", "próximo dia começa fechado")
 	loja.queue_free()
 	await _esperar(0.1)
@@ -376,6 +377,7 @@ func _teste_funcionario_fogao_peixe() -> void:
 	print("Funcionário: frango no fogão e peixe na fritadeira")
 	var pesos := _so_clientes("normal")
 	var loja := _nova_loja()
+	_por_fogao(loja)
 	Jogo.liberados.append_array(["frango", "linguica", "peixe", "maionese", "mostarda", "cebola"])
 	Jogo.equipamentos.append("cubas_m")
 	for ing in ["frango", "peixe", "pao", "queijo", "alface", "maionese", "batata", "carne"]:
@@ -1322,9 +1324,17 @@ func _teste_equipe_nova() -> void:
 	await get_tree().process_frame
 
 
+## O fogão saiu do layout inicial (fica pra quando frango/linguiça liberarem): os testes dele o montam.
+func _por_fogao(loja: Loja) -> void:
+	if loja.fogao == null:
+		loja.colocar_peca({"id": "fogao", "pos": [-2.75, 0, -3.5]})
+		loja.reconstruir_navegacao()
+
+
 func _teste_fogao_e_dupla() -> void:
 	print("Fogão (frigideiras: frango e linguiça), fritadeira dupla e peixe")
 	var loja := _nova_loja()
+	_por_fogao(loja)
 	var j := loja.jogador
 	var fg := loja.fogao
 	checar(fg != null and fg.lugares() == 2, "o fogão da cozinha tem duas frigideiras")
@@ -1727,7 +1737,8 @@ func _teste_catalogo() -> void:
 		if not pecas[id].has("preco"):
 			continue
 		n += 1
-		if not Visuais.existe(str(pecas[id].get("categoria", "loja")), str(pecas[id].get("modelo", id)), Jogo.ramo):
+		if not Visuais.existe(str(pecas[id].get("categoria", "loja")), str(pecas[id].get("modelo", id)), Jogo.ramo) \
+				and not pecas[id].get("visual_proprio", false):  # a prateleira monta a dela até o Duet mandar
 			sem_modelo.append(id)
 		if Dados.t("peca_" + id) == "peca_" + id:
 			sem_nome.append(id)

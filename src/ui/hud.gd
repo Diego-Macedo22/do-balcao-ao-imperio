@@ -320,7 +320,7 @@ func _on_aviso(texto: String, tipo: String, imagem: Texture2D = null) -> void:
 func _fim_fase() -> void:
 	match Jogo.fase:
 		"fechada":
-			_fase.text = Dados.t("hud_fechada")
+			_fase.text = "" if loja.dia_zero != null else Dados.t("hud_fechada")
 		"fechando":
 			_fase.text = Dados.t("hud_fechando")
 		_:

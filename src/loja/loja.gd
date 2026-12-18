@@ -75,6 +75,8 @@ var ui: CanvasLayer
 var hud: Hud
 var _tela_aberta: Control = null
 var teto: Node3D
+var dia_zero: DiaZero  # só no Dia 0 (loja abandonada pra limpar e mobiliar)
+var _luzes_teto: Array = []  # [OmniLight3D, MeshInstance3D da lâmpada]
 var tutorial: Tutorial  # só na primeira partida
 var piso: ObjetoLoja  # chão de dentro (o módulo vem da reforma: piso_<id>)
 
@@ -107,10 +109,49 @@ func _ready() -> void:
 	_montar_ui()
 	Eventos.funcionario_contratado.connect(_on_contratado)
 	_preparar_dia()
-	if not Jogo.tutorial_feito and bool(Dados.cfg("tutorial", true)):
+	if Jogo.dia == 0:
+		dia_zero = DiaZero.new()
+		add_child(dia_zero)
+		dia_zero.iniciar(self)
+	else:
+		_comecar_tutorial()
+
+
+func _comecar_tutorial() -> void:
+	if not Jogo.tutorial_feito and bool(Dados.cfg("tutorial", true)) and tutorial == null:
 		tutorial = Tutorial.new()
 		tutorial.loja = self
 		add_child(tutorial)
+
+
+## Acende/apaga as luminárias do teto (Dia 0 começa no escuro). `piscar`: lâmpada velha piscando antes.
+func acender_luzes(sim: bool, piscar := false) -> void:
+	if ceu != null:
+		ceu.escuro = 0.0 if sim else 1.0
+		ceu.definir_hora(hora_atual())
+	for par in _luzes_teto:
+		var luz := par[0] as OmniLight3D
+		luz.visible = sim
+		if sim and piscar:
+			var tw := create_tween()
+			for k in 3:
+				tw.tween_callback(func(): luz.visible = false).set_delay(0.07 + randf() * 0.1)
+				tw.tween_callback(func(): luz.visible = true).set_delay(0.05 + randf() * 0.12)
+
+
+## Fim do Dia 0: transição pro Dia 1 com a loja montada; a partir daí é o jogo normal (com tutorial).
+func concluir_dia_zero() -> void:
+	if dia_zero == null:
+		return
+	var dz := dia_zero
+	dia_zero = null
+	TransicaoDia.tocar(self, func():
+		dz.sair()
+		Jogo.layout = layout
+		Jogo.concluir_dia_zero()
+		acender_luzes(true)
+		_preparar_dia(),
+		[], _comecar_tutorial)
 
 
 # --- Montagem do espaço --------------------------------------------------------
@@ -223,6 +264,7 @@ func _montar_teto() -> void:
 		luz.light_energy = 0.48
 		luz.light_color = Color("#FFDFAE")
 		lum.add_child(luz)
+		_luzes_teto.append([luz, mi])
 		teto.add_child(lum)
 		lum.position = p + Vector3(0, 2.94, 0)
 
@@ -799,9 +841,13 @@ func _terminar_dia() -> void:
 
 
 func proximo_dia(balanco: Dictionary) -> void:
-	Jogo.fechar_dia(balanco)
 	fechar_tela()
-	_preparar_dia()
+	var nivel_antes := Jogo.nivel
+	# a cortina fecha, o dia vira por trás e ela abre no "Dia N" com as novidades (TransicaoDia)
+	TransicaoDia.tocar(self, func():
+		Jogo.fechar_dia(balanco)
+		_preparar_dia(),
+		[], Callable(), nivel_antes)
 
 
 # --- Clientes -----------------------------------------------------------------

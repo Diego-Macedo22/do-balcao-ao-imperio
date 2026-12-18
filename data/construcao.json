@@ -207,6 +207,7 @@
         0.42
       ],
       "script": "prateleira_cozinha",
+      "visual_proprio": true,
       "rotulo": "obj_prateleira",
       "bloqueia": true,
       "movel": true,

@@ -38,7 +38,11 @@ func _ready() -> void:
 	# o que foi comprado e não montado volta como caixa na calçada
 	var i := 0
 	for id in Jogo.encomendas:
-		criar_caixa(str(id), Vector3(2.2 + (i % 3) * 1.1, 0.6, 9.0 + int(i / 3) * 1.1), Vector3.ZERO)
+		if Jogo.dia == 0:
+			# Dia 0: o inventário inicial espera em caixas empoeiradas, em fileiras no salão
+			criar_caixa(str(id), Vector3(-4.4 + (i % 5) * 1.25, 0.6, 2.6 + int(i / 5) * 1.3), Vector3.ZERO)
+		else:
+			criar_caixa(str(id), Vector3(2.2 + (i % 3) * 1.1, 0.6, 9.0 + int(i / 3) * 1.1), Vector3.ZERO)
 		i += 1
 
 

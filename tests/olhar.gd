@@ -12,7 +12,7 @@ func _ready() -> void:
 	var quais: String = args[1] if args.size() > 1 else "fora,mapa"
 	DirAccess.make_dir_recursive_absolute(_saida)
 	Jogo.caminho_save = "user://save_olhar.json"
-	Jogo.novo_jogo("mina")
+	Jogo.novo_jogo("mina", "dia0" in quais)
 	Jogo.tutorial_feito = true
 	var loja := Loja.new()
 	add_child(loja)
@@ -36,6 +36,38 @@ func _ready() -> void:
 			await _print(d[0])
 		cam.current = false
 		j.camera.current = true
+	if "dia0" in quais:
+		var dz: DiaZero = loja.dia_zero
+		print("DIA0 pend=", dz.pendencias(), " caixas=", loja.entregas.caixas.size())
+		dz.acender()
+		await _esperar(0.6)
+		var cam2 := Camera3D.new()
+		loja.add_child(cam2)
+		cam2.current = true
+		cam2.global_position = Vector3(-1.5, 1.7, -2.2)
+		cam2.look_at(Vector3(4.5, 0.6, -4.4))
+		await _print("dia0_cozinha_luz")
+		# limpa tudo e monta as caixas direto
+		for s in loja.sujeiras.duplicate():
+			loja.sujeira_limpa(s, j, "pa")
+		for a in dz.teias.duplicate() + dz.mofos.duplicate():
+			a._sumir(false)
+		for cx in loja.entregas.caixas.duplicate():
+			loja.entregas.caixas.erase(cx)
+			cx.queue_free()
+		Jogo.encomendas.clear()
+		await _esperar(1.0)
+		print("DIA0 pronto=", dz.pronto(), " acao=", dz.acao_porta())
+		dz.interagir_porta()
+		await _esperar(1.2)
+		await _print("transicao")
+		var t: TransicaoDia = loja.ui.find_child("TransicaoDia", true, false)
+		await _esperar(1.5)
+		await _print("transicao2")
+		if t != null:
+			t._sair()
+		await _esperar(1.0)
+		print("DIA=", Jogo.dia, " dia_zero=", loja.dia_zero, " transicao=", is_instance_valid(t))
 	if "mapa" in quais:
 		var tp := TelaPausa.new()
 		tp.loja = loja

@@ -30,6 +30,7 @@ var _chao: MeshInstance3D  # chão até o horizonte (a cidade não acaba num vaz
 var _forca_luz := 0.34
 var _forca_ambiente := 0.38
 var hora := 12.0
+var escuro := 0.0  # 1 = loja com as luzes apagadas (Dia 0): a luz ambiente cai
 var _rng := RandomNumberGenerator.new()
 
 
@@ -136,7 +137,7 @@ func definir_hora(h: float) -> void:
 		_luz.light_energy = _forca_luz * lerpf(0.25, 1.0, dia)
 		_luz.light_color = COR_BAIXO.lerp(COR_MEIO_DIA, smoothstep(0.1, 0.85, alto))
 	if _ambiente != null:
-		_ambiente.ambient_light_energy = _forca_ambiente * Graficos.fator_ambiente() * lerpf(0.7, 1.0, smoothstep(0.0, 0.4, alto))
+		_ambiente.ambient_light_energy = _forca_ambiente * Graficos.fator_ambiente() * lerpf(0.7, 1.0, smoothstep(0.0, 0.4, alto)) * lerpf(1.0, 0.4, escuro)
 	# o sol no céu (encostado no horizonte depois de se pôr, e some no crepúsculo)
 	if _sol != null:
 		var visivel := dir

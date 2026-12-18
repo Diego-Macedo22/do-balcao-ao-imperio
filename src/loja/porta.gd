@@ -8,6 +8,8 @@ var _altura_fechada := 0.0
 func acao(j: Jogador) -> String:
 	if j.segura("saco_lixo"):
 		return Dados.t("acao_jogar_saco_fora")
+	if loja.dia_zero != null:
+		return loja.dia_zero.acao_porta()
 	if Jogo.fase == "fechada":
 		return Dados.t("acao_abrir_loja")
 	return ""
@@ -20,6 +22,9 @@ func interagir(j: Jogador) -> void:
 			if j.segura("saco_lixo"):
 				j.esvaziar_mao()
 				arremessar_saco(j.camera.global_position + Vector3(0, 0.2, 0)))
+		return
+	if loja.dia_zero != null:
+		loja.dia_zero.interagir_porta()
 		return
 	if Jogo.fase == "fechada":
 		loja.abrir_loja()
