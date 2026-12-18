@@ -17,11 +17,10 @@ func montar() -> void:
 	var altura := float(Ferramentas.MEDIDA.get(id, 0.3))
 	var m := Ferramentas.modelo(id)
 	match id:
-		"balde_esfregao":
-			# guardado como veio: o balde no chão em frente ao painel, com o esfregão em pé dentro
-			var chao := -position.y if position.y > 0.0 else -1.23
-			m.position = Vector3(0.1, chao, 0.3)
-			altura = 1.0
+		"balde_esfregao", "spray_limpeza":
+			# no chão, de pé (o balde com o pano/esfregão dentro)
+			m.position = Vector3.ZERO
+			altura = 1.0 if id == "balde_esfregao" else altura
 		"taco_beisebol":
 			m.rotation.x = -PI / 2.0  # pendurado pelo cabo, o bastão pra baixo
 			m.position.y = -altura / 2.0
@@ -42,7 +41,10 @@ func montar() -> void:
 		var pano := Ferramentas.modelo("pano_limpeza")
 		pano.position = Vector3(0.08, -0.26, 0.0)
 		_visual.add_child(pano)
-	# o pininho que segura
+	# o pininho que segura (só no bloquinho, pendurado num prego)
+	if id != "bloquinho_pedido":
+		_colisao(altura)
+		return
 	var pino := MeshInstance3D.new()
 	var c := CylinderMesh.new()
 	c.top_radius = 0.01
@@ -53,11 +55,15 @@ func montar() -> void:
 	pino.position.z = -0.03
 	pino.material_override = Visuais.material(Color("#7A7A80"))
 	add_child(pino)
+	_colisao(altura)
+
+
+func _colisao(altura: float) -> void:
 	var forma := CollisionShape3D.new()
 	var caixa := BoxShape3D.new()
-	caixa.size = Vector3(0.17, altura, 0.16)
+	caixa.size = Vector3(0.2, altura, 0.2)
 	forma.shape = caixa
-	forma.position.y = -altura / 2.0
+	forma.position.y = altura / 2.0 if id in ["balde_esfregao", "spray_limpeza"] else -altura / 2.0
 	add_child(forma)
 
 
@@ -65,7 +71,7 @@ func mostrar(sim: bool) -> void:
 	if _visual.visible == sim:
 		return
 	_visual.visible = sim
-	if sim and id != "balde_esfregao":
+	if sim and id not in ["balde_esfregao", "spray_limpeza"]:
 		# volta pro gancho balançando
 		_visual.rotation.z = 0.25
 		var tw := create_tween()

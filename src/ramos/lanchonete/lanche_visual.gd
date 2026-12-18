@@ -123,3 +123,94 @@ static func _transform_ate(n: Node3D, raiz: Node3D) -> Transform3D:
 		t = (atual as Node3D).transform * t
 		atual = atual.get_parent()
 	return t
+
+
+# --- Bandeja do combo (pedido do Diego, 18/12) ---------------------------------------------------
+## Lanche com acompanhamento (fritas, bebida ou extra) vai numa bandeja de lanchonete: o jogador
+## leva tudo junto, o lanche fica na janela em cima dela e ela vai pra mesa. Modelo do Duet
+## `produtos/lanchonete/bandeja_lanche.glb` (origem no centro do fundo, ~0,42 × 0,30); até chegar,
+## uma bandeja feita aqui (plástico vermelho-tijolo de borda arredondada, com o papel forrando).
+const BANDEJA_TAM := Vector3(0.42, 0.025, 0.30)
+## Lugares em cima da bandeja (x, z), no tamanho de 1 (o chamador escala o conjunto).
+const NA_BANDEJA := {"lanche": Vector2(-0.075, 0.01), "fritas": Vector2(0.11, -0.065), "bebida": Vector2(0.12, 0.075), "extra": Vector2(-0.12, -0.09)}
+
+
+static func eh_combo(lanche: Dictionary) -> bool:
+	return str(lanche.get("fritas", "")) != "" or str(lanche.get("bebida", "")) != "" or str(lanche.get("extra", "")) != ""
+
+
+static func bandeja() -> Node3D:
+	var v := Visuais.modelo("produto", "bandeja_lanche", "lanchonete", BANDEJA_TAM, {"cor": Color("#C4553F")})
+	if v.name != "Placeholder":
+		return v
+	v.free()
+	var raiz := Node3D.new()
+	raiz.name = "Bandeja"
+	var plastico := StandardMaterial3D.new()
+	plastico.albedo_color = Color("#C4553F")
+	plastico.roughness = 0.55
+	var fundo := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(BANDEJA_TAM.x - 0.02, 0.012, BANDEJA_TAM.z - 0.02)
+	fundo.mesh = bm
+	fundo.material_override = plastico
+	fundo.position.y = 0.006
+	raiz.add_child(fundo)
+	# bordinha: quatro tubinhos arredondados (cápsulas deitadas)
+	for b in [[Vector3(0, 0.014, BANDEJA_TAM.z / 2 - 0.01), BANDEJA_TAM.x, 0.0], [Vector3(0, 0.014, -BANDEJA_TAM.z / 2 + 0.01), BANDEJA_TAM.x, 0.0],
+			[Vector3(BANDEJA_TAM.x / 2 - 0.01, 0.014, 0), BANDEJA_TAM.z, PI / 2], [Vector3(-BANDEJA_TAM.x / 2 + 0.01, 0.014, 0), BANDEJA_TAM.z, PI / 2]]:
+		var mi := MeshInstance3D.new()
+		var cap := CapsuleMesh.new()
+		cap.radius = 0.011
+		cap.height = float(b[1])
+		cap.radial_segments = 8
+		cap.rings = 2
+		mi.mesh = cap
+		mi.material_override = plastico
+		mi.rotation = Vector3(0, float(b[2]), PI / 2)
+		mi.position = b[0]
+		raiz.add_child(mi)
+	var papel := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(BANDEJA_TAM.x * 0.78, BANDEJA_TAM.z * 0.8)
+	papel.mesh = pm
+	var mp := StandardMaterial3D.new()
+	mp.albedo_color = Color("#F6E9CF")
+	mp.roughness = 0.95
+	papel.material_override = mp
+	papel.position.y = 0.0125
+	papel.rotation.y = 0.05
+	raiz.add_child(papel)
+	return raiz
+
+
+## A bandeja montada: lanche, fritas, bebida e extra cada um no seu lugar. `lanche_escala` é o tamanho do
+## lanche (os modelos da Marin são grandes); o resto segue a mesma conta.
+static func combo(lanche: Dictionary, lanche_escala := 0.55) -> Node3D:
+	var raiz := Node3D.new()
+	raiz.name = "Combo"
+	raiz.add_child(bandeja())
+	var topo := 0.014
+	var l := criar_do(lanche)
+	l.scale = Vector3.ONE * lanche_escala
+	l.position = Vector3(NA_BANDEJA["lanche"].x, topo, NA_BANDEJA["lanche"].y)
+	raiz.add_child(l)
+	if str(lanche.get("fritas", "")) != "":
+		var f := Fritadeira.porcao_visual(str(lanche["fritas"]))
+		f.scale *= 0.6
+		f.position = Vector3(NA_BANDEJA["fritas"].x, topo, NA_BANDEJA["fritas"].y)
+		f.name = "Fritas"
+		raiz.add_child(f)
+	if str(lanche.get("bebida", "")) != "":
+		var c := MaquinaBebida.copo(str(lanche["bebida"]))
+		c.scale = Vector3.ONE * 0.55
+		c.position = Vector3(NA_BANDEJA["bebida"].x, topo, NA_BANDEJA["bebida"].y)
+		c.name = "Bebida"
+		raiz.add_child(c)
+	if str(lanche.get("extra", "")) != "":
+		var e := Extras.visual(str(lanche["extra"]))
+		if e != null:
+			e.scale *= 0.55
+			e.position = Vector3(NA_BANDEJA["extra"].x, topo, NA_BANDEJA["extra"].y)
+			raiz.add_child(e)
+	return raiz

@@ -55,6 +55,13 @@ func _montar(p_sujo: bool) -> void:
 	_visual.name = "Visual"
 	add_child(_visual)
 	var x_prato := -LADO if _tem_bebida() else 0.0
+	if LancheVisual.eh_combo(lanche) and _tem_bebida():
+		# combo chega na bandeja: ela fica na mesa embaixo do prato e do copo (e volta suja junto)
+		var b := LancheVisual.bandeja()
+		b.scale = Vector3(1.45, 1.0, 1.0)
+		b.position.y = -0.014
+		_visual.add_child(b)
+		_visual.position.y = 0.014
 	if p_sujo:
 		var prato_sujo := Visuais.modelo("produto", "prato_sujo", Jogo.ramo, Vector3(0.26, 0.03, 0.26), {"cor": Color("#F4F1EA")})
 		if prato_sujo.name == "Placeholder":

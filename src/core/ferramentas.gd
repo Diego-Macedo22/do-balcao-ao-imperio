@@ -42,9 +42,9 @@ const BASE_ESFREGAO := Vector3(0.07, 0.10, 0.0)
 const INCLINACAO_ESFREGAO := 0.0
 
 
-## O jogador já tem? (a vassoura vem com a loja; a pá é acessório dela)
+## O jogador já tem? (a vassoura e o balde com pano vêm com a loja, achados no Dia 0; a pá é acessório da vassoura)
 static func tem(id: String) -> bool:
-	return id == "vassoura" or Jogo.tem("equipamento", id)
+	return id == "vassoura" or id == "balde_esfregao" or Jogo.tem("equipamento", id)
 
 
 static func id_do_tipo(tipo: String) -> String:

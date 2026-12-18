@@ -359,27 +359,19 @@ func _montar_visual_mao() -> void:
 		return
 	match t:
 		"lanche":
-			var v := LancheVisual.criar_do(segurando)
-			v.scale = Vector3.ONE * 0.6
-			mao.add_child(v)
-			# aparece na mão com um "pop"
-			v.scale = Vector3.ONE * 0.3
-			create_tween().tween_property(v, "scale", Vector3.ONE * 0.6, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-			if str(segurando.get("fritas", "")) != "":
-				var f := Fritadeira.porcao_visual(str(segurando["fritas"]))
-				f.scale = Vector3.ONE * 0.55
-				f.position = Vector3(-0.24, -0.04, 0.02)
-				mao.add_child(f)
-			if str(segurando.get("bebida", "")) != "":
-				var cb := MaquinaBebida.copo(str(segurando["bebida"]))
-				cb.scale = Vector3.ONE * 0.5
-				cb.position = Vector3(0.2, -0.06, 0.02)
+			if LancheVisual.eh_combo(segurando):
+				# combo: tudo junto na bandeja, segurada com as duas mãos na frente
+				var cb := LancheVisual.combo(segurando)
+				cb.position = Vector3(0.0, -0.1, 0.02)
 				mao.add_child(cb)
-			if str(segurando.get("extra", "")) != "":
-				var ex := Extras.visual(str(segurando["extra"]))
-				ex.scale = Vector3.ONE * 0.6
-				ex.position = Vector3(0.0, -0.08, 0.14)
-				mao.add_child(ex)
+				cb.scale = Vector3.ONE * 0.6
+				create_tween().tween_property(cb, "scale", Vector3.ONE * 1.25, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			else:
+				var v := LancheVisual.criar_do(segurando)
+				mao.add_child(v)
+				# aparece na mão com um "pop"
+				v.scale = Vector3.ONE * 0.3
+				create_tween().tween_property(v, "scale", Vector3.ONE * 0.6, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		"pizza":  # na pá, a caminho do forno (ou saindo dele)
 			var pa := Visuais.modelo("loja", "pa_pizza", PizzaVisual.RAMO, Vector3(0.34, 0.035, 0.75), {"cor": Color("#C89B62")})
 			var suporte := Node3D.new()

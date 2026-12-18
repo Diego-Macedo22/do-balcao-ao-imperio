@@ -19,16 +19,7 @@ func preparar(p_loja: Node, p_lanche: Dictionary) -> void:
 	forma.shape = caixa
 	forma.position.y = 0.15
 	add_child(forma)
-	var v := LancheVisual.criar_do(lanche)
-	v.scale = Vector3.ONE * 0.75
-	add_child(v)
-	if str(lanche.get("fritas", "")) != "":
-		var f := Fritadeira.porcao_visual(str(lanche["fritas"]))
-		f.scale = Vector3.ONE * 0.7
-		f.position = Vector3(0.16, 0, 0.02)
-		add_child(f)
-	_atualizar_bebida()
-	_atualizar_extra()
+	_montar_visual()
 	_rotulo = Label3D.new()
 	_rotulo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_rotulo.pixel_size = 0.0018
@@ -44,19 +35,24 @@ func preparar(p_loja: Node, p_lanche: Dictionary) -> void:
 	create_tween().tween_property(self, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-var _bebida_visual: Node3D
+var _visual: Node3D
+
+
+## Lanche sozinho, ou a bandeja com o combo (lanche, fritas, bebida e extra juntos).
+func _montar_visual() -> void:
+	if _visual != null:
+		_visual.queue_free()
+	if LancheVisual.eh_combo(lanche):
+		_visual = LancheVisual.combo(lanche, 0.75 / 1.25)
+		_visual.scale = Vector3.ONE * 1.25
+	else:
+		_visual = LancheVisual.criar_do(lanche)
+		_visual.scale = Vector3.ONE * 0.75
+	add_child(_visual)
 
 
 func _atualizar_bebida() -> void:
-	if _bebida_visual != null:
-		_bebida_visual.queue_free()
-		_bebida_visual = null
-	if str(lanche.get("bebida", "")) == "":
-		return
-	_bebida_visual = MaquinaBebida.copo(str(lanche["bebida"]))
-	_bebida_visual.scale = Vector3.ONE * 0.7
-	_bebida_visual.position = Vector3(-0.16, 0, 0.04)
-	add_child(_bebida_visual)
+	_montar_visual()
 
 
 ## O cozinheiro não serve bebida: o jogador traz o copo da máquina e põe junto do lanche.
@@ -68,18 +64,8 @@ func por_bebida(sabor: String) -> bool:
 	return true
 
 
-var _extra_visual: Node3D
-
-
 func _atualizar_extra() -> void:
-	if _extra_visual != null:
-		_extra_visual.queue_free()
-		_extra_visual = null
-	if str(lanche.get("extra", "")) == "":
-		return
-	_extra_visual = Extras.visual(str(lanche["extra"]))
-	_extra_visual.position = Vector3(0.17, 0, 0.04)
-	add_child(_extra_visual)
+	_montar_visual()
 
 
 ## Salgado/doce/sorvete: o jogador pega pronto na estação e põe junto do lanche, igual à bebida.

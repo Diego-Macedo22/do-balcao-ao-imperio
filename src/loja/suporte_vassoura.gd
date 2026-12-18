@@ -6,6 +6,12 @@ extends ObjetoLoja
 
 const LARGURA := 0.95
 const ALTURA_PAINEL := 1.05
+## Encostadas na parede (o pivô do gancho fica no alto e a peça pende inclinada pra fora).
+const ENCOSTADAS := ["vassoura", "taco_beisebol", "bandeja_garcom"]
+## Lugar de cada uma no canto (x pro lado, z pra fora da parede; y = alto da peça, ou chão).
+const LUGARES := {"vassoura": Vector3(-0.32, 1.2, 0.0), "balde_esfregao": Vector3(0.12, 0.0, 0.12),
+	"taco_beisebol": Vector3(0.48, 0.86, 0.0), "bandeja_garcom": Vector3(-0.62, 0.4, 0.02),
+	"spray_limpeza": Vector3(0.36, 0.0, 0.2), "bloquinho_pedido": Vector3(0.75, 1.45, -0.02)}
 
 var tem_vassoura := true  # compatibilidade: a vassoura está no painel?
 var fora: Array = []  # ids das ferramentas que estão na mão de alguém
@@ -16,42 +22,14 @@ var _checar := 0.0
 
 
 func preparar() -> void:
+	# pedido do Diego (18/12): nada de quadro de pinos. As ferramentas ficam encostadas no canto da parede,
+	# do jeito que alguém largaria: vassoura e taco inclinados, balde no chão, bandeja de pé.
 	_frente = Node3D.new()
 	_frente.name = "Frente"
 	add_child(_frente)
-	_painel = Node3D.new()
-	_painel.name = "Painel"
-	_frente.add_child(_painel)
-	var tabua := MeshInstance3D.new()
-	var caixa := BoxMesh.new()
-	caixa.size = Vector3(LARGURA, ALTURA_PAINEL, 0.03)
-	tabua.mesh = caixa
-	tabua.material_override = Visuais.material(Color("#D9B98A"))
-	tabua.position = Vector3(0, tamanho.y + ALTURA_PAINEL / 2.0, -tamanho.z / 2.0 + 0.02)
-	_painel.add_child(tabua)
-	# furinhos do quadro de pinos: 81 furos num MultiMesh só (um draw call, não 81)
-	var c := CylinderMesh.new()
-	c.top_radius = 0.008
-	c.bottom_radius = 0.008
-	c.height = 0.005
-	c.radial_segments = 8
-	c.rings = 0
-	c.material = Visuais.material(Color("#A8865C"))
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = c
-	mm.instance_count = 81
-	var deitado := Basis(Vector3.RIGHT, PI / 2.0)
-	for ix in 9:
-		for iy in 9:
-			var pos := tabua.position + Vector3(-LARGURA / 2.0 + 0.07 + ix * (LARGURA - 0.14) / 8.0,
-				-ALTURA_PAINEL / 2.0 + 0.07 + iy * (ALTURA_PAINEL - 0.14) / 8.0, 0.016)
-			mm.set_instance_transform(ix * 9 + iy, Transform3D(deitado, pos))
-	var furos := MultiMeshInstance3D.new()
-	furos.name = "Furos"
-	furos.multimesh = mm
-	furos.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_painel.add_child(furos)
+	_painel = _frente
+	if visual != null:
+		visual.visible = false  # a base quadrada sai; a peça continua (colisão, mover, salvar)
 	atualizar()
 	if not Eventos.desbloqueio.is_connected(_on_desbloqueio):
 		Eventos.desbloqueio.connect(_on_desbloqueio)
@@ -77,15 +55,18 @@ func atualizar() -> void:
 		g.id = id
 		_ganchos[id] = g
 		_frente.add_child(g)
-		g.position.y = tamanho.y + ALTURA_PAINEL - 0.12
+		g.position = _lugar(id)
+		g.rotation = Vector3(-0.17, 0.0, 0.0) if id in ENCOSTADAS else Vector3.ZERO
 		g.montar()
-	# distribui na largura do painel
-	var n := lista.size()
-	for i in n:
+	for i in lista.size():
 		var g: GanchoFerramenta = _ganchos[lista[i]]
-		g.position = Vector3(-LARGURA / 2.0 + (i + 0.5) * LARGURA / n, tamanho.y + ALTURA_PAINEL - 0.12, -tamanho.z / 2.0 + 0.06)
 		g.mostrar(not fora.has(lista[i]))
 	tem_vassoura = not fora.has("vassoura")
+
+
+func _lugar(id: String) -> Vector3:
+	var l: Vector3 = LUGARES.get(id, Vector3(0, 1, 0))
+	return Vector3(l.x, l.y, -tamanho.z / 2.0 + 0.05 + l.z)
 
 
 ## De tempos em tempos (e depois de mover o móvel): se tem parede na frente, vira o painel pro outro lado.

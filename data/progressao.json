@@ -315,8 +315,9 @@
       }
     },
     "balde_esfregao": {
-      "nivel": 4,
-      "preco": 180,
+      "nivel": 1,
+      "preco": 0,
+      "inicial": true,
       "ferramenta": true,
       "efeito": {
         "esfregao": 1

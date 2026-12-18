@@ -1098,11 +1098,11 @@ func _teste_ferramentas() -> void:
 	var loja := _nova_loja()
 	var j := loja.jogador
 	var painel := loja.suporte_vassoura
-	checar(painel._ganchos.size() == 1 and painel._ganchos.has("vassoura"), "no começo o painel só tem a vassoura")
+	checar(painel._ganchos.size() == 2 and painel._ganchos.has("vassoura") and painel._ganchos.has("balde_esfregao"), "no começo o canto de limpeza tem a vassoura e o balde com pano")
 	checar(Jogo.situacao("equipamento", "spray_limpeza") == "bloqueado", "spray trancado no nível 1")
 	Jogo.nivel = 5
 	Jogo.dinheiro = 5000.0
-	for id in ["pa_lixo", "bloquinho_pedido", "spray_limpeza", "bandeja_garcom", "taco_beisebol", "balde_esfregao"]:
+	for id in ["pa_lixo", "bloquinho_pedido", "spray_limpeza", "bandeja_garcom", "taco_beisebol"]:
 		checar(Jogo.desbloquear("equipamento", id), "liberou " + id)
 	await _esperar(0.1)
 	checar(painel._ganchos.size() == 6, "cada ferramenta liberada ganha um gancho no painel")
@@ -1870,7 +1870,7 @@ func _teste_progressao() -> void:
 	d.erase("equipamentos")
 	d.erase("xp")
 	Jogo.de_dict(d)
-	checar(Jogo.liberados.has("bacon") and Jogo.nivel == 1 and Jogo.equipamentos == ["cubas_p"], "save de antes da progressão mantém o bacon")
+	checar(Jogo.liberados.has("bacon") and Jogo.nivel == 1 and Jogo.equipamentos.has("cubas_p") and not Jogo.equipamentos.has("cubas_m"), "save de antes da progressão mantém o bacon")
 	# na loja: aba Melhorias, liberar pelo card, tela de desbloqueio e cubas remontadas
 	var loja := _nova_loja()
 	Jogo.ganhar_xp(300)
