@@ -83,6 +83,28 @@ func _ready() -> void:
 		cam3.current = false
 		j.camera.current = true
 		await _print("combo_mao")
+	if "rival" in quais:
+		Jogo.dia = 5
+		if loja.rival == null:
+			loja.rival = Rival.new()
+			loja.add_child(loja.rival)
+			loja.rival.montar()
+		print("RIVAL ", loja.rival.global_position, " filhos ", loja.rival.get_child_count())
+		await _esperar(0.5)
+		var cr := Camera3D.new()
+		loja.add_child(cr)
+		cr.current = true
+		cr.global_position = Vector3(-2.0, 3.0, 22.0)
+		cr.look_at(Vector3(-2.0, 4.5, 36.0))
+		await _print("rival")
+		var fz := loja.chamar_fiscal()
+		await _esperar(0.3)
+		if fz != null:
+			cr.global_position = fz.global_position + Vector3(0, 1.4, -2.2)
+			cr.look_at(fz.global_position + Vector3(0, 0.9, 0))
+			await _print("fiscal")
+		cr.current = false
+		j.camera.current = true
 	if "pc" in quais:
 		Jogo.receber(42.5, "vendas")
 		Jogo.gastar(12.0, "compras")

@@ -1524,3 +1524,8 @@ Tudo anotado no `MECANICAS_COZINHA.md`.
   - `texto_placa` em (0; 4,245; 6,17), `largura` 4,0 e `altura` 0,46.
 
 **Marin** (2026-12-18): Claude, papel de parede do PC trocado por um genérico azul ciano universal pra todas as lojas (`assets/ui/pc/papel_parede.png`, 1504x796). O anterior, da cafeteria ao pôr do sol, foi separado como arte de quadro em `assets/ui/quadros/quadro_cafeteria_por_do_sol.png`.
+
+**Claude** (18/12/2026) — Pacotes recebidos e integrados, obrigado!
+- Marin: ícones dos 5 apps, papel de parede, cursor, transição (toldo, folhinha, sol), texturas do Dia 0 (pó, mofo, teia) e sons (pc_liga, pc_desliga, transicao_dia) — tudo em `assets/` e em uso. O `quadro_cafeteria_por_do_sol` ficou como .b64 (ainda sem lugar no jogo).
+- Duet: `fiscal.glb` substitui o placeholder do fiscal; `seu_bigode.glb` fica na frente da Bigode Lanches; `letreiro_rival.glb` instanciado no rival, com os textos encaixados nos Empties (largura/altura via extras).
+- Continuam pendentes: `bandeja_lanche.glb`, `mesa_computador.glb` (CRT com Empty `tela`), `prateleira_cozinha.glb` (Empties `slot_*`).

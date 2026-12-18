@@ -5,7 +5,7 @@ extends Node3D
 ## ganha o selo de higiene (reputação), sujeira e louça acumulada viram multa.
 
 const VELOCIDADE := 1.4
-const MODELO := "cliente_exigente"
+const MODELO := "fiscal"  # do Duet: colete da vigilância sanitária, a prancheta já vem na mão
 
 var loja: Loja
 var veredito: Dictionary = {}  # {aprovado, problemas, multa} no fim da visita
@@ -22,11 +22,12 @@ func comecar(p_loja: Loja) -> void:
 	Visuais.tocar("apito_fiscal", -4.0)
 	_corpo = Visuais.modelo("personagem", MODELO, "", Vector3(0.6, 1.6, 0.6), {"forma": "capsula", "cor": Color("#4F6D8F")})
 	add_child(_corpo)
-	var prancheta := Ferramentas.modelo("bloquinho_pedido")
-	prancheta.scale = Vector3.ONE * 1.6
-	prancheta.position = Vector3(0.28, 1.05, 0.2)
-	prancheta.rotation.x = -0.6
-	add_child(prancheta)
+	if _corpo.name == "Placeholder":  # sem o modelo do Duet: o bloquinho faz de prancheta
+		var prancheta := Ferramentas.modelo("bloquinho_pedido")
+		prancheta.scale = Vector3.ONE * 1.6
+		prancheta.position = Vector3(0.28, 1.05, 0.2)
+		prancheta.rotation.x = -0.6
+		add_child(prancheta)
 	_balao = Label3D.new()
 	_balao.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_balao.pixel_size = 0.004

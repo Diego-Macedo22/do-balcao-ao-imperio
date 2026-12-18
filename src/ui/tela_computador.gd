@@ -865,10 +865,19 @@ func _barra_tarefas() -> void:
 	for id in ORDEM_APPS:
 		var b := Button.new()
 		b.name = "Tarefa_" + id
-		b.custom_minimum_size = Vector2(50, 48)
-		b.icon = icone_app(id)
-		b.expand_icon = true
+		b.custom_minimum_size = Vector2(54, 50)
 		b.tooltip_text = Dados.t("app_" + id)
+		var ic := TextureRect.new()
+		ic.texture = icone_app(id)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		ic.offset_left = 5
+		ic.offset_top = 3
+		ic.offset_right = -5
+		ic.offset_bottom = -7
+		b.add_child(ic)
 		b.pressed.connect(abrir_app.bind(id))
 		h.add_child(b)
 	var vao := Control.new()
@@ -885,17 +894,26 @@ func _icone_app(id: String) -> Control:
 	b.name = "Icone_" + id
 	b.flat = true
 	b.custom_minimum_size = Vector2(132, 124)
-	b.icon = icone_app(id)
-	b.expand_icon = true
-	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	b.text = Dados.t("app_" + id)
-	b.add_theme_font_size_override("font_size", 18)
-	b.add_theme_color_override("font_color", Color.WHITE)
-	b.add_theme_color_override("font_hover_color", Color("#FFE9A8"))
-	b.add_theme_constant_override("outline_size", 6)
-	b.add_theme_color_override("font_outline_color", Color(0.1, 0.08, 0.12, 0.8))
 	b.pressed.connect(_clicou_icone.bind(id))
+	var v := VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 2)
+	b.add_child(v)
+	var ic := TextureRect.new()
+	ic.texture = icone_app(id)
+	ic.custom_minimum_size = Vector2(84, 84)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(ic)
+	var l := _rot(Dados.t("app_" + id), 18, Color.WHITE)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_constant_override("outline_size", 6)
+	l.add_theme_color_override("font_outline_color", Color(0.1, 0.08, 0.12, 0.8))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(l)
 	return b
 
 
@@ -1242,11 +1260,11 @@ func _montar_navegador() -> void:
 ## Papel de parede: o da Marin, ou um degradê pêssego→lilás com morrinhos e a marquinha da loja.
 class _PapelParede:
 	extends Control
+	var tex: Texture2D = load(TelaComputador.PASTA_PC % "papel_parede") if ResourceLoader.exists(TelaComputador.PASTA_PC % "papel_parede") else null
 
 	func _draw() -> void:
-		var c: String = TelaComputador.PASTA_PC % "papel_parede"
-		if ResourceLoader.exists(c):
-			draw_texture_rect(load(c), Rect2(Vector2.ZERO, size), false)
+		if tex != null:
+			draw_texture_rect(tex, Rect2(Vector2.ZERO, size), false)
 			return
 		var cima := Color("#F7C6A3")
 		var baixo := Color("#B9A3D9")

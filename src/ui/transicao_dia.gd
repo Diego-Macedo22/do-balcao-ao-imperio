@@ -117,6 +117,11 @@ func _mostrar_folha() -> void:
 	if ResourceLoader.exists(PASTA % "folhinha"):
 		var st := StyleBoxTexture.new()
 		st.texture = load(PASTA % "folhinha")
+		# 9-slice: cantos com as folhinhas não esticam
+		st.texture_margin_left = 150
+		st.texture_margin_right = 150
+		st.texture_margin_top = 120
+		st.texture_margin_bottom = 120
 		st.content_margin_left = 48
 		st.content_margin_right = 48
 		st.content_margin_top = 60
@@ -131,9 +136,10 @@ func _mostrar_folha() -> void:
 	v.add_theme_constant_override("separation", 6)
 	_folha.add_child(v)
 	# argolinhas do calendário em cima
-	var argolas := _Argolas.new()
-	argolas.custom_minimum_size = Vector2(0, 26)
-	v.add_child(argolas)
+	if not ResourceLoader.exists(PASTA % "folhinha"):
+		var argolas := _Argolas.new()  # a folhinha da Marin já tem o acabamento dela
+		argolas.custom_minimum_size = Vector2(0, 26)
+		v.add_child(argolas)
 	var sol := _Sol.new()
 	sol.custom_minimum_size = Vector2(0, 92)
 	sol.clip_contents = true
@@ -227,14 +233,24 @@ func _sair() -> void:
 ## Toldo listrado vermelho e creme com a borda de baixo em ondinhas (desenhado; ou a arte da Marin).
 class _Toldo:
 	extends Control
+	var tex: Texture2D = load(TransicaoDia.PASTA % "toldo") if ResourceLoader.exists(TransicaoDia.PASTA % "toldo") else null  # referência forte (senão a textura some e desenha branco)
 
 	func _draw() -> void:
 		var tam := size
-		if ResourceLoader.exists(TransicaoDia.PASTA % "toldo"):
-			var tex: Texture2D = load(TransicaoDia.PASTA % "toldo")
-			var h := tam.x / tex.get_width() * tex.get_height()
-			draw_rect(Rect2(0, 0, tam.x, tam.y - h * 0.5), TransicaoDia.VERMELHO)
-			draw_texture_rect(tex, Rect2(0, tam.y - h, tam.x, h), false)
+		if tex != null:
+			# toldo da Marin (1024 × 288, listras de 68 px, a vermelha começa em x 71) na borda de baixo,
+			# um pouco mais largo que a tela pra esconder as pontas arredondadas; em cima, as mesmas listras
+			var esc := tam.x * 1.08 / 1000.0
+			var x0 := -tam.x * 0.04 - 12.0 * esc
+			var y0 := tam.y - 284.0 * esc
+			var fundo := y0 + 200.0 * esc  # as listras de cima vão até atrás da parte opaca do toldo
+			var listra := 68.0 * esc
+			var x: float = x0 + 71.0 * esc - 136.0 * esc * ceil((71.0 * esc + x0) / (136.0 * esc))
+			while x < tam.x:
+				draw_rect(Rect2(x, 0, listra + 1.0, fundo), Color("#EC8B6C"))
+				draw_rect(Rect2(x + listra, 0, listra + 1.0, fundo), Color("#FFEDD5"))
+				x += listra * 2.0
+			draw_texture_rect(tex, Rect2(x0, y0, 1024.0 * esc, 288.0 * esc), false)
 			return
 		var n := int(ceil(tam.x / TransicaoDia.LISTRA)) + 1
 		var onda := 34.0
@@ -262,6 +278,7 @@ class _Argolas:
 class _Sol:
 	extends Control
 	var t := 0.0
+	var tex: Texture2D = load(TransicaoDia.PASTA % "sol") if ResourceLoader.exists(TransicaoDia.PASTA % "sol") else null
 
 	func _process(delta: float) -> void:
 		t += delta
@@ -270,9 +287,7 @@ class _Sol:
 	func _draw() -> void:
 		var sobe := clampf(t / 1.2, 0.0, 1.0)
 		var c := Vector2(size.x / 2.0, size.y - 6.0 - 46.0 * (1.0 - pow(1.0 - sobe, 3.0)))
-		var sol: String = TransicaoDia.PASTA % "sol"
-		if ResourceLoader.exists(sol):
-			var tex: Texture2D = load(sol)
+		if tex != null:
 			draw_texture_rect(tex, Rect2(c - Vector2(42, 42), Vector2(84, 84)), false)
 		else:
 			for k in 10:
