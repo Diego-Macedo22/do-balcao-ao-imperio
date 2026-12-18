@@ -168,6 +168,17 @@ func _montar_ambiente() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 0.92
 	env.tonemap_white = 2.4
+	# direção de arte cozy (18/12): brilho macio em volta das luzes e cores um tico mais quentes e
+	# menos duras (contraste levemente menor, saturação levemente maior), como a capa da Marin
+	env.glow_enabled = true
+	env.glow_intensity = 0.35
+	env.glow_strength = 0.9
+	env.glow_bloom = 0.04
+	env.glow_hdr_threshold = 0.95
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 0.95
+	env.adjustment_saturation = 1.08
 	amb.environment = env
 	add_child(amb)
 	var sol := DirectionalLight3D.new()

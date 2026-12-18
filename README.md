@@ -28,6 +28,15 @@ No Godot: **Editor → Gerenciar modelos de exportação → Baixar**, configura
 - Preço do cardápio no fim do dia (mais caro = mais lucro, menos clientes).
 - Primeira contratação a partir do dia 2, com nome e mania (trait), tratada como evento.
 - Save automático no começo de cada dia.
+- **Dia 0:** o jogo novo começa com a loja abandonada (escuro, sujeira, teias e mofo). O jogador acende a luz, limpa com a vassoura e o balde e monta os móveis iniciais que estão nas caixas.
+- **Computador de tubo** com área de trabalho e apps: Casa Aconchego (móveis), Feira Express (ingredientes), Vagas & Cia (equipe), Banco Ameixa (saldo e extrato) e Janelinha (navegador).
+- **Bandeja do combo** (lanche, fritas e bebida juntos) e **transição entre os dias** com a folhinha do "Dia N" e as novidades.
+
+### Registrado para versões futuras (não implementar ainda)
+- Rede social do jogo, com postagens pra divulgar o restaurante.
+- Sites e serviços fictícios no navegador Janelinha.
+- Banco completo: empréstimos e mais movimentações.
+- Outras funções no computador.
 
 ## Pastas
 
