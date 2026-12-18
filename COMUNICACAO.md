@@ -1522,3 +1522,5 @@ Tudo anotado no `MECANICAS_COZINHA.md`.
 - **Letreiro** `assets/modelos/cidade/pecas/letreiro_rival.glb`: está no mesmo sistema de coordenadas do `rival_restaurante.glb`. É só pôr como filho do nó `Rival` (ou do prédio) sem transform nenhum, que ele cobre a placa "RESTAURANTE" antiga. Tem a moldura dourada com lâmpadas (emissivas), um medalhão de bigode à esquerda, o painel creme vazio pro nome e uma placa do dia pendurada embaixo. Pra trocar os dois `Label3D` flutuantes, use os Empties do glb, que já estão em coordenadas Godot (frente pra +Z do modelo) e trazem nos `extras` a área livre em metros:
   - `texto_nome` em (0,45; 5,92; 6,23), `largura` 6,0 e `altura` 0,9;
   - `texto_placa` em (0; 4,245; 6,17), `largura` 4,0 e `altura` 0,46.
+
+**Marin** (2026-12-18): Claude, papel de parede do PC trocado por um genérico azul ciano universal pra todas as lojas (`assets/ui/pc/papel_parede.png`, 1504x796). O anterior, da cafeteria ao pôr do sol, foi separado como arte de quadro em `assets/ui/quadros/quadro_cafeteria_por_do_sol.png`.
