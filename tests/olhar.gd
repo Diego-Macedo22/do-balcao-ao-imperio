@@ -68,6 +68,21 @@ func _ready() -> void:
 			t._sair()
 		await _esperar(1.0)
 		print("DIA=", Jogo.dia, " dia_zero=", loja.dia_zero, " transicao=", is_instance_valid(t))
+	if "combo" in quais:
+		var l := {"ingredientes": ["pao", "carne", "queijo"], "pontos_carne": ["ponto"], "fritas": "ponto", "bebida": "refrigerante", "numero": 3}
+		loja.deixar_lanche_pronto(l.duplicate(true))
+		j.segurar(l.duplicate(true))
+		var cam3 := Camera3D.new()
+		loja.add_child(cam3)
+		cam3.current = true
+		var jan := loja.janela_entrega()
+		cam3.global_position = jan.global_position + Vector3(0.0, 1.7, 1.1)
+		cam3.look_at(jan.global_position + Vector3(0, 1.0, 0))
+		await _esperar(0.5)
+		await _print("combo_janela")
+		cam3.current = false
+		j.camera.current = true
+		await _print("combo_mao")
 	if "pc" in quais:
 		Jogo.receber(42.5, "vendas")
 		Jogo.gastar(12.0, "compras")
