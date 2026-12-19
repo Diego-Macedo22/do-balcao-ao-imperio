@@ -124,6 +124,18 @@ func aplicar_demo() -> void:
 	var extras: Array = cfg.get("pecas_extras", [])
 	if not extras.is_empty():
 		layout = Dados.layout_inicial(ramo)
+		# a demo já vem com a loja ampliada: cozinha funda, com espaço pro forno de pizza e a bancada de massa
+		var amp := int(cfg.get("ampliacao", 0))
+		var lista: Array = layout.get("ampliacoes", [])
+		if amp > 0 and amp < lista.size():
+			var z0 := float(layout["lote"]["z"][0])
+			layout["lote"] = (lista[amp]["lote"] as Dictionary).duplicate(true)
+			layout["ampliacao"] = amp
+			var dz := float(layout["lote"]["z"][0]) - z0
+			for p in layout["pecas"]:
+				var pos: Array = p.get("pos", [0, 0, 0])
+				if float(pos[2]) < float(layout.get("z_cozinha", -1.8)) - 0.05 and not str(p["id"]).begins_with("parede_"):
+					pos[2] = float(pos[2]) + dz
 		for p in extras:
 			(layout["pecas"] as Array).append((p as Dictionary).duplicate(true))
 	salvar()

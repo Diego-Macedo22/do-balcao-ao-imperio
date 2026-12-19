@@ -163,6 +163,14 @@ func colocar(j: Jogador) -> bool:
 			"giro": snappedf(rad_to_deg(giro), 0.1)}
 		loja.layout["pecas"].append(dados)
 		colocado = loja.colocar_peca(dados)
+		var junto: Dictionary = Dados.peca(id).get("junto", {})
+		if not junto.is_empty() and colocado != null:  # parede com porta: a porta vem montada nela
+			var pj: Array = junto.get("pos", [0, 0, 0])
+			var pg := colocado.global_transform * Vector3(float(pj[0]), float(pj[1]), float(pj[2]))
+			var dj := {"id": str(junto["id"]), "pos": [snappedf(pg.x, 0.01), snappedf(pg.y, 0.01), snappedf(pg.z, 0.01)],
+				"giro": snappedf(rad_to_deg(giro), 0.1)}
+			loja.layout["pecas"].append(dj)
+			loja.colocar_peca(dj)
 	Efeitos.poeira(loja, pos)
 	if colocado != null and colocado.visual != null:
 		Efeitos.pulinho(colocado.visual, 0.1)
@@ -332,6 +340,8 @@ func _pose_desejada(j: Jogador) -> Transform3D:
 		return _pose_em_cima(j, pos)
 	if Dados.peca(id).get("na_parede", false):
 		return _na_parede(pos)
+	if Dados.peca(id).get("obra", false):
+		return _pose_obra(pos, giro)
 	var encaixou_vizinho := false
 	var vizinho := _vizinho_igual(pos)
 	if vizinho != null and _diferenca_mod(giro, vizinho.rotation.y, PI / 2.0) < PUXAR_GIRO:
@@ -353,6 +363,32 @@ func _pose_desejada(j: Jogador) -> Transform3D:
 		giro = _mais_perto_mod(giro, 0.0, PI / 2.0)
 	if not encaixou_vizinho:
 		pos = _encostar_na_parede(pos, giro)
+	return Transform3D(Basis(Vector3.UP, giro), pos)
+
+
+## Parede (The Sims): só gira de 90 em 90°; ao longo dela anda de 1 em 1 m (alinhada com os outros
+## módulos e com as colunas do lote); no outro sentido, de 10 em 10 cm, e gruda na fileira mais perto.
+func _pose_obra(pos: Vector3, giro: float) -> Transform3D:
+	giro = _mais_perto_mod(giro, 0.0, PI / 2.0)
+	var deitada := absf(sin(giro)) < 0.5  # comprida no eixo x
+	var r := loja.retangulo_lote()
+	if deitada:
+		pos.x = floorf(pos.x - r.position.x) + r.position.x + 0.5
+		pos.z = snappedf(pos.z, 0.1)
+	else:
+		pos.z = floorf(pos.z - r.position.y) + r.position.y + 0.5
+		pos.x = snappedf(pos.x, 0.1)
+	# gruda na linha de uma parede igual que esteja a menos de 30 cm
+	for o in loja.pecas:
+		if o == objeto or not is_instance_valid(o) or not Dados.peca(o.id_peca).get("obra", false):
+			continue
+		if deitada and absf(sin(o.rotation.y)) < 0.5 and absf(o.position.z - pos.z) < 0.3:
+			pos.z = o.position.z
+			break
+		if not deitada and absf(sin(o.rotation.y)) >= 0.5 and absf(o.position.x - pos.x) < 0.3:
+			pos.x = o.position.x
+			break
+	pos.y = 0.0
 	return Transform3D(Basis(Vector3.UP, giro), pos)
 
 

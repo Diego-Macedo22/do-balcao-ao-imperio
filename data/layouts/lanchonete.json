@@ -346,7 +346,7 @@
     "mesa_computador",
     "fritadeira"
   ],
-  "_doc_ampliacoes": "Reforma de ampliação (pedido do Diego, como Gas Station Simulator): a loja começa pequena e cresce pros lados ao comprar a próxima no computador (aba Reforma). Cada uma é o lote novo (o fundo e a frente não mudam); as paredes de fora, o piso, o forro e a parede da cozinha se ajustam sozinhos.",
+  "_doc_ampliacoes": "Reforma de ampliação (pedido do Diego, como Gas Station Simulator): a loja começa pequena e cresce pros lados e pra trás (cozinha mais funda) ao comprar a próxima no computador (aba Reforma). Cada uma é o lote novo (a frente não muda; o fundo recua e a cozinha vai junto); as paredes de fora, o piso, o forro e a parede da cozinha se ajustam sozinhos.",
   "ampliacoes": [
     {
       "lote": {
@@ -367,7 +367,7 @@
           5.5
         ],
         "z": [
-          -4.0,
+          -5.0,
           7.0
         ]
       },
@@ -381,7 +381,7 @@
           7.5
         ],
         "z": [
-          -4.0,
+          -6.0,
           7.0
         ]
       },

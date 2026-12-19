@@ -92,25 +92,7 @@ func _por_itens(itens: Array) -> void:
 	var antigo := ferramenta.find_child("Itens", false, false)
 	if antigo != null:
 		antigo.free()
-	var grupo := Node3D.new()
-	grupo.name = "Itens"
-	ferramenta.add_child(grupo)
-	for i in itens.size():
-		var l: Dictionary = itens[i]
-		var v := LancheVisual.criar_do(l)
-		v.scale = Vector3.ONE * 0.4
-		v.position = Vector3((i - (itens.size() - 1) / 2.0) * 0.11, 0.03, 0.0)
-		grupo.add_child(v)
-		if str(l.get("bebida", "")) != "":
-			var cb := MaquinaBebida.copo(str(l["bebida"]))
-			cb.scale = Vector3.ONE * 0.35
-			cb.position = v.position + Vector3(0.0, 0.0, -0.08)
-			grupo.add_child(cb)
-		if str(l.get("extra", "")) != "":
-			var ex := Extras.visual(str(l["extra"]))
-			ex.scale = Vector3.ONE * 0.55
-			ex.position = v.position + Vector3(0.0, 0.0, 0.08)
-			grupo.add_child(ex)
+	ferramenta.add_child(Bandeja.visual_itens(itens))
 
 
 func atualizar_itens(itens: Array) -> void:

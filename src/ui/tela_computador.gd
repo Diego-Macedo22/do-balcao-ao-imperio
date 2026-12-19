@@ -108,7 +108,7 @@ func _montar_estoque() -> void:
 		_linhas[ing] = l
 
 
-const GRUPOS_MOVEIS := ["cozinha", "salao", "decoracao"]
+const GRUPOS_MOVEIS := ["cozinha", "salao", "decoracao", "obra"]
 const CARD_MELHORIA := Vector2(196, 228)
 
 
@@ -510,6 +510,28 @@ func _montar_reforma() -> void:
 		elif Jogo.dinheiro < float(prox.get("preco", 0)):
 			b_amp.disabled = true
 		_area.add_child(b_amp)
+	# obra: empurrar a parede da cozinha inteira (módulo a módulo é no modo construção, aba Obra)
+	var titulo_o := Tema.rotulo(Dados.t("pc_obra_titulo"), 24, Tema.TEXTO)
+	titulo_o.add_theme_font_override("font", Tema.fonte(true))
+	_area.add_child(titulo_o)
+	var obra: Dictionary = Dados.construcao.get("obra", {})
+	var passo := float(obra.get("passo_empurrar", 0.5))
+	var preco_o := "%.0f" % float(obra.get("preco_empurrar", 100))
+	var linha_o := HBoxContainer.new()
+	linha_o.add_theme_constant_override("separation", 10)
+	for par in [["pc_cozinha_maior", passo, "CozinhaMaior"], ["pc_cozinha_menor", -passo, "CozinhaMenor"]]:
+		var dz: float = par[1]
+		var b := Tema.botao(Dados.t(par[0], {"p": preco_o}), func():
+			if loja.mover_parede_cozinha(dz):
+				Eventos.avisar(Dados.t("aviso_parede_movida"), "bom")
+				_mostrar_aba("reforma"), Vector2(300, 56))
+		b.name = par[2]
+		var motivo := loja.motivo_mover_parede_cozinha(dz)
+		if motivo != "":
+			b.disabled = true
+			b.tooltip_text = Dados.t(motivo)
+		linha_o.add_child(b)
+	_area.add_child(linha_o)
 	var reforma: Dictionary = Dados.construcao.get("reforma", {})
 	for tipo in ["pintura", "piso"]:
 		var titulo_l := Tema.rotulo(Dados.t("pc_reforma_" + tipo), 24, Tema.TEXTO)

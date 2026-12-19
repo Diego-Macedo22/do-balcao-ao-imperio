@@ -22,7 +22,7 @@ static func largar(loja: Node, p_item: Dictionary, visuais: Array, pos: Vector3,
 	s.rotation.y = giro_y
 	var cs := CollisionShape3D.new()
 	var b := BoxShape3D.new()
-	b.size = Vector3(0.34, 0.22, 0.34)
+	b.size = Vector3(0.44, 0.16, 0.32) if str(p_item.get("tipo", "")) == "bandeja" else Vector3(0.34, 0.22, 0.34)
 	cs.shape = b
 	cs.position.y = 0.11
 	s.add_child(cs)
@@ -32,6 +32,9 @@ static func largar(loja: Node, p_item: Dictionary, visuais: Array, pos: Vector3,
 		if not is_instance_valid(v):
 			continue
 		var n := v as Node3D
+		if n.get_parent() == null:
+			base.add_child(n)  # visual novo (a bandeja): fica no meio
+			continue
 		var lp := n.position
 		n.get_parent().remove_child(n)
 		base.add_child(n)
@@ -44,7 +47,17 @@ static func largar(loja: Node, p_item: Dictionary, visuais: Array, pos: Vector3,
 	return s
 
 
+func eh_bandeja() -> bool:
+	return str(item.get("tipo", "")) == "bandeja"
+
+
 func acao(j: Jogador) -> String:
+	if eh_bandeja():
+		if j.mao_vazia():
+			return Dados.t("acao_pegar_bandeja")
+		if Bandeja.ACEITA.has(str(j.segurando.get("tipo", ""))):
+			return Dados.t("acao_por_na_bandeja") if Bandeja.cabe(item.get("itens", []), j.segurando) else "!" + Dados.t("aviso_bandeja_lotada")
+		return Dados.t("acao_mao_cheia")
 	if not j.mao_vazia():
 		if j.segura("caixa") and str(item.get("tipo", "")) == "caixa" and j.pode_empilhar_caixa():
 			return Dados.t("acao_pegar_item")
@@ -53,6 +66,14 @@ func acao(j: Jogador) -> String:
 
 
 func interagir(j: Jogador) -> void:
+	if eh_bandeja() and not j.mao_vazia():
+		if not item.has("itens"):
+			item["itens"] = []
+		if Bandeja.ACEITA.has(str(j.segurando.get("tipo", ""))) and Bandeja.cabe(item["itens"], j.segurando):
+			Bandeja.por(item["itens"], j.esvaziar_mao())
+			_redesenhar_bandeja()
+			Visuais.tocar("repor")
+		return
 	if j.mao_vazia():
 		j.segurar(item)
 		queue_free()
@@ -63,6 +84,17 @@ func interagir(j: Jogador) -> void:
 			else:
 				Jogo.devolver_caixa_a_reserva(str(ing))
 		queue_free()
+
+
+func _redesenhar_bandeja() -> void:
+	var base := get_child(get_child_count() - 1) as Node3D  # o nó base com o visual
+	for f in base.get_children():
+		f.queue_free()
+	var v := Bandeja.visual(item.get("itens", []))
+	base.add_child(v)
+	var tw := create_tween()
+	v.scale = Vector3.ONE * 0.9
+	tw.tween_property(v, "scale", Vector3.ONE, 0.15).set_trans(Tween.TRANS_BACK)
 
 
 ## Onde o item vai parar: na mesa/bancada mirada (até ALCANCE) ou no chão, logo à frente do jogador.

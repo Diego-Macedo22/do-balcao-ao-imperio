@@ -1,6 +1,7 @@
 {
   "_doc": "Catálogo de peças que podem ficar na loja. tamanho = caixa de colisão [largura, altura, profundidade] em metros (sem girar). escala = encolhe um modelo antigo (feito pra adulto) pro mundo chibi; os novos da Marin já vêm na medida. bloqueia = cliente desvia. papel = o código procura essa peça pelo papel (balcao, chapa, caixa...). pontos = posição local padrão de um Empty, usada se o modelo não tiver. itens_pos / itens_largura / itens_escala / itens_travessa = onde ficam expostos os itens de uma estação de extras (dentro do vidro), a largura da fileira, o tamanho deles e se vão numa travessa (false quando o modelo já tem bandeja). esconder = partes do .glb que não aparecem. superficie = tampo onde dá pra pôr coisas em cima (grade de 0,30 m). assento = cliente senta aqui pra comer na mesa do lado. em_cima = item pequeno que vai em cima de mesa/balcão/bancada. movel = o jogador pode levantar e mudar de lugar (src/loja/construcao.gd). preco = encomenda pelo computador; caixa = tamanho da caixa de entrega (p, m, g).",
   "grade": 0.5,
+  "obra": {"_doc": "Obra estilo The Sims/House Flipper (loja.gd): empurrar a parede da cozinha e mexer módulo a módulo.", "preco_empurrar": 100, "passo_empurrar": 0.5, "cozinha_min": 1.6, "salao_min": 5.0},
   "charme": {
     "_doc": "Charme da loja (src/loja/charme.gd). Peça de decoração vale raiz(preço) × por_raiz_preco pontos (ou o 'charme' dela, se tiver). Repetida: cada cópia vale 'repetida' × a anterior. estrelas = 5 × (1 − e^(−pontos/escala)). Cada estrela dá paciencia_por_estrela de paciência e gorjeta_por_estrela de gorjeta a mais.",
     "por_raiz_preco": 1.0,
@@ -439,7 +440,7 @@
       "cru": true,
       "grupo": "cozinha"
     },
-    "parede": {
+    "parede": { "movel": true, "obra": true, "grupo": "obra", "preco": 60, "caixa": "g",
       "categoria": "construcao",
       "tamanho": [
         1.0,
@@ -457,7 +458,7 @@
       "folga_nav": 0.0,
       "ladrilho": "parede_creme_cozy"
     },
-    "parede_porta": {
+    "parede_porta": { "movel": true, "obra": true, "grupo": "obra", "preco": 180, "caixa": "g", "junto": {"id": "porta_vaivem", "pos": [0, 0.3, 0]},
       "categoria": "construcao",
       "tamanho": [
         1.0,
@@ -487,7 +488,7 @@
       "bloqueia": false,
       "vazado": true
     },
-    "janela_entrega": {
+    "janela_entrega": { "movel": true, "obra": true,
       "categoria": "construcao",
       "tamanho": [
         1.0,

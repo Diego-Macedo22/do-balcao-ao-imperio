@@ -217,7 +217,9 @@ func bandeja_com_espaco() -> bool:
 ## Lanche que chega na mão (janela ou bancada): com a bandeja, vai pra cima dela.
 func receber_lanche(lanche: Dictionary) -> void:
 	if bandeja_com_espaco():
-		(segurando["itens"] as Array).append(lanche)
+		if not segurando.has("itens"):
+			segurando["itens"] = []
+		Bandeja.por(segurando["itens"], lanche)
 		_bandeja_mudou()
 	else:
 		segurar(lanche)
@@ -231,12 +233,12 @@ func lanche_da_bandeja(numero: int, tirar: bool) -> Dictionary:
 	var itens: Array = segurando.get("itens", [])
 	var achado := -1
 	for i in itens.size():
-		if int(itens[i].get("numero", 0)) == numero:
+		if str(itens[i].get("tipo", "lanche")) == "lanche" and int(itens[i].get("numero", 0)) == numero:
 			achado = i
 			break
 	if achado < 0:
 		for i in itens.size():
-			if int(itens[i].get("numero", 0)) == 0:
+			if str(itens[i].get("tipo", "lanche")) == "lanche" and int(itens[i].get("numero", 0)) == 0:
 				achado = i
 				break
 	if achado < 0:
@@ -346,8 +348,14 @@ func soltar_item() -> void:
 	if segura("dinheiro"):
 		Eventos.avisar(Dados.t("aviso_leve_ao_caixa"))
 		return
-	if segura("bandeja") and not (segurando.get("itens", []) as Array).is_empty():
-		Eventos.avisar(Dados.t("aviso_bandeja_cheia"))
+	if segura("bandeja") and loja != null:
+		# a bandeja fica onde for largada (cheia ou vazia), pra ir juntando as coisas nela
+		var pos_b := ItemSolto.ponto_de_soltar(self)
+		var bandeja := segurando
+		segurando = {}
+		_montar_visual_mao()
+		ItemSolto.largar(loja, bandeja, [Bandeja.visual(bandeja.get("itens", []))], pos_b, rotation.y)
+		Eventos.mao_mudou.emit()
 		return
 	if segura("saco_lixo"):
 		Eventos.avisar(Dados.t("aviso_saco_lixo"))

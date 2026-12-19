@@ -60,6 +60,8 @@ func _ready() -> void:
 	await _teste_especial_e_fluxo()
 	_teste_carreira()
 	await _teste_decoracao_local()
+	await _teste_bandeja_solta()
+	await _teste_obra()
 	print("\n%d/%d testes passaram" % [_total - _falhas, _total])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
 	get_tree().quit(1 if _falhas > 0 else 0)
@@ -1190,7 +1192,12 @@ func _teste_ferramentas() -> void:
 		lp.interagir(j)
 	checar(j.segura("bandeja") and (j.segurando["itens"] as Array).size() == 2, "dois lanches em cima da bandeja")
 	j.soltar_item()
-	checar(j.segura("bandeja"), "não larga a bandeja com lanche em cima")
+	var bj: ItemSolto = null
+	for n in get_tree().get_nodes_in_group(ItemSolto.GRUPO):
+		if (n as ItemSolto).eh_bandeja():
+			bj = n
+	checar(j.mao_vazia() and bj != null and (bj.item["itens"] as Array).size() == 2, "soltar: a bandeja fica onde largou, com os lanches")
+	bj.interagir(j)
 	var quatro := j.lanche_da_bandeja(4, true)
 	checar(int(quatro.get("numero", 0)) == 4 and (j.segurando["itens"] as Array).size() == 1, "o cliente #4 recebe o lanche dele")
 	j.lanche_da_bandeja(3, true)
@@ -1198,7 +1205,11 @@ func _teste_ferramentas() -> void:
 		if is_instance_valid(lp):
 			lp.queue_free()
 	j.soltar_item()
-	checar(j.mao_vazia(), "bandeja vazia volta pro painel")
+	checar(j.mao_vazia(), "bandeja vazia também fica onde largou")
+	for n in get_tree().get_nodes_in_group(ItemSolto.GRUPO):
+		if (n as ItemSolto).eh_bandeja():
+			n.free()
+	loja.ferramenta_devolvida("bandeja")
 	# bloquinho
 	checar(is_equal_approx(Jogo.efeito("gorjeta_anotar", 1.0), 1.1), "bloquinho: gorjeta 10% maior")
 	# lixeira enche, tira o saco e joga lá fora
@@ -3052,5 +3063,91 @@ func _teste_decoracao_local() -> void:
 	checar(Charme.mult_gorjeta_local(info) > antes + 0.1, "mesa enfeitada dá mais gorjeta")
 	var longe := Charme.local(loja.enfeites(), p + Vector3(20, 0, 0), 2.0)
 	checar(float(longe["pontos"]) == 0.0, "enfeite longe não conta")
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+func _teste_bandeja_solta() -> void:
+	print("Bandeja: larga onde quiser, junta as coisas e entrega")
+	var loja := _nova_loja()
+	await _esperar(0.1)
+	var j := loja.jogador
+	j.esvaziar_mao()
+	j.segurar({"tipo": "bandeja", "itens": []})
+	j.soltar_item()
+	await _esperar(0.3)
+	var solta: ItemSolto = null
+	for n in get_tree().get_nodes_in_group(ItemSolto.GRUPO):
+		if (n as ItemSolto).eh_bandeja():
+			solta = n
+	checar(solta != null and j.mao_vazia(), "soltar: a bandeja fica no lugar, não volta pra prateleira")
+	j.segurar({"tipo": "bebida", "sabor": "refri"})
+	checar(solta.acao(j) == Dados.t("acao_por_na_bandeja"), "com bebida na mão: Pôr na bandeja")
+	solta.interagir(j)
+	checar(j.mao_vazia() and (solta.item["itens"] as Array).size() == 1, "bebida foi pra bandeja")
+	j.segurar({"tipo": "lanche", "ingredientes": ["pao", "carne", "pao"], "numero": 7})
+	solta.interagir(j)
+	var itens: Array = solta.item["itens"]
+	checar(itens.size() == 1 and str(itens[0].get("bebida", "")) == "refri", "a bebida solta grudou no lanche")
+	j.segurar({"tipo": "fritas", "ponto": "pronto"})
+	solta.interagir(j)
+	checar(itens.size() == 1 and str(itens[0].get("fritas", "")) == "pronto", "fritas entram no lanche da bandeja")
+	solta.interagir(j)
+	checar(j.segura("bandeja"), "mão vazia: pega a bandeja de volta")
+	var l := j.lanche_da_bandeja(7, true)
+	checar(str(l.get("bebida", "")) == "refri" and str(l.get("fritas", "")) == "pronto", "entrega o combo junto")
+	var cheia := []
+	for k in 3:
+		Bandeja.por(cheia, {"tipo": "lanche", "numero": k + 1})
+	checar(not Bandeja.cabe(cheia, {"tipo": "lanche"}) and Bandeja.cabe(cheia, {"tipo": "bebida", "sabor": "suco"}), "cheia de lanche: só cabe o que gruda neles")
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+func _teste_obra() -> void:
+	print("Obra: demo sem forno na parede, cozinha cresce, parede da cozinha anda")
+	Jogo.novo_jogo("mina")
+	Jogo.aplicar_demo()
+	var loja := Loja.new()
+	add_child(loja)
+	await _esperar(0.2)
+	var r := loja.retangulo_lote()
+	checar(r.position.y <= -5.9 and r.size.x >= 14.9, "demo vem ampliada (15 m, cozinha funda)")
+	var dentro := true
+	for o in loja.pecas:
+		if o.id_peca in ["forno_cupula", "bancada_massa", "estufa_carnes", "geladeira", "chapa", "pia_simples"]:
+			var meia := maxf(o.tamanho.x, o.tamanho.z) / 2.0
+			var ok := o.position.z - meia > r.position.y - 0.25 and absf(o.position.x) + 0.3 < r.end.x
+			if not ok:
+				print("    fora: ", o.id_peca, " ", o.position)
+			dentro = dentro and ok
+	checar(dentro, "forno, bancada e cozinha dentro das paredes")
+	checar(loja.tem_pizzaria(), "demo continua com pizzaria")
+	loja.queue_free()
+	await _esperar(0.1)
+	Jogo.demo = false
+	Jogo.novo_jogo("mina")
+	loja = _nova_loja()
+	await _esperar(0.1)
+	var gel: ObjetoLoja = null
+	for o in loja.pecas:
+		if o.id_peca == "geladeira":
+			gel = o
+	var geladeira_z: float = gel.position.z
+	Jogo.nivel = 6
+	Jogo.dinheiro = 99999.0
+	checar(loja.ampliar(), "ampliou")
+	checar(is_equal_approx(loja.retangulo_lote().position.y, -5.0) and is_equal_approx(gel.position.z, geladeira_z - 1.0),
+		"ampliação: a cozinha fica 1 m mais funda e a geladeira vai junto com o fundo")
+	var z0 := loja.z_cozinha()
+	var janela_z := -999.0
+	checar(loja.motivo_mover_parede_cozinha(0.5) == "", "dá pra empurrar a parede da cozinha pro salão")
+	checar(loja.mover_parede_cozinha(0.5) and is_equal_approx(loja.z_cozinha(), z0 + 0.5), "parede andou 0,5 m")
+	for o in loja.pecas:
+		if o.id_peca == "janela_entrega":
+			janela_z = o.position.z
+	checar(is_equal_approx(janela_z, z0 + 0.5), "a janela de entrega foi junto")
+	checar(loja.motivo_mover_parede_cozinha(-3.0) != "", "não deixa espremer a cozinha até sumir")
+	checar(bool(Dados.peca("parede").get("movel", false)) and Construcao.new().has_method("_pose_obra"), "módulo de parede é móvel")
 	loja.queue_free()
 	await _esperar(0.1)

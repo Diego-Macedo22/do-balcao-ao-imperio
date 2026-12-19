@@ -250,8 +250,19 @@ func _montar_piso() -> ObjetoLoja:
 
 ## A parede que separa a cozinha do salão vai de uma parede de fora à outra: com a loja maior,
 ## os módulos que faltam nas pontas entram sozinhos.
-func _completar_parede_cozinha() -> void:
-	var z_fileira := -1.8
+## Linha (z) da parede entre a cozinha e o salão. O jogador pode empurrar (PC → Reforma) ou mexer módulo a módulo.
+func z_cozinha() -> float:
+	return float(layout.get("z_cozinha", -1.8))
+
+
+## Põe os módulos que faltam na parede da cozinha, só nas colunas fora de `ja_tinha` (x mín/máx do lote
+## antigo): o que o jogador tirou ou mudou de lugar não volta sozinho.
+func _completar_parede_cozinha(ja_tinha := Vector2(INF, -INF)) -> void:
+	if ja_tinha.x == INF:
+		if bool(layout.get("cozinha_completa", false)):
+			return
+		layout["cozinha_completa"] = true
+	var z_fileira := z_cozinha()
 	var r := retangulo_lote()
 	var ocupados := {}
 	for obj in pecas:
@@ -259,11 +270,71 @@ func _completar_parede_cozinha() -> void:
 			ocupados[roundi(obj.position.x)] = true
 	var x := r.position.x + 0.5
 	while x < r.end.x:
-		if not ocupados.has(roundi(x)):
+		var dentro_antigo := x > ja_tinha.x and x < ja_tinha.y
+		if not ocupados.has(roundi(x)) and not dentro_antigo:
 			var d := {"id": "parede", "pos": [x, 0, z_fileira]}
 			(layout["pecas"] as Array).append(d)
 			colocar_peca(d)
 		x += 1.0
+
+
+## Peças da parede da cozinha (módulos, janela, porta e o que estiver preso nela).
+func _fileira_cozinha() -> Array:
+	var r := []
+	for obj in pecas:
+		if not is_instance_valid(obj) or obj.id_peca in CASCA:
+			continue
+		var cat := Dados.peca(obj.id_peca)
+		var dz := absf(obj.position.z - z_cozinha())
+		if (dz < 0.05 and str(cat.get("categoria", "")) == "construcao") or (dz < 0.3 and bool(cat.get("na_parede", false))):
+			r.append(obj)
+	return r
+
+
+## Empurra a parede da cozinha inteira (estilo The Sims): dz < 0 diminui a cozinha, dz > 0 aumenta
+## (o salão encolhe). Devolve "" se deu, senão a chave do motivo.
+func motivo_mover_parede_cozinha(dz: float) -> String:
+	var novo := z_cozinha() + dz
+	var r := retangulo_lote()
+	var cfg_obra: Dictionary = Dados.construcao.get("obra", {})
+	if novo < r.position.y + float(cfg_obra.get("cozinha_min", 1.6)) or novo > r.end.y - float(cfg_obra.get("salao_min", 5.0)):
+		return "motivo_parede_limite"
+	var fileira := _fileira_cozinha()
+	for obj in pecas:
+		if not is_instance_valid(obj) or obj in fileira or obj.id_peca in CASCA or obj.position.y > 0.3 \
+				or Construcao.nao_ocupa_chao(obj.id_peca):
+			continue
+		var meia := Vector2(obj.tamanho.x, obj.tamanho.z) / 2.0
+		var giro := obj.rotation.y
+		var ext_z := absf(cos(giro)) * meia.y + absf(sin(giro)) * meia.x
+		if absf(obj.position.z - novo) < ext_z + 0.1:
+			return "motivo_parede_movel"
+	return ""
+
+
+func mover_parede_cozinha(dz: float) -> bool:
+	if motivo_mover_parede_cozinha(dz) != "":
+		return false
+	var preco := float(Dados.construcao.get("obra", {}).get("preco_empurrar", 100))
+	if not Jogo.gastar(preco, "compras"):
+		return false
+	for obj in _fileira_cozinha():
+		obj.position.z += dz
+		_atualizar_dados_peca(obj)
+	layout["z_cozinha"] = snappedf(z_cozinha() + dz, 0.01)
+	Efeitos.poeira(self, Vector3(0, 0, z_cozinha()))
+	Visuais.tocar("estrela_charme")
+	layout_mudou()
+	return true
+
+
+func _atualizar_dados_peca(o: ObjetoLoja) -> void:
+	if not o.has_meta("dados"):
+		return
+	var d: Dictionary = o.get_meta("dados")
+	d["pos"] = [snappedf(o.global_position.x, 0.01), snappedf(o.global_position.y, 0.01), snappedf(o.global_position.z, 0.01)]
+	d["giro"] = snappedf(rad_to_deg(o.rotation.y), 0.1)
+	d.erase("rot")
 
 
 ## Próxima ampliação ({lote, preco, nivel}) ou {} se já está no tamanho máximo.
@@ -278,8 +349,16 @@ func ampliar() -> bool:
 	var prox := proxima_ampliacao()
 	if prox.is_empty() or Jogo.nivel < int(prox.get("nivel", 1)) or not Jogo.gastar(float(prox.get("preco", 0)), "compras"):
 		return false
+	var antes := retangulo_lote()
 	layout["ampliacao"] = int(layout.get("ampliacao", 0)) + 1
 	layout["lote"] = (prox["lote"] as Dictionary).duplicate(true)
+	# a loja cresce pra trás também: a cozinha fica mais funda e tudo dela vai junto com a parede do fundo
+	var dz := retangulo_lote().position.y - antes.position.y
+	if absf(dz) > 0.01:
+		for obj in pecas:
+			if is_instance_valid(obj) and not obj.id_peca in CASCA and obj.position.z < z_cozinha() - 0.05:
+				obj.position.z += dz
+				_atualizar_dados_peca(obj)
 	for obj in pecas.duplicate():
 		if is_instance_valid(obj) and obj.id_peca in CASCA:
 			pecas.erase(obj)
@@ -290,7 +369,7 @@ func ampliar() -> bool:
 	teto.queue_free()
 	_luzes_teto.clear()
 	_montar_teto()
-	_completar_parede_cozinha()
+	_completar_parede_cozinha(Vector2(antes.position.x, antes.end.x))
 	reconstruir_navegacao()
 	Visuais.tocar("estrela_charme")
 	Eventos.avisar(Dados.t("aviso_ampliou"), "bom")
@@ -855,6 +934,8 @@ func _preparar_dia() -> void:
 		if str(it.get("tipo", "")) == "caixa":
 			for ing in [str(it["ingrediente"])] + (it.get("pilha", []) as Array):
 				Jogo.devolver_caixa_a_reserva(str(ing))
+		elif str(it.get("tipo", "")) == "bandeja":
+			ferramenta_devolvida("bandeja")  # de manhã ela está de volta na prateleira
 		solto.queue_free()
 	for p in pratos_na_mesa:  # de noite a louça que sobrou é lavada
 		if is_instance_valid(p):
