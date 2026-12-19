@@ -6,6 +6,9 @@ extends Node3D
 ## - Sempre carregados: o chão (com os marcadores) e as lojas (a do jogador some: a de verdade é a nossa).
 ## - Perto: cada pedaço de 200 m vira um MultiMesh por modelo (data/cidade2/pedacos_cidade2.json).
 ## - Longe: a malha leve do pedaço. A troca é pelo visibility_range com fade (sem código por frame).
+## - Detalhe pequeno (árvore, poste, banco, placa...): em células de CELULA m, só aparece até
+##   `cidade_detalhe` m (perfil gráfico). Chegou perto, aparece; longe, some. Assim sobra GPU pra
+##   resolução e pro nível de detalhe alto de perto.
 ## Nada da cidade fica no lote da loja (LIVRE). Os marcadores ficam em `marcadores` (no espaço da loja),
 ## pros endereços do delivery, os terrenos e as lojas do rival.
 
@@ -17,6 +20,8 @@ const PORTA := Vector3(0, -0.14, 11.3)  # onde o marcador `loja` cai no espaço 
 const LIVRE := Rect2(-16, -12, 32, 40)  # x, z: o lote, a calçada e a rua da loja; nada da cidade aqui
 
 var perto := 240.0  # metros: ver definir_perto
+const CELULA := 50.0  # metros: tamanho da célula dos detalhes pequenos
+const PEQUENO := 7.0  # metros: modelo menor que isso (maior lado) é detalhe
 var marcadores: Dictionary = {}  # nome -> {"pos": Vector3, "giro": float, "extras": Dictionary}
 var instancias := 0  # quantas casas/árvores/peças o MultiMesh montou (pro teste e pra medir)
 static var _malhas: Dictionary = {}  # caminho do .glb -> Mesh (mesclada, uma vez por jogo)
@@ -55,8 +60,14 @@ func montar() -> void:
 ## Até onde (do centro do pedaço) vêm as casas de perto; depois disso, a malha leve. Muda com a qualidade gráfica.
 func definir_perto(m: float) -> void:
 	perto = m
+	var detalhe := float(Graficos.perfil().get("cidade_detalhe", 150.0))
 	for g in find_children("*", "MultiMeshInstance3D", true, false):
 		var gi := g as GeometryInstance3D
+		if gi.has_meta("detalhe"):
+			gi.visibility_range_end = detalhe
+			gi.visibility_range_end_margin = 15.0
+			gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			continue
 		gi.visibility_range_end = perto
 		gi.visibility_range_end_margin = 20.0
 		gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
@@ -184,22 +195,40 @@ func _montar_pedacos() -> void:
 			if malha == null:
 				continue
 			var lista: Array = por_tipo[tipo]
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.mesh = malha
-			mm.instance_count = lista.size()
 			var aabb := malha.get_aabb()
 			var solida := aabb.size.y > 0.8 and aabb.size.x < 60.0 and aabb.size.z < 60.0
-			for i in lista.size():
-				mm.set_instance_transform(i, lista[i])
+			for xf in lista:
 				if solida:
-					_caixa(corpo, lista[i], aabb)
-			var mmi := MultiMeshInstance3D.new()
-			mmi.name = str(tipo)
-			mmi.multimesh = mm
-			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			no_pedaco.add_child(mmi)
+					_caixa(corpo, xf, aabb)
 			instancias += lista.size()
+			if maxf(aabb.size.x, aabb.size.z) * float(lista[0].basis.get_scale().x) >= PEQUENO:
+				no_pedaco.add_child(_multimesh(str(tipo), malha, lista, false))
+				continue
+			# detalhe pequeno: uma célula por MultiMesh, que some sozinha longe
+			var celulas := {}
+			for xf in lista:
+				var k := Vector2i(floori(xf.origin.x / CELULA), floori(xf.origin.z / CELULA))
+				if not celulas.has(k):
+					celulas[k] = []
+				(celulas[k] as Array).append(xf)
+			for k in celulas:
+				no_pedaco.add_child(_multimesh("%s_%d_%d" % [tipo, k.x, k.y], malha, celulas[k], true))
+
+
+func _multimesh(nome: String, malha: Mesh, lista: Array, detalhe: bool) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = malha
+	mm.instance_count = lista.size()
+	for i in lista.size():
+		mm.set_instance_transform(i, lista[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = nome
+	mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if detalhe:
+		mmi.set_meta("detalhe", true)
+	return mmi
 
 
 ## Malha única (mesclada por material) de um modelo do Duet, guardada pro jogo todo.

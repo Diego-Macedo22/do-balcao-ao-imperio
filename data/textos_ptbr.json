@@ -1,4 +1,5 @@
 {
+  "acao_subir_moto": "Subir na moto", "acao_descer_moto": "Descer da moto", "aviso_moto_mao": "Largue o que está na mão pra pilotar", "aviso_moto_subiu": "Frente acelera, trás freia, os lados viram. Bom passeio!",
   "peca_parede": "Parede (módulo de 1 m)", "peca_parede_porta": "Parede com porta vai-e-vem", "peca_janela_entrega": "Janela de entrega", "peca_porta_vaivem": "Porta vai-e-vem",
   "pc_grupo_obra": "Obra", "motivo_parede_limite": "A parede não pode ir mais longe", "motivo_parede_movel": "Tem móvel no caminho da parede", "pc_obra_titulo": "Parede da cozinha (como no The Sims):", "pc_cozinha_maior": "Cozinha maior (+0,5 m) R$ {p}", "pc_cozinha_menor": "Cozinha menor (−0,5 m) R$ {p}", "aviso_parede_movida": "Obra feita: a parede da cozinha mudou de lugar!",
   "aviso_bandeja_lotada": "Bandeja cheia",

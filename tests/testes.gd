@@ -62,6 +62,7 @@ func _ready() -> void:
 	await _teste_decoracao_local()
 	await _teste_bandeja_solta()
 	await _teste_obra()
+	await _teste_moto()
 	print("\n%d/%d testes passaram" % [_total - _falhas, _total])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
 	get_tree().quit(1 if _falhas > 0 else 0)
@@ -3149,5 +3150,40 @@ func _teste_obra() -> void:
 	checar(is_equal_approx(janela_z, z0 + 0.5), "a janela de entrega foi junto")
 	checar(loja.motivo_mover_parede_cozinha(-3.0) != "", "não deixa espremer a cozinha até sumir")
 	checar(bool(Dados.peca("parede").get("movel", false)) and Construcao.new().has_method("_pose_obra"), "módulo de parede é móvel")
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+func _teste_moto() -> void:
+	print("Moto do jogador: sobe, anda rápido, não entra na loja, desce")
+	Jogo.novo_jogo("mina")
+	var loja := _nova_loja()
+	await _esperar(0.2)
+	var j := loja.jogador
+	var m := loja.moto
+	checar(m != null and m.acao(j) == Dados.t("acao_subir_moto"), "moto parada na calçada: Subir na moto")
+	j.global_position = m.global_position + Vector3(0.8, 0.1, 0)
+	m.interagir(j)
+	checar(j.moto == m and m.get_parent() == j, "subiu: a moto vai junto")
+	j.rotation.y = PI / 2.0  # olhando pra -x, ao longo da calçada
+	var antes := j.global_position
+	j.mover_toque = Vector2(0, -1)
+	await _esperar(2.0)
+	j.mover_toque = Vector2.ZERO
+	var andou := Vector2(j.global_position.x - antes.x, j.global_position.z - antes.z).length()
+	checar(andou > 10.0, "de moto anda bem mais rápido que a pé (%.1f m em 2 s)" % andou)
+	checar(j.acao_atual == Dados.t("acao_descer_moto"), "em cima da moto a ação é descer")
+	# de frente pra loja: para na porta
+	j.global_position = Vector3(0, 0.1, 12.0)
+	j.rotation.y = 0.0
+	m.velocidade = 0.0
+	j.mover_toque = Vector2(0, -1)
+	await _esperar(2.0)
+	j.mover_toque = Vector2.ZERO
+	checar(j.global_position.z > loja.retangulo_lote().end.y, "a moto não entra na loja")
+	j.interagir()
+	checar(j.moto == null and m.get_parent() == loja and m.acao(j) == Dados.t("acao_subir_moto"), "desceu: a moto fica onde parou")
+	m.estacionar()
+	checar(m.position.is_equal_approx(MotoJogador.PARADA), "de manhã volta pra vaga")
 	loja.queue_free()
 	await _esperar(0.1)

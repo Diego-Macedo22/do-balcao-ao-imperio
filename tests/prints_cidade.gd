@@ -36,6 +36,19 @@ func _ready() -> void:
 		var img := get_viewport().get_texture().get_image()
 		img.save_png("%s/%s_%s.png" % [_saida, q, p[0]])
 		print("print ", p[0])
+	# em cima da moto
+	var j := loja.jogador
+	j.global_position = loja.moto.global_position + Vector3(0.8, 0.1, 0)
+	loja.moto.interagir(j)
+	j.rotation.y = PI / 2.0
+	j.camera.current = true
+	await _esperar(0.6)
+	get_viewport().get_texture().get_image().save_png("%s/%s_moto.png" % [_saida, q])
+	cam.current = true
+	cam.global_position = j.global_position + Vector3(2.5, 1.6, 2.5)
+	cam.look_at(j.global_position + Vector3(0, 0.6, 0))
+	await _esperar(0.4)
+	get_viewport().get_texture().get_image().save_png("%s/%s_moto_fora.png" % [_saida, q])
 	get_tree().quit()
 
 

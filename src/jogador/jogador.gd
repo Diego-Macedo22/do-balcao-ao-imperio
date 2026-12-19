@@ -20,6 +20,7 @@ var alvo_mover: ObjetoLoja = null  # móvel na mira que dá pra levantar (tecla 
 var acao_mover: String = ""
 var bloqueado: bool = false
 var mover_toque: Vector2 = Vector2.ZERO
+var moto: MotoJogador = null  # pilotando a moto (MotoJogador)
 
 var _raio: RayCast3D
 var _raio_mover: RayCast3D
@@ -106,6 +107,9 @@ func _physics_process(delta: float) -> void:
 	var dir := transform.basis * Vector3(dir2.x, 0.0, dir2.y)
 	velocity.x = dir.x * VELOCIDADE
 	velocity.z = dir.z * VELOCIDADE
+	if moto != null:
+		moto.pilotar(self, dir2, delta)
+		dir2 = Vector2.ZERO  # sem balanço de passos em cima da moto
 	velocity.y = 0.0 if is_on_floor() else velocity.y - 9.8 * delta
 	move_and_slide()
 	if global_position.y < -6.0:  # rede de segurança: se um dia achar um buraco, volta pra calçada da loja
@@ -133,6 +137,10 @@ func _atualizar_alvo() -> void:
 		acao_mover = loja.construcao.acao_levantar(alvo_mover)
 		if acao_mover == "":
 			alvo_mover = null
+	if moto != null:  # pilotando: a única ação é descer
+		alvo = moto
+		acao_atual = moto.acao(self)
+		return
 	var novo: Node = null
 	if not bloqueado:
 		if _raio.is_colliding():

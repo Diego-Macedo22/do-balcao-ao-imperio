@@ -45,6 +45,7 @@ var cidade: Cidade  # a cidade 2 do Duet em volta (só quando os modelos existem
 var fritadeira: Fritadeira
 var fogao: Fogao
 var forno_pizza: FornoPizza
+var moto: MotoJogador  # a moto do jogador, pra passear pela cidade
 var bancada_pizza: BancadaPizza
 var _avisou_pizza := false
 var maquina_bebida: MaquinaBebida  # a primeira estação de bebida (compatível com quem só usa uma)
@@ -99,6 +100,9 @@ func _ready() -> void:
 	delivery = Delivery.new()
 	delivery.loja = self
 	add_child(delivery)
+	moto = MotoJogador.new()
+	moto.loja = self
+	add_child(moto)
 	jogador = Jogador.new()
 	jogador.name = "Jogador"
 	jogador.loja = self
@@ -899,6 +903,8 @@ func _montar_rival() -> void:
 
 
 func _preparar_dia() -> void:
+	if is_instance_valid(moto):
+		moto.estacionar()  # de manhã a moto está na vaga
 	if delivery != null:
 		delivery.novo_dia()
 	_critico_vem = false
