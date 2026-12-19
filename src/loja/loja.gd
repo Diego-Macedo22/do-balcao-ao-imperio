@@ -553,6 +553,29 @@ func charme_estrelas() -> float:
 	return Charme.estrelas(charme_pontos())
 
 
+## Enfeites montados ({id, pos}) pra conta da decoração no lugar.
+func enfeites() -> Array:
+	var r := []
+	for obj in pecas:
+		if is_instance_valid(obj) and not obj.is_queued_for_deletion() and Charme.da_peca(obj.id_peca) > 0.0:
+			r.append({"id": obj.id_peca, "pos": obj.global_position})
+	return r
+
+
+func _raio(chave: String, padrao: float) -> float:
+	return float(Dados.construcao.get("charme", {}).get(chave, padrao))
+
+
+func decoracao_mesa(mesa: Node3D) -> Dictionary:
+	if not is_instance_valid(mesa):
+		return {}
+	return Charme.local(enfeites(), mesa.global_position, _raio("raio_mesa", 2.0))
+
+
+func decoracao_balcao() -> Dictionary:
+	return Charme.local(enfeites(), ponto_pedido, _raio("raio_balcao", 2.5))
+
+
 static func giro_da_entrada(dados_peca: Dictionary) -> float:
 	if dados_peca.has("giro"):
 		return deg_to_rad(float(dados_peca["giro"]))
@@ -975,6 +998,7 @@ func proximo_dia(balanco: Dictionary) -> void:
 	var nivel_antes := Jogo.nivel
 	# a cortina fecha, o dia vira por trás e ela abre no "Dia N" com as novidades (TransicaoDia)
 	TransicaoDia.tocar(self, func():
+		Carreira.fim_do_dia(Jogo.funcionarios, charme_estrelas())
 		Jogo.fechar_dia(balanco)
 		_preparar_dia(),
 		[], Callable(), nivel_antes)
@@ -1033,6 +1057,7 @@ func _novo_cliente() -> void:
 	# paciência menor quando o preço está alto
 	c.paciencia_max /= pow(Jogo.preco_mult, 1.2)
 	c.paciencia_max *= Charme.mult_paciencia(charme_estrelas())  # loja bonita: o cliente espera mais feliz
+	c.paciencia_max *= Charme.mult_paciencia_local(decoracao_balcao())  # balcão enfeitado: a fila espera com calma
 	c.paciencia_max *= DiaEspecial.mult_paciencia()  # chuva: mais paciência; boato do rival: menos
 	c.paciencia = c.paciencia_max
 	c.global_position = nascer + Vector3(_rng.randf_range(-2, 2), 0, 0)
@@ -1327,6 +1352,13 @@ func lugares_de(obj: ObjetoLoja) -> Array:
 
 
 ## A mesa (superfície do salão) ao alcance de quem senta em `p`, ou null. O balcão de pedidos não conta.
+func eh_mesa(o: ObjetoLoja) -> bool:
+	if not Superficie.tem(o):
+		return false
+	var cat := Dados.peca(o.id_peca)
+	return str(cat.get("papel", "")) != "balcao" and str(cat.get("grupo", "salao")) == "salao"
+
+
 func mesa_do_lugar(p: Vector3) -> ObjetoLoja:
 	var melhor: ObjetoLoja = null
 	var menor := ALCANCE_ASSENTO
@@ -1375,6 +1407,11 @@ func reservar_assento(c: Cliente) -> bool:
 				"d": Vector2(p.x - ponto_pedido.x, p.z - ponto_pedido.z).length()})
 	if opcoes.is_empty():
 		return false
+	# mesa enfeitada atrai: cada 10% de gorjeta a mais "encurta" o caminho em 1 m
+	var orn := enfeites()
+	for op in opcoes:
+		var m := Charme.mult_gorjeta_local(Charme.local(orn, op["mesa"].global_position, _raio("raio_mesa", 2.0)))
+		op["d"] = float(op["d"]) - (m - 1.0) * 10.0
 	opcoes.sort_custom(func(a, b): return a["d"] < b["d"])
 	c.assento = opcoes[0]
 	_assentos[_chave_assento(opcoes[0]["obj"], opcoes[0]["k"])] = c

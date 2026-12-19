@@ -103,11 +103,11 @@ Também no celular: botão do **livro de receitas** no canto de cima da tela de 
 
 | # | Mecânica (jogos) | Grupo | Por quê |
 |---|---|---|---|
-| 1 | Pedido que vira conversa, clientes fixos com história (Good Pizza, My Cafe) | ✅ Entra | Já temos os clientes fixos da Marin e falas; falta o pedido "do jeito deles". |
+| 1 | Pedido que vira conversa, clientes fixos com história (Good Pizza, My Cafe) | ✅ Entrou | Fixos pedem o favorito, do jeito deles, com falas próprias. |
 | 2 | Paciência em corações e tipos de cliente (Diner Dash) | ✅ Já tem | Corações em anel em cima da cabeça; anotar devolve um. |
 | 3 | Carregar pilha na mão e agir chegando perto (Burger Please!, Pizza Ready!) | ✅ Só caixas | Entrou só pras caixas de estoque (até 3 na mão). |
-| 4 | Funcionário que sobe de nível e tem felicidade (Restaurant Tycoon 2, My Cafe) | ✅ Entra | Já sorteamos nome e mania; nível e felicidade são o passo seguinte. |
-| 5 | Decoração com efeito de verdade (Cafe Master Story, My Cafe) | ✅ Entra | O charme já existe; falta enfeite perto da estação valer gorjeta/preço. |
+| 4 | Funcionário que sobe de nível e tem felicidade (Restaurant Tycoon 2, My Cafe) | ✅ Entrou | Nível 1–10 por tarefa, lanche prata/ouro, habilidades nos níveis 3/6/9, felicidade e aumento no PC. |
+| 5 | Decoração com efeito de verdade (Cafe Master Story, My Cafe) | ✅ Entrou | Enfeite perto da mesa dá gorjeta e atrai cliente; perto do balcão, fila mais paciente; cantinho completo (planta+luz+arte) ganha bônus. |
 | 6 | Delivery com prazo e gorjeta que cai (Supermarket Simulator, Bakery Simulator) | ✅ Entrou | Entregador da loja, mapa da cidade 2, prazo e gorjeta pela rapidez. |
 | 7 | Cada tipo de restaurante como capítulo (Eatventure, Idle Restaurant Tycoon) | ⏳ Depois | Foco na lanchonete por agora. |
 | 8 | Restaurante de evento por tempo limitado (Idle Restaurant Tycoon) | ❌ Fora por ora | Coisa de jogo-serviço. |

@@ -187,6 +187,20 @@ func nome() -> String:
 	return str(dados.get("nome", "?"))
 
 
+## Tempo de tudo que ele faz: a mania (trait) vezes a carreira (nível, felicidade, ágil).
+func _mult_tempo() -> float:
+	return float(trait_dados.get("tempo_mult", 1.0)) * Carreira.mult_tempo(dados)
+
+
+func _chance_dormir() -> float:
+	return float(trait_dados.get("chance_dormir", 0.0)) * Carreira.mult_sono(dados)
+
+
+## Nome com o nível em cima da cabeça.
+func _titulo() -> String:
+	return "%s ★%d" % [nome(), Carreira.nivel(dados)]
+
+
 func _process(delta: float) -> void:
 	_tempo -= delta
 	var andando := not _rota.is_empty()
@@ -196,10 +210,10 @@ func _process(delta: float) -> void:
 	Visuais.animar(_corpo, anim)
 	match estado:
 		"livre":
-			_rotulo.text = nome()
+			_rotulo.text = _titulo()
 			if Jogo.fase == "aberta" or Jogo.fase == "fechando":
 				_sem_sono -= delta
-				if _sem_sono <= 0.0 and _rng.randf() < float(trait_dados.get("chance_dormir", 0.0)) * delta:
+				if _sem_sono <= 0.0 and _rng.randf() < _chance_dormir() * delta:
 					estado = "dormindo"
 					_tempo = 8.0
 					_sem_sono = 120.0  # depois de um cochilo, fica um bom tempo acordado
@@ -228,26 +242,26 @@ func _process(delta: float) -> void:
 				elif not andando:
 					_cuidar_sobras()
 		"anotando":
-			_rotulo.text = nome() + "\n✎"
+			_rotulo.text = _titulo() + "\n✎"
 			if not _cliente_valido(["balcao"]):
 				_largar()
 			elif _tempo <= 0.0:
 				loja.anotar_pedido(cliente, "funcionario")
 				_tentar_cozinhar()
 		"sem_estoque":
-			_rotulo.text = nome() + "\n!"
+			_rotulo.text = _titulo() + "\n!"
 			if not _cliente_valido(["esperando"]):
 				_largar()
 			elif _tempo <= 0.0:
 				_tentar_cozinhar()
 		"preparando":
-			_rotulo.text = nome() + ("\n♪" if str(dados["trait"]) == "cantor" else "\n#%d" % cliente.numero if is_instance_valid(cliente) else "")
+			_rotulo.text = _titulo() + ("\n♪" if str(dados["trait"]) == "cantor" else "\n#%d" % cliente.numero if is_instance_valid(cliente) else "")
 			if not _cliente_valido(["esperando"]):
 				_desistir_do_pedido()
 			elif not andando:
 				_preparar(delta)
 		"dormindo":
-			_rotulo.text = nome() + "\nZzz"
+			_rotulo.text = _titulo() + "\nZzz"
 			if _tempo <= 0.0:
 				acordar()
 
@@ -562,7 +576,7 @@ func _preparar(delta: float) -> void:
 					return
 				_ir(_ponto_de(loja.bancada), func():
 					if _cortar < 0.0 and Jogo.usar_da_estacao("batata"):
-						_cortar = TEMPO_CORTAR * float(trait_dados.get("tempo_mult", 1.0))
+						_cortar = TEMPO_CORTAR * _mult_tempo()
 						Visuais.tocar("cortar"))
 				return
 			_cortar -= delta
@@ -585,7 +599,7 @@ func _preparar(delta: float) -> void:
 	if not _pronto:
 		if _montar < 0.0:
 			_ir(_ponto_de(loja.bancada), func():
-				_montar = float(funcao_dados.get("tempo_montar", 3.0)) * float(trait_dados.get("tempo_mult", 1.0)) \
+				_montar = float(funcao_dados.get("tempo_montar", 3.0)) * _mult_tempo() \
 					* float(loja.fluxo.get("mult", 1.0)) \
 					* (1.8 if _cliente_valido(["esperando"]) and Pratos.eh_novo(cliente.pedido.receita) else 1.0))  # cozinha bem montada: monta mais rápido
 			return
@@ -599,6 +613,7 @@ func _preparar(delta: float) -> void:
 	_ir(destino, func():
 		if _cliente_valido(["esperando"]):
 			loja.deixar_lanche_pronto(_fazer_lanche())
+			Carreira.ganhar(dados)
 			cliente.reservado = false
 		_largar())
 
@@ -608,7 +623,7 @@ func _fazer_lanche() -> Dictionary:
 	if _rng.randf() < float(trait_dados.get("chance_erro", 0.0)) * 0.5 and ingredientes.size() > 2:
 		ingredientes.remove_at(ingredientes.size() - 1)  # desastrado: esquece o último
 	var lanche := {"tipo": "lanche", "ingredientes": ingredientes, "pontos_carne": _pontos.duplicate(),
-		"fritas": _fritas, "numero": cliente.numero, "gorjeta_mult": float(trait_dados.get("gorjeta_mult", 1.0))}
+		"fritas": _fritas, "numero": cliente.numero, "gorjeta_mult": float(trait_dados.get("gorjeta_mult", 1.0)) * Carreira.mult_gorjeta(dados)}
 	var prato := str(Dados.ramo(Jogo.ramo).get("cardapio", {}).get(cliente.pedido.receita, {}).get("prato", ""))
 	if prato != "":
 		lanche["prato"] = prato
@@ -646,7 +661,7 @@ func _ir(alvo: Vector3, ao_chegar: Callable) -> void:
 
 
 func _andar(delta: float) -> void:
-	var vel := VELOCIDADE / float(trait_dados.get("tempo_mult", 1.0))
+	var vel := VELOCIDADE / _mult_tempo()
 	var alvo: Vector3 = _rota[0]
 	alvo.y = global_position.y
 	var dif := alvo - global_position

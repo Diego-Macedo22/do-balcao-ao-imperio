@@ -541,6 +541,14 @@ func interagir(j: Jogador) -> void:
 				receber_lanche(lanche, float(lanche.get("gorjeta_mult", 1.0)))
 
 
+## Gorjeta pela decoração perto de onde ele comeu: a mesa dele ou, sem mesa, o balcão.
+func _mult_decoracao_local() -> float:
+	if loja == null or not loja.has_method("decoracao_mesa"):
+		return 1.0
+	var mesa = assento.get("mesa") if not assento.is_empty() else null
+	return Charme.mult_gorjeta_local(loja.decoracao_mesa(mesa) if mesa != null else loja.decoracao_balcao())
+
+
 func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 	var ramo_dados := Dados.ramo(Jogo.ramo)
 	avaliacao = pedido.avaliar(lanche, ramo_dados, tipo == "exigente")
@@ -554,7 +562,8 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 	bonus_combo *= DiaEspecial.mult_gorjeta(pedido.receita, loja.fracao_do_dia() if loja != null and loja.has_method("fracao_do_dia") else 0.0)
 	pagamento = Pedido.calcular_pagamento(pedido.preco(lanche, ramo_dados), nota_lanche,
 		espera, float(dados_tipo.get("gorjeta_mult", 1.0)) * gorjeta_mult_extra * Jogo.efeito("gorjeta_mult", 1.0) * bonus_combo * pedido.capricho \
-			* (Charme.mult_gorjeta(loja.charme_estrelas()) if loja != null and loja.has_method("charme_estrelas") else 1.0))
+			* (Charme.mult_gorjeta(loja.charme_estrelas()) if loja != null and loja.has_method("charme_estrelas") else 1.0) \
+			* _mult_decoracao_local())
 	if bool(avaliacao.get("combo", false)) and pagamento["paga"]:
 		Eventos.avisar(Dados.t("aviso_combo"), "bom")
 	var nota := Pedido.nota_final(nota_lanche, espera) if pagamento["paga"] else nota_lanche

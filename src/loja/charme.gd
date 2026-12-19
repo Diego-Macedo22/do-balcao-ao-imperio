@@ -57,3 +57,62 @@ static func mult_gorjeta(e: float) -> float:
 static func texto_estrelas(e: float) -> String:
 	var n := clampi(int(round(e)), 0, 5)
 	return "★".repeat(n) + "☆".repeat(5 - n)
+
+
+# --- Decoração no lugar certo (Cafe Master Story) ------------------------------------------
+## Além do charme da loja toda, o enfeite vale onde está: perto de uma mesa, quem senta ali dá mais
+## gorjeta (e prefere essa mesa); perto do balcão, a fila espera com mais calma. Um "cantinho completo"
+## (3 tipos diferentes por perto: planta, luz, quadro/arte, enfeite de mesa) ganha um bônus a mais.
+
+## Tipo do enfeite pro cantinho completo.
+static func tipo_enfeite(id: String) -> String:
+	var cat := Dados.peca(id)
+	for chave in ["planta", "flor", "vaso", "bougainvillea", "floreira", "trelica", "arranjo", "samambaia"]:
+		if id.contains(chave):
+			return "planta"
+	for chave in ["luminaria", "pendente", "lanterna", "arandela", "varal_luzes", "candelabro", "poste", "neon"]:
+		if id.contains(chave):
+			return "luz"
+	if bool(cat.get("em_cima", false)):
+		return "mesa"
+	for chave in ["quadro", "lousa", "letreiro", "placa", "painel", "menu", "cardapio", "espelho", "poster", "tv"]:
+		if id.contains(chave):
+			return "arte"
+	return "outro"
+
+
+## Pontos e tipos dos enfeites de `objs` ({id, pos}) a até `raio` de `ponto`; repetido vale menos.
+static func local(objs: Array, ponto: Vector3, raio: float) -> Dictionary:
+	var total := 0.0
+	var vistos := {}
+	var tipos := {}
+	var repetida := _cfg("repetida", 0.5)
+	for o in objs:
+		var p := da_peca(str(o["id"]))
+		if p <= 0.0:
+			continue
+		var pos: Vector3 = o["pos"]
+		if Vector2(pos.x - ponto.x, pos.z - ponto.z).length() > raio:
+			continue
+		var n := int(vistos.get(o["id"], 0))
+		vistos[o["id"]] = n + 1
+		total += p * pow(repetida, n)
+		var t := tipo_enfeite(str(o["id"]))
+		if t != "outro":
+			tipos[t] = true
+	return {"pontos": total, "tipos": tipos.size(), "completo": tipos.size() >= int(_cfg("tipos_cantinho", 3))}
+
+
+static func _fator(info: Dictionary, maximo: float) -> float:
+	var f := minf(float(info.get("pontos", 0.0)) / maxf(_cfg("escala_local", 30.0), 0.01), 1.0) * maximo
+	if bool(info.get("completo", false)):
+		f += _cfg("bonus_cantinho", 0.1)
+	return 1.0 + f
+
+
+static func mult_gorjeta_local(info: Dictionary) -> float:
+	return _fator(info, _cfg("gorjeta_local_max", 0.2))
+
+
+static func mult_paciencia_local(info: Dictionary) -> float:
+	return _fator(info, _cfg("paciencia_local_max", 0.15))

@@ -58,6 +58,8 @@ func _ready() -> void:
 	await _teste_delivery()
 	await _teste_dia_especial()
 	await _teste_especial_e_fluxo()
+	_teste_carreira()
+	await _teste_decoracao_local()
 	print("\n%d/%d testes passaram" % [_total - _falhas, _total])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
 	get_tree().quit(1 if _falhas > 0 else 0)
@@ -2997,3 +2999,58 @@ func _teste_especial_e_fluxo() -> void:
 	EspecialDaCasa.aplicar()
 	Jogo.demo = false
 	await _esperar(0.2)
+
+
+func _teste_carreira() -> void:
+	print("Carreira do funcionário (nível, felicidade, habilidades)")
+	var f := {"nome": "Teste", "funcao": "cozinheiro", "trait": "cantor", "salario": 40.0}
+	checar(Carreira.nivel(f) == 1 and Carreira.felicidade(f) == 70.0, "começa nível 1, felicidade 70")
+	var t1 := Carreira.mult_tempo(f)
+	for i in Carreira.xp_para(1):
+		Carreira.ganhar(f)
+	checar(Carreira.nivel(f) == 2, "6 tarefas: nível 2")
+	checar(Carreira.mult_tempo(f) < t1, "nível maior: mais rápido")
+	while Carreira.nivel(f) < 3:
+		Carreira.ganhar(f)
+	checar(Carreira.escolhas_pendentes(f) == 1, "nível 3: uma habilidade pra escolher")
+	checar(Carreira.escolher(f, "agil") and not Carreira.escolher(f, "caprichoso"), "escolhe uma, a próxima só no nível 6")
+	checar(Carreira.opcoes(f).size() == 2 and Carreira.tem_habilidade(f, "agil"), "ágil aprendida")
+	while Carreira.nivel(f) < 8:
+		Carreira.ganhar(f)
+	checar(Carreira.qualidade(f) == 2 and Carreira.mult_gorjeta(f) > 1.25, "nível 8: lanche ouro, gorjeta maior")
+	f["tarefas_hoje"] = 60
+	checar(Carreira.variacao_do_dia(f, 0.0) < 0.0, "sobrecarga deixa chateado")
+	Carreira.fim_do_dia([f], 0.0)
+	checar(Carreira.felicidade(f) < 70.0 and int(f["tarefas_hoje"]) == 0, "fim do dia aplica e zera as tarefas")
+	f["felicidade"] = 20.0
+	var lento := Carreira.mult_tempo(f)
+	checar(Carreira.mult_sono({"felicidade": 20.0}) == 2.0, "triste cochila mais")
+	var antes_sal := float(f["salario"])
+	checar(Carreira.dar_aumento(f) > 0.0 and float(f["salario"]) > antes_sal and Carreira.felicidade(f) == 45.0, "aumento: salário e felicidade sobem")
+	checar(Carreira.dar_aumento(f) == 0.0, "um aumento por dia")
+	checar(Carreira.mult_tempo(f) < lento, "menos triste, menos lento")
+
+
+func _teste_decoracao_local() -> void:
+	print("Decoração no lugar (mesa e balcão)")
+	checar(Charme.tipo_enfeite("planta_vaso") == "planta" and Charme.tipo_enfeite("luminaria_chao") == "luz" \
+		and Charme.tipo_enfeite("quadro_menu") == "arte", "tipos de enfeite")
+	var loja := _nova_loja()
+	await _esperar(0.1)
+	var mesa: ObjetoLoja = null
+	for o in loja.pecas:
+		if loja.eh_mesa(o):
+			mesa = o
+			break
+	checar(mesa != null, "achou uma mesa")
+	var antes := Charme.mult_gorjeta_local(loja.decoracao_mesa(mesa))
+	var p := mesa.global_position
+	for id in ["planta_vaso", "luminaria_chao", "quadro_menu"]:
+		loja.colocar_peca({"id": id, "pos": [p.x + 0.6, 0, p.z + 0.6]})
+	var info := loja.decoracao_mesa(mesa)
+	checar(bool(info["completo"]), "planta + luz + quadro: cantinho completo")
+	checar(Charme.mult_gorjeta_local(info) > antes + 0.1, "mesa enfeitada dá mais gorjeta")
+	var longe := Charme.local(loja.enfeites(), p + Vector3(20, 0, 0), 2.0)
+	checar(float(longe["pontos"]) == 0.0, "enfeite longe não conta")
+	loja.queue_free()
+	await _esperar(0.1)

@@ -116,7 +116,21 @@ func atualizar(j: Jogador, delta: float, forcar := false) -> void:
 func acao_colocar() -> String:
 	if motivo != "":
 		return "!" + Dados.t(motivo)
-	return Dados.t("acao_colocar", {"nome": nome_peca(id)})
+	return Dados.t("acao_colocar", {"nome": nome_peca(id)}) + _dica_decoracao()
+
+
+## Enfeite na mão: diz o que ele faz onde vai ficar (perto da mesa, gorjeta; do balcão, paciência).
+func _dica_decoracao() -> String:
+	if Charme.da_peca(id) <= 0.0 or loja == null:
+		return ""
+	var p := transform_alvo.origin
+	if Vector2(p.x - loja.ponto_pedido.x, p.z - loja.ponto_pedido.z).length() <= float(Dados.construcao.get("charme", {}).get("raio_balcao", 2.5)):
+		return "  ·  " + Dados.t("dica_enfeite_balcao")
+	for mesa in loja.pecas:
+		if is_instance_valid(mesa) and loja.eh_mesa(mesa) \
+				and Vector2(p.x - mesa.global_position.x, p.z - mesa.global_position.z).length() <= float(Dados.construcao.get("charme", {}).get("raio_mesa", 2.0)):
+			return "  ·  " + Dados.t("dica_enfeite_mesa")
+	return ""
 
 
 ## Põe o móvel onde o fantasma está. Devolve true se colocou.

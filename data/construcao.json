@@ -7,7 +7,7 @@
     "repetida": 0.5,
     "escala": 60,
     "paciencia_por_estrela": 0.04,
-    "gorjeta_por_estrela": 0.05
+    "gorjeta_por_estrela": 0.05, "raio_mesa": 2.0, "raio_balcao": 2.5, "escala_local": 30, "gorjeta_local_max": 0.2, "paciencia_local_max": 0.15, "tipos_cantinho": 3, "bonus_cantinho": 0.1
   },
   "reforma": {
     "_doc": "Pintura das paredes e piso da loja inteira, comprados na aba Reforma do computador. id da pintura = sufixo dos módulos parede_<id> da Marin (a porta e a janela de entrega usam parede_porta_<id>/janela_entrega_<id>; creme_cozy usa as de creme). id do piso = módulo piso_<id>. charme = pontos que somam quando não é o de fábrica.",

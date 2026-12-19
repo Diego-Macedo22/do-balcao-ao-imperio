@@ -63,12 +63,12 @@ func _process(delta: float) -> void:
 	Visuais.animar(_corpo, "andando" if andando else "parado")
 	_animar_bracos()
 	if estado == "dormindo":
-		_rotulo.text = nome() + "\nZzz"
+		_rotulo.text = _titulo() + "\nZzz"
 		if _tempo <= 0.0:
 			acordar()
 		return
 	if estado == "livre" and (Jogo.fase == "aberta" or Jogo.fase == "fechando") \
-			and _rng.randf() < float(trait_dados.get("chance_dormir", 0.0)) * delta:
+			and _rng.randf() < _chance_dormir() * delta:
 		_largar_tudo()
 		estado = "dormindo"
 		_tempo = 15.0
@@ -81,7 +81,7 @@ func _process(delta: float) -> void:
 
 
 func _tempo_de(chave: String, padrao: float) -> float:
-	return float(funcao_dados.get(chave, padrao)) * float(trait_dados.get("tempo_mult", 1.0))
+	return float(funcao_dados.get(chave, padrao)) * _mult_tempo()
 
 
 # --- Atendente ------------------------------------------------------------------
@@ -89,7 +89,7 @@ func _tempo_de(chave: String, padrao: float) -> float:
 func _atender() -> void:
 	match estado:
 		"livre":
-			_rotulo.text = nome()
+			_rotulo.text = _titulo()
 			if not _rota.is_empty():
 				return
 			if global_position.distance_to(posto()) > 0.3:
@@ -103,12 +103,13 @@ func _atender() -> void:
 				_tempo = _tempo_de("tempo_anotar", 1.2)
 				_olhar(c.global_position)
 		"anotando":
-			_rotulo.text = nome() + "\n✎"
+			_rotulo.text = _titulo() + "\n✎"
 			if not _cliente_valido(["balcao"]):
 				_largar_tudo()
 			elif _tempo <= 0.0:
 				cliente.reservado = false
 				loja.anotar_pedido(cliente, "atendente")
+				Carreira.ganhar(dados)
 				cliente = null
 				estado = "livre"
 
@@ -118,7 +119,7 @@ func _atender() -> void:
 func _servir_mesa(andando: bool) -> void:
 	match estado:
 		"livre":
-			_rotulo.text = nome()
+			_rotulo.text = _titulo()
 			if andando:
 				return
 			var l := _proximo_lanche_pronto()
@@ -140,15 +141,15 @@ func _servir_mesa(andando: bool) -> void:
 			elif global_position.distance_to(posto()) > 0.3:
 				_ir(posto(), Callable())
 		"recolhendo":
-			_rotulo.text = nome() + "\n🍽"
+			_rotulo.text = _titulo() + "\n🍽"
 			if not is_instance_valid(_louca) or not loja.pratos_na_mesa.has(_louca):
 				_largar_tudo()  # o jogador recolheu antes
 		"buscando":
-			_rotulo.text = nome() + "\n…"
+			_rotulo.text = _titulo() + "\n…"
 			if not is_instance_valid(_pronto_alvo) or not loja.lanches_prontos.has(_pronto_alvo):
 				_largar_tudo()  # o jogador pegou antes
 		"servindo":
-			_rotulo.text = nome() + "\n" + MaquinaBebida.nome(cliente.pedido.bebida if is_instance_valid(cliente) else "")
+			_rotulo.text = _titulo() + "\n" + MaquinaBebida.nome(cliente.pedido.bebida if is_instance_valid(cliente) else "")
 			var m: MaquinaBebida = loja.maquina_do_sabor(cliente.pedido.bebida) if is_instance_valid(cliente) else null
 			if not is_instance_valid(m) or not _cliente_valido(["esperando"]):
 				_levar_ao_cliente()
@@ -163,11 +164,11 @@ func _servir_mesa(andando: bool) -> void:
 				_mostrar_na_mao()
 				_buscar_extra_ou_levar()
 		"pegando_extra":
-			_rotulo.text = nome() + "\n" + Extras.nome(cliente.pedido.extra if is_instance_valid(cliente) else "")
+			_rotulo.text = _titulo() + "\n" + Extras.nome(cliente.pedido.extra if is_instance_valid(cliente) else "")
 			if not _cliente_valido(["esperando"]):
 				_largar_tudo()
 		"levando":
-			_rotulo.text = nome() + "\n#%d" % int(_lanche.get("numero", 0))
+			_rotulo.text = _titulo() + "\n#%d" % int(_lanche.get("numero", 0))
 			if not _cliente_valido(["esperando"]):
 				_largar_tudo()
 
@@ -252,6 +253,7 @@ func _recolher_louca() -> void:
 	if is_instance_valid(_louca) and loja.pratos_na_mesa.has(_louca):
 		_olhar(_louca.global_position)
 		_louca.recolher()
+		Carreira.ganhar(dados)
 	_louca = null
 	estado = "livre"
 
@@ -259,7 +261,8 @@ func _recolher_louca() -> void:
 func _entregar() -> void:
 	if _cliente_valido(["esperando"]):
 		_olhar(cliente.global_position)
-		cliente.receber_lanche(_lanche, float(_lanche.get("gorjeta_mult", 1.0)))
+		cliente.receber_lanche(_lanche, float(_lanche.get("gorjeta_mult", 1.0)) * Carreira.mult_gorjeta(dados))
+		Carreira.ganhar(dados)
 	_lanche = {}
 	_mostrar_na_mao()
 	cliente = null
@@ -317,7 +320,7 @@ func _mostrar_na_mao() -> void:
 func _zelar(andando: bool) -> void:
 	match estado:
 		"livre":
-			_rotulo.text = nome()
+			_rotulo.text = _titulo()
 			if andando:
 				return
 			if _lixo_pra_tirar():
@@ -334,7 +337,7 @@ func _zelar(andando: bool) -> void:
 			elif global_position.distance_to(posto()) > 0.3:
 				_ir(posto(), Callable())
 		"indo_varrer":
-			_rotulo.text = nome()
+			_rotulo.text = _titulo()
 			if not is_instance_valid(_sujeira) or not loja.sujeiras.has(_sujeira):
 				_largar_tudo()
 		"varrendo", "esfregando":
@@ -344,6 +347,7 @@ func _zelar(andando: bool) -> void:
 				# zelador profissional: a pá recolhe (nada de sair voando); a mancha some no pano
 				var esfregou := estado == "esfregando"
 				loja.sujeira_limpa(_sujeira, self, "esfregada" if esfregou else "pa")
+				Carreira.ganhar(dados)
 				_sujeira = null
 				estado = "livre"
 				_guardar_balde(-1.0)  # o balde vai embora; a placa fica até o chão secar
@@ -373,7 +377,7 @@ func _zelar(andando: bool) -> void:
 				estado = "esfregando"
 				_tempo = _tempo_de("tempo_varrer", 1.6) * 0.8
 		"indo_lixeira", "levando_lixo":
-			_rotulo.text = nome()
+			_rotulo.text = _titulo()
 			if not andando and _tempo <= -8.0:
 				_largar_tudo()  # travou no caminho: desiste
 		"arremessando":

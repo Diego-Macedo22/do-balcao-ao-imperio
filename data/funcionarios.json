@@ -83,5 +83,38 @@
     "Dona Cleusa",
     "Duda"
   ],
-  "_doc_sexo": "Cada função tem o modelo-base e, se existir, a versão do outro sexo (funcionario_<funcao>_m / _f). O nome do candidato sai da lista do sexo sorteado."
+  "_doc_sexo": "Cada função tem o modelo-base e, se existir, a versão do outro sexo (funcionario_<funcao>_m / _f). O nome do candidato sai da lista do sexo sorteado.",
+  "carreira": {
+    "_doc": "Nível, felicidade e habilidades (src/funcionario/carreira.gd).",
+    "xp_base": 6,
+    "xp_por_nivel": 4,
+    "nivel_max": 10,
+    "rapidez_por_nivel": 0.03,
+    "nivel_prata": 5,
+    "nivel_ouro": 8,
+    "mult_prata": 1.15,
+    "mult_ouro": 1.3,
+    "niveis_habilidade": [
+      3,
+      6,
+      9
+    ],
+    "mult_agil": 0.85,
+    "mult_caprichoso": 1.15,
+    "felicidade_inicial": 70,
+    "feliz_a_partir": 70,
+    "triste_abaixo": 35,
+    "mult_feliz": 0.92,
+    "mult_triste": 1.2,
+    "base_dia": 2,
+    "por_estrela_charme": 1,
+    "tarefas_confortaveis": 25,
+    "por_tarefa_a_mais": 0.5,
+    "max_sobrecarga": 15,
+    "folga": 3,
+    "salario_por_nivel": 0.05,
+    "salario_baixo": 6,
+    "aumento": 0.15,
+    "felicidade_aumento": 25
+  }
 }

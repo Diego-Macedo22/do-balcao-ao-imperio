@@ -637,8 +637,7 @@ func _montar_equipe() -> void:
 	for filho in _area_equipe.get_children():
 		filho.queue_free()
 	for f in Jogo.funcionarios:
-		_area_equipe.add_child(Tema.rotulo(Dados.t("pc_funcionario_linha", {"funcao": Dados.t("funcao_" + str(f.get("funcao", "cozinheiro"))),
-			"nome": f["nome"], "trait": Dados.t("trait_" + str(f["trait"]))}), 22))
+		_linha_funcionario(f)
 	var dia_libera := 1 if Jogo.demo else int(Dados.cfg("dia_libera_contratacao", 2))
 	if Jogo.dia < dia_libera:
 		_area_equipe.add_child(Tema.rotulo(Dados.t("pc_contratacao_bloqueada", {"dia": dia_libera}), 22, Color(Tema.TEXTO, 0.6)))
@@ -670,6 +669,57 @@ func _montar_equipe() -> void:
 	h.add_child(Tema.botao(Dados.t("pc_contratar_botao"), _contratar, Vector2(240, 64)))
 	h.add_child(Tema.botao(Dados.t("pc_outro_candidato"), _novo_candidato.bind(fc), Vector2(280, 64)))
 	_area_equipe.add_child(h)
+
+
+## Uma linha da equipe: função, nome, mania, nível, humor e salário; barra de experiência;
+## aumento (1 por dia) e, quando sobe pro nível 3, 6 ou 9, a escolha da habilidade.
+func _linha_funcionario(f: Dictionary) -> void:
+	var entregador := str(f.get("funcao", "")) == "entregador"
+	var n := Delivery.nivel_de(int(f.get("entregas", 0))) if entregador else Carreira.nivel(f)
+	var hs := ", ".join(Carreira.habilidades(f).map(func(h): return Dados.t("hab_" + str(h))))
+	var texto := Dados.t("pc_funcionario_linha", {"funcao": Dados.t("funcao_" + str(f.get("funcao", "cozinheiro"))),
+		"nome": f["nome"], "trait": Dados.t("trait_" + str(f["trait"]))})
+	texto += "  ·  ★%d  ·  %s %d%%  ·  R$ %.0f" % [n, Dados.t("humor_" + Carreira.humor(f)), int(Carreira.felicidade(f)), float(f.get("salario", 0))]
+	if hs != "":
+		texto += "  ·  " + hs
+	if Carreira.qualidade(f) > 0:
+		texto += "  ·  " + Dados.t("qualidade_%d" % Carreira.qualidade(f))
+	var cor := Tema.ALERTA if Carreira.humor(f) == "triste" else Tema.TEXTO
+	_area_equipe.add_child(Tema.rotulo(texto, 20, cor))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	if not entregador:
+		var barra := ProgressBar.new()
+		barra.custom_minimum_size = Vector2(180, 18)
+		barra.show_percentage = false
+		barra.max_value = 1.0
+		barra.value = Carreira.progresso(f)
+		barra.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(barra)
+	var mais := roundf(maxf(float(f.get("salario", 0)) * float(Carreira.cfg().get("aumento", 0.15)), 1.0))
+	var b_aum := Tema.botao(Dados.t("pc_dar_aumento", {"v": "%.0f" % mais}), _dar_aumento.bind(f), Vector2(230, 44))
+	b_aum.disabled = not Carreira.pode_dar_aumento(f)
+	h.add_child(b_aum)
+	if not entregador and Carreira.escolhas_pendentes(f) > 0:
+		for hab in Carreira.opcoes(f):
+			var b := Tema.botao(Dados.t("hab_" + str(hab)), _escolher_habilidade.bind(f, str(hab)), Vector2(170, 44))
+			b.tooltip_text = Dados.t("hab_dica_" + str(hab))
+			h.add_child(b)
+	_area_equipe.add_child(h)
+
+
+func _dar_aumento(f: Dictionary) -> void:
+	if Carreira.dar_aumento(f) > 0.0:
+		Eventos.avisar(Dados.t("aviso_func_aumento", {"nome": str(f.get("nome", ""))}), "bom")
+		Jogo.salvar()
+	_montar_equipe()
+
+
+func _escolher_habilidade(f: Dictionary, hab: String) -> void:
+	if Carreira.escolher(f, hab):
+		Eventos.avisar(Dados.t("aviso_func_habilidade", {"nome": str(f.get("nome", "")), "hab": Dados.t("hab_" + hab)}), "bom")
+		Jogo.salvar()
+	_montar_equipe()
 
 
 func _novo_candidato(funcao_id := "cozinheiro") -> void:
