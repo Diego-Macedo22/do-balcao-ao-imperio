@@ -476,7 +476,7 @@
       "vazado": true,
       "modelo": "parede_porta_creme"
     },
-    "porta_vaivem": {
+    "porta_vaivem": { "modelo": "porta_vaivem_esq",
       "categoria": "construcao",
       "tamanho": [
         1.0,

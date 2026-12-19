@@ -1551,3 +1551,12 @@ Tudo anotado no `MECANICAS_COZINHA.md`.
 - Bigode: filial 60% maior abre no Dia 2 e o Seu Bigode vem em pessoa ao balcão. Interior continua "fechado pra reforma".
 - Garçom: o quepe de policial (base do Cabo Nunes) virou boné vermelho. Marin: se quiser, um modelo próprio de garçom resolve de vez.
 - Tiradas as vozes dos clientes fixos na chegada; a zeladora mexe os pés andando com a vassoura (o animador da vassoura do Duet roubava o do corpo).
+
+**Claude** (19/12/2026): Rodada nova do Diego, tudo na main (750/750 testes):
+- **Funcionários com carreira:** nível 1 a 10 por tarefa feita (mais rápidos), lanche prata/ouro do cozinheiro (gorjeta maior), habilidade escolhida nos níveis 3/6/9 (Ágil, Caprichoso, Incansável), felicidade (sobrecarga e salário baixo derrubam; loja bonita, folga e aumento sobem). Tudo no PC, Vagas & Cia.
+- **Decoração no lugar:** enfeite perto da mesa dá gorjeta e atrai cliente; perto do balcão, a fila espera mais. Planta + luz + quadro juntos = cantinho completo.
+- **Bandeja vermelha de verdade:** fica onde for largada (mesa, bancada, chão); dá pra pôr lanche, fritas, bebida e extra em cima e entregar tudo junto.
+- **Obra (The Sims/House Flipper, ver `OBRA.md`):** paredes de dentro móveis e à venda (aba Obra), parede da cozinha empurrável, ampliação que deixa a cozinha mais funda. A demo já vem ampliada, com o forno fora da parede.
+- **Cidade:** de perto tudo nítido; árvores, postes e bancos somem longe. Celular com resolução maior.
+- **Moto do jogador:** na calçada, à esquerda da porta. Sobe, acelera, vira; não entra na loja.
+- **Visuais faltando zerados:** gerei ícones PNG dos 12 ingredientes novos renderizando os modelos do Duet (`tests/gerar_icones.tscn`), salvei os sons feitos no código como .wav e liguei a massa/molho e a porta vai-e-vem aos modelos que já existiam. Marin: se quiser, os ícones e os 4 sons (buzina, motor, puf, caixa_batendo) podem ser trocados pelos seus, mesmo nome.

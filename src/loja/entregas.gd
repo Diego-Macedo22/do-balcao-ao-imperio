@@ -283,7 +283,7 @@ func _balancar(c: Dictionary, delta: float) -> void:
 
 ## Entregador sentado na cabine, visto pelo vidro. Ele faz o gesto de arremessar quando joga a caixa.
 func _motorista(caminhao: Node3D) -> void:
-	var id := "entregador" if Visuais.existe("personagem", "entregador") else "cliente_normal_3"
+	var id := "funcionario_entregador" if ResourceLoader.exists(Visuais.caminho("personagem", "funcionario_entregador")) else "cliente_normal_3"
 	var c := Visuais.caminho("personagem", id)
 	if not ResourceLoader.exists(c):
 		return
