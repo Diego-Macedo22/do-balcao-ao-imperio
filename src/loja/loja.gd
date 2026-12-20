@@ -45,6 +45,7 @@ var cidade: Cidade  # a cidade 2 do Duet em volta (só quando os modelos existem
 var fritadeira: Fritadeira
 var fogao: Fogao
 var forno_pizza: FornoPizza
+var modo_obra: ModoObra = null  # o modo construção visto de cima (ModoObra)
 var moto: MotoJogador  # a moto do jogador, pra passear pela cidade
 var bancada_pizza: BancadaPizza
 var _avisou_pizza := false
@@ -248,8 +249,62 @@ func _casca(id: String) -> Array:
 
 func _montar_piso() -> ObjetoLoja:
 	var r := retangulo_lote()
-	return _peca_fixa("loja", "piso", Vector3(r.get_center().x, -0.2, r.get_center().y), Vector3(r.size.x, 0.2, r.size.y),
+	var p := _peca_fixa("loja", "piso", Vector3(r.get_center().x, -0.2, r.get_center().y), Vector3(r.size.x, 0.2, r.size.y),
 		Color("#A8916E"), "piso_" + piso_atual())
+	_montar_pisos_area.call_deferred()
+	return p
+
+
+# --- Pátio e pisos por área (modo obra) ------------------------------------------------
+
+var _pisos_area: Array = []
+
+
+## Faixa da calçada na frente da loja onde dá pra pôr mesas depois da missão do pátio.
+func retangulo_patio() -> Rect2:
+	var r := retangulo_lote()
+	var cfg_p: Dictionary = Dados.construcao.get("obra", {}).get("patio", {})
+	return Rect2(r.position.x, r.end.y + float(cfg_p.get("afastamento", 0.4)), r.size.x, float(cfg_p.get("fundo", 2.4)))
+
+
+func tem_patio() -> bool:
+	return Obra.liberado("patio")
+
+
+func no_patio(p: Vector2) -> bool:
+	return tem_patio() and retangulo_patio().has_point(p)
+
+
+## Pinta o chão de um retângulo (x, z) com outro piso. Fica por cima do piso da loja.
+func pintar_piso(area: Rect2, id_piso: String) -> bool:
+	var dentro := area.intersection(retangulo_lote())
+	if tem_patio():
+		var no_p := area.intersection(retangulo_patio())
+		if dentro.get_area() <= 0.0 or no_p.get_area() > dentro.get_area():
+			dentro = no_p
+	if dentro.get_area() < 0.2:
+		return false
+	var lista: Array = layout.get("pisos_area", [])
+	lista.append({"r": [snappedf(dentro.position.x, 0.01), snappedf(dentro.position.y, 0.01),
+		snappedf(dentro.size.x, 0.01), snappedf(dentro.size.y, 0.01)], "piso": id_piso})
+	layout["pisos_area"] = lista
+	_montar_pisos_area()
+	return true
+
+
+func _montar_pisos_area() -> void:
+	for n in _pisos_area:
+		if is_instance_valid(n):
+			n.queue_free()
+	_pisos_area.clear()
+	var lista: Array = layout.get("pisos_area", [])
+	for i in lista.size():
+		var e: Dictionary = lista[i]
+		var a: Array = e["r"]
+		var no := _peca_fixa("loja", "piso_area", Vector3(float(a[0]) + float(a[2]) / 2.0, -0.2 + 0.003 * (i + 1),
+			float(a[1]) + float(a[3]) / 2.0), Vector3(float(a[2]), 0.2, float(a[3])), Color("#A8916E"), "piso_" + str(e["piso"]))
+		no.collision_layer = 0
+		_pisos_area.append(no)
 
 
 ## A parede que separa a cozinha do salão vai de uma parede de fora à outra: com a loja maior,
@@ -524,7 +579,7 @@ func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
 		t = [casca[1].x, casca[1].y, casca[1].z]
 	# "modelo": usa o .glb de outro id (ex.: o fogão usa o modelo antigo da chapa)
 	obj.montar(self, str(cat.get("categoria", "loja")), modelo_da_peca(id), Vector3(t[0], t[1], t[2]),
-		opcoes_peca(cat), bool(cat.get("interagivel", true)))
+		opcoes_da_instancia(cat, dados_peca), bool(cat.get("interagivel", true)))
 	obj.id_peca = id
 	obj.name = id.capitalize().replace(" ", "")
 	if cat.get("vazado", false):
@@ -608,7 +663,7 @@ func reformar(tipo: String, id_reforma: String) -> bool:
 		for obj in pecas:
 			if is_instance_valid(obj) and _pintavel(obj.id_peca):
 				obj.refazer_visual(str(Dados.peca(obj.id_peca).get("categoria", "loja")), modelo_da_peca(obj.id_peca),
-					opcoes_peca(Dados.peca(obj.id_peca)))
+					opcoes_da_instancia(Dados.peca(obj.id_peca), obj.get_meta("dados", {})))
 	Visuais.tocar("estrela_charme")
 	if jogador != null:
 		for k in 3:  # brilho espalhado em volta de quem reformou
@@ -616,6 +671,34 @@ func reformar(tipo: String, id_reforma: String) -> bool:
 			Efeitos.brilho(self, jogador.global_position + Vector3(cos(ang) * 1.6, 1.4, sin(ang) * 1.6))
 	Eventos.avisar(Dados.t("aviso_reforma_" + tipo), "bom")
 	layout_mudou()
+	return true
+
+
+## Opções da peça + a tinta própria de cada lado (modo obra), se o jogador pintou essa parede.
+func opcoes_da_instancia(cat: Dictionary, dados_peca: Dictionary) -> Dictionary:
+	var o := opcoes_peca(cat)
+	if o.has("ladrilho") and str(o["ladrilho"]).begins_with("parede_"):
+		if dados_peca.has("tinta_frente"):
+			o["ladrilho"] = "parede_" + str(dados_peca["tinta_frente"])
+		if dados_peca.has("tinta_tras"):
+			o["ladrilho_tras"] = "parede_" + str(dados_peca["tinta_tras"])
+		elif dados_peca.has("tinta_frente"):
+			o["ladrilho_tras"] = ladrilho_pintado(str(cat["ladrilho"]))
+	return o
+
+
+## Pinta um lado de uma parede (modo obra). `lado`: "frente" ou "tras". Devolve false se não deu.
+func pintar_lado(obj: ObjetoLoja, lado: String, tinta: String) -> bool:
+	if not is_instance_valid(obj) or not obj.has_meta("dados"):
+		return false
+	var cat := Dados.peca(obj.id_peca)
+	if not str(cat.get("ladrilho", "")).begins_with("parede_"):
+		return false
+	var d: Dictionary = obj.get_meta("dados")
+	if str(d.get("tinta_" + lado, "")) == tinta:
+		return false
+	d["tinta_" + lado] = tinta
+	obj.refazer_visual(str(cat.get("categoria", "loja")), modelo_da_peca(obj.id_peca), opcoes_da_instancia(cat, d))
 	return true
 
 
@@ -852,6 +935,40 @@ func _montar_ui() -> void:
 	hud = Hud.new()
 	hud.loja = self
 	ui.add_child(hud)
+	var obra := Tema.botao(Dados.t("obra_botao"), abrir_obra, Vector2(150, 64))
+	obra.name = "BotaoObra"
+	obra.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	obra.offset_left = -190
+	obra.offset_right = -40
+	obra.offset_top = 110
+	obra.offset_bottom = 174
+	obra.focus_mode = Control.FOCUS_NONE
+	hud.add_child(obra)
+	hud.botao_obra = obra
+
+
+## Por que não dá pra entrar no modo obra agora ("" = pode).
+func motivo_obra() -> String:
+	if modo_obra != null or tem_tela_aberta():
+		return "obra_ja_aberta"
+	if Jogo.fase == "aberta" or Jogo.fase == "fechando":
+		return "obra_loja_aberta"
+	if jogador.moto != null:
+		return "aviso_moto_mao"
+	if not jogador.mao_vazia():
+		return "obra_mao_cheia"
+	return ""
+
+
+## Abre o modo construção visto de cima (no jeito do The Sims FreePlay).
+func abrir_obra() -> bool:
+	var motivo := motivo_obra()
+	if motivo != "":
+		Eventos.avisar(Dados.t(motivo))
+		return false
+	modo_obra = ModoObra.new()
+	modo_obra.abrir(self)
+	return true
 
 
 # --- Dia ------------------------------------------------------------------------
@@ -1810,7 +1927,7 @@ func abrir_pausa() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if tem_tela_aberta():
+	if tem_tela_aberta() or modo_obra != null:
 		return
 	if event.is_action_pressed("pausa"):
 		get_viewport().set_input_as_handled()

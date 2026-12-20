@@ -58,6 +58,12 @@ func encomendar_ingrediente(ing: String) -> bool:
 	var custo := float(Dados.produtos.get(ing, {}).get("custo_caixa", 0))
 	if not Jogo.gastar(custo, "compras"):
 		return false
+	if Obra.liberado("porao"):
+		# com porão (missão da obra), a entrega desce direto pro estoque: nada de caixa na calçada
+		Jogo.devolver_caixa_a_reserva(ing)
+		Eventos.avisar(Dados.t("aviso_porao", {"ing": Dados.nome_ingrediente(ing)}), "bom")
+		Visuais.tocar("comprou")
+		return true
 	Jogo.ingredientes_entrega.append(ing)
 	a_caminho.append({"id": PREFIXO_ING + ing, "t": ESPERA})
 	Visuais.tocar("comprou")

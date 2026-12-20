@@ -62,6 +62,7 @@ func _ready() -> void:
 	await _teste_decoracao_local()
 	await _teste_bandeja_solta()
 	await _teste_obra()
+	await _teste_modo_obra()
 	await _teste_moto()
 	var faltando: Array = Visuais.faltando.keys()
 	faltando.sort()
@@ -3188,5 +3189,88 @@ func _teste_moto() -> void:
 	checar(j.moto == null and m.get_parent() == loja and m.acao(j) == Dados.t("acao_subir_moto"), "desceu: a moto fica onde parou")
 	m.estacionar()
 	checar(m.position.is_equal_approx(MotoJogador.PARADA), "de manhã volta pra vaga")
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+func _teste_modo_obra() -> void:
+	print("Modo obra (visto de cima, estilo FreePlay): paredes, cômodo, tinta dupla, piso, missões, porão")
+	Jogo.demo = false
+	Jogo.novo_jogo("mina")
+	var loja := _nova_loja()
+	await _esperar(0.1)
+	Jogo.dinheiro = 99999.0
+	Jogo.fase = "aberta"
+	checar(loja.motivo_obra() == "obra_loja_aberta", "não abre com a loja aberta")
+	Jogo.fase = "fechada"
+	checar(loja.abrir_obra() and loja.modo_obra != null, "abre o modo obra")
+	var m := loja.modo_obra
+	await _esperar(0.1)
+	checar(m.cam.current and loja.jogador.bloqueado and not loja.hud.visible, "câmera de cima, jogador parado, HUD some")
+	checar(loja.teto == null or not loja.teto.visible, "sem teto")
+	var d0 := m.distancia
+	m.distancia *= 0.5
+	m._atualizar_camera()
+	checar(m.cam.global_position.y < d0, "zoom aproxima")
+	# parede: 3 m numa linha no salão
+	var antes := loja.pecas.size()
+	var mods := m._linha(Vector3(-2, 0, 3), Vector3(1, 0, 3))
+	checar(mods.size() == 3, "linha de 3 m = 3 módulos")
+	m._construir(mods, false)
+	checar(loja.pecas.size() == antes + 3 and int(Jogo.contadores.get("paredes_feitas", 0)) == 3, "levantou 3 m de parede e contou")
+	var parede: ObjetoLoja = loja.pecas[loja.pecas.size() - 1]
+	# cômodo ainda trancado
+	m.escolher("comodo")
+	checar(m.ferramenta == "parede", "cômodo trancado antes da missão")
+	# tinta dupla: um lado de cada cor
+	var tintas: Array = Dados.construcao["reforma"]["pinturas"].keys()
+	checar(loja.pintar_lado(parede, "frente", str(tintas[0])) and loja.pintar_lado(parede, "tras", str(tintas[1])), "pintou os dois lados")
+	var dados: Dictionary = parede.get_meta("dados", {})
+	checar(dados.get("tinta_frente") == tintas[0] and dados.get("tinta_tras") == tintas[1], "cada lado guarda sua cor no layout")
+	checar(parede.visual != null and parede.visual.get_child_count() >= 2 or parede.find_children("*", "MeshInstance3D", true, false).size() >= 2, "dois visuais (frente e trás)")
+	loja.pintar_lado(parede, "frente", str(tintas[2]))
+	for o in loja.pecas.slice(antes):
+		if o != parede:
+			loja.pintar_lado(o, "frente", str(tintas[2]))
+	# piso
+	var pisos: Array = Dados.construcao["reforma"]["pisos"].keys()
+	checar(loja.pintar_piso(Rect2(-3, 2, 2, 2), str(pisos[1])), "pintou um pedaço do chão")
+	checar((loja.layout.get("pisos_area", []) as Array).size() == 1, "área de piso salva no layout")
+	# missão 1
+	var m1 := Obra.atual()
+	checar(str(m1.get("id")) == "maos_a_obra" and Obra.pronta(loja, m1), "missão 1 pronta (3 paredes, 4 lados, 1 piso)")
+	var din := Jogo.dinheiro
+	checar(Obra.concluir(loja, m1) and Obra.liberado("comodo") and Jogo.dinheiro > din, "concluiu: libera cômodo e paga")
+	m.escolher("comodo")
+	checar(m.ferramenta == "comodo", "agora a ferramenta cômodo funciona")
+	var per := m._perimetro(Vector3(-3, 0, 0.0), Vector3(-1, 0, 2.0))
+	checar(per.size() == 8, "cômodo 2x2 = 8 módulos de parede")
+	# mover: escolhe uma mesa e arrasta pra fora do lote (fica vermelho e volta)
+	var mesa: ObjetoLoja = null
+	for o in loja.pecas:
+		if o.id_peca == "mesa":
+			mesa = o
+	if mesa != null:
+		var pos0 := mesa.global_position
+		m.escolher("mover")
+		m._selecionar(mesa, false)
+		m._arrastar_peca(pos0 + Vector3(40, 0, 0))
+		checar(not m._sel_ok, "fora do lote não cabe")
+		m._soltar_selecao(false)
+		checar(mesa.global_position.is_equal_approx(pos0), "solta inválida: volta pro lugar")
+	# comprar pelo catálogo
+	var n := loja.pecas.size()
+	checar(m.comprar("planta_vaso"), "comprou um vaso pelo catálogo")
+	checar(loja.pecas.size() == n + 1, "catálogo põe a peça na loja")
+	m.fechar()
+	await _esperar(0.1)
+	checar(loja.modo_obra == null and loja.jogador.camera.current and not loja.jogador.bloqueado and loja.hud.visible, "fechou e voltou ao normal")
+	# porão: entrega vai direto pro estoque
+	Jogo.obra["liberados"] = ["porao"]
+	checar(Obra.liberado("porao"), "porão liberado")
+	Jogo.salvar()
+	var salvo := Jogo.obra.duplicate(true)
+	Jogo.carregar()
+	checar(Jogo.obra.get("liberados") == salvo.get("liberados"), "obra vai pro save")
 	loja.queue_free()
 	await _esperar(0.1)

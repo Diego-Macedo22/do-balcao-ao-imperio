@@ -25,7 +25,7 @@ func montar(p_loja: Node, categoria: String, id: String, p_tamanho: Vector3, opc
 	var ramo := Jogo.ramo if categoria == "loja" or categoria == "produto" else ""
 	if opcoes.has("ladrilho"):
 		# parede/piso feitos de módulos da Marin repetidos (a cor escolhida no catálogo de pintura)
-		visual = Visuais.ladrilhar("construcao", str(opcoes["ladrilho"]), p_tamanho)
+		visual = _ladrilho(opcoes, p_tamanho)
 		if visual != null:
 			add_child(visual)
 			return self
@@ -52,7 +52,7 @@ func refazer_visual(categoria: String, id: String, opcoes: Dictionary) -> void:
 	var ramo := Jogo.ramo if categoria == "loja" or categoria == "produto" else ""
 	var novo: Node3D = null
 	if opcoes.has("ladrilho"):
-		novo = Visuais.ladrilhar("construcao", str(opcoes["ladrilho"]), tamanho)
+		novo = _ladrilho(opcoes, tamanho)
 	if novo == null:
 		novo = Visuais.modelo(categoria, id, ramo, tamanho, opcoes)
 		if novo.name != "Placeholder" and opcoes.has("escala"):
@@ -62,6 +62,27 @@ func refazer_visual(categoria: String, id: String, opcoes: Dictionary) -> void:
 		visual.queue_free()
 	visual = novo
 	add_child(visual)
+
+
+## Parede com uma tinta de cada lado (The Sims): duas metades finas, uma com cada módulo.
+## A frente é o +Z local da parede comprida em x (ou +X na comprida em z).
+static func _ladrilho(opcoes: Dictionary, t: Vector3) -> Node3D:
+	var frente := str(opcoes["ladrilho"])
+	var tras := str(opcoes.get("ladrilho_tras", frente))
+	if tras == frente or t.y <= 1.0:
+		return Visuais.ladrilhar("construcao", frente, t)
+	var raiz := Node3D.new()
+	raiz.name = "Visual"
+	var em_z := t.z > t.x
+	var meia := Vector3(t.x / 2.0, t.y, t.z) if em_z else Vector3(t.x, t.y, t.z / 2.0)
+	var desloc := Vector3(t.x / 4.0, 0, 0) if em_z else Vector3(0, 0, t.z / 4.0)
+	for lado in [[frente, 1.0], [tras, -1.0]]:
+		var v := Visuais.ladrilhar("construcao", str(lado[0]), meia)
+		if v == null:
+			return Visuais.ladrilhar("construcao", frente, t)
+		v.position = desloc * float(lado[1])
+		raiz.add_child(v)
+	return raiz
 
 
 func acao(_jogador: Jogador) -> String:

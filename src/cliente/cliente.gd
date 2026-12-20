@@ -412,6 +412,10 @@ func _atualizar_paciencia(delta: float) -> void:
 	if estado == "fila":
 		ritmo *= float(Dados.clientes.get("ritmo_fila", 0.25))
 	ritmo *= float(fixo.get("ritmo_paciencia", 1.0))
+	# varanda (missão da obra): na mesa do pátio, com toldo, o cliente espera mais tranquilo
+	if not assento.is_empty() and assento.get("mesa") is Node3D and Obra.liberado("varanda") \
+			and loja.has_method("no_patio") and loja.no_patio((assento["mesa"] as Node3D).global_position):
+		ritmo *= float(Dados.construcao.get("obra", {}).get("varanda_ritmo", 0.8))
 	# no tutorial, enquanto o jogador está dentro da bancada (ou lendo o livro), o cliente espera sem perder paciência
 	if loja.get("tutorial") != null and is_instance_valid(loja.tutorial) and loja.has_method("montagem_aberta") \
 			and (loja.montagem_aberta() or loja._tela_aberta is TelaReceitas):

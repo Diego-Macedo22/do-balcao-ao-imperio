@@ -3,6 +3,7 @@ extends Control
 ## HUD: dinheiro, dia, hora, reputação, pedidos anotados, mira, ação atual, avisos e controles de toque.
 
 var loja: Loja
+var botao_obra: Button = null  # entra no modo obra (some com a loja aberta)
 
 var _info: Label
 var _tickets: VBoxContainer
@@ -154,6 +155,8 @@ func mostrar_controles(visivel: bool) -> void:
 
 
 func _process(_delta: float) -> void:
+	if botao_obra != null and loja != null:
+		botao_obra.visible = (Jogo.fase == "fechada" or Jogo.fase == "balanco") and loja.modo_obra == null and _acao.visible
 	var estrelas := "★".repeat(int(round(Jogo.reputacao))) + "☆".repeat(5 - int(round(Jogo.reputacao)))
 	_info.text = "%s · %s\nR$ %s\n%s" % [Dados.t("hud_dia", {"dia": Jogo.dia}), loja.hora_do_dia(), Dados.reais(Jogo.dinheiro), estrelas]
 	if Jogo.fase == "aberta":

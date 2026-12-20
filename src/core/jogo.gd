@@ -31,6 +31,7 @@ var fase: String = "fechada"  # fechada, aberta, fechando, balanco
 var registro: Dictionary = {}  # contabilidade do dia em andamento
 var receitas_vistas: Array = []  # receitas que já chegaram com o cartão "Receita nova!"
 var contadores: Dictionary = {}  # perfeitos, pizzas, louça lavada... (conquistas)
+var obra: Dictionary = {}  # missões da mestre de obras: {"feitas": [...], "liberados": [...]} (Obra)
 var conquistas: Dictionary = {}  # id -> dia em que ganhou
 var precortado: Dictionary = {}  # ingrediente -> porções já cortadas de manhã (vão direto pro lanche)
 var chapeu := ""  # chapéu escolhido no vestiário ("" = sem)
@@ -56,6 +57,7 @@ func novo_jogo(p_personagem: String, com_dia_zero := false) -> void:
 	estoque_estacao = _para_int(r.get("estoque_inicial_estacao", {}))
 	estoque_reserva = _para_int(r.get("estoque_inicial_reserva", {}))
 	funcionarios = []
+	obra = {}
 	encomendas = []
 	ingredientes_entrega = []
 	extrato = []
@@ -676,7 +678,7 @@ func para_dict() -> Dictionary:
 		"ramo": ramo, "personagem": personagem, "dia": dia,
 		"dinheiro": dinheiro, "reputacao": reputacao, "preco_mult": preco_mult,
 		"estoque_estacao": estoque_estacao, "estoque_reserva": estoque_reserva,
-		"funcionarios": funcionarios, "controles_toque": controles_toque,
+		"funcionarios": funcionarios, "controles_toque": controles_toque, "obra": obra,
 		"layout": layout, "encomendas": encomendas, "ingredientes_entrega": ingredientes_entrega,
 		"xp": xp, "liberados": liberados, "equipamentos": equipamentos, "novidades": novidades,
 		"fixos": fixos, "tutorial_feito": tutorial_feito, "demo": demo,
@@ -696,6 +698,7 @@ func de_dict(d: Dictionary) -> void:
 	estoque_estacao = _para_int(d.get("estoque_estacao", {}))
 	estoque_reserva = _para_int(d.get("estoque_reserva", {}))
 	funcionarios = d.get("funcionarios", [])
+	obra = d.get("obra", {})
 	controles_toque = int(d.get("controles_toque", -1))
 	layout = d.get("layout", {})
 	encomendas = d.get("encomendas", [])

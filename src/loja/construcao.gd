@@ -25,6 +25,7 @@ var objeto: ObjetoLoja = null  # a peça levantada (null = móvel novo, saindo d
 var apoiados: Array = []  # o que está em cima dela (ex.: a caixa registradora no balcão)
 var transform_alvo := Transform3D()  # onde vai ficar se colocar agora
 var motivo := ""  # "" = pode colocar; senão chave de texto do porquê não
+var sem_jogador := false  # modo obra (visto de cima): não confere onde o jogador está
 var tamanho := Vector3.ONE
 
 var _fantasma: Node3D
@@ -242,16 +243,25 @@ func validar(xf: Transform3D) -> String:
 	var centro := xf.origin
 	var giro := xf.basis.get_euler().y
 	var meia := Vector2(tamanho.x, tamanho.z) / 2.0
-	# 1) dentro da loja (e perto do jogador: não dá pra montar lá de fora, pela parede)
-	var jp := loja.jogador.global_position
-	if not loja.retangulo_lote().has_point(Vector2(jp.x, jp.z)):
-		return "motivo_entre"  # de fora, pela parede, não
-	if Vector2(centro.x - jp.x, centro.z - jp.z).length() > DIST_MAX + maxf(tamanho.x, tamanho.z) / 2.0 + 0.5:
-		return "motivo_fora"
-	var r_lote := loja.retangulo_lote().grow(0.01)
-	for canto in _cantos(centro, meia, giro):
-		if not r_lote.has_point(canto):
+	# 1) dentro da loja (e perto do jogador: não dá pra montar lá de fora, pela parede). No modo obra
+	# (visto de cima) não tem jogador no meio: vale a área construível toda (loja e, liberado, o pátio).
+	if not sem_jogador:
+		var jp := loja.jogador.global_position
+		if not loja.retangulo_lote().has_point(Vector2(jp.x, jp.z)) and not loja.no_patio(Vector2(jp.x, jp.z)):
+			return "motivo_entre"  # de fora, pela parede, não
+		if Vector2(centro.x - jp.x, centro.z - jp.z).length() > DIST_MAX + maxf(tamanho.x, tamanho.z) / 2.0 + 0.5:
 			return "motivo_fora"
+	var dentro_lote := true
+	var dentro_patio := loja.tem_patio()
+	var r_lote := loja.retangulo_lote().grow(0.01)
+	var r_patio: Rect2 = loja.retangulo_patio().grow(0.01)
+	for canto in _cantos(centro, meia, giro):
+		dentro_lote = dentro_lote and r_lote.has_point(canto)
+		dentro_patio = dentro_patio and r_patio.has_point(canto)
+	if not dentro_lote and not dentro_patio:
+		return "motivo_fora"
+	if dentro_patio and not dentro_lote and str(Dados.peca(id).get("grupo", "salao")) == "cozinha":
+		return "motivo_patio_cozinha"
 	# 2) em cima de outra peça, ou na frente da porta (tapete, quadro e luminária pendurada não ocupam
 	# o chão: passam por cima/atrás de tudo)
 	var ignorar: Array = [objeto] + apoiados
@@ -271,7 +281,7 @@ func validar(xf: Transform3D) -> String:
 		if _sobrepoe(centro, meia - Vector2.ONE * FOLGA_SOBREPOR, giro, outra.global_position, m2, outra.rotation.y):
 			return "motivo_ocupado"
 	# 3) alguém em pé ali
-	var pessoas: Array = [loja.jogador] + loja.clientes
+	var pessoas: Array = ([] if sem_jogador else [loja.jogador]) + loja.clientes
 	if objeto == null or objeto != loja.chapa:
 		pessoas += loja.funcionarios_nos  # mexendo na chapa, o cozinheiro vai junto
 	if Construcao.nao_ocupa_chao(id):
