@@ -23,6 +23,9 @@ var distancia := 17.0
 var ferramenta := "mover"
 var tinta := ""
 var piso := ""
+var andar := 0  # 0 térreo, 1 = 2º andar (laje)
+var _teto_visto: Node3D = null
+var _bt_andar: Button
 var lado_todo := false  # tinta: a parede inteira (a fileira toda daquele lado)
 
 var _toques := {}  # índice -> posição
@@ -77,7 +80,7 @@ func abrir(p_loja: Loja) -> void:
 	_previa = Node3D.new()
 	add_child(_previa)
 	_cortar_maquete(true)
-	_desenhar_grade()
+	_aplicar_andar()
 	_montar_ui()
 	_atualizar_camera()
 	Visuais.tocar("pop_ui", -4.0)
@@ -85,6 +88,8 @@ func abrir(p_loja: Loja) -> void:
 
 func fechar() -> void:
 	_soltar_selecao(true)
+	andar = 1  # mostra tudo e devolve as colisões
+	_aplicar_andar()
 	_cortar_maquete(false)
 	loja.construcao.sem_jogador = false
 	loja.jogador.bloqueado = false
@@ -142,12 +147,16 @@ func _process(delta: float) -> void:
 	if _conferir > 0.0:
 		return
 	_conferir = 0.25
+	if loja.teto != _teto_visto:
+		_aplicar_andar()
 	for o in loja.pecas:
 		if is_instance_valid(o) and o.visual != null and not o.visual.has_meta("obra_baixa") and _eh_parede(o):
 			_baixar(o)
 
 
 static func _eh_parede(o: ObjetoLoja) -> bool:
+	if o is Escada:
+		return false
 	var cat := Dados.peca(o.id_peca)
 	return o.id_peca in Loja.CASCA or o.id_peca == "parede_frente_verga" \
 		or (str(cat.get("categoria", "")) == "construcao" and float((cat.get("tamanho", [0, 0, 0]) as Array)[1]) >= 2.0)
@@ -159,18 +168,19 @@ func _desenhar_grade() -> void:
 	var im := ImmediateMesh.new()
 	im.surface_begin(Mesh.PRIMITIVE_LINES)
 	var areas := [loja.retangulo_lote()]
-	if loja.tem_patio():
+	var y := altura() + 0.02
+	if loja.tem_patio() and andar == 0:
 		areas.append(loja.retangulo_patio())
 	for a: Rect2 in areas:
 		var x := a.position.x
 		while x <= a.end.x + 0.01:
-			im.surface_add_vertex(Vector3(x, 0.02, a.position.y))
-			im.surface_add_vertex(Vector3(x, 0.02, a.end.y))
+			im.surface_add_vertex(Vector3(x, y, a.position.y))
+			im.surface_add_vertex(Vector3(x, y, a.end.y))
 			x += PASSO_PISO
 		var z := a.position.y
 		while z <= a.end.y + 0.01:
-			im.surface_add_vertex(Vector3(a.position.x, 0.02, z))
-			im.surface_add_vertex(Vector3(a.end.x, 0.02, z))
+			im.surface_add_vertex(Vector3(a.position.x, y, z))
+			im.surface_add_vertex(Vector3(a.end.x, y, z))
 			z += PASSO_PISO
 	im.surface_end()
 	_grade = MeshInstance3D.new()
@@ -301,7 +311,7 @@ func _chao(tela: Vector2) -> Vector3:
 	var n := cam.project_ray_normal(tela)
 	if absf(n.y) < 0.001:
 		return Vector3.INF
-	var t := -o.y / n.y
+	var t := (altura() - o.y) / n.y
 	return o + n * t if t > 0.0 else Vector3.INF
 
 
@@ -429,10 +439,13 @@ func _arrastar_peca(ponto: Vector3) -> void:
 	if Dados.peca(_sel.id_peca).get("obra", false):
 		loja.construcao.objeto = _sel
 		xf = loja.construcao._pose_obra(ponto, _sel.rotation.y)
+		xf.origin.y = altura()
+	elif _sel is Escada:
+		xf = loja.encaixar_escada(Transform3D(_sel.global_transform.basis, ponto))
 	else:
 		ponto.x = snappedf(ponto.x, PASSO)
 		ponto.z = snappedf(ponto.z, PASSO)
-		ponto.y = 0.0
+		ponto.y = altura()
 		xf = Transform3D(_sel.global_transform.basis, ponto)
 	_sel.global_transform = xf
 	for o in _sel_apoiados:
@@ -564,8 +577,14 @@ func comprar(id: String) -> bool:
 	var centro := _chao(get_viewport().get_visible_rect().size / 2.0)
 	if centro == Vector3.INF:
 		centro = alvo
-	centro = Vector3(snappedf(centro.x, PASSO), 0, snappedf(centro.z, PASSO))
-	var dados := {"id": id, "pos": [centro.x, 0.0, centro.z], "giro": 0.0}
+	centro = Vector3(snappedf(centro.x, PASSO), altura(), snappedf(centro.z, PASSO))
+	if id == "escada":
+		if andar != 0:
+			Jogo.receber(float(cat.get("preco", 0)), "compras")
+			Eventos.avisar(Dados.t("motivo_escada_terreo"))
+			return false
+		centro = loja.encaixar_escada(Transform3D(Basis(), centro)).origin
+	var dados := {"id": id, "pos": [centro.x, centro.y, centro.z], "giro": 0.0}
 	(loja.layout["pecas"] as Array).append(dados)
 	var obj := loja.colocar_peca(dados)
 	if obj == null:
@@ -573,7 +592,7 @@ func comprar(id: String) -> bool:
 	var junto: Dictionary = cat.get("junto", {})
 	if not junto.is_empty():
 		var pj: Array = junto.get("pos", [0, 0, 0])
-		var dj := {"id": str(junto["id"]), "pos": [centro.x + float(pj[0]), float(pj[1]), centro.z + float(pj[2])], "giro": 0.0}
+		var dj := {"id": str(junto["id"]), "pos": [centro.x + float(pj[0]), centro.y + float(pj[1]), centro.z + float(pj[2])], "giro": 0.0}
 		(loja.layout["pecas"] as Array).append(dj)
 		loja.colocar_peca(dj)
 	if _eh_parede(obj):
@@ -605,14 +624,14 @@ func _linha(a: Vector3, b: Vector3) -> Array:
 		var x1 := maxf(pa.x, pb.x)
 		var x := x0
 		while x < x1 - 0.01:
-			r.append({"pos": Vector3(x + 0.5, 0, pa.y), "giro": 0.0})
+			r.append({"pos": Vector3(x + 0.5, altura(), pa.y), "giro": 0.0})
 			x += 1.0
 	else:
 		var z0 := minf(pa.y, pb.y)
 		var z1 := maxf(pa.y, pb.y)
 		var z := z0
 		while z < z1 - 0.01:
-			r.append({"pos": Vector3(pa.x, 0, z + 0.5), "giro": PI / 2.0})
+			r.append({"pos": Vector3(pa.x, altura(), z + 0.5), "giro": PI / 2.0})
 			z += 1.0
 	return r
 
@@ -679,7 +698,7 @@ func _construir(mods: Array, comodo: bool) -> void:
 			Eventos.avisar(Dados.t("pc_sem_dinheiro"))
 			break
 		var p: Vector3 = m["pos"]
-		var d := {"id": "parede", "pos": [snappedf(p.x, 0.01), 0.0, snappedf(p.z, 0.01)], "giro": snappedf(rad_to_deg(float(m["giro"])), 0.1)}
+		var d := {"id": "parede", "pos": [snappedf(p.x, 0.01), snappedf(p.y, 0.001), snappedf(p.z, 0.01)], "giro": snappedf(rad_to_deg(float(m["giro"])), 0.1)}
 		(loja.layout["pecas"] as Array).append(d)
 		var obj := loja.colocar_peca(d)
 		if obj != null:
@@ -830,6 +849,10 @@ func _montar_ui() -> void:
 	fundo_info.add_child(_info)
 	topo.add_child(Tema.botao("⟲", _girar_vista.bind(-PI / 4.0), Vector2(64, 64)))
 	topo.add_child(Tema.botao("⟳", _girar_vista.bind(PI / 4.0), Vector2(64, 64)))
+	_bt_andar = Tema.botao(Dados.t("obra_andar_cima"), trocar_andar, Vector2(170, 64))
+	_bt_andar.name = "Andar"
+	_bt_andar.visible = loja.tem_andar2()
+	topo.add_child(_bt_andar)
 	var sair := Tema.botao(Dados.t("obra_sair"), fechar, Vector2(150, 64))
 	sair.name = "Sair"
 	topo.add_child(sair)
@@ -891,6 +914,9 @@ func escolher(f: String) -> void:
 		"tinta":
 			_paleta("pinturas")
 		"piso":
+			if andar != 0:
+				Eventos.avisar(Dados.t("obra_piso_terreo"))
+				return
 			_paleta("pisos")
 	ferramenta = f
 	for b in _barra.get_children():
@@ -1042,3 +1068,47 @@ func _missoes() -> void:
 			_missoes(), Vector2(320, 56))
 	b.disabled = not Obra.pronta(loja, m)
 	v.add_child(b)
+
+
+# --- Andares ------------------------------------------------------------------------------
+
+func altura() -> float:
+	return Loja.ALTURA_ANDAR * andar
+
+
+## Térreo ⇄ 2º andar: no térreo a laje e o que está em cima somem (e não pegam toque); no 2º andar a
+## laje aparece e vira o chão da grade.
+func trocar_andar() -> void:
+	if not loja.tem_andar2():
+		return
+	_soltar_selecao(false)
+	andar = 1 - andar
+	_aplicar_andar()
+	if andar == 1 and loja.escadas().is_empty():
+		Eventos.avisar(Dados.t("obra_andar2_sem_escada"))
+	if ferramenta == "piso" and andar != 0:
+		escolher("mover")
+
+
+func _aplicar_andar() -> void:
+	var cima := andar == 1
+	_teto_visto = loja.teto
+	if is_instance_valid(loja.teto):
+		loja.teto.visible = cima
+		var laje := loja.teto.get_node_or_null("Laje") as StaticBody3D
+		if laje != null:
+			laje.collision_layer = 1 if cima else 0
+	for o in loja.pecas:
+		if not is_instance_valid(o) or o.position.y < 2.5:
+			continue
+		if not o.has_meta("obra_camada"):
+			o.set_meta("obra_camada", o.collision_layer)
+		o.visible = cima
+		o.collision_layer = int(o.get_meta("obra_camada")) if cima else 0
+		if cima:
+			o.remove_meta("obra_camada")
+	alvo.y = altura()
+	if _bt_andar != null:
+		_bt_andar.text = Dados.t("obra_andar_baixo" if cima else "obra_andar_cima")
+	_desenhar_grade()
+	_atualizar_camera()

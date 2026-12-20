@@ -119,6 +119,8 @@ func aplicar_demo() -> void:
 	dinheiro = float(cfg.get("dinheiro", 3000))
 	xp = xp_do_nivel(int(cfg.get("nivel", 4)))
 	nivel = nivel_de_xp(xp)
+	# demo é pra testar: as obras já vêm liberadas (cômodo, pátio e 2º andar)
+	obra = {"feitas": cfg.get("obra_feitas", []).duplicate(), "liberados": cfg.get("obra_liberados", []).duplicate()}
 	for ing in cfg.get("ingredientes", []):
 		if not liberados.has(ing):
 			liberados.append(ing)
@@ -487,6 +489,9 @@ static func nivel_movel(id_peca: String) -> int:
 
 
 func movel_liberado(id_peca: String) -> bool:
+	var obra_pede := str(Dados.peca(id_peca).get("precisa_obra", ""))  # escada: só com o 2º andar
+	if obra_pede != "" and not Obra.liberado(obra_pede):
+		return false
 	return nivel >= nivel_movel(id_peca)
 
 

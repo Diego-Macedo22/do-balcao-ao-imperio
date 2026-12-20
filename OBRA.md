@@ -24,3 +24,11 @@ Ferramentas: Mover (verde/vermelho, gira, vende), Comprar (catálogo), Parede (a
 (retângulo, liberado na 1ª missão), Demolir, Tinta (cada lado da parede com sua cor, ou a parede toda), Piso
 (retângulo, R$/m²) e Missões da **Dona Neide**: Mãos à obra → Pátio → Varanda → Porão → Mezanino (em breve).
 Código: `src/loja/modo_obra.gd`, `src/loja/obra.gd`. Próximos passos e peças que faltam: `PESQUISA_CONSTRUCAO.md`.
+
+## 2º andar e escada (20/12)
+Missão **Laje nova** da Dona Neide (nível 3, depois do Pátio) libera o 2º andar: o teto vira laje andável
+(`Loja.ALTURA_ANDAR` = 3,18 m) com guarda-corpo em volta. A **Escada** (aba Obra, R$ 450) só vai no térreo,
+encaixa na grade de 1 m e abre o vão na laje; o jogador sobe andando. No modo Obra, ▲/▼ troca de andar
+(paredes, móveis e decoração funcionam lá em cima; piso por área só no térreo por enquanto).
+Cliente ainda não sobe (próxima fase: mesas no 2º andar com garçom). Demo já vem com o 2º andar liberado.
+Código: `src/loja/escada.gd` (degraus e rampa em código, até o Duet mandar o modelo), `Loja._montar_andar2`.

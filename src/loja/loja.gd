@@ -219,9 +219,9 @@ func _montar_loja() -> void:
 	mundo.add_child(cs_mundo)
 	mundo.position.y = -0.2
 	add_child(mundo)
-	_montar_teto()
 	for dados_peca in layout.get("pecas", []):
 		colocar_peca(dados_peca)
+	_montar_teto()  # depois das peças: o vão das escadas sai da laje
 	_completar_parede_cozinha()
 	reconstruir_navegacao()
 
@@ -455,15 +455,18 @@ func _montar_teto() -> void:
 	add_child(teto)
 	var lote := retangulo_lote().grow(0.2)  # por fora das paredes
 	var centro := Vector3(lote.get_center().x, 0, lote.get_center().y)
-	var laje := ObjetoLoja.new()
-	laje.montar(self, "loja", "teto", Vector3(lote.size.x + 0.5, 0.18, lote.size.y + 0.5), {"cor": Color("#8E3B32")}, false)
-	laje.collision_layer = 0  # nada colide com o teto (o jogador nunca chega lá)
-	teto.add_child(laje)
-	laje.position = centro + Vector3(0, 3.0, 0)
-	# teto sólido (pedido do Diego, 18/12): o modelo é de uma face só e, visto do sol, sumia da sombra;
-	# com sombra dos dois lados a luz do sol não atravessa mais pra dentro
-	for g in laje.find_children("*", "GeometryInstance3D", true, false):
-		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	if tem_andar2():
+		_montar_andar2()
+	else:
+		var laje := ObjetoLoja.new()
+		laje.montar(self, "loja", "teto", Vector3(lote.size.x + 0.5, 0.18, lote.size.y + 0.5), {"cor": Color("#8E3B32")}, false)
+		laje.collision_layer = 0  # nada colide com o teto (o jogador nunca chega lá)
+		teto.add_child(laje)
+		laje.position = centro + Vector3(0, 3.0, 0)
+		# teto sólido (pedido do Diego, 18/12): o modelo é de uma face só e, visto do sol, sumia da sombra;
+		# com sombra dos dois lados a luz do sol não atravessa mais pra dentro
+		for g in laje.find_children("*", "GeometryInstance3D", true, false):
+			(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	var dentro := retangulo_lote()
 	_montar_forro(dentro)
 	# luminárias: salão (2), balcão e cozinha, espalhadas pela largura da loja
@@ -495,6 +498,132 @@ func _montar_teto() -> void:
 
 
 ## Forro de placas 1 × 1 m (modelo `forro` da Marin) num MultiMesh: 144 placas, 1 draw call.
+# --- 2º andar (pedido do Diego, 20/12) -------------------------------------------------
+## Liberado pela missão "Laje" da Dona Neide: o teto vira chão (laje andável a ALTURA_ANDAR), com
+## guarda-corpo na beirada e o vão aberto em cima de cada escada. Cliente ainda não sobe: por enquanto
+## o 2º andar é do jogador (terraço, decoração, depósito); mesas lá em cima ficam pra próxima fase.
+
+const ALTURA_ANDAR := 3.18
+const COR_LAJE := Color("#CFC4B4")
+
+
+var _assinatura_escadas := ""
+
+
+## Escada sempre na grade de 1 m do lote (o vão da laje é feito de células de 1 m) e girada de 90 em 90.
+func encaixar_escada(xf: Transform3D) -> Transform3D:
+	var r := retangulo_lote()
+	var giro := snappedf(xf.basis.get_euler().y, PI / 2.0)
+	var e: Dictionary = Dados.peca("escada")
+	var t: Array = e.get("tamanho", [1, 3.18, 4])
+	var em_z := absf(sin(giro)) < 0.5
+	var sx: float = t[0] if em_z else t[2]
+	var sz: float = t[2] if em_z else t[0]
+	var p := xf.origin
+	p.x = roundf(p.x - r.position.x - sx / 2.0) + r.position.x + sx / 2.0
+	p.z = roundf(p.z - r.position.y - sz / 2.0) + r.position.y + sz / 2.0
+	p.y = 0.0
+	return Transform3D(Basis(Vector3.UP, giro), p)
+
+
+func tem_andar2() -> bool:
+	return Obra.liberado("andar2")
+
+
+## Altura do chão no andar onde está o ponto (térreo 0; 2º andar ALTURA_ANDAR).
+func chao_em(p: Vector3) -> float:
+	return ALTURA_ANDAR if tem_andar2() and p.y > ALTURA_ANDAR - 0.8 else 0.0
+
+
+func escadas() -> Array:
+	return pecas.filter(func(o): return is_instance_valid(o) and o is Escada)
+
+
+## Células de 1 m do lote (a partir do canto) que ficam embaixo de uma escada: viram o vão da laje.
+func _celulas_vao() -> Dictionary:
+	var r := retangulo_lote()
+	var vao := {}
+	if not tem_andar2():
+		return vao
+	for e in escadas():
+		var em_z := absf(sin(e.rotation.y)) < 0.5
+		var meia := Vector2(e.tamanho.x, e.tamanho.z) / 2.0 if em_z else Vector2(e.tamanho.z, e.tamanho.x) / 2.0
+		for i in int(r.size.x):
+			for k in int(r.size.y):
+				var c := Vector2(r.position.x + 0.5 + i, r.position.y + 0.5 + k)
+				if absf(c.x - e.position.x) < meia.x and absf(c.y - e.position.z) < meia.y:
+					vao[Vector2i(i, k)] = true
+	return vao
+
+
+## Laje andável em faixas (uma por fileira de 1 m, quebrada no vão), mais a borda por cima das paredes
+## de fora e o guarda-corpo em volta.
+func _montar_andar2() -> void:
+	var r := retangulo_lote()
+	var corpo := StaticBody3D.new()
+	corpo.name = "Laje"
+	corpo.collision_layer = 1
+	corpo.collision_mask = 0
+	teto.add_child(corpo)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = COR_LAJE
+	mat.roughness = 0.95
+	var vao := _celulas_vao()
+	var esp := 0.18
+	var y := ALTURA_ANDAR - esp / 2.0
+	for k in int(r.size.y):
+		var i := 0
+		while i < int(r.size.x):
+			if vao.has(Vector2i(i, k)):
+				i += 1
+				continue
+			var ini := i
+			while i < int(r.size.x) and not vao.has(Vector2i(i, k)):
+				i += 1
+			_bloco_laje(corpo, Vector3(i - ini, esp, 1.0), Vector3(r.position.x + (ini + i) / 2.0, y, r.position.y + k + 0.5), mat)
+	var b := 0.45  # borda por cima das paredes de fora
+	_bloco_laje(corpo, Vector3(r.size.x + 2 * b, esp, b), Vector3(r.get_center().x, y, r.position.y - b / 2.0), mat)
+	_bloco_laje(corpo, Vector3(r.size.x + 2 * b, esp, b), Vector3(r.get_center().x, y, r.end.y + b / 2.0), mat)
+	_bloco_laje(corpo, Vector3(b, esp, r.size.y), Vector3(r.position.x - b / 2.0, y, r.get_center().y), mat)
+	_bloco_laje(corpo, Vector3(b, esp, r.size.y), Vector3(r.end.x + b / 2.0, y, r.get_center().y), mat)
+	# guarda-corpo (mureta de 1 m) em volta de tudo
+	var mureta := StandardMaterial3D.new()
+	mureta.albedo_color = Color("#F3EBDD")
+	var ym := ALTURA_ANDAR + 0.5
+	var e := r.grow(0.3)
+	_bloco_laje(corpo, Vector3(e.size.x, 1.0, 0.12), Vector3(e.get_center().x, ym, e.position.y), mureta)
+	_bloco_laje(corpo, Vector3(e.size.x, 1.0, 0.12), Vector3(e.get_center().x, ym, e.end.y), mureta)
+	_bloco_laje(corpo, Vector3(0.12, 1.0, e.size.y), Vector3(e.position.x, ym, e.get_center().y), mureta)
+	_bloco_laje(corpo, Vector3(0.12, 1.0, e.size.y), Vector3(e.end.x, ym, e.get_center().y), mureta)
+
+
+func _bloco_laje(corpo: StaticBody3D, t: Vector3, pos: Vector3, mat: Material) -> void:
+	var f := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = t
+	f.shape = bs
+	f.position = pos
+	corpo.add_child(f)
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = t
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = pos
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	corpo.add_child(mi)
+
+
+## Refaz teto/laje (escada nova ou mudada de lugar, 2º andar liberado).
+func refazer_teto() -> void:
+	var acesas := _luzes_teto.is_empty() or (_luzes_teto[0][0] as OmniLight3D).visible
+	teto.queue_free()
+	_luzes_teto.clear()
+	_montar_teto()
+	for par in _luzes_teto:
+		(par[0] as OmniLight3D).visible = acesas
+
+
 func _montar_forro(area: Rect2) -> void:
 	var v := Visuais.modelo("loja", "forro", Jogo.ramo, Vector3(1, 0.05, 1), {"cor": Color("#F3EBDD")})
 	var mi := v.find_child("*", true, false) as MeshInstance3D
@@ -505,12 +634,16 @@ func _montar_forro(area: Rect2) -> void:
 	mm.mesh = mi.mesh
 	var nx := int(area.size.x)
 	var nz := int(area.size.y)
-	mm.instance_count = nx * nz
-	var off := mi.position.y
+	var vao := _celulas_vao()  # o vão da escada fica aberto
+	var celulas: Array[Vector3] = []
 	for i in nx:
 		for k in nz:
-			mm.set_instance_transform(i * nz + k, Transform3D(Basis(),
-				Vector3(area.position.x + 0.5 + i, 2.95 + off, area.position.y + 0.5 + k)))
+			if not vao.has(Vector2i(i, k)):
+				celulas.append(Vector3(area.position.x + 0.5 + i, 0, area.position.y + 0.5 + k))
+	mm.instance_count = celulas.size()
+	var off := mi.position.y
+	for n in celulas.size():
+		mm.set_instance_transform(n, Transform3D(Basis(), celulas[n] + Vector3(0, 2.95 + off, 0)))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "Forro"
 	mmi.multimesh = mm
@@ -523,6 +656,11 @@ func _montar_forro(area: Rect2) -> void:
 
 func _atualizar_teto() -> void:
 	if teto == null:
+		return
+	if modo_obra != null:
+		return  # o modo obra decide (térreo sem teto, 2º andar com a laje)
+	if tem_andar2():
+		teto.visible = true  # a laje é o chão do 2º andar
 		return
 	var cam := get_viewport().get_camera_3d()
 	teto.visible = cam == null or cam.global_position.y < 2.9
@@ -755,6 +893,7 @@ func _nova_peca(script: String) -> ObjetoLoja:
 		"chapa": return Chapa.new()
 		"geladeira": return Geladeira.new()
 		"computador": return Computador.new()
+		"escada": return Escada.new()
 		"suporte_vassoura": return SuporteVassoura.new()
 		"bancada": return BancadaMontagem.new()
 		"lixeira": return Lixeira.new()
@@ -820,7 +959,7 @@ func montar_nav(trocada: ObjetoLoja = null, xf := Transform3D(), ignorar: Array 
 	# a faixa entre a loja e a calçada (a parede da frente) entra como andável; as paredes bloqueiam
 	n.limitar_a([r_lote.grow_individual(0, 0, 0, 0.5), r_rua.grow_individual(0, 0.5, 0, 0)])
 	for obj in pecas:
-		if not is_instance_valid(obj) or not obj.bloqueia or obj in ignorar:
+		if not is_instance_valid(obj) or not obj.bloqueia or obj in ignorar or obj.position.y > 2.5:
 			continue
 		var folga := float(Dados.peca(obj.id_peca).get("folga_nav", Navegacao.FOLGA))
 		if obj == trocada:
@@ -912,6 +1051,10 @@ func _posicionar_funcionario(f: Node3D) -> void:
 ## Um móvel mudou de lugar: refaz caminhos e filas, todo mundo recalcula a rota, e salva.
 func layout_mudou() -> void:
 	Jogo.layout = layout
+	var assinatura := str(tem_andar2()) + str(escadas().map(func(e): return [e.position, snappedf(e.rotation.y, 0.01)]))
+	if assinatura != _assinatura_escadas:
+		_assinatura_escadas = assinatura
+		refazer_teto()  # escada nova/mudada: o vão da laje acompanha
 	reconstruir_navegacao()
 	_atualizar_filas()
 	for c in clientes:
@@ -1593,8 +1736,8 @@ func reservar_assento(c: Cliente) -> bool:
 		return false
 	var opcoes: Array = []
 	for o in pecas:
-		if not is_instance_valid(o) or not o.visible or not Dados.peca(o.id_peca).has("assento"):
-			continue
+		if not is_instance_valid(o) or not o.visible or not Dados.peca(o.id_peca).has("assento") or o.position.y > 2.5:
+			continue  # 2º andar: por enquanto cliente não sobe a escada
 		var lugares := lugares_de(o)
 		for k in lugares.size():
 			if _assentos.has(_chave_assento(o, k)):

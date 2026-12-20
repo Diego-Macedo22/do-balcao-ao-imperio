@@ -62,6 +62,11 @@ func _rect_livro() -> Rect2:
 	return Rect2(size.x - 225, 24, 90, 70)
 
 
+func _botao_obra_em(p: Vector2) -> bool:
+	var b: Button = loja.hud.botao_obra if loja != null and loja.hud != null else null
+	return b != null and b.is_visible_in_tree() and b.get_global_rect().has_point(p)
+
+
 func _input(event: InputEvent) -> void:
 	if not ativo or not is_visible_in_tree():
 		return
@@ -81,6 +86,8 @@ func _input(event: InputEvent) -> void:
 				loja.abrir_pausa()
 			elif _rect_livro().has_point(p):
 				loja.abrir_receitas()
+			elif _botao_obra_em(p):
+				loja.abrir_obra()  # os controles de toque engolem o toque: o botão Obra é tratado aqui
 			elif p.x < size.x * 0.45 and _joy_idx == -1:
 				_joy_idx = event.index
 				_joy_centro = p

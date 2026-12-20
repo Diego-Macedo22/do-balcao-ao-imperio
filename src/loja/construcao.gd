@@ -104,6 +104,9 @@ func atualizar(j: Jogador, delta: float, forcar := false) -> void:
 	if not carregando():
 		return
 	transform_alvo = _pose_desejada(j)
+	transform_alvo.origin.y += loja.chao_em(j.global_position)  # no 2º andar a peça vai pra laje
+	if id == "escada":
+		transform_alvo = loja.encaixar_escada(transform_alvo)
 	_fantasma.global_transform = transform_alvo
 	_relogio += delta
 	var mudou := not transform_alvo.is_equal_approx(_ultimo_validado)
@@ -262,6 +265,16 @@ func validar(xf: Transform3D) -> String:
 		return "motivo_fora"
 	if dentro_patio and not dentro_lote and str(Dados.peca(id).get("grupo", "salao")) == "cozinha":
 		return "motivo_patio_cozinha"
+	# 2º andar: só em cima da laje (dentro do lote) e nunca tampando o vão de uma escada
+	var no_alto := centro.y > 2.5
+	if no_alto and (not loja.tem_andar2() or not dentro_lote):
+		return "motivo_fora"
+	if id == "escada" and (no_alto or not dentro_lote):
+		return "motivo_escada_terreo"
+	if no_alto:
+		for e in loja.escadas():
+			if e != objeto and _sobrepoe(centro, meia, giro, e.global_position, Vector2(e.tamanho.x, e.tamanho.z) / 2.0, e.rotation.y):
+				return "motivo_escada"
 	# 2) em cima de outra peça, ou na frente da porta (tapete, quadro e luminária pendurada não ocupam
 	# o chão: passam por cima/atrás de tudo)
 	var ignorar: Array = [objeto] + apoiados
@@ -270,8 +283,8 @@ func validar(xf: Transform3D) -> String:
 			continue
 		if Construcao.nao_ocupa_chao(outra.id_peca):
 			continue
-		if outra.position.y > 0.3:
-			continue  # está em cima de algo (caixa no balcão), letreiro, verga
+		if absf(outra.position.y - centro.y) > 0.3:
+			continue  # está em cima de algo (caixa no balcão), letreiro, verga, ou em outro andar
 		if outra == loja.porta:
 			var meia_porta := Vector2(outra.tamanho.x / 2.0 + 0.2, 1.3)
 			if _sobrepoe(centro, meia, giro, outra.global_position, meia_porta, outra.rotation.y):
@@ -287,7 +300,8 @@ func validar(xf: Transform3D) -> String:
 	if Construcao.nao_ocupa_chao(id):
 		pessoas = []
 	for p in pessoas:
-		if is_instance_valid(p) and _dentro(p.global_position, centro, meia + Vector2.ONE * RAIO_PESSOA, giro):
+		if is_instance_valid(p) and absf(p.global_position.y - centro.y) < 1.5 \
+				and _dentro(p.global_position, centro, meia + Vector2.ONE * RAIO_PESSOA, giro):
 			return "motivo_pessoa"
 	# 4) o caminho NÃO trava a construção (pedido do Diego): quem anda se adapta à loja (Navegacao.caminho
 	# acha o melhor caminho e, se a passagem fechar de vez, a pessoa se espreme por entre os móveis)
@@ -338,7 +352,7 @@ func _pose_desejada(j: Jogador) -> Transform3D:
 	var cam := j.camera.global_transform
 	var raio := -cam.basis.z
 	if raio.y < -0.05:
-		var t := -cam.origin.y / raio.y
+		var t := -(cam.origin.y - loja.chao_em(j.global_position)) / raio.y
 		var toque := cam.origin + raio * t
 		dist = Vector2(toque.x - j.global_position.x, toque.z - j.global_position.z).length()
 	dist = clampf(dist, d_min, d_max)

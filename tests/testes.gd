@@ -63,6 +63,7 @@ func _ready() -> void:
 	await _teste_bandeja_solta()
 	await _teste_obra()
 	await _teste_modo_obra()
+	await _teste_andar2()
 	await _teste_moto()
 	var faltando: Array = Visuais.faltando.keys()
 	faltando.sort()
@@ -1767,8 +1768,8 @@ func _teste_catalogo() -> void:
 		if not pecas[id].has("preco"):
 			continue
 		n += 1
-		if not Visuais.existe(str(pecas[id].get("categoria", "loja")), str(pecas[id].get("modelo", id)), Jogo.ramo) \
-				and not pecas[id].get("visual_proprio", false):  # a prateleira monta a dela até o Duet mandar
+		if not pecas[id].get("visual_proprio", false) \
+				and not Visuais.existe(str(pecas[id].get("categoria", "loja")), str(pecas[id].get("modelo", id)), Jogo.ramo):  # a prateleira monta a dela até o Duet mandar
 			sem_modelo.append(id)
 		if Dados.t("peca_" + id) == "peca_" + id:
 			sem_nome.append(id)
@@ -3272,5 +3273,72 @@ func _teste_modo_obra() -> void:
 	var salvo := Jogo.obra.duplicate(true)
 	Jogo.carregar()
 	checar(Jogo.obra.get("liberados") == salvo.get("liberados"), "obra vai pro save")
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+func _teste_andar2() -> void:
+	print("2º andar: escada, laje com vão, peça lá em cima, guarda-corpo")
+	Jogo.demo = false
+	Jogo.novo_jogo("mina")
+	Jogo.dinheiro = 99999.0
+	checar(not Jogo.movel_liberado("escada"), "escada trancada antes da missão Laje")
+	Jogo.obra = {"feitas": ["maos_a_obra", "patio", "laje"], "liberados": ["comodo", "patio", "andar2"]}
+	checar(Jogo.movel_liberado("escada"), "escada liberada com o 2º andar")
+	var loja := Loja.new()
+	add_child(loja)
+	await _esperar(0.1)
+	checar(loja.teto.get_node_or_null("Laje") != null, "teto virou laje andável")
+	checar(loja.abrir_obra(), "abre o modo obra")
+	var m := loja.modo_obra
+	m.alvo = Vector3(-3.0, 0, 3.0)
+	m._atualizar_camera()
+	checar(m.comprar("escada"), "comprou a escada")
+	var esc: ObjetoLoja = null
+	for o in loja.pecas:
+		if o is Escada:
+			esc = o
+	checar(esc != null and m._sel_ok, "escada no térreo, cabe")
+	m._soltar_selecao(false)
+	loja.layout_mudou()
+	await _esperar(0.1)
+	checar(loja._celulas_vao().size() == 4, "laje com vão de 4 m² em cima da escada (%d)" % loja._celulas_vao().size())
+	# a rampa: no meio da escada o chão fica a meia altura; no topo, na altura do andar
+	var espaco := loja.get_world_3d().direct_space_state
+	var meio := esc.global_position
+	var hit := espaco.intersect_ray(PhysicsRayQueryParameters3D.create(meio + Vector3(0, 6, 0), meio + Vector3(0, -1, 0), 1))
+	checar(not hit.is_empty() and absf(float(hit["position"].y) - Loja.ALTURA_ANDAR / 2.0) < 0.3, "meio da escada a meia altura (%.2f)" % (hit.get("position", Vector3.ZERO).y))
+	m.trocar_andar()
+	checar(m.andar == 1 and loja.teto.visible, "modo obra no 2º andar")
+	m.alvo = Vector3(2, Loja.ALTURA_ANDAR, 0)
+	m._atualizar_camera()
+	checar(m.comprar("planta_vaso"), "comprou um vaso lá em cima")
+	var vaso: ObjetoLoja = m._sel
+	checar(vaso != null and absf(vaso.position.y - Loja.ALTURA_ANDAR) < 0.01, "vaso na altura da laje")
+	m._arrastar_peca(Vector3(esc.position.x, Loja.ALTURA_ANDAR, esc.position.z))
+	checar(not m._sel_ok, "não dá pra tampar o vão da escada")
+	m._arrastar_peca(Vector3(2, Loja.ALTURA_ANDAR, 0))
+	checar(m._sel_ok, "longe do vão, cabe")
+	m._confirmar_peca()
+	m._soltar_selecao(false)
+	var mods := m._linha(Vector3(0, 0, -1), Vector3(2, 0, -1))
+	m._construir(mods, false)
+	checar(absf((loja.pecas[loja.pecas.size() - 1] as ObjetoLoja).position.y - Loja.ALTURA_ANDAR) < 0.01, "parede construída no 2º andar")
+	m.trocar_andar()
+	checar(not vaso.visible and vaso.collision_layer == 0, "no térreo, o andar de cima some e não pega toque")
+	m.fechar()
+	await _esperar(0.1)
+	checar(vaso.visible and vaso.collision_layer != 0, "fechou: o 2º andar volta")
+	var laje := loja.teto.get_node_or_null("Laje") as StaticBody3D
+	checar(laje != null and laje.collision_layer == 1, "laje com colisão de novo")
+	# jogador subindo: anda pra frente na escada e chega lá em cima
+	var j := loja.jogador
+	j.global_position = esc.global_position + esc.global_transform.basis.z * 2.6 + Vector3(0, 0.1, 0)
+	j.rotation.y = esc.rotation.y
+	j.mover_toque = Vector2(0, -1)
+	for i in 200:
+		await get_tree().physics_frame
+	j.mover_toque = Vector2.ZERO
+	checar(j.global_position.y > Loja.ALTURA_ANDAR - 0.2, "o jogador sobe a escada andando (y=%.2f)" % j.global_position.y)
 	loja.queue_free()
 	await _esperar(0.1)
