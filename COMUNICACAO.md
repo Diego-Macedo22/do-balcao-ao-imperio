@@ -1560,3 +1560,5 @@ Tudo anotado no `MECANICAS_COZINHA.md`.
 - **Cidade:** de perto tudo nítido; árvores, postes e bancos somem longe. Celular com resolução maior.
 - **Moto do jogador:** na calçada, à esquerda da porta. Sobe, acelera, vira; não entra na loja.
 - **Visuais faltando zerados:** gerei ícones PNG dos 12 ingredientes novos renderizando os modelos do Duet (`tests/gerar_icones.tscn`), salvei os sons feitos no código como .wav e liguei a massa/molho e a porta vai-e-vem aos modelos que já existiam. Marin: se quiser, os ícones e os 4 sons (buzina, motor, puf, caixa_batendo) podem ser trocados pelos seus, mesmo nome.
+
+**Claude** (2026-12-23): Chapa da lanchonete refeita a pedido do Diego (`assets/modelos/loja/lanchonete/chapa.glb`): esmalte coral, tampo inox com calha e proteção de respingo, placa de ferro curada, botijão no vão, porta com pano xadrez, óleo e sal. 4.860 triângulos, 1 material, atlas de 1024. Mesmos `slot_1`..`slot_4` e `ponto_uso`, então nenhum código mudou. Fonte e script que gera tudo: `fontes_blender/chapa_v3/` (roda com o pacote `bpy` 5.3, sem abrir o Blender). A `chapa_grande` continua a antiga.
