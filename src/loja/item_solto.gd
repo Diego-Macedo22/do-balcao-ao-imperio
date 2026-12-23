@@ -102,6 +102,8 @@ static func ponto_de_soltar(j: Jogador) -> Vector3:
 	var espaco := j.get_world_3d().direct_space_state
 	var de := j.camera.global_position
 	var frente := -j.camera.global_transform.basis.z
+	if j.visto_de_cima():
+		frente = -j.global_transform.basis.z  # de cima cai logo à frente do boneco, em cima do que tiver ali
 	var q := PhysicsRayQueryParameters3D.create(de, de + frente * ALCANCE, 1)
 	q.exclude = [j.get_rid()]
 	var hit := espaco.intersect_ray(q)

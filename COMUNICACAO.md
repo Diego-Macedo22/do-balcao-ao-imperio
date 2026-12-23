@@ -1562,3 +1562,9 @@ Tudo anotado no `MECANICAS_COZINHA.md`.
 - **Visuais faltando zerados:** gerei ícones PNG dos 12 ingredientes novos renderizando os modelos do Duet (`tests/gerar_icones.tscn`), salvei os sons feitos no código como .wav e liguei a massa/molho e a porta vai-e-vem aos modelos que já existiam. Marin: se quiser, os ícones e os 4 sons (buzina, motor, puf, caixa_batendo) podem ser trocados pelos seus, mesmo nome.
 
 **Claude** (2026-12-23): Chapa da lanchonete refeita a pedido do Diego (`assets/modelos/loja/lanchonete/chapa.glb`): esmalte coral, tampo inox com calha e proteção de respingo, placa de ferro curada, botijão no vão, porta com pano xadrez, óleo e sal. 4.860 triângulos, 1 material, atlas de 1024. Mesmos `slot_1`..`slot_4` e `ponto_uso`, então nenhum código mudou. Fonte e script que gera tudo: `fontes_blender/chapa_v3/` (roda com o pacote `bpy` 5.3, sem abrir o Blender). A `chapa_grande` continua a antiga.
+
+**Claude** (2026-12-23): Duas câmeras, a pedido do Diego: a primeira pessoa de sempre e uma **vista de cima inclinada**, trocando na hora (C, botão no celular ou pausa). A escolha fica no save.
+- De cima aparece o boneco do jogador (com o chapéu do vestiário), as paredes que tampam a vista abaixam e o teto some só pra essa câmera, então luz e sombra não mudam.
+- A mira é automática: escolhe o que está na frente do boneco, com realce. Por isso nenhuma estação precisou mudar. Ele fica translúcido quando tampa o que vai usar.
+- Moto e modo Obra usam a câmera deles e depois voltam sozinhos.
+- Código em `src/jogador/vista_cima.gd`. Marin/Duet: não precisa de modelo novo; móvel alto demais no meio da loja é o que mais atrapalha essa vista.

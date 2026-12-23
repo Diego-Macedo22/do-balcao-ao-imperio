@@ -18,6 +18,7 @@ var ingredientes_entrega: Array = []  # caixas de ingrediente compradas e ainda 
 var encomendas: Array = []  # ids de móveis comprados e ainda não montados (a caminho ou na caixa)
 var layout: Dictionary = {}  # peças da loja; vazio = layout inicial do ramo (data/layouts)
 var controles_toque: int = -1  # -1 automático, 0 desligado, 1 ligado
+var vista := "primeira"  # "primeira" (pessoa) ou "cima" (câmera de cima, inclinada)
 var mostrar_desempenho: bool = false  # FPS, triângulos e draw calls na tela (não é salvo)
 var xp: int = 0
 var nivel: int = 1
@@ -683,7 +684,7 @@ func para_dict() -> Dictionary:
 		"ramo": ramo, "personagem": personagem, "dia": dia,
 		"dinheiro": dinheiro, "reputacao": reputacao, "preco_mult": preco_mult,
 		"estoque_estacao": estoque_estacao, "estoque_reserva": estoque_reserva,
-		"funcionarios": funcionarios, "controles_toque": controles_toque, "obra": obra,
+		"funcionarios": funcionarios, "controles_toque": controles_toque, "vista": vista, "obra": obra,
 		"layout": layout, "encomendas": encomendas, "ingredientes_entrega": ingredientes_entrega,
 		"xp": xp, "liberados": liberados, "equipamentos": equipamentos, "novidades": novidades,
 		"fixos": fixos, "tutorial_feito": tutorial_feito, "demo": demo,
@@ -705,6 +706,7 @@ func de_dict(d: Dictionary) -> void:
 	funcionarios = d.get("funcionarios", [])
 	obra = d.get("obra", {})
 	controles_toque = int(d.get("controles_toque", -1))
+	vista = str(d.get("vista", "primeira"))
 	layout = d.get("layout", {})
 	encomendas = d.get("encomendas", [])
 	ingredientes_entrega = d.get("ingredientes_entrega", [])

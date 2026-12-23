@@ -81,6 +81,7 @@ var teto: Node3D
 var dia_zero: DiaZero  # só no Dia 0 (loja abandonada pra limpar e mobiliar)
 var _luzes_teto: Array = []  # [OmniLight3D, MeshInstance3D da lâmpada]
 var tutorial: Tutorial  # só na primeira partida
+var vista: VistaCima  # câmera de cima (a outra forma de jogar)
 var piso: ObjetoLoja  # chão de dentro (o módulo vem da reforma: piso_<id>)
 
 
@@ -110,9 +111,14 @@ func _ready() -> void:
 	add_child(jogador)
 	jogador.global_position = Vector3(-1.5, 0.05, -1.0)  # atrás do balcão, entre ele e a cozinha
 	jogador.rotation.y = PI  # olhando para o balcão
+	vista = VistaCima.new()
+	vista.loja = self
+	add_child(vista)
+	jogador.vista = vista
 	for f in Jogo.funcionarios:
 		_criar_funcionario(f)
 	_montar_ui()
+	vista.ligar(Jogo.vista == "cima")
 	Eventos.funcionario_contratado.connect(_on_contratado)
 	_preparar_dia()
 	if Jogo.dia == 0:
@@ -659,6 +665,9 @@ func _atualizar_teto() -> void:
 		return
 	if modo_obra != null:
 		return  # o modo obra decide (térreo sem teto, 2º andar com a laje)
+	if vista != null and vista.ativa:
+		teto.visible = true  # a câmera de cima não desenha o teto; as luzes dele continuam
+		return
 	if tem_andar2():
 		teto.visible = true  # a laje é o chão do 2º andar
 		return
@@ -1110,8 +1119,16 @@ func abrir_obra() -> bool:
 		Eventos.avisar(Dados.t(motivo))
 		return false
 	modo_obra = ModoObra.new()
+	vista.sincronizar()  # a vista de cima devolve as paredes antes da obra mexer nelas
 	modo_obra.abrir(self)
 	return true
+
+
+## Troca entre a primeira pessoa e a câmera de cima. Na obra e na moto vale quando sair delas.
+func trocar_vista() -> void:
+	Jogo.vista = "primeira" if Jogo.vista == "cima" else "cima"
+	vista.ligar(Jogo.vista == "cima")
+	Visuais.tocar("pop_ui", -6.0)
 
 
 # --- Dia ------------------------------------------------------------------------
@@ -2078,6 +2095,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("receitas"):
 		get_viewport().set_input_as_handled()
 		abrir_receitas()
+	elif event.is_action_pressed("vista"):
+		get_viewport().set_input_as_handled()
+		trocar_vista()
 	elif event is InputEventMouseButton and event.pressed and not Jogo.usar_toque() \
 			and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

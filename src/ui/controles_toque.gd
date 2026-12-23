@@ -62,6 +62,11 @@ func _rect_livro() -> Rect2:
 	return Rect2(size.x - 225, 24, 90, 70)
 
 
+## Troca a câmera (primeira pessoa / de cima), do lado do livro.
+func _rect_vista() -> Rect2:
+	return Rect2(size.x - 330, 24, 90, 70)
+
+
 func _botao_obra_em(p: Vector2) -> bool:
 	var b: Button = loja.hud.botao_obra if loja != null and loja.hud != null else null
 	return b != null and b.is_visible_in_tree() and b.get_global_rect().has_point(p)
@@ -86,6 +91,8 @@ func _input(event: InputEvent) -> void:
 				loja.abrir_pausa()
 			elif _rect_livro().has_point(p):
 				loja.abrir_receitas()
+			elif _rect_vista().has_point(p):
+				loja.trocar_vista()
 			elif _botao_obra_em(p):
 				loja.abrir_obra()  # os controles de toque engolem o toque: o botão Obra é tratado aqui
 			elif p.x < size.x * 0.45 and _joy_idx == -1:
@@ -108,7 +115,10 @@ func _input(event: InputEvent) -> void:
 			var v: Vector2 = (_joy_pos - _joy_centro) / RAIO_JOY
 			loja.jogador.mover_toque = v.limit_length(1.0)
 		elif event.index == _olhar_idx:
-			loja.jogador.olhar(event.relative, SENSIBILIDADE)
+			if loja.jogador.visto_de_cima():
+				loja.vista.aproximar(1.0 + event.relative.y * 0.004)  # de cima, arrastar é zoom
+			else:
+				loja.jogador.olhar(event.relative, SENSIBILIDADE)
 		get_viewport().set_input_as_handled()
 		queue_redraw()
 
@@ -158,6 +168,9 @@ func _draw() -> void:
 	var rp := _rect_pausa()
 	draw_rect(rp, Color(Tema.SUPERFICIE, 0.7))
 	_texto_centralizado("II", rp.get_center(), rp.size.x, Tema.TEXTO)
+	var rv := _rect_vista()
+	draw_rect(rv, Color(Tema.SUPERFICIE, 0.7))
+	_texto_centralizado(Dados.t("botao_vista_primeira" if Jogo.vista == "cima" else "botao_vista_cima"), rv.get_center(), rv.size.x - 8, Tema.TEXTO)
 	var rl := _rect_livro()
 	draw_rect(rl, Color(Tema.SUPERFICIE, 0.7))
 	if _icone_livro != null:

@@ -20,6 +20,7 @@ var _barra_xp: ProgressBar
 var _caixa_xp: HBoxContainer
 var _fila_vinhetas: Array[Vinheta] = []
 var vinheta_atual: Vinheta
+var _quebra_acao := TextServer.AUTOWRAP_OFF  # como o tema deixa os textos do meio da tela
 
 
 func _ready() -> void:
@@ -85,6 +86,7 @@ func _ready() -> void:
 
 	_acao = _rotulo_centro(Vector2(-400, 40), 30)
 	_mover = _rotulo_centro(Vector2(-400, 84), 24)
+	_quebra_acao = _acao.autowrap_mode
 	_fase = _rotulo_centro(Vector2(-400, -170), 26)
 	_fase.add_theme_color_override("font_color", Tema.DESTAQUE)
 
@@ -94,7 +96,7 @@ func _ready() -> void:
 	_avisos.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_avisos)
 
-	_dica_teclado = Tema.rotulo("WASD andar · mouse olhar · E/clique agir · F mover móvel · V vender · Q soltar · Esc pausa", 18, Color(Tema.TEXTO, 0.7))
+	_dica_teclado = Tema.rotulo("", 18, Color(Tema.TEXTO, 0.7))
 	_ancorar(_dica_teclado, Control.PRESET_BOTTOM_LEFT, Rect2(48, -50, 900, 30))
 	_dica_teclado.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_dica_teclado.add_theme_constant_override("outline_size", 6)
@@ -149,7 +151,14 @@ func mostrar_controles(visivel: bool) -> void:
 	_toque.ativo = visivel and toque
 	_toque.visible = visivel and toque
 	_dica_teclado.visible = visivel and not toque
-	_mira.visible = visivel
+	var de_cima := loja.jogador != null and loja.jogador.visto_de_cima()
+	_dica_teclado.text = Dados.t("hud_teclas_cima" if de_cima else "hud_teclas")
+	_mira.visible = visivel and not de_cima
+	# de cima o meio da tela é o seu boneco: o texto da ação desce
+	for par in [[_acao, 40.0], [_mover, 96.0 if de_cima else 84.0]]:
+		var l: Label = par[0]
+		l.offset_top = float(par[1]) + (172.0 if de_cima else 0.0)
+		l.offset_bottom = l.offset_top + 50.0
 	_acao.visible = visivel
 	_mover.visible = visivel and not toque
 
@@ -204,6 +213,34 @@ func _process(_delta: float) -> void:
 		_mover.text = "[F] " + m
 		_mover.modulate = Color.WHITE
 	_fim_fase()
+
+
+## De cima, o texto da ação ganha uma plaquinha do tamanho dele: por baixo passa a loja inteira.
+func _plaquinhas() -> void:
+	var de_cima := loja.jogador.visto_de_cima()
+	for l: Label in [_acao, _mover]:
+		if de_cima != l.has_theme_stylebox_override("normal"):
+			if de_cima:
+				var sb := StyleBoxFlat.new()
+				sb.bg_color = Color(Tema.SUPERFICIE, 0.9)
+				sb.set_corner_radius_all(16)
+				l.add_theme_stylebox_override("normal", sb)
+				l.autowrap_mode = TextServer.AUTOWRAP_OFF
+			else:
+				l.remove_theme_stylebox_override("normal")
+				l.autowrap_mode = _quebra_acao
+		var meia := 400.0
+		if de_cima:
+			meia = l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x / 2.0 + 22.0
+			l.self_modulate.a = 0.0 if l.text == "" else 1.0
+		else:
+			l.self_modulate.a = 1.0
+		l.offset_left = -meia
+		l.offset_right = meia
+		l.offset_bottom = l.offset_top + (40.0 if de_cima else 50.0)
+	# no celular o botão grande já diz a ação: embaixo só ficam as dicas
+	if de_cima and Jogo.usar_toque() and not loja.jogador.acao_atual.begins_with("!"):
+		_acao.self_modulate.a = 0.0
 
 
 func _atualizar_tickets() -> void:
@@ -321,6 +358,7 @@ func _on_aviso(texto: String, tipo: String, imagem: Texture2D = null) -> void:
 
 
 func _fim_fase() -> void:
+	_plaquinhas()
 	match Jogo.fase:
 		"fechada":
 			_fase.text = "" if loja.dia_zero != null else Dados.t("hud_fechada")

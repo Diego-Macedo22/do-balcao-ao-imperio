@@ -1,6 +1,7 @@
 class_name Jogador
 extends CharacterBody3D
-## Jogador em primeira pessoa: anda, olha, mira em algo interagível e segura um item na mão.
+## Jogador: anda, olha, mira em algo interagível e segura um item na mão. Em primeira pessoa ou visto
+## de cima (VistaCima): nas duas, quem mira são os olhos (`camera`).
 ## Qualquer objeto com os métodos acao(jogador) -> String e interagir(jogador) vira alvo do botão de ação.
 ## Uma ação que começa com "!" é só dica (aparece apagada e não faz nada).
 
@@ -21,6 +22,8 @@ var acao_mover: String = ""
 var bloqueado: bool = false
 var mover_toque: Vector2 = Vector2.ZERO
 var moto: MotoJogador = null  # pilotando a moto (MotoJogador)
+var vista: VistaCima = null  # a outra forma de jogar: câmera de cima, inclinada
+var mao_base := VistaCima.MAO_PRIMEIRA  # onde a mão fica parada (muda na vista de cima)
 
 var _raio: RayCast3D
 var _raio_mover: RayCast3D
@@ -71,11 +74,17 @@ func _ready() -> void:
 
 	mao = Node3D.new()
 	mao.name = "Mao"
-	mao.position = Vector3(0.32, -0.34, -0.55)
+	mao.position = mao_base
 	camera.add_child(mao)
 
 
+func visto_de_cima() -> bool:
+	return vista != null and vista.ativa
+
+
 func olhar(delta_px: Vector2, sensibilidade: float) -> void:
+	if visto_de_cima():
+		return  # de cima a câmera acompanha sozinha e os olhos miram sozinhos
 	rotate_y(-delta_px.x * sensibilidade)
 	_pitch = clampf(_pitch - delta_px.y * sensibilidade, -1.35, 1.35)
 	camera.rotation.x = _pitch
@@ -105,6 +114,9 @@ func _physics_process(delta: float) -> void:
 		if mover_toque.length() > 0.05:
 			dir2 = mover_toque
 	var dir := transform.basis * Vector3(dir2.x, 0.0, dir2.y)
+	if visto_de_cima():
+		dir = vista.direcao(dir2)
+		vista.virar(dir, delta)
 	velocity.x = dir.x * VELOCIDADE
 	velocity.z = dir.z * VELOCIDADE
 	if moto != null:
@@ -120,7 +132,8 @@ func _physics_process(delta: float) -> void:
 	_balanco += delta * 9.0 * dir2.length()
 	if int(_balanco / PI) != fase_antes and is_on_floor():
 		Visuais.tocar("passos", -16.0)
-	mao.position.y = -0.34 + sin(_balanco) * 0.012 * dir2.length()
+	mao.position = mao_base
+	mao.position.y += sin(_balanco) * 0.012 * dir2.length()
 	_atualizar_alvo()
 
 
@@ -128,9 +141,15 @@ func _atualizar_alvo() -> void:
 	alvo_mover = null
 	acao_mover = ""
 	if segura("movel") and loja != null:
+		if visto_de_cima():
+			vista.largar_alvo()
+			vista.olhar_a_frente()
 		loja.construcao.atualizar(self, get_physics_process_delta_time())
 		alvo = null
 		acao_atual = loja.construcao.acao_colocar()
+		return
+	if visto_de_cima():
+		_alvo_de_cima()
 		return
 	if not bloqueado and mao_vazia() and loja != null and _raio_mover.is_colliding():
 		alvo_mover = _raio_mover.get_collider() as ObjetoLoja
@@ -156,6 +175,19 @@ func _atualizar_alvo() -> void:
 		novo = loja.cliente_esperando_na_mesa(_raio_mover.get_collider() as ObjetoLoja, int(segurando.get("numero", 0)))
 	alvo = novo
 	acao_atual = str(alvo.acao(self)) if alvo != null else ""
+
+
+func _alvo_de_cima() -> void:
+	alvo = null
+	acao_atual = ""
+	if bloqueado:
+		vista.largar_alvo()
+		return
+	var achou := vista.mirar()
+	alvo = achou[0]
+	acao_atual = str(alvo.acao(self)) if alvo != null else ""
+	alvo_mover = achou[1]
+	acao_mover = loja.construcao.acao_levantar(alvo_mover) if alvo_mover != null else ""
 
 
 func _interagivel_de(no: Object) -> Node:

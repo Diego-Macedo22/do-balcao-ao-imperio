@@ -15,6 +15,8 @@ Comece pelo `DESIGN.md` (a ideia completa do jogo) e pelo `PESQUISA.md` (pesquis
 Controles no computador: **WASD** anda, **mouse** olha (clique na tela para prender o mouse), **E**/clique age, **Q**/botão direito solta o item, **Esc** pausa. Controle de videogame também funciona.
 No celular: joystick na esquerda, arrastar na direita para olhar, botão grande de ação, **Soltar** e **II** (pausa).
 
+**Duas câmeras:** tecla **C** (ou o botão **De cima / 1ª pessoa** no celular, ou Pausa → Câmera) troca entre primeira pessoa e vista de cima inclinada. De cima o boneco mira sozinho no que está à frente dele; a roda do mouse (ou arrastar na direita, no celular) dá zoom. A moto e o modo Obra continuam com a câmera deles.
+
 ### Testar no celular (Android)
 
 No Godot: **Editor → Gerenciar modelos de exportação → Baixar**, configurar o Android SDK/JDK 17 (**Editor → Configurações do editor → Exportar → Android**), depois **Projeto → Exportar → Adicionar → Android** e exportar o `.apk`. Passo a passo oficial: https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html
@@ -50,4 +52,4 @@ No Godot: **Editor → Gerenciar modelos de exportação → Baixar**, configura
 ```
 godot --headless res://tests/testes.tscn
 ```
-Sai com código 0 se tudo passou. Prints do jogo rodando (precisa de tela): `godot res://tests/prints.tscn -- <pasta>`.
+Sai com código 0 se tudo passou. Só alguns: `... res://tests/testes.tscn -- so=_teste_vista_cima,_teste_moto`. Prints do jogo rodando (precisa de tela): `godot res://tests/prints.tscn -- <pasta>`.

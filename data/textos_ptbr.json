@@ -93,6 +93,8 @@
   "balanco_preco": "Preço do cardápio: {pct}%", "balanco_preco_dica": "Mais caro = mais lucro por lanche, mas menos clientes e menos paciência",
   "balanco_proximo": "Próximo dia", "balanco_divida": "Você está devendo! O tio cobriu desta vez...",
 
+  "pausa_vista": "Câmera: {qual} (C)", "vista_primeira": "primeira pessoa", "vista_cima": "de cima", "botao_vista_cima": "De cima", "botao_vista_primeira": "1ª pessoa",
+  "hud_teclas": "WASD andar · mouse olhar · E/clique agir · F mover móvel · V vender · Q soltar · C câmera · Esc pausa", "hud_teclas_cima": "WASD andar · E/clique agir · roda do mouse zoom · F mover móvel · V vender · Q soltar · C câmera · Esc pausa",
   "pausa_titulo": "Pausa", "pausa_continuar": "Continuar", "pausa_visuais": "Visuais faltando",
   "pausa_toque": "Controles de toque: {estado}", "pausa_menu": "Sair para o menu", "pausa_desempenho": "Mostrar desempenho: {estado}", "pausa_graficos": "Gráficos: {qual}", "graficos_ultra": "Ultra", "graficos_normal": "Normal", "graficos_desempenho": "Desempenho", "graficos_dica_ultra": "Tudo no máximo: sombras, luzes e detalhes. Pra celular forte e computador.", "graficos_dica_normal": "Equilíbrio entre bonito e leve.", "graficos_dica_desempenho": "O mais leve possível, pra celular fraco: sem sombras nem luzes extras, resolução menor e 30 FPS.", "ligado": "ligado", "desligado": "desligado",
   "pausa_aviso_save": "O jogo salva no começo de cada dia.",

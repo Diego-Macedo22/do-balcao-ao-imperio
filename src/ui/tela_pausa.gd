@@ -4,6 +4,7 @@ extends TelaBase
 const ICONE_MAPA := "res://assets/ui/icones/interface/icone_mapa.png"
 
 var _bt_toque: Button
+var _bt_vista: Button
 var _bt_desempenho: Button
 var _bt_comida: Button
 var _bt_graficos: Button
@@ -29,6 +30,8 @@ func montar() -> void:
 	_dica_graficos.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_dica_graficos.custom_minimum_size.x = 480
 	conteudo.add_child(_dica_graficos)
+	_bt_vista = Tema.botao("", _on_vista, Vector2(480, 68))
+	conteudo.add_child(_bt_vista)
 	_bt_toque = Tema.botao("", _on_toque, Vector2(480, 68))
 	conteudo.add_child(_bt_toque)
 	_bt_desempenho = Tema.botao("", _on_desempenho, Vector2(480, 68))
@@ -45,6 +48,7 @@ func montar() -> void:
 func _atualizar() -> void:
 	_bt_graficos.text = Dados.t("pausa_graficos", {"qual": Graficos.nome()})
 	_dica_graficos.text = Dados.t("graficos_dica_" + Graficos.qualidade)
+	_bt_vista.text = Dados.t("pausa_vista", {"qual": Dados.t("vista_" + Jogo.vista)})
 	_bt_toque.text = Dados.t("pausa_toque", {"estado": Dados.t("ligado") if Jogo.usar_toque() else Dados.t("desligado")})
 	_bt_desempenho.text = Dados.t("pausa_desempenho", {"estado": Dados.t("ligado") if Jogo.mostrar_desempenho else Dados.t("desligado")})
 	_bt_comida.text = Dados.t("pausa_comida", {"qual": "KayKit" if Visuais.comida_kaykit else "Marin"})
@@ -67,6 +71,11 @@ func _on_graficos() -> void:
 
 func _on_desempenho() -> void:
 	Jogo.mostrar_desempenho = not Jogo.mostrar_desempenho
+	_atualizar()
+
+
+func _on_vista() -> void:
+	loja.trocar_vista()
 	_atualizar()
 
 

@@ -1,5 +1,6 @@
 extends Node
 ## Testes do Claude. Rodar: godot --headless res://tests/testes.tscn
+## Só alguns: ... res://tests/testes.tscn -- so=_teste_vista_cima,_teste_moto
 ## Sai com código 0 se tudo passou, 1 se algo falhou.
 
 var _falhas := 0
@@ -14,6 +15,12 @@ func _ready() -> void:
 	Dados.config["tutorial"] = false  # o tutorial tem o teste dele (_teste_tutorial_e_demo)
 	Dados.config["cartao_receita_nova"] = false  # o cartão "Receita nova!" tem o teste dele (_teste_mecanicas_cozinha)
 	Dados.config["cidade"] = {"ligada": false, "perto": 170.0}  # a cidade tem o teste dela (_teste_cidade): sem ela, a loja monta rápido
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("so="):
+			for nome in arg.substr(3).split(","):
+				await call(nome)
+			_acabar()
+			return
 	_testes_pedido()
 	_testes_economia()
 	_testes_save()
@@ -65,9 +72,15 @@ func _ready() -> void:
 	await _teste_modo_obra()
 	await _teste_andar2()
 	await _teste_moto()
+	await _teste_vista_cima()
+	await _teste_vista_estacoes()
 	var faltando: Array = Visuais.faltando.keys()
 	faltando.sort()
 	print("\nVisuais faltando (%d):\n  %s" % [faltando.size(), "\n  ".join(faltando)])
+	_acabar()
+
+
+func _acabar() -> void:
 	print("\n%d/%d testes passaram" % [_total - _falhas, _total])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
 	get_tree().quit(1 if _falhas > 0 else 0)
@@ -3340,5 +3353,181 @@ func _teste_andar2() -> void:
 		await get_tree().physics_frame
 	j.mover_toque = Vector2.ZERO
 	checar(j.global_position.y > Loja.ALTURA_ANDAR - 0.2, "o jogador sobe a escada andando (y=%.2f)" % j.global_position.y)
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+## Põe o jogador num lugar, olhando pra um lado, e espera a mira automática da vista de cima.
+func _ir_para(j: Jogador, pos: Vector3, olhar_pra: Vector3) -> void:
+	j.global_position = Vector3(pos.x, pos.y + 0.03, pos.z)
+	j.rotation.y = atan2(pos.x - olhar_pra.x, pos.z - olhar_pra.z)
+	j.velocity = Vector3.ZERO
+	for i in 7:
+		await get_tree().physics_frame
+
+
+func _teste_vista_cima() -> void:
+	print("Vista de cima: atende um cliente inteiro sem mirar, e volta pra primeira pessoa")
+	Jogo.vista = "primeira"
+	var loja := _nova_loja()
+	await _esperar(0.2)
+	var j := loja.jogador
+	checar(not j.visto_de_cima() and j.camera.current, "começa em primeira pessoa")
+	var alturas := {}
+	for o in loja.pecas:
+		alturas[o] = o.visual.scale.y
+	var tecla := InputEventKey.new()
+	tecla.physical_keycode = KEY_C
+	tecla.pressed = true
+	Input.parse_input_event(tecla)
+	await _esperar(0.7)
+	checar(j.visto_de_cima() and loja.vista.cam.current and Jogo.vista == "cima", "a tecla C passa pra câmera de cima")
+	checar(loja.vista.cam.global_position.y > 6.0 and loja.teto.visible, "câmera no alto; o teto (e as luzes dele) continua lá")
+	checar(loja.vista.cam.cull_mask & VistaCima.CAMADA_TETO == 0, "a câmera de cima não desenha o teto")
+	checar(j.mao.get_parent() == j and j.find_child("CorpoJogador", false, false) != null, "aparece o seu boneco, com a mão nele")
+	var baixas := loja.pecas.filter(func(o): return ModoObra._eh_parede(o) and o.visual.scale.y < alturas[o] * 0.5).size()
+	checar(baixas > 0, "paredes que tampam a vista ficam baixas (%d)" % baixas)
+	# andar: pra cima na tela é sempre pro fundo da loja, não importa pra onde o boneco olha
+	j.global_position = Vector3(0, 0.05, 4.0)
+	j.rotation.y = 2.0
+	j.mover_toque = Vector2(0, -1)
+	await _esperar(0.5)
+	j.mover_toque = Vector2.ZERO
+	checar(j.global_position.z < 3.0 and absf(j.global_position.x) < 0.1 and absf(wrapf(j.rotation.y, -PI, PI)) < 0.2,
+		"joystick pra cima anda pro fundo e o boneco vira")
+	# atendimento inteiro só com andar e o botão de ação
+	loja.abrir_loja()
+	loja._novo_cliente()
+	Engine.time_scale = 8.0
+	for i in 60:
+		if loja.cliente_aguardando_anotacao() != null:
+			break
+		await _esperar(1.0)
+	Engine.time_scale = 1.0
+	var c := loja.cliente_aguardando_anotacao()
+	checar(c != null, "cliente no balcão")
+	if c != null:
+		var atras := Vector3(c.global_position.x, 0, c.global_position.z - 1.7)
+		await _ir_para(j, atras, c.global_position)
+		checar(j.alvo == c and j.acao_atual == Dados.t("acao_anotar"), "do outro lado do balcão: anotar")
+		j.interagir()
+		checar(loja.tickets.size() == 1, "anotou o pedido")
+		var ch := loja.chapa
+		await _ir_para(j, ch.global_position + Vector3(0, 0, 1.0), ch.global_position)
+		checar(j.alvo == ch, "na frente da chapa, a mira é a chapa (%s)" % [j.alvo])
+		j.interagir()
+		checar(ch.carnes.size() == 1, "pôs a carne")
+		await _ir_para(j, ch.global_position + Vector3(0, 0, 1.0), ch.global_position + Vector3(0, 0, 5))
+		checar(j.alvo != ch, "de costas pra chapa, não usa ela")
+		await _ir_para(j, Vector3(ch.global_position.x, 0, loja.z_cozinha() + 0.6), ch.global_position)
+		checar(j.alvo != ch, "do outro lado da parede da cozinha, não usa a chapa")
+		for ing in c.pedido.esperado(Dados.ramo("lanchonete")):
+			if ing == "carne":
+				loja.bancada.adicionar_carne("ponto")
+			else:
+				loja.bancada.adicionar(ing)
+		if c.pedido.fritas:
+			loja.bancada.por_fritas("ponto")
+		j.segurar(loja.bancada.embrulhar())
+		await _ir_para(j, atras, c.global_position)
+		checar(j.alvo == c, "com o lanche na mão, a mira é o cliente")
+		j.interagir()
+		checar(c.estado == "saindo" and loja.dinheiros.size() == 1, "entregou e o dinheiro ficou no balcão")
+		var nota: Node3D = loja.dinheiros[0]
+		await _ir_para(j, Vector3(nota.global_position.x, 0, nota.global_position.z - 0.9), nota.global_position)
+		checar(j.alvo == nota, "mira no dinheiro")
+		j.interagir()
+		var cx := loja.caixa.global_position
+		await _ir_para(j, Vector3(cx.x, 0, cx.z - 0.9), cx)
+		checar(j.alvo == loja.caixa, "mira no caixa")
+		var antes := Jogo.dinheiro
+		j.interagir()
+		checar(Jogo.dinheiro > antes and j.mao_vazia(), "dinheiro no caixa")
+	# soltar e pegar de volta
+	j.segurar({"tipo": "bebida", "sabor": "refrigerante"})
+	await _ir_para(j, Vector3(0, 0, 4.5), Vector3(0, 0, 2.0))
+	j.soltar_item()
+	await _esperar(0.4)
+	checar(j.mao_vazia() and j.alvo is ItemSolto, "soltou no chão e a mira já pega de volta (mão %s, alvo %s, itens %s)" % [j.segurando, j.alvo, get_tree().get_nodes_in_group(ItemSolto.GRUPO).map(func(x): return x.global_position)])
+	j.interagir()
+	checar(j.segura("bebida"), "pegou de volta")
+	j.esvaziar_mao()
+	# móvel: levantar e colocar (sem cliente no caminho)
+	loja._proximo_cliente = 9999.0
+	loja.fila_pedido.clear()
+	for cs in loja.clientes.duplicate():
+		loja.clientes.erase(cs)
+		cs.queue_free()
+	var mesa: ObjetoLoja = null
+	for o in loja.pecas:
+		if o.id_peca == "mesa":
+			mesa = o
+			break
+	if mesa != null:
+		var m0 := mesa.global_position
+		await _ir_para(j, m0 + Vector3(0, 0, 1.0), m0)
+		checar(j.alvo_mover == mesa, "perto da mesa dá pra mover ela")
+		j.mover()
+		await _ir_para(j, Vector3(-1.0, 0, 4.5), Vector3(-1.0, 0, 0))
+		checar(j.segura("movel") and not j.acao_atual.begins_with("!"), "carregando: dá pra colocar (%s)" % j.acao_atual)
+		j.interagir()
+		checar(j.mao_vazia() and mesa.global_position.distance_to(m0) > 0.5, "colocou a mesa em outro lugar")
+	# modo obra e moto: a vista de cima dá licença e depois volta
+	Jogo.fase = "fechada"
+	checar(loja.abrir_obra(), "abre o modo obra")
+	checar(not j.visto_de_cima() and loja.modo_obra.cam.current, "na obra vale a câmera da obra")
+	loja.modo_obra.fechar()
+	await _esperar(0.2)
+	checar(j.visto_de_cima() and loja.vista.cam.current, "saiu da obra: volta de cima")
+	loja.moto.subir(j)
+	await _esperar(0.1)
+	checar(not j.visto_de_cima() and j.camera.current, "de moto é primeira pessoa")
+	loja.moto.descer()
+	await _esperar(0.1)
+	checar(j.visto_de_cima(), "desceu da moto: volta de cima")
+	# bancada: a câmera de perto entra e devolve pra de cima
+	loja.abrir_montagem(loja.bancada)
+	await _esperar(0.6)
+	checar(not loja.vista.cam.current and not loja.vista._corpo.visible, "na bancada o boneco não fica na frente")
+	(loja._tela_aberta as TelaMontagem)._on_x()
+	await _esperar(0.8)
+	checar(loja.vista.cam.current, "saiu da bancada: câmera de cima de novo")
+	var salvo := Jogo.para_dict()
+	checar(str(salvo.get("vista")) == "cima", "a escolha vai pro save")
+	# de volta: tudo como era
+	loja.trocar_vista()
+	await _esperar(0.1)
+	checar(j.camera.current and j.mao.get_parent() == j.camera and j.mao.scale.is_equal_approx(Vector3.ONE), "voltou pra primeira pessoa, com a mão no lugar")
+	var tortas := loja.pecas.filter(func(o): return alturas.has(o) and o != loja.porta and not is_equal_approx(o.visual.scale.y, alturas[o])).map(func(o): return "%s %.2f/%.2f" % [o.id_peca, o.visual.scale.y, alturas[o]])
+	checar(tortas.is_empty(), "paredes voltaram à altura (tortas: %s)" % [tortas])
+	checar(not loja.vista._corpo.visible and loja.hud._mira.visible, "sem boneco e com o pontinho da mira")
+	Jogo.vista = "primeira"
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+## Loja da demo, cheia de máquinas: parado na frente de cada uma, a mira automática acha ela.
+func _teste_vista_estacoes() -> void:
+	print("Vista de cima: todas as estações alcançáveis")
+	Jogo.vista = "cima"
+	Jogo.novo_jogo("mina")
+	Jogo.aplicar_demo()
+	var loja := Loja.new()
+	add_child(loja)
+	await _esperar(0.3)
+	var j := loja.jogador
+	var erradas: Array = []
+	var n := 0
+	for o in loja.pecas:
+		if not o.collision_layer & 2 or str(o.acao(j)) == "":
+			continue
+		n += 1
+		var frente := o.global_position + o.global_transform.basis.z * (o.tamanho.z / 2.0 + 0.5)
+		await _ir_para(j, Vector3(frente.x, 0, frente.z), o.global_position)
+		if j.alvo != o and not (j.alvo != null and o.is_ancestor_of(j.alvo)):
+			erradas.append("%s -> %s" % [o.id_peca, j.alvo.name if j.alvo != null else "nada"])
+	checar(n >= 6 and erradas.is_empty(), "%d estações, erradas: %s" % [n, erradas])
+	Jogo.demo = false
+	Jogo.vista = "primeira"
 	loja.queue_free()
 	await _esperar(0.1)

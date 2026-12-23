@@ -54,25 +54,32 @@ func mostrar(id_chapeu: String) -> void:
 		_chapeu_no = null
 	if _corpo == null:
 		return
-	# o chapéu que vem no modelo do cozinheiro atravessa o cabelo: sai, entra o do vestiário
-	for n in _corpo.find_children("chapeu_*", "", true, false):
-		(n as Node3D).visible = false
-	if id_chapeu == "":
+	_chapeu_no = RetratoChef.vestir(_corpo, id_chapeu)
+	if id_chapeu == "" or _chapeu_no != null:
 		return
 	_chapeu_no = RetratoChef.chapeu(id_chapeu)
-	var esq := _corpo.find_children("*", "Skeleton3D", true, false)
-	if not esq.is_empty() and (esq[0] as Skeleton3D).find_bone("head") >= 0:
-		var osso := BoneAttachment3D.new()
-		osso.bone_name = "head"
-		esq[0].add_child(osso)
-		osso.add_child(_chapeu_no)
-		_chapeu_no.position = Vector3(0, ALTURA_NO_OSSO, 0.01)
-		_chapeu_no.scale = Vector3.ONE * (1.15 if _chapeu_no.has_meta("modelo") else 1.4)  # cabeça grande do boneco
-		_chapeu_no = osso  # some junto na troca
-		return
 	var topo := Vitrine.caixa_de(_corpo).end.y * _corpo.scale.y
 	_chapeu_no.position = Vector3(0, topo - 0.07, 0.0)
 	_palco.add_child(_chapeu_no)
+
+
+## Põe o chapéu do vestiário na cabeça do boneco (também na vista de cima). Devolve o que sai na troca,
+## ou null (sem chapéu, ou modelo sem esqueleto).
+static func vestir(corpo: Node3D, id: String) -> Node3D:
+	# o chapéu que vem no modelo do cozinheiro atravessa o cabelo: sai, entra o do vestiário
+	for n in corpo.find_children("chapeu_*", "", true, false):
+		(n as Node3D).visible = false
+	var esq := corpo.find_children("*", "Skeleton3D", true, false)
+	if id == "" or esq.is_empty() or (esq[0] as Skeleton3D).find_bone("head") < 0:
+		return null
+	var osso := BoneAttachment3D.new()
+	osso.bone_name = "head"
+	esq[0].add_child(osso)
+	var no := chapeu(id)
+	osso.add_child(no)
+	no.position = Vector3(0, ALTURA_NO_OSSO, 0.01)
+	no.scale = Vector3.ONE * (1.15 if no.has_meta("modelo") else 1.4)  # cabeça grande do boneco
+	return osso
 
 
 ## Chapéu feito no código até o Duet mandar os modelos (bone, chef, dourado).
