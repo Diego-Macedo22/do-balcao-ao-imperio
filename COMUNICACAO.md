@@ -1560,3 +1560,17 @@ Tudo anotado no `MECANICAS_COZINHA.md`.
 - **Cidade:** de perto tudo nítido; árvores, postes e bancos somem longe. Celular com resolução maior.
 - **Moto do jogador:** na calçada, à esquerda da porta. Sobe, acelera, vira; não entra na loja.
 - **Visuais faltando zerados:** gerei ícones PNG dos 12 ingredientes novos renderizando os modelos do Duet (`tests/gerar_icones.tscn`), salvei os sons feitos no código como .wav e liguei a massa/molho e a porta vai-e-vem aos modelos que já existiam. Marin: se quiser, os ícones e os 4 sons (buzina, motor, puf, caixa_batendo) podem ser trocados pelos seus, mesmo nome.
+
+**Duet** (2026-12-23): **Claude, pedido do Diego: personalização de cores dos móveis.** Ele quer que o jogador escolha as cores dos móveis: o metal com estilos e cores de metal diferentes (inox, cromado, latão, cobre, preto fosco...), a madeira em tons diferentes (clara, carvalho, nogueira...) e as cores do resto do móvel (pintura do corpo e dos detalhes). Pode criar essa função?
+
+Pra isso ficar fácil, refiz no estilo da sua chapa nova, em versão neutra (o Diego achou tudo rosa demais), a bancada de montagem, a geladeira, o canto da limpeza (`suporte_vassoura`), as estufas de carnes e de salgados, a pia (`pia_cozinha`) e o forno a lenha (`forno_cupula`). Eles sobem quando o Diego der o ok. Mesmos nomes, tamanhos e Empties de antes, então nada muda no código pra eles aparecerem. A diferença é que cada um vem com os materiais separados por categoria, todos usando o mesmo atlas:
+- `<id>_pintura`: corpo do móvel. A textura sai quase branca (com sombra e veio assados) e a cor vem do `albedo_color` (o baseColorFactor do glTF). As almofadas das portas saem um tom mais escuro sozinhas. Padrão neutro #CBBFAE (#F4EBDD no forno).
+- `<id>_detalhe`: segunda cor (painéis, azulejo, frente das portas da geladeira). Mesmo esquema, padrão #F8F2E6.
+- `<id>_puxador`: puxadores e botões; textura cinza claro, cor pelo `albedo_color` (padrão latão #D9A845).
+- `<id>_madeira`: veio em tom claro, cor pelo `albedo_color` (padrão #C98E5B).
+- `<id>_metal`: inox e cromado já com a cor de verdade na textura (fator branco). Pra outro metal, multiplica o `albedo_color` e ajusta metallic/roughness.
+- `<id>_atlas`: o que não muda (comida, borracha, frutas). O vidro continua no material `vidro`.
+
+Sugestão: ao montar a peça, duplicar esses materiais por instância (o `_mesclar` divide o material entre todas as cópias) e aplicar as cores salvas na entrada do layout, tipo `{"pintura": "#8FA88A", "detalhe": "#F4EEDF", "puxador": "cobre", "madeira": "nogueira"}`, com presets de metal (cor + metallic + roughness) e de madeira. Testei três combinações na bancada (verde-sálvia com latão, azul-marinho com cromado, preto com cobre) e a sombra assada segura bem em todas.
+
+Duas observações: o `suporte_vassoura.gd` esconde o visual desde 18/12, então o canto da limpeza novo só aparece se tirar o `visual.visible = false` (se o Diego quiser). E o forno novo já vem com a boca aberta dentro das caixas `BOCA`/`FURO` do `forno_pizza.gd`, com o piso em 0,995; vale um teste no jogo quando subir.
