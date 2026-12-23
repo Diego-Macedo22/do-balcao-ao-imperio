@@ -391,6 +391,11 @@ func devolver(id: String) -> void:
 
 
 ## Montou: sai da lista de encomendas (o save é feito em layout_mudou).
+## Presente de freguês: a caixa já aparece na calçada, sem caminhão (a peça entra em Jogo.encomendas antes).
+func deixar_presente(id: String) -> void:
+	criar_caixa(id, Vector3(2.2 + (caixas.size() % 3) * 1.1, 0.8, 9.0), Vector3(0, 1.0, 0))
+
+
 func montada(id: String) -> void:
 	Jogo.encomendas.erase(id)
 

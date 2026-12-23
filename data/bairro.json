@@ -1,0 +1,384 @@
+{
+  "_doc": "O bairro lembra (src/cliente/bairro.gd): vínculo com cada freguês, caderninho do fiado, freguês que ganha apelido, causos no balcão com escolha e volta dias depois, boatos e a fama da casa. As falas ficam aqui, junto das regras, como em clientes_fixos.json.",
+  "regras": {
+    "_doc": "conversas_por_dia: teto de cartões de conversa por dia (o dia tem 4 minutos; o resto vira balão). espera_dono: segundos que o cliente espera o dono antes de o funcionário resolver do jeito dele.",
+    "_doc_preco": "Preço que a casa sustenta = base + por_estrela × reputação. Acima disso, cada 10% a mais tira 0,4 de nota e 20% da gorjeta.",
+    "preco": {"base": 0.95, "por_estrela": 0.05, "nota": 4.0, "gorjeta": 2.0},
+    "cafezinho_coracoes": 2, "cafezinho_mima": 3, "chance_lembrar_cafe": 0.6,
+    "dia_conversa": 2,
+    "conversas_por_dia": 3,
+    "conversa_intervalo": 30.0,
+    "chance_conversa": 0.55,
+    "espera_dono": 22.0,
+    "sempre_por_dia": 2,
+    "chance_sempre": 0.5,
+    "sempre_visitas": 2,
+    "sempre_gorjeta": 1.3,
+    "chance_lembrar": 0.22,
+    "chance_segunda_chance": 0.4,
+    "max_fregueses": 10,
+    "max_rostos": 3,
+    "chance_fregues": 0.12,
+    "fatos_max": 40,
+    "fatos_pessoa_max": 8,
+    "fiado_dia": 3,
+    "fiado_teto": 60.0,
+    "fiado_abertos_max": 4,
+    "fiado_dias": [2, 4],
+    "fiado_bonus_nota": 10,
+    "fiado_bonus_vinculo": 3,
+    "fiado_em_coisa": 0.22,
+    "sumico_dias": [3, 5],
+    "degraus": [0, 2, 4, 7, 10],
+    "gorjeta_degrau": [1.0, 1.0, 1.08, 1.15, 1.25],
+    "paciencia_degrau": [1.0, 1.0, 1.0, 1.15, 1.25],
+    "mov_max": 0.2,
+    "fama_minima": 45.0,
+    "fama_memoria": 0.75
+  },
+  "falas_caro": ["Gostoso. Mas esse preço vem com o prato junto?", "Por esse valor eu achei que ia ganhar um brinde.", "Tá salgado. E não é a batata.", "Bom, viu? Agora é voltar a pé pra economizar.", "Meu bolso mandou lembranças. De longe."],
+  "cafezinho": ["Por conta da casa? Agora eu sou obrigado a gostar daqui.", "Olha o tratamento! Vou contar pra todo mundo.", "Cafezinho sem pedir? Isso é amor ou é o preço subindo?", "Opa! Agora eu espero até o ano que vem.", "Hum... passado na hora. Cê me ganhou."],
+  "turmas": {
+    "_doc": "Grupos (src/cliente/turma.gd). chance: por cliente que chegaria; chance_correria: durante o almoço da firma. janela: segundos entre o primeiro e o último servido pra valer o brinde. gorjeta: por pessoa.",
+    "dia": 3, "por_dia": 2, "maximo": 3, "chance": 0.15, "chance_correria": 0.5, "janela": 30.0, "nota": 3.5, "gorjeta": 2.0, "paciencia": 1.3,
+    "nomes": ["Turma da obra", "Pessoal da firma", "Time da pelada", "Ensaio do coral", "Clube do dominó", "Turma da escola", "Comissão da festa junina", "Família da rua de trás"],
+    "brinde": ["Todo mundo com prato na mesa? Isso é um milagre. Brinde!", "Chegou tudo junto! Ninguém precisou roubar batata de ninguém.", "Foto antes de comer! ...Não, depois. Tô com fome.", "Um brinde à cozinha! E a quem vai pagar, que não sou eu."],
+    "separado": ["O primeiro já terminou e agora tá olhando pro meu.", "A gente veio junto, mas comeu em capítulos.", "Tudo bem, eu dividi o dele."]
+  },
+  "palavra": {"_doc": "0 a 100, escondida: a chance de a pessoa pagar no dia combinado. Descobre convivendo.", "bia": 70, "enzo": 65, "bruno": 55, "gabi": 100, "cabo_nunes": 90, "seu_otavio": 60},
+  "amigos": {"bia": ["enzo"], "enzo": ["bia"], "bruno": ["gabi"], "gabi": ["bruno"], "cabo_nunes": ["seu_otavio"], "seu_otavio": ["cabo_nunes"]},
+  "apelidos": {
+    "_doc": "Só de pedido e de acontecimento. Nunca do corpo, da cor, do sotaque ou da idade.",
+    "queimou": ["Carvão", "Bem-Passado"],
+    "chuva": ["Chuvisco", "Guarda-Chuva"],
+    "rush": ["Pé-Quente", "Hora do Rush"],
+    "festival": ["Pé na Lousa"],
+    "primeiro": ["Primeiro da Fila", "Despertador"],
+    "ultimo": ["Saideira", "Luz Acesa"],
+    "demorou": ["Santa Paciência", "Fila Zero"],
+    "apressado": ["Foguete", "Já Fui"],
+    "exigente": ["Detalhe", "Vírgula"],
+    "combo": ["Completo", "Pacote Fechado"],
+    "fritas": ["Batatinha", "Palito"],
+    "milkshake": ["Canudinho"],
+    "cafe": ["Cafezinho", "Sem Sono"],
+    "sem": "Sem-{ing}",
+    "receita": {"x_bacon": ["Bacon Duplo"], "x_ovo": ["Gema"], "x_egg": ["Gema"], "x_salada": ["Folha Verde"], "classico": ["Clássico"], "x_tudo": ["Tudo Junto"], "pizza": ["Borda"]},
+    "geral": ["Campeão", "Maestro", "Capitão", "Vizinhança", "Cadeira Cativa", "Bom de Garfo", "Sorriso", "Domingo", "Doutor", "Presidente", "Patrimônio", "Chefia", "Freguesia", "Assobio", "Boa Tarde", "Guardanapo", "Troco Certo", "Mesa Um", "Bom Dia", "Prefeitura", "Lenda", "Turista", "Fila Dupla", "Marmita"]
+  },
+  "falas_fregues": {
+    "chegou": ["Tô na área!", "Cheguei! Sentiram falta?", "Eu de novo. Vocês vão me cobrar aluguel."],
+    "esperando": ["Sem pressa. Tô em casa.", "Vou só fingir que não tô com fome.", "Esse cheirinho aí é meu?"],
+    "recebeu": ["É por isso que eu volto.", "Igualzinho da outra vez. Bom demais!", "Ninguém faz assim. Ninguém."],
+    "demorou": ["Rapaz... até a fome cansou.", "Eu já tava decorando o cardápio."],
+    "voltou": ["Voltei, e a culpa é do lanche da outra vez.", "Sonhei com aquele lanche. Sério."]
+  },
+  "fala_volta": ["Volto amanhã! De verdade.", "Achei minha lanchonete.", "Agora vocês não se livram de mim."],
+  "fala_juro": ["Nunca mais piso aqui! ...Provavelmente."],
+  "chamados": ["Chefia, uma palavrinha?", "Ô, chefia... chega mais.", "Posso falar com o dono?", "Rapidinho, chefia: um assunto."],
+  "sempre": ["O de sempre, chefia!", "Aquele meu, você sabe.", "O de sempre. Lembra qual é?"],
+  "sempre_certo": ["Você lembrou! Tô em casa.", "É por isso que eu não vou no Bigode.", "Sabia que você sabia."],
+  "sempre_errado": ["Quase! É {certo}. Mas valeu a tentativa.", "Ih... esse é de outra pessoa. O meu é {certo}.", "Hmm, não. {certo}. Sem mágoa!"],
+
+  "saudacoes": [
+    {"_doc": "A fala sai da que tem mais condições verdadeiras (não é sorteio puro). A mesma não repete por uns dias."},
+    {"quem": "bruno", "se": {"nota_max": 2.5}, "texto": "Voltei porque hoje eu acordei otimista. Não estraga."},
+    {"quem": "gabi", "se": {"nota_max": 2.5}, "texto": "Da última vez eu saí decepcionada. Hoje eu vim te dar uma chance."},
+    {"quem": "bia", "se": {"nota_max": 2.5}, "texto": "Eu ia postar sobre a última vez... mas preferi vir conversar."},
+    {"quem": "enzo", "se": {"nota_max": 2.5}, "texto": "Da última vez foi um 4 de 10. Todo mundo merece recuperação."},
+    {"quem": "cabo_nunes", "se": {"nota_max": 2.5}, "texto": "Relatório da última visita: ocorrência grave no lanche. Arquivei."},
+    {"quem": "seu_otavio", "se": {"nota_max": 2.5}, "texto": "Já comi pior. Em alto-mar. No escuro."},
+    {"quem": "bruno", "se": {"sumiu": 4}, "texto": "Sumi, né? O relógio parou e eu achei que tava adiantado."},
+    {"quem": "gabi", "se": {"sumiu": 4}, "texto": "Tentei outro lugar esses dias. Não vou comentar."},
+    {"quem": "bia", "se": {"sumiu": 4}, "texto": "Faz dias que eu não venho! Minha câmera tava com saudade."},
+    {"quem": "enzo", "se": {"sumiu": 4}, "texto": "Semana de prova. Sobrevivi. Acho."},
+    {"quem": "cabo_nunes", "se": {"sumiu": 4}, "texto": "Tava de plantão no outro bairro. Lá o café é uma ocorrência."},
+    {"quem": "seu_otavio", "se": {"sumiu": 4}, "texto": "Naveguei uns dias. Quer dizer, fiquei no sofá. Mas olhando pro mar."},
+    {"quem": "*", "se": {"deve": true}, "texto": "Não esqueci do caderninho, viu? Tá chegando o dia."},
+    {"quem": "bruno", "se": {"deve": true}, "texto": "Já te pago, já te pago! Hoje só vim... comer mais um pouco."},
+    {"quem": "seu_otavio", "se": {"deve": true}, "texto": "Quem deve não teme. Bom, teme um pouquinho."},
+    {"quem": "*", "se": {"evento": "chuva"}, "texto": "Que chuva! Vim pelo lanche e fiquei pelo teto."},
+    {"quem": "seu_otavio", "se": {"evento": "chuva"}, "texto": "Chuvinha boba. Em 78 chovia de baixo pra cima."},
+    {"quem": "bia", "se": {"evento": "chuva"}, "texto": "Meu cabelo e a chuva não combinam. Salva meu dia!"},
+    {"quem": "*", "se": {"rival": "promocao"}, "texto": "O Bigode tá na promoção. Eu vim aqui. Anota isso."},
+    {"quem": "cabo_nunes", "se": {"rival": "boato"}, "texto": "Ouvi um boato aí. Investiguei. Improcedente."},
+    {"quem": "gabi", "se": {"rival": "boato"}, "texto": "Disseram que tem cabelo no lanche. Eu disse: cadê a prova?"},
+    {"quem": "*", "se": {"rival": "fechado"}, "texto": "O Bigode fechou hoje. Que pena. Que pena mesmo. Haha."},
+    {"quem": "*", "se": {"fato": ["queimou", 1]}, "texto": "Vim ver se ainda tem prédio. Que bom, tem!"},
+    {"quem": "*", "se": {"fato": ["critico_bom", 3]}, "texto": "Olha só, lanchonete famosa! Ainda atende gente comum?"},
+    {"quem": "*", "se": {"fato": ["fiscal_ok", 2]}, "texto": "Soube que o fiscal passou e aprovou. Chique, hein!"},
+    {"quem": "gabi", "se": {"fato": ["fiscal_multa", 2]}, "texto": "Fiquei sabendo da multa. Passei o dedo no balcão ao entrar."},
+    {"quem": "*", "se": {"preco_min": 1.25}, "texto": "Tá carinho isso aqui, hein? Meu bolso até suspirou."},
+    {"quem": "*", "se": {"preco_max": 0.85}, "texto": "Com esse preço eu trago a família toda!"},
+    {"quem": "bruno", "se": {"v": 7}, "texto": "Cheguei cedo! Tá, no horário. Tá, dez minutos atrasado."},
+    {"quem": "gabi", "se": {"v": 7}, "texto": "Não conta pra ninguém, mas aqui é o meu lugar favorito."},
+    {"quem": "enzo", "se": {"v": 7}, "texto": "Meus amigos perguntam onde eu estudo. Eu digo o nome da lanchonete."},
+    {"quem": "bia", "se": {"v": 7}, "texto": "Se eu fizer um cosplay de você, você deixa?"},
+    {"quem": "cabo_nunes", "se": {"v": 7}, "texto": "Se perguntarem, tô em patrulha. No balcão."},
+    {"quem": "seu_otavio", "se": {"v": 7}, "texto": "Todo marinheiro tem um porto. O meu tem chapa quente."},
+    {"quem": "enzo", "se": {"fato_de": ["bia", "ajudado", 6]}, "texto": "A Bia me contou o que você fez por ela. Legal da sua parte."},
+    {"quem": "bia", "se": {"fato_de": ["enzo", "ajudado", 6]}, "texto": "O Enzo falou de você ontem. Falou bem! Juro."},
+    {"quem": "seu_otavio", "se": {"fato_de": ["cabo_nunes", "ajudado", 6]}, "texto": "O Cabo não elogia ninguém. Ontem ele elogiou você."},
+    {"quem": "cabo_nunes", "se": {"fato_de": ["seu_otavio", "ajudado", 6]}, "texto": "O Otávio disse que aqui se faz amigo. Anotei no relatório."},
+    {"quem": "gabi", "se": {"fato_de": ["bruno", "ajudado", 6]}, "texto": "Você ajudou o Bruno. Ele chegou no horário uma vez. Obrigada."},
+    {"quem": "bruno", "se": {"fato_de": ["gabi", "ajudado", 6]}, "texto": "A Gabi SORRIU falando daqui. Eu tenho testemunha."},
+    {"quem": "enzo", "se": {"fato_de": ["bia", "cobrado", 6]}, "texto": "A Bia tá sem graça de vir aqui... só avisando."},
+    {"quem": "bia", "se": {"fato_de": ["enzo", "cobrado", 6]}, "texto": "Cobrar o Enzo na frente de todo mundo... pegou mal, viu?"},
+    {"quem": "seu_otavio", "se": {"fato_de": ["cabo_nunes", "cobrado", 6]}, "texto": "Cobrou o Cabo alto daquele jeito? Coragem você tem."},
+    {"quem": "cabo_nunes", "se": {"fato_de": ["seu_otavio", "cobrado", 6]}, "texto": "O Otávio tá cabisbaixo. Fiquei sabendo da cobrança."},
+    {"quem": "gabi", "se": {"fato_de": ["bruno", "cobrado", 6]}, "texto": "Eu também cobraria o Bruno. Mas baixinho."},
+    {"quem": "bruno", "se": {"fato_de": ["gabi", "cobrado", 6]}, "texto": "Você cobrou a GABI? E tá vivo?"},
+    {"quem": "fregues", "se": {"fama": "coracao"}, "texto": "Na rua dizem que aqui ninguém sai com fome. Confirmo."},
+    {"quem": "fregues", "se": {"fama": "rapida"}, "texto": "Disseram que aqui sai voando. Vim cronometrar."},
+    {"quem": "fregues", "se": {"fama": "caprichada"}, "texto": "Falaram tanto do capricho que eu vim de roupa boa."}
+  ],
+
+  "causos": [
+    {"_doc": "quem: id do fixo, 'fixo' (qualquer um dos 6), 'fregues' (quem ganhou apelido), 'vizinho' (fixo ou freguês), 'bigode'. se: condições. repete: dias até poder aparecer de novo (sem repete = uma vez na vida). so_agenda: só vem marcado por outra escolha. sem_pedido: veio só conversar. padrao: a opção que o funcionário escolhe se o dono não vier."},
+
+    {"id": "fiado", "quem": "vizinho", "se": {"dia": 3, "deve": false, "caixa": 120, "fiado_livre": true}, "repete": 2, "peso": 3, "padrao": 2,
+      "fala": ["Chefia... a carteira ficou na outra calça. Pendura essa pra mim?", "Deu ruim no fim do mês. Que é hoje. Anota no caderninho?", "Tô liso, mas tô com fome. Dá pra anotar?", "Semana que vem eu acerto. Qual semana, aí já é detalhe..."],
+      "opcoes": [
+        {"t": "Anota no caderninho", "r": "Valeu, chefia! Anota com letra bonita.", "ef": {"fiado": "pendura", "v": 1, "coracao": 1}},
+        {"t": "Essa é por conta da casa", "r": "Sério? Olha... isso eu não esqueço.", "ef": {"fiado": "casa", "v": 2, "coracao": 2, "fato": "ajudado"}},
+        {"t": "Hoje só pagando", "r": "Justo. Deixa eu procurar aqui no fundo do bolso...", "ef": {"v": -1}}]},
+
+    {"id": "acerto_adia", "quem": "vizinho", "so_agenda": true, "padrao": 0, "repete": 1,
+      "fala": ["Era hoje que eu ia pagar os R$ {deve}... mas o dinheiro teve outros planos.", "Sobre aqueles R$ {deve}: tô trabalhando nisso. Emocionalmente."],
+      "opcoes": [
+        {"t": "Fica tranquilo, paga quando der", "r": "Você é gente boa. Não vou esquecer.", "ef": {"v": 1, "palavra": 15, "adia": true, "coracao": 1}},
+        {"t": "Esquece isso, tá perdoado", "r": "Assim eu vou chorar no guardanapo.", "ef": {"v": 3, "perdoa": true, "coracao": 2, "fato": "ajudado", "amigo": 1}},
+        {"t": "Preciso receber hoje", "r": "Tá... pega aqui. Todo mundo olhou, viu?", "ef": {"v": -2, "cobra": true, "fato": "cobrado", "amigo": -1}}]},
+
+    {"id": "acerto_sumido", "quem": "vizinho", "so_agenda": true, "padrao": 0, "repete": 1,
+      "fala": ["Eu tava passando do outro lado da rua pra você não me ver. Aí choveu vergonha. Vim resolver os R$ {deve}.", "Sumi, eu sei. Fiquei com vergonha dos R$ {deve}. O lanche do outro lado é horrível."],
+      "opcoes": [
+        {"t": "Que bom que você voltou!", "r": "Toma, tá tudo aqui. E um pouquinho a mais, pela vergonha.", "ef": {"v": 2, "paga_extra": 1.25, "palavra": 25, "coracao": 1}},
+        {"t": "Paga metade e tá certo", "r": "Metade? Você é o melhor dono de lanchonete da rua. E olha que são dois!", "ef": {"v": 3, "paga_extra": 0.5, "palavra": 20, "coracao": 1, "fato": "ajudado"}},
+        {"t": "E o juros do sumiço?", "r": "Aqui. Com juros e sem graça.", "ef": {"v": -1, "paga_extra": 1.5}}]},
+
+    {"id": "apelido", "quem": "rosto", "so_agenda": true, "especial": "apelido", "padrao": 0, "repete": 0,
+      "fala": ["Já é a {visitas}ª vez que eu venho e ninguém me chama por nada. Já sou de casa ou não sou?"], "opcoes": []},
+
+    {"id": "segunda_chance", "quem": "rosto", "so_agenda": true, "padrao": 1, "repete": 0,
+      "fala": ["Eu falei que nunca mais pisava aqui. Aí passei na porta e o cheiro me chamou pelo nome."],
+      "opcoes": [
+        {"t": "Hoje é por nossa conta", "r": "Agora eu fico sem graça de reclamar. Golpe baixo. Gostei.", "ef": {"fiado": "casa", "v": 3, "coracao": 2, "fato": "ajudado"}},
+        {"t": "Senta que eu faço direito", "r": "Quero ver, hein. Tô de olho e de estômago aberto.", "ef": {"v": 1}},
+        {"t": "Você não disse que era nunca mais?", "r": "Disse. Fui dramático. Vamos fingir que não ouvi essa.", "ef": {"v": -1}}]},
+
+    {"id": "boato_fogo", "quem": "vizinho", "se": {"fato": ["queimou", 1]}, "repete": 4, "peso": 4, "padrao": 0,
+      "fala": ["Tão dizendo na rua que pegou fogo aqui e vieram três caminhões de bombeiro. É verdade?"],
+      "opcoes": [
+        {"t": "Foi só UMA carne!", "r": "Ah. Assim perde a graça, mas tudo bem.", "ef": {"boato_fim": true}},
+        {"t": "Três? Foram CINCO", "r": "CINCO! Eu sabia! Vou contar pra todo mundo!", "ef": {"boato": {"t": "Dizem que cinco caminhões de bombeiro vieram aqui. O povo quer ver.", "mov": 0.18, "pac": -0.08, "dias": 2}}},
+        {"t": "Deixa o povo falar", "r": "Sabedoria. Ou preguiça. Os dois servem.", "ef": {"boato": {"t": "Ouviram falar de um foguinho na chapa.", "mov": 0.06, "pac": -0.03, "dias": 1}}}]},
+
+    {"id": "boato_cabelo", "quem": "vizinho", "se": {"rival": "boato"}, "repete": 3, "peso": 4, "padrao": 2,
+      "fala": ["O Bigode anda dizendo que acharam um cabelo no lanche daqui. Quer que eu fale alguma coisa por aí?"],
+      "opcoes": [
+        {"t": "Fala que a cozinha tá aberta pra visita", "r": "Aí sim! Quem não deve, abre a porta.", "ef": {"limpeza": true}},
+        {"t": "Fala que o cabelo era do bigode dele", "r": "HAHAHA! Isso vai rodar a cidade antes do almoço.", "ef": {"boato": {"t": "A rua ri: o cabelo era do bigode do Bigode.", "mov": 0.12, "dias": 2}, "honra": -1, "anula_rival": true}},
+        {"t": "Não fala nada", "r": "Silêncio elegante. Não sei se funciona, mas é bonito.", "ef": {"v": 0}}]},
+
+    {"id": "boato_critico", "quem": "vizinho", "se": {"fato": ["critico_bom", 2]}, "repete": 6, "peso": 4, "padrao": 0,
+      "fala": ["O crítico elogiou vocês! Já tão dizendo que ele chorou comendo. Chorou mesmo?"],
+      "opcoes": [
+        {"t": "Uma lágrima discreta", "r": "Que classe. Vou contar assim mesmo.", "ef": {"boato": {"t": "Dizem que o crítico deixou cair uma lágrima no lanche.", "mov": 0.12, "dias": 3}}},
+        {"t": "Chorou, soluçou e pediu a receita", "r": "Meu Deus. Tenho que ligar pra minha irmã.", "ef": {"boato": {"t": "Dizem que o crítico saiu daqui carregado, aos prantos.", "mov": 0.2, "pac": -0.1, "dias": 2}}},
+        {"t": "Só fiz meu trabalho", "r": "Humilde e com chapa quente. Combinação perigosa.", "ef": {"v": 1, "coracao": 1}}]},
+
+    {"id": "bruno_carona", "quem": "bruno", "se": {"v": 1}, "padrao": 1,
+      "fala": ["Chefia, tenho entrevista em vinte minutos e tô com molho na camisa. O que eu faço?"],
+      "opcoes": [
+        {"t": "Toma meu avental e finge que é chef", "r": "Genial! Se perguntarem, eu sou o cozinheiro.", "ef": {"v": 2, "coracao": 1, "agenda": {"dias": [2, 3], "causo": "bruno_avental"}}},
+        {"t": "Sal e água com gás na mancha", "r": "Funcionou! Você é tipo minha mãe, só que com chapa.", "ef": {"v": 1, "agenda": {"dias": [2, 4], "causo": "bruno_emprego"}}},
+        {"t": "Vai assim mesmo, mostra atitude", "r": "Atitude. Sabor barbecue. Fui!", "ef": {"agenda": {"dias": [2, 3], "causo": "bruno_molho"}}}]},
+    {"id": "bruno_avental", "quem": "bruno", "so_agenda": true, "padrao": 0,
+      "fala": ["Deu errado e deu certo! Me contrataram... como cozinheiro. Eu não sei cozinhar. Me ensina UMA coisa?"],
+      "opcoes": [
+        {"t": "Vira só uma vez, e não aperta a carne", "r": "Só uma vez e não aperta. Vou tatuar isso.", "ef": {"v": 2, "coracao": 1, "fato": "ajudado", "agenda": {"dias": [3, 5], "causo": "bruno_chefe"}}},
+        {"t": "Conta a verdade pro seu chefe", "r": "A verdade. Que ideia radical. Vou tentar.", "ef": {"v": 1, "agenda": {"dias": [2, 4], "causo": "bruno_emprego"}}}]},
+    {"id": "bruno_chefe", "quem": "bruno", "so_agenda": true, "sem_pedido": true, "padrao": 0,
+      "fala": ["Virei o melhor da cozinha! A primeira encomenda grande caiu no meu colo e eu disse: 'conheço quem faz melhor'. É sua."],
+      "opcoes": [
+        {"t": "Fechado! Conta comigo", "r": "Sabia! O adiantamento tá aqui. E pela primeira vez, no horário.", "ef": {"v": 2, "din": 90, "xp": 40, "mural": "bruno_avental"}},
+        {"t": "Fica com ela, você merece", "r": "...Você acabou de me fazer chorar em horário comercial.", "ef": {"v": 3, "coracao": 3, "rep": 0.1, "mural": "bruno_avental"}}]},
+    {"id": "bruno_emprego", "quem": "bruno", "so_agenda": true, "padrao": 0,
+      "fala": ["Passei na entrevista! Vim pagar uma rodada pra todo mundo que tá aqui. Bem rápido, porque tô atrasado."],
+      "opcoes": [
+        {"t": "Parabéns! Aceito", "r": "Um brinde! De refri. Fui!", "ef": {"v": 1, "din": 45, "salao": 25, "mural": "bruno_cracha"}},
+        {"t": "Hoje quem paga sou eu", "r": "Chefia... assim eu chego atrasado DE NOVO, de tão emocionado.", "ef": {"v": 3, "fiado": "casa", "coracao": 2, "mural": "bruno_cracha"}}]},
+    {"id": "bruno_molho", "quem": "bruno", "so_agenda": true, "padrao": 0,
+      "fala": ["Não passei. Mas o entrevistador lambeu os beiços e perguntou de onde era o molho. Ele vem aí hoje."],
+      "opcoes": [
+        {"t": "Haha! Então valeu a pena?", "r": "Pra você valeu. Pra mim, foi uma quarta-feira.", "ef": {"v": 1, "boato": {"t": "Um entrevistador anda recomendando o molho da casa.", "mov": 0.1, "dias": 2}}},
+        {"t": "Hoje o seu é por minha conta", "r": "Você acabou de melhorar minha quarta-feira.", "ef": {"v": 2, "fiado": "casa", "coracao": 2, "fato": "ajudado"}}]},
+
+    {"id": "gabi_teste", "quem": "gabi", "se": {"dia": 3}, "padrao": 0,
+      "fala": ["Eu não peço fiado. Eu solicito um prazo. É possível?"],
+      "opcoes": [
+        {"t": "Prazo concedido", "r": "Ótimo. Pago no dia, na hora e no centavo.", "ef": {"fiado": "pendura", "v": 2, "coracao": 1}},
+        {"t": "Hoje não dá, Gabi", "r": "Era um teste. Você tem critério. Aqui está o cartão que eu sempre tive.", "ef": {"v": 1}}]},
+    {"id": "gabi_cardapio", "quem": "gabi", "se": {"v": 3}, "padrao": 2,
+      "fala": ["Seu cardápio tem um erro de português. Eu achei há três dias e não consigo mais dormir."],
+      "opcoes": [
+        {"t": "Corrige pra mim, por favor?", "r": "Trouxe caneta. Trouxe régua. Eu tava esperando esse convite.", "ef": {"v": 3, "rep": 0.05, "agenda": {"dias": [2, 4], "causo": "gabi_revisora"}}},
+        {"t": "É de propósito, é charme", "r": "Charme com cedilha errada. Vou respirar fundo.", "ef": {"v": -1, "boato": {"t": "Tem gente vindo só pra procurar o erro do cardápio.", "mov": 0.1, "dias": 2}}},
+        {"t": "Vou arrumar amanhã", "r": "Amanhã. Eu vou conferir amanhã.", "ef": {"v": 0}}]},
+    {"id": "gabi_revisora", "quem": "gabi", "so_agenda": true, "padrao": 0,
+      "fala": ["Revisei o cardápio, a placa e o bilhete do banheiro. Trouxe também um quadro. O seu, torto, me incomodava."],
+      "opcoes": [
+        {"t": "Adorei! Vou pendurar", "r": "No nível, por favor. Eu tenho um aplicativo.", "ef": {"v": 2, "presente": "quadro_menu", "mural": "gabi_regua"}},
+        {"t": "Quanto eu te devo?", "r": "Nada. Mas nunca mais escreva 'mussarela' daquele jeito.", "ef": {"v": 1, "presente": "quadro_menu", "mural": "gabi_regua"}}]},
+
+    {"id": "enzo_wifi", "quem": "enzo", "se": {"v": 1}, "padrao": 2,
+      "fala": ["Tenho prova amanhã e lá em casa a internet caiu. Posso ficar estudando aqui até fechar?"],
+      "opcoes": [
+        {"t": "Claro. E o café é por minha conta", "r": "Se eu passar, metade da nota é sua.", "ef": {"v": 3, "fiado": "casa", "coracao": 2, "fato": "ajudado", "agenda": {"dias": [2, 3], "causo": "enzo_passou"}}},
+        {"t": "Pode, mas consome alguma coisa", "r": "Justo. Vou consumir ansiedade e um lanche.", "ef": {"v": 1, "agenda": {"dias": [2, 3], "causo": "enzo_quase"}}},
+        {"t": "Hoje a mesa vai fazer falta", "r": "Entendi. Vou estudar no ponto de ônibus. Tem luz.", "ef": {"v": -1, "agenda": {"dias": [3, 4], "causo": "enzo_onibus"}}}]},
+    {"id": "enzo_passou", "quem": "enzo", "so_agenda": true, "padrao": 0,
+      "fala": ["DEZ! Eu tirei DEZ! O professor perguntou qual cursinho eu faço e eu dei o seu endereço."],
+      "opcoes": [
+        {"t": "Põe na lousa: aqui se estuda!", "r": "Amanhã isso aqui vira biblioteca. Uma biblioteca com fritas.", "ef": {"v": 2, "boato": {"t": "Dizem que quem estuda nessa lanchonete tira dez.", "mov": 0.15, "dias": 3}, "mural": "enzo_prova"}},
+        {"t": "O mérito é todo seu", "r": "Eu sei. Mas o café ajudou. Toma, é pra você.", "ef": {"v": 2, "coracao": 1, "presente": "planta_mesa", "mural": "enzo_prova"}}]},
+    {"id": "enzo_quase", "quem": "enzo", "so_agenda": true, "padrao": 0,
+      "fala": ["Tirei sete. Passei raspando! Errei a questão em que derrubei ketchup."],
+      "opcoes": [
+        {"t": "Sete é dez com ketchup", "r": "Vou usar essa com a minha mãe.", "ef": {"v": 2}},
+        {"t": "Da próxima, guardanapo", "r": "Da próxima eu venho de babador.", "ef": {"v": 1}}]},
+    {"id": "enzo_onibus", "quem": "enzo", "so_agenda": true, "padrao": 0,
+      "fala": ["Estudei no ponto de ônibus. Tirei seis. Mas agora eu sei o horário de todas as linhas."],
+      "opcoes": [
+        {"t": "Hoje a mesa é sua, o tempo que quiser", "r": "Obrigado. De verdade.", "ef": {"v": 3, "coracao": 1, "fato": "ajudado"}},
+        {"t": "Conhecimento é conhecimento", "r": "A 305 passa às dez e quinze. De nada.", "ef": {"v": 0}}]},
+
+    {"id": "bia_foto", "quem": "bia", "se": {"v": 1}, "padrao": 1,
+      "fala": ["Vou gravar um vídeo aqui! Você prefere que eu mostre a cozinha ou o lanche?"],
+      "opcoes": [
+        {"t": "Mostra a cozinha!", "r": "Ao vivo e sem corte! Espero que a pia esteja em dia...", "ef": {"v": 1, "limpeza": true}},
+        {"t": "Mostra o lanche!", "r": "Close no queijo derretendo. Confia.", "ef": {"v": 1, "boato": {"t": "Um vídeo do seu lanche tá rodando por aí.", "mov": 0.12, "dias": 2}, "agenda": {"dias": [2, 3], "causo": "bia_fas"}}},
+        {"t": "Sem câmera hoje, Bia", "r": "Ah... tá bom. Guardo pra próxima.", "ef": {"v": -1}}]},
+    {"id": "bia_fas", "quem": "bia", "so_agenda": true, "padrao": 0,
+      "fala": ["O vídeo bombou! Agora vão fazer um encontro de cosplay. Pode ser aqui, amanhã? Vai lotar. E vai ter um dragão."],
+      "opcoes": [
+        {"t": "Bora! O dragão paga inteira?", "r": "O dragão come por dois. Vai ser LINDO!", "ef": {"v": 3, "amanha": {"mov": 0.3, "t": "Encontro de cosplay aqui hoje! Vai ter gente fantasiada, um dragão e muita fome."}, "mural": "bia_dragao"}},
+        {"t": "Melhor não, a loja é pequena", "r": "Verdade, o dragão não ia passar na porta.", "ef": {"v": 0}}]},
+
+    {"id": "otavio_quadro", "quem": "seu_otavio", "se": {"dia": 3, "v": 1}, "padrao": 1,
+      "fala": ["Dinheiro hoje eu não tenho, mas pintei um quadro. É o mar. Ou a sua geladeira, depende da luz. Troca por um lanche?"],
+      "opcoes": [
+        {"t": "Negócio fechado", "r": "Um dia isso vai valer uma fortuna. Não sei que dia.", "ef": {"v": 2, "fiado": "casa", "presente": "quadro_paisagem", "coracao": 1, "mural": "otavio_mar"}},
+        {"t": "Fica com o quadro e paga depois", "r": "Também serve. Mas ele ia combinar com a parede.", "ef": {"fiado": "pendura", "v": 1}},
+        {"t": "Compro o quadro por R$ 20", "r": "Meu primeiro cliente! Vou contar pro porto inteiro.", "precisa": 20, "ef": {"v": 3, "din": -20, "presente": "quadro_paisagem", "coracao": 1, "mural": "otavio_mar", "fato": "ajudado"}}]},
+    {"id": "otavio_cadeira", "quem": "seu_otavio", "se": {"v": 4}, "padrao": 0,
+      "fala": ["Sabe por que eu sempre olho pra porta? Marinheiro fica de costas pro perigo uma vez só. Perdi o olho? Não. Perdi foi um guarda-chuva."],
+      "opcoes": [
+        {"t": "E o tapa-olho, então?", "r": "Ah, isso? Terçol. Mas não espalha.", "ef": {"v": 2, "agenda": {"dias": [3, 5], "causo": "otavio_segredo"}}},
+        {"t": "Conta a história do guarda-chuva", "r": "Senta que é longa. Era uma noite de vento sul...", "ef": {"v": 1, "xp": 15, "salao": 20}}]},
+    {"id": "otavio_segredo", "quem": "seu_otavio", "so_agenda": true, "padrao": 1,
+      "fala": ["O Cabo Nunes veio me perguntar do meu 'terçol'. Interessante. Só uma pessoa no mundo sabia disso."],
+      "opcoes": [
+        {"t": "Fui eu. Desculpa!", "r": "Honesto. Homem do mar perdoa. E o Cabo riu tanto que pagou meu café.", "ef": {"v": 2}},
+        {"t": "Deve ter sido a gaivota", "r": "...Eu SABIA. Nunca confiei nelas.", "ef": {"v": 1, "xp": 10}}]},
+
+    {"id": "cabo_silencio", "quem": "cabo_nunes", "se": {"v": 1}, "padrao": 1,
+      "fala": ["Recebemos uma denúncia: 'cheiro bom demais na rua, ninguém consegue trabalhar'. O senhor confirma a autoria?"],
+      "opcoes": [
+        {"t": "Confesso. Fui eu e a chapa", "r": "Vou ter que apreender um lanche como prova.", "ef": {"v": 2, "rep": 0.05}},
+        {"t": "Só falo na presença do meu ketchup", "r": "Direito dele. Do ketchup, digo.", "ef": {"v": 2}},
+        {"t": "Foi o Bigode", "r": "Impossível. A denúncia falava em cheiro BOM.", "ef": {"v": 1, "honra": -1}}]},
+    {"id": "cabo_fiscal", "quem": "cabo_nunes", "se": {"v": 5, "dia": 4}, "repete": 7, "padrao": 0,
+      "fala": ["Não vi nada, não ouvi nada. Mas se EU fosse a vigilância, eu vinha amanhã. Fica a dica."],
+      "opcoes": [
+        {"t": "Obrigado, Cabo!", "r": "Obrigado por quê? Eu não disse nada.", "ef": {"v": 1, "fiscal_amanha": true}},
+        {"t": "Aqui tá sempre limpo", "r": "Gosto de gente confiante. Meu relatório também.", "ef": {"v": 1, "fiscal_amanha": true}}]},
+
+    {"id": "festa_surpresa", "quem": "fregues", "se": {"v": 4}, "repete": 9, "padrao": 1,
+      "fala": ["Hoje é meu aniversário e eu vim passar aqui. Pronto, falei."],
+      "opcoes": [
+        {"t": "PARABÉNS PRA VOCÊÊÊ! (puxar o salão)", "r": "O salão inteiro cantou! Teve um desafinado. Foi perfeito.", "ef": {"v": 3, "salao": 30, "coracao": 2, "fato": "ajudado"}},
+        {"t": "Parabéns! O lanche é presente", "r": "Melhor presente. Ano passado ganhei meia.", "ef": {"v": 3, "fiado": "casa", "coracao": 2, "fato": "ajudado"}},
+        {"t": "Parabéns! Quantos anos?", "r": "Pergunta perigosa. Vamos falar de comida.", "ef": {"v": 1}}]},
+    {"id": "mesa_mudar", "quem": "fregues", "se": {"v": 3}, "repete": 12, "padrao": 0,
+      "fala": ["Fui no Bigode ontem. Calma! Só pra comparar. Quer saber o que eu achei ou prefere não saber?"],
+      "opcoes": [
+        {"t": "Conta tudo", "r": "O pão é bom. O resto é saudade daqui. Ele vai fazer promoção, viu?", "ef": {"v": 1, "xp": 20}},
+        {"t": "Traidor! (brincando)", "r": "Eu mereci. Trouxe até um guardanapo dele de troféu.", "ef": {"v": 2}},
+        {"t": "Da próxima eu cobro o dobro", "r": "Hã... tá. Era brincadeira, né? Né?", "ef": {"v": -1}}]},
+    {"id": "indicou", "quem": "vizinho", "se": {"v": 5}, "repete": 6, "padrao": 0,
+      "fala": ["Falei de você pra {amigo}. Falei TÃO bem que agora não dá mais pra você errar."],
+      "opcoes": [
+        {"t": "Pode mandar vir!", "r": "Já mandei. Capricha, que é meu nome em jogo.", "ef": {"v": 1, "traz_amigo": true}},
+        {"t": "Sem pressão, né?", "r": "Pressão é na panela. Aqui é confiança.", "ef": {"v": 1, "traz_amigo": true}}]},
+    {"id": "guarda_bolo", "quem": "bia", "se": {"v": 3}, "padrao": 0,
+      "fala": ["Guarda esse bolo pra mim? É surpresa pro Enzo. Se ele perguntar, é um pneu."],
+      "opcoes": [
+        {"t": "Que pneu bonito", "r": "Né? Confeitado. Amanhã eu volto com ele!", "ef": {"v": 2, "v_de": {"enzo": 1}, "agenda": {"dias": [1, 2], "causo": "enzo_bolo"}}},
+        {"t": "Eu não sei mentir, Bia", "r": "Então não olha pra ele. Olha pra chapa.", "ef": {"v": 1, "agenda": {"dias": [1, 2], "causo": "enzo_bolo"}}}]},
+    {"id": "enzo_bolo", "quem": "enzo", "so_agenda": true, "padrao": 1,
+      "fala": ["Oi! Pergunta aleatória: por que tem um pneu com cobertura de morango na sua geladeira?"],
+      "opcoes": [
+        {"t": "É o estepe da moto", "r": "...Com velinha em cima? Tá bom. Não vi nada.", "ef": {"v": 2, "v_de": {"bia": 1}, "salao": 20, "mural": "bolo_pneu"}},
+        {"t": "Surpresa! (entregar logo)", "r": "É PRA MIM?! Ninguém nunca me deu um pneu.", "ef": {"v": 3, "v_de": {"bia": -1}, "salao": 20, "mural": "bolo_pneu"}}]},
+
+    {"id": "bigode_pao", "quem": "bigode", "so_agenda": true, "sem_pedido": true, "padrao": 2, "repete": 5,
+      "fala": ["Hipoteticamente... se a MAIOR lanchonete da cidade ficasse sem pão no dia da promoção, você teria uns pães hipotéticos?"],
+      "opcoes": [
+        {"t": "Emprestar uma caixa de pão", "r": "Não conta pra ninguém. Principalmente pra mim.", "precisa_estoque": {"pao": 1}, "ef": {"honra": 2, "estoque": {"pao": -1}, "coracao": 1, "agenda": {"dias": [2, 4], "causo": "bigode_devolve"}}},
+        {"t": "Vender pelo dobro", "r": "Extorsão! ...Embrulha.", "precisa_estoque": {"pao": 1}, "ef": {"honra": -1, "estoque": {"pao": -1}, "din": 40, "agenda": {"dias": [1, 1], "vinganca": true}}},
+        {"t": "Ih, aqui também acabou", "r": "Sei. E aquilo ali na prateleira é decoração?", "ef": {"honra": -1}}]},
+    {"id": "bigode_devolve", "quem": "bigode", "so_agenda": true, "sem_pedido": true, "padrao": 0, "repete": 5,
+      "fala": ["Vim devolver o pão. Trouxe duas caixas, porque eu não fico devendo pra concorrente. E... a vigilância tá na rua. Eu não disse nada."],
+      "opcoes": [
+        {"t": "Valeu, Bigode", "r": "SEU Bigode. E isso não muda nada entre nós.", "ef": {"honra": 1, "estoque": {"pao": 2}, "anula_rival_dias": 3, "mural": "bigode_pao"}},
+        {"t": "No fundo você é gente boa", "r": "Retire isso. Tem gente ouvindo.", "ef": {"honra": 1, "estoque": {"pao": 2}, "anula_rival_dias": 3, "mural": "bigode_pao"}}]}
+  ],
+
+  "presentes": {
+    "_doc": "Quando o vínculo chega em 'de casa' (7), a pessoa traz um presente: vira móvel de verdade, na caixa da calçada.",
+    "bia": {"peca": "planta_flor", "fala": "Trouxe uma florzinha pro balcão. Pra você lembrar de mim quando eu tiver famosa."},
+    "enzo": {"peca": "planta_mesa", "fala": "É uma plantinha. Ela também gosta de silêncio e café. Cuida bem."},
+    "bruno": {"peca": "quadro_fritas", "fala": "Presente! Comprei correndo, mas é de coração."},
+    "gabi": {"peca": "quadro_refri", "fala": "Escolhi o único quadro da loja que estava alinhado. É seu."},
+    "cabo_nunes": {"peca": "quadro_hamburguer", "fala": "Apreendido em operação. Motivo: bonito demais pra ficar na delegacia."},
+    "seu_otavio": {"peca": "planta_vaso", "fala": "Veio de uma ilha que não está no mapa. Ou da feira. Um dos dois."},
+    "fregues": {"peca": "planta_mesa", "fala": "Trouxe um presente pra loja. Já que eu moro aqui, né?"}
+  },
+
+  "mural": {
+    "_doc": "Lembranças da casa: aparecem na última página do caderninho.",
+    "bruno_avental": "O avental que o Bruno usou na entrevista. Tem molho até hoje.",
+    "bruno_cracha": "O primeiro crachá do Bruno. Na foto, ele tá correndo.",
+    "gabi_regua": "A régua da Gabi. Ela disse que vem buscar. Não vem.",
+    "enzo_prova": "A prova nota dez do Enzo, com uma mancha de café.",
+    "bia_dragao": "Foto do encontro de cosplay. O dragão piscou.",
+    "otavio_mar": "O mar do Seu Otávio. Ou a geladeira. Depende da luz.",
+    "bolo_pneu": "Uma velinha do pneu de morango.",
+    "bigode_pao": "Guardanapo do Bigode, escrito: 'não fico devendo'.",
+    "primeiro_apelido": "O primeiro nome novo do caderninho: {nome}.",
+    "familia": "{nome} já é da família."
+  },
+
+  "fama": {
+    "_doc": "O que a rua diz da casa. Cada dia puxa a fama um pouco (fama_memoria). A maior, acima de fama_minima, vira o título e muda QUEM entra pela porta: pesos = multiplicador do sorteio de cada tipo de cliente.",
+    "rapida": {"nome": "Casa Ligeira", "desc": "Aqui sai voando. Vem mais gente com pressa, que paga gorjeta boa.", "pesos": {"apressado": 1.9}},
+    "caprichada": {"nome": "Casa Caprichosa", "desc": "Aqui tudo sai no ponto. Vem mais gente exigente, que paga a melhor gorjeta.", "pesos": {"exigente": 2.0}},
+    "coracao": {"nome": "Casa de Coração", "desc": "Aqui ninguém sai com fome. Os conhecidos aparecem mais e esperam com mais calma.", "pesos": {}, "vizinhos": 1.5, "paciencia": 1.1},
+    "barata": {"nome": "Casa do Povo", "desc": "Aqui o preço é amigo. Vem mais gente, e o povo leva mais fritas e bebida.", "pesos": {"normal": 1.3}, "intervalo": 0.92, "leva": 1.4}
+  },
+
+  "lousa": {
+    "_doc": "A lousa de amanhã (src/core/lousa.gd): no fim do dia o jogador vê a previsão e escolhe 1 de 3. intervalo < 1 = mais gente. As regras do rush e do festival são as do config.json (eventos).",
+    "dia": 2,
+    "cartas": {
+      "prato": {"peso": 3, "titulo": "Prato do dia: {receita}", "bom": "Muita gente vai pedir, e a gorjeta dele é 50% maior.", "ruim": "Se faltar ingrediente, vai faltar pra todo mundo."},
+      "rush": {"peso": 2, "titulo": "Almoço pra firma", "bom": "Gorjeta 20% maior na correria.", "ruim": "No meio do dia chega gente em dobro."},
+      "papo": {"peso": 2, "titulo": "Dia de prosa", "bom": "Os conhecidos aparecem mais, e a amizade vale em dobro.", "ruim": "Vem menos gente.", "intervalo": 1.2, "paciencia": 1.2, "vizinhos": 2.0, "conversas": 1, "vinculo": 2},
+      "amigo": {"peso": 2, "titulo": "Preço de amigo", "bom": "A loja enche, e o povo leva mais fritas e bebida.", "ruim": "Tudo sai 10% mais barato.", "intervalo": 0.8, "preco": 0.9, "leva": 1.6, "fama": "barata"},
+      "capricho": {"peso": 2, "titulo": "Só no capricho", "bom": "Gorjeta 15% maior em lanche nota 4,5 pra cima.", "ruim": "Vem mais gente exigente.", "gorjeta_boa": 1.15, "pesos": {"exigente": 3.0}},
+      "normal": {"peso": 0, "titulo": "Dia comum", "bom": "Sem surpresa da nossa parte.", "ruim": "Também não tem brilho extra."}
+    }
+  }
+}

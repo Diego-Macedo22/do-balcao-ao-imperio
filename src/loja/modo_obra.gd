@@ -580,7 +580,7 @@ func comprar(id: String) -> bool:
 	centro = Vector3(snappedf(centro.x, PASSO), altura(), snappedf(centro.z, PASSO))
 	if id == "escada":
 		if andar != 0:
-			Jogo.receber(float(cat.get("preco", 0)), "compras")
+			Jogo.devolver(float(cat.get("preco", 0)))
 			Eventos.avisar(Dados.t("motivo_escada_terreo"))
 			return false
 		centro = loja.encaixar_escada(Transform3D(Basis(), centro)).origin
@@ -752,7 +752,7 @@ func _pintar_no(tela: Vector2) -> void:
 			pintou += 1
 			_baixar(o)
 		else:
-			Jogo.receber(preco, "compras")
+			Jogo.devolver(preco)
 	if pintou > 0:
 		Visuais.tocar("spray", -6.0)
 		Jogo.salvar()
@@ -808,7 +808,7 @@ func _assentar_piso(r: Rect2) -> void:
 		Eventos.avisar(Dados.t("pc_sem_dinheiro"))
 		return
 	if not loja.pintar_piso(r, piso):
-		Jogo.receber(preco, "compras")
+		Jogo.devolver(preco)
 		return
 	Visuais.tocar("estrela_charme", -6.0)
 	Jogo.salvar()

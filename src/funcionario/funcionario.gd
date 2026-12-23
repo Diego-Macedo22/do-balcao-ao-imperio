@@ -474,6 +474,8 @@ func _tentar_cozinhar() -> void:
 		_peixe_quer = antes
 	if conta.has("batata") and fr != null and fr.cesto_de(self, "batata") >= 0:
 		falta.erase("batata")
+	if falta.has("asinha"):
+		falta["asinha"] = 1  # uma unidade do estoque já é a porção do balde
 	for ing in falta:
 		if int(falta[ing]) > 0 and not Jogo.tem_na_estacao(ing, int(falta[ing])):
 			if estado != "sem_estoque":
@@ -485,7 +487,7 @@ func _tentar_cozinhar() -> void:
 	# o que vai pro fogo sai do estoque quando entra no fogo; o resto, agora
 	for ing in conta:
 		if not Proteina.eh(ing) and ing != "batata":
-			Jogo.usar_da_estacao(ing, int(conta[ing]))
+			Jogo.usar_da_estacao(ing, 1 if ing == "asinha" else int(conta[ing]))  # uma unidade já é a porção do balde
 	estado = "preparando"
 	_carnes.clear()
 	_pontos.clear()

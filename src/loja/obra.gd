@@ -78,7 +78,7 @@ static func concluir(loja: Node, m: Dictionary) -> bool:
 	if str(m.get("libera", "")) != "" and not lib.has(str(m["libera"])):
 		lib.append(str(m["libera"]))
 	Jogo.obra["liberados"] = lib
-	Jogo.receber(float(m.get("recompensa", 0)), "vendas")
+	Jogo.receber(float(m.get("recompensa", 0)), "bairro")
 	Eventos.avisar(Dados.t("obra_missao_feita", {"funcao": Dados.t("obra_funcao_" + str(m.get("libera", "")))}), "bom")
 	Visuais.tocar("medalha")
 	Jogo.salvar()

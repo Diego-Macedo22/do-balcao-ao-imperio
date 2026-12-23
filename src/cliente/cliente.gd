@@ -20,10 +20,18 @@ var pagamento: Dictionary = {}
 var reservado := false  # funcionário já pegou este cliente
 
 var _rota: Array[Vector3] = []
+const TAM_LETRA := 0.004  # metros por ponto do texto em cima da cabeça
+
 var _balao: Label3D
 var _anel: AnelCoracoes  # paciência em corações
 var coracoes := 5
 var fixo: Dictionary = {}  # cliente fixo da Marin (ClientesFixos); vazio = cliente comum
+var conversa: Dictionary = {}  # tem um assunto com o dono antes de pedir ({} = não). Marca, não estado (Bairro)
+var promessa: Dictionary = {}  # item da agenda que o trouxe hoje (veio pagar, trouxe presente, foi indicado)
+var ganhou_cafe := false  # já tomou o cafezinho da casa nesta visita
+var _sem_sentar := 0.0
+var _espera_dono := 0.0  # segundos esperando o dono vir conversar
+var _ja_acalmou := false  # já ouviu o "já tá saindo!" hoje
 var critico := false  # o crítico gastronômico do dia (DiaEspecial): avalia rigoroso e mexe na reputação
 var _voz_tocada := false
 var _voz := "medio"  # resmungo da Marin: grave, medio ou agudo (sorteado pelo modelo)
@@ -44,6 +52,7 @@ var velocidade_atual := Vector3.ZERO  # pros outros clientes saberem pra onde es
 
 ## Mesa: {obj (cadeira/booth), k, mesa, pos (lugar global), altura} reservado pela loja ({} = em pé).
 var assento: Dictionary = {}
+var turma: Turma = null  # veio em grupo
 var sentado := false
 var crianca := false
 var _abaixo := 0.0  # quanto o cliente é mais baixo que um adulto (balão e cartões descem junto)
@@ -124,7 +133,7 @@ func _quanto_mais_baixo(corpo: Node3D) -> float:
 func _criar_label(altura: float, tamanho_fonte: int) -> Label3D:
 	var l := Label3D.new()
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.pixel_size = 0.004
+	l.pixel_size = TAM_LETRA
 	l.font_size = tamanho_fonte
 	l.outline_size = 12
 	l.width = 520
@@ -159,6 +168,10 @@ func chegou() -> bool:
 
 func _process(delta: float) -> void:
 	_andar(delta)
+	if tem_conversa() and estado == "balcao" and chegou():
+		_espera_dono += delta
+		if _espera_dono > float(Bairro.regra("espera_dono", 22.0)) and loja.equipe_atende():
+			loja.resolver_sem_dono(self)
 	_atualizar_paciencia(delta)
 	_atualizar_textos(delta)
 	if not _passou_porta and loja != null and global_position.distance_to(loja.porta_entrada) < 0.9:
@@ -303,6 +316,11 @@ func _andar(delta: float) -> void:
 	if _perto_do_lugar() and estado in ["esperando", "comendo"]:
 		_sentar()
 		return
+	# rede de segurança: parou longe da cadeira (loja apertada)? em 8 s senta mesmo assim, senão o dia não fecha
+	_sem_sentar = _sem_sentar + delta if not assento.is_empty() and not sentado and _rota.is_empty() and estado in ["esperando", "comendo"] else 0.0
+	if _sem_sentar > 8.0:
+		_sentar()
+		return
 	if _rota.is_empty():
 		_corpo.position.y = _altura_corpo
 		if sentado:
@@ -404,6 +422,17 @@ func _mover_com_cuidado(mov: Vector3) -> void:
 			return
 
 
+## Quer falar com o dono antes de pedir (causo, fiado, "o de sempre").
+func tem_conversa() -> bool:
+	return not conversa.is_empty()
+
+
+## Esperando com o prato que não vai sair (faltou coisa, a loja fechou, passou da hora): dá pra conversar.
+func quer_satisfacao() -> bool:
+	return estado == "esperando" and not reservado and loja != null and loja.has_method("consegue_fazer") \
+		and (paciencia < 0.0 or Jogo.fase == "fechando" or not loja.consegue_fazer(pedido))
+
+
 func _atualizar_paciencia(delta: float) -> void:
 	if estado == "saindo" or estado == "entrando" or estado == "comendo":
 		return
@@ -420,6 +449,8 @@ func _atualizar_paciencia(delta: float) -> void:
 	if loja.get("tutorial") != null and is_instance_valid(loja.tutorial) and loja.has_method("montagem_aberta") \
 			and (loja.montagem_aberta() or loja._tela_aberta is TelaReceitas):
 		ritmo = 0.0
+	if tem_conversa():
+		ritmo *= 0.3  # foi ele quem quis papo
 	paciencia = maxf(paciencia - delta * ritmo, -queda)
 	_comentar_charme(delta)
 	# não vai embora: passou da paciência, fica de cara feia e a nota de espera vai caindo
@@ -456,6 +487,14 @@ func nota_espera() -> float:
 	return clampf(1.0 + paciencia / maxf(queda, 0.01), 0.0, 1.0)
 
 
+func calar() -> void:
+	_balao.text = ""
+
+
+func _de_cima() -> bool:
+	return loja != null and loja.jogador != null and loja.jogador.visto_de_cima()
+
+
 func _atualizar_textos(delta: float) -> void:
 	if _tempo_fala > 0.0:
 		_tempo_fala -= delta
@@ -463,17 +502,27 @@ func _atualizar_textos(delta: float) -> void:
 	else:
 		match estado:
 			"balcao":
-				_balao.text = pedido.fala if pedido.responsavel == "" and chegou() else ""
+				_balao.text = (str(conversa["chamado"]) if tem_conversa() else pedido.fala + _tique()) \
+					if pedido.responsavel == "" and chegou() else ""
 				if fixo.is_empty() and not _voz_tocada and chegou() and pedido.responsavel == "":
 					_voz_tocada = true
 					resmungar()  # "hmm, um x-burger..."
 			"esperando":
-				_balao.text = "#%d %s" % [numero, pedido.resumo()]
+				# de cima, os pedidos já estão na lista da direita: aqui só o número, grande
+				_balao.text = "#%d" % numero if _de_cima() else "#%d %s" % [numero, pedido.resumo()]
 			_:
 				_balao.text = ""
+	# de cima a câmera fica longe: a letra cresce junto, pra continuar legível no celular
+	_balao.no_depth_test = _de_cima()  # de cima, a parede da frente cortava a fala
+	_balao.pixel_size = TAM_LETRA * (clampf(loja.vista.distancia / 6.5, 1.0, 2.4) if _de_cima() else 1.0)
 	_anel.visible = not (estado == "saindo" or estado == "entrando" or estado == "comendo")
 	if _anel.visible:
 		_anel.mostrar(coracoes, paciencia / maxf(paciencia_max, 0.01), paciencia < 0.0, nota_espera())
+
+
+## Apressado e exigente têm jeito próprio de julgar: o balão avisa (antes só dava pra saber pela cara).
+func _tique() -> String:
+	return "\n(%s)" % Dados.t("tipo_" + tipo) if fixo.is_empty() and tipo != "normal" else ""
 
 
 ## Atender devolve paciência: cada coração = paciencia_max / coracoes segundos, sem passar do máximo.
@@ -517,25 +566,55 @@ func _sons_comendo(delta: float) -> void:
 
 # --- Interação com o jogador ---------------------------------------------------
 
+## Café na mão: dá pra oferecer um, por conta da casa, a quem está na fila ou esperando (1 por visita).
+func aceita_cafezinho(j: Jogador) -> bool:
+	return j != null and j.segura("bebida") and str(j.segurando.get("sabor", "")) == "cafe" and not ganhou_cafe \
+		and estado in ["balcao", "esperando"] and chegou()
+
+
 func acao(j: Jogador) -> String:
+	if aceita_cafezinho(j):
+		return Dados.t("acao_cafezinho")
 	match estado:
 		"balcao":
 			if pedido.responsavel == "" and chegou() and not reservado:
+				if tem_conversa():
+					return Dados.t("acao_conversar", {"nome": str(fixo.get("nome", Dados.t("bairro_cliente")))})
+				if turma != null and turma.eh_lider(self):
+					return Dados.t("acao_anotar_turma", {"n": turma.membros.size()})
 				return Dados.t("acao_anotar_bloquinho" if j.segura("bloquinho") else "acao_anotar")
 		"esperando":
 			if j.segura("lanche") or not j.lanche_da_bandeja(numero, false).is_empty():
 				return Dados.t("acao_por_na_mesa", {"n": numero}) if not assento.is_empty() else Dados.t("acao_entregar")
+			if j.mao_vazia() and quer_satisfacao():
+				return Dados.t("acao_satisfacao", {"n": numero})
 	return ""
 
 
+## Anotando com o bloquinho na mão: atendimento caprichado.
+func caprichar(j: Jogador) -> void:
+	if j != null and j.segura("bloquinho"):
+		j.usar_ferramenta()
+		pedido.capricho *= Jogo.efeito("gorjeta_anotar", 1.0)
+		devolver_coracoes(float(Dados.clientes.get("coracoes_bloquinho", 1)))
+
+
 func interagir(j: Jogador) -> void:
+	if aceita_cafezinho(j):
+		j.esvaziar_mao()
+		ganhou_cafe = true
+		devolver_coracoes(float(Bairro.regra("cafezinho_coracoes", 2)))
+		falar(Bairro.cafezinho(self), 3.5, "feliz")
+		Efeitos.coracoes(loja, global_position + Vector3.UP * 2.0)
+		Visuais.tocar("pop_ui", -4.0)
+		return
 	match estado:
 		"balcao":
 			if pedido.responsavel == "" and chegou() and not reservado:
-				if j.segura("bloquinho"):
-					j.usar_ferramenta()
-					pedido.capricho = Jogo.efeito("gorjeta_anotar", 1.0)
-					devolver_coracoes(float(Dados.clientes.get("coracoes_bloquinho", 1)))  # atendimento caprichado
+				if tem_conversa():
+					loja.abrir_conversa(self)
+					return
+				caprichar(j)
 				loja.anotar_pedido(self, "jogador")
 		"esperando":
 			var da_bandeja := j.lanche_da_bandeja(numero, true)
@@ -543,6 +622,8 @@ func interagir(j: Jogador) -> void:
 				var lanche := j.esvaziar_mao() if da_bandeja.is_empty() else da_bandeja
 				# lanche do cozinheiro leva o capricho dele na gorjeta
 				receber_lanche(lanche, float(lanche.get("gorjeta_mult", 1.0)))
+			elif j.mao_vazia() and quer_satisfacao():
+				loja.abrir_conversa(self, Bairro.conversa_satisfacao(self))
 
 
 ## Gorjeta pela decoração perto de onde ele comeu: a mesa dele ou, sem mesa, o balcão.
@@ -564,6 +645,13 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 	var bonus_combo := float(ramo_dados.get("acompanhamentos", {}).get("combo", {}).get("gorjeta", 1.0)) \
 		if bool(avaliacao.get("combo", false)) else 1.0
 	bonus_combo *= DiaEspecial.mult_gorjeta(pedido.receita, loja.fracao_do_dia() if loja != null and loja.has_method("fracao_do_dia") else 0.0)
+	var id_fixo := str(fixo.get("id", ""))
+	if id_fixo != "":
+		bonus_combo *= Bairro.mult_gorjeta(id_fixo)  # quem é de casa é mais generoso
+	var caro := Bairro.caro()  # preço acima do que a fama sustenta: tira gorjeta e nota, e ele fala
+	bonus_combo *= maxf(1.0 - float(Bairro.regra("preco", {}).get("gorjeta", 2.0)) * caro, 0.0)
+	if Pedido.nota_final(nota_lanche, espera) >= 4.5:
+		bonus_combo *= float(Lousa.carta().get("gorjeta_boa", 1.0))
 	pagamento = Pedido.calcular_pagamento(pedido.preco(lanche, ramo_dados), nota_lanche,
 		espera, float(dados_tipo.get("gorjeta_mult", 1.0)) * gorjeta_mult_extra * Jogo.efeito("gorjeta_mult", 1.0) * bonus_combo * pedido.capricho \
 			* (Charme.mult_gorjeta(loja.charme_estrelas()) if loja != null and loja.has_method("charme_estrelas") else 1.0) \
@@ -571,8 +659,16 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 	if bool(avaliacao.get("combo", false)) and pagamento["paga"]:
 		Eventos.avisar(Dados.t("aviso_combo"), "bom")
 	var nota := Pedido.nota_final(nota_lanche, espera) if pagamento["paga"] else nota_lanche
+	if pedido.fiado != "casa":
+		nota = maxf(nota - float(Bairro.regra("preco", {}).get("nota", 4.0)) * caro, 0.0)
 	avaliacao["nota_final"] = nota
+	if pagamento["paga"] and pedido.fiado != "":
+		Bairro.fechar_conta(self)  # vai pro caderninho ou fica por conta da casa
 	Jogo.registrar_atendimento(nota)
+	var brinde := turma.recebeu(nota, loja.relogio) if turma != null else 0.0
+	if brinde > 0.0:
+		pagamento["gorjeta"] = float(pagamento.get("gorjeta", 0.0)) + brinde
+		loja.brinde_da_turma(turma, brinde)
 	_registrar_etapas(lanche, nota)
 	if critico:
 		Eventos.avisar(DiaEspecial.critico_avaliou(nota), "bom" if nota >= 4.0 else "ruim")
@@ -581,10 +677,18 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 	if nota_lanche < 3.0 and pagamento["paga"]:
 		humor = "surpreso"  # "ué, não foi isso que eu pedi"
 	if fixo.is_empty():
-		falar(_sortear(chave), 2.5, humor)
+		var promete := "" if critico else Bairro.talvez_lembrar(self, nota, Bairro.pistas(self, lanche, espera), Bairro.dado())
+		if promete == "" and caro > 0.04 and Bairro.dado().randf() < 0.5:
+			var falas_caro: Array = Dados.bairro.get("falas_caro", ["..."])
+			promete = str(falas_caro[Bairro.dado().randi() % falas_caro.size()])
+		if turma != null and turma.notas.size() == turma.membros.size():
+			promete = Turma.fala_de("brinde" if brinde > 0.0 else "separado", Bairro.dado())
+		falar(promete if promete != "" else _sortear(chave), 3.5 if promete != "" else 2.5, humor)
 	else:
-		falar(ClientesFixos.fala(fixo, "recebeu" if nota >= 3.0 else "demorou"), 3.0, humor)
-		Jogo.registrar_fixo(str(fixo.get("id", "")), nota)
+		var cade := Bairro.sentiu_falta_do_cafe(self)
+		falar(cade if cade != "" else ClientesFixos.fala(fixo, "recebeu" if nota >= 3.0 else "demorou"), 3.0, humor)
+		Jogo.registrar_fixo(id_fixo, nota)
+		Bairro.atendeu(id_fixo, nota, pedido)
 	Cara.zangar(_corpo, not pagamento["paga"])
 	if nota >= 4.0:
 		Efeitos.coracoes(loja, global_position + Vector3.UP * 2.1)
@@ -604,7 +708,8 @@ func _registrar_etapas(lanche: Dictionary, nota: float) -> void:
 	var gorjeta := float(pagamento.get("gorjeta", 0.0))
 	var nome_cli := str(fixo.get("nome", "")) if not fixo.is_empty() else "#%d" % numero
 	(Jogo.registro.get("clientes", []) as Array).append({"nome": nome_cli, "receita": pedido.receita,
-		"nota": snappedf(nota, 0.1), "gorjeta": gorjeta, "etapas": et})
+		"nota": snappedf(nota, 0.1), "gorjeta": gorjeta, "etapas": et, "caro": Bairro.caro() > 0.04 and pedido.fiado != "casa",
+		"folga": snappedf(clampf(paciencia / maxf(paciencia_max, 0.01), 0.0, 1.0), 0.01)})  # quanto sobrou de paciência
 	if nota >= 4.75:
 		Jogo.contar("perfeitos")
 	Jogo.contar("atendidos")
@@ -617,7 +722,7 @@ func _registrar_etapas(lanche: Dictionary, nota: float) -> void:
 	var cartao := Label3D.new()
 	cartao.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	cartao.no_depth_test = true
-	cartao.pixel_size = 0.0022
+	cartao.pixel_size = 0.0022 * (2.4 if _de_cima() else 1.0)
 	cartao.font_size = 30
 	cartao.outline_size = 10
 	cartao.modulate = Color("#FFF8EE")
@@ -627,6 +732,10 @@ func _registrar_etapas(lanche: Dictionary, nota: float) -> void:
 	cartao.position = Vector3.UP * (2.5 - _abaixo)
 	add_child(cartao)
 	var tw := cartao.create_tween()
+	if _de_cima():  # de cima a fala e a nota caem no mesmo lugar: primeiro ele fala, depois mostra a nota
+		cartao.visible = false
+		tw.tween_interval(3.0)
+		tw.tween_callback(cartao.show)
 	tw.tween_property(cartao, "position:y", cartao.position.y + 0.35, 3.2).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(cartao, "modulate:a", 0.0, 0.8).set_delay(2.4)
 	tw.parallel().tween_property(cartao, "outline_modulate:a", 0.0, 0.8).set_delay(2.4)
@@ -654,14 +763,29 @@ func sair(chave_fala: String = "") -> void:
 func _sortear_modelo(rng: RandomNumberGenerator) -> String:
 	if not fixo.is_empty():
 		return str(fixo.get("modelo", "cliente_normal"))
-	var base := "cliente_" + tipo
-	var opcoes: Array[String] = [base]
-	for i in range(2, 100):
-		var id := "%s_%d" % [base, i]
-		if not ResourceLoader.exists(Visuais.caminho("personagem", id)):
-			break
-		opcoes.append(id)
-	return opcoes[rng.randi() % opcoes.size()]
+	# quem tem nome (fixos e fregueses de apelido) tem rosto só dele: ninguém sai igual ao Cabo Nunes.
+	# Só existe um modelo de apressado e um de exigente, e são o Bruno e a Gabi: o comum usa os outros.
+	var ocupados := Bairro.modelos_em_uso()
+	var opcoes: Array[String] = []
+	for id in modelos_comuns():
+		if not ocupados.has(id):
+			opcoes.append(id)
+	return opcoes[rng.randi() % opcoes.size()] if not opcoes.is_empty() else "cliente_normal"
+
+
+static var _comuns: Array[String] = []
+
+
+## Todos os cliente_normal que existem (procura uma vez só).
+static func modelos_comuns() -> Array[String]:
+	if _comuns.is_empty():
+		_comuns.append("cliente_normal")
+		for i in range(2, 100):
+			var id := "cliente_normal_%d" % i
+			if not ResourceLoader.exists(Visuais.caminho("personagem", id)):
+				break
+			_comuns.append(id)
+	return _comuns
 
 
 func _sortear(chave: String) -> String:

@@ -16,6 +16,8 @@ func montar() -> void:
 	painel.custom_minimum_size = Vector2(560, 0)
 	conteudo.add_child(Tema.botao(Dados.t("pausa_continuar"), fechar, Vector2(480, 68)))
 	conteudo.add_child(Tema.botao(Dados.t("pausa_receitas"), func(): loja.abrir_receitas(true), Vector2(480, 68)))
+	if Jogo.dia > 0:
+		conteudo.add_child(Tema.botao(Dados.t("pausa_caderninho"), _on_caderninho, Vector2(480, 68)))
 	var b_mapa := Tema.botao(Dados.t("pausa_mapa"), func(): loja.delivery.abrir_mapa(), Vector2(480, 68))
 	if ResourceLoader.exists(ICONE_MAPA):
 		b_mapa.icon = load(ICONE_MAPA)
@@ -96,7 +98,15 @@ func _on_visuais() -> void:
 	loja.abrir_tela(t)
 
 
+func _on_caderninho() -> void:
+	var t := TelaCaderninho.new()
+	t.loja = loja
+	t.da_pausa = true
+	loja.abrir_tela(t)
+
+
 func _on_menu() -> void:
+	Jogo.salvar()  # com a loja aberta, o "Continuar" volta nesta hora do dia
 	get_tree().paused = false
 	get_tree().reload_current_scene()
 

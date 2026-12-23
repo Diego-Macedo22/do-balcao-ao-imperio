@@ -189,7 +189,7 @@ func motivo_nao_vender() -> String:
 	if not carregando():
 		return "venda_nada"
 	if objeto == null:
-		return ""  # móvel novo, ainda na caixa: pode
+		return "venda_dia_zero" if Jogo.dia == 0 else ""  # móvel novo, ainda na caixa: pode (menos a mobília que veio com a loja)
 	if not apoiados.is_empty():
 		return "venda_tem_coisa_em_cima"
 	if objeto in [loja.balcao, loja.chapa, loja.caixa, loja.porta, loja.suporte_vassoura, loja.bancada, loja.lixeira, loja.fritadeira]:

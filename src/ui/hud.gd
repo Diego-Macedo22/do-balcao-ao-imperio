@@ -249,7 +249,7 @@ func _atualizar_tickets() -> void:
 	for p in loja.tickets:
 		var painel := PanelContainer.new()
 		painel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var l := Tema.rotulo(Dados.t("hud_pedido", {"n": p.numero, "texto": p.resumo()}), 22, Tema.TEXTO)
+		var l := Tema.rotulo(Dados.t("hud_pedido", {"n": p.numero, "texto": p.resumo()}) + ("  ·  " + Dados.t("hud_turma") if p.turma else ""), 22, Tema.TEXTO)
 		painel.add_child(l)
 		_tickets.add_child(painel)
 
@@ -286,10 +286,10 @@ func _on_marco(id: String) -> void:
 		"meta":
 			Visuais.tocar("comemoracao")
 			Efeitos.confete_tela(self)
-			vinheta("meta", Dados.t("vinheta_meta"), Dados.t("vinheta_meta_sub", {"xp": int(Dados.progressao.get("xp_meta", 50))}),
-				Color("#3E9B62"))
+			# cartão pequeno: a faixa grande tapava os pedidos no meio do serviço
+			_on_aviso(Dados.t("vinheta_meta") + " " + Dados.t("vinheta_meta_sub", {"xp": int(Dados.progressao.get("xp_meta", 50))}), "bom")
 		"primeiro":
-			vinheta("primeiro", Dados.t("vinheta_primeiro"), Dados.t("vinheta_primeiro_sub"), Color("#D98A2B"))
+			_on_aviso(Dados.t("vinheta_primeiro"), "bom")
 
 
 func _on_nivel(n: int) -> void:

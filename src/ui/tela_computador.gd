@@ -97,8 +97,17 @@ func _comprar_ingrediente(ing: String) -> void:
 
 
 func _montar_estoque() -> void:
+	var rolagem := ScrollContainer.new()  # no nível 5 são mais de 30 ingredientes: sem rolar, a metade ficava fora da tela
+	rolagem.name = "RolagemEstoque"
+	rolagem.custom_minimum_size = Vector2(800, 560)
+	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_area.add_child(rolagem)
 	var grade := _grade()
-	for ing in Dados.ramo(Jogo.ramo).get("ingredientes", []).filter(func(i): return Jogo.liberados.has(i)):
+	grade.reparent(rolagem)
+	var tem := func(i): return int(Jogo.estoque_estacao.get(i, 0)) + int(Jogo.estoque_reserva.get(i, 0)) * int(Dados.produtos[i].get("unidades_por_caixa", 10))
+	var lista: Array = Dados.ramo(Jogo.ramo).get("ingredientes", []).filter(func(i): return Jogo.liberados.has(i))
+	lista.sort_custom(func(a, b): return tem.call(a) < tem.call(b))  # o que está acabando vem primeiro
+	for ing in lista:
 		var l := Tema.rotulo("", 22)
 		l.custom_minimum_size = Vector2(520, 0)
 		grade.add_child(l)
@@ -1311,7 +1320,7 @@ func _montar_banco() -> void:
 	corpo.add_child(dir)
 	dir.add_child(_rot(Dados.t("banco_hoje"), 26, roxo))
 	var r := Jogo.registro
-	for k in ["vendas", "gorjetas", "compras", "melhorias"]:
+	for k in ["vendas", "gorjetas", "bairro", "compras", "melhorias"]:
 		dir.add_child(_rot(Dados.t("banco_mov_" + k) + ": R$ " + Dados.reais(float(r.get(k, 0.0))), 20))
 	var emprestimo := Tema.botao(Dados.t("banco_emprestimo"), func(): pass, Vector2(360, 60))
 	emprestimo.disabled = true

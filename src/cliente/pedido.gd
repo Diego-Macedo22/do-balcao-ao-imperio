@@ -11,6 +11,8 @@ var extra := ""  # salgado/doce/sorvete que quer junto ("" = nenhum; ver Extras)
 var fala: String = ""
 var capricho := 1.0  # anotado no bloquinho: gorjeta um pouco maior (atendimento caprichado)
 var responsavel: String = ""  # "", "jogador", "funcionario"
+var turma := false  # é de um grupo: o quadro mostra pra servir junto
+var fiado := ""  # "" paga normal, "pendura" vai pro caderninho, "casa" é cortesia (Bairro.fechar_conta)
 var delivery := ""  # endereço, quando é pedido de delivery (sem cliente no balcão)
 
 
@@ -48,13 +50,13 @@ static func gerar(ramo_dados: Dictionary, rng: RandomNumberGenerator, dados_clie
 		p.sem.append(removiveis[rng.randi() % removiveis.size()])
 	var eh_pizza := str(cardapio[p.receita].get("prato", "")) == "pizza"  # pizza vem só com bebida
 	var acomp: Dictionary = ramo_dados.get("acompanhamentos", {}).get("fritas", {})
-	if not acomp.is_empty() and com_fritas and not eh_pizza and rng.randf() < float(acomp.get("chance", 0.0)):
+	if not acomp.is_empty() and com_fritas and not eh_pizza and rng.randf() < float(acomp.get("chance", 0.0)) * Bairro.mult_leva():
 		p.fritas = true
 	var beb: Dictionary = ramo_dados.get("acompanhamentos", {}).get("bebida", {})
-	if not beb.is_empty() and not bebidas.is_empty() and rng.randf() < float(beb.get("chance", 0.0)):
+	if not beb.is_empty() and not bebidas.is_empty() and rng.randf() < float(beb.get("chance", 0.0)) * Bairro.mult_leva():
 		p.bebida = str(bebidas[rng.randi() % bebidas.size()])
 	var ext: Dictionary = ramo_dados.get("extras", {})
-	if not ext.is_empty() and not extras.is_empty() and not eh_pizza and rng.randf() < float(ext.get("chance", 0.0)):
+	if not ext.is_empty() and not extras.is_empty() and not eh_pizza and rng.randf() < float(ext.get("chance", 0.0)) * Bairro.mult_leva():
 		p.extra = str(extras[rng.randi() % extras.size()])
 	p.fala = p._montar_fala(rng, dados_clientes)
 	return p

@@ -38,6 +38,10 @@ var precortado: Dictionary = {}  # ingrediente -> porções já cortadas de manh
 var chapeu := ""  # chapéu escolhido no vestiário ("" = sem)
 var evento_dia: Dictionary = {}  # o que muda hoje (DiaEspecial): crítico, rush, chuva, festival, fiscal
 var rival: Dictionary = {}  # o rival do outro lado da rua ({} = ainda não abriu)
+var bairro: Dictionary = {}  # o que o bairro lembra: vínculos, fiado, promessas, boatos e fama (Bairro)
+var amanha: Dictionary = {}  # o dia seguinte já sorteado, com a escolha da lousa (Lousa)
+var retomar: Dictionary = {}  # dia interrompido no meio: a loja continua da mesma hora ({} = dia novo)
+var andamento: Callable  # a Loja diz a hora e o dinheiro ainda no balcão na hora de salvar
 var especial: Dictionary = {}  # especial da casa criado pelo jogador ({nome, ingredientes, preco})
 
 
@@ -79,6 +83,9 @@ func novo_jogo(p_personagem: String, com_dia_zero := false) -> void:
 	evento_dia = {}
 	rival = {}
 	especial = {}
+	bairro = {}
+	amanha = {}
+	retomar = {}
 	EspecialDaCasa.aplicar()
 	if com_dia_zero:
 		preparar_dia_zero()
@@ -182,6 +189,14 @@ func gastar(valor: float, tipo: String = "compras") -> bool:
 	return true
 
 
+## Devolução de uma compra que não deu certo: desfaz o gasto (não é venda nem outra compra).
+func devolver(valor: float, tipo: String = "compras") -> void:
+	dinheiro += valor
+	registro[tipo] = float(registro.get(tipo, 0.0)) - valor
+	lancar(tipo, valor)
+	Eventos.dinheiro_mudou.emit(dinheiro)
+
+
 ## Lança no extrato do banco: movimentos do mesmo tipo no mesmo dia viram uma linha só.
 func lancar(tipo: String, valor: float) -> void:
 	for i in range(extrato.size() - 1, -1, -1):
@@ -199,7 +214,7 @@ func lancar(tipo: String, valor: float) -> void:
 func preco_receita(id_receita: String) -> float:
 	var cardapio: Dictionary = Dados.ramo(ramo).get("cardapio", {})
 	var base := float(cardapio.get(id_receita, {}).get("preco", 0))
-	return snappedf(base * preco_mult, 0.5)
+	return snappedf(base * preco_mult * Lousa.mult_preco(), 0.5)
 
 
 # --- Estoque ------------------------------------------------------------------
@@ -286,6 +301,8 @@ func registrar_atendimento(nota: float) -> void:
 func registrar_fixo(id: String, nota := -1.0) -> void:
 	var h: Dictionary = fixos.get(id, {"visitas": 0})
 	if nota < 0.0:
+		if h.has("dia"):
+			h["antes"] = h["dia"]  # a visita anterior: ele sabe se foi ontem ou faz tempo
 		h["dia"] = dia
 	else:
 		h["visitas"] = int(h.get("visitas", 0)) + 1
@@ -570,8 +587,10 @@ func ingredientes_em_uso() -> Array:
 	return lista
 
 
-func receita_disponivel(id_receita: String) -> bool:
-	var em_uso := ingredientes_em_uso()
+## `em_uso`: passe a lista pronta pra conferir várias receitas de uma vez (calcular custa).
+func receita_disponivel(id_receita: String, em_uso: Array = []) -> bool:
+	if em_uso.is_empty():
+		em_uso = ingredientes_em_uso()
 	for ing in Dados.ramo(ramo).get("cardapio", {}).get(id_receita, {}).get("ingredientes", []):
 		if not em_uso.has(ing):
 			return false
@@ -579,7 +598,7 @@ func receita_disponivel(id_receita: String) -> bool:
 
 
 func receitas_disponiveis() -> Array:
-	return Dados.ramo(ramo).get("cardapio", {}).keys().filter(receita_disponivel)
+	return Dados.ramo(ramo).get("cardapio", {}).keys().filter(receita_disponivel.bind(ingredientes_em_uso()))
 
 
 ## Clientes atendidos que valem os 50 XP da meta do dia.
@@ -606,7 +625,10 @@ func calcular_balanco() -> Dictionary:
 	var luz := float(r.get("luz_dia", 0))
 	var contas := aluguel + luz + salarios
 	var moveis := float(registro.get("moveis", 0.0))  # móveis vendidos
-	var entradas := float(registro["vendas"]) + float(registro["gorjetas"]) + moveis
+	var bairro_dia := float(registro.get("bairro", 0.0))  # encomendas e agrados de freguês
+	var melhorias := float(registro.get("melhorias", 0.0))
+	var multas := float(registro.get("multas", 0.0))
+	var entradas := float(registro["vendas"]) + float(registro["gorjetas"]) + moveis + bairro_dia
 	return {
 		"vendas": float(registro["vendas"]),
 		"gorjetas": float(registro["gorjetas"]),
@@ -616,7 +638,9 @@ func calcular_balanco() -> Dictionary:
 		"luz": luz,
 		"salarios": salarios,
 		"contas": contas,
-		"lucro": entradas - float(registro["compras"]) - contas,
+		"bairro": bairro_dia, "melhorias": melhorias, "multas": multas,
+		"fiado": float(registro.get("fiado", 0.0)), "cortesia": float(registro.get("cortesia", 0.0)),
+		"lucro": entradas - float(registro["compras"]) - melhorias - multas - contas,
 		"caixa_final": dinheiro - contas,
 		"atendidos": int(registro["atendidos"]),
 		"perdidos": int(registro["perdidos"]),
@@ -661,17 +685,13 @@ func fechar_dia(balanco: Dictionary) -> void:
 	lancar("contas", -float(balanco["contas"]))
 	Eventos.dinheiro_mudou.emit(dinheiro)
 	ganhar_xp(xp_do_fechamento())
-	var notas: Array = registro.get("notas", [])
-	var media := 0.0
-	for n in notas:
-		media += float(n) / notas.size()
-	var placar := DiaEspecial.placar_rival(media, notas.size())
-	dia += 1
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
-	DiaEspecial.sortear(dia, rng, receitas_disponiveis())
-	if placar != "":
-		evento_dia["placar_rival"] = placar
+	Lousa.preparar(rng, receitas_disponiveis())  # a loja já sorteou no fechamento; aqui é só garantia
+	Bairro.fechar_dia(registro)
+	dia += 1
+	Lousa.virar(dia)
+	Bairro.novo_dia(rng)
 	iniciar_dia()
 	salvar()
 
@@ -691,6 +711,7 @@ func para_dict() -> Dictionary:
 		"receitas_vistas": receitas_vistas, "contadores": contadores, "conquistas": conquistas,
 		"precortado": precortado, "chapeu": chapeu,
 		"evento_dia": evento_dia, "rival": rival, "especial": especial, "extrato": extrato,
+		"bairro": bairro, "amanha": amanha, "em_andamento": _em_andamento(),
 	}
 
 
@@ -728,28 +749,75 @@ func de_dict(d: Dictionary) -> void:
 	rival = d.get("rival", {})
 	especial = d.get("especial", {})
 	extrato = d.get("extrato", [])
+	bairro = d.get("bairro", {})
+	amanha = d.get("amanha", {})
 	EspecialDaCasa.aplicar()
 	iniciar_dia()
+	# dia interrompido (fechou o app, voltou pro menu): continua da mesma hora, com o que já foi vendido
+	retomar = d.get("em_andamento", {})
+	if not retomar.is_empty():
+		registro.merge(retomar.get("registro", {}), true)
+		for k in ["atendidos", "perdidos", "xp", "queimados"]:
+			registro[k] = int(registro.get(k, 0))
+
+
+## Com a loja aberta, o save leva a hora e as contas do dia: recarregar não repete o dia já faturado.
+func _em_andamento() -> Dictionary:
+	if fase == "fechada":
+		return retomar  # carregou e ainda não abriu a porta: continua valendo
+	var a := {"fase": fase, "registro": registro.duplicate(true), "tempo": 0.0}
+	if andamento.is_valid():
+		a.merge(andamento.call(), true)
+	return a
 
 
 func salvar() -> void:
-	var arquivo := FileAccess.open(caminho_save, FileAccess.WRITE)
+	# grava num arquivo do lado e só troca no fim: desligar o celular no meio não estraga o save
+	var texto := JSON.stringify(para_dict(), "\t")
+	var tmp := caminho_save + ".tmp"
+	var arquivo := FileAccess.open(tmp, FileAccess.WRITE)
 	if arquivo == null:
 		push_error("Save: não conseguiu gravar")
 		return
-	arquivo.store_string(JSON.stringify(para_dict(), "\t"))
+	arquivo.store_string(texto)
+	arquivo.close()
+	if FileAccess.file_exists(caminho_save):
+		DirAccess.rename_absolute(caminho_save, copia_do_save())
+	DirAccess.rename_absolute(tmp, caminho_save)
+
+
+## A demo salva em outro arquivo, pra nunca passar por cima do jogo de verdade.
+func usar_save_da_demo(sim: bool) -> void:
+	var fim := "_demo.json"
+	if sim and not caminho_save.ends_with(fim):
+		caminho_save = caminho_save.trim_suffix(".json") + fim
+	elif not sim and caminho_save.ends_with(fim):
+		caminho_save = caminho_save.trim_suffix(fim) + ".json"
+
+
+## O save anterior, guardado do lado: vale se o principal vier estragado.
+func copia_do_save() -> String:
+	return caminho_save + ".bak"
 
 
 func tem_save() -> bool:
-	return FileAccess.file_exists(caminho_save)
+	return FileAccess.file_exists(caminho_save) or FileAccess.file_exists(copia_do_save())
+
+
+func _ler_save(caminho: String) -> Dictionary:
+	if not FileAccess.file_exists(caminho):
+		return {}
+	var json := JSON.new()  # (parse_string encheria o log de erro com um arquivo cortado)
+	if json.parse(FileAccess.get_file_as_string(caminho)) != OK or typeof(json.data) != TYPE_DICTIONARY:
+		return {}
+	return json.data
 
 
 func carregar() -> bool:
-	if not tem_save():
-		return false
-	var arquivo := FileAccess.open(caminho_save, FileAccess.READ)
-	var d = JSON.parse_string(arquivo.get_as_text())
-	if typeof(d) != TYPE_DICTIONARY:
+	var d := _ler_save(caminho_save)
+	if d.is_empty():
+		d = _ler_save(copia_do_save())
+	if d.is_empty():
 		return false
 	de_dict(d)
 	return true

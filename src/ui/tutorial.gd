@@ -61,7 +61,7 @@ func _montar_cartao() -> void:
 	_cartao.custom_minimum_size = Vector2(400, 0)
 	_cartao.offset_left = 62
 	_cartao.offset_right = 462
-	_cartao.offset_top = 318
+	_cartao.offset_top = 252  # mais pra cima, longe do joystick
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
 	_cartao.add_child(v)

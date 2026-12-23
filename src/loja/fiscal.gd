@@ -117,6 +117,7 @@ func _julgar() -> void:
 	if bool(veredito["aprovado"]):
 		Jogo.reputacao = minf(Jogo.reputacao + float(c.get("rep_aprovado", 0.15)), 5.0)
 		Jogo.contar("fiscal_aprovou")
+		Bairro.fato("fiscal_ok")
 		Eventos.avisar(Dados.t("fiscal_aprovado"), "bom")
 		Visuais.tocar("medalha")
 	else:
@@ -124,6 +125,7 @@ func _julgar() -> void:
 		Jogo.registro["multas"] = float(Jogo.registro.get("multas", 0.0)) + float(veredito["multa"])
 		Eventos.dinheiro_mudou.emit(Jogo.dinheiro)
 		Jogo.penalizar_reputacao(float(c.get("rep_reprovado", 0.1)))
+		Bairro.fato("fiscal_multa")
 		Eventos.avisar(Dados.t("fiscal_reprovado", {"n": veredito["problemas"], "multa": Dados.reais(float(veredito["multa"]))}), "ruim")
 	if is_inside_tree():
 		falar(Dados.t("fiscal_fala_limpo" if bool(veredito["aprovado"]) else "fiscal_fala_multa"))

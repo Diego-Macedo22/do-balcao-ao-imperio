@@ -14,7 +14,7 @@ static func por_id(id: String) -> Dictionary:
 	for f in lista():
 		if str(f.get("id", "")) == id:
 			return f
-	return {}
+	return Bairro.ficha(id)  # freguês que ganhou apelido no jogo
 
 
 static func _cfg(chave: String, padrao):
@@ -24,13 +24,20 @@ static func _cfg(chave: String, padrao):
 ## Sorteia um fixo pra chegar agora ({} = cliente comum). presentes = ids que já estão na loja.
 static func sortear(rng: RandomNumberGenerator, nivel: int, dia: int, historico: Dictionary, presentes: Array) -> Dictionary:
 	var chance := float(_cfg("chance_demo", 0.35)) if Jogo.demo else float(_cfg("chance", 0.15))
-	if nivel < int(_cfg("nivel_minimo", 2)) or rng.randf() >= chance:
+	var daqui := Bairro.fregueses(false)  # quem ganhou apelido: aparece em qualquer nível
+	var elenco: Array = (lista() if nivel >= int(_cfg("nivel_minimo", 2)) else []) + daqui
+	if nivel < int(_cfg("nivel_minimo", 2)):
+		chance = 0.0
+	chance = (chance + float(Bairro.regra("chance_fregues", 0.12)) * minf(daqui.size() / 3.0, 1.0)) * Bairro.mult_vizinhos()
+	if elenco.is_empty() or rng.randf() >= chance:
 		return {}
 	var candidatos: Array = []
 	var pesos: Array = []
 	var total := 0.0
-	for f in lista():
+	for f in elenco:
 		var id := str(f.get("id", ""))
+		if Bairro.sumido(id):
+			continue  # com vergonha do fiado: passa do outro lado da rua
 		var h: Dictionary = historico.get(id, {})
 		if presentes.has(id) or int(h.get("dia", -1)) == dia:
 			continue  # já está aqui ou já veio hoje
@@ -38,6 +45,7 @@ static func sortear(rng: RandomNumberGenerator, nivel: int, dia: int, historico:
 			continue
 		# bem atendido da última vez: volta com mais vontade
 		var peso := float(_cfg("peso_voltou_feliz", 2.5)) if float(h.get("ultima_nota", 0.0)) >= 4.0 else 1.0
+		peso *= (0.6 if f.get("fregues", false) else 1.0) + 0.15 * Bairro.degrau(id)  # os 6 da Marin têm mais história
 		candidatos.append(f)
 		pesos.append(peso)
 		total += peso
@@ -96,7 +104,10 @@ static func fala(fixo: Dictionary, chave: String) -> String:
 
 static func retrato(fixo: Dictionary) -> Texture2D:
 	var c := "res://" + str(fixo.get("retrato", ""))
-	return load(c) if fixo.has("retrato") and ResourceLoader.exists(c) else null
+	if fixo.has("retrato") and ResourceLoader.exists(c):
+		return load(c)
+	c = "res://assets/ui/retratos/%s.png" % str(fixo.get("modelo", ""))  # foto do boneco 3D (tests/gerar_retratos)
+	return load(c) if ResourceLoader.exists(c) else null
 
 
 static func voz(fixo: Dictionary) -> String:

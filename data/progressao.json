@@ -17,8 +17,8 @@
   ],
   "meta_atendidos": {
     "base": 6,
-    "por_nivel": 2,
-    "maximo": 30
+    "por_nivel": 1,
+    "maximo": 14
   },
   "molhos": [
     "ketchup",
@@ -425,6 +425,12 @@
   "_doc_pizza": "Pizza (peças do Duet): a bancada de massa e o forno a lenha do catálogo (nível 3) liberam a pizza. Massa e molho vêm com a bancada (com_bancada_pizza); as coberturas próprias (da_pizza) ficam nos potes da bancada de pizza, fora das cubas do hambúrguer. Queijo, tomate, cebola e presunto são os mesmos do hambúrguer.",
   "_doc_conquistas": "Conquistas (Papa Louie): cada uma conta um feito (Jogo.contar) e entrega o prêmio de XP quando bate a meta. chapeus: prêmio de nível, escolhido no vestiário (pausa) e mostrado no fechamento do dia.",
   "conquistas": [
+    {
+      "id": "turmas",
+      "contador": "turmas",
+      "meta": 5,
+      "xp": 60
+    },
     {
       "id": "primeiro_perfeito",
       "contador": "perfeitos",

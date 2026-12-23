@@ -16,6 +16,7 @@ func _ready() -> void:
 # --- Menu inicial ---------------------------------------------------------------
 
 func _mostrar_menu() -> void:
+	Jogo.usar_save_da_demo(false)
 	var camada := CanvasLayer.new()
 	add_child(camada)
 	_menu = Control.new()
@@ -63,12 +64,13 @@ func _mostrar_menu() -> void:
 	fileira.custom_minimum_size.x = minf(1180.0, get_viewport().get_visible_rect().size.x - 40.0)
 	caixa.add_child(fileira)
 	var botoes: Array[Control] = []
-	if Jogo.carregar():
+	var salvo := Jogo.carregar()
+	if salvo:
 		botoes.append(Tema.botao(Dados.t("menu_continuar", {"dia": Jogo.dia}), _iniciar_loja, Vector2(300, 72)))
-	botoes.append(Tema.botao(Dados.t("menu_novo"), _escolher_personagem.bind(caixa), Vector2(300, 72)))
+	botoes.append(Tema.botao(Dados.t("menu_novo"), (_confirmar_novo if salvo else _escolher_personagem).bind(caixa), Vector2(300, 72)))
+	Tema.pintar_botao(botoes[0], Tema.DESTAQUE)  # o que a maioria quer: continuar, ou começar
 	var bt_demo := Tema.botao(Dados.t("menu_demo"), _escolher_personagem.bind(caixa, true), Vector2(260, 72))
 	bt_demo.name = "Demo"
-	Tema.pintar_botao(bt_demo, Tema.DESTAQUE)
 	botoes.append(bt_demo)
 	var bt_graficos := Tema.botao(Dados.t("pausa_graficos", {"qual": Graficos.nome()}), func(): pass, Vector2(250, 72))
 	bt_graficos.pressed.connect(func():
@@ -166,6 +168,27 @@ func _plaquinha(conteudo: Control) -> PanelContainer:
 	return p
 
 
+## Já existe um jogo salvo: começar outro apaga aquele, então pergunta antes.
+func _confirmar_novo(caixa: VBoxContainer) -> void:
+	for filho in caixa.get_children():
+		filho.queue_free()
+	var cartao := PanelContainer.new()
+	cartao.name = "ConfirmarNovo"
+	caixa.add_child(cartao)
+	var dentro := VBoxContainer.new()
+	dentro.add_theme_constant_override("separation", 18)
+	cartao.add_child(dentro)
+	var texto := Tema.rotulo(Dados.t("menu_novo_confirma", {"dia": Jogo.dia}), 28)
+	texto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	texto.custom_minimum_size.x = 620
+	dentro.add_child(texto)
+	var sim := Tema.botao(Dados.t("menu_novo_sim"), _escolher_personagem.bind(caixa), Vector2(0, 72))
+	sim.name = "Sim"
+	Tema.pintar_botao(sim, Tema.ALERTA.darkened(0.15))
+	dentro.add_child(sim)
+	dentro.add_child(_bt_voltar_menu())
+
+
 func _escolher_personagem(caixa: VBoxContainer, demo := false) -> void:
 	for filho in caixa.get_children():
 		filho.queue_free()
@@ -188,6 +211,7 @@ func _escolher_personagem(caixa: VBoxContainer, demo := false) -> void:
 
 
 func _intro(caixa: VBoxContainer, personagem: String, demo := false) -> void:
+	Jogo.usar_save_da_demo(demo)  # a demo salva num arquivo só dela
 	Jogo.novo_jogo(personagem, not demo and bool(Dados.cfg("dia_zero", true)))
 	if demo:
 		Jogo.aplicar_demo()

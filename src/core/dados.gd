@@ -11,6 +11,7 @@ var textos: Dictionary = {}
 var construcao: Dictionary = {}
 var negociacao: Dictionary = {}
 var progressao: Dictionary = {}
+var bairro: Dictionary = {}  # vínculos, causos, fiado, boatos, fama e a lousa de amanhã
 
 
 func _enter_tree() -> void:
@@ -28,6 +29,7 @@ func carregar() -> void:
 	construcao = _ler("res://data/construcao.json")
 	negociacao = _ler("res://data/negociacao.json")
 	progressao = _ler("res://data/progressao.json")
+	bairro = _ler("res://data/bairro.json")
 
 
 ## Dados de uma peça do catálogo de construção (vazio se não existir).

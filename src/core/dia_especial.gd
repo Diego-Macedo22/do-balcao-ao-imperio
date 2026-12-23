@@ -63,19 +63,18 @@ static func jogada_rival() -> String:
 ## Intervalo entre clientes × isto. `fracao`: quanto do dia já passou (0 a 1).
 static func mult_intervalo(fracao: float) -> float:
 	var m := 1.0
-	match tipo():
-		"rush":
-			if eh_rush(fracao):
-				m *= float(cfg("eventos").get("rush_intervalo", 0.5))
-		"chuva":
-			m *= float(cfg("eventos").get("chuva_intervalo", 1.3))
+	if eh_rush(fracao):
+		m *= float(cfg("eventos").get("rush_intervalo", 0.5))
+	if tipo() == "chuva":
+		m *= float(cfg("eventos").get("chuva_intervalo", 1.3))
 	m *= float(cfg("rival").get("intervalo", {}).get(jogada_rival(), 1.0))
+	m *= float(Lousa.carta().get("intervalo", 1.0)) * Bairro.mult_intervalo()
 	return m
 
 
 static func eh_rush(fracao: float) -> bool:
 	var janela: Array = cfg("eventos").get("rush_janela", [0.4, 0.65])
-	return tipo() == "rush" and fracao >= float(janela[0]) and fracao <= float(janela[1])
+	return (tipo() == "rush" or Lousa.eh("rush")) and fracao >= float(janela[0]) and fracao <= float(janela[1])
 
 
 static func mult_paciencia() -> float:
@@ -83,6 +82,7 @@ static func mult_paciencia() -> float:
 	if tipo() == "chuva":
 		m *= float(cfg("eventos").get("chuva_paciencia", 1.2))
 	m *= float(cfg("rival").get("paciencia", {}).get(jogada_rival(), 1.0))
+	m *= float(Lousa.carta().get("paciencia", 1.0)) * Bairro.mult_paciencia_rua()
 	return m
 
 
@@ -90,7 +90,7 @@ static func mult_gorjeta(receita: String, fracao: float) -> float:
 	var m := 1.0
 	if eh_rush(fracao):
 		m *= float(cfg("eventos").get("rush_gorjeta", 1.2))
-	if tipo() == "festival" and receita == str(Jogo.evento_dia.get("receita", "")):
+	if receita_festival() != "" and receita == receita_festival():
 		m *= float(cfg("eventos").get("festival_gorjeta", 1.5))
 	return m
 
@@ -102,6 +102,8 @@ static func mult_delivery() -> float:
 
 ## Receita do festival (se o dia tem e a loja faz), pro sorteio do pedido.
 static func receita_festival() -> String:
+	if Lousa.eh("prato"):
+		return str(Lousa.carta().get("receita", ""))
 	return str(Jogo.evento_dia.get("receita", "")) if tipo() == "festival" else ""
 
 
@@ -112,9 +114,11 @@ static func critico_avaliou(nota: float) -> String:
 	if nota >= float(c.get("critico_bom", 4.5)):
 		Jogo.reputacao = minf(Jogo.reputacao + float(c.get("critico_rep", 0.3)), 5.0)
 		Jogo.ganhar_xp(int(c.get("critico_xp", 40)))
+		Bairro.fato("critico_bom")
 		return Dados.t("aviso_critico_bom")
 	if nota < float(c.get("critico_ruim", 3.0)):
 		Jogo.penalizar_reputacao(float(c.get("critico_rep_ruim", 0.2)))
+		Bairro.fato("critico_ruim")
 		return Dados.t("aviso_critico_ruim")
 	return Dados.t("aviso_critico_ok")
 
@@ -145,4 +149,10 @@ static func texto_do_dia() -> String:
 		partes.append(Dados.t("rival_abriu", {"nome": Dados.t("rival_nome")}))
 	elif rival_aberto():
 		partes.append(Dados.t("rival_jogada_" + jogada_rival(), {"nome": Dados.t("rival_nome")}))
+	if not Lousa.carta().is_empty():
+		partes.push_front(Dados.t("evento_lousa", {"titulo": Lousa.titulo(Lousa.carta()), "bom": str(Lousa.carta()["bom"])}))
+	if Bairro.estado().get("titulo_novo", false):
+		partes.append(Dados.t("evento_fama", {"nome": str(Bairro.dados_fama().get("nome", "")), "desc": str(Bairro.dados_fama().get("desc", ""))}))
+	for b in Bairro.boatos_de(Jogo.dia):
+		partes.append(str(b["t"]))
 	return "\n\n".join(partes)

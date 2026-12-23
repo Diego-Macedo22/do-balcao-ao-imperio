@@ -96,6 +96,34 @@ static func liberados_entre(de: int, ate: int) -> Array:
 	return r
 
 
+## O que muda hoje (lousa, tempo, boatos), escrito na própria folhinha.
+func _recados() -> Control:
+	var linhas: PackedStringArray = loja.noticias if loja != null and "noticias" in loja else PackedStringArray()
+	if linhas.is_empty():
+		return null
+	var caixa := VBoxContainer.new()
+	caixa.name = "Recados"
+	caixa.add_theme_constant_override("separation", 6)
+	for i in mini(linhas.size(), 4):
+		var l := Tema.rotulo(linhas[i], 21, Tema.TEXTO)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.custom_minimum_size.x = 640
+		caixa.add_child(l)
+	return caixa
+
+
+## Folha comprida (muita notícia) encolhe pra caber na altura da tela.
+func _escala_que_cabe() -> float:
+	return clampf((get_viewport_rect().size.y - 20.0) / maxf(_folha.size.y, 1.0), 0.4, 1.0)
+
+
+func _process(_delta: float) -> void:
+	if _folha != null and _pode_sair and not _saindo:
+		var e := _escala_que_cabe()
+		if _folha.scale.x > e:
+			_folha.scale = Vector2(e, e)
+
+
 func _mostrar_folha() -> void:
 	var centro := CenterContainer.new()
 	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -150,6 +178,9 @@ func _mostrar_folha() -> void:
 	var sub := Tema.rotulo(Dados.t("transicao_sub_%d" % (Jogo.dia % 4)), 24, Color(Tema.TEXTO, 0.8))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
+	var recados := _recados()
+	if recados != null:
+		v.add_child(recados)
 	_lista = VBoxContainer.new()
 	_lista.add_theme_constant_override("separation", 8)
 	v.add_child(_lista)
@@ -161,7 +192,8 @@ func _mostrar_folha() -> void:
 	_folha.scale = Vector2(0.3, 0.3)
 	_folha.rotation = -0.12
 	var tw := create_tween().set_parallel(true)
-	tw.tween_property(_folha, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await get_tree().process_frame  # a folha precisa se medir antes de saber quanto encolhe
+	tw.tween_property(_folha, "scale", Vector2.ONE * _escala_que_cabe(), 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_folha, "rotation", 0.02, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.chain().tween_property(_folha, "rotation", 0.0, 0.2)
 	_folha.resized.connect(func(): _folha.pivot_offset = _folha.size / 2.0)

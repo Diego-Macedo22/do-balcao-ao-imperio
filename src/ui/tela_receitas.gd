@@ -26,13 +26,15 @@ func montar() -> void:
 		papel.set_texture_margin_all(48)
 		papel.set_content_margin_all(44)
 		painel.add_theme_stylebox_override("panel", papel)
+	if not nova and Jogo.dia > 0:
+		conteudo.add_child(TelaCaderninho.abas(self, _voltar_pausa))
 	var corpo := HBoxContainer.new()
 	corpo.add_theme_constant_override("separation", 18)
 	corpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	conteudo.add_child(corpo)
 	# lista
 	var rolar := ScrollContainer.new()
-	rolar.custom_minimum_size = Vector2(320, 470)
+	rolar.custom_minimum_size = Vector2(320, 430)
 	rolar.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	corpo.add_child(rolar)
 	_lista = VBoxContainer.new()

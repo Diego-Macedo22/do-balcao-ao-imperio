@@ -146,11 +146,17 @@ func _mais_perto_livre(c: Vector2i) -> Vector2i:
 	if _astar.is_in_boundsv(c) and not _astar.is_point_solid(c):
 		return c
 	for r in range(1, 6):
+		# a mais perto de verdade (não a primeira do anel): senão o cliente para longe da cadeira e nunca senta
+		var melhor := Vector2i(-1, -1)
+		var menor := INF
 		for dx in range(-r, r + 1):
 			for dy in range(-r, r + 1):
 				var v := c + Vector2i(dx, dy)
-				if _astar.is_in_boundsv(v) and not _astar.is_point_solid(v):
-					return v
+				if _astar.is_in_boundsv(v) and not _astar.is_point_solid(v) and Vector2(dx, dy).length() < menor:
+					menor = Vector2(dx, dy).length()
+					melhor = v
+		if melhor != Vector2i(-1, -1):
+			return melhor
 	return Vector2i(-1, -1)
 
 
