@@ -29,7 +29,7 @@ func vista() -> Array:
 
 
 func _centro() -> Vector3:
-	return EstacaoChef.PRATO + (Vector3(0, 0.06, 0) if verde else Vector3(0, 0.02, 0))
+	return EstacaoChef.PRATO + (Vector3(0, float(cfg.get("y", 0.06)), 0) if verde else Vector3(0, 0.02, 0))
 
 
 func titulo() -> String:
@@ -60,8 +60,7 @@ func limites() -> Rect2:
 func comecar() -> void:
 	_alvo = _centro()
 	if verde:
-		var l := {"prato": "sopa", "receita": movel.preparo["receita"], "ingredientes": movel.montagem}
-		var v := PratosChef.visual(l)
+		var v := PratosChef.visual(movel.como_lanche())
 		v.scale = Vector3.ONE / PratosChef.ESCALA
 		v.position = EstacaoChef.PRATO
 		add_child(v)
@@ -144,6 +143,8 @@ func andar(delta: float) -> void:
 
 
 func confirmar() -> void:
+	if verde and not cfg.is_empty():
+		movel.preparo["arte"]["graos"] = {"verde": _graos.map(func(g): return g - EstacaoChef.PRATO)}
 	if verde and movel.montagem.count("cheiro_verde") == 0:
 		terminou = true
 		acabou.emit("")  # sem cheiro-verde: o pedido pode ser assim
@@ -154,3 +155,8 @@ func confirmar() -> void:
 	for p in _pontos:
 		p["no"].visible = false
 	fim(n)
+
+
+## A mão mostra o gesto na primeira vez.
+func demo() -> Array:
+	return demo_passar(range(9).map(func(k): return _alvo + Vector3(-0.06 + 0.015 * k, 0, 0.025 if k % 2 == 0 else -0.025)))

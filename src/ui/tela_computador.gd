@@ -66,10 +66,12 @@ func _mostrar_aba(aba: String) -> void:
 	for filho in _area.get_children():
 		filho.queue_free()
 	match aba:
-		"estoque": _montar_estoque()
+		"estoque": AppEstoque.montar(self, _area)
 		"moveis": _montar_moveis()
 		"melhorias": _montar_melhorias()
 		"reforma": _montar_reforma()
+		"cardapio": AppCardapio.montar_cardapio(self, _area)
+		"passaporte": AppCardapio.montar_passaporte(self, _area)
 		"banco": _montar_banco()
 		"navegador": _montar_navegador()
 		"equipe":
@@ -86,18 +88,6 @@ func _comprar_ingrediente(ing: String) -> void:
 			Eventos.avisar(Dados.t("aviso_ingrediente_a_caminho", {"ing": Dados.nome_ingrediente(ing)}), "info")
 	else:
 		Jogo.comprar_caixa(ing)
-
-
-func _montar_estoque() -> void:
-	var grade := _grade()
-	for ing in Dados.ramo(Jogo.ramo).get("ingredientes", []).filter(func(i): return Jogo.liberados.has(i)):
-		var l := Tema.rotulo("", 22)
-		l.custom_minimum_size = Vector2(520, 0)
-		grade.add_child(l)
-		var custo := float(Dados.produtos[ing].get("custo_caixa", 0))
-		grade.add_child(Tema.botao(Dados.t("pc_comprar", {"custo": "%.0f" % custo}),
-			func(): _comprar_ingrediente(ing), Vector2(200, 56)))
-		_linhas[ing] = l
 
 
 const GRUPOS_MOVEIS := ["cozinha", "salao", "decoracao", "obra"]
@@ -126,7 +116,7 @@ func _montar_melhorias() -> void:
 	nivel.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	filtros.add_child(nivel)
 	var rolagem := ScrollContainer.new()
-	rolagem.custom_minimum_size = Vector2(0, 450)
+	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rolagem.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_area.add_child(rolagem)
 	var grade := GridContainer.new()
@@ -149,12 +139,21 @@ func _grupo_melhorias(g: String) -> void:
 ## Ids da progressão por nível (e preço), do mais cedo ao mais tarde.
 static func itens_melhoria(tipo: String) -> Array:
 	var tabela: Dictionary = Dados.progressao.get("ingredientes" if tipo == "ingrediente" else "equipamentos", {})
-	var ids: Array = tabela.keys().filter(func(i): return not tabela[i].get("com_bancada_pizza", false) and not tabela[i].get("com_estacao_chef", false))  # vêm com a bancada
+	var ids: Array = tabela.keys().filter(func(i): return not tabela[i].get("com_bancada_pizza", false) and not tabela[i].get("com_estacao_chef", false) and not tabela[i].get("acompanha", false))  # vêm com a bancada
 	ids.sort_custom(func(a, b):
+		var ta: bool = Jogo.tem(tipo, a)
+		if ta != Jogo.tem(tipo, b):
+			return not ta  # o que já é seu vai pro fim: em cima fica o que dá pra liberar
 		var na := int(tabela[a].get("nivel", 1))
 		var nb := int(tabela[b].get("nivel", 1))
 		return na < nb if na != nb else Jogo.preco_progressao(tipo, a) < Jogo.preco_progressao(tipo, b))
 	return ids
+
+
+## "Libera: Falafel no pita" no cartão do ingrediente.
+static func pratos_do_ingrediente(ing: String) -> String:
+	var lista: Array = Dados.mundo.get("receitas", {}).keys().filter(func(r): return Dados.mundo["receitas"][r]["ingredientes"].has(ing))
+	return Dados.t("melhoria_libera", {"lista": ", ".join(lista.slice(0, 2).map(func(r): return Dados.nome_receita(r)))})
 
 
 func _card_melhoria(tipo: String, id: String) -> Control:
@@ -219,7 +218,7 @@ func _card_melhoria(tipo: String, id: String) -> Control:
 	v.add_child(nome)
 	var desc := ""
 	if tipo == "ingrediente":
-		desc = Dados.t("pc_no_lanche", {"preco": Dados.reais(float(item.get("preco_no_lanche", 0)))})
+		desc = pratos_do_ingrediente(id) if PratosMundo.ingrediente(id) != {} else Dados.t("pc_no_lanche", {"preco": Dados.reais(float(item.get("preco_no_lanche", 0)))})
 	else:
 		desc = Dados.t("eqd_" + id)
 	var l_desc := Tema.rotulo(desc, 15, Color(Tema.TEXTO, 0.7))
@@ -250,6 +249,12 @@ func _card_melhoria(tipo: String, id: String) -> Control:
 			Tema.pintar_botao(b, Tema.SUCESSO.darkened(0.15))
 			b.disabled = Jogo.dinheiro < preco
 			v.add_child(b)
+			var movel := Jogo.estacao_que_falta(id) if tipo == "ingrediente" else ""
+			if movel != "":  # sem o móvel o ingrediente não serve pra nada: avisa antes de cobrar
+				b.disabled = true
+				b.text = Dados.t("melhoria_precisa_estacao", {"estacao": Dados.t("peca_" + movel)})
+				b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				b.add_theme_font_size_override("font_size", 14)
 	# entra com um pulinho elástico (DESIGN_COZY: 0,9 → 1,05 → 1)
 	card.pivot_offset = CARD_MELHORIA / 2.0
 	card.scale = Vector2(0.9, 0.9)
@@ -769,9 +774,8 @@ func _process(_delta: float) -> void:
 	if _rotulo_a_caminho != null:
 		var n := Jogo.encomendas.size()
 		_rotulo_a_caminho.text = Dados.t("pc_a_caminho", {"n": n}) if n > 0 else ""
-	for ing in _linhas:
-		(_linhas[ing] as Label).text = Dados.t("pc_linha_estoque", {"ing": Dados.nome_ingrediente(ing),
-			"est": int(Jogo.estoque_estacao.get(ing, 0)), "res": int(Jogo.estoque_reserva.get(ing, 0))})
+	if _aba == "estoque" and not _linhas.is_empty():
+		AppEstoque.atualizar(self, _area)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -813,11 +817,12 @@ const PASTA_PC := "res://assets/ui/pc/%s.png"
 const APPS := {
 	"moveis": {"abas": ["moveis", "reforma"], "cor": Color("#E07A5F"), "glifo": "sofa"},
 	"feira": {"abas": ["estoque", "melhorias"], "cor": Color("#5FA05A"), "glifo": "cesta"},
+	"cardapio": {"abas": ["cardapio", "passaporte"], "cor": Color("#B5475A"), "glifo": "livro"},
 	"equipe": {"abas": ["equipe"], "cor": Color("#3D8FC4"), "glifo": "gente"},
 	"banco": {"abas": ["banco"], "cor": Color("#7B4BB7"), "glifo": "moeda"},
 	"navegador": {"abas": ["navegador"], "cor": Color("#F2A541"), "glifo": "globo"},
 }
-const ORDEM_APPS := ["moveis", "feira", "equipe", "banco", "navegador"]
+const ORDEM_APPS := ["moveis", "feira", "cardapio", "equipe", "banco", "navegador"]
 
 var app_aberto := ""
 var _monitor: Control

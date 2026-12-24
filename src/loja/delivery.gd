@@ -345,6 +345,7 @@ func _chegou(e: Dictionary) -> void:
 	e["nota"] = nota
 	Jogo.registrar_atendimento(nota)
 	Jogo.contar("delivery")
+	Cardapio.serviu((e["pedido"] as Pedido).receita, float(av["nota"]))
 	var chave := "aviso_delivery_antes" if str(e["resultado"]) == "antes" else \
 		("aviso_delivery_prazo" if espera >= 1.0 else "aviso_delivery_atrasou")
 	Eventos.avisar(Dados.t(chave, {"n": (e["pedido"] as Pedido).numero, "endereco": e["endereco"]["nome"]}),

@@ -114,6 +114,22 @@ func existe(categoria: String, id: String, ramo: String = "") -> bool:
 	return false
 
 
+## Ingrediente comprado -> modelo dele inteiro, quando o nome do arquivo não é o do ingrediente. Os da pizza que a
+## faquinha pica (calabresa, pimentão, champignon...) já estão em ramos.json ("pizza" -> "inteiro").
+const MODELO_INTEIRO := {"arroz": "arroz_monte", "feijao": "feijao_monte", "farofa": "farofa_monte", "salada": "salada_monte",
+	"limao": "limao_metade", "cenoura": "cenoura_inteira", "abobora": "abobora_pedaco", "macarrao": "macarrao_punhado",
+	"bife": "bife_cru", "tilapia": "tilapia_cru", "asinha": "asinha_cru", "salsicha": "salsicha_cru", "balde": "balde_asinhas_vazio"}
+
+
+## O ingrediente como ele chega na loja: caixa na mão, estante, tábua e cartão de novidade.
+func modelo_ingrediente(ing: String, tamanho: Vector3) -> Node3D:
+	if not PratosMundo.ingrediente(ing).is_empty():
+		return PratosChef.modelo(ing)
+	var inteiro: Array = Dados.ramo(Jogo.ramo).get("pizza", {}).get("inteiro", {}).get(ing, []) if Jogo.eh_da_pizza(ing) else []
+	return modelo("produto", inteiro[1] if inteiro.size() == 2 else MODELO_INTEIRO.get(ing, ing), inteiro[0] if inteiro.size() == 2 else Jogo.ramo,
+		tamanho, {"forma": "cilindro", "cor": Color(str(Dados.produtos.get(ing, {}).get("cor_placeholder", "#999999")))})
+
+
 ## Modelo 3D com pivô no centro da base. `opcoes`: forma ("caixa", "cilindro", "capsula"), cor, rotulo.
 func modelo(categoria: String, id: String, ramo: String, tamanho: Vector3, opcoes: Dictionary = {}) -> Node3D:
 	if categoria == "produto" and comida_kaykit and COMIDA_KAYKIT.has(id):

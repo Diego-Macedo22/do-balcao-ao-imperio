@@ -8,6 +8,7 @@ var _lista: VBoxContainer
 var _nome: Label
 var _preco: Label
 var _ordem: VBoxContainer
+var _titulo_ordem: Label
 var _passos: Label
 var _palco: Node3D
 var _prato: Node3D
@@ -77,7 +78,8 @@ func montar() -> void:
 	texto.add_child(_nome)
 	_preco = Tema.rotulo("", 20, Color(Tema.TEXTO, 0.75))
 	texto.add_child(_preco)
-	texto.add_child(Tema.rotulo(Dados.t("receitas_ordem"), 20, Tema.DESTAQUE))
+	_titulo_ordem = Tema.rotulo("", 20, Tema.DESTAQUE)
+	texto.add_child(_titulo_ordem)
 	_ordem = VBoxContainer.new()
 	_ordem.add_theme_constant_override("separation", 2)
 	texto.add_child(_ordem)
@@ -104,8 +106,13 @@ static func receitas_ordenadas() -> Array:
 	var cardapio: Dictionary = Dados.ramo(Jogo.ramo).get("cardapio", {})
 	var disponiveis := Jogo.receitas_disponiveis()
 	var ids := cardapio.keys()
-	# primeiro o que a loja já faz, depois o resto (trancado)
+	var ordem: Array = ["lanchonete"] + Cardapio.cozinhas()
+	# por cozinha (a da casa primeiro); em cada uma, o que a loja já faz antes do que falta liberar
 	ids.sort_custom(func(a, b):
+		var ca := ordem.find(Cardapio.cozinha(a))
+		var cb := ordem.find(Cardapio.cozinha(b))
+		if ca != cb:
+			return ca < cb
 		var da := disponiveis.has(a)
 		var db := disponiveis.has(b)
 		if da != db:
@@ -117,9 +124,17 @@ static func receitas_ordenadas() -> Array:
 func _preencher_lista() -> void:
 	var disponiveis := Jogo.receitas_disponiveis()
 	var primeira := ""
+	var cozinha := ""
 	for id in receitas_ordenadas():
 		var tem: bool = disponiveis.has(id)
+		if Cardapio.cozinha(id) != cozinha:
+			cozinha = Cardapio.cozinha(id)
+			_lista.add_child(Tema.rotulo(Dados.t("cozinha_" + cozinha), 20, Tema.DESTAQUE))
 		var b := Tema.botao(Dados.t("receita_" + id) + ("" if tem else "  🔒"), _mostrar.bind(id), Vector2(310, 52))
+		b.name = "Receita_" + id
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_font_size_override("font_size", 19)
+		Tema.por_icone(b, "prato_" + id, 40)
 		if not tem:
 			b.modulate = Color(1, 1, 1, 0.55)
 		_lista.add_child(b)
@@ -143,7 +158,8 @@ func _mostrar(id: String) -> void:
 	_preco.text = Dados.t("receitas_preco", {"preco": int(r.get("preco", 0))})
 	if not faltam.is_empty():
 		_preco.text += "  ·  " + Dados.t("receitas_falta", {"lista": ", ".join(faltam.map(func(i): return Dados.t("ing_" + i)))})
-	# ordem de montagem
+	# ordem de montagem (nos pratos de estação, a lista é do que vai; o passo a passo diz a ordem)
+	_titulo_ordem.text = Dados.t("receitas_vai" if PratosMundo.tem(id) else "receitas_ordem")
 	for f in _ordem.get_children():
 		f.queue_free()
 	var ordem := ings.duplicate()
@@ -163,17 +179,11 @@ func _mostrar(id: String) -> void:
 		if passo != "":
 			h.add_child(PainelReceita.imagem(passo, 34))
 		_ordem.add_child(h)
-	_passos.text = _como_fazer(ings, pizza) if chef == "" else Dados.t("receitas_passos_" + chef)
+	_passos.text = _como_fazer(ings, pizza) if chef == "" else (PratosMundo.como_fazer(id) if PratosMundo.tem(id) else Dados.t("receitas_passos_" + chef))
 	# prato em 3D
 	if _prato != null:
 		_prato.queue_free()
-	var lanche := {"tipo": "lanche", "ingredientes": ings, "prato": "pizza" if pizza else "",
-		"ponto": "pronto", "fatiada": true, "oregano": true, "seed": 7}
-	if pizza:
-		lanche["coberturas"] = ings
-	if chef != "":
-		lanche.merge({"chef": true, "prato": chef, "receita": id}, true)
-	_prato = LancheVisual.criar_do(lanche)
+	_prato = prato_pronto(id)
 	_palco.add_child(_prato)
 	var caixa := Vitrine.caixa_de(_prato)
 	var maior := maxf(maxf(caixa.size.x, caixa.size.z), caixa.size.y * 1.6)
@@ -181,6 +191,20 @@ func _mostrar(id: String) -> void:
 		_prato.scale = Vector3.ONE * (0.24 / maior)
 	_prato.position.y = -caixa.get_center().y * _prato.scale.y
 	Visuais.tocar("pop_ui", -5.0)
+
+
+## O prato pronto e bem feito (o livro gira; os ícones do cardápio são fotos dele).
+static func prato_pronto(id: String) -> Node3D:
+	var ings: Array = Dados.ramo(Jogo.ramo).get("cardapio", {}).get(id, {}).get("ingredientes", [])
+	var pizza := PizzaVisual.eh_receita(id)
+	var chef := PratosChef.tipo_da_receita(id)
+	var lanche := {"tipo": "lanche", "ingredientes": ings, "prato": "pizza" if pizza else "",
+		"ponto": "pronto", "fatiada": true, "oregano": true, "seed": 7}
+	if pizza:
+		lanche["coberturas"] = ings
+	if chef != "":
+		lanche.merge({"chef": true, "prato": chef, "receita": id}, true)
+	return LancheVisual.criar_do(lanche)
 
 
 func _como_fazer(ings: Array, pizza: bool) -> String:

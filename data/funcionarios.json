@@ -3,6 +3,7 @@
     "cozinheiro": {
       "salario_base": 30,
       "tempo_montar": 3.0,
+      "tempo_passo_chef": 2.6,
       "tempo_anotar": 1.5
     },
     "atendente": {

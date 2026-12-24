@@ -1,12 +1,12 @@
 #!/bin/bash
 # Suite inteira em fatias paralelas: os testes quase so esperam timers, entao um processo so levava 3m30.
-# Uso: tests/rodar.sh [fatias]   (sai com 1 se algo falhou ou se uma fatia nao terminou)
+# Uso: tests/rodar.sh [fatias]; com 8, uns 5 min (os 52 pratos do mundo sao jogados um por um)   (sai com 1 se algo falhou ou se uma fatia nao terminou)
 cd "$(dirname "$0")/.." || exit 1
 # teste que nao compila deixaria as fatias paradas ate o limite: avisa ja
 timeout 60 godot --headless --check-only --script res://tests/testes.gd 2>&1 | grep "Parse Error" && exit 1
-N=${1:-6}; D=$(mktemp -d); pids=()
+N=${1:-8}; D=$(mktemp -d); pids=()
 for ((i = 0; i < N; i++)); do
-	timeout 400 godot --headless res://tests/testes.tscn -- "$i/$N" >"$D/$i.log" 2>&1 & pids+=($!)
+	timeout 600 godot --headless res://tests/testes.tscn -- "$i/$N" >"$D/$i.log" 2>&1 & pids+=($!)
 done
 # o Dia 0 jogado inteiro, uma vez em cada câmera
 for v in primeira inclinada cima; do

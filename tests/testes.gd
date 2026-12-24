@@ -27,7 +27,7 @@ func _ready() -> void:
 		_testes_save,
 		_teste_atendimento_completo,
 		_teste_funcionario,
-		_teste_funcionario_sobras,
+		_teste_funcionario_sobras, _teste_cozinheiro_chef,
 		_teste_funcionario_fogao_peixe,
 		_teste_layout_e_caminhos,
 		_teste_clientes_nao_se_atravessam,
@@ -61,6 +61,9 @@ func _ready() -> void:
 		_teste_bisnaga,
 		_teste_minijogos_teclado,
 		_teste_minijogos_teclado_2,
+		_teste_cardapio, _teste_estoque_app, _teste_dicas, _teste_dicas_gatilhos, _teste_mao_fantasma,
+		_teste_mundo_dados, _teste_mundo_doces, _teste_mundo_discos, _teste_mundo_frituras, _teste_mundo_sushi, _teste_mundo_massas, _teste_mundo_wok, _teste_mundo_chef,
+		_teste_mundo_teclado_1, _teste_mundo_teclado_2, _teste_mundo_teclado_3, _teste_mundo_teclado_4, _teste_mundo_teclado_5, _teste_mundo_teclado_6, _teste_mundo_teclado_7, _teste_mundo_teclado_8, _teste_mundo_teclado_9, _teste_mundo_teclado_10, _teste_mundo_teclado_11, _teste_mundo_teclado_12, _teste_mundo_teclado_13, _teste_mundo_teclado_14, _teste_mundo_sem_nada,
 		_teste_bancada_e_receitas,
 		_teste_coberturas_novas,
 		_teste_mecanicas_cozinha,
@@ -411,6 +414,84 @@ func _comprimento(de: Vector3, rota: Array[Vector3]) -> float:
 		total += a.distance_to(b)
 		a = b
 	return total
+
+
+## Com a 1ª estrela de maestria, o contratado faz o prato na estação de verdade e deixa na janela.
+func _teste_cozinheiro_chef() -> void:
+	print("Cozinheiro contratado nos pratos do chef e do mundo")
+	Jogo.novo_jogo("mina")
+	Jogo.aplicar_demo()
+	var loja := Loja.new()
+	add_child(loja)
+	await _esperar(0.3)
+	ModoTeste.equipar(loja)
+	ModoTeste.encher()
+	Jogo.contratar({"nome": "Tati", "trait": "rapido", "funcao": "cozinheiro", "salario": 30.0})
+	var f: Funcionario = loja.funcionarios_nos[0]
+	f.trait_dados = {"chance_erro": 0.0}
+	loja.abrir_loja()
+	loja._proximo_cliente = 9999.0
+	Jogo.maestria = {}
+	var ramo := Dados.ramo("lanchonete")
+	var pede := func(id: String) -> Pedido:
+		var p := Pedido.new()
+		p.receita = id
+		return p
+	checar(not f.sabe_fazer(pede.call("ceviche")) and not f.sabe_fazer(pede.call("pho")), "sem maestria ele não faz ceviche nem phở")
+	for k in 5:
+		Cardapio.serviu("ceviche", 5.0)
+	checar(f.sabe_fazer(pede.call("ceviche")) and not f.sabe_fazer(pede.call("pho")), "5 ceviches bem servidos: aprendeu esse, e só esse")
+	Jogo.maestria["asinhas_bbq_molho"] = 30
+	for id in ["yakisoba", "jollof", "souvlaki", "feijoada"]:
+		Jogo.maestria[id] = 5
+	var est: EstacaoChef = loja.estacoes[PratosChef.estacao_da_receita("ceviche")]
+	est.em_uso = true
+	checar(not f.sabe_fazer(pede.call("ceviche")), "jogador na estação: espera a vez")
+	est.em_uso = false
+	Engine.time_scale = 3.0
+	for id in ["ceviche", "yakisoba", "jollof", "souvlaki", "feijoada"]:
+		loja._novo_cliente()
+		var c: Cliente = loja.clientes[-1]
+		c.pedido = pede.call(id)
+		c.pedido.numero = c.numero
+		var t := 0.0
+		while c.estado != "balcao" and t < 30.0:
+			await _esperar(0.25)
+			t += 0.25
+		c.paciencia = 9999.0
+		var antes: int = loja.lanches_prontos.size()
+		var viu := false
+		t = 0.0
+		est = loja.estacoes[PratosChef.estacao_da_receita(id)]
+		while loja.lanches_prontos.size() == antes and t < 60.0:
+			viu = viu or (est.cozinheiro == f and est.preparo.get("receita", "") == id and est.acao(loja.jogador).contains("Tati"))
+			c.paciencia = 9999.0
+			await _esperar(0.25)
+			t += 0.25
+		var ok := loja.lanches_prontos.size() == antes + 1
+		var nota := -1.0
+		if ok:
+			var lanche: Dictionary = loja.lanches_prontos[-1].lanche
+			nota = float(c.pedido.avaliar(lanche, ramo)["nota"])
+		checar(ok and viu and nota >= 4.0 and est.preparo.is_empty() and est.cozinheiro == null, "%s feito na estação e deixado na janela (%.0f s, nota %.1f)%s" % [id, t, nota, "" if ok else " " + f.diagnostico()])
+		if ok:
+			loja.lanches_prontos[-1].interagir(loja.jogador)
+			c.interagir(loja.jogador)
+	# desistência no meio: a estação fica livre
+	loja._novo_cliente()
+	var d: Cliente = loja.clientes[-1]
+	d.pedido = pede.call("yakisoba")
+	est = loja.estacoes["estacao_wok"]
+	var t2 := 0.0
+	while est.preparo.is_empty() and t2 < 40.0:
+		await _esperar(0.2)
+		t2 += 0.2
+	checar(not est.preparo.is_empty(), "começou o prato de quem vai desistir")
+	loja.cliente_desistiu(d)
+	await _esperar(1.0)
+	checar(est.preparo.is_empty() and est.cozinheiro == null and f.estado == "livre", "cliente desistiu: a estação volta a ficar livre")
+	Engine.time_scale = 1.0
+	loja.queue_free()
 
 
 ## O cozinheiro faz X-Frango (frigideira no fogão, com fritas) e X-Peixe (peixe na fritadeira).
@@ -1166,7 +1247,8 @@ func _teste_extras_e_decoracao() -> void:
 	checar(not mi.is_empty(), "coxinha aparece com o modelo de verdade")
 	var pediu := 0
 	for i in 200:
-		var pg := Pedido.gerar(ramo, rng, Dados.clientes, true, [], [], loja.extras_disponiveis())
+		# só os lanches de casa: pizza e prato do chef vêm só com bebida, e quanto mais deles no cardápio menor a conta
+		var pg := Pedido.gerar(ramo, rng, Dados.clientes, true, ["classico", "x_burger", "x_salada"], [], loja.extras_disponiveis())
 		if pg.extra != "":
 			pediu += 1
 			if pediu == 1:
@@ -2559,6 +2641,7 @@ func _teste_chef() -> void:
 	checar(Jogo.eh_do_chef("cenoura") and not Jogo.ingredientes_nas_cubas().has("arroz"),
 		"ingrediente do chef não aparece na bancada do lanche nem nas cubas")
 	var todos := ramo["cardapio"].keys().filter(func(i): return PratosChef.eh_receita(i)) as Array
+	todos = todos.filter(func(i): return not PratosMundo.tem(i))  # os do mundo têm os testes deles (_teste_mundo_*)
 	checar(todos.size() == 6, "seis pratos do chef no cardápio (%d)" % todos.size())
 	checar(todos.all(func(i): return loja.receitas_possiveis().has(i)), "com a estação, todos podem ser pedidos")
 	var comeram := 0
@@ -2743,6 +2826,592 @@ func _teste_bisnaga() -> void:
 	await _esperar(0.1)
 
 
+# --- Cardápio, dicas e mão fantasma ---------------------------------------------------------------
+
+func _teste_cardapio() -> void:
+	print("Cardápio, maestria, passaporte e dia temático")
+	Jogo.novo_jogo("mina")
+	Jogo.aplicar_demo()
+	var loja := Loja.new()
+	add_child(loja)
+	await _esperar(0.3)
+	ModoTeste.equipar(loja)
+	var todos: Array = loja.receitas_da_loja()
+	checar(Cardapio.alternar("x_salada", todos) and not loja.receitas_possiveis().has("x_salada") and loja.receitas_da_loja().has("x_salada"), "tirou o x-salada: ninguém pede mais")
+	checar(Cardapio.alternar("x_salada", todos) and loja.receitas_possiveis().has("x_salada"), "pôs de volta")
+	for id in todos:
+		Cardapio.alternar(id, todos)
+	checar(loja.receitas_possiveis().size() == Cardapio.MINIMO, "sempre sobram %d pratos" % Cardapio.MINIMO)
+	Jogo.cardapio_fora = []
+	# maestria
+	var antes := Jogo.preco_receita("onigiri")
+	for k in 4:
+		Cardapio.serviu("onigiri", 4.6)
+	Cardapio.serviu("onigiri", 3.0)
+	checar(Cardapio.estrelas("onigiri") == 0 and Cardapio.andamento("onigiri") == [4, 5], "nota baixa não conta pra maestria")
+	Cardapio.serviu("onigiri", 5.0)
+	checar(Cardapio.estrelas("onigiri") == 1 and Jogo.preco_receita("onigiri") > antes, "5 bem feitos: 1 estrela e o preço sobe (%.1f -> %.1f)" % [antes, Jogo.preco_receita("onigiri")])
+	# passaporte
+	var dinheiro := Jogo.dinheiro
+	Cardapio.serviu("temaki_salmao", 5.0)
+	checar(Cardapio.tem_selo("japao") and int(Jogo.contadores.get("selos", 0)) == 1 and Jogo.dinheiro > dinheiro, "6 pratos japoneses: selo do Japão e prêmio")
+	# dia temático
+	Jogo.dia = 6
+	Jogo.dinheiro = 500.0
+	checar(Cardapio.temas_possiveis(loja).has("italia") and not Cardapio.temas_possiveis(loja).has("india"), "tema só com dois pratos da cozinha")
+	checar(Cardapio.motivo_tema("india", loja) == "tema_motivo_pratos", "Índia: faltam pratos")
+	checar(Cardapio.marcar_tema("italia", loja) and is_equal_approx(Jogo.dinheiro, 500.0 - Cardapio.custo_tema()) and Cardapio.motivo_tema("japao", loja) == "tema_motivo_marcado", "marcou e pagou; não dá pra marcar outro")
+	var guardado := Jogo.para_dict()
+	checar(guardado["tema_amanha"] == "italia" and guardado["maestria"]["onigiri"] == 5 and guardado["selos"]["japao"] == 6, "vai no save")
+	Jogo.evento_dia = {}
+	Jogo.dia = 7
+	Cardapio.virou_o_dia()
+	checar(Cardapio.tema() == "italia" and Jogo.tema_amanha == "" and DiaEspecial.texto_do_dia().contains(Dados.t("cozinha_italia")), "no dia seguinte vale, e o jogo avisa")
+	Varal.atualizar(loja)
+	checar(loja.get_node_or_null("Varal") != null and loja.get_node("Varal").get_child_count() > 1, "bandeirinhas na fachada")
+	checar(DiaEspecial.mult_gorjeta("carbonara", 0.1) > 1.3 and is_equal_approx(DiaEspecial.mult_gorjeta("onigiri", 0.1), 1.0), "gorjeta maior só pros pratos do tema")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var deles := range(400).filter(func(_k): return Cardapio.cozinha(Cardapio.pedido_do_tema(rng, loja.receitas_possiveis())) == "italia").size()
+	checar(deles > 160 and deles < 280, "perto da metade da freguesia pede o tema (%d de 400)" % deles)
+	for k in Cardapio.meta_tema():
+		Cardapio.serviu("carbonara", 4.5)
+	checar(int(Jogo.contadores.get("temas", 0)) == 1, "bateu a meta do tema: prêmio")
+	Jogo.evento_dia = {}
+	Varal.atualizar(loja)
+	await _esperar(0.1)
+	checar(loja.get_node_or_null("Varal") == null, "acabou o dia, o varal sai")
+	# o app no computador
+	loja.abrir_computador("cardapio")
+	await _esperar(0.3)
+	var pc := loja._tela_aberta as TelaComputador
+	var card := pc.find_child("Prato_espaguete_pomodoro", true, false) as Button
+	checar(card != null and pc.app_aberto == "cardapio", "app Cardápio com o espaguete")
+	card.pressed.emit()
+	checar(not Cardapio.ativo("espaguete_pomodoro") and (card.find_child("Estado", true, false) as Label).text == Dados.t("cardapio_desligado"), "toque no cartão tira do cardápio")
+	pc._mostrar_aba("passaporte")
+	await _esperar(0.1)
+	checar(pc.find_child("Selo_japao", true, false) != null and pc.find_child("Selo_india", true, false) != null, "passaporte com os selos")
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+func _teste_dicas() -> void:
+	print("Dicas no momento certo")
+	Jogo.novo_jogo("mina")
+	Jogo.aplicar_demo()
+	Jogo.tutorial_feito = true
+	Dados.config["tutorial"] = true
+	var loja := Loja.new()
+	add_child(loja)
+	await _esperar(0.3)
+	loja._proximo_cliente = 9999.0
+	var d := loja.dicas
+	for q in Dicas.LISTA:
+		if not (Dados.textos.has("dica_" + q[0]) or Dados.textos.has("dica_" + q[0] + "_teclas")) or Visuais.icone(q[1]) == null:
+			checar(false, "dica %s tem texto e ícone" % q[0])
+	for q in Dicas.LISTA:
+		if q[0] != "sujeira":
+			Jogo.dicas_vistas[q[0]] = true
+	d._pausa = 0.0
+	await _esperar(0.7)
+	checar(d.atual == "" and not d._cartao.visible, "nada acontecendo: nenhuma dica")
+	loja.criar_sujeira()
+	await _esperar(0.8)
+	checar(d.atual == "sujeira" and d._cartao.visible and d._seta.visible, "primeira sujeira: dica com seta (na vassoura)")
+	checar(d._seta.global_position.distance_to(loja.suporte_vassoura.global_position) < 3.0, "a seta mostra a vassoura")
+	loja.jogador.segurando = {"tipo": "vassoura"}
+	await _esperar(0.1)
+	checar(d._seta.global_position.distance_to(loja.sujeiras[0].global_position) < 1.6, "com ela na mão, mostra a sujeira")
+	loja.abrir_pausa()
+	await get_tree().process_frame
+	get_tree().paused = false
+	await _esperar(0.1)
+	checar(not d._cartao.visible, "com tela aberta a dica se esconde")
+	loja.fechar_tela()
+	loja.jogador.segurando = {}
+	var s: Node = loja.sujeiras[0]
+	loja.sujeiras.erase(s)
+	s.free()
+	await _esperar(0.2)
+	checar(Jogo.dicas_vistas.has("sujeira") and d._texto.text == Dados.t("dica_feito"), "limpou: a dica percebe sozinha")
+	await _esperar(1.3)
+	checar(d.atual == "" and not d._cartao.visible, "e vai embora")
+	loja.criar_sujeira()
+	d._pausa = 0.0
+	await _esperar(0.7)
+	checar(d.atual == "", "aprendida não volta")
+	# pedido de estação: diz o nome dela
+	Jogo.dicas_vistas.erase("estacao")
+	ModoTeste.equipar(loja)
+	ModoTeste.encher()
+	ModoTeste.pedir(loja, "sopa_legumes").interagir(loja.jogador)
+	d._pausa = 0.0
+	await _esperar(0.8)
+	checar(d.atual == "estacao" and d._texto.text.contains(Dados.t("peca_estacao_chef")), "pedido de sopa: aponta a Estação do Chef (%s)" % d._texto.text)
+	loja.estacao_chef.comecar("sopa_legumes")
+	await _esperar(0.2)
+	checar(Jogo.dicas_vistas.has("usou_estacao_chef"), "começou o prato: feito")
+	await _esperar(1.3)
+	Jogo.dicas_ligadas = false
+	Jogo.dicas_vistas.erase("sujeira")
+	d._pausa = 0.0
+	await _esperar(0.7)
+	checar(d.atual == "", "dá pra desligar as dicas na pausa")
+	Dados.config["tutorial"] = false
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+## Cada dica: aparece na situação dela, aponta pra algum lugar que existe e percebe quando foi feita.
+func _teste_dicas_gatilhos() -> void:
+	print("Gatilho, alvo e conclusão de cada dica")
+	Jogo.novo_jogo("mina")
+	Jogo.aplicar_demo()
+	Jogo.tutorial_feito = true
+	var loja := Loja.new()
+	add_child(loja)
+	await _esperar(0.3)
+	loja._proximo_cliente = 9999.0
+	ModoTeste.equipar(loja)
+	ModoTeste.encher()
+	loja.colocar_peca({"id": "fogao", "pos": [-2.75, 0, 10.0]})
+	loja.colocar_peca({"id": "maquina_refrigerante", "pos": [-1.5, 0, 10.0]})
+	var d := loja.dicas
+	d.set_process(false)
+	var j := loja.jogador
+	var mao := func(o): j.segurando = o
+	var falta := {}
+	for q in Dicas.LISTA:
+		falta[q[0]] = true
+	# [id, prepara, faz, a seta tem que existir?]
+	var conferir := func(id: String, preparar: Callable, fazer: Callable, seta := true):
+		falta.erase(id)
+		preparar.call()
+		var apareceu: bool = d._quando(id)
+		d._abrir(id, "alerta")
+		var alvo = d._alvo(id)
+		var antes: bool = d._feito(id)
+		fazer.call()
+		checar(apareceu and (not seta or alvo != null) and not antes and d._feito(id), "%s (aparece %s, alvo %s, já feito %s, feito %s)" % [id, apareceu, alvo, antes, d._feito(id)])
+		mao.call({})
+		d._fechar(0.0)
+	conferir.call("lixo", func(): mao.call({"tipo": "lanche", "ponto": "queimado"}), func(): mao.call({}))
+	conferir.call("forno", func(): mao.call({"tipo": "pizza", "ponto": "cru"}), func(): mao.call({}))
+	var c := ModoTeste.pedir(loja, "x_burger")
+	c.interagir(j)
+	c.pedido.fritas = true
+	c.pedido.bebida = "cola"
+	conferir.call("fritadeira", func(): pass, func():
+		loja.fritadeira.por_batata())
+	conferir.call("bebida", func(): pass, func(): mao.call({"tipo": "bebida", "sabor": "cola"}))
+	var c2 := ModoTeste.pedir(loja, "x_frango")
+	c2.interagir(j)
+	conferir.call("fogao", func(): pass, func(): loja.fogao.carnes.append({"ing": "frango", "t": 0.0}))
+	loja.fogao.carnes.clear()
+	c2.sentado = true
+	conferir.call("mesa", func(): mao.call({"tipo": "lanche", "ings": []}), func(): mao.call({}))
+	c2.sentado = false
+	var sujo := PratoNaMesa.new()
+	loja.add_child(sujo)
+	sujo.sujo = true
+	loja.pratos_na_mesa.append(sujo)
+	conferir.call("louca", func(): pass, func(): sujo.sujo = false)
+	loja.pratos_na_mesa.erase(sujo)
+	sujo.queue_free()
+	var guarda: int = Jogo.estoque_estacao["queijo"]
+	Jogo.fase = "aberta"
+	conferir.call("reposicao", func():
+		Jogo.estoque_estacao["queijo"] = 1
+		Jogo.estoque_reserva["queijo"] = 0, func(): loja.entregas.encomendar_ingrediente("queijo"))
+	Jogo.estoque_estacao["queijo"] = guarda
+	loja.entregas.criar_caixa("ing:queijo", Vector3(0, 0.4, 9), Vector3.ZERO)
+	conferir.call("caixa", func():
+		for cx in loja.entregas.caixas:
+			cx.linear_velocity = Vector3.ZERO, func(): mao.call({"tipo": "caixa", "ing": "queijo"}))
+	Jogo.registro["atendidos"] = 3
+	conferir.call("camera", func(): pass, func(): loja.camera_jogo.modo = "teste")
+	loja.camera_jogo.modo = str("primeira")
+	Jogo.fase = "fechada"
+	Jogo.dia = 6
+	Jogo.dinheiro = 3000.0
+	conferir.call("cardapio", func(): pass, func(): Cardapio.alternar("x_salada", loja.receitas_da_loja()))
+	conferir.call("tema", func(): pass, func(): Cardapio.marcar_tema("italia", loja))
+	Jogo.funcionarios = []
+	conferir.call("equipe", func(): pass, func(): Jogo.funcionarios.append({"nome": "Teste"}))
+	Jogo.funcionarios = []
+	checar(d._quando("obra") and d._alvo("obra") is Button, "obra: aponta o botão")
+	falta.erase("obra")
+	loja.esperando.clear()
+	Jogo.nivel = 12
+	Jogo.liberados.erase("falafel_massa")
+	Jogo.liberados.erase("queijo")
+	conferir.call("melhoria", func(): pass, func(): Eventos.desbloqueio.emit("ingrediente", "queijo"))
+	for id in ["moto", "pilotar", "delivery"]:
+		checar(d._quando(id) in [true, false] and (d._alvo(id) == null or d._alvo(id) is Vector3), "%s: confere sem erro" % id)
+		falta.erase(id)
+	falta.erase("estacao")  # no teste das dicas
+	falta.erase("sujeira")
+	checar(falta.is_empty(), "todas conferidas %s" % [falta.keys()])
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+func _teste_estoque_app() -> void:
+	print("Estoque: cartões, filtro por cozinha e repor de uma vez")
+	Jogo.novo_jogo("mina")
+	Jogo.aplicar_demo()
+	var loja := Loja.new()
+	add_child(loja)
+	await _esperar(0.3)
+	ModoTeste.equipar(loja)
+	ModoTeste.encher()
+	Jogo.dinheiro = 5000.0
+	loja.abrir_computador("estoque")
+	await _esperar(0.2)
+	var pc := loja._tela_aberta as TelaComputador
+	checar(pc._linhas.size() == AppEstoque.liberados().size() and pc._linhas.size() > 90, "um cartão por ingrediente liberado (%d)" % pc._linhas.size())
+	var rolar := pc._area.get_node("Rolar") as ScrollContainer
+	checar(rolar.size.y > 200 and rolar.get_child(0).size.y > rolar.size.y, "a lista rola em vez de sair da tela")
+	checar((pc._area.get_node("Repor") as Button).disabled, "tudo cheio: nada pra repor")
+	Jogo.estoque_estacao["nori"] = 2
+	Jogo.estoque_estacao["queijo"] = 0
+	Jogo.estoque_reserva["queijo"] = 0
+	Jogo.estoque_reserva["nori"] = 0
+	checar(AppEstoque.acabando(loja).has("nori") and AppEstoque.acabando(loja).has("queijo"), "nori e queijo acabando")
+	for id in loja.receitas_da_loja():
+		if Dados.ramo(Jogo.ramo)["cardapio"][id]["ingredientes"].has("nori"):
+			Cardapio.alternar(id, loja.receitas_da_loja())
+	checar(not AppEstoque.acabando(loja).has("nori"), "fora do cardápio não precisa repor")
+	Jogo.cardapio_fora = []
+	await _esperar(0.1)
+	var antes := Jogo.dinheiro
+	(pc._area.get_node("Repor") as Button).pressed.emit()
+	await _esperar(0.1)
+	checar(AppEstoque.acabando(loja).is_empty() and is_equal_approx(antes - Jogo.dinheiro, AppEstoque.custo("nori") + AppEstoque.custo("queijo")), "repor pede uma caixa de cada e cobra certo")
+	AppEstoque.filtro = "japao"
+	pc._mostrar_aba("estoque")
+	checar(pc._linhas.has("nori") and not pc._linhas.has("queijo"), "filtro do Japão")
+	AppEstoque.filtro = "todos"
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+## Todo passo de prato tem um gesto demonstrado, e a mão some quando o jogador começa.
+func _teste_mao_fantasma() -> void:
+	print("Mão fantasma: o gesto na primeira vez")
+	Jogo.novo_jogo("mina")
+	Jogo.aplicar_demo()
+	var loja := Loja.new()
+	add_child(loja)
+	await _esperar(0.3)
+	ModoTeste.equipar(loja)
+	ModoTeste.encher()
+	loja._proximo_cliente = 9999.0
+	var vistos := {}
+	for id in Dados.mundo["receitas"]:
+		var est: EstacaoChef = loja.estacoes[PratosChef.estacao_da_receita(id)]
+		var novos: Array = (Dados.mundo["receitas"][id]["passos"] as Array).filter(func(p): return not vistos.has(p))
+		if novos.is_empty():
+			continue
+		est.comecar(id)
+		for p in novos:
+			vistos[p] = true
+			while est.passo_atual() != p:
+				est.preparo["passos"].pop_front()
+			loja.abrir_chef(est)
+			await _esperar(0.12)
+			var tela := loja._tela_aberta as TelaChef
+			var m := tela.palco.mini
+			if m is MiniFritar:
+				for q in m._fr()["pecas"]:
+					q["lados"][0] = float(m._fr()["tempo"]) + 0.1
+				await get_tree().process_frame
+			elif m is MiniCozer and m._boia():
+				m._cz()["t"] = 9.0
+			var r: Array = m.demo()
+			checar(not r.is_empty() and r.any(func(q): return q[2]), "%s: a mão mostra o gesto (%d pontos)" % [p, r.size()])
+			loja.fechar_tela()
+			await get_tree().process_frame
+		est.descartar()
+	# aparece, some quando joga, não volta na próxima
+	var est: EstacaoChef = loja.estacoes["estacao_doces"]
+	est.comecar("brigadeiro")
+	loja.abrir_chef(est)
+	await _esperar(1.6)
+	var palco := (loja._tela_aberta as TelaChef).palco
+	checar(palco._fantasma._ativa and palco._fantasma.modulate.a > 0.5, "primeira vez: a mão aparece")
+	_apertar_em(palco, palco.mini.centro(), true)
+	await _esperar(0.3)
+	checar(not palco._fantasma._ativa, "começou a jogar: some")
+	palco._fantasma._parado = MaoFantasma.ESPERA_AJUDA
+	palco.mini.apertado = false
+	await _esperar(0.1)
+	palco._fantasma.aprendeu()
+	checar(Jogo.gestos_vistos.has("mexer"), "fica guardado que já sabe")
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+# --- Cozinhas do Mundo ----------------------------------------------------------------------------
+
+func _teste_mundo_dados() -> void:
+	print("Cozinhas do Mundo: dados, liberação e cardápio")
+	Jogo.novo_jogo("mina")
+	var receitas: Dictionary = Dados.mundo["receitas"]
+	var ramo := Dados.ramo("lanchonete")
+	checar(receitas.size() == 52, "%d pratos novos" % receitas.size())
+	for id in receitas:
+		var r: Dictionary = receitas[id]
+		for ing in r["ingredientes"]:
+			if not Dados.textos.has("ing_" + ing) or not Dados.produtos.has(ing) or not Dados.progressao["ingredientes"].has(ing):
+				checar(false, "%s: ingrediente %s sem nome, produto ou progressão" % [id, ing])
+		var niveis: Array = r["ingredientes"].map(func(i): return int(Dados.progressao["ingredientes"][i]["nivel"])) + [int(Jogo.nivel_movel(r["estacao"]))]
+		checar(Dados.textos.has("receita_" + id) and Dados.textos.has("sobre_" + id) and Dados.textos.has("cozinha_" + str(r["cozinha"])) and Dados.peca(r["estacao"]) != {}
+			and r["passos"].all(func(p): return TelaChef.ICONE_PASSO.has(p) and Dados.textos.has("mini_" + p)), "%s: textos, passos e estação (nível %d)" % [id, niveis.max()])
+	# nada aparece antes da hora
+	checar(receitas.keys().all(func(i): return not Jogo.receita_disponivel(i)), "começo do jogo: nenhum prato do mundo no cardápio")
+	Jogo.nivel = 6
+	Jogo.dinheiro = 9999.0
+	checar(Jogo.estacao_que_falta("tortilha") == "estacao_discos" and Jogo.estacao_que_falta("carne") == "", "sem a chapa de discos, avisa que falta o móvel")
+	Jogo.layout = {"pecas": [{"id": "estacao_sushi", "pos": [0, 0, 9]}]}
+	Jogo.liberar_acompanhamentos("estacao_sushi")
+	checar(Jogo.receita_disponivel("onigiri") and Jogo.receita_disponivel("hossomaki_pepino") and int(Jogo.estoque_estacao["nori"]) > 0, "o balcão de sushi já vem com onigiri e hossomaki")
+	checar(not Jogo.receita_disponivel("nigiri_salmao") and not Jogo.liberados.has("gengibre"), "salmão ainda não: nem o gengibre veio")
+	checar(Jogo.situacao("ingrediente", "salmao") == "bloqueado", "salmão pede nível 7")
+	Jogo.nivel = 7
+	checar(Jogo.desbloquear("ingrediente", "salmao") and Jogo.receita_disponivel("nigiri_salmao") and Jogo.receita_disponivel("sashimi_salmao"), "liberou o salmão: gengibre e shoyu vêm junto")
+	checar(not Jogo.ingredientes_nas_cubas().has("salmao") and Jogo.eh_do_chef("salmao"), "nada disso ocupa as cubas do lanche")
+	# o "sem X" só tira o que se põe por cima
+	var rng := RandomNumberGenerator.new()
+	var ok := true
+	for k in 300:
+		rng.seed = k
+		var p := Pedido.gerar(ramo, rng, {"chance_modificacao": 1.0}, false, ["temaki_salmao", "arroz_frito", "nigiri_salmao"])
+		ok = ok and p.sem.all(func(i): return i in receitas[p.receita].get("tirar", []))
+	checar(ok, "ninguém pede temaki sem alga")
+
+
+func _teste_mundo_doces() -> void:
+	await _mundo_na_estacao("estacao_doces")
+
+
+func _teste_mundo_discos() -> void:
+	await _mundo_na_estacao("estacao_discos")
+
+
+func _teste_mundo_frituras() -> void:
+	await _mundo_na_estacao("estacao_frituras")
+
+
+func _teste_mundo_sushi() -> void:
+	await _mundo_na_estacao("estacao_sushi")
+
+
+func _teste_mundo_massas() -> void:
+	await _mundo_na_estacao("estacao_massas")
+
+
+func _teste_mundo_wok() -> void:
+	await _mundo_na_estacao("estacao_wok")
+
+
+func _teste_mundo_chef() -> void:
+	await _mundo_na_estacao("estacao_chef")
+
+
+## Todo prato da estação, do pedido ao dinheiro, com o ponteiro. Um deles sai "sem" alguma coisa.
+func _mundo_na_estacao(id_est: String) -> void:
+	print("Cozinhas do Mundo, do pedido ao pagamento: ", Dados.t("peca_" + id_est))
+	Jogo.novo_jogo("mina")
+	Jogo.aplicar_demo()
+	var loja := Loja.new()
+	add_child(loja)
+	await _esperar(0.3)
+	if not is_instance_valid(loja.estacoes.get(id_est)):
+		loja.colocar_peca({"id": id_est, "pos": ModoTeste.ESTACOES[id_est]})
+	ModoTeste.encher()
+	loja._proximo_cliente = 9999.0
+	var ramo := Dados.ramo("lanchonete")
+	var est: EstacaoChef = loja.estacoes[id_est]
+	var j := loja.jogador
+	var ids: Array = Dados.mundo["receitas"].keys().filter(func(i): return Dados.mundo["receitas"][i]["estacao"] == id_est)
+	checar(ids.all(func(i): return loja.receitas_possiveis().has(i)), "%d pratos no cardápio" % ids.size())
+	for id in ids:
+		var sem: Array = []
+		if ids.find(id) % 2 == 1 and not Dados.mundo["receitas"][id].get("tirar", []).is_empty():
+			sem = [Dados.mundo["receitas"][id]["tirar"][0]]
+		var c := ModoTeste.pedir(loja, id, {"sem": sem})
+		loja._proximo_cliente = 9999.0
+		await _esperar(0.15)
+		c.interagir(j)
+		var estoque: Dictionary = Jogo.estoque_estacao.duplicate()
+		est.interagir(j)
+		await _esperar(0.45)
+		var tela := loja._tela_aberta as TelaChef
+		tela._escolher(id)
+		checar(not est.preparo.is_empty(), "%s: começou %s" % [id, est.falta(id) if est.preparo.is_empty() else ""])
+		var joga := JogaMundo.new().iniciar(self, tela)
+		for passo in est.preparo["passos"].duplicate():
+			await _esperar(0.45)
+			checar(est.passo_atual() == passo, "%s: passo %s na vez" % [id, passo])
+			var n := await joga.passo(false, sem)
+			checar(n in ["perfeito", "bom", "feito"], "%s, %s: %s" % [id, passo, n])
+		var quer := Pedido.contar(PratosChef.ingredientes(id).filter(func(i): return not sem.has(i)))
+		checar(est.pode_servir() and Pedido.contar(est.montagem) == quer, "%s%s: entrou o que o pedido quer %s" % [id, " sem " + str(sem[0]) if not sem.is_empty() else "", "" if Pedido.contar(est.montagem) == quer else str(est.montagem)])
+		checar(quer.keys().all(func(i): return int(Jogo.estoque_estacao[i]) == int(estoque[i]) - 1), "%s: gastou uma porção de cada" % id)
+		if not est.pode_servir():
+			break
+		tela._on_servir()
+		await _esperar(0.3)
+		checar(j.segura("lanche") and j.mao.find_child("Comida", true, false) != null, "%s: o prato está na mão" % id)
+		c.interagir(j)
+		var nota := float(c.avaliacao.get("nota", 0.0))
+		checar(nota >= 4.5 and j.mao_vazia(), "%s: entregue, nota %.2f" % [id, nota])
+		checar(c.pagamento["paga"] and is_equal_approx(float(c.pagamento["valor"]), Jogo.preco_receita(id)), "%s: paga %.0f" % [id, float(c.pagamento["valor"])])
+		var g := PratosChef.garfada({"prato": id, "receita": id, "ingredientes": PratosChef.ingredientes(id)})
+		checar(g.get_child_count() > 0, "%s: tem o que levar à boca" % id)
+		g.free()
+		loja.clientes.erase(c)
+		c.queue_free()
+	# errado: trocar o prato derruba a nota
+	var ped := Pedido.new()
+	ped.receita = ids[0]
+	var ruim := {"tipo": "lanche", "chef": true, "prato": ids[0], "receita": ids[0], "ingredientes": PratosChef.ingredientes(ids[0]).slice(1), "pontos_carne": ["queimado"], "mira": ["torto", "torto"]}
+	checar(float(ped.avaliar(ruim, ramo)["nota"]) < 2.0, "faltando coisa, queimado e torto: nota baixa")
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+func _teste_mundo_teclado_1() -> void:
+	await _mundo_no_teclado(["brigadeiro", "acai_tigela"])
+
+
+func _teste_mundo_teclado_2() -> void:
+	await _mundo_no_teclado(["creme_brulee", "tiramisu"])
+
+
+func _teste_mundo_teclado_3() -> void:
+	await _mundo_no_teclado(["tapioca_queijo_coco", "crepe_morango", "shawarma_frango"])
+
+
+func _teste_mundo_teclado_4() -> void:
+	await _mundo_no_teclado(["coxinha_casa", "churros_doce_leite"])
+
+
+func _teste_mundo_teclado_5() -> void:
+	await _mundo_no_teclado(["tempura_camarao", "onigiri", "hossomaki_pepino"])
+
+
+func _teste_mundo_teclado_6() -> void:
+	await _mundo_no_teclado(["temaki_salmao", "feijoada"])
+
+
+func _teste_mundo_teclado_7() -> void:
+	await _mundo_no_teclado(["carbonara", "nhoque_sugo"])
+
+
+func _teste_mundo_teclado_8() -> void:
+	await _mundo_no_teclado(["arroz_frito", "sopa_cebola"])
+
+
+func _teste_mundo_teclado_9() -> void:
+	await _mundo_no_teclado(["panquecas", "empanada_saltena", "ceviche"])
+
+
+func _teste_mundo_teclado_10() -> void:
+	await _mundo_no_teclado(["souvlaki", "jiaozi", "pho"])
+
+
+func _teste_mundo_teclado_12() -> void:
+	await _mundo_no_teclado(["quesadilla", "tortilla_espanhola", "samosa"])
+
+
+func _teste_mundo_teclado_13() -> void:
+	await _mundo_no_teclado(["pastel_nata", "arroz_manga", "loukoumades"])
+
+
+func _teste_mundo_teclado_14() -> void:
+	await _mundo_no_teclado(["goi_cuon", "lomo_saltado", "mac_cheese"])
+
+
+## O cliente pode pedir sem cada coisa que se põe por cima: nenhum passo pode prender quem não põe nada.
+func _teste_mundo_sem_nada() -> void:
+	print("Cozinhas do Mundo: passo que só leva o que veio \"sem\" deixa seguir")
+	Jogo.novo_jogo("mina")
+	Jogo.aplicar_demo()
+	var loja := Loja.new()
+	add_child(loja)
+	await _esperar(0.3)
+	ModoTeste.equipar(loja)
+	ModoTeste.encher()
+	loja._proximo_cliente = 9999.0
+	for id in Dados.mundo["receitas"]:
+		var r: Dictionary = Dados.mundo["receitas"][id]
+		var tira: Array = r.get("tirar", [])
+		if tira.is_empty():
+			continue
+		var est: EstacaoChef = loja.estacoes[r["estacao"]]
+		ModoTeste.encher()
+		loja.abrir_chef(est)
+		await _esperar(0.1)
+		var tela := loja._tela_aberta as TelaChef
+		tela._escolher(id)
+		await _esperar(0.1)
+		var presos: Array = []
+		var vistos := 0
+		for passo in est.preparo["passos"].duplicate():
+			var m: MiniJogo = tela.palco.mini
+			var leva: Array = [m.cfg["ing"]] if m.cfg.has("ing") and passo in ["regar", "polvilhar", "ralar"] else (m._itens.map(func(i): return i["ing"]) if m is MiniEmpratar else [])
+			if not leva.is_empty() and leva.all(func(i): return tira.has(i)):
+				vistos += 1
+				if not m.pode_confirmar():
+					presos.append(passo)
+			m.terminou = true
+			m.acabou.emit("bom")
+			await _esperar(0.12)
+		checar(presos.is_empty(), "%s: %d passo(s) opcionais, dá pra seguir %s" % [id, vistos, "" if presos.is_empty() else "PRESO em " + str(presos)])
+		est.descartar()
+		loja.fechar_tela()
+		await _esperar(0.1)
+	loja.queue_free()
+
+
+func _teste_mundo_teclado_11() -> void:
+	await _mundo_no_teclado(["pad_thai", "jollof"])
+
+
+func _mundo_no_teclado(ids: Array) -> void:
+	print("Cozinhas do Mundo só no teclado: ", ", ".join(ids))
+	Jogo.novo_jogo("mina")
+	Jogo.aplicar_demo()
+	var loja := Loja.new()
+	add_child(loja)
+	await _esperar(0.3)
+	ModoTeste.equipar(loja)
+	ModoTeste.encher()
+	loja._proximo_cliente = 9999.0
+	for id in ids:
+		var est: EstacaoChef = loja.estacoes[PratosChef.estacao_da_receita(id)]
+		loja.abrir_chef(est)
+		await _esperar(0.4)
+		var tela := loja._tela_aberta as TelaChef
+		tela._escolher(id)
+		var joga := JogaMundo.new().iniciar(self, tela)
+		for passo in est.preparo["passos"].duplicate():
+			await _esperar(0.45)
+			var n := await joga.passo(true)
+			checar(n in ["perfeito", "bom", "feito"], "%s, %s no teclado: %s" % [id, passo, n])
+			if n == "":
+				break
+		checar(est.pode_servir(), "%s: pronto só com o teclado" % id)
+		est.descartar()
+		tela.fechar()
+		await _esperar(0.2)
+	loja.queue_free()
+	await _esperar(0.1)
+
+
 ## Todo minijogo da Estação do Chef termina só com teclado (setas, Espaço e Enter).
 func _teste_minijogos_teclado() -> void:
 	await _chef_no_teclado(["sopa_legumes"])
@@ -2790,7 +3459,7 @@ func _acao_mini(acao: String, sim := true) -> void:
 ## Leva o cursor até lá com as setas.
 func _setas_ate(palco: PalcoMini, onde: Vector3) -> void:
 	var t := 0.0
-	while t < 4.0:
+	while t < 4.0 and is_instance_valid(palco) and palco.mini != null:
 		var d := Vector2(onde.x - palco.mini.ponta.x, onde.z - palco.mini.ponta.z)
 		if d.length() < 0.008:
 			break

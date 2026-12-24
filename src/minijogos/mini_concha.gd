@@ -11,6 +11,7 @@ var _concha: Node3D
 var _fio: MeshInstance3D
 var _linha: MeshInstance3D
 var _nivel := 0.0
+var _dentro: Node3D
 
 
 func plano() -> float:
@@ -42,12 +43,14 @@ func faixa_boa() -> Vector2:
 
 
 func comecar() -> void:
-	add_child(EstacaoChef.panela(movel.preparo["receita"], movel.montagem))
-	_tigela = PratosChef.louca("sopa")
+	add_child(EstacaoChef.panela(movel.preparo["receita"], movel.montagem if cfg.is_empty() else ["caldo"]))
+	_tigela = PratosChef.louca("sopa" if cfg.is_empty() else movel.preparo["tipo"])
 	_tigela.position = EstacaoChef.PRATO
 	add_child(_tigela)
 	_caldo = PratosChef.caldo(movel.preparo["receita"], movel.montagem, 0.0845, 0.55)
 	add_child(_caldo)
+	if cfg.has("cena"):  # phở: o que já está na tigela leva o caldo por cima
+		_dentro = cena()
 	_linha = anel(0.088, 0.004, Mira.COR_PERFEITO, 3)
 	_linha.position = EstacaoChef.PRATO + Vector3(0, 0.058, 0)
 	add_child(_linha)
@@ -72,6 +75,11 @@ func _por_nivel() -> void:
 	_caldo.position = EstacaoChef.PRATO + Vector3(0, 0.012 + 0.052 * n, 0)
 	_caldo.scale = Vector3.ONE * lerpf(0.55, 1.0, minf(n * 1.3, 1.0))
 	_caldo.visible = _nivel > 0.02
+	if _nivel > 0.6 and _dentro != null and not movel.preparo["arte"].has("escaldou"):
+		movel.preparo["arte"]["escaldou"] = true  # o caldo fervendo cozinha a carne crua ali mesmo
+		_dentro.queue_free()
+		_dentro = cena()
+		recado(Dados.t("mini_concha_escaldou"), EstacaoChef.PRATO + Vector3(0, 0.15, 0), Color("#FFF8EE"), 30)
 
 
 func teclas(_v: Vector2, _delta: float) -> bool:
@@ -114,3 +122,8 @@ func andar(delta: float) -> void:
 	_concha.position = _concha.position.lerp(base + Vector3(0, 0.0 if apertado else 0.02, 0), 1.0 - exp(-12.0 * delta))
 	_concha.rotation.z = lerpf(_concha.rotation.z, vira, 1.0 - exp(-12.0 * delta))
 	pintar(_linha, Mira.COR_PERFEITO if _nivel <= MARCA.y else Mira.COR_LONGE)
+
+
+## A mão mostra o gesto na primeira vez.
+func demo() -> Array:
+	return demo_segurar(EstacaoChef.PRATO, 1.6)

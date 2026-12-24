@@ -4,7 +4,11 @@ extends TelaBase
 ## Fechar no meio guarda o prato na estação; reabrir continua do mesmo passo.
 
 const ICONE_PASSO := {"panela": "tigela_sopa", "mexer": "acao_mexer", "concha": "acao_servir", "sal": "acao_sacudir", "verde": "cheiro_verde",
-	"grelha": "acao_fogao", "crocante": "acao_fogao", "empratar": "prato_raso", "sacudir": "acao_sacudir"}
+	"grelha": "acao_fogao", "crocante": "acao_fogao", "empratar": "prato_raso", "sacudir": "acao_sacudir",
+	"espalhar": "acao_espalhar", "enrolar": "acao_enrolar", "fatiar": "acao_cortar", "moldar": "acao_moldar", "empanar": "acao_empanar",
+	"fritar": "acao_fritar", "virar": "acao_fogao", "dourar": "acao_fogao", "cozer": "acao_cozer", "saltear": "acao_wok", "ninho": "acao_garfo",
+	"polvilhar": "acao_sacudir", "ralar": "acao_ralar", "macarico": "acao_macarico", "dobrar": "acao_dobrar", "pregas": "acao_pregas", "abafar": "acao_abafar", "servir": "acao_servir", "espremer": "acao_espremer",
+	"camadas": "acao_camadas", "regar": "acao_regar"}
 
 var estacao: EstacaoChef
 var palco: PalcoMini
@@ -46,7 +50,7 @@ func montar() -> void:
 
 func _ready() -> void:
 	super._ready()
-	_camera = get_viewport().get_camera_3d()
+	_camera = PalcoMini.de_verdade(get_viewport().get_camera_3d())
 	if loja != null and loja.hud != null:
 		loja.hud.mostrar_tickets(false)
 	estacao.mostrar_cena(false)
@@ -54,7 +58,7 @@ func _ready() -> void:
 
 
 func _tickets() -> Array:
-	var lista: Array = loja.tickets.filter(func(p): return PratosChef.eh_receita(p.receita))
+	var lista: Array = loja.tickets.filter(func(p): return PratosChef.estacao_da_receita(p.receita) == estacao.id_peca)
 	if not estacao.preparo.is_empty():  # no meio de um prato: o painel fica no pedido dele
 		var dele := lista.filter(func(p): return p.receita == estacao.preparo["receita"])
 		if not dele.is_empty():
@@ -76,6 +80,13 @@ func _seguir() -> void:
 		mini.pronto = not estacao.preparo.is_empty()
 	else:
 		mini = mini_do_passo(passo)
+		mini.passo = passo
+		mini.cfg = PratosMundo.cfg(estacao.preparo["receita"], passo)
+		if passo == "empratar" and mini.cfg.has("servir"):
+			mini.free()
+			mini = MiniServir.new()
+			mini.passo = passo
+			mini.cfg = PratosMundo.cfg(estacao.preparo["receita"], passo)
 		if mini is MiniTemperar:
 			mini.verde = passo == "verde"
 		elif mini is MiniGrelha:
@@ -94,13 +105,31 @@ static func mini_do_passo(passo: String) -> MiniJogo:
 		"crocante": return MiniCrocante.new()
 		"empratar": return MiniEmpratar.new()
 		"sacudir": return MiniSacudir.new()
+		"espalhar": return MiniEspalhar.new()
+		"enrolar": return MiniEnrolar.new()
+		"fatiar": return MiniFatiar.new()
+		"moldar": return MiniMoldar.new()
+		"empanar": return MiniEmpanar.new()
+		"fritar", "virar", "dourar": return MiniFritar.new()
+		"cozer": return MiniCozer.new()
+		"saltear": return MiniSaltear.new()
+		"ninho": return MiniMexer.new()
+		"polvilhar", "ralar": return MiniPolvilhar.new()
+		"macarico": return MiniMacarico.new()
+		"dobrar": return MiniDobrar.new()
+		"espremer": return MiniEspremer.new()
+		"camadas": return MiniCamadas.new()
+		"regar": return MiniRegar.new()
+		"servir": return MiniServir.new()
+		"pregas": return MiniPregas.new()
+		"abafar": return MiniAbafar.new()
 	return MiniVitrine.new()
 
 
 func _trocar_palco(mini: MiniJogo) -> void:
 	var velho := palco
 	palco = PalcoMini.new()
-	palco.volta = _camera
+	palco.volta = _camera if is_instance_valid(_camera) else null
 	palco.iniciar(self, _ui, estacao, mini)
 	if velho != null:
 		velho.sair()
@@ -123,7 +152,7 @@ func _montar_lista() -> void:
 	if not _lista.visible:
 		return
 	var pedidos := loja.tickets.map(func(p): return p.receita)
-	var ids: Array = Dados.ramo(Jogo.ramo).get("cardapio", {}).keys().filter(func(i): return PratosChef.eh_receita(i))
+	var ids: Array = Dados.ramo(Jogo.ramo).get("cardapio", {}).keys().filter(func(i): return PratosChef.estacao_da_receita(i) == estacao.id_peca)
 	ids.sort_custom(func(a, b): return int(pedidos.has(a)) > int(pedidos.has(b)))
 	for id in ids:
 		var falta := estacao.falta(id)
@@ -134,7 +163,7 @@ func _montar_lista() -> void:
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.focus_mode = Control.FOCUS_NONE
-		Tema.por_icone(b, "prato_" + PratosChef.tipo_da_receita(id), 62)
+		Tema.por_icone(b, "prato_" + id, 62)
 		b.disabled = falta != ""
 		if quantos > 0 and falta == "":
 			Tema.pintar_botao(b, Tema.DESTAQUE)

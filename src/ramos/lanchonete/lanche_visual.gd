@@ -86,6 +86,8 @@ static func _peca(ing: String, ramo: String, largura_pao: float = 0.0) -> Node3D
 		return v
 	if ing in ["ovo", "picles"]:  # modelos da Marin: acompanham a largura do pão
 		largura = base * (0.92 if ing == "ovo" else 0.8)
+	if id == ing:  # não muda de forma na pilha: o ingrediente como ele é (os da pizza e da Estação do Chef têm outro nome)
+		return Visuais.modelo_ingrediente(ing, Vector3(largura, altura, largura))
 	var peca := Visuais.modelo("produto", id, ramo, Vector3(largura, altura, largura),
 		{"forma": "cilindro", "cor": Color(str(dados.get("cor_placeholder", "#999999")))})
 	return peca

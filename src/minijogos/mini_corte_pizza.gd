@@ -333,3 +333,8 @@ func confirmar() -> void:
 func largar() -> void:
 	if is_instance_valid(bancada) and bancada._visual_pizza != null:
 		bancada._visual_pizza.visible = true
+
+
+## A mão mostra o gesto na primeira vez.
+func demo() -> Array:
+	return [] if _ocupado else demo_arrastar(_no_tampo(Vector2(0, 1.15)), _no_tampo(Vector2(0, -1.15)), 0.8)

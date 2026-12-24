@@ -48,8 +48,7 @@ func montar() -> void:
 		no_palco = moldura
 	palco.add_child(no_palco)
 	if no_palco is SubViewportContainer:  # já na árvore: a câmera da vitrine consegue mirar
-		(no_palco.get_child(0) as Vitrine).mostrar_no(Visuais.modelo("produto", id, Jogo.ramo, Vector3(0.12, 0.04, 0.12),
-			{"forma": "cilindro", "cor": Color(str(Dados.produtos.get(id, {}).get("cor_placeholder", "#999999")))}))
+		(no_palco.get_child(0) as Vitrine).mostrar_no(Visuais.modelo_ingrediente(id, Vector3(0.12, 0.04, 0.12)))
 	palco.resized.connect(func():
 		var c := palco.size / 2.0
 		_raios.position = c
@@ -91,9 +90,8 @@ static func receitas_com(ing: String) -> Array:
 	var lista: Array = []
 	var cardapio: Dictionary = Dados.ramo(Jogo.ramo).get("cardapio", {})
 	# prato do chef só conta pra quem já comprou a estação
-	var tem_chef: bool = Jogo.layout.get("pecas", []).any(func(p): return str(p.get("id", "")) == "estacao_chef")
 	for r in cardapio:
-		if PratosChef.eh_receita(r) and not tem_chef:
+		if PratosChef.eh_receita(r) and not Jogo.tem_peca(PratosChef.estacao_da_receita(r)):
 			continue
 		if ing in cardapio[r].get("ingredientes", []) and Jogo.receita_disponivel(r):
 			lista.append(r)

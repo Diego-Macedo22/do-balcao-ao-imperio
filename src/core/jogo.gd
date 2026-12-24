@@ -24,6 +24,14 @@ var nivel: int = 1
 var liberados: Array = []  # ingredientes que a loja já pode usar (data/progressao.json)
 var equipamentos: Array = []  # melhorias compradas
 var novidades: Dictionary = {}  # id -> dia em que foi comprado (selo "novo!" por um dia)
+var cardapio_fora: Array = []  # pratos que o jogador tirou do cardápio (Cardapio)
+var maestria: Dictionary = {}  # receita -> quantas vezes saiu bem feita
+var selos: Dictionary = {}  # cozinha -> pratos bem servidos (passaporte gastronômico)
+var tema_amanha := ""  # cozinha do dia temático já pago
+var tema_dia := -99  # último dia temático
+var dicas_ligadas := true
+var gestos_vistos: Dictionary = {}  # gesto de minijogo que a mão fantasma já ensinou
+var dicas_vistas: Dictionary = {}  # dica contextual (Dicas) -> true
 var tutorial_feito := false  # passou (ou pulou) o tutorial da primeira partida
 var demo := false  # partida de demonstração: começa com dinheiro e nível pra testar tudo
 var fixos: Dictionary = {}  # cliente fixo -> {visitas, dia (última vinda), ultima_nota}
@@ -69,6 +77,14 @@ func novo_jogo(p_personagem: String, com_dia_zero := false) -> void:
 	novidades = {}
 	fixos = {}
 	tutorial_feito = false
+	gestos_vistos = {}
+	cardapio_fora = []
+	maestria = {}
+	selos = {}
+	tema_amanha = ""
+	tema_dia = -99
+	dicas_ligadas = true
+	dicas_vistas = {}
 	demo = false
 	receitas_vistas = []
 	contadores = {}
@@ -198,7 +214,7 @@ func lancar(tipo: String, valor: float) -> void:
 func preco_receita(id_receita: String) -> float:
 	var cardapio: Dictionary = Dados.ramo(ramo).get("cardapio", {})
 	var base := float(cardapio.get(id_receita, {}).get("preco", 0))
-	return snappedf(base * preco_mult, 0.5)
+	return snappedf(base * preco_mult * Cardapio.mult_preco(id_receita), 0.5)
 
 
 # --- Estoque ------------------------------------------------------------------
@@ -477,6 +493,7 @@ func desbloquear(tipo: String, id: String) -> bool:
 		return false
 	(liberados if tipo == "ingrediente" else equipamentos).append(id)
 	novidades[id] = dia
+	liberar_acompanhamentos()
 	Eventos.desbloqueio.emit(tipo, id)
 	Eventos.estoque_mudou.emit()
 	salvar()
@@ -541,6 +558,47 @@ func liberar_do_chef() -> void:
 	if novos:
 		Eventos.estoque_mudou.emit()
 		Eventos.avisar(Dados.t("aviso_estacao_chef"), "bom")
+
+
+## A loja já teve essa peça montada? (o layout é o que vale: vender a estação tira os pratos dela do cardápio)
+func tem_peca(id: String) -> bool:
+	return layout.get("pecas", []).any(func(p): return str(p.get("id", "")) == id)
+
+
+## Cozinhas do Mundo: o que acompanha um prato (arroz de sushi, pepino, limão...) vem junto quando a estação chega e
+## o ingrediente principal dele está liberado. Uma porção da caixa já fica na estação.
+func liberar_acompanhamentos(estacao := "") -> void:
+	var novos: Array = []
+	var receitas: Dictionary = Dados.mundo.get("receitas", {})
+	for r in receitas:
+		var est := str(receitas[r]["estacao"])
+		if est != estacao and not tem_peca(est):
+			continue
+		var ings: Array = receitas[r]["ingredientes"]
+		if ings.any(func(i): return not liberados.has(i) and not _vem_junto(i)):
+			continue
+		for i in ings:
+			if not liberados.has(i):
+				liberados.append(i)
+				estoque_estacao[i] = int(estoque_estacao.get(i, 0)) + int(Dados.produtos.get(i, {}).get("unidades_caixa", 10))
+				novos.append(i)
+	if not novos.is_empty():
+		Eventos.estoque_mudou.emit()
+		Eventos.avisar(Dados.t("aviso_acompanha", {"lista": ", ".join(novos.slice(0, 3).map(func(i): return Dados.nome_ingrediente(i).to_lower())) \
+			+ ("" if novos.size() <= 3 else Dados.t("aviso_acompanha_mais", {"n": novos.size() - 3}))}), "bom")
+
+
+func _vem_junto(ing: String) -> bool:
+	var i := item_progressao("ingrediente", ing)
+	return bool(i.get("acompanha", false)) or bool(i.get("com_estacao_chef", false))
+
+
+## Que móvel falta comprar pra usar esse ingrediente? ("" = nenhum)
+func estacao_que_falta(ing: String) -> String:
+	var ests: Array = item_progressao("ingrediente", ing).get("estacoes", [])
+	if ests.is_empty() or ests.any(func(e): return tem_peca(e)):
+		return ""
+	return str(ests[0])
 
 
 func eh_molho(ing: String) -> bool:
@@ -685,7 +743,8 @@ func fechar_dia(balanco: Dictionary) -> void:
 	dia += 1
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
-	DiaEspecial.sortear(dia, rng, receitas_disponiveis())
+	DiaEspecial.sortear(dia, rng, receitas_disponiveis().filter(Cardapio.ativo))
+	Cardapio.virou_o_dia()
 	if placar != "":
 		evento_dia["placar_rival"] = placar
 	iniciar_dia()
@@ -703,7 +762,8 @@ func para_dict() -> Dictionary:
 		"funcionarios": funcionarios, "controles_toque": controles_toque, "obra": obra,
 		"layout": layout, "encomendas": encomendas, "ingredientes_entrega": ingredientes_entrega,
 		"xp": xp, "liberados": liberados, "equipamentos": equipamentos, "novidades": novidades,
-		"fixos": fixos, "tutorial_feito": tutorial_feito, "demo": demo,
+		"fixos": fixos, "tutorial_feito": tutorial_feito, "cardapio_fora": cardapio_fora, "maestria": maestria, "selos": selos, "tema_amanha": tema_amanha, "tema_dia": tema_dia,
+		"dicas_ligadas": dicas_ligadas, "gestos_vistos": gestos_vistos, "dicas_vistas": dicas_vistas, "demo": demo,
 		"receitas_vistas": receitas_vistas, "contadores": contadores, "conquistas": conquistas,
 		"precortado": precortado, "chapeu": chapeu,
 		"evento_dia": evento_dia, "rival": rival, "especial": especial, "extrato": extrato,
@@ -732,6 +792,14 @@ func de_dict(d: Dictionary) -> void:
 	equipamentos = d.get("equipamentos", equipamentos_iniciais())
 	novidades = d.get("novidades", {})
 	fixos = d.get("fixos", {})
+	gestos_vistos = d.get("gestos_vistos", {})
+	cardapio_fora = d.get("cardapio_fora", [])
+	maestria = d.get("maestria", {})
+	selos = d.get("selos", {})
+	tema_amanha = str(d.get("tema_amanha", ""))
+	tema_dia = int(d.get("tema_dia", -99))
+	dicas_ligadas = bool(d.get("dicas_ligadas", true))
+	dicas_vistas = d.get("dicas_vistas", {})
 	tutorial_feito = bool(d.get("tutorial_feito", true))  # save antigo: já sabe jogar
 	demo = bool(d.get("demo", false))
 	receitas_vistas = d.get("receitas_vistas", [])

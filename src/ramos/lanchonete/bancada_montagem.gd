@@ -715,9 +715,7 @@ func _atualizar_tabua() -> void:
 		_tabua_visual = null
 	if na_tabua == "":
 		return
-	var cor := Color(str(Dados.produtos.get(na_tabua, {}).get("cor_placeholder", "#999999")))
-	_tabua_visual = Visuais.modelo("produto", na_tabua, Jogo.ramo, Vector3(0.26, 0.14, 0.26),
-		{"forma": "cilindro", "cor": cor})
+	_tabua_visual = Visuais.modelo_ingrediente(na_tabua, Vector3(0.26, 0.14, 0.26))
 	# tamanho de verdade na tábua (os modelos são grandões, estilo Overcooked): a faca precisa aparecer
 	var caixa := Vitrine.caixa_de(_tabua_visual)
 	var lado := maxf(maxf(caixa.size.x, caixa.size.z), 0.001) * _tabua_visual.scale.x

@@ -13,12 +13,14 @@ const DE_INTERFACE := ["pop_ui", "erro_pedido", "estrela_charme", "medalha", "co
 ## Som afinado (ou de máquina) não muda de tom: sairia da escala. O resto varia ±5%.
 const TOM_FIXO := ["sino_entrada", "cliente_saindo", "sino_bancada", "apito_pronto", "brilho", "pc_liga", "pc_desliga", "pedido_entregue", "sino_moto",
 	"apito_fiscal", "motor", "buzina", "liquidificador", "limpou", "lampada_acende",
-	"moto_motor", "moto_lenta", "moto_ligar", "encaixe_perfeito", "encaixe_bom", "tira_no_ponto"]
+	"moto_motor", "moto_lenta", "moto_ligar", "encaixe_perfeito", "encaixe_bom", "tira_no_ponto", "macarico"]
 ## Tempo mínimo entre dois disparos do mesmo som (milissegundos). O geral só evita o dobro no mesmo instante.
 const TRAVA_MS := {"sino_entrada": 700, "cliente_saindo": 700, "chapa_chiando": 120, "moedas": 120, "passos": 140,
 	"cadeira_arrastando": 150, "apito_pronto": 250, "esfregar": 300, "limpou": 150, "lampada_acende": 500,
 	"moto_freada": 500, "moto_ligar": 900, "colher_mexe": 200, "concha_serve": 600, "sal_polvilha": 120, "sacode_tigela": 120,
-	"bisnaga_aperta": 250, "carretilha_corte": 120, "moveis_ocupado": 250}
+	"bisnaga_aperta": 250, "carretilha_corte": 120, "moveis_ocupado": 250,
+	"macarico": 400, "wok_chia": 400, "wok_salto": 300, "escorre_massa": 500, "espalha_arroz": 200, "espalha_goma": 250,
+	"espalha_crepe": 300, "esteira": 250, "molda_massa": 200, "empana": 250, "rala_queijo": 250, "caramelo_quebra": 100, "dobra_massa": 200}
 const TRAVA_PADRAO_MS := 60
 const PASTA := "res://assets/audio/sfx/"
 

@@ -83,6 +83,11 @@ static func nome(sabor: String) -> String:
 	return Dados.t("bebida_" + sabor)
 
 
+## Ícone do sabor. Os da máquina de refrigerante são "bebida_<sabor>": "limao" sozinho é a fruta, ingrediente do peixe.
+static func icone(sabor: String) -> String:
+	return "bebida_" + sabor if sabor in SABORES else sabor
+
+
 ## O copo da bebida: os da Marin com a cor do sabor (o suco de laranja usa o copo de suco), o
 ## milkshake com chantilly e cereja, e o café na xícara com pires. cheio: 0..1.
 static func copo(sabor: String, cheio := 1.0) -> Node3D:

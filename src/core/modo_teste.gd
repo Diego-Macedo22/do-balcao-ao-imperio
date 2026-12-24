@@ -7,6 +7,9 @@ extends CanvasLayer
 
 const EQUIPAMENTOS := {"forno_pizza": ["forno_cupula", [-6.6, 0, -5.3]], "bancada_pizza": ["bancada_massa", [-5.25, 0, -5.65]],
 	"estacao_chef": ["estacao_chef", [6.5, 0, -5.55]]}
+## Cozinhas do Mundo: uma de cada, no pátio da frente (a cozinha não tem parede pra tudo isso).
+const ESTACOES := {"estacao_doces": [-6.0, 0, 9.0], "estacao_discos": [-4.0, 0, 9.0], "estacao_frituras": [-2.0, 0, 9.0],
+	"estacao_sushi": [0.0, 0, 9.0], "estacao_massas": [2.2, 0, 9.0], "estacao_wok": [4.4, 0, 9.0]}
 
 var loja: Loja
 var _i := 0
@@ -35,6 +38,9 @@ static func equipar(loja: Loja) -> void:
 	for papel in EQUIPAMENTOS:
 		if loja.get(papel) == null:
 			loja.colocar_peca({"id": EQUIPAMENTOS[papel][0], "pos": EQUIPAMENTOS[papel][1]})
+	for id in ESTACOES:
+		if not is_instance_valid(loja.estacoes.get(id)):
+			loja.colocar_peca({"id": id, "pos": ESTACOES[id]})
 
 
 ## Chega no balcão um cliente que pede exatamente essa receita. `ajustes` muda o pedido (sem, bebida, pedacos...).

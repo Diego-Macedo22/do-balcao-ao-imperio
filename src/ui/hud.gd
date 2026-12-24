@@ -254,6 +254,8 @@ func _process(_delta: float) -> void:
 	Tema.acender(_estrelas, Jogo.reputacao)
 	_linha_meta.visible = Jogo.fase == "aberta" and _estrelas.visible
 	_meta.text = Dados.t("hud_meta", {"a": int(Jogo.registro.get("atendidos", 0)), "m": Jogo.meta_do_dia()})
+	if Cardapio.tema() != "" and _linha_meta.visible:
+		_meta.text += " · " + Dados.t("hud_tema", {"cozinha": Dados.t("cozinha_" + Cardapio.tema()), "a": int(Jogo.evento_dia.get("tema_servidos", 0)), "m": Cardapio.meta_tema()})
 	for par in _barras_pedidos:
 		var f := PainelReceita.paciencia_de(loja, par[0])
 		par[1].visible = f >= 0.0

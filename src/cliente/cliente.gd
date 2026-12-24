@@ -624,6 +624,7 @@ func _registrar_etapas(lanche: Dictionary, nota: float) -> void:
 	if nota >= 4.75:
 		Jogo.contar("perfeitos")
 	Jogo.contar("atendidos")
+	Cardapio.serviu(pedido.receita, float(avaliacao.get("nota", nota)))
 	if str(lanche.get("prato", "")) == "pizza":
 		Jogo.contar("pizzas")
 	if not fixo.is_empty() and nota >= 4.0:

@@ -5,6 +5,7 @@ const ICONE_MAPA := "res://assets/ui/icones/interface/icone_mapa.png"
 
 var _bt_toque: Button
 var _bt_desempenho: Button
+var _bt_dicas: Button
 var _bt_comida: Button
 var _bt_graficos: Button
 var _dica_graficos: Label
@@ -44,6 +45,9 @@ func montar() -> void:
 	_dica_graficos.custom_minimum_size.x = 430
 	opcoes.add_child(_dica_graficos)
 	_bt_toque = _botao(opcoes, "", _on_toque)
+	_bt_dicas = _botao(opcoes, "", func():
+		Jogo.dicas_ligadas = not Jogo.dicas_ligadas
+		_atualizar())
 	_bt_desempenho = _botao(opcoes, "", _on_desempenho)
 	_bt_comida = _botao(opcoes, "", _on_comida)
 	var aviso := Tema.rotulo(Dados.t("pausa_aviso_save"), 18, Color(Tema.TEXTO, 0.7))
@@ -87,6 +91,7 @@ func _volume(canal: String) -> Control:
 
 
 func _atualizar() -> void:
+	_bt_dicas.text = Dados.t("pausa_dicas_sim" if Jogo.dicas_ligadas else "pausa_dicas_nao")
 	_bt_graficos.text = Dados.t("pausa_graficos", {"qual": Graficos.nome()})
 	_dica_graficos.text = Dados.t("graficos_dica_" + Graficos.qualidade)
 	_bt_toque.text = Dados.t("pausa_toque", {"estado": Dados.t("ligado") if Jogo.usar_toque() else Dados.t("desligado")})

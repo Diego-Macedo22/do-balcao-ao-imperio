@@ -74,7 +74,7 @@ func _montar(p_sujo: bool) -> void:
 		_visual.add_child(prato_sujo)
 		if _tem_bebida():
 			var sabor := str(lanche["bebida"])
-			var id_copo := "xicara_suja" if sabor == "cafe" else "copo_sujo"
+			var id_copo := modelo_copo_sujo(sabor)
 			var copo: Node3D = null
 			if Visuais.existe("produto", id_copo, Jogo.ramo):
 				copo = Visuais.modelo("produto", id_copo, Jogo.ramo, Vector3(0.15, 0.3, 0.15))
@@ -111,6 +111,11 @@ func _montar(p_sujo: bool) -> void:
 		c.position.x = LADO
 		c.name = "Bebida"
 		_visual.add_child(c)
+
+
+## Louça suja de quem tomou `sabor`.
+static func modelo_copo_sujo(sabor: String) -> String:
+	return "xicara_suja" if sabor == "cafe" else "copo_sujo"
 
 
 ## Prato com farelo, mancha de molho e guardanapo amassado, feito no código até a Marin mandar o `prato_sujo`.

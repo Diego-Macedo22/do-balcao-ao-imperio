@@ -1,0 +1,660 @@
+{
+  "_doc": "Cozinhas do Mundo (GASTRONOMIA.md): estações, ingredientes e pratos que Dados junta ao cardápio, à progressão, aos produtos e ao estoque. ingredientes: estacoes = de quais móveis; preco_liberar 0 = vem com o móvel, senão se libera na aba Melhorias. receitas: passos = fila de minijogos (TelaChef.mini_do_passo); base = sai do estoque ao começar; cfg = ajustes de cada passo; lugares = [x, z, altura, giro] no prato; visual = peças do prato pronto (m modelo, p posição, g giro, e escala; ~ = no ponto que saiu do fogo; @ = desenhado pelo que o jogador fez); mao = o que o cliente leva à boca.",
+  "estacoes": {
+    "estacao_doces": {"nivel": 4, "cor": "#D9A5A0"},
+    "estacao_discos": {"nivel": 5, "cor": "#D9A441"},
+    "estacao_frituras": {"nivel": 5, "cor": "#2F6F7E"},
+    "estacao_sushi": {"nivel": 6, "cor": "#E3C79A"},
+    "estacao_massas": {"nivel": 6, "cor": "#8A9A5B"},
+    "estacao_wok": {"nivel": 7, "cor": "#B5382E"}
+  },
+  "tambem_vem_com": {"arroz": ["estacao_wok"], "limao": ["estacao_discos", "estacao_frituras", "estacao_sushi", "estacao_wok", "estacao_massas"], "salada": ["estacao_frituras"], "cenoura": ["estacao_wok"]},
+  "ingredientes": {
+    "couve": {"estacoes": ["estacao_chef"], "nivel": 5, "preco_liberar": 0, "custo_caixa": 10, "unidades_caixa": 12, "cor": "#3F7F3A", "modelo": "couve_monte", "tam": [0.07, 0.02, 0.06]},
+    "paio": {"estacoes": ["estacao_chef"], "nivel": 5, "preco_liberar": 130, "custo_caixa": 36, "unidades_caixa": 12, "cor": "#A8402C", "modelo": "paio_rodela", "tam": [0.036, 0.008, 0.036]},
+    "cebola_sopa": {"estacoes": ["estacao_chef"], "nivel": 6, "preco_liberar": 140, "custo_caixa": 14, "unidades_caixa": 10, "cor": "#E9D9B0", "modelo": "cebola_fatiada_monte", "tam": [0.09, 0.02, 0.08]},
+    "torrada": {"estacoes": ["estacao_chef"], "nivel": 6, "preco_liberar": 0, "custo_caixa": 12, "unidades_caixa": 12, "cor": "#D9A45B", "modelo": "torrada_baguete", "tam": [0.07, 0.016, 0.05]},
+    "gruyere": {"estacoes": ["estacao_chef"], "nivel": 6, "preco_liberar": 0, "custo_caixa": 34, "unidades_caixa": 12, "cor": "#F2D27A", "modelo": "gruyere_monte", "tam": [0.075, 0.02, 0.065]},
+    "feijao_preto": {"estacoes": ["estacao_chef"], "nivel": 7, "preco_liberar": 220, "custo_caixa": 20, "unidades_caixa": 10, "cor": "#2E1F1C", "modelo": "feijao_preto_monte", "tam": [0.116, 0.04, 0.1]},
+    "carne_seca": {"estacoes": ["estacao_chef"], "nivel": 7, "preco_liberar": 0, "custo_caixa": 58, "unidades_caixa": 10, "cor": "#7A3527", "modelo": "carne_seca_cubo", "tam": [0.03, 0.025, 0.028]},
+    "laranja": {"estacoes": ["estacao_chef"], "nivel": 7, "preco_liberar": 0, "custo_caixa": 10, "unidades_caixa": 12, "cor": "#F39A2B", "modelo": "laranja_meia_lua", "tam": [0.07, 0.008, 0.035]},
+    "frango_cubo": {"estacoes": ["estacao_chef"], "nivel": 8, "preco_liberar": 0, "custo_caixa": 40, "unidades_caixa": 10, "cor": "#EBC79C", "modelo": "frango_cubo", "tam": [0.03, 0.025, 0.028]},
+    "especiarias": {"estacoes": ["estacao_chef"], "nivel": 8, "preco_liberar": 260, "custo_caixa": 30, "unidades_caixa": 14, "cor": "#D98A1F", "modelo": "especiarias_potinho", "tam": [0.085, 0.045, 0.085]},
+    "leite_coco": {"estacoes": ["estacao_chef", "estacao_doces"], "nivel": 8, "preco_liberar": 0, "custo_caixa": 24, "unidades_caixa": 10, "cor": "#FBF6EA", "modelo": "leite_coco_garrafinha", "tam": [0.045, 0.13, 0.045]},
+    "naan": {"estacoes": ["estacao_chef"], "nivel": 8, "preco_liberar": 0, "custo_caixa": 18, "unidades_caixa": 10, "cor": "#E6C08A", "modelo": "naan", "tam": [0.12, 0.015, 0.09]},
+    "peixe_posta": {"estacoes": ["estacao_chef"], "nivel": 10, "preco_liberar": 400, "custo_caixa": 84, "unidades_caixa": 8, "cor": "#F3E3D3", "modelo": "peixe_posta", "tam": [0.07, 0.03, 0.05]},
+    "dende": {"estacoes": ["estacao_chef"], "nivel": 10, "preco_liberar": 0, "custo_caixa": 22, "unidades_caixa": 12, "cor": "#E2711D", "modelo": "dende_garrafinha", "tam": [0.045, 0.13, 0.045]},
+    "vinagrete": {"estacoes": ["estacao_chef", "estacao_frituras"], "nivel": 7, "preco_liberar": 0, "custo_caixa": 14, "unidades_caixa": 12, "cor": "#D1452F", "modelo": "vinagrete_monte", "tam": [0.05, 0.018, 0.04]},
+    "leite_condensado": {"estacoes": ["estacao_doces"], "nivel": 4, "preco_liberar": 0, "custo_caixa": 22, "unidades_caixa": 12, "cor": "#F6E6BE", "modelo": "leite_condensado_lata", "tam": [0.055, 0.06, 0.055]},
+    "cacau": {"estacoes": ["estacao_doces"], "nivel": 4, "preco_liberar": 0, "custo_caixa": 20, "unidades_caixa": 16, "cor": "#5A3422", "modelo": "cacau_potinho", "tam": [0.07, 0.05, 0.07]},
+    "granulado": {"estacoes": ["estacao_doces"], "nivel": 4, "preco_liberar": 0, "custo_caixa": 12, "unidades_caixa": 16, "cor": "#4A2A1C", "modelo": "tigela_granulado", "tam": [0.15, 0.045, 0.15]},
+    "acai": {"estacoes": ["estacao_doces"], "nivel": 5, "preco_liberar": 150, "custo_caixa": 42, "unidades_caixa": 10, "cor": "#4B1F47", "modelo": "acai_tigela", "tam": [0.16, 0.075, 0.16]},
+    "banana": {"estacoes": ["estacao_doces"], "nivel": 5, "preco_liberar": 0, "custo_caixa": 10, "unidades_caixa": 12, "cor": "#F4DE8C", "modelo": "banana_rodelas_monte", "tam": [0.07, 0.02, 0.05]},
+    "granola": {"estacoes": ["estacao_doces"], "nivel": 5, "preco_liberar": 0, "custo_caixa": 18, "unidades_caixa": 12, "cor": "#C08A48", "modelo": "granola_monte", "tam": [0.07, 0.02, 0.05]},
+    "mel": {"estacoes": ["estacao_doces", "estacao_frituras"], "nivel": 5, "preco_liberar": 0, "custo_caixa": 20, "unidades_caixa": 16, "cor": "#E8A21D", "modelo": "mel_pote", "tam": [0.06, 0.08, 0.06]},
+    "morango": {"estacoes": ["estacao_doces", "estacao_discos"], "nivel": 5, "preco_liberar": 0, "custo_caixa": 24, "unidades_caixa": 12, "cor": "#DB2F3B", "modelo": "morango_monte", "tam": [0.08, 0.025, 0.07]},
+    "creme_brulee": {"estacoes": ["estacao_doces"], "nivel": 7, "preco_liberar": 240, "custo_caixa": 46, "unidades_caixa": 8, "cor": "#F6DE9A", "modelo": "ramequim_creme", "tam": [0.1, 0.045, 0.1]},
+    "acucar": {"estacoes": ["estacao_doces", "estacao_discos"], "nivel": 7, "preco_liberar": 0, "custo_caixa": 8, "unidades_caixa": 20, "cor": "#FFFFFF", "modelo": "loja:peneirinha", "tam": [0.12, 0.05, 0.22]},
+    "biscoito_champagne": {"estacoes": ["estacao_doces"], "nivel": 8, "preco_liberar": 0, "custo_caixa": 20, "unidades_caixa": 12, "cor": "#E9C58D", "modelo": "tiramisu_base", "tam": [0.13, 0.02, 0.1]},
+    "mascarpone": {"estacoes": ["estacao_doces"], "nivel": 8, "preco_liberar": 280, "custo_caixa": 52, "unidades_caixa": 10, "cor": "#FFF6E2", "modelo": "mascarpone_camada", "tam": [0.13, 0.018, 0.1]},
+    "goma_tapioca": {"estacoes": ["estacao_discos"], "nivel": 5, "preco_liberar": 0, "custo_caixa": 12, "unidades_caixa": 12, "cor": "#FFFFFF", "modelo": "goma_monte", "tam": [0.1, 0.03, 0.1]},
+    "queijo_coalho": {"estacoes": ["estacao_discos"], "nivel": 5, "preco_liberar": 0, "custo_caixa": 30, "unidades_caixa": 12, "cor": "#F6E3A6", "modelo": "queijo_coalho_monte", "tam": [0.08, 0.018, 0.06]},
+    "coco_ralado": {"estacoes": ["estacao_discos", "estacao_doces"], "nivel": 5, "preco_liberar": 0, "custo_caixa": 14, "unidades_caixa": 14, "cor": "#FFFDF6", "modelo": "coco_ralado_monte", "tam": [0.08, 0.018, 0.06]},
+    "tortilha": {"estacoes": ["estacao_discos"], "nivel": 6, "preco_liberar": 0, "custo_caixa": 16, "unidades_caixa": 12, "cor": "#EBCB84", "modelo": "tortilha", "tam": [0.13, 0.006, 0.13]},
+    "carne_pastor": {"estacoes": ["estacao_discos"], "nivel": 6, "preco_liberar": 200, "custo_caixa": 58, "unidades_caixa": 10, "cor": "#B8452A", "modelo": "carne_pastor_monte", "tam": [0.075, 0.025, 0.05]},
+    "abacaxi": {"estacoes": ["estacao_discos"], "nivel": 6, "preco_liberar": 0, "custo_caixa": 14, "unidades_caixa": 12, "cor": "#F7CF45", "modelo": "abacaxi_monte", "tam": [0.05, 0.018, 0.04]},
+    "cebola_coentro": {"estacoes": ["estacao_discos"], "nivel": 6, "preco_liberar": 0, "custo_caixa": 10, "unidades_caixa": 14, "cor": "#CFE0A8", "modelo": "cebola_coentro_monte", "tam": [0.05, 0.015, 0.04]},
+    "massa_crepe": {"estacoes": ["estacao_discos"], "nivel": 7, "preco_liberar": 210, "custo_caixa": 16, "unidades_caixa": 12, "cor": "#F3DFAE", "modelo": "massa_crepe_tigela", "tam": [0.12, 0.05, 0.12]},
+    "creme_avela": {"estacoes": ["estacao_discos"], "nivel": 7, "preco_liberar": 0, "custo_caixa": 36, "unidades_caixa": 14, "cor": "#5C3320", "modelo": "creme_avela_colherada", "tam": [0.07, 0.015, 0.06]},
+    "pao_sirio": {"estacoes": ["estacao_discos"], "nivel": 7, "preco_liberar": 0, "custo_caixa": 18, "unidades_caixa": 10, "cor": "#EBD0A0", "modelo": "pao_sirio", "tam": [0.2, 0.006, 0.2]},
+    "frango_shawarma": {"estacoes": ["estacao_discos"], "nivel": 8, "preco_liberar": 270, "custo_caixa": 56, "unidades_caixa": 10, "cor": "#C07A3A", "modelo": "frango_shawarma_monte", "tam": [0.12, 0.025, 0.05]},
+    "picles_shawarma": {"estacoes": ["estacao_discos"], "nivel": 8, "preco_liberar": 0, "custo_caixa": 14, "unidades_caixa": 12, "cor": "#D56C93", "modelo": "picles_monte", "tam": [0.08, 0.015, 0.03]},
+    "toum": {"estacoes": ["estacao_discos"], "nivel": 8, "preco_liberar": 0, "custo_caixa": 16, "unidades_caixa": 14, "cor": "#FFFBEF", "modelo": "toum_potinho", "tam": [0.07, 0.035, 0.07]},
+    "massa_coxinha": {"estacoes": ["estacao_frituras"], "nivel": 5, "preco_liberar": 0, "custo_caixa": 30, "unidades_caixa": 10, "cor": "#EBCB8E", "modelo": "coxinha_casa_massa", "tam": [0.05, 0.075, 0.05]},
+    "farinha_rosca": {"estacoes": ["estacao_frituras", "estacao_massas"], "nivel": 5, "preco_liberar": 0, "custo_caixa": 10, "unidades_caixa": 16, "cor": "#D9A85E", "modelo": "tigela_rosca", "tam": [0.15, 0.045, 0.15]},
+    "falafel": {"estacoes": ["estacao_frituras"], "nivel": 6, "preco_liberar": 190, "custo_caixa": 24, "unidades_caixa": 10, "cor": "#8FA05A", "modelo": "falafel_cru", "tam": [0.045, 0.03, 0.045]},
+    "pita": {"estacoes": ["estacao_frituras"], "nivel": 6, "preco_liberar": 0, "custo_caixa": 16, "unidades_caixa": 10, "cor": "#E9CE9E", "modelo": "pita_aberto", "tam": [0.14, 0.075, 0.05]},
+    "tahine": {"estacoes": ["estacao_frituras"], "nivel": 6, "preco_liberar": 0, "custo_caixa": 24, "unidades_caixa": 14, "cor": "#E5CFA2", "modelo": "tahine_potinho", "tam": [0.07, 0.035, 0.07]},
+    "massa_churro": {"estacoes": ["estacao_frituras"], "nivel": 6, "preco_liberar": 170, "custo_caixa": 16, "unidades_caixa": 12, "cor": "#EFCF93", "modelo": "churro_cru", "tam": [0.13, 0.02, 0.02]},
+    "doce_leite": {"estacoes": ["estacao_frituras", "estacao_doces"], "nivel": 6, "preco_liberar": 0, "custo_caixa": 24, "unidades_caixa": 14, "cor": "#B5702F", "modelo": "doce_leite_potinho", "tam": [0.07, 0.035, 0.07]},
+    "camarao_empanar": {"estacoes": ["estacao_frituras"], "nivel": 7, "preco_liberar": 260, "custo_caixa": 76, "unidades_caixa": 8, "cor": "#F2B79A", "modelo": "camarao_cru", "tam": [0.055, 0.02, 0.05]},
+    "massa_acaraje": {"estacoes": ["estacao_frituras"], "nivel": 7, "preco_liberar": 230, "custo_caixa": 22, "unidades_caixa": 10, "cor": "#EADBB2", "modelo": "acaraje_cru", "tam": [0.085, 0.05, 0.07]},
+    "vatapa": {"estacoes": ["estacao_frituras"], "nivel": 7, "preco_liberar": 0, "custo_caixa": 28, "unidades_caixa": 12, "cor": "#E8A53A", "modelo": "vatapa_colherada", "tam": [0.06, 0.02, 0.045]},
+    "camarao_seco": {"estacoes": ["estacao_frituras"], "nivel": 7, "preco_liberar": 0, "custo_caixa": 40, "unidades_caixa": 12, "cor": "#E07B45", "modelo": "camarao_seco", "tam": [0.035, 0.012, 0.03]},
+    "arroz_sushi": {"estacoes": ["estacao_sushi"], "nivel": 6, "preco_liberar": 0, "custo_caixa": 20, "unidades_caixa": 14, "cor": "#FBF8F0", "modelo": "arroz_sushi_monte", "tam": [0.11, 0.05, 0.1]},
+    "nori": {"estacoes": ["estacao_sushi", "estacao_massas"], "nivel": 6, "preco_liberar": 0, "custo_caixa": 18, "unidades_caixa": 14, "cor": "#1F3326", "modelo": "nori_folha", "tam": [0.21, 0.002, 0.19]},
+    "pepino": {"estacoes": ["estacao_sushi"], "nivel": 6, "preco_liberar": 0, "custo_caixa": 10, "unidades_caixa": 12, "cor": "#7CB45A", "modelo": "pepino_tira", "tam": [0.19, 0.012, 0.012]},
+    "gergelim": {"estacoes": ["estacao_sushi", "estacao_doces"], "nivel": 6, "preco_liberar": 0, "custo_caixa": 12, "unidades_caixa": 20, "cor": "#F1DDB0", "modelo": "gergelim_potinho", "tam": [0.07, 0.035, 0.07]},
+    "salmao": {"estacoes": ["estacao_sushi"], "nivel": 7, "preco_liberar": 280, "custo_caixa": 96, "unidades_caixa": 8, "cor": "#F58A54", "modelo": "salmao_bloco", "tam": [0.19, 0.045, 0.07]},
+    "gengibre": {"estacoes": ["estacao_sushi"], "nivel": 7, "preco_liberar": 0, "custo_caixa": 14, "unidades_caixa": 14, "cor": "#F7C6B4", "modelo": "gengibre_monte", "tam": [0.04, 0.02, 0.035]},
+    "shoyu": {"estacoes": ["estacao_sushi", "estacao_wok", "estacao_frituras"], "nivel": 7, "preco_liberar": 0, "custo_caixa": 16, "unidades_caixa": 16, "cor": "#3A1E14", "modelo": "shoyu_garrafinha", "tam": [0.05, 0.13, 0.05]},
+    "cream_cheese": {"estacoes": ["estacao_sushi"], "nivel": 8, "preco_liberar": 180, "custo_caixa": 34, "unidades_caixa": 12, "cor": "#FFFDF5", "modelo": "cream_cheese_tira", "tam": [0.1, 0.014, 0.014]},
+    "kani": {"estacoes": ["estacao_sushi"], "nivel": 9, "preco_liberar": 240, "custo_caixa": 44, "unidades_caixa": 12, "cor": "#F2603F", "modelo": "kani_bastao", "tam": [0.19, 0.016, 0.016]},
+    "abacate": {"estacoes": ["estacao_sushi"], "nivel": 9, "preco_liberar": 0, "custo_caixa": 20, "unidades_caixa": 12, "cor": "#B8CF5E", "modelo": "abacate_tira", "tam": [0.19, 0.014, 0.016]},
+    "espaguete": {"estacoes": ["estacao_massas"], "nivel": 6, "preco_liberar": 0, "custo_caixa": 14, "unidades_caixa": 12, "cor": "#EFCF76", "modelo": "espaguete_solto", "tam": [0.13, 0.035, 0.13]},
+    "molho_pomodoro": {"estacoes": ["estacao_massas"], "nivel": 6, "preco_liberar": 0, "custo_caixa": 18, "unidades_caixa": 12, "cor": "#CE3A22", "modelo": "molho_pomodoro_potinho", "tam": [0.085, 0.045, 0.085]},
+    "pecorino": {"estacoes": ["estacao_massas"], "nivel": 6, "preco_liberar": 0, "custo_caixa": 48, "unidades_caixa": 16, "cor": "#F7E3A2", "modelo": "pecorino_pedaco", "tam": [0.11, 0.05, 0.07]},
+    "pesto": {"estacoes": ["estacao_massas"], "nivel": 7, "preco_liberar": 220, "custo_caixa": 40, "unidades_caixa": 12, "cor": "#5E8F2E", "modelo": "pesto_potinho", "tam": [0.085, 0.045, 0.085]},
+    "nhoque": {"estacoes": ["estacao_massas"], "nivel": 8, "preco_liberar": 230, "custo_caixa": 26, "unidades_caixa": 10, "cor": "#EFD596", "modelo": "nhoque_unidade", "tam": [0.026, 0.018, 0.02]},
+    "guanciale": {"estacoes": ["estacao_massas"], "nivel": 8, "preco_liberar": 280, "custo_caixa": 62, "unidades_caixa": 10, "cor": "#D9705A", "modelo": "guanciale_cubo_cru", "tam": [0.022, 0.022, 0.022]},
+    "gema_pecorino": {"estacoes": ["estacao_massas"], "nivel": 8, "preco_liberar": 0, "custo_caixa": 28, "unidades_caixa": 12, "cor": "#F5BE45", "modelo": "gema_pecorino_potinho", "tam": [0.085, 0.045, 0.085]},
+    "macarrao_lamen": {"estacoes": ["estacao_massas"], "nivel": 9, "preco_liberar": 0, "custo_caixa": 20, "unidades_caixa": 12, "cor": "#F2D581", "modelo": "lamen_ninho", "tam": [0.13, 0.03, 0.13]},
+    "caldo_lamen": {"estacoes": ["estacao_massas"], "nivel": 9, "preco_liberar": 340, "custo_caixa": 48, "unidades_caixa": 10, "cor": "#B8722C", "modelo": "tigela_sopa", "tam": [0.2, 0.075, 0.2]},
+    "chashu": {"estacoes": ["estacao_massas"], "nivel": 9, "preco_liberar": 0, "custo_caixa": 64, "unidades_caixa": 10, "cor": "#B86B4A", "modelo": "chashu_fatia", "tam": [0.06, 0.008, 0.055]},
+    "ovo_ajitama": {"estacoes": ["estacao_massas"], "nivel": 9, "preco_liberar": 0, "custo_caixa": 20, "unidades_caixa": 12, "cor": "#F3A83B", "modelo": "ovo_ajitama", "tam": [0.045, 0.024, 0.035]},
+    "cebolinha": {"estacoes": ["estacao_massas"], "nivel": 9, "preco_liberar": 0, "custo_caixa": 8, "unidades_caixa": 16, "cor": "#6FAE3E", "modelo": "cebolinha_monte", "tam": [0.035, 0.015, 0.035]},
+    "ovo_mexido": {"estacoes": ["estacao_wok"], "nivel": 7, "preco_liberar": 0, "custo_caixa": 20, "unidades_caixa": 12, "cor": "#F6CC4D", "modelo": "ovo_mexido_monte", "tam": [0.075, 0.025, 0.07]},
+    "camarao": {"estacoes": ["estacao_wok", "estacao_sushi"], "nivel": 7, "preco_liberar": 0, "custo_caixa": 80, "unidades_caixa": 10, "cor": "#F28C6A", "modelo": "camarao_pronto", "tam": [0.055, 0.02, 0.05]},
+    "ervilha": {"estacoes": ["estacao_wok"], "nivel": 7, "preco_liberar": 0, "custo_caixa": 10, "unidades_caixa": 14, "cor": "#6DB33F", "modelo": "ervilha_monte", "tam": [0.05, 0.02, 0.045]},
+    "macarrao_yakisoba": {"estacoes": ["estacao_wok"], "nivel": 8, "preco_liberar": 240, "custo_caixa": 22, "unidades_caixa": 10, "cor": "#E9C070", "modelo": "yakisoba_ninho", "tam": [0.13, 0.04, 0.13]},
+    "carne_tirinhas": {"estacoes": ["estacao_wok"], "nivel": 8, "preco_liberar": 0, "custo_caixa": 60, "unidades_caixa": 10, "cor": "#8A4630", "modelo": "carne_tirinhas_pronto", "tam": [0.08, 0.025, 0.07]},
+    "brocolis": {"estacoes": ["estacao_wok"], "nivel": 8, "preco_liberar": 0, "custo_caixa": 14, "unidades_caixa": 12, "cor": "#4C8B34", "modelo": "brocolis", "tam": [0.045, 0.045, 0.045]},
+    "repolho": {"estacoes": ["estacao_wok"], "nivel": 8, "preco_liberar": 0, "custo_caixa": 8, "unidades_caixa": 12, "cor": "#CFE0A0", "modelo": "repolho_monte", "tam": [0.08, 0.03, 0.07]},
+    "bulgogi": {"estacoes": ["estacao_wok"], "nivel": 9, "preco_liberar": 320, "custo_caixa": 70, "unidades_caixa": 10, "cor": "#6E3823", "modelo": "bulgogi_monte", "tam": [0.06, 0.025, 0.055]},
+    "espinafre": {"estacoes": ["estacao_wok", "estacao_sushi"], "nivel": 9, "preco_liberar": 0, "custo_caixa": 12, "unidades_caixa": 12, "cor": "#2F6B32", "modelo": "espinafre_monte", "tam": [0.06, 0.025, 0.055]},
+    "broto_feijao": {"estacoes": ["estacao_wok", "estacao_massas"], "nivel": 8, "preco_liberar": 0, "custo_caixa": 10, "unidades_caixa": 12, "cor": "#F3EBCB", "modelo": "broto_monte", "tam": [0.06, 0.025, 0.055]},
+    "cenoura_tirinhas": {"estacoes": ["estacao_wok", "estacao_sushi"], "nivel": 9, "preco_liberar": 0, "custo_caixa": 10, "unidades_caixa": 12, "cor": "#F07F24", "modelo": "cenoura_tirinhas_monte", "tam": [0.06, 0.025, 0.055]},
+    "ovo_bibimbap": {"estacoes": ["estacao_wok"], "nivel": 9, "preco_liberar": 0, "custo_caixa": 18, "unidades_caixa": 12, "cor": "#F9C534", "modelo": "ovo_frito", "tam": [0.1, 0.02, 0.1]},
+    "gochujang": {"estacoes": ["estacao_wok"], "nivel": 9, "preco_liberar": 0, "custo_caixa": 24, "unidades_caixa": 14, "cor": "#B7261B", "modelo": "gochujang_potinho", "tam": [0.07, 0.035, 0.07]},
+    "massa_panqueca": {"estacoes": ["estacao_discos"], "nivel": 5, "preco_liberar": 0, "custo_caixa": 14, "unidades_caixa": 12, "cor": "#F3DFA8", "modelo": "massa_panqueca_tigela", "tam": [0.12, 0.05, 0.12]},
+    "manteiga": {"estacoes": ["estacao_discos"], "nivel": 5, "preco_liberar": 0, "custo_caixa": 18, "unidades_caixa": 16, "cor": "#F8E08A", "modelo": "manteiga_cubo", "tam": [0.035, 0.025, 0.03]},
+    "xarope_bordo": {"estacoes": ["estacao_discos"], "nivel": 5, "preco_liberar": 120, "custo_caixa": 36, "unidades_caixa": 16, "cor": "#B8601C", "modelo": "xarope_bordo_garrafa", "tam": [0.05, 0.12, 0.045]},
+    "massa_empanada": {"estacoes": ["estacao_frituras"], "nivel": 6, "preco_liberar": 0, "custo_caixa": 14, "unidades_caixa": 12, "cor": "#F0D9A6", "modelo": "empanada_disco", "tam": [0.15, 0.006, 0.15]},
+    "carne_empanada": {"estacoes": ["estacao_frituras"], "nivel": 6, "preco_liberar": 180, "custo_caixa": 46, "unidades_caixa": 10, "cor": "#8A4A2B", "modelo": "recheio_empanada_monte", "tam": [0.07, 0.025, 0.05]},
+    "chimichurri": {"estacoes": ["estacao_frituras"], "nivel": 6, "preco_liberar": 0, "custo_caixa": 20, "unidades_caixa": 14, "cor": "#5E8F2E", "modelo": "chimichurri_potinho", "tam": [0.07, 0.035, 0.07]},
+    "espetinho": {"estacoes": ["estacao_discos"], "nivel": 7, "preco_liberar": 250, "custo_caixa": 62, "unidades_caixa": 10, "cor": "#C9785A", "modelo": "espetinho_cru", "tam": [0.2, 0.03, 0.03]},
+    "oregano_grego": {"estacoes": ["estacao_discos"], "nivel": 7, "preco_liberar": 0, "custo_caixa": 10, "unidades_caixa": 20, "cor": "#7A8F45", "modelo": "oregano_potinho", "tam": [0.07, 0.035, 0.07]},
+    "tzatziki": {"estacoes": ["estacao_discos"], "nivel": 7, "preco_liberar": 0, "custo_caixa": 22, "unidades_caixa": 14, "cor": "#F6FAF0", "modelo": "tzatziki_potinho", "tam": [0.07, 0.035, 0.07]},
+    "cebola_roxa": {"estacoes": ["estacao_sushi", "estacao_discos", "estacao_wok"], "nivel": 7, "preco_liberar": 0, "custo_caixa": 10, "unidades_caixa": 14, "cor": "#B0538F", "modelo": "cebola_roxa_monte", "tam": [0.07, 0.025, 0.06]},
+    "peixe_branco": {"estacoes": ["estacao_sushi"], "nivel": 7, "preco_liberar": 260, "custo_caixa": 82, "unidades_caixa": 8, "cor": "#F7E6DE", "modelo": "peixe_branco_bloco", "tam": [0.19, 0.045, 0.07]},
+    "batata_doce": {"estacoes": ["estacao_sushi"], "nivel": 7, "preco_liberar": 0, "custo_caixa": 12, "unidades_caixa": 12, "cor": "#E9812F", "modelo": "batata_doce_rodelas", "tam": [0.08, 0.02, 0.05]},
+    "choclo": {"estacoes": ["estacao_sushi"], "nivel": 7, "preco_liberar": 0, "custo_caixa": 14, "unidades_caixa": 12, "cor": "#F7E7AE", "modelo": "choclo_monte", "tam": [0.06, 0.025, 0.05]},
+    "massa_jiaozi": {"estacoes": ["estacao_wok"], "nivel": 7, "preco_liberar": 0, "custo_caixa": 14, "unidades_caixa": 12, "cor": "#F6EBD2", "modelo": "jiaozi_disco", "tam": [0.1, 0.004, 0.1]},
+    "carne_jiaozi": {"estacoes": ["estacao_wok"], "nivel": 7, "preco_liberar": 210, "custo_caixa": 44, "unidades_caixa": 10, "cor": "#C98C6A", "modelo": "recheio_jiaozi_monte", "tam": [0.045, 0.02, 0.035]},
+    "macarrao_arroz": {"estacoes": ["estacao_wok", "estacao_massas", "estacao_sushi"], "nivel": 8, "preco_liberar": 0, "custo_caixa": 18, "unidades_caixa": 12, "cor": "#FBF6EA", "modelo": "macarrao_arroz_ninho", "tam": [0.13, 0.035, 0.13]},
+    "tamarindo": {"estacoes": ["estacao_wok", "estacao_frituras"], "nivel": 8, "preco_liberar": 230, "custo_caixa": 26, "unidades_caixa": 14, "cor": "#6E3A1C", "modelo": "tamarindo_potinho", "tam": [0.07, 0.035, 0.07]},
+    "amendoim": {"estacoes": ["estacao_wok", "estacao_sushi"], "nivel": 8, "preco_liberar": 0, "custo_caixa": 16, "unidades_caixa": 16, "cor": "#D9A45B", "modelo": "amendoim_potinho", "tam": [0.07, 0.035, 0.07]},
+    "banana_terra": {"estacoes": ["estacao_chef"], "nivel": 8, "preco_liberar": 0, "custo_caixa": 14, "unidades_caixa": 12, "cor": "#D98A24", "modelo": "banana_terra_monte", "tam": [0.08, 0.02, 0.06]},
+    "caldo_pho": {"estacoes": ["estacao_massas"], "nivel": 9, "preco_liberar": 300, "custo_caixa": 44, "unidades_caixa": 10, "cor": "#D9A65A", "modelo": "tigela_sopa", "tam": [0.2, 0.075, 0.2]},
+    "carne_fina": {"estacoes": ["estacao_massas"], "nivel": 9, "preco_liberar": 0, "custo_caixa": 74, "unidades_caixa": 10, "cor": "#C2453E", "modelo": "carne_fina_crua", "tam": [0.09, 0.012, 0.06]},
+    "ervas_pho": {"estacoes": ["estacao_massas", "estacao_sushi"], "nivel": 9, "preco_liberar": 0, "custo_caixa": 14, "unidades_caixa": 12, "cor": "#3F8F3A", "modelo": "ervas_pho_monte", "tam": [0.06, 0.03, 0.055]},
+    "queijo_oaxaca": {"estacoes": ["estacao_discos"], "nivel": 6, "preco_liberar": 0, "custo_caixa": 22, "unidades_caixa": 12, "cor": "#FBF3DC", "modelo": "queijo_oaxaca_monte", "tam": [0.08, 0.022, 0.06]},
+    "jalapeno": {"estacoes": ["estacao_discos"], "nivel": 6, "preco_liberar": 0, "custo_caixa": 12, "unidades_caixa": 14, "cor": "#5E9E3A", "modelo": "jalapeno_rodelas", "tam": [0.06, 0.012, 0.05]},
+    "batata_lascas": {"estacoes": ["estacao_chef"], "nivel": 6, "preco_liberar": 0, "custo_caixa": 12, "unidades_caixa": 12, "cor": "#EBC96A", "modelo": "batata_lascas_monte", "tam": [0.08, 0.025, 0.07]},
+    "ovo_batido": {"estacoes": ["estacao_chef"], "nivel": 6, "preco_liberar": 0, "custo_caixa": 16, "unidades_caixa": 12, "cor": "#F7D05A", "modelo": "ovo_batido_tigela", "tam": [0.12, 0.05, 0.12]},
+    "aioli": {"estacoes": ["estacao_chef"], "nivel": 6, "preco_liberar": 120, "custo_caixa": 18, "unidades_caixa": 14, "cor": "#FBF3D6", "modelo": "aioli_potinho", "tam": [0.07, 0.035, 0.07]},
+    "danmuji": {"estacoes": ["estacao_sushi"], "nivel": 8, "preco_liberar": 200, "custo_caixa": 18, "unidades_caixa": 14, "cor": "#F5D233", "modelo": "danmuji_tira", "tam": [0.19, 0.012, 0.012]},
+    "massa_folhada": {"estacoes": ["estacao_doces"], "nivel": 5, "preco_liberar": 0, "custo_caixa": 18, "unidades_caixa": 12, "cor": "#EFD59A", "modelo": "massa_folhada_rolinho", "tam": [0.055, 0.04, 0.055]},
+    "creme_nata": {"estacoes": ["estacao_doces"], "nivel": 5, "preco_liberar": 0, "custo_caixa": 22, "unidades_caixa": 12, "cor": "#F8DD80", "modelo": "creme_nata_tigela", "tam": [0.12, 0.05, 0.12]},
+    "canela": {"estacoes": ["estacao_doces"], "nivel": 5, "preco_liberar": 0, "custo_caixa": 10, "unidades_caixa": 20, "cor": "#9A5A2E", "modelo": "canela_potinho", "tam": [0.07, 0.035, 0.07]},
+    "massa_samosa": {"estacoes": ["estacao_frituras"], "nivel": 7, "preco_liberar": 0, "custo_caixa": 14, "unidades_caixa": 12, "cor": "#F0DDB0", "modelo": "samosa_disco", "tam": [0.15, 0.005, 0.15]},
+    "batata_ervilha": {"estacoes": ["estacao_frituras"], "nivel": 7, "preco_liberar": 190, "custo_caixa": 22, "unidades_caixa": 12, "cor": "#E3BE55", "modelo": "batata_ervilha_monte", "tam": [0.07, 0.025, 0.05]},
+    "papel_arroz": {"estacoes": ["estacao_sushi"], "nivel": 8, "preco_liberar": 210, "custo_caixa": 18, "unidades_caixa": 14, "cor": "#F4F2EA", "modelo": "papel_arroz", "tam": [0.21, 0.004, 0.21]},
+    "biscoito_maicena": {"estacoes": ["estacao_doces"], "nivel": 6, "preco_liberar": 160, "custo_caixa": 16, "unidades_caixa": 14, "cor": "#F3E2B8", "modelo": "alfajor_base", "tam": [0.13, 0.018, 0.13]},
+    "arroz_glutinoso": {"estacoes": ["estacao_doces"], "nivel": 8, "preco_liberar": 220, "custo_caixa": 20, "unidades_caixa": 12, "cor": "#FBF8EE", "modelo": "arroz_glutinoso_montinho", "tam": [0.09, 0.035, 0.075]},
+    "manga": {"estacoes": ["estacao_doces"], "nivel": 8, "preco_liberar": 0, "custo_caixa": 24, "unidades_caixa": 12, "cor": "#F6A821", "modelo": "manga_fatias_monte", "tam": [0.1, 0.024, 0.075]},
+    "massa_loukoumades": {"estacoes": ["estacao_frituras"], "nivel": 6, "preco_liberar": 150, "custo_caixa": 16, "unidades_caixa": 14, "cor": "#F3E3B8", "modelo": "massa_loukoumades_tigela", "tam": [0.12, 0.05, 0.12]},
+    "nozes": {"estacoes": ["estacao_frituras"], "nivel": 6, "preco_liberar": 0, "custo_caixa": 26, "unidades_caixa": 14, "cor": "#A9733F", "modelo": "nozes_potinho", "tam": [0.07, 0.035, 0.07]},
+    "espeto_suya": {"estacoes": ["estacao_discos"], "nivel": 8, "preco_liberar": 260, "custo_caixa": 64, "unidades_caixa": 10, "cor": "#B5533F", "modelo": "espeto_suya_cru", "tam": [0.21, 0.022, 0.04]},
+    "yaji": {"estacoes": ["estacao_discos"], "nivel": 8, "preco_liberar": 0, "custo_caixa": 18, "unidades_caixa": 18, "cor": "#C8612B", "modelo": "yaji_potinho", "tam": [0.07, 0.035, 0.07]},
+    "macarrao_cotovelo": {"estacoes": ["estacao_massas"], "nivel": 7, "preco_liberar": 0, "custo_caixa": 14, "unidades_caixa": 12, "cor": "#F3D37A", "modelo": "macarrao_cotovelo_monte", "tam": [0.1, 0.03, 0.09]},
+    "molho_cheddar": {"estacoes": ["estacao_massas"], "nivel": 7, "preco_liberar": 200, "custo_caixa": 28, "unidades_caixa": 12, "cor": "#F0962B", "modelo": "cheddar_potinho", "tam": [0.085, 0.045, 0.085]}
+  },
+  "receitas": {
+    "brigadeiro": {
+      "estacao": "estacao_doces", "cozinha": "brasil", "ingredientes": ["leite_condensado", "cacau", "granulado"], "preco": 24, "peso": 3, "passos": ["mexer", "moldar", "empanar"], "louca": "prato_doces", "base": ["leite_condensado", "cacau"], "mao": ["brigadeiro_granulado", 1.4],
+      "visual": [{"m": "forminha", "p": [-0.045, 0.012, 0.022], "e": 1.6}, {"m": "brigadeiro_granulado", "p": [-0.045, 0.02, 0.022], "e": 1.6}, {"m": "forminha", "p": [0.045, 0.012, 0.026], "g": 40, "e": 1.6}, {"m": "brigadeiro_granulado", "p": [0.045, 0.02, 0.026], "g": 40, "e": 1.6}, {"m": "forminha", "p": [0, 0.012, -0.045], "g": 80, "e": 1.6}, {"m": "brigadeiro_granulado", "p": [0, 0.02, -0.045], "g": 80, "e": 1.6}],
+      "cfg": {
+        "mexer": {"vaso": "loja:panela_doce", "raio": 0.085, "liquido": ["#8A5A3A", "#3E2114"], "alto": 0.045, "segundos": 5.5, "lento": 1.5, "rapido": 4.6, "txt": "brigadeiro"},
+        "moldar": {"n": 3, "apertos": 2, "faixa": [0.5, 0.72], "de": "brigadeiro_bola", "ate": "brigadeiro_bola", "e": 1.5, "txt": "brigadeiro"},
+        "empanar": {"n": 3, "tigelas": ["tigela_granulado"], "de": "brigadeiro_bola", "ate": ["brigadeiro_granulado"], "e": 1.5, "ing": "granulado", "txt": "granulado"}
+      }
+    },
+    "acai_tigela": {
+      "estacao": "estacao_doces", "cozinha": "brasil", "ingredientes": ["acai", "banana", "morango", "granola", "mel"], "preco": 26, "peso": 3, "passos": ["empratar", "regar"], "louca": "", "base": ["acai"], "mao": ["@colher", "#4B1F47"], "tirar": ["banana", "morango", "granola", "mel"],
+      "lugares": {"banana": [-0.032, 0.0, 0.066, 0], "morango": [0.034, -0.022, 0.066, 0], "granola": [0.022, 0.036, 0.066, 30]},
+      "visual": [{"m": "acai_tigela", "p": [0, 0, 0]}],
+      "cfg": {
+        "empratar": {"cena": [{"m": "acai_tigela", "p": [0, 0, 0]}], "ings": ["banana", "morango", "granola"]},
+        "regar": {"ing": "mel", "cor": "#E8A21D", "raio": 0.055, "y": 0.082, "cena": ["@prato"], "modelo": "mel_pote"}
+      }
+    },
+    "creme_brulee": {
+      "estacao": "estacao_doces", "cozinha": "franca", "ingredientes": ["creme_brulee", "acucar"], "preco": 32, "peso": 2, "passos": ["polvilhar", "macarico"], "louca": "prato_sobremesa", "base": ["creme_brulee"], "mao": ["@colher", "#F6DE9A"],
+      "visual": [{"m": "ramequim_creme", "p": [0, 0.012, 0]}, {"m": "@macarico", "p": [0, 0.0535, 0]}],
+      "cfg": {
+        "polvilhar": {"ing": "acucar", "cor": "#FFFFFF", "grao": 0.0028, "raio": 0.034, "y": 0.053, "cena": [{"m": "prato_sobremesa", "p": [0, 0, 0]}, {"m": "ramequim_creme", "p": [0, 0.012, 0]}], "modelo": "loja:peneirinha", "txt": "acucar"},
+        "macarico": {"raio": 0.044, "y": 0.0525, "cores": ["#F6DE9A", "#B4601A", "#2A1710"], "cena": [{"m": "prato_sobremesa", "p": [0, 0, 0]}, {"m": "ramequim_creme", "p": [0, 0.012, 0]}]}
+      }
+    },
+    "tiramisu": {
+      "estacao": "estacao_doces", "cozinha": "italia", "ingredientes": ["biscoito_champagne", "mascarpone", "cacau"], "preco": 36, "peso": 2, "passos": ["camadas", "polvilhar"], "louca": "prato_sobremesa", "base": ["biscoito_champagne", "mascarpone"], "mao": ["@garfo", "mascarpone_camada"],
+      "visual": ["@camadas", {"m": "@pitadas", "p": [0, 0, 0]}],
+      "cfg": {
+        "camadas": {"camadas": ["tiramisu_base", "mascarpone_camada", "tiramisu_base", "mascarpone_camada"], "altos": [0.02, 0.018, 0.02, 0.018], "y": 0.012, "cena": [{"m": "prato_sobremesa", "p": [0, 0, 0]}]},
+        "polvilhar": {"ing": "cacau", "cor": "#4A2A1C", "grao": 0.003, "raio": 0.045, "y": 0.09, "cena": [{"m": "prato_sobremesa", "p": [0, 0, 0]}, "@camadas"], "modelo": "loja:peneirinha", "txt": "cacau"}
+      }
+    },
+    "tapioca_queijo_coco": {
+      "estacao": "estacao_discos", "cozinha": "brasil", "ingredientes": ["goma_tapioca", "queijo_coalho", "coco_ralado"], "preco": 24, "peso": 3, "passos": ["espalhar", "empratar", "dobrar"], "louca": "prato_raso", "base": ["goma_tapioca"], "mao": ["tapioca_dobrada", 0.55], "tirar": ["coco_ralado"],
+      "lugares": {"queijo_coalho": [-0.045, -0.028, 0.006, 0], "coco_ralado": [-0.045, 0.036, 0.006, 20]},
+      "visual": [{"m": "tapioca_dobrada", "p": [0, 0.012, 0], "g": -12, "e": 1.1}],
+      "cfg": {
+        "espalhar": {"forma": "disco", "estilo": "goma", "raio": 0.125, "boca": 1, "onde": [0, 0.004, 0], "tempo": 11, "txt": "goma"},
+        "empratar": {"boca": 1, "cena": ["@disco"], "disco": ["#FFFDF6", 0.125]},
+        "dobrar": {"boca": 1, "dobras": 1, "raio": 0.125, "cor": "#FFFDF6", "final": "tapioca_dobrada", "ex": 1.1, "g": -90}
+      }
+    },
+    "tacos_pastor": {
+      "estacao": "estacao_discos", "cozinha": "mexico", "ingredientes": ["tortilha", "carne_pastor", "abacaxi", "cebola_coentro", "limao"], "preco": 32, "peso": 3, "passos": ["virar", "empratar"], "louca": "prato_raso", "base": ["tortilha"], "copias": {"carne_pastor": [0.104, 0], "abacaxi": [0.104, 0], "cebola_coentro": [0.104, 0]}, "mao": ["taco_pastor", 0.7], "tirar": ["abacaxi", "cebola_coentro", "limao"],
+      "lugares": {"carne_pastor": [-0.052, 0, 0.018, 80], "abacaxi": [-0.058, 0.028, 0.034, 0], "cebola_coentro": [-0.046, -0.03, 0.034, 10], "limao": [0, 0.098, 0.012, 0]},
+      "visual": [{"m": "tortilha", "p": [-0.052, 0.012, 0], "e": 0.95}, {"m": "tortilha", "p": [0.052, 0.014, 0], "g": 30, "e": 0.95}],
+      "cfg": {
+        "virar": {"n": 2, "modelo": "tortilha", "fixo": 1, "tempo": 3.6, "margem": 2.6, "vira": 1, "raio": 0.09, "chapa": 1, "txt": "tortilha", "ex": 1.0},
+        "empratar": {"cena": [{"m": "prato_raso", "p": [0, 0, 0]}, {"m": "tortilha", "p": [-0.052, 0.012, 0], "e": 0.95}, {"m": "tortilha", "p": [0.052, 0.014, 0], "g": 30, "e": 0.95}]}
+      }
+    },
+    "crepe_morango": {
+      "estacao": "estacao_discos", "cozinha": "franca", "ingredientes": ["massa_crepe", "creme_avela", "morango", "acucar"], "preco": 32, "peso": 2, "passos": ["espalhar", "empratar", "dobrar", "polvilhar"], "louca": "prato_raso", "base": ["massa_crepe"], "mao": ["crepe_dobrado", 0.5], "tirar": ["creme_avela", "morango"],
+      "lugares": {"creme_avela": [-0.05, 0.0, 0.006, 0], "morango": [-0.052, -0.004, 0.018, 15]},
+      "visual": [{"m": "crepe_dobrado", "p": [0, 0.012, 0], "e": 1.25}, {"m": "@pitadas", "p": [0, 0, 0]}],
+      "cfg": {
+        "espalhar": {"forma": "disco", "estilo": "crepe", "raio": 0.16, "boca": 1, "onde": [0, 0.003, 0], "tempo": 8, "pincel": 0.052, "txt": "crepe", "mao": "loja:rodinho_crepe"},
+        "empratar": {"boca": 1, "cena": ["@disco"], "disco": ["#F0D290", 0.16]},
+        "dobrar": {"boca": 1, "dobras": 2, "raio": 0.16, "cor": "#F0D290", "final": "crepe_dobrado", "ex": 1.25},
+        "polvilhar": {"ing": "acucar", "cor": "#FFFFFF", "grao": 0.0026, "raio": 0.055, "y": 0.041, "cena": [{"m": "prato_raso", "p": [0, 0, 0]}, {"m": "crepe_dobrado", "p": [0, 0.012, 0], "e": 1.25}], "modelo": "loja:peneirinha", "txt": "acucar"}
+      }
+    },
+    "shawarma_frango": {
+      "estacao": "estacao_discos", "cozinha": "arabe", "ingredientes": ["pao_sirio", "frango_shawarma", "picles_shawarma", "salada", "toum"], "preco": 42, "peso": 2, "passos": ["virar", "empratar", "regar", "enrolar"], "louca": "prato_raso", "base": ["pao_sirio"], "mao": ["shawarma_rolo", 0.6], "esconde": 1, "tirar": ["picles_shawarma", "salada", "toum"],
+      "lugares": {"frango_shawarma": [0, 0.0, 0.01, 0], "picles_shawarma": [-0.03, 0.034, 0.01, 0], "salada": [0.036, -0.036, 0.01, 0]},
+      "visual": [{"m": "shawarma_rolo", "p": [-0.03, 0.012, 0], "g": 62}, {"m": "shawarma_rolo", "p": [0.035, 0.012, 0.01], "g": 62}],
+      "cfg": {
+        "virar": {"n": 1, "modelo": "pao_sirio", "fixo": 1, "tempo": 3.4, "margem": 2.4, "vira": 1, "raio": 0, "chapa": 1, "txt": "pao"},
+        "empratar": {"cena": [{"m": "pao_sirio", "p": [0, 0, 0], "e": 1.35}], "ings": ["frango_shawarma", "picles_shawarma", "salada"]},
+        "regar": {"ing": "toum", "cor": "#FFFBEF", "raio": 0.06, "y": 0.038, "cena": [{"m": "pao_sirio", "p": [0, 0, 0], "e": 1.35}, "@montado"], "modelo": "toum_potinho"},
+        "enrolar": {"tipo": "rolo", "fundo": 0.27, "largo": 0.2, "raio": 0.03, "cor": "#E3BC82", "cena": [{"m": "pao_sirio", "p": [0, 0, 0], "e": 1.35}, "@montado", "@risco"], "txt": "shawarma"}
+      }
+    },
+    "coxinha_casa": {
+      "estacao": "estacao_frituras", "cozinha": "brasil", "ingredientes": ["massa_coxinha", "farinha_rosca"], "preco": 24, "peso": 3, "passos": ["moldar", "empanar", "fritar"], "louca": "cesta_papel", "base": ["massa_coxinha"], "mao": ["coxinha_casa_pronto", 0.8],
+      "visual": [{"m": "coxinha_casa~", "p": [-0.045, 0.012, 0.01], "g": 10}, {"m": "coxinha_casa~", "p": [0.045, 0.012, 0.012], "g": 50}, {"m": "coxinha_casa~", "p": [0, 0.012, -0.032], "g": 100}],
+      "cfg": {
+        "moldar": {"n": 3, "apertos": 2, "faixa": [0.62, 0.84], "de": "coxinha_casa_massa", "ate": "coxinha_casa_massa", "e": 1.0, "txt": "coxinha"},
+        "empanar": {"n": 3, "tigelas": ["tigela_ovo", "tigela_rosca"], "de": "coxinha_casa_massa", "ate": ["coxinha_casa_massa", "coxinha_casa_cru"], "ing": "farinha_rosca", "txt": "coxinha"},
+        "fritar": {"n": 3, "modelo": "coxinha_casa", "tempo": 4.6, "margem": 3.0, "vira": 1, "raio": 0.075, "oleo": "#D9A03A"}
+      }
+    },
+    "falafel_pita": {
+      "estacao": "estacao_frituras", "cozinha": "arabe", "ingredientes": ["falafel", "pita", "salada", "tahine"], "preco": 30, "peso": 2, "passos": ["moldar", "fritar", "empratar"], "louca": "prato_raso", "base": ["falafel"], "mao": ["falafel_pronto", 0.9], "tirar": ["salada", "tahine"],
+      "lugares": {"pita": [0, 0.02, 0.012, 0], "salada": [-0.01, -0.015, 0.05, 0], "tahine": [0.098, -0.045, 0.012, 0]},
+      "visual": [{"m": "falafel~", "p": [-0.085, 0.012, -0.04]}, {"m": "falafel~", "p": [-0.05, 0.012, -0.075], "g": 60}, {"m": "falafel~", "p": [0, 0.012, -0.085], "g": 100}],
+      "cfg": {
+        "moldar": {"n": 3, "apertos": 2, "faixa": [0.42, 0.62], "de": "falafel_cru", "ate": "falafel_cru", "e": 1.25, "txt": "falafel"},
+        "fritar": {"n": 3, "modelo": "falafel", "tempo": 4.0, "margem": 2.8, "vira": 1, "raio": 0.07, "oleo": "#D9A03A"},
+        "empratar": {"cena": [{"m": "prato_raso", "p": [0, 0, 0]}, {"m": "falafel~", "p": [-0.085, 0.012, -0.04]}, {"m": "falafel~", "p": [-0.05, 0.012, -0.075], "g": 60}, {"m": "falafel~", "p": [0, 0.012, -0.085], "g": 100}]}
+      }
+    },
+    "churros_doce_leite": {
+      "estacao": "estacao_frituras", "cozinha": "espanha", "ingredientes": ["massa_churro", "doce_leite"], "preco": 28, "peso": 3, "passos": ["espremer", "fritar", "empanar", "empratar"], "louca": "cesta_papel", "base": ["massa_churro"], "mao": ["churro_acucar", 0.8], "tirar": ["doce_leite"],
+      "lugares": {"doce_leite": [0.055, 0.0, 0.012, 0]},
+      "visual": [{"m": "churro_acucar", "p": [-0.035, 0.014, -0.03], "g": 8}, {"m": "churro_acucar", "p": [-0.03, 0.014, 0], "g": -4}, {"m": "churro_acucar", "p": [-0.035, 0.014, 0.03], "g": 5}],
+      "cfg": {
+        "espremer": {"n": 3, "marcas": [0.105, 0.125, 0.115], "modelo": "churro_cru", "oleo": "#D9A03A"},
+        "fritar": {"n": 3, "modelo": "churro", "tempo": 3.6, "margem": 2.6, "vira": 1, "raio": 0.055, "fila": 1, "oleo": "#D9A03A"},
+        "empanar": {"n": 3, "tigelas": ["tigela_canela"], "de": "churro_pronto", "ate": ["churro_acucar"], "txt": "canela"},
+        "empratar": {"cena": [{"m": "cesta_papel", "p": [0, 0, 0]}, {"m": "churro_acucar", "p": [-0.035, 0.014, -0.03], "g": 8}, {"m": "churro_acucar", "p": [-0.03, 0.014, 0], "g": -4}, {"m": "churro_acucar", "p": [-0.035, 0.014, 0.03], "g": 5}]}
+      }
+    },
+    "tempura_camarao": {
+      "estacao": "estacao_frituras", "cozinha": "japao", "ingredientes": ["camarao_empanar", "limao", "shoyu"], "preco": 38, "peso": 2, "passos": ["empanar", "fritar", "empratar"], "louca": "prato_ardosia", "base": ["camarao_empanar"], "modelos": {"shoyu": "tentsuyu_potinho"}, "mao": ["tempura_pronto", 0.8], "tirar": ["limao", "shoyu"],
+      "lugares": {"limao": [-0.1, 0.045, 0.012, 20], "shoyu": [0.1, -0.01, 0.012, 0]},
+      "visual": [{"m": "tempura~", "p": [-0.05, 0.012, 0], "g": 12}, {"m": "tempura~", "p": [-0.005, 0.012, 0.005]}, {"m": "tempura~", "p": [0.04, 0.012, 0], "g": -10}],
+      "cfg": {
+        "empanar": {"n": 3, "tigelas": ["tigela_tempura"], "de": "camarao_cru", "ate": ["tempura_cru"], "max": 1.7, "ed": 1.3, "txt": "tempura"},
+        "fritar": {"n": 3, "modelo": "tempura", "tempo": 4.2, "margem": 2.0, "vira": 0, "raio": 0.06, "oleo": "#E3B24A"},
+        "empratar": {"cena": [{"m": "prato_ardosia", "p": [0, 0, 0]}, {"m": "tempura~", "p": [-0.05, 0.012, 0], "g": 12}, {"m": "tempura~", "p": [-0.005, 0.012, 0.005]}, {"m": "tempura~", "p": [0.04, 0.012, 0], "g": -10}]}
+      }
+    },
+    "acaraje": {
+      "estacao": "estacao_frituras", "cozinha": "brasil", "ingredientes": ["massa_acaraje", "vatapa", "camarao_seco", "vinagrete"], "preco": 32, "peso": 3, "passos": ["moldar", "fritar", "empratar"], "louca": "cesta_papel", "base": ["massa_acaraje"], "mao": ["acaraje_pronto", 0.7], "tirar": ["vinagrete", "camarao_seco", "vatapa"],
+      "lugares": {"vatapa": [0, 0, 0.052, 0], "vinagrete": [-0.018, 0.012, 0.064, 0], "camarao_seco": [0.018, -0.006, 0.066, 30]},
+      "visual": [{"m": "acaraje_aberto", "p": [0, 0.012, 0], "e": 1.25}],
+      "cfg": {
+        "moldar": {"n": 2, "apertos": 3, "faixa": [0.45, 0.68], "de": "acaraje_cru", "ate": "acaraje_cru", "e": 1.0, "txt": "acaraje"},
+        "fritar": {"n": 2, "modelo": "acaraje", "tempo": 5.0, "margem": 3.2, "vira": 1, "raio": 0.07, "oleo": "#D9581A", "txt": "dende"},
+        "empratar": {"cena": [{"m": "cesta_papel", "p": [0, 0, 0]}, {"m": "acaraje_aberto", "p": [0, 0.012, 0], "e": 1.25}]}
+      }
+    },
+    "onigiri": {
+      "estacao": "estacao_sushi", "cozinha": "japao", "ingredientes": ["arroz_sushi", "nori", "gergelim"], "preco": 24, "peso": 3, "passos": ["moldar", "empratar", "polvilhar"], "louca": "tabua_sushi", "base": ["arroz_sushi"], "modelos": {"nori": "onigiri_alga"}, "fixo_lugar": {"nori": [-0.055, 0, 0.03, 12]}, "copias": {"nori": [0.11, 0, -24]}, "mao": ["onigiri_arroz", 0.7], "tirar": ["gergelim"],
+      "lugares": {"nori": [0, 0.0, 0.03, 0]},
+      "visual": [{"m": "onigiri_arroz", "p": [-0.055, 0.03, 0], "g": 12}, {"m": "onigiri_arroz", "p": [0.055, 0.03, 0], "g": -12}, {"m": "@pitadas", "p": [0, 0, 0]}],
+      "cfg": {
+        "moldar": {"n": 2, "apertos": 3, "faixa": [0.48, 0.68], "de": "arroz_sushi_monte", "ate": "onigiri_arroz", "e": 1.0, "txt": "onigiri"},
+        "empratar": {"cena": [{"m": "tabua_sushi", "p": [0, 0, 0]}, {"m": "onigiri_arroz", "p": [-0.055, 0.03, 0], "g": 12}, {"m": "onigiri_arroz", "p": [0.055, 0.03, 0], "g": -12}], "ings": ["nori"]},
+        "polvilhar": {"ing": "gergelim", "cor": "#3A2A1E", "grao": 0.0026, "raio": 0.04, "y": 0.105, "cena": [{"m": "tabua_sushi", "p": [0, 0, 0]}, "@visual"], "modelo": "gergelim_potinho", "txt": "gergelim", "opcional": 1}
+      }
+    },
+    "hossomaki_pepino": {
+      "estacao": "estacao_sushi", "cozinha": "japao", "ingredientes": ["arroz_sushi", "nori", "pepino"], "preco": 30, "peso": 3, "passos": ["espalhar", "empratar", "enrolar", "fatiar"], "louca": "tabua_sushi", "base": ["arroz_sushi", "nori"], "rolo": {"raio": 0.017, "fora": "nori", "recheio": ["#7CB45A"]}, "mao": ["@peca", 1],
+      "lugares": {"pepino": [0, 0.025, 0.017, 0]},
+      "visual": ["@pecas", {"m": "wasabi_bolinha", "p": [0.115, 0.03, 0.035]}, {"m": "gengibre_monte", "p": [0.112, 0.03, -0.03]}],
+      "cfg": {
+        "espalhar": {"forma": "folha", "estilo": "arroz", "onde": [0, 0.0105, 0], "cena": [{"m": "loja:esteira_bambu", "p": [0, 0, 0]}, {"m": "nori_folha", "p": [0, 0.009, 0]}]},
+        "empratar": {"cena": [{"m": "loja:esteira_bambu", "p": [0, 0, 0]}, {"m": "nori_folha", "p": [0, 0.009, 0]}, "@folha"], "txt": "recheio"},
+        "enrolar": {"tipo": "rolo", "fundo": 0.19, "largo": 0.21, "raio": 0.017, "cor": "#1F3326", "cena": [{"m": "loja:esteira_bambu", "p": [0, 0, 0]}, {"m": "nori_folha", "p": [0, 0.009, 0]}, "@folha", "@montado"]},
+        "fatiar": {"pecas": 6, "alvo": "rolo", "cena": []}
+      }
+    },
+    "nigiri_salmao": {
+      "estacao": "estacao_sushi", "cozinha": "japao", "ingredientes": ["arroz_sushi", "salmao", "gengibre"], "preco": 36, "peso": 3, "passos": ["fatiar", "moldar", "empratar"], "louca": "tabua_sushi", "base": ["arroz_sushi", "salmao"], "mao": ["@nigiri", 1], "tirar": ["gengibre"],
+      "lugares": {"gengibre": [0.108, -0.03, 0.03, 0]},
+      "visual": [{"m": "arroz_sushi_bolinho", "p": [-0.08, 0.03, 0.0], "g": 90, "e": 1.1}, {"m": "arroz_sushi_bolinho", "p": [-0.02, 0.03, 0.0], "g": 90, "e": 1.1}, {"m": "arroz_sushi_bolinho", "p": [0.04, 0.03, 0.0], "g": 90, "e": 1.1}, {"m": "salmao_fatia", "p": [-0.08, 0.054, 0.0], "g": 90, "e": 1.1}, {"m": "salmao_fatia", "p": [-0.02, 0.054, 0.0], "g": 90, "e": 1.1}, {"m": "salmao_fatia", "p": [0.04, 0.054, 0.0], "g": 90, "e": 1.1}, {"m": "wasabi_bolinha", "p": [0.115, 0.03, 0.03]}],
+      "cfg": {
+        "fatiar": {"pecas": 4, "alvo": "salmao", "cena": []},
+        "moldar": {"n": 3, "apertos": 2, "faixa": [0.26, 0.44], "de": "arroz_sushi_monte", "ate": "arroz_sushi_bolinho", "e": 1.2, "ed": 0.55, "txt": "nigiri"},
+        "empratar": {"cena": [{"m": "tabua_sushi", "p": [0, 0, 0]}, {"m": "arroz_sushi_bolinho", "p": [-0.08, 0.03, 0.0], "g": 90}, {"m": "arroz_sushi_bolinho", "p": [-0.02, 0.03, 0.0], "g": 90}, {"m": "arroz_sushi_bolinho", "p": [0.04, 0.03, 0.0], "g": 90}, {"m": "salmao_fatia", "p": [-0.08, 0.052, 0.0], "g": 90}, {"m": "salmao_fatia", "p": [-0.02, 0.052, 0.0], "g": 90}, {"m": "salmao_fatia", "p": [0.04, 0.052, 0.0], "g": 90}]}
+      }
+    },
+    "sashimi_salmao": {
+      "estacao": "estacao_sushi", "cozinha": "japao", "ingredientes": ["salmao", "gengibre", "shoyu"], "preco": 36, "peso": 2, "passos": ["fatiar", "empratar"], "louca": "prato_ardosia", "base": ["salmao"], "modelos": {"shoyu": "tentsuyu_potinho"}, "mao": ["salmao_fatia", 1.1], "tirar": ["gengibre", "shoyu"],
+      "lugares": {"gengibre": [0.09, -0.04, 0.012, 0], "shoyu": [0.095, 0.03, 0.012, 0]},
+      "visual": ["@fatias"],
+      "cfg": {
+        "fatiar": {"pecas": 6, "alvo": "salmao", "cena": []},
+        "empratar": {"cena": [{"m": "prato_ardosia", "p": [0, 0, 0]}, "@fatias"]}
+      }
+    },
+    "temaki_salmao": {
+      "estacao": "estacao_sushi", "cozinha": "japao", "ingredientes": ["nori", "arroz_sushi", "salmao", "cream_cheese"], "preco": 42, "peso": 3, "passos": ["espalhar", "empratar", "enrolar"], "louca": "", "base": ["nori", "arroz_sushi"], "modelos": {"salmao": "salmao_fatia"}, "escalas": {"salmao": 1.6}, "mao": ["temaki_pronto", 0.8], "esconde": 1, "tirar": ["cream_cheese"],
+      "lugares": {"salmao": [-0.02, 0.012, 0.017, 0], "cream_cheese": [-0.01, -0.022, 0.017, 0]},
+      "visual": [{"m": "temaki_suporte", "p": [0, 0, 0]}, {"m": "temaki_pronto", "p": [0, 0.02, 0]}],
+      "cfg": {
+        "espalhar": {"forma": "folha", "estilo": "arroz", "onde": [0, 0.0105, 0], "meia": 1, "cena": [{"m": "loja:esteira_bambu", "p": [0, 0, 0]}, {"m": "nori_folha", "p": [0, 0.009, 0]}]},
+        "empratar": {"cena": [{"m": "loja:esteira_bambu", "p": [0, 0, 0]}, {"m": "nori_folha", "p": [0, 0.009, 0]}, "@folha"], "txt": "recheio"},
+        "enrolar": {"tipo": "cone", "fundo": 0.19, "largo": 0.21, "raio": 0.03, "cor": "#1F3326", "final": "temaki_pronto", "cena": [{"m": "loja:esteira_bambu", "p": [0, 0, 0]}, {"m": "nori_folha", "p": [0, 0.009, 0]}, "@folha", "@montado"], "txt": "temaki"}
+      }
+    },
+    "uramaki_california": {
+      "estacao": "estacao_sushi", "cozinha": "japao", "ingredientes": ["arroz_sushi", "nori", "gergelim", "kani", "abacate", "pepino"], "preco": 56, "peso": 2, "passos": ["espalhar", "polvilhar", "empratar", "enrolar", "fatiar"], "louca": "tabua_sushi", "base": ["arroz_sushi", "nori"], "rolo": {"raio": 0.024, "fora": "arroz", "recheio": ["#F2603F", "#B8CF5E", "#7CB45A"]}, "mao": ["@peca", 1], "esconde": 1, "tirar": ["pepino", "gergelim"],
+      "lugares": {"kani": [0, 0.03, 0.012, 0], "abacate": [0, 0.0, 0.012, 0], "pepino": [0, -0.028, 0.012, 0]},
+      "visual": ["@pecas", {"m": "wasabi_bolinha", "p": [0.118, 0.03, 0.035]}, {"m": "gengibre_monte", "p": [0.115, 0.03, -0.03]}],
+      "cfg": {
+        "espalhar": {"forma": "folha", "estilo": "arroz", "onde": [0, 0.0105, 0], "cena": [{"m": "loja:esteira_bambu", "p": [0, 0, 0]}, {"m": "nori_folha", "p": [0, 0.009, 0]}]},
+        "polvilhar": {"ing": "gergelim", "cor": "#C99A4B", "grao": 0.003, "raio": 0.07, "y": 0.02, "cena": [{"m": "loja:esteira_bambu", "p": [0, 0, 0]}, {"m": "nori_folha", "p": [0, 0.009, 0]}, "@folha"], "modelo": "gergelim_potinho", "txt": "gergelim", "opcional": 1},
+        "empratar": {"cena": [{"m": "loja:esteira_bambu", "p": [0, 0, 0]}, {"m": "nori_folha", "p": [0, 0.01, 0]}], "txt": "uramaki", "ings": ["kani", "abacate", "pepino"]},
+        "enrolar": {"tipo": "rolo", "fundo": 0.19, "largo": 0.21, "raio": 0.024, "cor": "#FBF8F0", "cena": [{"m": "loja:esteira_bambu", "p": [0, 0, 0]}, {"m": "nori_folha", "p": [0, 0.01, 0]}, "@montado"]},
+        "fatiar": {"pecas": 8, "alvo": "rolo", "cena": []}
+      }
+    },
+    "espaguete_pomodoro": {
+      "estacao": "estacao_massas", "cozinha": "italia", "ingredientes": ["espaguete", "molho_pomodoro", "pecorino"], "preco": 34, "peso": 3, "passos": ["cozer", "saltear", "ninho", "ralar"], "louca": "prato_fundo", "base": ["espaguete"], "mao": ["@garfo", "ninho_pomodoro"],
+      "visual": [{"m": "ninho_pomodoro", "p": [0, 0.014, 0]}, {"m": "@pitadas", "p": [0, 0, 0]}],
+      "cfg": {
+        "cozer": {"tempo": 7.0, "margem": 3.2, "solto": "espaguete_solto", "cru": "espaguete_cru"},
+        "saltear": {"modo": "fogo", "itens": ["molho_pomodoro"], "saltos": 4, "vaso": "loja:frigideira_grande", "comida": ["espaguete_solto", "ninho_pomodoro"], "txt": "pomodoro"},
+        "ninho": {"onde": "prato", "ninho": "ninho_pomodoro", "segundos": 3.6, "lento": 2.6, "rapido": 7.0, "txt": "ninho", "cena": [{"m": "prato_fundo", "p": [0, 0, 0]}]},
+        "ralar": {"ing": "pecorino", "modelo": "pecorino_pedaco", "cor": "#FBEFC4", "cena": [{"m": "prato_fundo", "p": [0, 0, 0]}, {"m": "ninho_pomodoro", "p": [0, 0.014, 0]}]}
+      }
+    },
+    "espaguete_pesto": {
+      "estacao": "estacao_massas", "cozinha": "italia", "ingredientes": ["espaguete", "pesto", "pecorino"], "preco": 38, "peso": 2, "passos": ["cozer", "saltear", "ninho", "ralar"], "louca": "prato_fundo", "base": ["espaguete"], "mao": ["@garfo", "ninho_pesto"],
+      "visual": [{"m": "ninho_pesto", "p": [0, 0.014, 0]}, {"m": "@pitadas", "p": [0, 0, 0]}],
+      "cfg": {
+        "cozer": {"tempo": 7.0, "margem": 3.2, "solto": "espaguete_solto", "cru": "espaguete_cru"},
+        "saltear": {"modo": "frio", "itens": ["pesto"], "saltos": 4, "vaso": "tigela_asinhas", "prato": 1, "comida": ["espaguete_solto", "ninho_pesto"], "txt": "pesto"},
+        "ninho": {"onde": "prato", "ninho": "ninho_pesto", "segundos": 3.6, "lento": 2.6, "rapido": 7.0, "txt": "ninho", "cena": [{"m": "prato_fundo", "p": [0, 0, 0]}]},
+        "ralar": {"ing": "pecorino", "modelo": "pecorino_pedaco", "cor": "#FBEFC4", "cena": [{"m": "prato_fundo", "p": [0, 0, 0]}, {"m": "ninho_pesto", "p": [0, 0.014, 0]}]}
+      }
+    },
+    "carbonara": {
+      "estacao": "estacao_massas", "cozinha": "italia", "ingredientes": ["guanciale", "espaguete", "gema_pecorino", "pecorino"], "preco": 52, "peso": 2, "passos": ["dourar", "cozer", "saltear", "ninho", "ralar"], "louca": "prato_fundo", "base": ["guanciale", "espaguete"], "mao": ["@garfo", "ninho_carbonara"],
+      "visual": [{"m": "ninho_carbonara", "p": [0, 0.014, 0]}, {"m": "@pitadas", "p": [0, 0, 0]}],
+      "cfg": {
+        "dourar": {"n": 4, "modelo": "guanciale_cubo", "tempo": 4.2, "margem": 2.6, "vira": 1, "raio": 0.07, "frigideira": 1, "e": 1.7, "txt": "guanciale"},
+        "cozer": {"tempo": 7.0, "margem": 3.2, "solto": "espaguete_solto", "cru": "espaguete_cru"},
+        "saltear": {"modo": "esfria", "itens": ["gema_pecorino"], "saltos": 4, "vaso": "loja:frigideira_grande", "comida": ["espaguete_solto", "ninho_carbonara"], "txt": "carbonara"},
+        "ninho": {"onde": "prato", "ninho": "ninho_carbonara", "segundos": 3.6, "lento": 2.6, "rapido": 7.0, "txt": "ninho", "cena": [{"m": "prato_fundo", "p": [0, 0, 0]}]},
+        "ralar": {"ing": "pecorino", "modelo": "pecorino_pedaco", "cor": "#FBEFC4", "cena": [{"m": "prato_fundo", "p": [0, 0, 0]}, {"m": "ninho_carbonara", "p": [0, 0.014, 0]}]}
+      }
+    },
+    "nhoque_sugo": {
+      "estacao": "estacao_massas", "cozinha": "italia", "ingredientes": ["nhoque", "molho_pomodoro", "pecorino"], "preco": 40, "peso": 2, "passos": ["cozer", "saltear", "ralar"], "louca": "prato_fundo", "base": ["nhoque"], "mao": ["@garfo", "nhoque_unidade"],
+      "visual": [{"m": "nhoque_monte", "p": [0, 0.014, 0], "e": 1.1}, {"m": "@pitadas", "p": [0, 0, 0]}],
+      "cfg": {
+        "cozer": {"boia": 7, "modelo": "nhoque_unidade", "e": 1.7, "txt": "nhoque"},
+        "saltear": {"modo": "fogo", "itens": ["molho_pomodoro"], "saltos": 3, "vaso": "loja:frigideira_grande", "comida": ["nhoque_monte", "nhoque_monte"], "txt": "pomodoro"},
+        "ralar": {"ing": "pecorino", "modelo": "pecorino_pedaco", "cor": "#FBEFC4", "cena": [{"m": "prato_fundo", "p": [0, 0, 0]}, {"m": "nhoque_monte", "p": [0, 0.014, 0], "e": 1.1}]}
+      }
+    },
+    "lamen": {
+      "estacao": "estacao_massas", "cozinha": "japao", "ingredientes": ["macarrao_lamen", "caldo_lamen", "chashu", "ovo_ajitama", "nori", "cebolinha"], "preco": 52, "peso": 2, "passos": ["cozer", "concha", "empratar"], "louca": "tigela_sopa", "base": ["macarrao_lamen", "caldo_lamen"], "modelos": {"nori": "nori_quadrado"}, "copias": {"chashu": [-0.012, -0.03]}, "caldo": "#B8722C", "mao": ["@garfo", "lamen_ninho"], "tirar": ["nori", "cebolinha", "ovo_ajitama"],
+      "lugares": {"chashu": [-0.028, 0.022, 0.066, -20], "ovo_ajitama": [0.034, 0.03, 0.062, 0], "nori": [0.052, -0.03, 0.062, 0], "cebolinha": [-0.004, -0.034, 0.064, 0]},
+      "visual": ["@caldo", {"m": "lamen_ninho", "p": [0, 0.04, 0]}],
+      "cfg": {
+        "cozer": {"tempo": 4.6, "margem": 2.2, "solto": "lamen_ninho", "cru": "lamen_ninho", "txt": "lamen"},
+        "concha": {"caldo": "#B8722C"},
+        "empratar": {"cena": [{"m": "tigela_sopa", "p": [0, 0, 0]}, "@caldo", {"m": "lamen_ninho", "p": [0, 0.04, 0]}], "ings": ["chashu", "ovo_ajitama", "nori", "cebolinha"]}
+      }
+    },
+    "arroz_frito": {
+      "estacao": "estacao_wok", "cozinha": "china", "ingredientes": ["arroz", "camarao", "ovo_mexido", "ervilha", "shoyu"], "preco": 36, "peso": 3, "passos": ["saltear", "empratar"], "louca": "prato_raso", "base": [], "mao": ["@garfo", "arroz_frito_monte"], "esconde": 1,
+      "visual": [{"m": "arroz_frito_monte", "p": [0, 0.012, 0], "e": 1.15}],
+      "cfg": {
+        "saltear": {"modo": "wok", "itens": ["arroz", "camarao", "ovo_mexido", "ervilha", "shoyu"], "saltos": 6, "vaso": "loja:wok", "comida": ["arroz_monte", "arroz_frito_monte"], "txt": "wok"},
+        "empratar": {"cena": [{"m": "prato_raso", "p": [0, 0, 0]}], "servir": "arroz_frito_monte", "txt": "servir"}
+      }
+    },
+    "yakisoba": {
+      "estacao": "estacao_wok", "cozinha": "china", "ingredientes": ["macarrao_yakisoba", "carne_tirinhas", "brocolis", "cenoura", "repolho", "shoyu"], "preco": 40, "peso": 3, "passos": ["saltear", "empratar"], "louca": "", "base": [], "mao": ["@garfo", "yakisoba_monte"], "esconde": 1,
+      "visual": [{"m": "caixinha_yakisoba", "p": [0, 0, 0], "e": 1.5}, {"m": "yakisoba_monte", "p": [0, 0.115, 0], "e": 0.8}],
+      "cfg": {
+        "saltear": {"modo": "wok", "itens": ["carne_tirinhas", "brocolis", "cenoura", "repolho", "macarrao_yakisoba", "shoyu"], "saltos": 7, "vaso": "loja:wok", "comida": ["carne_tirinhas_pronto", "yakisoba_monte"], "txt": "wok"},
+        "empratar": {"cena": [{"m": "caixinha_yakisoba", "p": [0, 0, 0], "e": 1.5}], "servir": "yakisoba_monte", "txt": "servir", "ys": 0.1}
+      }
+    },
+    "bibimbap": {
+      "estacao": "estacao_wok", "cozinha": "coreia", "ingredientes": ["arroz", "bulgogi", "espinafre", "broto_feijao", "cenoura_tirinhas", "ovo_bibimbap", "gochujang"], "preco": 52, "peso": 2, "passos": ["saltear", "empratar", "regar"], "louca": "tigela_pedra", "base": ["arroz"], "escalas": {"ovo_bibimbap": 0.8}, "mao": ["@colher", "#C9502B"], "tirar": ["gochujang", "espinafre", "cenoura_tirinhas", "broto_feijao"],
+      "lugares": {"bulgogi": [-0.036, 0.026, 0.07, 20], "espinafre": [-0.036, -0.03, 0.07, -20], "broto_feijao": [0.036, -0.03, 0.07, 20], "cenoura_tirinhas": [0.036, 0.026, 0.07, -20], "ovo_bibimbap": [0, 0, 0.084, 0]},
+      "visual": [{"m": "arroz_monte", "p": [0, 0.034, 0], "e": 1.2}],
+      "cfg": {
+        "saltear": {"modo": "wok", "itens": ["bulgogi"], "saltos": 4, "vaso": "loja:wok", "comida": ["bulgogi_monte", "bulgogi_monte"], "e": 2.0, "txt": "wok"},
+        "empratar": {"cena": [{"m": "tigela_pedra", "p": [0, 0, 0]}, {"m": "arroz_monte", "p": [0, 0.034, 0], "e": 1.2}], "ings": ["bulgogi", "espinafre", "broto_feijao", "cenoura_tirinhas", "ovo_bibimbap"]},
+        "regar": {"ing": "gochujang", "cor": "#B7261B", "raio": 0.056, "y": 0.092, "cena": ["@prato"], "modelo": "gochujang_potinho"}
+      }
+    },
+    "caldo_verde": {
+      "estacao": "estacao_chef", "cozinha": "portugal", "ingredientes": ["batata", "couve", "paio"], "preco": 30, "peso": 2, "passos": ["panela", "mexer", "concha", "empratar"], "louca": "tigela_sopa", "base": [], "caldo": "#B9C27A", "copias": {"paio": [-0.012, 0.026]}, "mao": ["@colher", "#B9C27A"], "tirar": ["paio", "couve"],
+      "lugares": {"couve": [-0.018, -0.012, 0.058, 0], "paio": [0.034, 0.028, 0.06, 0]},
+      "visual": ["@caldo"],
+      "cfg": {
+        "panela": {"ings": ["batata"], "outros": ["cenoura", "abobora"], "minimo": 1},
+        "mexer": {"txt": "bater"},
+        "empratar": {"cena": [{"m": "tigela_sopa", "p": [0, 0, 0]}, "@caldo"], "ings": ["couve", "paio"]}
+      }
+    },
+    "sopa_cebola": {
+      "estacao": "estacao_chef", "cozinha": "franca", "ingredientes": ["cebola_sopa", "torrada", "gruyere"], "preco": 36, "peso": 2, "passos": ["mexer", "concha", "empratar", "macarico"], "louca": "tigela_sopa", "base": ["cebola_sopa"], "caldo": "#A5672B", "escalas": {"torrada": 1.7, "gruyere": 1.6}, "mao": ["@colher", "#A5672B"],
+      "lugares": {"torrada": [0, 0.0, 0.06, 10], "gruyere": [0, 0, 0.074, 0]},
+      "visual": ["@caldo", {"m": "@macarico", "p": [0, 0.099, 0]}],
+      "cfg": {
+        "mexer": {"vaso": "loja:frigideira_grande", "raio": 0.13, "liquido": ["#F2E3BA", "#8A4A1E"], "alto": 0.016, "pedacos": "cebola_fatiada_monte", "segundos": 7.0, "lento": 1.2, "rapido": 4.2, "txt": "cebola"},
+        "empratar": {"cena": [{"m": "tigela_sopa", "p": [0, 0, 0]}, "@caldo"]},
+        "macarico": {"raio": 0.056, "y": 0.098, "cores": ["#F2D27A", "#B9641E", "#2A1710"], "cena": [{"m": "tigela_sopa", "p": [0, 0, 0]}, "@caldo", "@montado"], "txt": "gratinar"}
+      }
+    },
+    "feijoada": {
+      "estacao": "estacao_chef", "cozinha": "brasil", "ingredientes": ["feijao_preto", "carne_seca", "paio", "arroz", "couve", "farofa", "laranja"], "preco": 46, "peso": 3, "passos": ["panela", "mexer", "empratar"], "louca": "prato_raso", "base": [], "caldo": "#2E1A17", "mao": ["@garfo", "feijao_preto_monte"], "tirar": ["laranja", "farofa", "couve"],
+      "lugares": {"arroz": [-0.052, -0.05, 0.01, 0], "couve": [0.005, 0.075, 0.01, 0], "farofa": [-0.076, 0.036, 0.01, 0], "laranja": [0.1, 0.03, 0.012, 60]},
+      "visual": [{"m": "feijao_preto_monte", "p": [0.05, 0.01, -0.038], "e": 1.1}],
+      "cfg": {
+        "panela": {"ings": ["feijao_preto", "carne_seca", "paio"], "outros": ["feijao", "cenoura"], "minimo": 2},
+        "mexer": {"segundos": 7.0, "txt": "feijoada"},
+        "empratar": {"cena": [{"m": "prato_raso", "p": [0, 0, 0]}, {"m": "feijao_preto_monte", "p": [0.05, 0.01, -0.038], "e": 1.1}], "ings": ["arroz", "couve", "farofa", "laranja"]}
+      }
+    },
+    "frango_curry": {
+      "estacao": "estacao_chef", "cozinha": "india", "ingredientes": ["frango_cubo", "especiarias", "leite_coco", "arroz", "naan"], "preco": 44, "peso": 2, "passos": ["panela", "mexer", "empratar"], "louca": "prato_raso", "base": [], "caldo": "#E08A26", "mao": ["@garfo", "curry_monte"], "tirar": ["naan"],
+      "lugares": {"arroz": [-0.052, -0.045, 0.01, 0], "naan": [-0.03, 0.068, 0.012, -12]},
+      "visual": [{"m": "curry_monte", "p": [0.05, 0.01, -0.02], "e": 1.05}],
+      "cfg": {
+        "panela": {"ings": ["especiarias", "frango_cubo", "leite_coco"], "primeiro": "especiarias", "txt": "curry", "outros": ["frango_cozido", "abobora"], "minimo": 2},
+        "mexer": {"segundos": 6.0, "txt": "curry"},
+        "empratar": {"cena": [{"m": "prato_raso", "p": [0, 0, 0]}, {"m": "curry_monte", "p": [0.05, 0.01, -0.02], "e": 1.05}], "ings": ["arroz", "naan"]}
+      }
+    },
+    "moqueca_baiana": {
+      "estacao": "estacao_chef", "cozinha": "brasil", "ingredientes": ["vinagrete", "peixe_posta", "leite_coco", "dende", "cheiro_verde"], "preco": 62, "peso": 2, "passos": ["panela", "mexer", "verde"], "louca": "panela_barro", "base": [], "caldo": "#EE9A3A", "mao": ["@colher", "#EE9A3A"], "tirar": ["cheiro_verde"],
+      "visual": [{"m": "moqueca_caldo", "p": [0, 0, 0]}, {"m": "@pitadas", "p": [0, 0, 0]}],
+      "cfg": {
+        "panela": {"ings": ["vinagrete", "peixe_posta", "leite_coco", "dende"], "outros": ["abobora"], "minimo": 3},
+        "mexer": {"segundos": 5.5, "lento": 0.7, "rapido": 2.3, "txt": "moqueca"},
+        "verde": {"y": 0.094, "raio": 0.07}
+      }
+    },
+    "panquecas": {
+      "estacao": "estacao_discos", "cozinha": "eua", "ingredientes": ["massa_panqueca", "manteiga", "xarope_bordo"], "preco": 28, "peso": 3, "passos": ["fritar", "camadas", "regar"], "louca": "prato_sobremesa", "base": ["massa_panqueca", "manteiga"], "mao": ["@garfo", "panqueca_pronto"], "tirar": ["xarope_bordo"],
+      "visual": ["@camadas"],
+      "cfg": {
+        "fritar": {"n": 3, "modelo": "panqueca", "tempo": 4.4, "margem": 2.4, "vira": 1, "raio": 0.095, "chapa": 1, "e": 0.8, "txt": "panqueca"},
+        "camadas": {"camadas": ["panqueca_pronto", "panqueca_pronto", "panqueca_pronto", "manteiga_cubo"], "altos": [0.016, 0.016, 0.016, 0.02], "y": 0.012, "cena": [{"m": "prato_sobremesa", "p": [0, 0, 0]}], "txt": "panqueca"},
+        "regar": {"ing": "xarope_bordo", "cor": "#B8601C", "raio": 0.045, "y": 0.064, "cena": ["@prato"], "modelo": "xarope_bordo_garrafa", "txt": "xarope"}
+      }
+    },
+    "empanada_saltena": {
+      "estacao": "estacao_frituras", "cozinha": "argentina", "ingredientes": ["massa_empanada", "carne_empanada", "chimichurri"], "preco": 34, "peso": 3, "passos": ["dobrar", "pregas", "fritar", "empratar"], "louca": "cesta_papel", "base": ["massa_empanada", "carne_empanada"], "mao": ["empanada_pronto", 0.6], "tirar": ["chimichurri"],
+      "lugares": {"chimichurri": [0.068, 0.0, 0.012, 0]},
+      "visual": [{"m": "empanada~", "p": [-0.03, 0.014, -0.03], "g": 6, "e": 0.85}, {"m": "empanada~", "p": [-0.03, 0.018, 0.028], "g": -4, "e": 0.85}],
+      "cfg": {
+        "dobrar": {"dobras": 1, "raio": 0.125, "g": -90, "cor": "#F0D9A6", "final": "empanada_lisa", "ex": 1.6, "recheio": [{"m": "recheio_empanada_monte", "p": [-0.05, 0.006, 0], "g": 90, "e": 1.5}], "txt": "empanada"},
+        "pregas": {"n": 8, "de": "empanada_lisa", "ate": "empanada_cru", "largo": 0.14, "z0": -0.036, "fundo": 0.07, "e": 1.8, "alto": 0.3, "cor": "#EBCF96", "txt": "empanada"},
+        "fritar": {"n": 2, "modelo": "empanada", "tempo": 4.4, "margem": 2.8, "vira": 1, "raio": 0.055, "fila": 1, "oleo": "#D9A03A", "e": 0.95, "txt": "empanada"},
+        "empratar": {"cena": [{"m": "cesta_papel", "p": [0, 0, 0]}, {"m": "empanada~", "p": [-0.03, 0.014, -0.03], "g": 6, "e": 0.85}, {"m": "empanada~", "p": [-0.03, 0.018, 0.028], "g": -4, "e": 0.85}]}
+      }
+    },
+    "ceviche": {
+      "estacao": "estacao_sushi", "cozinha": "peru", "ingredientes": ["peixe_branco", "limao", "cebola_roxa", "batata_doce", "choclo"], "preco": 44, "peso": 2, "passos": ["fatiar", "moldar", "empratar"], "louca": "prato_fundo", "base": ["peixe_branco", "limao"], "mao": ["@garfo", "ceviche_base"], "tirar": ["cebola_roxa", "batata_doce", "choclo"],
+      "lugares": {"cebola_roxa": [0, -0.004, 0.044, 20], "batata_doce": [-0.066, 0.012, 0.034, 70], "choclo": [0.064, 0.012, 0.034, -20]},
+      "visual": [{"m": "ceviche_base", "p": [0, 0.014, 0]}],
+      "cfg": {
+        "fatiar": {"pecas": 6, "alvo": "peixe", "bloco": "peixe_branco_bloco", "cena": [], "txt": "peixe"},
+        "moldar": {"n": 3, "apertos": 1, "faixa": [0.5, 0.7], "de": "limao_metade", "ate": "limao_espremido", "e": 1.0, "pinga": "#E3EDA0", "txt": "limao"},
+        "empratar": {"cena": [{"m": "prato_fundo", "p": [0, 0, 0]}, {"m": "ceviche_base", "p": [0, 0.014, 0]}], "ings": ["cebola_roxa", "batata_doce", "choclo"]}
+      }
+    },
+    "souvlaki": {
+      "estacao": "estacao_discos", "cozinha": "grecia", "ingredientes": ["espetinho", "oregano_grego", "pao_sirio", "cebola_roxa", "tzatziki"], "preco": 40, "peso": 2, "passos": ["polvilhar", "fritar", "empratar", "regar"], "louca": "prato_raso", "base": ["espetinho", "pao_sirio"], "mao": ["espetinho_pronto", 0.7], "tirar": ["cebola_roxa", "tzatziki"],
+      "lugares": {"cebola_roxa": [-0.045, 0.062, 0.016, 10]},
+      "visual": [{"m": "pao_sirio", "p": [-0.01, 0.011, 0.01], "e": 0.92}, {"m": "espetinho~", "p": [0, 0.018, -0.04], "g": 8}, {"m": "espetinho~", "p": [0.005, 0.018, 0.004], "g": -5}],
+      "cfg": {
+        "polvilhar": {"ing": "oregano_grego", "cor": "#6E8038", "grao": 0.0028, "raio": 0.062, "y": 0.033, "cena": [{"m": "espetinho_cru", "p": [0, 0.0, -0.026]}, {"m": "espetinho_cru", "p": [0, 0.0, 0.026]}], "modelo": "oregano_potinho", "txt": "oregano"},
+        "fritar": {"n": 2, "modelo": "espetinho", "tempo": 4.6, "margem": 2.8, "vira": 1, "raio": 0.07, "fila": 1, "chapa": 1, "txt": "espetinho"},
+        "empratar": {"cena": [{"m": "prato_raso", "p": [0, 0, 0]}, {"m": "pao_sirio", "p": [-0.01, 0.011, 0.01], "e": 0.92}, {"m": "espetinho~", "p": [0, 0.018, -0.04], "g": 8}, {"m": "espetinho~", "p": [0.005, 0.018, 0.004], "g": -5}], "ings": ["cebola_roxa"]},
+        "regar": {"ing": "tzatziki", "cor": "#F6FAF0", "raio": 0.042, "y": 0.052, "cena": ["@prato"], "modelo": "tzatziki_potinho", "txt": "tzatziki"}
+      }
+    },
+    "jiaozi": {
+      "estacao": "estacao_wok", "cozinha": "china", "ingredientes": ["massa_jiaozi", "carne_jiaozi", "shoyu"], "preco": 36, "peso": 3, "passos": ["dobrar", "pregas", "abafar", "empratar"], "louca": "prato_ardosia", "base": ["massa_jiaozi", "carne_jiaozi"], "modelos": {"shoyu": "tentsuyu_potinho"}, "mao": ["jiaozi_pronto", 0.8], "tirar": ["shoyu"],
+      "lugares": {"shoyu": [0.095, 0.02, 0.012, 0]},
+      "visual": [{"m": "jiaozi_pronto", "p": [-0.085, 0.012, -0.008], "g": 78}, {"m": "jiaozi_pronto", "p": [-0.04900000000000001, 0.012, 0.0], "g": 78}, {"m": "jiaozi_pronto", "p": [-0.013000000000000012, 0.012, -0.008], "g": 78}, {"m": "jiaozi_pronto", "p": [0.02299999999999998, 0.012, 0.0], "g": 78}, {"m": "jiaozi_pronto", "p": [0.05899999999999998, 0.012, -0.008], "g": 78}],
+      "cfg": {
+        "dobrar": {"dobras": 1, "raio": 0.125, "g": -90, "cor": "#F6EBD2", "final": "jiaozi_liso", "ex": 2.7, "recheio": [{"m": "recheio_jiaozi_monte", "p": [-0.05, 0.006, 0], "g": 90, "e": 2.2}], "txt": "jiaozi"},
+        "pregas": {"n": 6, "de": "jiaozi_liso", "ate": "jiaozi_cru", "largo": 0.062, "z0": -0.007, "fundo": 0.003, "e": 3.0, "alto": 0.98, "cor": "#F3E4C4", "txt": "jiaozi"},
+        "abafar": {"n": 5, "modelo": "jiaozi", "agua": 1, "tempo": 4.2, "margem": 1.8, "alto": 0.05, "e": 0.98, "raio": 0.155, "txt": "jiaozi"},
+        "empratar": {"cena": [{"m": "prato_ardosia", "p": [0, 0, 0]}, {"m": "jiaozi_pronto", "p": [-0.085, 0.012, -0.008], "g": 78}, {"m": "jiaozi_pronto", "p": [-0.04900000000000001, 0.012, 0.0], "g": 78}, {"m": "jiaozi_pronto", "p": [-0.013000000000000012, 0.012, -0.008], "g": 78}, {"m": "jiaozi_pronto", "p": [0.02299999999999998, 0.012, 0.0], "g": 78}, {"m": "jiaozi_pronto", "p": [0.05899999999999998, 0.012, -0.008], "g": 78}]}
+      }
+    },
+    "pad_thai": {
+      "estacao": "estacao_wok", "cozinha": "tailandia", "ingredientes": ["macarrao_arroz", "camarao", "ovo_mexido", "tamarindo", "broto_feijao", "limao", "amendoim"], "preco": 44, "peso": 2, "passos": ["saltear", "servir", "empratar", "polvilhar"], "louca": "prato_raso", "base": [], "mao": ["@garfo", "padthai_monte"], "tirar": ["amendoim", "limao", "broto_feijao"],
+      "lugares": {"broto_feijao": [-0.072, 0.04, 0.012, 25], "limao": [0.08, 0.04, 0.012, -20]},
+      "visual": [{"m": "padthai_monte", "p": [0, 0.012, -0.012], "e": 1.05}, {"m": "@pitadas", "p": [0, 0, 0]}],
+      "cfg": {
+        "saltear": {"modo": "wok", "itens": ["camarao", "ovo_mexido", "macarrao_arroz", "tamarindo"], "saltos": 6, "vaso": "loja:wok", "comida": ["macarrao_arroz_ninho", "padthai_monte"], "txt": "wok"},
+        "servir": {"cena": [{"m": "prato_raso", "p": [0, 0, 0]}], "servir": "padthai_monte"},
+        "empratar": {"cena": [{"m": "prato_raso", "p": [0, 0, 0]}, {"m": "padthai_monte", "p": [0, 0.012, -0.012], "e": 1.05}], "ings": ["broto_feijao", "limao"]},
+        "polvilhar": {"ing": "amendoim", "opcional": 1, "cor": "#D9A45B", "grao": 0.0044, "raio": 0.05, "y": 0.068, "cena": ["@prato"], "modelo": "amendoim_potinho", "txt": "amendoim"}
+      }
+    },
+    "jollof": {
+      "estacao": "estacao_chef", "cozinha": "africa_ocidental", "ingredientes": ["tomate", "cebola", "especiarias", "arroz", "banana_terra"], "preco": 40, "peso": 3, "passos": ["panela", "mexer", "abafar", "empratar"], "louca": "prato_raso", "base": [], "caldo": "#D4481C", "modelos": {"tomate": "tomate_fatia", "cebola": "cebola_fatia"}, "mao": ["@garfo", "jollof_monte"], "tirar": ["banana_terra"],
+      "lugares": {"banana_terra": [0.004, 0.074, 0.012, 0]},
+      "visual": [{"m": "jollof_monte", "p": [0, 0.01, -0.022], "e": 1.15}],
+      "cfg": {
+        "panela": {"ings": ["tomate", "cebola", "especiarias", "arroz"], "primeiro": "tomate", "ultimo": "arroz", "txt": "jollof", "outros": ["feijao", "leite_coco"], "minimo": 3},
+        "mexer": {"segundos": 6.0, "lento": 1.4, "rapido": 4.0, "txt": "jollof"},
+        "abafar": {"panela": 1, "abre": [{"m": "jollof_monte", "p": [0, 0.098, 0], "e": 2.2}], "tempo": 4.8, "margem": 1.7, "alto": 0.15, "e": 1.1, "raio": 0.175, "txt": "jollof"},
+        "empratar": {"cena": [{"m": "prato_raso", "p": [0, 0, 0]}, {"m": "jollof_monte", "p": [0, 0.01, -0.022], "e": 1.15}], "ings": ["banana_terra"]}
+      }
+    },
+    "pho": {
+      "estacao": "estacao_massas", "cozinha": "vietna", "ingredientes": ["macarrao_arroz", "caldo_pho", "carne_fina", "ervas_pho", "broto_feijao", "limao"], "preco": 52, "peso": 2, "passos": ["cozer", "empratar", "concha"], "louca": "tigela_sopa", "base": ["macarrao_arroz", "caldo_pho"], "escalas": {"limao": 0.7}, "escalda": {"carne_fina": "carne_fina_cozida"}, "caldo": "#D9A65A", "mao": ["@garfo", "macarrao_arroz_ninho"], "tirar": ["limao", "broto_feijao", "ervas_pho"],
+      "lugares": {"carne_fina": [-0.026, 0.024, 0.06, -20], "ervas_pho": [0.036, 0.022, 0.062, 10], "broto_feijao": [-0.004, -0.044, 0.062, 0], "limao": [0.052, -0.024, 0.06, 30]},
+      "visual": ["@caldo", {"m": "macarrao_arroz_ninho", "p": [0, 0.036, 0]}],
+      "cfg": {
+        "cozer": {"tempo": 3.2, "margem": 1.8, "solto": "macarrao_arroz_ninho", "cru": "macarrao_arroz_ninho", "txt": "pho"},
+        "empratar": {"cena": [{"m": "tigela_sopa", "p": [0, 0, 0]}, {"m": "macarrao_arroz_ninho", "p": [0, 0.034, 0]}], "ings": ["carne_fina", "ervas_pho", "broto_feijao", "limao"], "txt": "pho"},
+        "concha": {"caldo": "#D9A65A", "cena": [{"m": "macarrao_arroz_ninho", "p": [0, 0.034, 0]}, "@montado"], "txt": "pho"}
+      }
+    },
+    "quesadilla": {
+      "estacao": "estacao_discos", "cozinha": "mexico", "ingredientes": ["tortilha", "queijo_oaxaca", "jalapeno"], "preco": 30, "peso": 3, "passos": ["virar", "empratar", "dobrar"], "louca": "prato_raso", "base": ["tortilha"], "escalas": {"queijo_oaxaca": 1.35}, "mao": ["quesadilla_dobrada", 0.55], "esconde": 1, "tirar": ["jalapeno"],
+      "lugares": {"queijo_oaxaca": [-0.048, -0.016, 0.01, 80], "jalapeno": [-0.044, 0.048, 0.012, 0]},
+      "visual": [{"m": "quesadilla_dobrada", "p": [0, 0.012, 0], "g": -12, "e": 1.05}],
+      "cfg": {
+        "virar": {"n": 1, "modelo": "tortilha", "fixo": 1, "tempo": 3.4, "margem": 2.4, "vira": 1, "raio": 0, "chapa": 1, "txt": "tortilha", "ex": 1.6},
+        "empratar": {"cena": [{"m": "prato_raso", "p": [0, 0, 0]}, {"m": "tortilha", "p": [0, 0.01, 0], "e": 1.62}], "txt": "recheio"},
+        "dobrar": {"dobras": 1, "raio": 0.105, "cor": "#EFD08A", "final": "quesadilla_dobrada", "ex": 1.05, "g": -90, "txt": "quesadilla"}
+      }
+    },
+    "tortilla_espanhola": {
+      "estacao": "estacao_chef", "cozinha": "espanha", "ingredientes": ["batata_lascas", "ovo_batido", "aioli"], "preco": 34, "peso": 3, "passos": ["mexer", "fritar", "regar"], "louca": "prato_raso", "base": ["batata_lascas", "ovo_batido"], "mao": ["@garfo", "tortilla_esp_pronto"], "tirar": ["aioli"],
+      "visual": [{"m": "tortilla_esp~", "p": [0, 0.012, 0]}],
+      "cfg": {
+        "mexer": {"vaso": "loja:frigideira_grande", "raio": 0.118, "liquido": ["#FBE08A", "#EDB93F"], "alto": 0.017, "junto": 1, "pedacos": "batata_lascas_monte", "segundos": 5.0, "lento": 1.2, "rapido": 4.4, "txt": "tortilla"},
+        "fritar": {"n": 1, "modelo": "tortilla_esp", "tempo": 5.0, "margem": 2.4, "vira": 1, "raio": 0, "frigideira": 1, "e": 1.0, "txt": "tortilla"},
+        "regar": {"ing": "aioli", "cor": "#FBF3D6", "raio": 0.052, "y": 0.05, "cena": ["@prato"], "modelo": "aioli_potinho", "txt": "aioli"}
+      }
+    },
+    "kimbap": {
+      "estacao": "estacao_sushi", "cozinha": "coreia", "ingredientes": ["arroz_sushi", "nori", "espinafre", "cenoura_tirinhas", "danmuji", "gergelim"], "preco": 50, "peso": 2, "passos": ["espalhar", "empratar", "enrolar", "fatiar", "polvilhar"], "louca": "tabua_sushi", "base": ["arroz_sushi", "nori"], "modelos": {"espinafre": "espinafre_tira", "cenoura_tirinhas": "cenoura_tira"}, "rolo": {"raio": 0.024, "fora": "nori", "recheio": ["#3F8F3A", "#E9812F", "#F5D233"]}, "mao": ["@peca", 1], "esconde": 1, "tirar": ["gergelim", "danmuji"],
+      "lugares": {"espinafre": [0, 0.03, 0.017, 0], "cenoura_tirinhas": [0, 0.004, 0.017, 0], "danmuji": [0, -0.022, 0.017, 0]},
+      "visual": ["@pecas", {"m": "@pitadas", "p": [0, 0, 0]}],
+      "cfg": {
+        "espalhar": {"forma": "folha", "estilo": "arroz", "onde": [0, 0.0105, 0], "cena": [{"m": "loja:esteira_bambu", "p": [0, 0, 0]}, {"m": "nori_folha", "p": [0, 0.009, 0]}]},
+        "empratar": {"cena": [{"m": "loja:esteira_bambu", "p": [0, 0, 0]}, {"m": "nori_folha", "p": [0, 0.009, 0]}, "@folha"], "ings": ["espinafre", "cenoura_tirinhas", "danmuji"], "txt": "recheio"},
+        "enrolar": {"tipo": "rolo", "fundo": 0.19, "largo": 0.21, "raio": 0.024, "cor": "#1F3326", "cena": [{"m": "loja:esteira_bambu", "p": [0, 0, 0]}, {"m": "nori_folha", "p": [0, 0.009, 0]}, "@folha", "@montado"]},
+        "fatiar": {"pecas": 8, "alvo": "rolo", "cena": []},
+        "polvilhar": {"ing": "gergelim", "cor": "#F1DDB0", "grao": 0.0026, "raio": 0.075, "y": 0.078, "cena": [{"m": "tabua_sushi", "p": [0, 0, 0]}, "@pecas"], "modelo": "gergelim_potinho", "txt": "gergelim", "opcional": 1}
+      }
+    },
+    "pastel_nata": {
+      "estacao": "estacao_doces", "cozinha": "portugal", "ingredientes": ["massa_folhada", "creme_nata", "canela"], "preco": 28, "peso": 3, "passos": ["moldar", "macarico", "polvilhar"], "louca": "prato_sobremesa", "base": ["massa_folhada", "creme_nata"], "mao": ["nata_forminha", 0.6], "tirar": ["canela"],
+      "visual": [{"m": "nata_forminha", "p": [0, 0.012, 0]}, {"m": "@macarico", "p": [0, 0.0495, 0]}, {"m": "@pitadas", "p": [0, 0, 0]}],
+      "cfg": {
+        "moldar": {"n": 1, "apertos": 4, "faixa": [0.48, 0.7], "de": "massa_folhada_rolinho", "ate": "nata_forminha", "e": 1.6, "ed": 0.62, "txt": "folhada"},
+        "macarico": {"raio": 0.046, "y": 0.0495, "cores": ["#F8DD80", "#C9701E", "#2A1710"], "manchas": 1, "cena": [{"m": "prato_sobremesa", "p": [0, 0, 0]}, {"m": "nata_forminha", "p": [0, 0.012, 0]}], "txt": "nata"},
+        "polvilhar": {"ing": "canela", "cor": "#8A4A22", "grao": 0.0024, "raio": 0.036, "y": 0.052, "cena": [{"m": "prato_sobremesa", "p": [0, 0, 0]}, "@prato"], "modelo": "loja:peneirinha", "txt": "canela", "opcional": 1}
+      }
+    },
+    "samosa": {
+      "estacao": "estacao_frituras", "cozinha": "india", "ingredientes": ["massa_samosa", "batata_ervilha", "tamarindo"], "preco": 32, "peso": 3, "passos": ["dobrar", "fritar", "empratar"], "louca": "cesta_papel", "base": ["massa_samosa", "batata_ervilha"], "mao": ["samosa_pronto", 0.8], "tirar": ["tamarindo"],
+      "lugares": {"tamarindo": [0.068, 0.0, 0.012, 0]},
+      "visual": [{"m": "samosa~", "p": [-0.035, 0.014, -0.036], "g": 12}, {"m": "samosa~", "p": [-0.03, 0.016, 0.034], "g": -20}],
+      "cfg": {
+        "dobrar": {"dobras": 2, "raio": 0.125, "cor": "#F0DDB0", "final": "samosa_cru", "ex": 1.7, "recheio": [{"m": "batata_ervilha_monte", "p": [-0.05, 0.006, -0.03], "g": 90, "e": 1.2}], "txt": "samosa"},
+        "fritar": {"n": 2, "modelo": "samosa", "tempo": 6.4, "margem": 3.0, "vira": 1, "raio": 0.055, "fila": 1, "oleo": "#D9A03A", "e": 1.1, "txt": "samosa"},
+        "empratar": {"cena": [{"m": "cesta_papel", "p": [0, 0, 0]}, {"m": "samosa~", "p": [-0.035, 0.014, -0.036], "g": 12}, {"m": "samosa~", "p": [-0.03, 0.016, 0.034], "g": -20}]}
+      }
+    },
+    "lomo_saltado": {
+      "estacao": "estacao_wok", "cozinha": "peru", "ingredientes": ["carne_tirinhas", "cebola_roxa", "tomate", "shoyu", "batata", "arroz"], "preco": 46, "peso": 2, "passos": ["saltear", "servir", "empratar"], "louca": "prato_raso", "base": [], "modelos": {"batata": "fritas_lomo_monte", "tomate": "tomate_fatia"}, "mao": ["@garfo", "lomo_monte"], "tirar": ["batata", "arroz"],
+      "lugares": {"batata": [-0.062, 0.048, 0.012, 30], "arroz": [0.064, 0.044, 0.012, -20]},
+      "visual": [{"m": "lomo_monte", "p": [0, 0.012, -0.034], "e": 0.95}],
+      "cfg": {
+        "saltear": {"modo": "wok", "itens": ["carne_tirinhas", "cebola_roxa", "tomate", "shoyu"], "saltos": 6, "vaso": "loja:wok", "comida": ["carne_tirinhas_pronto", "lomo_monte"], "txt": "wok"},
+        "servir": {"cena": [{"m": "prato_raso", "p": [0, 0, 0]}], "servir": "lomo_monte"},
+        "empratar": {"cena": [{"m": "prato_raso", "p": [0, 0, 0]}, {"m": "lomo_monte", "p": [0, 0.012, -0.034], "e": 0.95}], "ings": ["batata", "arroz"]}
+      }
+    },
+    "goi_cuon": {
+      "estacao": "estacao_sushi", "cozinha": "vietna", "ingredientes": ["papel_arroz", "camarao", "macarrao_arroz", "ervas_pho", "amendoim"], "preco": 44, "peso": 2, "passos": ["empratar", "enrolar", "polvilhar"], "louca": "prato_ardosia", "base": ["papel_arroz"], "escalas": {"macarrao_arroz": 0.55}, "copias": {"camarao": [0.0, -0.045]}, "mao": ["goi_cuon", 0.7], "esconde": 1, "tirar": ["amendoim", "ervas_pho"],
+      "lugares": {"camarao": [-0.045, 0.034, 0.008, 0], "macarrao_arroz": [0.0, 0.03, 0.006, 0], "ervas_pho": [0.052, 0.03, 0.008, 20]},
+      "visual": [{"m": "goi_cuon", "p": [-0.055, 0.012, 0], "g": 12}, {"m": "goi_cuon", "p": [0.0, 0.012, 0], "g": 12}, {"m": "goi_cuon", "p": [0.055, 0.012, 0], "g": 12}, {"m": "@pitadas", "p": [0, 0, 0]}],
+      "cfg": {
+        "empratar": {"cena": [{"m": "papel_arroz", "p": [0, 0.003, 0], "e": 1.05}], "ings": ["camarao", "macarrao_arroz", "ervas_pho"], "txt": "recheio"},
+        "enrolar": {"tipo": "rolo", "fundo": 0.21, "largo": 0.17, "raio": 0.022, "cor": "#F4F2EA", "cena": [{"m": "papel_arroz", "p": [0, 0.003, 0], "e": 1.05}, "@montado"], "txt": "goi"},
+        "polvilhar": {"ing": "amendoim", "cor": "#D9A45B", "grao": 0.0038, "raio": 0.072, "y": 0.06, "cena": ["@prato"], "modelo": "amendoim_potinho", "txt": "amendoim", "opcional": 1}
+      }
+    },
+    "alfajor": {
+      "estacao": "estacao_doces", "cozinha": "argentina", "ingredientes": ["biscoito_maicena", "doce_leite", "coco_ralado"], "preco": 26, "peso": 3, "passos": ["camadas", "polvilhar"], "louca": "prato_sobremesa", "base": ["biscoito_maicena", "doce_leite"], "mao": ["alfajor_base", 0.6], "tirar": ["coco_ralado"],
+      "visual": ["@camadas", {"m": "@pitadas", "p": [0, 0, 0]}],
+      "cfg": {
+        "camadas": {"camadas": ["alfajor_base", "doce_leite_camada", "alfajor_base", "doce_leite_camada", "alfajor_base"], "altos": [0.018, 0.014, 0.018, 0.014, 0.018], "y": 0.012, "cena": [{"m": "prato_sobremesa", "p": [0, 0, 0]}], "txt": "alfajor"},
+        "polvilhar": {"ing": "coco_ralado", "cor": "#FFFFFF", "grao": 0.0036, "raio": 0.055, "y": 0.096, "cena": [{"m": "prato_sobremesa", "p": [0, 0, 0]}, "@camadas"], "modelo": "loja:peneirinha", "txt": "coco", "opcional": 1}
+      }
+    },
+    "arroz_manga": {
+      "estacao": "estacao_doces", "cozinha": "tailandia", "ingredientes": ["arroz_glutinoso", "manga", "leite_coco", "gergelim"], "preco": 38, "peso": 2, "passos": ["moldar", "empratar", "regar", "polvilhar"], "louca": "prato_sobremesa", "base": ["arroz_glutinoso"], "mao": ["@colher", "#FBF8EE"], "tirar": ["gergelim"],
+      "lugares": {"manga": [0.044, 0.006, 0.012, 70]},
+      "visual": [{"m": "arroz_glutinoso_montinho", "p": [-0.04, 0.012, 0], "g": 80}, {"m": "@pitadas", "p": [0, 0, 0]}],
+      "cfg": {
+        "moldar": {"n": 1, "apertos": 3, "faixa": [0.36, 0.56], "de": "arroz_glutinoso_bola", "ate": "arroz_glutinoso_montinho", "e": 1.7, "ed": 0.6, "txt": "glutinoso"},
+        "empratar": {"cena": [{"m": "prato_sobremesa", "p": [0, 0, 0]}, {"m": "arroz_glutinoso_montinho", "p": [-0.04, 0.012, 0], "g": 80}], "ings": ["manga"]},
+        "regar": {"ing": "leite_coco", "cor": "#FFFFFF", "raio": 0.055, "y": 0.056, "cena": ["@prato"], "modelo": "leite_coco_garrafinha", "txt": "coco"},
+        "polvilhar": {"ing": "gergelim", "cor": "#D9B25E", "grao": 0.0026, "raio": 0.045, "y": 0.058, "cena": ["@prato"], "modelo": "gergelim_potinho", "txt": "gergelim", "opcional": 1}
+      }
+    },
+    "loukoumades": {
+      "estacao": "estacao_frituras", "cozinha": "grecia", "ingredientes": ["massa_loukoumades", "mel", "nozes"], "preco": 32, "peso": 3, "passos": ["espremer", "fritar", "regar", "polvilhar"], "louca": "prato_sobremesa", "base": ["massa_loukoumades"], "mao": ["loukoumade_pronto", 1.3], "tirar": ["nozes", "mel"],
+      "visual": [{"m": "loukoumade~", "p": [-0.036, 0.012, -0.024], "e": 1.3}, {"m": "loukoumade~", "p": [0.036, 0.012, -0.022], "g": 40, "e": 1.3}, {"m": "loukoumade~", "p": [-0.022, 0.012, 0.03], "g": 80, "e": 1.3}, {"m": "loukoumade~", "p": [0.026, 0.012, 0.032], "g": 120, "e": 1.3}, {"m": "loukoumade~", "p": [0.002, 0.05, 0.002], "g": 160, "e": 1.3}, {"m": "@pitadas", "p": [0, 0, 0]}],
+      "cfg": {
+        "espremer": {"n": 4, "marcas": [0.105, 0.12, 0.11, 0.125], "modelo": "loukoumade_cru", "bola": 1, "oleo": "#D9A03A", "txt": "loukoumades"},
+        "fritar": {"n": 4, "modelo": "loukoumade", "tempo": 3.8, "margem": 2.4, "vira": 1, "raio": 0.075, "oleo": "#D9A03A", "e": 1.3, "txt": "loukoumades"},
+        "regar": {"ing": "mel", "cor": "#E8A21D", "raio": 0.05, "y": 0.078, "cena": ["@prato"], "modelo": "mel_pote", "txt": "mel"},
+        "polvilhar": {"ing": "nozes", "cor": "#A9733F", "grao": 0.004, "raio": 0.05, "y": 0.08, "cena": ["@prato"], "modelo": "nozes_potinho", "txt": "nozes", "opcional": 1}
+      }
+    },
+    "suya": {
+      "estacao": "estacao_discos", "cozinha": "africa_ocidental", "ingredientes": ["espeto_suya", "yaji", "cebola_roxa", "tomate"], "preco": 42, "peso": 2, "passos": ["polvilhar", "fritar", "empratar"], "louca": "prato_ardosia", "base": ["espeto_suya"], "modelos": {"tomate": "tomate_fatia"}, "escalas": {"tomate": 0.19}, "copias": {"tomate": [0.046, 0.004]}, "mao": ["espeto_suya_pronto", 0.7], "tirar": ["cebola_roxa", "tomate"],
+      "lugares": {"cebola_roxa": [-0.052, 0.048, 0.012, 0], "tomate": [0.03, 0.05, 0.013, 0]},
+      "visual": [{"m": "espeto_suya~", "p": [0, 0.012, -0.056], "g": 4}, {"m": "espeto_suya~", "p": [0, 0.012, -0.022], "g": -3}, {"m": "espeto_suya~", "p": [0, 0.012, 0.012], "g": 4}],
+      "cfg": {
+        "polvilhar": {"ing": "yaji", "cor": "#C8612B", "grao": 0.0034, "raio": 0.066, "y": 0.024, "cena": [{"m": "espeto_suya_cru", "p": [0, 0, -0.05]}, {"m": "espeto_suya_cru", "p": [0, 0, 0]}, {"m": "espeto_suya_cru", "p": [0, 0, 0.05]}], "modelo": "yaji_potinho", "txt": "yaji"},
+        "fritar": {"n": 3, "modelo": "espeto_suya", "tempo": 3.6, "margem": 2.0, "vira": 1, "raio": 0.06, "fila": 1, "chapa": 1, "txt": "suya"},
+        "empratar": {"cena": [{"m": "prato_ardosia", "p": [0, 0, 0]}, {"m": "espeto_suya~", "p": [0, 0.012, -0.056], "g": 4}, {"m": "espeto_suya~", "p": [0, 0.012, -0.022], "g": -3}, {"m": "espeto_suya~", "p": [0, 0.012, 0.012], "g": 4}], "ings": ["cebola_roxa", "tomate"]}
+      }
+    },
+    "mac_cheese": {
+      "estacao": "estacao_massas", "cozinha": "eua", "ingredientes": ["macarrao_cotovelo", "molho_cheddar", "farinha_rosca"], "preco": 38, "peso": 3, "passos": ["cozer", "saltear", "polvilhar", "macarico"], "louca": "prato_raso", "base": ["macarrao_cotovelo"], "mao": ["@garfo", "mac_cheese_monte"],
+      "visual": [{"m": "travessa_mac", "p": [0, 0.012, 0]}, {"m": "@macarico", "p": [0, 0.0585, 0]}, {"m": "@pitadas", "p": [0, 0, 0]}],
+      "cfg": {
+        "cozer": {"tempo": 5.6, "margem": 2.8, "solto": "macarrao_cotovelo_solto", "cru": "macarrao_cotovelo_monte", "txt": "cotovelo"},
+        "saltear": {"modo": "fogo", "itens": ["molho_cheddar"], "saltos": 4, "vaso": "loja:frigideira_grande", "comida": ["macarrao_cotovelo_solto", "mac_cheese_monte"], "txt": "cheddar"},
+        "polvilhar": {"ing": "farinha_rosca", "cor": "#E0AC5E", "grao": 0.0032, "raio": 0.058, "y": 0.06, "cena": [{"m": "prato_raso", "p": [0, 0, 0]}, {"m": "travessa_mac", "p": [0, 0.012, 0]}], "modelo": "loja:peneirinha", "txt": "rosca"},
+        "macarico": {"raio": 0.064, "y": 0.0585, "cores": ["#F5B04A", "#B9641E", "#2A1710"], "manchas": 1, "cena": [{"m": "prato_raso", "p": [0, 0, 0]}, {"m": "travessa_mac", "p": [0, 0.012, 0]}], "txt": "gratinar"}
+      }
+    }
+  }
+}

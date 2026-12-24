@@ -138,3 +138,9 @@ func andar(delta: float) -> void:
 		_x = lerpf(_x, 0.0, 1.0 - exp(-8.0 * delta))
 	_tigela.position.x = EstacaoChef.PRATO.x + _x
 	_tigela.rotation.z = -_x * 1.4
+
+
+## A mão mostra o gesto na primeira vez.
+func demo() -> Array:
+	var c := _tigela.position
+	return demo_passar(range(7).map(func(k): return c + Vector3(0.09 if k % 2 == 0 else -0.09, 0, 0)), 1.6)

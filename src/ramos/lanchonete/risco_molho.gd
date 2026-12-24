@@ -31,7 +31,8 @@ static func altura(z: float) -> float:
 
 
 ## Cordão de molho passando pelos traços. `traços`: [[Vector3(x, z, espessura)...]...]
-static func malha(tracos: Array, molho: String) -> MeshInstance3D:
+## `y_fixo` >= 0: em cima de um prato (plano), sem a curva da salsicha; `cor` vale no lugar da do molho.
+static func malha(tracos: Array, molho: String, y_fixo := -1.0, cor := Color.TRANSPARENT, relevo: Relevo = null) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = "Risco"
 	var st := SurfaceTool.new()
@@ -58,7 +59,8 @@ static func malha(tracos: Array, molho: String) -> MeshInstance3D:
 			dir = dir.normalized() if dir.length() > 0.00001 else Vector2.RIGHT
 			var r: float = p.z * linha[k][1]
 			var ponta_fora := dir * (GROSSO * 0.7 if k == linha.size() - 1 else (-GROSSO * 0.7 if k == 0 else 0.0))
-			var meio := Vector3(p.x + ponta_fora.x, altura(p.y) + p.z * 0.35, p.y + ponta_fora.y)
+			var chao := relevo.molho(p.x, p.y) if relevo != null else (altura(p.y) if y_fixo < 0.0 else y_fixo)
+			var meio := Vector3(p.x + ponta_fora.x, chao + p.z * 0.35, p.y + ponta_fora.y)
 			var lado := Vector3(-dir.y, 0, dir.x)
 			var anel: Array = []
 			for q in LADOS:
@@ -68,7 +70,7 @@ static func malha(tracos: Array, molho: String) -> MeshInstance3D:
 			if not antes.is_empty():
 				for q in LADOS:
 					var q2 := (q + 1) % LADOS
-					for v in [antes[q], anel[q], anel[q2], antes[q], anel[q2], antes[q2]]:
+					for v in [antes[q], anel[q2], anel[q], antes[q], antes[q2], anel[q2]]:  # face pra fora: ao contrário a luz vinha por baixo
 						st.set_normal(v[1])
 						st.add_vertex(v[0])
 						tem = true
@@ -76,7 +78,7 @@ static func malha(tracos: Array, molho: String) -> MeshInstance3D:
 	if tem:
 		mi.mesh = st.commit()
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(str(COR.get(molho, Dados.produtos.get(molho, {}).get("cor_placeholder", "#D8432B"))))
+	mat.albedo_color = Color(str(COR.get(molho, Dados.produtos.get(molho, {}).get("cor_placeholder", "#D8432B")))) if cor.a <= 0.0 else cor
 	mat.emission_enabled = true  # um pouco de luz própria: o cordão é fininho e sumia na sombra
 	mat.emission = mat.albedo_color * 0.18
 	mat.roughness = 0.28

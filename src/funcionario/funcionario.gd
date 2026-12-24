@@ -14,6 +14,11 @@ var funcao_dados: Dictionary = {}
 var _sem_sono := 60.0  # segundos até poder cochilar de novo
 var estado := "livre"  # livre, anotando, preparando, sem_estoque, dormindo
 const VELOCIDADE := 2.0  # m/s (dividida pelo tempo_mult do trait)
+## Som de cada passo que ele faz na Estação do Chef e nas Cozinhas do Mundo.
+const SOM_PASSO := {"mexer": "colher_mexe", "panela": "ingrediente_agua", "concha": "concha_serve", "saltear": "wok_salto", "cozer": "escorre_massa",
+	"fritar": "wok_chia", "grelha": "wok_chia", "crocante": "wok_chia", "abafar": "tampa_panela", "fatiar": "cortar", "dobrar": "dobra_massa",
+	"pregas": "dobra_massa", "moldar": "molda_massa", "empanar": "empana", "enrolar": "esteira", "espalhar": "espalha_arroz", "ralar": "rala_queijo",
+	"macarico": "macarico", "polvilhar": "sal_polvilha", "sal": "sal_polvilha", "regar": "bisnaga_aperta"}
 const TEMPO_CORTAR := 1.5  # segundos pra cortar a batata em palitos
 var cliente: Cliente = null
 var _tempo := 0.0
@@ -31,6 +36,8 @@ var _montar := -1.0  # segundos de montagem na bancada (>= 0: montando)
 var _cortar := -1.0  # segundos cortando a batata na bancada (>= 0: cortando)
 var _palitos := false  # batata cortada, indo pra fritadeira
 var _pronto := false  # lanche montado, indo pra janela
+var _chef: EstacaoChef = null  # prato do chef: a estação onde ele está fazendo
+var _prato: Dictionary = {}  # prato do chef pronto, indo pra janela
 var _rota: Array[Vector3] = []
 var _ao_chegar: Callable
 var _espera := 0.0  # distraído
@@ -154,8 +161,8 @@ func _process(delta: float) -> void:
 					Eventos.avisar(Dados.t("aviso_funcionario_dormiu", {"nome": nome()}), "ruim")
 					return
 				# pedido que o atendente anotou e ninguém está fazendo: pega direto
-				var anotado: Cliente = loja.pedido_sem_cozinheiro()
-				if anotado != null and sabe_fazer(anotado.pedido):
+				var anotado: Cliente = loja.pedido_sem_cozinheiro(sabe_fazer)
+				if anotado != null:
 					cliente = anotado
 					cliente.pedido.responsavel = "funcionario"
 					loja.tickets.erase(cliente.pedido)
@@ -223,6 +230,7 @@ func _largar() -> void:
 	_cortar = -1.0
 	_palitos = false
 	_pronto = false
+	_soltar_estacao()
 	# _segurando fica: o que está na mão (queimado) ainda vai pro lixo
 
 
@@ -230,6 +238,7 @@ func _largar() -> void:
 func _exit_tree() -> void:
 	if loja == null:
 		return
+	_soltar_estacao()
 	for st in _fogos():
 		for c in st.carnes:
 			if c.get("dono") == self:
@@ -326,12 +335,99 @@ func sabe_fazer(pedido: Pedido) -> bool:
 	if PizzaVisual.eh_receita(pedido.receita):
 		return false  # pizza (forno e pá) é do jogador por enquanto
 	if PratosChef.eh_receita(pedido.receita):
-		return false  # Estação do Chef também
+		var est := _estacao_livre(pedido.receita)
+		return aprendeu(pedido.receita) and est != null and est.falta(pedido.receita) == ""
 	# cachorro-quente, asinhas e pastel: a salsicha vai pro fogão; o resto ele faz na bancada (mais devagar)
 	for ing in pedido.esperado(Dados.ramo(Jogo.ramo)):
 		if Proteina.eh(ing) and _estacao(ing) == null:
 			return false
 	return true
+
+
+# --- Pratos do chef e das Cozinhas do Mundo -----------------------------------------------------
+
+## Ele aprende olhando você: com a 1ª estrela de maestria o prato já pode ficar com ele.
+## Asinhas com molho dependem do balde que sai da fritadeira na mão do jogador: essas não.
+static func aprendeu(receita: String) -> bool:
+	return PratosChef.tipo_da_receita(receita) != "asinhas_molho" and Cardapio.estrelas(receita) >= 1
+
+
+## A estação dessa receita, se ninguém estiver usando.
+func _estacao_livre(receita: String) -> EstacaoChef:
+	var est: EstacaoChef = loja.estacoes.get(PratosChef.estacao_da_receita(receita))
+	return est if is_instance_valid(est) and est.livre_pra(self) else null
+
+
+func _soltar_estacao() -> void:
+	if is_instance_valid(_chef) and _chef.cozinheiro == self:
+		_chef.cozinheiro = null
+		if not _chef.preparo.is_empty():
+			_chef.descartar()
+	_chef = null
+	_prato = {}
+
+
+## Falta alguma coisa pra esse pedido? "" = tem tudo.
+func _falta_no_prato(pedido: Pedido) -> String:
+	var conta := Pedido.contar(pedido.esperado(Dados.ramo(Jogo.ramo)))
+	for ing in conta:
+		if not Jogo.tem_na_estacao(ing, int(conta[ing])):
+			return ing
+	return ""
+
+
+## Faz passo por passo na estação de verdade: quem passa vê o prato andando. Sai bem feito, não perfeito:
+## a nota máxima (e a gorjeta dela) continua sendo de quem joga os minijogos.
+func _preparar_chef(delta: float) -> void:
+	if not _prato.is_empty():
+		var janela: ObjetoLoja = loja.janela_entrega()
+		_ir(_ponto_de(janela) if janela != null else _ponto_de(loja.bancada), func():
+			if _cliente_valido(["esperando"]):
+				loja.deixar_lanche_pronto(_prato)
+				Carreira.ganhar(dados)
+			_largar())
+		return
+	var receita: String = cliente.pedido.receita
+	if not is_instance_valid(_chef):
+		_chef = null
+		_largar()
+		return
+	if _montar < 0.0:
+		_ir(_ponto_de(_chef), func():
+			if _chef.preparo.is_empty() and not _chef.comecar(receita):
+				_soltar_estacao()
+				estado = "sem_estoque"
+				_tempo = 1.0
+				return
+			_montar = float(funcao_dados.get("tempo_passo_chef", 2.6)) * _mult_tempo() * float(loja.fluxo.get("mult", 1.0)))
+		return
+	_montar -= delta
+	if _montar > 0.0:
+		return
+	_montar = -1.0
+	var passo := _chef.passo_atual()
+	Visuais.tocar(str(SOM_PASSO.get(passo, "colherada_prato")), -10.0)
+	Efeitos.rajada(_chef, _chef.to_global(EstacaoChef.BOCA + Vector3(0, 0.12, 0)), Color("#FFFFFF", 0.6), 10, 0.02, 0.4, 0.8, 0.5)
+	var erra := _rng.randf() < float(trait_dados.get("chance_erro", 0.0))
+	if passo in ["fritar", "grelha"]:
+		_chef.preparo["pontos"].append("ponto")
+	elif passo == "crocante":
+		for t in _chef.preparo["tiras"]:
+			t["fora"] = "ponto"
+			_chef.preparo["pontos"].append("ponto")
+	if int(_chef.preparo["passo"]) == (_chef.preparo["passos"] as Array).size() - 1:  # fecha o prato: entra o que faltava
+		var falta := Pedido.contar(cliente.pedido.esperado(Dados.ramo(Jogo.ramo)))
+		for ing in _chef.montagem:
+			falta[ing] = int(falta.get(ing, 0)) - 1
+		for ing in falta:
+			for k in maxi(0, int(falta[ing])):
+				_chef.por(ing)
+	_chef.passar("torto" if erra else ("perfeito" if _rng.randf() < 0.04 * Carreira.nivel(dados) else "bom"))
+	if _chef.pode_servir():
+		_prato = _chef.servir()
+		_prato["numero"] = cliente.numero
+		_prato["gorjeta_mult"] = float(trait_dados.get("gorjeta_mult", 1.0)) * Carreira.mult_gorjeta(dados)
+		_chef.cozinheiro = null
 
 
 ## Esquece sobras que não estão mais no fogo (o jogador mexeu, o dia acabou...).
@@ -384,6 +480,20 @@ func _desistir_do_pedido() -> void:
 
 
 func _tentar_cozinhar() -> void:
+	if PratosChef.eh_receita(cliente.pedido.receita):
+		var falta_ing := _falta_no_prato(cliente.pedido)
+		var est := _estacao_livre(cliente.pedido.receita)
+		if est == null or falta_ing != "":
+			if falta_ing != "" and estado != "sem_estoque":
+				Eventos.avisar(Dados.t("aviso_funcionario_sem_estoque", {"nome": nome(), "ing": Dados.nome_ingrediente(falta_ing).to_lower()}), "ruim")
+			estado = "sem_estoque"
+			_tempo = 1.0
+			return
+		_chef = est
+		_chef.cozinheiro = self
+		_montar = -1.0
+		estado = "preparando"
+		return
 	var precisa := cliente.pedido.esperado(Dados.ramo(Jogo.ramo))
 	if cliente.pedido.fritas:
 		precisa.append("batata")
@@ -443,6 +553,9 @@ func _tentar_cozinhar() -> void:
 
 ## Decide o próximo passo do preparo e vai até a estação (a ação acontece ao chegar).
 func _preparar(delta: float) -> void:
+	if _chef != null or not _prato.is_empty():
+		_preparar_chef(delta)
+		return
 	var fr: Fritadeira = loja.fritadeira
 	if _espera > 0.0:
 		_espera -= delta
@@ -629,7 +742,7 @@ func _chegou(alvo: Vector3) -> void:
 func _estacao_perto(p: Vector3) -> Node3D:
 	var melhor: Node3D = null
 	var menor := 1.6
-	for o in [loja.chapa, loja.fogao, loja.fritadeira, loja.bancada, loja.lixeira, loja.janela_entrega()]:
+	for o in [loja.chapa, loja.fogao, loja.fritadeira, loja.bancada, loja.lixeira, loja.janela_entrega()] + loja.estacoes.values():
 		if o != null and is_instance_valid(o):
 			var dd := Vector2(o.global_position.x - p.x, o.global_position.z - p.z).length()
 			if dd < menor:

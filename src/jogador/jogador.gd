@@ -556,7 +556,6 @@ func _montar_visual_mao() -> void:
 				caixa.position = Vector3(-0.2, y, 0.0)
 				caixa.rotation.y = 0.08 * (k % 2) - 0.04
 				mao.add_child(caixa)
-				var etiqueta := Visuais.modelo("produto", ing, Jogo.ramo, Vector3(0.12, 0.03, 0.12),
-					{"forma": "cilindro", "cor": Color(str(Dados.produtos[ing].get("cor_placeholder", "#999999")))})
+				var etiqueta := Visuais.modelo_ingrediente(ing, Vector3(0.12, 0.03, 0.12))
 				etiqueta.position = Vector3(-0.2, y + 0.22, 0.0)
 				mao.add_child(etiqueta)

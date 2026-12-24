@@ -45,6 +45,8 @@ static func gerar(ramo_dados: Dictionary, rng: RandomNumberGenerator, dados_clie
 	for ing in cardapio[p.receita]["ingredientes"]:
 		if not fixos.has(ing):
 			removiveis.append(ing)
+	if cardapio[p.receita].has("tirar"):  # pratos do mundo: só o que se põe à mão no fim pode ficar de fora
+		removiveis = cardapio[p.receita]["tirar"]
 	if not removiveis.is_empty() and rng.randf() < float(dados_clientes.get("chance_modificacao", 0.3)):
 		p.sem.append(removiveis[rng.randi() % removiveis.size()])
 	# pizza e prato da Estação do Chef vêm só com bebida

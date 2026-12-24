@@ -3,11 +3,17 @@ extends ObjetoLoja
 ## Estação do Chef: uma boca de fogo e um tampo onde saem os pratos de verdade (sopa, peixe, bacon, prato feito,
 ## asinhas com molho). Cada prato é uma fila de passos (ramos.json → chef.passos) e cada passo é um minijogo da
 ## TelaChef. O estado mora aqui: sair no meio guarda tudo, e o que está no fogo continua cozinhando.
+## As estações das Cozinhas do Mundo (doces, discos, frituras, sushi, massas, wok) são esta mesma classe em outro
+## móvel: `id_peca` diz qual é, e só saem nela as receitas dela (PratosChef.estacao_da_receita).
 
 const BOCA := Vector3(-0.33, 0.80, 0.0)
 const PRATO := Vector3(0.27, 0.785, 0.0)
 const LUGAR_BEBIDA := Vector3(0.52, 0.785, -0.24)
 const LUGAR_ASINHAS := Vector3(0.0, 0.785, -0.22)
+const COZEDOR := Vector3(-0.62, 0.74, 0.0)  # tanque de água da Cozinha de Massas
+## O que fica na boca do fogo quando ninguém está usando ("" = já faz parte do móvel).
+const UTENSILIO := {"estacao_chef": "frigideira_grande", "estacao_doces": "panela_doce", "estacao_discos": "",
+	"estacao_frituras": "tacho", "estacao_sushi": "tina_arroz", "estacao_massas": "frigideira_grande", "estacao_wok": "wok"}
 
 var preparo: Dictionary = {}  # {} = livre
 var bebida := ""
@@ -15,6 +21,7 @@ var asinhas: Array = []  # ponto de cada asinha frita esperando o molho
 var montagem: Array:  # o que já entrou no prato (o PainelReceita lê)
 	get:
 		return preparo.get("montagem", [])
+var cozinheiro: Funcionario = null  # contratado fazendo um prato aqui
 var em_uso := false  # a TelaChef está aberta: quem desenha é o minijogo
 var _cena: Node3D
 var _bebida_visual: Node3D
@@ -24,8 +31,10 @@ var _borbulha: AudioStreamPlayer3D
 
 
 func preparar() -> void:
-	Jogo.liberar_do_chef()
-	var t := TrilhoTickets.criar(loja, minf(tamanho.x - 0.1, 0.9), func(p): return PratosChef.eh_receita(p.receita))
+	if id_peca == PratosMundo.ESTACAO_PADRAO:
+		Jogo.liberar_do_chef()
+	Jogo.liberar_acompanhamentos(id_peca)
+	var t := TrilhoTickets.criar(loja, minf(tamanho.x - 0.1, 0.9), func(p): return PratosChef.estacao_da_receita(p.receita) == id_peca)
 	add_child(t)
 	t.position = Vector3(0, tamanho.y + TrilhoTickets.ALTURA_BARRA, -tamanho.z / 2.0 + 0.06)
 	_desenhar()
@@ -39,13 +48,15 @@ func acao(j: Jogador) -> String:
 		if ing == "":
 			return Dados.t("acao_estacao_cheia", {"ing": Dados.nome_ingrediente(str(j.segurando["ingrediente"]))})
 		return Dados.t("acao_repor", {"ing": Dados.nome_ingrediente(ing).to_lower()})
-	if j.segura("asinhas"):
+	if j.segura("asinhas") and id_peca == PratosMundo.ESTACAO_PADRAO:
 		return Dados.t("acao_asinhas_no_chef") if asinhas.is_empty() else Dados.t("acao_asinhas_ja_tem")
 	if j.segura("bebida"):
 		if bebida != "":
 			return Dados.t("acao_ja_tem_bebida")
 		return Dados.t("acao_bebida_no_chef", {"bebida": MaquinaBebida.nome(str(j.segurando.get("sabor", ""))).to_lower()})
 	if j.mao_vazia() or j.bandeja_com_espaco():
+		if is_instance_valid(cozinheiro):
+			return Dados.t("acao_chef_ocupado", {"nome": cozinheiro.nome()})
 		if preparo.is_empty():
 			return Dados.t("acao_chef")
 		return Dados.t("acao_chef_servir" if preparo.get("pronto", false) else "acao_chef_continuar", {"prato": Dados.nome_receita(preparo["receita"])})
@@ -59,13 +70,15 @@ func interagir(j: Jogador) -> void:
 			j.usar_caixa(ing)
 			Jogo.repor_estacao(ing)
 			Visuais.tocar("repor")
-	elif j.segura("asinhas"):
+	elif j.segura("asinhas") and id_peca == PratosMundo.ESTACAO_PADRAO:
 		if asinhas.is_empty():
 			receber_asinhas(j.esvaziar_mao())
 	elif j.segura("bebida"):
 		if bebida == "":
 			por_bebida(str(j.esvaziar_mao().get("sabor", "")))
 			Visuais.tocar("repor")
+	elif is_instance_valid(cozinheiro):
+		return  # quem está fazendo é o contratado
 	elif j.mao_vazia() or j.bandeja_com_espaco():
 		loja.abrir_chef(self)
 
@@ -90,6 +103,11 @@ func por_bebida(sabor: String) -> void:
 	add_child(_bebida_visual)
 
 
+## O contratado pode usar? Só se o jogador não estiver aqui nem tiver largado um prato no meio.
+func livre_pra(f: Funcionario) -> bool:
+	return cozinheiro == f or (preparo.is_empty() and not em_uso and not is_instance_valid(cozinheiro))
+
+
 # --- Regras (tela, minijogos e testes) ------------------------------------------------------------
 
 ## Por que não dá pra começar essa receita ("" = dá).
@@ -103,11 +121,15 @@ func falta(id: String) -> String:
 				return Dados.t("chef_falta_asinhas")
 		elif int(Jogo.estoque_estacao.get(ing, 0)) < int(quer[ing]) and ing in _de_uma_vez(id):
 			return Dados.t("chef_falta", {"ing": Dados.nome_ingrediente(ing).to_lower()})
+		elif PratosMundo.tem(id) and int(Jogo.estoque_estacao.get(ing, 0)) <= 0 and not ing in PratosMundo.receita(id).get("tirar", []):
+			return Dados.t("chef_falta", {"ing": Dados.nome_ingrediente(ing).to_lower()})
 	return ""
 
 
 ## O que sai do estoque assim que começa (o que vai pro fogo ou pra tigela).
 func _de_uma_vez(id: String) -> Array:
+	if PratosMundo.tem(id):
+		return PratosMundo.receita(id).get("base", [])
 	match PratosChef.tipo_da_receita(id):
 		"peixe":
 			return ["tilapia"]
@@ -128,7 +150,9 @@ func comecar(id: String) -> bool:
 	for ing in _de_uma_vez(id):
 		Jogo.usar_da_estacao(ing, int(quer.get(ing, 1)))
 	preparo = {"receita": id, "tipo": tipo, "passos": PratosChef.passos(tipo).duplicate(), "passo": 0, "montagem": [],
-		"minis": [], "pontos": [], "arranjo": {}, "pronto": false}
+		"minis": [], "pontos": [], "arranjo": {}, "arte": {}, "pronto": false}
+	if PratosMundo.tem(id):
+		preparo["montagem"] = _de_uma_vez(id).duplicate()
 	if tipo == "asinhas_molho":
 		preparo["pontos"] = [_pior(asinhas)]
 		for a in asinhas:
@@ -176,9 +200,13 @@ func por(ing: String, lugar := Vector2.INF) -> bool:
 	if not Jogo.usar_da_estacao(ing):
 		return false
 	preparo["montagem"].append(ing)
+	guardar_lugar(ing, lugar)
+	return true
+
+
+func guardar_lugar(ing: String, lugar: Vector2) -> void:
 	if lugar != Vector2.INF:
 		preparo["arranjo"][ing] = [lugar.x, lugar.y]
-	return true
 
 
 func pode_servir() -> bool:
@@ -191,12 +219,15 @@ func servir() -> Dictionary:
 	var p := preparo
 	var lanche := {"tipo": "lanche", "chef": true, "prato": p["tipo"], "receita": p["receita"],
 		"ingredientes": (p["montagem"] as Array).duplicate(), "arranjo": (p["arranjo"] as Dictionary).duplicate(),
+		"arte": (p.get("arte", {}) as Dictionary).duplicate(true),
 		"pontos_carne": (p["pontos"] as Array).duplicate(), "mira": (p["minis"] as Array).duplicate(),
 		"fritas": "", "bebida": bebida, "extra": ""}
 	preparo = {}
 	por_bebida("")
 	_desenhar()
 	Jogo.contar("pratos_chef")
+	if PratosMundo.tem(p["receita"]):
+		Jogo.contar("pratos_mundo")
 	return lanche
 
 
@@ -246,7 +277,14 @@ func _process(delta: float) -> void:
 			if t["fora"] == "":
 				t["t"] += delta * t["vel"]
 				aceso = true
-	var borbulha := passo_atual() in ["mexer", "concha"]
+	for t in preparo.get("fritura", {}).get("pecas", []):
+		if not t["fora"]:
+			t["lados"][t["baixo"]] += delta * float(t["vel"])
+			aceso = true
+	var cozendo: Dictionary = preparo.get("cozer", {})
+	if not cozendo.is_empty():
+		cozendo["t"] += delta
+	var borbulha := passo_atual() in ["mexer", "concha"] or not cozendo.is_empty()
 	_laco("_chiado", "bacon_fritando", aceso, delta)
 	_laco("_borbulha", "sopa_borbulha", borbulha, delta)
 	if not em_uso and aceso and Engine.get_process_frames() % 20 == 0:
@@ -285,6 +323,18 @@ func unidades_balao() -> Array:
 		for t in preparo["tiras"]:
 			if t["fora"] == "":
 				r.append(BalaoCozinha._simples("bacon", t["t"], tempo_tira(), margem_tira(), cor_no_fogo("bacon", t["t"], tempo_tira(), margem_tira())))
+	var fr: Dictionary = preparo.get("fritura", {})
+	for t in fr.get("pecas", []):
+		if not t["fora"]:
+			var tb := float(t["lados"][t["baixo"]])
+			var u := BalaoCozinha._simples(preparo["receita"], tb, fr["tempo"], fr["margem"], cor_no_fogo("", tb, fr["tempo"], fr["margem"]))
+			if fr["vira"] and int(t["baixo"]) == 0 and u["estado"] == "pronto":
+				u["estado"] = "virar"
+				u["virar"] = true
+			r.append(u)
+	var cz: Dictionary = preparo.get("cozer", {})
+	if not cz.is_empty() and float(cz.get("tempo", 0.0)) > 0.0:
+		r.append(BalaoCozinha._simples(preparo["receita"], cz["t"], cz["tempo"], cz["margem"], Color("#EFCF76")))
 	if passo_atual() in ["mexer", "concha"]:
 		var frac := clampf(float(preparo.get("mexido", 0.0)), 0.0, 1.0)
 		r.append({"ing": "sopa", "cor": PratosChef.cor_caldo(preparo["receita"]), "frac": frac, "estado": "pronto" if frac >= 1.0 else "preparando"})
@@ -314,9 +364,12 @@ func _desenhar() -> void:
 		_espera_visual.position = LUGAR_ASINHAS
 		add_child(_espera_visual)
 	if preparo.is_empty():
-		_cena.add_child(_no_fogao("frigideira_grande"))
+		_cena.add_child(utensilio())
 		return
 	var tipo: String = preparo["tipo"]
+	if PratosMundo.tem(tipo):
+		_desenhar_mundo()
+		return
 	if preparo["pronto"]:
 		var v := PratosChef.visual(como_lanche())
 		v.scale = Vector3.ONE / PratosChef.ESCALA
@@ -344,13 +397,43 @@ func _desenhar() -> void:
 		_cena.add_child(l)
 
 
+## O que mora na boca desta estação.
+func utensilio() -> Node3D:
+	var u := str(UTENSILIO.get(id_peca, "frigideira_grande"))
+	return Node3D.new() if u == "" else _no_fogao(u)
+
+
+func _desenhar_mundo() -> void:
+	if preparo["pronto"]:
+		var v := PratosChef.visual(como_lanche())
+		v.scale = Vector3.ONE / PratosChef.ESCALA
+		v.position = PRATO
+		_cena.add_child(v)
+		_cena.add_child(utensilio())
+		return
+	var fr: Dictionary = preparo.get("fritura", {})
+	if fr.is_empty():
+		_cena.add_child(utensilio())
+	else:
+		_cena.add_child(MiniFritar.vasilha(fr))
+		for k in fr["pecas"].size():
+			if not fr["pecas"][k]["fora"]:
+				var c := MiniFritar.modelo_peca(fr, k)
+				c.position = BOCA + MiniFritar.lugar_no_fogo(fr, k)
+				_cena.add_child(c)
+	var l := PratosChef.louca(preparo["tipo"])
+	l.position = PRATO
+	_cena.add_child(l)
+
+
 func mostrar_cena(sim: bool) -> void:
 	em_uso = not sim
 	_desenhar()
 
 
 func como_lanche() -> Dictionary:
-	return {"prato": preparo["tipo"], "receita": preparo["receita"], "ingredientes": montagem, "arranjo": preparo["arranjo"], "pontos_carne": preparo["pontos"]}
+	return {"prato": preparo["tipo"], "receita": preparo["receita"], "ingredientes": montagem, "arranjo": preparo["arranjo"], "pontos_carne": preparo["pontos"],
+		"arte": preparo.get("arte", {}), "em_preparo": not preparo["pronto"]}
 
 
 static func _no_fogao(id: String) -> Node3D:

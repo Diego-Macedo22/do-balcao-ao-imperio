@@ -524,3 +524,91 @@ func p_pratos() -> void:
 			c.prato.comer(0.6)
 		await esperar(0.6)
 		await foto("pratos_mesa_1")
+
+
+## App Cardápio, passaporte, dia temático na fachada, dica contextual e mão fantasma.
+func p_cardapio() -> void:
+	ModoTeste.equipar(loja)
+	ModoTeste.encher()
+	loja._proximo_cliente = 9999.0
+	for id in ["onigiri", "carbonara", "feijoada"]:
+		Jogo.maestria[id] = {"onigiri": 7, "carbonara": 31, "feijoada": 16}[id]
+	Jogo.selos = {"japao": 7, "italia": 9, "brasil": 3, "mexico": 1}
+	Jogo.cardapio_fora = ["x_bacon"]
+	loja.abrir_computador("cardapio")
+	await esperar(0.8)
+	await foto("cardapio_1")
+	(loja._tela_aberta as TelaComputador)._mostrar_aba("passaporte")
+	await esperar(0.5)
+	await foto("cardapio_2_passaporte")
+	loja.fechar_tela()
+	Jogo.evento_dia = {"tema": "italia", "tema_servidos": 2}
+	Varal.atualizar(loja)
+	var cam := Camera3D.new()
+	loja.add_child(cam)
+	cam.global_position = loja.porta.global_position + Vector3(1.5, 2.4, 7.5)
+	cam.look_at(loja.porta.global_position + Vector3(0, 1.8, 0))
+	cam.fov = 60
+	cam.current = true
+	await esperar(0.6)
+	await foto("cardapio_3_varal")
+	cam.queue_free()
+	loja.camera_jogo.trocar("primeira")
+
+
+func p_dicas() -> void:
+	Dados.config["tutorial"] = true
+	loja._proximo_cliente = 9999.0
+	var j := loja.jogador
+	var d := loja.dicas
+	loja.criar_sujeira()
+	d._pausa = 0.0
+	await esperar(1.6)
+	print("SETA ", d._seta.visible, d._seta.global_position, " borda ", d._borda.visible, d._borda.position, " cam ", get_viewport().get_camera_3d().global_position, " alvo na tela ", get_viewport().get_camera_3d().unproject_position(d._seta.global_position))
+	await foto("dica_1_sujeira")
+	j.rotation.y += PI
+	await esperar(0.3)
+	await foto("dica_2_borda")
+	d.dispensar()
+	Jogo.dicas_vistas["sujeira"] = true
+	ModoTeste.equipar(loja)
+	ModoTeste.encher()
+	var est: EstacaoChef = loja.estacoes["estacao_doces"]
+	est.comecar("brigadeiro")
+	loja.abrir_chef(est)
+	await esperar(1.5)
+	await esperar(1.6)
+	await foto("mao_1_mexer")
+	(loja._tela_aberta as TelaChef).palco._por_mouse = false
+	await esperar(0.6)
+	await foto("mao_2_teclado")
+	loja.fechar_tela()
+	est.preparo["passos"].pop_front()
+	est.preparo["passos"].pop_front()
+	loja.abrir_chef(est)
+	await esperar(2.9)
+	await foto("mao_3_empanar")
+	loja.fechar_tela()
+	d._abrir("obra", "novo")
+	await esperar(1.0)
+	await foto("dica_3_obra")
+
+
+## Telas com os ingredientes e pratos novos: estoque, melhorias, livro de receitas e teste de pratos.
+func p_telas() -> void:
+	ModoTeste.equipar(loja)
+	ModoTeste.encher()
+	loja._proximo_cliente = 9999.0
+	for a in ["estoque", "melhorias"]:
+		loja.abrir_computador(a)
+		await esperar(0.6)
+		await foto("tela_" + a)
+		loja.fechar_tela()
+		await esperar(0.1)
+	loja.abrir_receitas(false)
+	await esperar(0.6)
+	var tela := loja._tela_aberta as TelaReceitas
+	await foto("tela_livro_1")
+	tela._mostrar("lamen")
+	await esperar(0.4)
+	await foto("tela_livro_2")

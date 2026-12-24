@@ -12,6 +12,7 @@ var construcao: Dictionary = {}
 var acabamentos: Dictionary = {}  # madeiras, metais, tintas... que o jogador escolhe pros móveis
 var negociacao: Dictionary = {}
 var progressao: Dictionary = {}
+var mundo: Dictionary = {}  # Cozinhas do Mundo: estações, ingredientes e pratos (entram no cardápio em _juntar_mundo)
 
 
 func _enter_tree() -> void:
@@ -30,6 +31,30 @@ func carregar() -> void:
 	acabamentos = _ler("res://data/acabamentos.json")
 	negociacao = _ler("res://data/negociacao.json")
 	progressao = _ler("res://data/progressao.json")
+	mundo = _ler("res://data/pratos_mundo.json")
+	_juntar_mundo()
+
+
+## Põe os pratos do mundo no cardápio, nos produtos, na progressão e no estoque: daqui pra frente são pratos como os outros.
+func _juntar_mundo() -> void:
+	var r: Dictionary = ramos.get("lanchonete", {})
+	var ings: Dictionary = mundo.get("ingredientes", {})
+	for id in ings:
+		var i: Dictionary = ings[id]
+		produtos[id] = {"ramo": "lanchonete", "custo_caixa": i["custo_caixa"], "unidades_caixa": i["unidades_caixa"],
+			"cor_placeholder": i["cor"], "altura": i["tam"][1], "prato": "chef"}
+		progressao["ingredientes"][id] = {"nivel": i["nivel"], "preco_liberar": i["preco_liberar"], "preco_no_lanche": 0.0,
+			"do_chef": true, "estacoes": i["estacoes"], "acompanha": int(i["preco_liberar"]) == 0}
+		(progressao["fora_das_cubas"] as Array).append(id)
+		(r["ingredientes"] as Array).append(id)
+	for id in mundo.get("estacoes", {}):
+		progressao["moveis"][id] = mundo["estacoes"][id]["nivel"]
+	for id in mundo.get("receitas", {}):
+		var q: Dictionary = mundo["receitas"][id]
+		r["cardapio"][id] = {"prato": id, "ingredientes": q["ingredientes"], "preco": q["preco"], "peso": q["peso"],
+			"estacao": q["estacao"], "cozinha": q["cozinha"], "tirar": q.get("tirar", [])}
+		r["chef"]["passos"][id] = q["passos"]
+		r["chef"]["lugares"][id] = q.get("lugares", {})
 
 
 ## Dados de uma peça do catálogo de construção (vazio se não existir).

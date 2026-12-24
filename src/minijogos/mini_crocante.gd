@@ -161,3 +161,12 @@ func andar(_delta: float) -> void:
 		b.scale = Vector3(0.2 * f, 1, 1.0 if t["t"] < tempo else 1.5)
 		b.position = p + Vector3(-0.1 + 0.1 * f, 0.022, 0.024)
 		pintar(b, cor)
+
+
+## A mão mostra o gesto na primeira vez.
+func demo() -> Array:
+	for k in _tiras().size():
+		var t: Dictionary = _tiras()[k]
+		if t["fora"] == "" and EstacaoChef.ponto_de(t["t"], movel.tempo_tira(), movel.margem_tira()) == "ponto":
+			return demo_toque(EstacaoChef.BOCA + EstacaoChef.lugar_tira(k))
+	return []

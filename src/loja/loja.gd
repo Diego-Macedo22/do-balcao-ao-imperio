@@ -50,7 +50,9 @@ var modo_obra: ModoObra = null  # o modo construção visto de cima (ModoObra)
 var moto: MotoJogador  # a moto do jogador, pra passear pela cidade
 var bancada_pizza: BancadaPizza
 var estacao_chef: EstacaoChef
+var estacoes: Dictionary = {}  # id da peça -> EstacaoChef (a do Chef e as das Cozinhas do Mundo)
 var _avisou_pizza := false
+var _avisou_estacao: Array = []
 var _avisou_chef := false
 var maquina_bebida: MaquinaBebida  # a primeira estação de bebida (compatível com quem só usa uma)
 var maquinas_bebida: Array = []  # todas: refrigerante, café, liquidificador
@@ -86,6 +88,7 @@ const ENERGIA_LAMPADA := 0.62  # à noite sobe, ao meio-dia quase some (Ceu.lamp
 var _luzes_teto: Array = []  # [OmniLight3D, MeshInstance3D da lâmpada]
 var _pocas: PocasDeLuz  # o claro das lâmpadas nos perfis sem luz de verdade
 var tutorial: Tutorial  # só na primeira partida
+var dicas: Dicas  # as de depois: aparecem na hora em que cada coisa acontece
 var piso: ObjetoLoja  # chão de dentro (o módulo vem da reforma: piso_<id>)
 
 
@@ -812,6 +815,8 @@ func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
 			maquina_bebida = obj as MaquinaBebida if maquina_bebida == null else maquina_bebida
 		"balcao": balcao = obj if balcao == null else balcao
 		"extras": estacoes_extras.append(obj)
+	if obj is EstacaoChef and not is_instance_valid(estacoes.get(obj.id_peca)):
+		estacoes[obj.id_peca] = obj
 	if obj.has_method("preparar"):
 		obj.preparar()
 	return obj
@@ -985,7 +990,7 @@ func _nova_peca(script: String) -> ObjetoLoja:
 		"fogao": return Fogao.new()
 		"forno_pizza": return FornoPizza.new()
 		"bancada_pizza": return BancadaPizza.new()
-		"estacao_chef": return EstacaoChef.new()
+		"estacao_chef": return EstacaoChef.new()  # a do Chef, a de sushi, a de massas... mudam as receitas
 		"maquina_bebida": return MaquinaBebida.new()
 		"vitrine_extras": return VitrineExtras.new()
 		"decoracao_viva": return DecoracaoViva.new()
@@ -1222,6 +1227,9 @@ func _montar_ui() -> void:
 	hud.add_child(obra)
 	hud.botao_obra = obra
 	hud.montar_camera()
+	dicas = Dicas.new()
+	dicas.loja = self
+	add_child(dicas)
 
 
 ## Por que não dá pra entrar no modo obra agora ("" = pode).
@@ -1305,6 +1313,7 @@ func _preparar_dia() -> void:
 	_rush_avisou = false
 	_fiscal_avisou = false
 	_montar_rival()
+	Varal.atualizar(self)  # bandeirinhas do dia temático
 	_bigode_visita(Jogo.evento_dia.has("rival_abriu"))
 	var texto_dia := DiaEspecial.texto_do_dia()
 	if Jogo.evento_dia.has("placar_rival"):
@@ -1549,6 +1558,9 @@ func _novo_cliente() -> void:
 		pedido.receita = festa  # festival: muita gente pede a receita do dia
 		pedido.sem.clear()
 		pedido.fala = pedido._montar_fala(_rng, Dados.clientes)
+	var do_tema := Cardapio.pedido_do_tema(_rng, receitas_possiveis()) if fixo.is_empty() else ""
+	if do_tema != "":  # dia temático: a freguesia veio por causa daquela cozinha
+		pedido = Pedido.gerar(Dados.ramo(Jogo.ramo), _rng, Dados.clientes, fritadeira != null, [do_tema], sabores_disponiveis(), extras_disponiveis())
 	var critico := _critico_vem and fixo.is_empty()
 	if critico:
 		_critico_vem = false
@@ -1651,9 +1663,10 @@ func tem_funcao(funcao: String) -> bool:
 
 
 ## Cliente cujo pedido o atendente anotou e ninguém pegou pra fazer (o cozinheiro pega daqui).
-func pedido_sem_cozinheiro() -> Cliente:
+## `serve` escolhe: sem isso, um pedido que o cozinheiro não sabe fazer trancava os que vinham atrás.
+func pedido_sem_cozinheiro(serve := Callable()) -> Cliente:
 	for c in esperando:
-		if is_instance_valid(c) and c.estado == "esperando" and c.pedido.responsavel == "atendente" and not c.reservado:
+		if is_instance_valid(c) and c.estado == "esperando" and c.pedido.responsavel == "atendente" and not c.reservado and (not serve.is_valid() or serve.call(c.pedido)):
 			return c
 	return null
 
@@ -1674,7 +1687,12 @@ func anotar_pedido(c: Cliente, quem: String) -> void:
 		if PizzaVisual.eh_receita(c.pedido.receita) and not _avisou_pizza:
 			_avisou_pizza = true
 			Eventos.avisar(Dados.t("aviso_pizza_nova"), "bom")
-		if PratosChef.eh_receita(c.pedido.receita) and not _avisou_chef:
+		if PratosMundo.tem(c.pedido.receita):  # a primeira vez de cada estação
+			var est := PratosChef.estacao_da_receita(c.pedido.receita)
+			if not _avisou_estacao.has(est):
+				_avisou_estacao.append(est)
+				Eventos.avisar(Dados.t("aviso_mundo_novo", {"prato": Dados.nome_receita(c.pedido.receita), "estacao": Dados.t("peca_" + est)}), "bom")
+		elif PratosChef.eh_receita(c.pedido.receita) and not _avisou_chef:
 			_avisou_chef = true
 			Eventos.avisar(Dados.t("aviso_chef_novo"), "bom")
 	Visuais.tocar("anotar")
@@ -2174,11 +2192,15 @@ func tem_pizzaria() -> bool:
 
 ## Receitas que a loja consegue fazer agora: as do Jogo (ingredientes) menos as pizzas, se faltar forno ou bancada.
 func receitas_possiveis() -> Array:
+	return Cardapio.filtrar(receitas_da_loja())
+
+
+## Tudo o que dá pra fazer, mesmo o que está fora do cardápio.
+func receitas_da_loja() -> Array:
 	var pizza := tem_pizzaria()
-	var chef := is_instance_valid(estacao_chef)
 	return Jogo.receitas_disponiveis().filter(func(r):
 		if PratosChef.eh_receita(r):
-			return chef and (PratosChef.tipo_da_receita(r) != "asinhas_molho" or is_instance_valid(fritadeira))
+			return is_instance_valid(estacoes.get(PratosChef.estacao_da_receita(r))) and (PratosChef.tipo_da_receita(r) != "asinhas_molho" or is_instance_valid(fritadeira))
 		return pizza or not PizzaVisual.eh_receita(r))
 
 

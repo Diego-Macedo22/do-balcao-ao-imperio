@@ -70,6 +70,7 @@ static func mult_intervalo(fracao: float) -> float:
 		"chuva":
 			m *= float(cfg("eventos").get("chuva_intervalo", 1.3))
 	m *= float(cfg("rival").get("intervalo", {}).get(jogada_rival(), 1.0))
+	m *= Cardapio.mult_intervalo()
 	return m
 
 
@@ -92,6 +93,7 @@ static func mult_gorjeta(receita: String, fracao: float) -> float:
 		m *= float(cfg("eventos").get("rush_gorjeta", 1.2))
 	if tipo() == "festival" and receita == str(Jogo.evento_dia.get("receita", "")):
 		m *= float(cfg("eventos").get("festival_gorjeta", 1.5))
+	m *= Cardapio.mult_gorjeta(receita)
 	return m
 
 
@@ -141,6 +143,8 @@ static func texto_do_dia() -> String:
 		"rush": partes.append(Dados.t("evento_dia_rush"))
 		"chuva": partes.append(Dados.t("evento_dia_chuva"))
 		"festival": partes.append(Dados.t("evento_dia_festival", {"receita": Dados.nome_receita(receita_festival())}))
+	if Cardapio.tema() != "":
+		partes.append(Dados.t("evento_dia_tema", {"cozinha": Dados.t("cozinha_" + Cardapio.tema()), "n": Cardapio.meta_tema()}))
 	if Jogo.evento_dia.has("rival_abriu"):
 		partes.append(Dados.t("rival_abriu", {"nome": Dados.t("rival_nome")}))
 	elif rival_aberto():

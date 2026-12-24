@@ -15,6 +15,7 @@ var _cartao: PanelContainer
 var _titulo: Label
 var _texto: Label
 var _seta: Sprite3D
+var _borda: Apontador
 var _inicio := Vector3.ZERO
 var _t := 0.0
 var _fim_t := 0.0
@@ -34,6 +35,8 @@ func _ready() -> void:
 	_seta.render_priority = 10
 	_seta.pixel_size = 0.0013
 	loja.add_child(_seta)
+	_borda = Apontador.new()
+	loja.ui.add_child(_borda)
 	_mostrar()
 
 
@@ -153,6 +156,7 @@ func _process(delta: float) -> void:
 	var id := id_passo()
 	if id == "fim":
 		_seta.visible = false
+		_borda.alvo = null
 		_fim_t += delta
 		if _fim_t > 7.0:
 			_concluir()
@@ -165,6 +169,7 @@ func _process(delta: float) -> void:
 		return
 	var alvo = _alvo(id)
 	_seta.visible = alvo != null
+	_borda.alvo = alvo if loja._tela_aberta == null else null
 	if alvo != null:
 		_seta.global_position = alvo + Vector3.UP * (0.12 * absf(sin(_t * 4.0)))
 	_cartao.visible = loja._tela_aberta == null or loja._tela_aberta is TelaComputador
@@ -179,6 +184,8 @@ func _concluir() -> void:
 	Jogo.salvar()
 	if is_instance_valid(_seta):
 		_seta.queue_free()
+	if is_instance_valid(_borda):
+		_borda.queue_free()
 	if is_instance_valid(_cartao):
 		_cartao.queue_free()
 	terminou.emit()

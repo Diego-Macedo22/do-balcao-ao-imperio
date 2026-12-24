@@ -10,6 +10,7 @@ var _na_mao := -1
 var _panela: Node3D
 var _alvo: MeshInstance3D
 var _livre := Vector3.ZERO
+var _ordem_certa := true  # curry e jollof: o que abre e o que fecha a panela
 
 
 func plano() -> float:
@@ -25,10 +26,12 @@ func vista() -> Array:
 
 
 func titulo() -> String:
-	return Dados.t("chef_panela")
+	return Dados.t("chef_panela") if cfg.is_empty() else texto()
 
 
 func dica() -> String:
+	if cfg.has("txt") and movel.montagem.is_empty():
+		return texto("_dica")
 	return Dados.t("chef_panela_dica_teclas" if por_tecla else "chef_panela_dica")
 
 
@@ -37,7 +40,7 @@ func texto_confirmar() -> String:
 
 
 func pode_confirmar() -> bool:
-	return not terminou and movel.montagem.size() >= 2
+	return not terminou and _itens.filter(func(i): return movel.montagem.has(i["ing"])).size() >= int(cfg.get("minimo", 2))
 
 
 func acima_do_dedo() -> float:
@@ -55,7 +58,10 @@ func comecar() -> void:
 	_alvo.position = EstacaoChef.BOCA + Vector3(0, 0.205, 0)
 	_alvo.visible = false
 	add_child(_alvo)
-	var lista := ORDEM.filter(func(i): return i in Jogo.ingredientes_em_uso())
+	var lista: Array = ORDEM.filter(func(i): return i in Jogo.ingredientes_em_uso())
+	if not cfg.is_empty():  # o que a receita pede e mais uns que não são dela
+		lista = cfg["ings"] + (cfg.get("outros", []) as Array).filter(func(i): return i in Jogo.ingredientes_em_uso())
+		lista.sort_custom(func(a, b): return hash(a + movel.preparo["receita"]) < hash(b + movel.preparo["receita"]))
 	for k in lista.size():
 		var base := Vector3(0.05 + 0.2 * (k % 3), 0.785, -0.13 + 0.23 * (k / 3))
 		var no := Node3D.new()
@@ -120,8 +126,10 @@ func soltar() -> void:
 	var i: Dictionary = _itens[_na_mao]
 	_na_mao = -1
 	var d := Vector2(ponta.x - EstacaoChef.BOCA.x, ponta.z - EstacaoChef.BOCA.z).length()
+	var vazia: bool = movel.montagem.is_empty()
 	if d > RAIO_PANELA * 1.25 or not movel.por(i["ing"]):
 		return
+	_conferir_ordem(str(i["ing"]), vazia)
 	i["no"].position = i["base"]
 	_desenhar_panela()
 	_rotulos()
@@ -129,6 +137,23 @@ func soltar() -> void:
 	Efeitos.rajada(self, to_global(EstacaoChef.BOCA + Vector3(0, 0.15, 0)), PratosChef.cor_caldo(movel.preparo["receita"]), 16, 0.014, 0.35, 0.6, 0.4)
 	_panela.scale = Vector3(1.03, 0.94, 1.03)
 	create_tween().tween_property(_panela, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+## `primeiro` abre a panela (a especiaria na gordura, a base de tomate); `ultimo` só entra com o resto lá dentro.
+func _conferir_ordem(ing: String, vazia: bool) -> void:
+	var fala := ""
+	var certa := true
+	if vazia and cfg.has("primeiro"):
+		certa = ing == str(cfg["primeiro"])
+		fala = "_abriu" if certa else "_pulou"
+	elif ing == str(cfg.get("ultimo", "")):
+		certa = (cfg["ings"] as Array).all(func(o): return movel.montagem.has(o))
+		fala = "_fechou" if certa else "_cedo"
+	if fala == "":
+		return
+	_ordem_certa = _ordem_certa and certa
+	recado(texto(fala), EstacaoChef.BOCA + Vector3(0, 0.28, 0), cor_nota("perfeito" if certa else "bom"), 38, 1.3)
+	Visuais.tocar("encaixe_perfeito" if certa else "encaixe_bom", -8.0)
 
 
 func andar(delta: float) -> void:
@@ -146,4 +171,13 @@ func andar(delta: float) -> void:
 func confirmar() -> void:
 	terminou = true
 	Visuais.tocar("obra_confirma", -8.0)
-	acabou.emit("")
+	acabou.emit(("perfeito" if _ordem_certa else "bom") if cfg.has("primeiro") else "")
+
+
+## A mão mostra o gesto na primeira vez.
+func demo() -> Array:
+	var quer: Array = cfg["ings"] if not cfg.is_empty() else PratosChef.ingredientes(str(movel.preparo.get("receita", "")))
+	for i in _itens:
+		if quer.has(i["ing"]) and not movel.montagem.has(i["ing"]):
+			return demo_arrastar(i["base"], EstacaoChef.BOCA)
+	return []

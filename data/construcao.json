@@ -958,6 +958,12 @@
       }
     },
     "estacao_chef": {"categoria": "cozinha", "tamanho": [1.2, 0.9, 0.735], "grupo": "cozinha", "interagivel": true, "bloqueia": true, "movel": true, "preco": 900, "caixa": "g", "script": "estacao_chef", "rotulo": "obj_estacao_chef", "papel": "estacao_chef", "pontos": {"ponto_uso": [0, 0, 0.75]}},
+    "estacao_doces": {"categoria": "cozinha", "tamanho": [1.2, 0.9, 0.735], "grupo": "cozinha", "interagivel": true, "bloqueia": true, "movel": true, "preco": 700, "caixa": "g", "script": "estacao_chef", "rotulo": "obj_estacao_doces", "papel": "estacao_doces", "pontos": {"ponto_uso": [0, 0, 0.75]}},
+    "estacao_discos": {"categoria": "cozinha", "tamanho": [1.2, 0.9, 0.735], "grupo": "cozinha", "interagivel": true, "bloqueia": true, "movel": true, "preco": 800, "caixa": "g", "script": "estacao_chef", "rotulo": "obj_estacao_discos", "papel": "estacao_discos", "pontos": {"ponto_uso": [0, 0, 0.75]}},
+    "estacao_frituras": {"categoria": "cozinha", "tamanho": [1.2, 0.9, 0.735], "grupo": "cozinha", "interagivel": true, "bloqueia": true, "movel": true, "preco": 850, "caixa": "g", "script": "estacao_chef", "rotulo": "obj_estacao_frituras", "papel": "estacao_frituras", "pontos": {"ponto_uso": [0, 0, 0.75]}},
+    "estacao_sushi": {"categoria": "cozinha", "tamanho": [1.2, 1.1, 0.735], "grupo": "cozinha", "interagivel": true, "bloqueia": true, "movel": true, "preco": 1400, "caixa": "g", "script": "estacao_chef", "rotulo": "obj_estacao_sushi", "papel": "estacao_sushi", "pontos": {"ponto_uso": [0, 0, 0.75]}},
+    "estacao_massas": {"categoria": "cozinha", "tamanho": [1.5, 0.9, 0.735], "grupo": "cozinha", "interagivel": true, "bloqueia": true, "movel": true, "preco": 1300, "caixa": "g", "script": "estacao_chef", "rotulo": "obj_estacao_massas", "papel": "estacao_massas", "pontos": {"ponto_uso": [0, 0, 0.75]}},
+    "estacao_wok": {"categoria": "cozinha", "tamanho": [1.2, 0.9, 0.735], "grupo": "cozinha", "interagivel": true, "bloqueia": true, "movel": true, "preco": 1200, "caixa": "g", "script": "estacao_chef", "rotulo": "obj_estacao_wok", "papel": "estacao_wok", "pontos": {"ponto_uso": [0, 0, 0.75]}},
     "fritadeira_dupla": {
       "categoria": "cozinha",
       "tamanho": [

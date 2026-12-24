@@ -593,6 +593,30 @@
       "contador": "pratos_chef",
       "meta": 10,
       "xp": 80
+    },
+    {
+      "id": "volta_ao_mundo",
+      "contador": "pratos_mundo",
+      "meta": 15,
+      "xp": 100
+    },
+    {
+      "id": "cinco_selos",
+      "contador": "selos",
+      "meta": 5,
+      "xp": 150
+    },
+    {
+      "id": "mestre_cuca",
+      "contador": "pratos_mestres",
+      "meta": 1,
+      "xp": 100
+    },
+    {
+      "id": "dia_tematico",
+      "contador": "temas",
+      "meta": 1,
+      "xp": 60
     }
   ],
   "chapeus": [

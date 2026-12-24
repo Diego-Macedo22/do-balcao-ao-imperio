@@ -32,6 +32,11 @@ static func tipo_da_receita(id: String) -> String:
 	return p if (config().get("passos", {}) as Dictionary).has(p) else ""
 
 
+## Em que móvel esse prato sai (a peça do catálogo).
+static func estacao_da_receita(id: String) -> String:
+	return str(Dados.ramo(Jogo.ramo).get("cardapio", {}).get(id, {}).get("estacao", PratosMundo.ESTACAO_PADRAO)) if eh_receita(id) else ""
+
+
 static func eh_receita(id: String) -> bool:
 	return tipo_da_receita(id) != ""
 
@@ -54,6 +59,11 @@ static func ingredientes(id_receita: String) -> Array:
 
 
 static func modelo(ing: String, estado := "") -> Node3D:
+	var mundo := PratosMundo.ingrediente(ing)
+	if not mundo.is_empty() and estado == "":
+		var t: Array = mundo["tam"]
+		var util: bool = str(mundo["modelo"]).begins_with("loja:")
+		return Visuais.modelo("loja" if util else "produto", str(mundo["modelo"]).trim_prefix("loja:"), "lanchonete", Vector3(t[0], t[1], t[2]), {"cor": Color(str(mundo["cor"]))})
 	var id := str(MODELO.get(ing, ing))
 	if estado != "":
 		id = id.trim_suffix("_pronto") + "_" + estado
@@ -62,6 +72,8 @@ static func modelo(ing: String, estado := "") -> Node3D:
 
 
 static func louca(tipo: String) -> Node3D:
+	if PratosMundo.tem(tipo):
+		return PratosMundo.louca(tipo)
 	var l: Array = LOUCA.get(tipo, ["prato_raso", Vector3(0.3, 0.025, 0.3)])
 	return Visuais.modelo("produto", l[0], "lanchonete", l[1], {"forma": "cilindro", "cor": Color("#F4F1EA")})
 
@@ -83,10 +95,14 @@ static func _disco(raio: float, cor: Color, liso := 0.35) -> MeshInstance3D:
 
 
 static func cor_caldo(id_receita: String) -> Color:
-	return COR_CALDO.get(id_receita, Color("#D98A35"))
+	var c := str(PratosMundo.receita(id_receita).get("caldo", ""))
+	return Color(c) if c != "" else COR_CALDO.get(id_receita, Color("#D98A35"))
 
 
 ## Caldo de `raio` com os legumes boiando; `escala` encolhe os pedaços pra caber na tigela.
+const DERRETE := ["leite_coco", "dende", "especiarias"]
+
+
 static func caldo(id_receita: String, ings: Array, raio: float, escala: float) -> Node3D:
 	var raiz := Node3D.new()
 	raiz.name = "Caldo"
@@ -94,11 +110,23 @@ static func caldo(id_receita: String, ings: Array, raio: float, escala: float) -
 	var boia := ings.filter(func(i): return i != "cheiro_verde")
 	var n := boia.size()
 	for k in n * 2:  # dois pedacinhos de cada
-		var v := modelo(str(boia[k % n]))
 		var ang := k * TAU / (n * 2) + 0.4
+		if boia[k % n] in DERRETE:  # líquido e tempero não boiam: viram mancha de cor no caldo
+			var cor_ing := Color(str(Dados.produtos[boia[k % n]]["cor_placeholder"]))
+			for j in 3:
+				var mancha := _disco(raio * (0.15 - 0.035 * j), cor_ing.lerp(cor_caldo(id_receita), 0.35 + 0.15 * j))
+				var am := ang + j * 0.22
+				mancha.position = Vector3(cos(am), 0, sin(am)) * raio * (0.68 if k % 2 == 0 else 0.34) + Vector3(0, 0.0006 + 0.0003 * (k + j), 0)
+				mancha.scale = Vector3(1.0, 1.0, 0.55)
+				mancha.rotation.y = -am
+				raiz.add_child(mancha)
+			continue
+		var v := PratosMundo.modelo_do_ingrediente(id_receita, str(boia[k % n]))
 		v.position = Vector3(cos(ang), 0, sin(ang)) * raio * (0.62 if k % 2 == 0 else 0.4) + Vector3(0, -0.016 * escala, 0)
 		v.rotation = Vector3(0.2, ang * 1.7, 0.15)
-		v.scale = Vector3.ONE * escala
+		# fatia de lanche (tomate, cebola) é grande demais pra boiar: encolhe até caber
+		var maior := Vitrine.caixa_de(v).get_longest_axis_size() * escala
+		v.scale = Vector3.ONE * escala * minf(1.0, raio * 0.48 / maxf(maior, 0.001))
 		raiz.add_child(v)
 	return raiz
 
@@ -148,6 +176,9 @@ static func visual(lanche: Dictionary) -> Node3D:
 	tudo.add_child(com)
 	var ings: Array = lanche.get("ingredientes", [])
 	var pontos: Array = lanche.get("pontos_carne", [])
+	if PratosMundo.tem(tipo):
+		com.add_child(PratosMundo.comida(lanche))
+		return raiz
 	match tipo:
 		"sopa":
 			var c := caldo(str(lanche.get("receita", "")), ings, 0.0845, 0.55)
@@ -212,15 +243,34 @@ static func molhar(raiz: Node3D, quanto: float) -> void:
 
 ## O que o cliente leva à boca: a colher com caldo, o garfo com um pedaço, ou a peça na mão.
 static func garfada(lanche: Dictionary) -> Node3D:
-	var raiz := Node3D.new()
 	var tipo := str(lanche.get("prato", ""))
+	if PratosMundo.tem(tipo):
+		return PratosMundo.garfada(lanche)
 	if tipo in ["bacon", "asinhas_molho"]:
+		var raiz := Node3D.new()
 		var v := modelo("bacon" if tipo == "bacon" else "asinha", "pronto")
 		v.scale = Vector3.ONE * 0.8
 		raiz.add_child(v)
 		if tipo == "asinhas_molho":
 			molhar(raiz, 1.0)
 		return raiz
+	var raiz := talher()
+	if tipo == "sopa":
+		var cal := _disco(0.017, cor_caldo(str(lanche.get("receita", ""))))
+		cal.position.y = 0.009
+		raiz.add_child(cal)
+	else:
+		var ings: Array = lanche.get("ingredientes", ["arroz"])
+		var v := modelo(str(ings[0]) if not ings.is_empty() else "arroz")
+		v.scale = Vector3.ONE * 0.3
+		v.position.y = 0.006
+		raiz.add_child(v)
+	return raiz
+
+
+## Colher ou garfo, visto de longe: cabo e concha.
+static func talher() -> Node3D:
+	var raiz := Node3D.new()
 	var metal := StandardMaterial3D.new()
 	metal.albedo_color = Color("#C9CED3")
 	metal.metallic = 0.6
@@ -239,14 +289,4 @@ static func garfada(lanche: Dictionary) -> Node3D:
 	concha.mesh = s
 	concha.material_override = metal
 	raiz.add_child(concha)
-	if tipo == "sopa":
-		var cal := _disco(0.017, cor_caldo(str(lanche.get("receita", ""))))
-		cal.position.y = 0.009
-		raiz.add_child(cal)
-	else:
-		var ings: Array = lanche.get("ingredientes", ["arroz"])
-		var v := modelo(str(ings[0]) if not ings.is_empty() else "arroz")
-		v.scale = Vector3.ONE * 0.3
-		v.position.y = 0.006
-		raiz.add_child(v)
 	return raiz

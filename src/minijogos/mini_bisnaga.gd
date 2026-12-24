@@ -198,3 +198,8 @@ func confirmar() -> void:
 		_risco.visible = false  # agora é o do lanche
 	recado(Dados.t("bisnaga_nota_" + n), Vector3(0, 0.09, 0), cor_nota(n), 40)
 	fim(n, 0.9)
+
+
+## A mão mostra o gesto na primeira vez.
+func demo() -> Array:
+	return demo_passar(range(9).map(func(k): return Vector3(_onde.x - 0.05 + 0.0125 * k, plano(), _onde.z + (0.022 if k % 2 == 0 else -0.022))), 1.6)

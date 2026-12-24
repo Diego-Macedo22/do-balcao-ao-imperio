@@ -72,7 +72,7 @@ func _mostrar_estoque() -> void:
 		var n := int(Jogo.estoque_reserva[ing])
 		if n <= 0 or not Dados.produtos.has(ing):
 			continue
-		if i >= ANDARES.size() * SLOTS_POR_ANDAR:
+		if i >= ANDARES_ESTOQUE.size() * SLOTS_POR_ANDAR:  # o andar de cima é das bandejas
 			break
 		var x := (float(i % SLOTS_POR_ANDAR) - 1.0) * tamanho.x / 3.2
 		var slot := Node3D.new()
@@ -81,8 +81,7 @@ func _mostrar_estoque() -> void:
 		var cx := Visuais.modelo("prop", "caixa_papelao", "", Vector3(0.24, 0.15, 0.2), {"cor": Color("#B08A5A")})
 		_caber(cx, 0.24)
 		slot.add_child(cx)
-		var prod := Visuais.modelo("produto", str(ing), Jogo.ramo, Vector3(0.1, 0.05, 0.1),
-			{"forma": "cilindro", "cor": Color(str(Dados.produtos[ing].get("cor_placeholder", "#999999")))})
+		var prod := Visuais.modelo_ingrediente(str(ing), Vector3(0.1, 0.05, 0.1))
 		_caber(prod, 0.11)
 		prod.position.y = Vitrine.caixa_de(cx).end.y * cx.scale.y + 0.005
 		slot.add_child(prod)

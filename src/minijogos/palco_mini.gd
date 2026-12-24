@@ -25,6 +25,7 @@ var _mouse := Vector2.ZERO
 var _por_mouse := true
 var _tecla_presa := false
 var _saindo := false
+var _fantasma: MaoFantasma
 
 
 func iniciar(p_tela: TelaBase, p_ui: Dictionary, movel: Node3D, p_mini: MiniJogo) -> void:
@@ -41,13 +42,19 @@ func iniciar(p_tela: TelaBase, p_ui: Dictionary, movel: Node3D, p_mini: MiniJogo
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_montar_cartao()
 	_montar_camera(movel)
-	mini.acabou.connect(func(nota): acabou.emit(nota))
+	mini.acabou.connect(func(nota):
+		if is_instance_valid(_fantasma):
+			_fantasma.aprendeu()
+		acabou.emit(nota))
 	_cursor = MiniJogo.anel(0.014, 0.004, Color("#FFD23F"), 10)
 	_cursor.visible = false
 	mini.add_child(_cursor)
 	_mouse = get_viewport().get_mouse_position()
 	mini.ponta = Vector3(0, mini.plano(), 0) + Vector3(mini.limites().get_center().x, 0, mini.limites().get_center().y)
 	mini.comecar()
+	_fantasma = MaoFantasma.new()
+	_fantasma.palco = self
+	add_child(_fantasma)
 
 
 func _montar_camera(movel: Node3D) -> void:
@@ -59,12 +66,20 @@ func _montar_camera(movel: Node3D) -> void:
 		_cam.global_transform = _cam_antiga.global_transform
 		_cam.fov = _cam_antiga.fov
 	_cam.current = true
-	if volta != null:
-		_cam_antiga = volta
+	_cam_antiga = volta if is_instance_valid(volta) else de_verdade(_cam_antiga)
+	_cam.set_meta("volta", _cam_antiga)
 	var alvo := Transform3D(Basis(), v[0]).looking_at(v[1], Vector3.UP)
 	var tw := _cam.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_cam, "transform", alvo, 0.4)
 	# fov e desvio: _desviar_da_receita
+
+
+## A câmera pra onde se volta. Fechou uma bancada e abriu outra na hora: a que vale ainda é a de saída do palco
+## anterior, que some daqui a pouco; a boa é a que estava antes dela.
+static func de_verdade(cam: Camera3D) -> Camera3D:
+	while cam != null and cam.has_meta("volta") and is_instance_valid(cam.get_meta("volta")):
+		cam = cam.get_meta("volta")
+	return cam
 
 
 func _montar_cartao() -> void:
@@ -273,7 +288,7 @@ func _exit_tree() -> void:
 		_devolver_avisos()
 		mini.largar()
 		mini.queue_free()
-		if is_instance_valid(_cam_antiga):
+		if is_instance_valid(_cam_antiga) and is_instance_valid(_cam) and _cam.current:  # outro palco pode já ter assumido
 			_cam_antiga.current = true
 		if is_instance_valid(_cam):
 			_cam.queue_free()

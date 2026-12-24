@@ -191,3 +191,10 @@ func andar(_delta: float) -> void:
 	var ergue := clampf((_de.z - ponta.z) * 0.5, 0.0, 0.05) if _de != Vector3.INF else 0.0
 	_comida.position.y = EstacaoChef.BOCA.y + 0.013 + ergue
 	_comida.rotation.x = -ergue * 5.0
+
+
+## A mão mostra o gesto na primeira vez.
+func demo() -> Array:
+	if _voando or _estado() != "agora":
+		return []
+	return demo_arrastar(EstacaoChef.BOCA, EstacaoChef.PRATO if _segundo() else EstacaoChef.BOCA + Vector3(0, 0, -0.14), 0.5)

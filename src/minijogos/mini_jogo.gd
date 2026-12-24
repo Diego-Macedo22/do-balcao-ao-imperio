@@ -15,10 +15,55 @@ var apertado := false
 var por_tecla := false  # jogando no teclado/controle: o palco mostra o cursor
 var arrasta := false  # pegar e soltar: no teclado o primeiro toque pega e o segundo solta
 var terminou := false
+var cfg: Dictionary = {}  # ajustes deste passo nesta receita (data/pratos_mundo.json); vazio = os pratos de sempre
+var passo := ""
 
 
 func comecar() -> void:
 	pass
+
+
+## Texto do passo: primeiro o desta receita (mini_moldar_onigiri), senão o do passo (mini_moldar).
+func texto(sufixo := "") -> String:
+	var chaves := ["mini_%s_%s%s" % [passo, cfg.get("txt", ""), sufixo], "mini_%s%s" % [passo, sufixo]]
+	for c in chaves:
+		if Dados.textos.has(c):
+			return Dados.t(c)
+	return Dados.t(chaves[1])
+
+
+func texto_dica() -> String:
+	if por_tecla:
+		for c in ["mini_%s_%s_dica_teclas" % [passo, cfg.get("txt", "")], "mini_%s_dica_teclas" % passo]:
+			if Dados.textos.has(c):
+				return Dados.t(c)
+	return texto("_dica")
+
+
+## Meio da ação: a boca do fogo ou o prato.
+func centro() -> Vector3:
+	return EstacaoChef.BOCA + Vector3(0, 0.004, 0) if cfg.get("boca", 0) else EstacaoChef.PRATO
+
+
+## O que já está pronto no lugar da ação ("cena" do passo).
+func cena() -> Node3D:
+	var v := PratosMundo.montar(cfg.get("cena", []), movel.como_lanche())
+	v.position = centro()
+	add_child(v)
+	return v
+
+
+## Mostra como ficou: a palavra da nota em cima do prato.
+func nota_final(n: String, espera := 0.9) -> void:
+	recado(Dados.t("chef_nota_" + n), centro() + Vector3(0, 0.14, 0), cor_nota(n), 46)
+	fim(n, espera)
+
+
+static func media(notas: Array) -> String:
+	var v := 0.0
+	for q in notas:
+		v += NOTAS.find(q) / 2.0
+	return nota_de(v / maxf(notas.size(), 1.0))
 
 
 ## Altura do plano em que o ponteiro anda.
@@ -94,6 +139,46 @@ func confirmar() -> void:
 	pass
 
 
+## Roteiro da mão que mostra o gesto (MaoFantasma): [[segundos até lá, ponto (no móvel), apertado], ...]. [] = sem mão.
+func demo() -> Array:
+	return []
+
+
+## Tecla que a mão mostra quando se joga no teclado.
+func demo_tecla(preso: bool) -> String:
+	return Dados.t("tecla_espaco") if preso else Dados.t("tecla_setas")
+
+
+## Nome do gesto: a mão aparece uma vez por gesto, não por prato.
+func passo_id() -> String:
+	return passo if passo != "" else str((get_script() as Script).get_global_name())
+
+
+## Roteiros prontos: tocar, segurar, arrastar e rodar.
+static func demo_toque(p: Vector3) -> Array:
+	return [[0.01, p + Vector3(0.05, 0, 0.05), false], [0.6, p, false], [0.25, p, true], [0.5, p, false]]
+
+
+static func demo_segurar(p: Vector3, t := 1.2) -> Array:
+	return [[0.01, p + Vector3(0.05, 0, 0.05), false], [0.5, p, false], [t, p, true], [0.5, p, false]]
+
+
+static func demo_arrastar(de: Vector3, ate: Vector3, t := 1.0) -> Array:
+	return [[0.01, de + Vector3(0.03, 0, 0.04), false], [0.45, de, false], [0.2, de, true], [t, ate, true], [0.5, ate, false]]
+
+
+static func demo_passar(pontos: Array, t := 2.4) -> Array:
+	var r := [[0.01, pontos[0], false], [0.4, pontos[0], false], [0.15, pontos[0], true]]
+	for p in pontos.slice(1):
+		r.append([t / maxf(pontos.size() - 1, 1), p, true])
+	r.append([0.4, pontos[-1], false])
+	return r
+
+
+static func demo_roda(c: Vector3, raio: float, t := 1.7, voltas := 1.0) -> Array:
+	return demo_passar(range(17).map(func(k): return c + Vector3(cos(k * TAU * voltas / 16.0), 0, sin(k * TAU * voltas / 16.0)) * raio), t)
+
+
 ## O jogador saiu no meio: guardar no móvel o que precisar.
 func largar() -> void:
 	pass
@@ -103,7 +188,8 @@ func fim(nota: String, espera := 0.9) -> void:
 	if terminou:
 		return
 	terminou = true
-	Visuais.tocar("encaixe_" + nota, -4.0)
+	if nota != "":
+		Visuais.tocar("encaixe_" + nota, -4.0)
 	await get_tree().create_timer(espera).timeout
 	if is_inside_tree():
 		acabou.emit(nota)
@@ -120,7 +206,12 @@ static func cor_nota(nota: String) -> Color:
 
 ## Recado que sobe e some.
 func recado(texto: String, onde: Vector3, cor := Color("#FFF8EE"), tamanho := 40, dura := 0.9) -> void:
+	# um recado por lugar: o novo toma a vez do que ainda estava subindo ali
+	for v in get_children():
+		if v.has_meta("recado") and (v as Node3D).position.distance_to(onde) < 0.14:
+			v.queue_free()
 	var r := letreiro(texto, tamanho)
+	r.set_meta("recado", true)
 	r.modulate = cor
 	r.position = onde
 	add_child(r)
