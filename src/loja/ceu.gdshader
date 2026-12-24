@@ -20,6 +20,9 @@ uniform vec3 reflexo_meio : source_color = vec3(0.62, 0.56, 0.48);
 uniform vec3 reflexo_chao : source_color = vec3(0.36, 0.25, 0.16);
 uniform sampler2D nuvens : repeat_enable, filter_linear_mipmap;
 
+// Sem glow a tela do celular só guarda até 1,0: a nuvem acesa passava disso e virava um cinza chapado.
+uniform float sem_brilho = 0.0;
+
 void sky() {
 	vec3 d = EYEDIR;
 	float h = d.y;
@@ -73,6 +76,7 @@ void sky() {
 			float veu = texture(nuvens, uv * vec2(0.45, 1.3) + v * 0.4 + 0.37).g;
 			c = mix(c, cor_nuvem, smoothstep(0.62, 0.95, veu) * 0.22 * smoothstep(0.1, 0.4, h));
 		}
-		COLOR = c;
+		vec3 joelho = 0.74 + 0.26 * (1.0 - exp(-max(c - 0.74, 0.0) / 0.40));
+		COLOR = mix(c, mix(c, joelho, step(vec3(0.74), c)), sem_brilho);
 	}
 }

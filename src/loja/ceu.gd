@@ -86,11 +86,11 @@ func montar(luz: DirectionalLight3D, ambiente: Environment) -> void:
 	add_child(_do_piso)
 	_do_piso.look_at_from_position(Vector3.ZERO, Vector3(0.35, 0.75, 0.6), Vector3.FORWARD)
 	Graficos.mudou.connect(func(_q):
-		_ambiente.glow_enabled = Graficos.tem_brilho()
+		_ajustar_brilho()
 		definir_hora(hora))
-	ambiente.glow_enabled = Graficos.tem_brilho()
 	_ceu_mat = ShaderMaterial.new()
 	_ceu_mat.shader = load("res://src/loja/ceu.gdshader")
+	_ajustar_brilho()
 	_ceu_mat.set_shader_parameter("nuvens", load("res://assets/texturas/ceu/nuvens.png"))
 	var sky := Sky.new()
 	sky.sky_material = _ceu_mat
@@ -106,6 +106,12 @@ func montar(luz: DirectionalLight3D, ambiente: Environment) -> void:
 	ambiente.fog_density = 1.0
 	ambiente.fog_sky_affect = 0.0
 	_montar_chao()
+
+
+## Glow só nos perfis que pagam por ele; sem ele, o céu comprime sozinho o que passaria do branco.
+func _ajustar_brilho() -> void:
+	_ambiente.glow_enabled = Graficos.tem_brilho()
+	_ceu_mat.set_shader_parameter("sem_brilho", 0.0 if Graficos.tem_brilho() else 1.0)
 
 
 ## Chão liso até o horizonte, um pouco abaixo da cidade: olhando pra qualquer lado não sobra vazio.
