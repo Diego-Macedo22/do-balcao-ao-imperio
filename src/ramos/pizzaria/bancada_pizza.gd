@@ -285,6 +285,7 @@ func _redesenhar() -> void:
 	_visual_pizza = PizzaVisual.criar(pizza)
 	_visual_pizza.position = LUGAR_PIZZA
 	add_child(_visual_pizza)
+	Perspectiva.marcar(_visual_pizza, 1.2)
 
 
 ## Bolinha de massa cai, achata e é jogada pro alto girando: volta aberta.

@@ -555,6 +555,7 @@ func _por(item: String, p_dono: Node, usar_estoque: bool, dados: Dictionary = {}
 		no.scale *= c["comp"]
 	no.position = Vector3(0, float(c["fundo"]), 0)
 	(c["piv"] as Node3D).add_child(no)
+	Perspectiva.marcar(no, 1.25)
 	c["conteudo"] = no
 	var piv: Node3D = c["piv"]
 	var tw := piv.create_tween()
@@ -672,6 +673,7 @@ func _pintar(i: int) -> void:
 			var novo := _visual_frito(item, estado)
 			novo.transform = velho.transform
 			velho.get_parent().add_child(novo)
+			Perspectiva.herdar(velho, novo)
 			velho.queue_free()
 			c["conteudo"] = novo
 	elif c["conteudo"] != null:

@@ -186,6 +186,7 @@ func colocar_carne(dono: Node = null, ing := "carne") -> bool:
 			no.scale = Vector3.ONE * ESCALA_CARNE
 	no.position = _posicao_lugar(lugar)
 	add_child(no)
+	Perspectiva.marcar(no, 1.35)
 	var etiqueta := SeloFogo.novo(_posicao_lugar(lugar) + Vector3(0, 0.17 + 0.05 * (lugar % 2), 0.02))
 	add_child(etiqueta)
 	var c := {"lugar": lugar, "lados": [0.0, 0.0], "baixo": 0, "virando": false, "no": no,

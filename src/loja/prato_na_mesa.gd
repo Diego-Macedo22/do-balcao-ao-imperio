@@ -55,6 +55,7 @@ func _montar(p_sujo: bool) -> void:
 	_visual = Node3D.new()
 	_visual.name = "Visual"
 	add_child(_visual)
+	Perspectiva.marcar(_visual, 1.3)
 	var x_prato := -LADO if _tem_bebida() else 0.0
 	if LancheVisual.eh_combo(lanche) and _tem_bebida() and not p_sujo:
 		# combo chega na bandeja, embaixo do prato e do copo. A bandeja não é louça (decisão do Diego):

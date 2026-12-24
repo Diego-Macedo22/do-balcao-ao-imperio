@@ -49,6 +49,7 @@ func _montar_visual() -> void:
 		_visual = LancheVisual.criar_do(lanche)
 		_visual.scale = Vector3.ONE * 0.75
 	add_child(_visual)
+	Perspectiva.marcar(_visual, 1.35)
 
 
 func _atualizar_bebida() -> void:

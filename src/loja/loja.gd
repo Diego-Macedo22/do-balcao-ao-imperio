@@ -117,6 +117,10 @@ func _ready() -> void:
 	jogador.rotation.y = PI  # olhando para o balcão
 	camera_jogo = CameraJogo.new()
 	camera_jogo.montar(self)
+	var persp := Perspectiva.new()  # tamanho das coisas em cada vista
+	persp.name = "Perspectiva"
+	persp.loja = self
+	add_child(persp)
 	var atendimento := Atendimento.new()  # atender por cima do balcão (e a marca de quem chama)
 	atendimento.loja = self
 	add_child(atendimento)

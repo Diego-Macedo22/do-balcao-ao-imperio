@@ -73,6 +73,7 @@ func preparar() -> void:
 	estacao.name = "Cubas"
 	add_child(estacao)
 	estacao.position = Vector3(CANTO_CUBAS.x, tamanho.y + 0.022, CANTO_CUBAS.y)
+	Perspectiva.marcar(estacao, 1.12)
 	_molhos = Node3D.new()
 	_molhos.name = "Bisnagas"
 	add_child(_molhos)
@@ -431,6 +432,7 @@ func por_bebida(sabor: String) -> void:
 	_bebida_visual.scale = Vector3.ONE * 0.75
 	_bebida_visual.position = _no_tampo(LUGAR_BEBIDA)
 	add_child(_bebida_visual)
+	Perspectiva.marcar(_bebida_visual, 1.25)
 
 
 func por_extra(id: String) -> void:
@@ -443,6 +445,7 @@ func por_extra(id: String) -> void:
 	_extra_visual = Extras.visual(extra)
 	_extra_visual.position = _no_tampo(LUGAR_EXTRA)
 	add_child(_extra_visual)
+	Perspectiva.marcar(_extra_visual, 1.25)
 
 
 func adicionar(ing: String) -> bool:
@@ -511,6 +514,7 @@ func _atualizar_espera() -> void:
 	_espera_visual.name = "Espera"
 	_espera_visual.position = _no_tampo(LUGAR_ESPERA)
 	add_child(_espera_visual)
+	Perspectiva.marcar(_espera_visual, 1.25)
 	var x := 0.0
 	for k in espera:
 		var lista: Array = espera[k]
@@ -629,6 +633,7 @@ func _atualizar_pilha() -> void:
 	_pilha_visual = LancheVisual.criar(montagem, Jogo.ramo)
 	_pilha_visual.position = _no_tampo(LUGAR_PILHA)
 	add_child(_pilha_visual)
+	Perspectiva.marcar(_pilha_visual, 1.25)
 	for i in mini(desvios.size(), _pilha_visual.get_child_count()):
 		if desvios[i] != Vector2.ZERO:
 			Mira.entortar(_pilha_visual.get_child(i), desvios[i])
@@ -650,6 +655,7 @@ func _atualizar_pilha() -> void:
 			{"forma": "cilindro", "cor": Color("#E3B26B")})
 		_topo_visual.position = _no_tampo(LUGAR_TOPO)
 		add_child(_topo_visual)
+		Perspectiva.marcar(_topo_visual, 1.25)
 
 
 func _atualizar_fritas() -> void:
@@ -661,6 +667,7 @@ func _atualizar_fritas() -> void:
 	_fritas_visual = Fritadeira.porcao_visual(fritas)
 	_fritas_visual.position = _no_tampo(LUGAR_FRITAS)
 	add_child(_fritas_visual)
+	Perspectiva.marcar(_fritas_visual, 1.25)
 
 
 func _atualizar_palitos() -> void:

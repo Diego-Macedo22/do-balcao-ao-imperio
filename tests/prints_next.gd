@@ -19,6 +19,8 @@ func _ready() -> void:
 	Jogo.novo_jogo("mina")
 	Jogo.dia = 3
 	Jogo.tutorial_feito = true
+	if "demo" in args:
+		Jogo.aplicar_demo()
 	loja = Loja.new()
 	add_child(loja)
 	await esperar(0.6)
@@ -246,3 +248,57 @@ func p_mira() -> void:
 		await esperar(0.35)
 		await foto("mira_3_" + str(caso[2]))
 		await esperar(0.5)
+
+
+## Cozinha em uso: balão nos olhos e de cima, tamanho das comidas, prato na mesa.
+func p_balao() -> void:
+	Jogo.aplicar_demo()
+	for ing in ["carne", "frango", "linguica", "peixe", "asinha", "batata"]:
+		Jogo.estoque_estacao[ing] = 20
+	var j := loja.jogador
+	loja.colocar_peca({"id": "fogao", "pos": [-2.75, 0, -3.5]})
+	await esperar(0.3)
+	for e in loja.find_children("*", "StaticBody3D", true, false):
+		if e is Fogao:
+			e.colocar_carne(null, "frango")
+			e.colocar_carne(null, "linguica")
+			e.carnes[0]["lados"] = [e.tempo_lado() + 1.0, 0.0]
+		elif e is Chapa:
+			for i in e.lugares():
+				e.colocar_carne()
+			var l: float = e.tempo_lado()
+			e.carnes[0]["lados"] = [1.0, 0.0]
+			e.carnes[1]["lados"] = [l + 1.0, 0.0]
+			e.carnes[2]["lados"] = [l + 1.0, l + 0.5]
+			e.carnes[3]["lados"] = [l + e.margem() + 1.0, l]
+		elif e is Fritadeira:
+			e.por_batata(null, false)
+			e.cestos[0]["segundos"] = e.tempo_fritar() * 0.6
+			if e.cestos.size() > 1:
+				e.por_asinhas()
+		elif e is FornoPizza:
+			e.colocar({"coberturas": ["massa", "molho_tomate", "queijo", "calabresa"], "ponto": "cru", "seed": 3})
+	var alvo := loja.chapa as Node3D
+	j.segurar({"tipo": "lanche", "ingredientes": ["pao", "carne", "queijo", "alface"], "pontos_carne": ["ponto"], "fritas": "", "bebida": "", "extra": ""})
+	j.global_position = alvo.to_global(Vector3(0, 0.1, 1.15))
+	j.rotation.y = alvo.global_rotation.y
+	j._pitch = -0.45
+	j.camera.rotation.x = -0.45
+	await esperar(0.5)
+	await foto("balao_olhos")
+	loja.camera_jogo.trocar("inclinada")
+	await esperar(0.9)
+	await foto("balao_inclinada")
+	loja.camera_jogo.trocar("cima")
+	await esperar(0.9)
+	await foto("balao_cima")
+	loja.camera_jogo.trocar("primeira")
+	await esperar(0.9)
+	var fo := loja.find_children("*", "StaticBody3D", true, false).filter(func(e): return e is FornoPizza or e is Fogao)
+	for e in fo:
+		j.global_position = e.to_global(Vector3(0, 0.1, 1.5))
+		j.rotation.y = e.global_rotation.y
+		j._pitch = -0.2
+		j.camera.rotation.x = -0.2
+		await esperar(0.5)
+		await foto("balao_" + ("fogao" if e is Fogao else "forno"))

@@ -40,6 +40,7 @@ static func largar(loja: Node, p_item: Dictionary, visuais: Array, pos: Vector3,
 		base.add_child(n)
 		n.position = Vector3(lp.x + 0.15, 0.0, lp.z)  # a mão segura um pouco à esquerda do meio
 	base.position.y = 0.01
+	Perspectiva.marcar(base, 1.3)
 	# cai os últimos centímetros (bonitinho, sem física de verdade)
 	var tw := s.create_tween()
 	tw.tween_property(s, "global_position", pos, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)

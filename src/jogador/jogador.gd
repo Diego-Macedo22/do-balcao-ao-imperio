@@ -11,6 +11,8 @@ const SENSIBILIDADE_ANALOGICO := 2.6  # rad/s no analógico direito
 const VIRAR := 14.0  # quão rápido o corpo vira pra onde anda (vistas de cima)
 const ALCANCE := 2.8
 const FOV := 72.0
+const MAO_OLHOS := Vector3(0.32, -0.34, -0.55)
+const MAO_DE_CIMA := Vector3(0.09, -0.50, -0.56)
 const OLHO := Vector3(0, 1.35, 0)  # altura de olho no mundo chibi (clientes ~1,4 m)
 const OLHAR_LADO := 2.2  # rad: o quanto dá pra virar a cabeça em cima da moto
 
@@ -78,7 +80,7 @@ func _ready() -> void:
 
 	mao = Node3D.new()
 	mao.name = "Mao"
-	mao.position = Vector3(0.32, -0.34, -0.55)
+	mao.position = MAO_OLHOS
 	camera.add_child(mao)
 
 
@@ -180,7 +182,11 @@ func _physics_process(delta: float) -> void:
 	_balanco += delta * 9.0 * dir2.length()
 	if int(_balanco / PI) != fase_antes and is_on_floor():
 		Visuais.tocar("passos", -9.0)
-	mao.position.y = -0.34 + sin(_balanco) * 0.012 * dir2.length()
+	# de cima, a coisa vai pras mãos do corpo (a câmera dos olhos fica inclinada lá: desfaz, senão ela afunda no peito)
+	var reto := Basis(Vector3.RIGHT, -camera.rotation.x)
+	mao.position = MAO_OLHOS.lerp(reto * MAO_DE_CIMA, Perspectiva.k)
+	mao.rotation.x = -camera.rotation.x * Perspectiva.k
+	mao.position.y += sin(_balanco) * 0.012 * dir2.length()
 	_atualizar_alvo()
 
 
@@ -455,6 +461,7 @@ func _montar_visual_mao() -> void:
 		filho.queue_free()
 	ferramenta_mao = null
 	var t := str(segurando.get("tipo", ""))
+	Perspectiva.marcar(mao, 1.2 if t in ["caixa", "louca", "pizza"] or Ferramentas.eh_ferramenta(t) else 1.6)
 	if Ferramentas.eh_ferramenta(t) or t == "saco_lixo":
 		ferramenta_mao = MaoFerramenta.criar(t, segurando)
 		mao.add_child(ferramenta_mao)

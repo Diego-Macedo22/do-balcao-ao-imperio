@@ -335,6 +335,7 @@ func _desenhar(e: Dictionary) -> void:
 	var v := PizzaVisual.criar(e["pizza"], est)
 	v.position = pos
 	add_child(v)
+	Perspectiva.marcar(v, 1.15)
 	e["no"] = v
 
 

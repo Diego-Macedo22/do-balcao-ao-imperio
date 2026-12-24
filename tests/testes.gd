@@ -76,7 +76,7 @@ func _ready() -> void:
 		_teste_camera,
 		_teste_luz_e_perfil,
 		_teste_andar2,
-		_teste_moto,
+		_teste_moto, _teste_perspectiva, _teste_balao,
 		_teste_som,
 		_teste_balcao_de_cima, _teste_acessorios, _teste_obra_aberta, _teste_limpeza_muda]
 	# `-- _teste_camera` roda só esse
@@ -3478,6 +3478,96 @@ func _teste_moto() -> void:
 	checar(j.moto == null and m.get_parent() == loja and m.acao(j) == Dados.t("acao_subir_moto"), "desceu: a moto fica onde parou")
 	m.estacionar()
 	checar(m.position.is_equal_approx(MotoJogador.PARADA), "de manhã volta pra vaga")
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+## Comidas maiores nas vistas de cima, sem nunca acumular; colisão e bancada não mudam.
+func _teste_perspectiva() -> void:
+	print("Tamanho por vista: maior de cima, de verdade nos olhos, sem acumular")
+	Jogo.novo_jogo("mina")
+	Jogo.aplicar_demo()
+	var loja := _nova_loja()
+	await _esperar(0.2)
+	Jogo.estoque_estacao["carne"] = 9
+	loja.chapa.colocar_carne()
+	var no: Node3D = loja.chapa.carnes[0]["no"]
+	var base := no.scale
+	var forma := (loja.chapa.find_children("*", "CollisionShape3D", true, false)[0] as CollisionShape3D)
+	var fx := forma.global_transform
+	var maior := true
+	for i in 6:
+		loja.camera_jogo.trocar("cima" if i % 2 == 0 else "inclinada")
+		await _esperar(0.35)
+		maior = maior and is_equal_approx(no.scale.x, base.x * 1.35)
+		loja.camera_jogo.trocar("primeira")
+		await _esperar(0.35)
+		maior = maior and no.scale.is_equal_approx(base)
+	checar(maior, "seis idas e voltas: sempre 1,35x de cima e a original nos olhos")
+	loja.camera_jogo.trocar("cima")
+	await _esperar(0.1)
+	loja.camera_jogo.trocar("primeira")  # troca no meio da transição
+	await _esperar(0.4)
+	checar(no.scale.is_equal_approx(base), "trocar no meio da animação não deixa resto")
+	checar(forma.global_transform.is_equal_approx(fx), "a colisão do equipamento não muda")
+	loja.camera_jogo.trocar("cima")
+	await _esperar(0.35)
+	loja.chapa.colocar_carne()  # posta já na vista de cima
+	var no2: Node3D = loja.chapa.carnes[1]["no"]
+	checar(is_equal_approx(no2.scale.x, base.x * 1.35), "carne posta de cima já nasce grande")
+	loja.abrir_montagem(loja.bancada)
+	await _esperar(0.4)
+	checar(no.scale.is_equal_approx(base), "com a câmera na bancada, tamanho de verdade")
+	loja.fechar_tela()
+	loja.camera_jogo.trocar("primeira")
+	await _esperar(0.4)
+	checar(no2.scale.is_equal_approx(base), "a posta de cima volta pro tamanho original")
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+## Balão da cozinha: estados certos, aparece perto, some longe, e só lê.
+func _teste_balao() -> void:
+	print("Balão da cozinha: o que está no fogo, visto de cima")
+	Jogo.novo_jogo("mina")
+	Jogo.aplicar_demo()
+	var loja := _nova_loja()
+	await _esperar(0.3)
+	Jogo.estoque_estacao["carne"] = 9
+	var ch := loja.chapa
+	checar(BalaoCozinha.ler(ch).is_empty(), "chapa vazia: sem balão")
+	for i in 4:
+		ch.colocar_carne()
+	var l := ch.tempo_lado()
+	var m := ch.margem()
+	ch.set_process(false)
+	var casos := [[[0.5, 0.0], "cru"], [[l * 0.6, 0.0], "preparando"], [[l + 0.5, 0.0], "virar"], [[l + 0.5, l], "pronto"],
+		[[l + m * 0.8, l], "quase"], [[l + m + 1.0, l], "queimado"]]
+	var certos := 0
+	for c in casos:
+		ch.carnes[0]["lados"] = c[0]
+		var antes := str(ch.carnes)
+		if BalaoCozinha.ler(ch)[0]["estado"] == c[1] and str(ch.carnes) == antes:
+			certos += 1
+		else:
+			print("     ", c, " deu ", BalaoCozinha.ler(ch)[0]["estado"])
+	checar(certos == casos.size(), "cru, no fogo, virar, pronto, quase queimando e queimado (sem mexer na chapa)")
+	checar(BalaoCozinha.ler(ch).size() == 4, "uma figura por carne")
+	var balao := loja.hud.find_child("BalaoCozinha", true, false) as BalaoCozinha
+	var j := loja.jogador
+	j.global_position = ch.to_global(Vector3(0, 0.1, 1.2))
+	await _esperar(0.7)
+	var selo := ch.carnes[1]["etiqueta"] as SeloFogo
+	checar(balao.mostrando().has(ch) and selo.layers == 0, "perto: abre o balão e o selinho some")
+	j.global_position = ch.to_global(Vector3(0, 0.1, 6.5))
+	await _esperar(0.7)
+	checar(not balao.mostrando().has(ch) and selo.layers == 1, "longe: fecha e o selinho volta")
+	if loja.forno_pizza != null:
+		loja.forno_pizza.colocar({"coberturas": ["massa", "molho_tomate", "queijo"], "ponto": "cru", "seed": 1})
+		loja.forno_pizza.pizzas[0]["t"] = loja.forno_pizza.tempo() + 0.5
+		checar(BalaoCozinha.ler(loja.forno_pizza)[0]["estado"] == "pronto", "forno de pizza também tem balão")
+	loja.fritadeira.por_batata(null, false)
+	checar(BalaoCozinha.ler(loja.fritadeira)[0]["ing"] == "batata", "fritadeira também")
 	loja.queue_free()
 	await _esperar(0.1)
 

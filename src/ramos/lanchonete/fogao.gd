@@ -26,6 +26,7 @@ func preparar() -> void:
 		var f := _frigideira()
 		f.position = _bocas[i]
 		add_child(f)
+		Perspectiva.marcar(f, 1.2)
 		_frigideiras.append(f)
 	if _bocas.size() > lugares() and ResourceLoader.exists(PANELA_MARIN):
 		var panela := _panela()
