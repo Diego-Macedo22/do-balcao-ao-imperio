@@ -5,7 +5,7 @@ extends TelaBase
 ## Abre no caderninho do lado do caixa, na pausa ou na tecla B. O jogo fica pausado.
 
 const RUA := "_rua"
-const ALTURA := 396.0
+const ALTURA := 380.0
 
 var foco := ""
 var da_pausa := false
@@ -21,6 +21,9 @@ func montar() -> void:
 		papel.texture = load("res://assets/ui/livro_receitas_fundo.png")
 		papel.set_texture_margin_all(48)
 		papel.set_content_margin_all(44)
+		papel.content_margin_left = 66  # dentro da moldura desenhada no papel
+		papel.content_margin_right = 66
+		papel.content_margin_bottom = 68
 		painel.add_theme_stylebox_override("panel", papel)
 	conteudo.add_child(abas(self, da_pausa))
 	var corpo := HBoxContainer.new()
