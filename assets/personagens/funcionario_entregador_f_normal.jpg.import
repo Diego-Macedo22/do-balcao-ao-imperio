@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://olnryvm2b6xd"
-path.s3tc="res://.godot/imported/funcionario_entregador_f_normal.jpg-e343bd30390120a4060046aeb380f975.s3tc.ctex"
-path.etc2="res://.godot/imported/funcionario_entregador_f_normal.jpg-e343bd30390120a4060046aeb380f975.etc2.ctex"
+path.s3tc="res://.godot/imported/funcionario_entregador_f_normal.jpg-a838eaa306beb7d6fd4922458fd96785.s3tc.ctex"
+path.etc2="res://.godot/imported/funcionario_entregador_f_normal.jpg-a838eaa306beb7d6fd4922458fd96785.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -15,8 +15,8 @@ generator_parameters={
 
 [deps]
 
-source_file="res://assets/modelos/personagens/funcionario_entregador_f_normal.jpg"
-dest_files=["res://.godot/imported/funcionario_entregador_f_normal.jpg-e343bd30390120a4060046aeb380f975.s3tc.ctex", "res://.godot/imported/funcionario_entregador_f_normal.jpg-e343bd30390120a4060046aeb380f975.etc2.ctex"]
+source_file="res://assets/personagens/funcionario_entregador_f_normal.jpg"
+dest_files=["res://.godot/imported/funcionario_entregador_f_normal.jpg-a838eaa306beb7d6fd4922458fd96785.s3tc.ctex", "res://.godot/imported/funcionario_entregador_f_normal.jpg-a838eaa306beb7d6fd4922458fd96785.etc2.ctex"]
 
 [params]
 

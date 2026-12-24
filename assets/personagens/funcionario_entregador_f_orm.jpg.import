@@ -2,21 +2,21 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bhtrri8ovt3rn"
-path.s3tc="res://.godot/imported/funcionario_entregador_f_diffuse.jpg-d435e1f767a8364c6959240583238a36.s3tc.ctex"
-path.etc2="res://.godot/imported/funcionario_entregador_f_diffuse.jpg-d435e1f767a8364c6959240583238a36.etc2.ctex"
+uid="uid://cf3ru2i7ug8x7"
+path.s3tc="res://.godot/imported/funcionario_entregador_f_orm.jpg-5898774147901452c49ab45ee9381f25.s3tc.ctex"
+path.etc2="res://.godot/imported/funcionario_entregador_f_orm.jpg-5898774147901452c49ab45ee9381f25.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "069d6242c190bc14e240d3da98f76eb3"
+"md5": "cd8a4029ed13590969ec9f0f3e0c5c15"
 }
 
 [deps]
 
-source_file="res://assets/modelos/personagens/funcionario_entregador_f_diffuse.jpg"
-dest_files=["res://.godot/imported/funcionario_entregador_f_diffuse.jpg-d435e1f767a8364c6959240583238a36.s3tc.ctex", "res://.godot/imported/funcionario_entregador_f_diffuse.jpg-d435e1f767a8364c6959240583238a36.etc2.ctex"]
+source_file="res://assets/personagens/funcionario_entregador_f_orm.jpg"
+dest_files=["res://.godot/imported/funcionario_entregador_f_orm.jpg-5898774147901452c49ab45ee9381f25.s3tc.ctex", "res://.godot/imported/funcionario_entregador_f_orm.jpg-5898774147901452c49ab45ee9381f25.etc2.ctex"]
 
 [params]
 

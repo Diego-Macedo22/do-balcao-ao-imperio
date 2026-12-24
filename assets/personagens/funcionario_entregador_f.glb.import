@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://cau3erjkqekcj"
-path="res://.godot/imported/funcionario_entregador_f.glb-f4007f29cbf20bdc5c7dcd50dbaaefc8.scn"
+path="res://.godot/imported/funcionario_entregador_f.glb-859f48638f260422ffa93c11d99fda59.scn"
 
 [deps]
 
-source_file="res://assets/modelos/personagens/funcionario_entregador_f.glb"
-dest_files=["res://.godot/imported/funcionario_entregador_f.glb-f4007f29cbf20bdc5c7dcd50dbaaefc8.scn"]
+source_file="res://assets/personagens/funcionario_entregador_f.glb"
+dest_files=["res://.godot/imported/funcionario_entregador_f.glb-859f48638f260422ffa93c11d99fda59.scn"]
 
 [params]
 
