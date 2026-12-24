@@ -165,8 +165,10 @@ func _montar() -> void:
 	_moto_parada = _carregar_moto("moto")
 	_moto_andando = _carregar_moto("moto_entregador")
 	_moto_andando.visible = false
-	for n in _moto_andando.find_children("roda_*", "Node3D", true, false):
-		_rodas.append(n)
+	for lado in ["roda_frente", "roda_tras"]:
+		var partes := _moto_andando.find_children(lado + "*", "MeshInstance3D", true, false)
+		if not partes.is_empty():
+			_rodas.append(MotoJogador.montar_roda(_moto_andando, partes))
 	_moto.position = PARADA_MOTO
 	_moto.rotation.y = -PI / 2.0  # de lado, como quem estaciona na guia, com a frente (-Z) pra direita da rua
 	var alvo := _AlvoEntregador.new()
@@ -209,7 +211,7 @@ func _girar_rodas() -> void:
 	if anda <= 0.0 or anda > 5.0:
 		return
 	for r in _rodas:
-		(r as Node3D).rotate_object_local(Vector3.RIGHT, -anda / RAIO_RODA)
+		MotoJogador.girar_roda(r, anda)
 
 
 func _atualizar_presenca() -> void:

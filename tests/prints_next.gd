@@ -13,7 +13,7 @@ func _ready() -> void:
 	Jogo.caminho_save = "user://save_next_%d.json" % OS.get_process_id()
 	Dados.config["tutorial"] = false
 	Dados.config["cartao_receita_nova"] = false
-	if not "moto" in args:
+	if not ("moto" in args and not "pose" in OS.get_cmdline_user_args()):
 		Dados.config["cidade"] = {"ligada": false, "perto": 170.0}
 	Jogo.demo = false
 	Jogo.novo_jogo("mina")
@@ -143,3 +143,106 @@ func p_obra() -> void:
 		await esperar(0.15)
 		await foto("obra_ocupada")
 	m.fechar()
+
+
+## A moto: parada, em reta, em curva, dos olhos, inclinada, de cima e de lado.
+func p_moto() -> void:
+	var j := loja.jogador
+	var m := loja.moto
+	await esperar(1.5)
+	j.global_position = m.global_position + Vector3(0.8, 0.1, 0)
+	m.interagir(j)
+	await esperar(0.9)
+	if not "pose" in OS.get_cmdline_user_args():
+		await foto("moto_olhos_parada")
+	loja.ui.visible = false
+	var cj := loja.camera_jogo
+	cj._montar_corpo()
+	cj.modo = "inclinada"
+	cj.set_process(false)
+	cj._corpo.visible = true
+	var cam := camera_livre(j.global_position + Vector3(0, 1.0, 2.6), j.global_position + Vector3(0, 0.75, 0), 45.0)
+	for pose in [["lado", Vector3(0.2, 1.0, 3.0), 0.0], ["tras", Vector3(-2.2, 1.6, 1.4), 0.0], ["frente", Vector3(2.4, 1.3, 1.4), 0.0], ["curva", Vector3(3.0, 1.2, 0.3), 0.45]]:
+		cam.global_position = j.global_position + pose[1]
+		cam.look_at(j.global_position + Vector3(0.1, 0.8, 0))
+		m.inclinacao = pose[2]
+		for n in 30:
+			m._inclina.rotation.z = -m.inclinacao
+			m._direcao.rotation.y = -float(pose[2]) * 0.7
+			m.inclinacao = pose[2]
+			m.sentar_corpo(cj._corpo)
+			await get_tree().process_frame
+		await foto("moto_pose_" + pose[0])
+	cam.queue_free()
+	cj.set_process(true)
+	cj.modo = "primeira"
+	cj._corpo.visible = false
+	loja.ui.visible = true
+	j.camera.current = true
+	if "pose" in OS.get_cmdline_user_args():
+		return
+	j.global_position = Vector3(-4.0, 0.1, 14.6)
+	j.rotation.y = -PI / 2.0
+	j.mover_toque = Vector2(0, -1)
+	await esperar(1.6)
+	print("km/h ", m.kmh())
+	await foto("moto_olhos_reta")
+	j.mover_toque = Vector2(0.8, -0.6)
+	await esperar(0.6)
+	await foto("moto_olhos_curva")
+	print("inclina ", m.inclinacao, " guidao ", m.guidao, " v ", m.velocidade)
+	for v in ["inclinada", "cima"]:
+		m._zerar()
+		j.global_position = Vector3(-14.0, 0.1, 14.6)
+		j.rotation.y = -PI / 2.0
+		loja.camera_jogo.trocar(v)
+		j.mover_toque = Vector2(0, -1)
+		await esperar(1.8)
+		await foto("moto_%s_reta" % v)
+		j.mover_toque = Vector2(-0.9, -0.7)
+		await esperar(0.55)
+		await foto("moto_%s_curva" % v)
+		print(v, " km/h ", m.kmh(), " inclina ", m.inclinacao)
+	j.mover_toque = Vector2.ZERO
+
+
+## Montagem do lanche: silhueta, longe, quase, no lugar e depois de soltar (mouse de mentira).
+func p_mira() -> void:
+	Jogo.aplicar_demo()
+	for ing in ["queijo", "alface", "bacon", "tomate"]:
+		Jogo.estoque_estacao[ing] = 8
+	await esperar(0.2)
+	var b: BancadaMontagem = loja.find_children("*", "", true, false).filter(func(n): return n is BancadaMontagem)[0]
+	b.montagem = ["pao"]
+	b.desvios = [Vector2.ZERO]
+	b.adicionar_carne("ponto")
+	b.montar_cubas()
+	b._atualizar_pilha()
+	loja.abrir_montagem(b)
+	await esperar(0.8)
+	var t := loja.ui.find_children("*", "", true, false).filter(func(n): return n is TelaMontagem)
+	var modo: ModoBancada = b.get_node("ModoBancada")
+	print(t.size(), " ", modo.ingredientes)
+	await foto("mira_0")
+	for caso in [["queijo", 0.05, "longe"], ["alface", 0.026, "quase"], ["bacon", 0.0, "certo"]]:
+		if not modo.ingredientes.has(caso[0]):
+			continue
+		for k in modo._potes.size():
+			if modo._potes[k]["ing"] == caso[0]:
+				modo._pegar(k)
+		if caso[2] == "longe":
+			await esperar(0.2)
+			await foto("mira_1_pegou")
+		var c := modo.centro_mira() + Vector3(caso[1], 0, caso[1] * 0.4)
+		var px := modo._na_tela(c)
+		get_viewport().warp_mouse(px)
+		var ev := InputEventMouseMotion.new()
+		ev.position = px
+		ev.global_position = px
+		Input.parse_input_event(ev)
+		await esperar(0.35)
+		await foto("mira_2_" + str(caso[2]))
+		modo.clicar(get_viewport().get_mouse_position())
+		await esperar(0.35)
+		await foto("mira_3_" + str(caso[2]))
+		await esperar(0.5)

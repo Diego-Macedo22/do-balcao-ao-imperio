@@ -2927,9 +2927,9 @@ func _teste_mira() -> void:
 	bp.escolher("massa")
 	await _esperar(1.2)
 	checar(bp.aceita_mira("molho_tomate") and not bp.aceita_mira("calabresa"), "na pizza, mira no molho e no queijo")
-	bp.proximo_desvio = Vector2(0.03, 0.0)
+	bp.proximo_desvio = Vector2(0.05, 0.0)
 	bp.escolher("molho_tomate")
-	checar(bp.pizza.get("mira", []) == ["bom"], "pizza tem folga maior (3 cm ainda é quase)")
+	checar(bp.pizza.get("mira", []) == ["bom"], "pizza tem folga maior (5 cm ainda é quase)")
 	var vis := PizzaVisual.criar(bp.pizza)
 	var molho := vis.find_child("Molho", true, false) as Node3D
 	checar(molho != null and molho.position.x > 0.02, "o molho fora do meio aparece fora do meio")
@@ -3459,11 +3459,12 @@ func _teste_moto() -> void:
 	j.rotation.y = PI / 2.0  # olhando pra -x, ao longo da calçada
 	var antes := j.global_position
 	j.mover_toque = Vector2(0, -1)
-	await _esperar(2.0)
+	await _esperar(3.0)
 	j.mover_toque = Vector2.ZERO
 	var andou := Vector2(j.global_position.x - antes.x, j.global_position.z - antes.z).length()
-	checar(andou > 10.0, "de moto anda bem mais rápido que a pé (%.1f m em 2 s)" % andou)
-	checar(j.acao_atual == Dados.t("acao_descer_moto"), "em cima da moto a ação é descer")
+	checar(andou > 16.0, "de moto anda bem mais rápido que a pé (%.1f m em 3 s, saindo parado)" % andou)
+	checar(j.acao_atual == "", "andando não dá pra descer")
+	await _moto_fisica(loja, j, m)
 	# de frente pra loja: para na porta
 	j.global_position = Vector3(0, 0.1, 12.0)
 	j.rotation.y = 0.0
@@ -3472,12 +3473,88 @@ func _teste_moto() -> void:
 	await _esperar(2.0)
 	j.mover_toque = Vector2.ZERO
 	checar(j.global_position.z > loja.retangulo_lote().end.y, "a moto não entra na loja")
+	checar(j.acao_atual == Dados.t("acao_descer_moto"), "parada, a ação é descer")
 	j.interagir()
 	checar(j.moto == null and m.get_parent() == loja and m.acao(j) == Dados.t("acao_subir_moto"), "desceu: a moto fica onde parou")
 	m.estacionar()
 	checar(m.position.is_equal_approx(MotoJogador.PARADA), "de manhã volta pra vaga")
 	loja.queue_free()
 	await _esperar(0.1)
+
+
+## Peso, curva, olhar, rodas, velocímetro e pose (tudo na rua, longe da loja).
+func _moto_fisica(loja: Loja, j: Jogador, m: MotoJogador) -> void:
+	var rua := func():
+		m._zerar()
+		m.inclinacao = 0.0
+		j.velocity = Vector3.ZERO
+		j.global_position = Vector3(-30.0, 0.1, 14.8)
+		j.rotation.y = -PI / 2.0
+	# ganha velocidade aos poucos, solta e rola, freia mais curto do que rola
+	rua.call()
+	j.mover_toque = Vector2(0, -1)
+	await _esperar(0.3)
+	var v1 := m.velocidade
+	await _esperar(0.9)
+	var v2 := m.velocidade
+	checar(v1 > 0.2 and v1 < 2.6 and v2 > v1 * 2.0, "gás progressivo (%.1f m/s em 0,3 s; %.1f em 1,2 s)" % [v1, v2])
+	var x0 := j.global_position.x
+	var t0 := Time.get_ticks_usec()
+	var q0 := Engine.get_physics_frames()
+	await _esperar(0.25)
+	var dt := (Engine.get_physics_frames() - q0) / float(Engine.physics_ticks_per_second)
+	var media := (j.global_position.x - x0) / maxf(dt, 0.001) * 3.6
+	checar(absf(m.kmh() - media) < 6.0 and m.kmh() > 15.0, "velocímetro mostra a velocidade de verdade (%.0f km/h; andou %.0f)" % [m.kmh(), media])
+	# olhar pro lado não vira a moto
+	var dir := j.rotation.y
+	j.olhar(Vector2(400, 0), 0.003)
+	await _esperar(0.15)
+	checar(is_equal_approx(j.rotation.y, dir) and absf(j.olhar_moto.x) > 0.3, "olhar pro lado vira a cabeça, não a moto")
+	j.mover_toque = Vector2.ZERO
+	var a := m.velocidade
+	await _esperar(0.4)
+	var rolou := a - m.velocidade
+	checar(rolou > 0.2 and m.velocidade > 3.0, "soltou o gás: ela continua rolando (perdeu %.1f m/s em 0,4 s)" % rolou)
+	j.mover_toque = Vector2(0, 1)
+	a = m.velocidade
+	await _esperar(0.4)
+	checar(a - m.velocidade > rolou * 2.0 and m.freando or m.velocidade < 0.5, "o freio segura bem mais que soltar")
+	await _esperar(1.6)
+	checar(m.velocidade < -0.5 and m.velocidade >= -2.7, "parada, segurando pra trás, dá ré devagar (%.1f m/s)" % m.velocidade)
+	# curva: deita pro lado da curva e volta aos poucos
+	rua.call()
+	m.velocidade = 9.0
+	j.mover_toque = Vector2(1, -0.6)
+	var r0 := j.rotation.y
+	await _esperar(0.12)
+	var cedo := m._giro
+	await _esperar(0.5)
+	checar(m._giro > cedo * 1.5 and j.rotation.y < r0 - 0.1, "a moto resiste: a curva entra aos poucos")
+	checar(m.inclinacao > 0.2 and m.inclinacao < 0.7 and m._inclina.rotation.z < -0.15, "deita pro lado da curva (%.0f graus)" % rad_to_deg(m.inclinacao))
+	var deitada := m.inclinacao
+	j.mover_toque = Vector2(0, -0.6)
+	await _esperar(0.1)
+	checar(m.inclinacao > deitada * 0.35, "não levanta de uma vez")
+	await _esperar(1.4)
+	checar(absf(m.inclinacao) < 0.03 and absf(m._giro) < 0.03, "volta sozinha pro prumo e segue reto")
+	# rodas: giram no eixo delas (o X da moto), sem rodopiar
+	checar(m._rodas.size() == 2, "duas rodas")
+	for r: Node3D in m._rodas:
+		var malha := r.get_node("Roda") as MeshInstance3D
+		var cx := malha.mesh.get_aabb()
+		checar(cx.size.x < cx.size.y * 0.5 and absf(cx.size.y - cx.size.z) < 0.02, "o eixo da roda é o X (%.2f x %.2f x %.2f)" % [cx.size.x, cx.size.y, cx.size.z])
+		checar(r.basis.x.is_equal_approx(Vector3.RIGHT) and cx.get_center().length() < 0.01, "a roda gira no lugar")
+	# pose de pilotar, nas vistas de cima
+	loja.camera_jogo.trocar("inclinada")
+	await _esperar(0.6)
+	var corpo: Node3D = loja.camera_jogo._corpo
+	var sk := corpo.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var quadril: Vector3 = m._inclina.to_local(sk.to_global(sk.get_bone_global_pose(sk.find_bone("torso")).origin))
+	checar(quadril.y > MotoJogador.BANCO.y - 0.03 and quadril.y < MotoJogador.BANCO.y + 0.18 and absf(quadril.x) < 0.05, "sentado no banco (quadril a %.2f m)" % quadril.y)
+	checar(sk.get_node_or_null("PosePiloto") != null and (sk.get_node("PosePiloto") as PosePiloto).ligada, "com a pose de pilotar")
+	j.mover_toque = Vector2.ZERO
+	loja.camera_jogo.trocar("primeira")
+	await _esperar(0.6)
 
 
 ## O botão Obra com entrada de verdade (o evento passa pela tela, não chama a função direto).

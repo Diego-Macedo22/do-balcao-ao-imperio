@@ -7,8 +7,9 @@ extends Node3D
 
 signal soltou(ing: String, ok: bool)
 
-const RAIO_CLIQUE := 70.0  # px em volta do potinho/alvo que conta como clique nele
+const RAIO_CLIQUE := 74.0  # px em volta do potinho/alvo que conta como clique nele
 const ALTURA_CAM := 1.25
+const FOV := 48.0
 const DURACAO_CAMERA := 0.45
 const COR_POTE := Color("#F4E6D0")
 const COR_ALVO := Color("#7BD389")
@@ -27,12 +28,18 @@ var _sobre := -1
 var _trilho: Node3D
 var _saindo := false
 var _mira: MeshInstance3D  # anel amarelo no pote/cuba embaixo do mouse
-# minigame de mira (Mira): sombra de onde cai e marquinha do meio
-var _sombra: MeshInstance3D
-var _marca_meio: Node3D
+# minigame de mira (Mira): silhueta de onde encaixar, sombra da peça na mão, linha entre as duas e o recado
+var _sombra: Node3D
+var _silhueta: Node3D
+var _fio: MeshInstance3D
+var _recado: Label3D
+var _seta: MeshInstance3D  # aponta o lugar de soltar
+var _nota_antes := ""
+var _notas: Array = []  # recados da última peça solta
 var _pos_pegou := Vector2.INF  # onde o dedo pegou: arrastar e soltar longe dali também solta
 var _no_ar: Node3D  # o ingrediente em tamanho de verdade, no ar em cima do lanche (só mirando)
-const ALTURA_NO_AR := 0.05
+const ALTURA_NO_AR := 0.07
+const DEDO := 64.0  # px: no celular a peça fica acima do dedo (senão ele tapa)
 
 
 ## Cuba ou bisnaga da própria bancada que guarda esse ingrediente (null se não tem).
@@ -89,15 +96,15 @@ func _montar_camera() -> void:
 	_cam.fov = 52.0
 	add_child(_cam)
 	var alvo := Transform3D.IDENTITY
-	alvo.origin = Vector3(_centro_x(), _tampo() + ALTURA_CAM, 0.72)
-	alvo = alvo.looking_at(Vector3(_centro_x(), _tampo(), 0.2), Vector3.UP)  # mira à frente: a bancada sobe acima da faixa de botões
+	alvo.origin = Vector3(_centro_x(), _tampo() + ALTURA_CAM, 0.40)
+	alvo = alvo.looking_at(Vector3(_centro_x(), _tampo(), -0.09), Vector3.UP)  # o tampo inteiro no meio, abaixo do dinheiro e dos avisos
 	if _cam_antiga != null:
 		_cam.global_transform = _cam_antiga.global_transform
 		_cam.fov = _cam_antiga.fov
 	_cam.current = true
 	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_cam, "transform", alvo, DURACAO_CAMERA)
-	tw.tween_property(_cam, "fov", 52.0, DURACAO_CAMERA)
+	tw.tween_property(_cam, "fov", FOV, DURACAO_CAMERA)
 
 
 ## Câmera volta pros olhos do jogador e o modo some.
@@ -252,12 +259,116 @@ func _montar_alvos() -> void:
 	_dica_faca.text = Dados.t("bancada_clique_faca")
 	_dica_faca.visible = false
 	add_child(_dica_faca)
-	_sombra = Mira.sombra(0.04 if not pizza else 0.09)
-	_sombra.visible = false
-	add_child(_sombra)
-	_marca_meio = Mira.marca_meio()
-	_marca_meio.visible = false
-	add_child(_marca_meio)
+	_seta = MeshInstance3D.new()
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.022
+	cone.bottom_radius = 0.0
+	cone.height = 0.045
+	cone.radial_segments = 14
+	cone.material = Mira._sem_luz(COR_ALVO, 6)
+	_seta.mesh = cone
+	_seta.visible = false
+	add_child(_seta)
+	_fio = MeshInstance3D.new()
+	var barra := BoxMesh.new()
+	barra.size = Vector3(0.005, 0.0005, 1.0)
+	barra.material = Mira._sem_luz(Mira.COR_LONGE, 3)
+	_fio.mesh = barra
+	_fio.visible = false
+	add_child(_fio)
+	_recado = Label3D.new()
+	_recado.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_recado.no_depth_test = true
+	_recado.render_priority = 8
+	_recado.outline_render_priority = 7
+	_recado.pixel_size = 0.0011
+	_recado.font_size = 40
+	_recado.outline_size = 14
+	_recado.outline_modulate = Color("#4A3428")
+	_recado.visible = false
+	add_child(_recado)
+
+
+## Silhueta e sombra com o formato do que está na mão (na pizza, a poça de molho/queijo é um disco).
+func _montar_mira(ing: String) -> void:
+	_desmontar_mira()
+	var peca: Node3D
+	if pizza:
+		peca = Node3D.new()
+		var mi := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = 0.1
+		c.bottom_radius = 0.1
+		c.height = 0.004
+		mi.mesh = c
+		peca.add_child(mi)
+	else:
+		peca = Pratos.peca(ing)
+	_silhueta = Mira.silhueta(peca, Color(1, 1, 1, 0.22), Color(1, 1, 1, 0.95), true, 1)
+	_sombra = Mira.silhueta(peca, Mira.COR_SOMBRA, Mira.COR_LONGE, false, 3)
+	peca.free()
+	((_sombra.get_node("Miolo") as MeshInstance3D).material_override as StandardMaterial3D).no_depth_test = false  # sombra é embaixo da peça
+	for n in [_silhueta, _sombra]:
+		n.visible = false
+		add_child(n)
+	_nota_antes = ""
+
+
+func _desmontar_mira() -> void:
+	for n in [_silhueta, _sombra]:
+		if n != null and is_instance_valid(n):
+			n.queue_free()
+	_silhueta = null
+	_sombra = null
+
+
+## Do dedo/mouse pro ponto que vale: no celular, um pouco acima do dedo.
+func _ponteiro(mouse: Vector2) -> Vector2:
+	return mouse - Vector2(0, DEDO) if Jogo.usar_toque() and _segurando != "" and _pos_pegou.distance_to(mouse) > 30.0 else mouse
+
+
+## Desenha o encaixe: a cor vem da mesma conta da nota, então verde na tela é "perfeito" na hora de soltar.
+func _atualizar_mira(mouse: Vector2, perto: bool) -> void:
+	var ativa := mira_ativa() and _silhueta != null and _fantasma != null
+	for n in [_silhueta, _recado]:
+		if n != null:
+			n.visible = ativa
+	_fio.visible = false
+	if _sombra != null:
+		_sombra.visible = ativa and perto
+	if not ativa:
+		return
+	var c := centro_mira()
+	var pulso := sin(Time.get_ticks_msec() / 220.0)
+	_silhueta.position = c + Vector3(0, 0.002, 0)
+	_silhueta.scale = Vector3.ONE * (1.0 if perto else 1.0 + 0.03 * pulso)
+	var raio := float(_silhueta.get_meta("raio", 0.05))
+	_recado.position = c + Vector3(0, 0.03, raio + 0.045)
+	if not perto:
+		_recado.text = Dados.t("mira_longe")
+		_recado.modulate = Color("#FFF8EE")
+		Mira.pintar(_silhueta, "Borda", Color(1, 1, 1, 0.95))
+		_nota_antes = ""
+		return
+	var p := ponto_de_queda(mouse)
+	var d := Vector2(p.x - c.x, p.z - c.z)
+	var escala: float = bancada.ESCALA_MIRA if pizza else 1.0
+	var nota := Mira.nota(d, escala)
+	var cor := Mira.cor_da(d, escala)
+	_sombra.position = Vector3(p.x, c.y + 0.006, p.z)
+	Mira.pintar(_sombra, "Borda", cor)
+	Mira.pintar(_silhueta, "Borda", Color(cor, 1.0) if nota == "perfeito" else Color(1, 1, 1, 0.95))
+	_recado.text = Dados.t({"perfeito": "mira_agora", "bom": "mira_perto", "torto": "mira_longe"}[nota])
+	_recado.modulate = cor.lightened(0.25)
+	if d.length() > 0.02 * escala:  # uma linha mostra pra que lado falta
+		_fio.visible = true
+		_fio.position = Vector3((p.x + c.x) / 2.0, c.y + 0.004, (p.z + c.z) / 2.0)
+		_fio.rotation.y = atan2(d.x, d.y)
+		_fio.scale.z = d.length()
+		((_fio.mesh as BoxMesh).material as StandardMaterial3D).albedo_color = cor
+	if nota == "perfeito" and _nota_antes != "perfeito" and _nota_antes != "":
+		Visuais.tocar("encaixe_bom", -14.0)  # um "tique" baixinho: está no lugar
+	_nota_antes = nota
 
 
 func _lugar_alvo(nome: String) -> Vector3:
@@ -319,17 +430,18 @@ func centro_mira() -> Vector3:
 ## Onde cairia, se soltasse com o dedo/mouse aqui (na altura do topo do prato).
 func ponto_de_queda(mouse: Vector2) -> Vector3:
 	var c := centro_mira()
-	return _no_tampo_do_mouse(mouse, c.y)
+	return _no_tampo_do_mouse(_ponteiro(mouse), c.y)
 
 
 ## Dedo levantado depois de arrastar (pegou num potinho e arrastou até o prato): solta ali.
 func soltar_arrasto(mouse: Vector2) -> void:
 	if _segurando == "" or _pos_pegou == Vector2.INF or mouse.distance_to(_pos_pegou) < 30.0:
 		return
-	_pos_pegou = Vector2.INF
-	var alvo := alvo_de(_segurando)
-	if perto_de(mouse, _lugar_alvo(alvo)):
+	if perto_de(_ponteiro(mouse), _lugar_alvo(alvo_de(_segurando))):
+		_pos_pegou = Vector2.INF
 		clicar(mouse)
+	elif Jogo.usar_toque():
+		_largar()  # soltou o dedo longe: volta pro pote
 
 
 func clicar(mouse: Vector2) -> void:
@@ -337,7 +449,7 @@ func clicar(mouse: Vector2) -> void:
 		return
 	if _segurando != "":
 		var alvo := alvo_de(_segurando)
-		if perto_de(mouse, _lugar_alvo(alvo)):
+		if perto_de(_ponteiro(mouse), _lugar_alvo(alvo)):
 			if mira_ativa():
 				var c := centro_mira()
 				var p := ponto_de_queda(mouse)
@@ -369,6 +481,8 @@ func _pegar(i: int) -> void:
 	_fantasma = _modelo(ing, 0.08)
 	_fantasma.position = p["base"] + Vector3(0, 0.08, 0)
 	add_child(_fantasma)
+	if mira_ativa():
+		_montar_mira(ing)
 	var tw := _fantasma.create_tween()
 	var escala := _fantasma.scale
 	_fantasma.scale = escala * 0.6
@@ -388,6 +502,7 @@ func _soltar_em(alvo: String) -> void:
 	_no_ar = null
 	_segurando = ""
 	_pos_pegou = Vector2.INF
+	_desmontar_mira()
 	var ok: bool = bancada.escolher(ing)
 	if "proximo_desvio" in bancada:
 		bancada.proximo_desvio = Vector2.INF  # não aceitou (ou foi pra tábua): a mira não fica pendurada
@@ -407,16 +522,35 @@ func _soltar_em(alvo: String) -> void:
 	soltou.emit(ing, ok)
 
 
-## "No meio!" / "Quase!" / "Ficou torto" subindo de onde caiu.
+## "Encaixe perfeito!" / "Boa!" / "Ficou torto" subindo de onde caiu, com o que isso faz no lanche.
 func _mostrar_mira(nota: String, onde: Vector3) -> void:
+	for velho in _notas:
+		if is_instance_valid(velho):
+			velho.queue_free()
 	var r := Label3D.new()
+	_notas = [r]
 	r.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	r.no_depth_test = true
 	r.pixel_size = 0.0012
 	r.font_size = 40
 	r.outline_size = 14
 	r.text = Dados.t("mira_" + nota)
-	r.modulate = {"perfeito": Color("#FFD23F"), "bom": Color("#FFF8EE"), "torto": Color("#FFB3A1")}[nota]
+	if nota != "perfeito":
+		var e := r.duplicate() as Label3D
+		e.font_size = 26
+		e.outline_size = 10
+		e.modulate = Color("#FFF8EE")
+		e.outline_modulate = Color("#4A3428")
+		e.text = Dados.t("mira_efeito_" + nota)
+		e.position = onde + Vector3(0, 0.05, 0.035)
+		add_child(e)
+		_notas.append(e)
+		var te := e.create_tween()
+		te.tween_interval(0.9)
+		te.tween_property(e, "modulate:a", 0.0, 0.3)
+		te.parallel().tween_property(e, "outline_modulate:a", 0.0, 0.3)
+		te.tween_callback(e.queue_free)
+	r.modulate = {"perfeito": Mira.COR_PERFEITO.lightened(0.3), "bom": Mira.COR_BOM, "torto": Mira.COR_LONGE.lightened(0.3)}[nota]
 	r.outline_modulate = Color("#4A3428")
 	r.position = onde + Vector3(0, 0.08, 0)
 	add_child(r)
@@ -424,8 +558,8 @@ func _mostrar_mira(nota: String, onde: Vector3) -> void:
 	tw.tween_property(r, "position:y", r.position.y + 0.09, 0.8).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(r, "modulate:a", 0.0, 0.8).set_delay(0.35)
 	tw.tween_callback(r.queue_free)
+	Visuais.tocar("encaixe_" + nota, -4.0)
 	if nota == "perfeito":
-		Visuais.tocar("medalha", -6.0)
 		Efeitos.rajada(self, to_global(onde + Vector3(0, 0.03, 0)), Color("#FFD23F"), 12, 0.012, 0.35, 0.5, 0.5)
 
 
@@ -443,6 +577,7 @@ func _largar() -> void:
 	_fantasma = null
 	_no_ar = null
 	_segurando = ""
+	_desmontar_mira()
 
 
 func _tremer(no: Node3D) -> void:
@@ -485,18 +620,15 @@ func _process(_delta: float) -> void:
 	# o que está na mão segue o mouse, flutuando em cima do tampo
 	var mirando := false
 	if _fantasma != null:
-		var alvo := _no_tampo_do_mouse(mouse, _tampo() + 0.1)
-		if mira_ativa() and perto_de(mouse, _lugar_alvo("pilha")):
-			# em cima do prato: fica no ar, a sombra mostra onde cai e a marquinha mostra o meio
+		var alvo := _no_tampo_do_mouse(_ponteiro(mouse), _tampo() + 0.1)
+		if mira_ativa() and perto_de(_ponteiro(mouse), _lugar_alvo("pilha")):
+			# em cima do prato: fica no ar, com a sombra embaixo mostrando onde cai
 			mirando = true
-			var c := centro_mira()
 			var p := ponto_de_queda(mouse)
-			alvo = Vector3(p.x, c.y + ALTURA_NO_AR, p.z)
-			_sombra.position = Vector3(p.x, c.y + 0.002, p.z)
-			_marca_meio.position = c + Vector3(0, 0.003, 0)
-			var perto_meio := Vector2(p.x - c.x, p.z - c.z).length() <= Mira.cfg("perfeito", 0.012)
-			_marca_meio.scale = Vector3.ONE * (1.35 if perto_meio else 1.0)
-		_fantasma.position = _fantasma.position.lerp(alvo, 0.45)
+			# na linha do olho: a peça no ar não foge da própria sombra
+			var olho := _cam.position
+			alvo = p.lerp(olho, ALTURA_NO_AR / maxf(olho.y - p.y, 0.1))
+		_fantasma.position = _fantasma.position.lerp(alvo, 1.0 - exp(-(60.0 if mirando else 24.0) * _delta))
 		# mirando, o que aparece no ar é a camada em tamanho de verdade (dá pra ver a beirada contra o pão)
 		if mirando and _no_ar == null and not pizza:
 			_no_ar = Pratos.peca(_segurando)
@@ -510,8 +642,7 @@ func _process(_delta: float) -> void:
 			for f in _fantasma.get_children():
 				if f != _no_ar and f is Node3D:
 					(f as Node3D).visible = not mirando
-	_sombra.visible = mirando
-	_marca_meio.visible = mirando
+	_atualizar_mira(mouse, mirando)
 	# pote embaixo do mouse cresce e mostra o nome
 	var sobre := -1 if _segurando != "" else pote_em(mouse)
 	if sobre != _sobre:
@@ -525,14 +656,17 @@ func _process(_delta: float) -> void:
 	_mira.visible = _sobre >= 0
 	if _mira.visible:
 		_mira.position = _potes[_sobre]["base"] + Vector3(0, 0.012, 0)
-	# alvos piscando enquanto segura algo
+	# onde soltar: a seta desce até o lugar; o anel (sem piscar) só quando não tem silhueta pra encaixar
 	var alvo_agora := alvo_de(_segurando) if _segurando != "" else ""
-	var pulso := 0.55 + 0.45 * sin(Time.get_ticks_msec() / 160.0)
 	for a in _alvos:
 		var anel: MeshInstance3D = a["no"]
-		anel.visible = a["nome"] == alvo_agora
+		anel.visible = a["nome"] == alvo_agora and not mira_ativa()
 		if anel.visible:
-			((anel.mesh as TorusMesh).material as StandardMaterial3D).albedo_color.a = pulso
+			((anel.mesh as TorusMesh).material as StandardMaterial3D).albedo_color.a = 1.0 if perto_de(_ponteiro(mouse), anel.position) else 0.75
+	_seta.visible = alvo_agora != "" and not mirando
+	if _seta.visible:
+		var base_seta: Vector3 = centro_mira() if mira_ativa() else _lugar_alvo(alvo_agora)
+		_seta.position = base_seta + Vector3(0, 0.09 + 0.015 * sin(Time.get_ticks_msec() / 170.0), 0)
 	# dica da faca
 	var cortar: bool = not pizza and bancada.na_tabua != "" and not bancada.cortando
 	_dica_faca.visible = cortar

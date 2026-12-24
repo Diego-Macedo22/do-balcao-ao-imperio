@@ -240,6 +240,9 @@ def cena():
     return s, c
 
 
+AO_IMPORTAR = []  # funções (arquivo, objetos novos) pra acertar material antes do render (icones_pratos.py)
+
+
 def render(nome, pecas, saida):
     s, cam = cena()
     objs, so_sinal = [], all(p[0].startswith(S) for p in pecas)
@@ -250,6 +253,8 @@ def render(nome, pecas, saida):
         else:
             bpy.ops.import_scene.gltf(filepath=os.path.join(RAIZ, "assets/modelos", arq))
         novos = [o for o in bpy.data.objects if o not in antes]
+        for f in AO_IMPORTAR:
+            f(arq, novos)
         pai = bpy.data.objects.new("pai", None)
         s.collection.objects.link(pai)
         for o in novos:
@@ -312,4 +317,5 @@ def main():
             print("FALHOU", n, repr(e)[:200], file=sys.stderr)
 
 
-main()
+if __name__ == "__main__":
+    main()

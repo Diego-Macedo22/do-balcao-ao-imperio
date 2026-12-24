@@ -14,7 +14,7 @@ const BALANCO := 0.42  # quanto a ponta sobe entre uma batida e outra (rad)
 const ALTURA_TABUA_NOVA := 0.05
 # lugares no tampo (x, z) relativos ao centro da tábua da Marin (x -0.25)
 const TABUA_X := -0.25
-const LUGAR_PILHA := Vector2(-0.11, -0.06)
+const LUGAR_PILHA := Vector2(-0.05, -0.04)
 const LUGAR_CORTE := Vector2(0.2, 0.12)
 const LUGAR_TOPO := Vector2(0.22, -0.2)
 const LUGAR_FACA := Vector2(0.05, 0.31)  # descansando na beirada da frente, à vista

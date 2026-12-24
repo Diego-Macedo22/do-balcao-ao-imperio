@@ -36,6 +36,7 @@ var cam: Camera3D
 var _t := 1.0  # 0 a 1: andamento da passagem
 var _de := Transform3D()
 var _fov_de := 72.0
+var _fov := 45.0
 var _foco := Vector3.ZERO
 var _corpo: Node3D
 var _anel: MeshInstance3D
@@ -44,6 +45,12 @@ var _conferir := 0.0
 var _pausada := false  # modo Obra ou outra câmera mandando
 var _icones := {}  # Abandono -> Sprite3D
 var _andando := false
+var _na_moto := 0.0  # 0 a 1: câmera de andar a pé → câmera de estrada
+var _giro_livre := 0.0  # na moto: o quanto o jogador virou a vista por conta própria (volta sozinho)
+var _dist_moto := 6.0
+var _tranco := 0.0
+var _descendo := 0.0  # 1 a 0: o corpo saindo do banco
+var _banco := Transform3D()
 
 
 func montar(p_loja: Loja) -> void:
@@ -103,6 +110,9 @@ func trocar(novo: String) -> void:
 
 ## Gira a vista de cima (arrastar o dedo, mouse, analógico direito).
 func girar(rad: float) -> void:
+	if jogador.moto != null:
+		_giro_livre = clampf(_giro_livre + rad, -PI, PI)
+		return
 	giro = wrapf(giro + rad, -PI, PI)
 
 
@@ -137,21 +147,81 @@ func forro_visivel() -> bool:
 
 
 func _ponto_do_foco() -> Vector3:
+	if jogador.moto != null:  # na moto o assunto é a rua: olha um pouco à frente
+		return jogador.global_position + Vector3(0, lerpf(0.7, 1.05, _na_moto), 0) - jogador.global_basis.z * _rapidez() * 1.6
 	return jogador.global_position + Vector3(0, 0.7, 0)
 
 
 func _pose(m: String) -> Transform3D:
 	var v: Dictionary = VISTAS[m]
-	var b := Basis.from_euler(Vector3(-deg_to_rad(float(v["angulo"])), giro, 0))
-	return Transform3D(b, _foco + b.z * float(v["distancia"]) * (1.7 if jogador.moto != null else 1.0))
+	var angulo := float(v["angulo"])
+	var dist := float(v["distancia"])
+	if _na_moto > 0.0:
+		# estrada: a inclinada desce pra trás da moto (dá pra ver pra onde vai); a de cima só sobe um pouco
+		var k := smoothstep(0.0, 1.0, _na_moto)
+		if m == INCLINADA:
+			angulo = lerpf(angulo, ESTRADA["angulo"], k)
+			dist = lerpf(dist, _dist_moto, k)
+		else:
+			dist = lerpf(dist, dist * 1.45 + _rapidez() * 5.0, k)
+	var b := Basis.from_euler(Vector3(-deg_to_rad(angulo), giro, 0))
+	return Transform3D(b, _foco + b.z * dist)
+
+
+## 0 parado, 1 na velocidade máxima.
+func _rapidez() -> float:
+	return 0.0 if jogador.moto == null else clampf(absf(jogador.moto.velocidade) / float(MotoJogador.cfg().get("velocidade_max", 16.0)), 0.0, 1.0)
+
+
+const ESTRADA := {"angulo": 19.0, "perto": 5.0, "longe": 7.2, "fov": 52.0, "fov_rapido": 64.0}
+
+
+## Câmera de estrada: segue a frente da moto com atraso (a curva aparece, sem chicotear), afasta e abre com a
+## velocidade, volta sozinha de onde o jogador olhou e não atravessa parede.
+func _seguir_moto(delta: float) -> void:
+	var m := jogador.moto
+	_na_moto = move_toward(_na_moto, 1.0 if m != null else 0.0, delta / 0.7)
+	_tranco = move_toward(_tranco, 0.0, delta * 3.0)
+	if m == null:
+		_giro_livre = 0.0
+		return
+	if jogador._sem_olhar > 1.6 and absf(m.velocidade) > 2.0:
+		_giro_livre = lerpf(_giro_livre, 0.0, 1.0 - exp(-1.8 * delta))
+	var firme := 1.6 if modo == CIMA else 3.4
+	giro = lerp_angle(giro, jogador.rotation.y + _giro_livre, 1.0 - exp(-firme * delta))
+	var quer := lerpf(ESTRADA["perto"], ESTRADA["longe"], smoothstep(0.0, 1.0, _rapidez()))
+	if modo == INCLINADA:
+		var b := Basis.from_euler(Vector3(-deg_to_rad(ESTRADA["angulo"]), giro, 0))
+		var q := PhysicsRayQueryParameters3D.create(_foco, _foco + b.z * (quer + 0.4), 1)
+		q.exclude = [jogador.get_rid()]
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty():
+			quer = maxf(_foco.distance_to(hit["position"]) - 0.4, 1.6)
+	# encurta na hora (senão a parede tapa), estica devagar
+	_dist_moto = lerpf(_dist_moto, quer, 1.0 - exp(-(14.0 if quer < _dist_moto - 0.5 else 2.0) * delta))
+
+
+## Batida: um soquinho na câmera, curto.
+func tranco(forca: float) -> void:
+	_tranco = maxf(_tranco, forca)
+
+
+## Desceu da moto: o corpo sai do banco e pisa no chão do lado.
+func desceu_da_moto(de: Transform3D) -> void:
+	_banco = de
+	_descendo = 1.0
+	if _corpo != null:
+		var p := PosePiloto.do_corpo(_corpo)
+		if p != null:
+			p.ligada = false
+	giro = jogador.rotation.y if modo == INCLINADA else giro
 
 
 func _process(delta: float) -> void:
 	if _pausada or (modo == PRIMEIRA and _t >= 1.0):
 		return
-	if jogador.moto != null and de_cima():
-		giro = lerp_angle(giro, jogador.rotation.y, minf(1.0, delta * 2.5))  # guidão: "pra frente" é a frente da moto
-	_foco = _foco.lerp(_ponto_do_foco(), 1.0 - exp(-SEGUIR * delta))
+	_seguir_moto(delta)
+	_foco = _foco.lerp(_ponto_do_foco(), 1.0 - exp(-(SEGUIR + 8.0 * _na_moto) * delta))
 	if _foco.distance_to(_ponto_do_foco()) > 6.0:
 		_foco = _ponto_do_foco()
 	_t = minf(1.0, _t + delta / TEMPO)
@@ -160,7 +230,18 @@ func _process(delta: float) -> void:
 		loja.ceu.olho = _foco
 		var alvo := _pose(modo)
 		cam.global_transform = alvo if _t >= 1.0 else _de.interpolate_with(alvo, s)
-		cam.fov = lerpf(_fov_de, float(VISTAS[modo]["fov"]), s)
+		var fov := float(VISTAS[modo]["fov"])
+		if modo == INCLINADA:
+			fov = lerpf(fov, lerpf(ESTRADA["fov"], ESTRADA["fov_rapido"], _rapidez()), smoothstep(0.0, 1.0, _na_moto))
+		_fov = lerpf(_fov, fov, 1.0 - exp(-4.0 * delta))
+		cam.fov = lerpf(_fov_de, _fov, s)
+		if _tranco > 0.0:
+			var tt := Time.get_ticks_msec() * 0.001
+			cam.h_offset = sin(tt * 61.0) * 0.05 * _tranco * _tranco
+			cam.v_offset = cos(tt * 53.0) * 0.06 * _tranco * _tranco
+		elif cam.h_offset != 0.0:
+			cam.h_offset = 0.0
+			cam.v_offset = 0.0
 	else:
 		cam.global_transform = _de.interpolate_with(jogador.camera.global_transform, s)
 		cam.fov = lerpf(_fov_de, jogador.camera.fov, s)
@@ -192,8 +273,16 @@ func _animar_corpo() -> void:
 	if not _corpo.visible:
 		return
 	if jogador.moto != null:
-		Visuais.animar(_corpo, "sentado")
+		Visuais.animar(_corpo, "parado")
+		jogador.moto.sentar_corpo(_corpo)  # a pose de pilotar é do PosePiloto
 		return
+	if _descendo > 0.0:
+		_descendo = maxf(0.0, _descendo - get_process_delta_time() / 0.4)
+		var k := smoothstep(0.0, 1.0, 1.0 - _descendo)
+		var chao := Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
+		var xf := (jogador.global_transform.affine_inverse() * _banco * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.45, -0.1))).interpolate_with(chao, k)
+		xf.origin.y += sin(k * PI) * 0.15
+		_corpo.transform = Transform3D(xf.basis.orthonormalized().scaled(Vector3.ONE * _corpo.scale.x), xf.origin)
 	var anda := Vector2(jogador.velocity.x, jogador.velocity.z).length() > 0.3
 	if anda or anda != _andando:
 		Visuais.animar(_corpo, "andando" if anda else ("parado" if jogador.mao_vazia() else "segurando"))

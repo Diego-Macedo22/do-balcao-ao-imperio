@@ -10,6 +10,9 @@ const SENSIBILIDADE_TOQUE := 0.0055
 const SENSIBILIDADE_ANALOGICO := 2.6  # rad/s no analógico direito
 const VIRAR := 14.0  # quão rápido o corpo vira pra onde anda (vistas de cima)
 const ALCANCE := 2.8
+const FOV := 72.0
+const OLHO := Vector3(0, 1.35, 0)  # altura de olho no mundo chibi (clientes ~1,4 m)
+const OLHAR_LADO := 2.2  # rad: o quanto dá pra virar a cabeça em cima da moto
 
 var camera: Camera3D
 var mao: Node3D
@@ -23,6 +26,8 @@ var acao_mover: String = ""
 var bloqueado: bool = false
 var mover_toque: Vector2 = Vector2.ZERO
 var moto: MotoJogador = null  # pilotando a moto (MotoJogador)
+var olhar_moto := Vector2.ZERO  # x: pra onde a cabeça está virada em cima da moto (rad); a moto não vira junto
+var _sem_olhar := 0.0  # s desde o último olhar: depois de um tempo a cabeça volta pra frente
 
 var _raio: RayCast3D
 var _raio_mover: RayCast3D
@@ -43,8 +48,8 @@ func _ready() -> void:
 	add_child(forma)
 
 	camera = Camera3D.new()
-	camera.position.y = 1.35  # altura de olho no mundo chibi (clientes ~1,4 m)
-	camera.fov = 72.0
+	camera.position = OLHO
+	camera.fov = FOV
 	camera.near = 0.05
 	add_child(camera)
 	camera.current = true
@@ -90,8 +95,14 @@ func mirar_de_cima(sim: bool) -> void:
 
 
 func olhar(delta_px: Vector2, sensibilidade: float) -> void:
+	if moto != null and absf(delta_px.x) > 0.01:
+		_sem_olhar = 0.0
 	if de_cima():
 		loja.camera_jogo.girar(-delta_px.x * sensibilidade)
+		return
+	if moto != null:  # em cima da moto a cabeça vira, a moto não: quem vira a moto é o guidão
+		olhar_moto.x = clampf(olhar_moto.x - delta_px.x * sensibilidade, -OLHAR_LADO, OLHAR_LADO)
+		_pitch = clampf(_pitch - delta_px.y * sensibilidade, -1.1, 1.1)
 		return
 	rotate_y(-delta_px.x * sensibilidade)
 	_pitch = clampf(_pitch - delta_px.y * sensibilidade, -1.35, 1.35)
@@ -127,6 +138,19 @@ func _process(delta: float) -> void:
 		olhar(v, SENSIBILIDADE_ANALOGICO * delta)
 
 
+## Olhos em cima da moto: a cabeça volta pra frente sozinha andando, deita menos que a moto e abre a vista na
+## velocidade. Tudo suave (nada de tranco: enjoa).
+func _camera_na_moto(delta: float) -> void:
+	_sem_olhar += delta
+	if _sem_olhar > 1.4 and absf(moto.velocidade) > 2.0:
+		olhar_moto.x = lerpf(olhar_moto.x, 0.0, 1.0 - exp(-2.2 * delta))
+	var v := clampf(absf(moto.velocidade) / 16.0, 0.0, 1.0)
+	var suave := 1.0 - exp(-5.0 * delta)
+	camera.rotation = Vector3(_pitch, olhar_moto.x, lerpf(camera.rotation.z, -moto.inclinacao * 0.3 * cos(olhar_moto.x), suave))
+	camera.fov = lerpf(camera.fov, FOV + 9.0 * v * v, 1.0 - exp(-2.5 * delta))
+	moto.mostrar_maos(not de_cima())
+
+
 func _physics_process(delta: float) -> void:
 	var dir2 := Vector2.ZERO
 	if not bloqueado:
@@ -145,6 +169,9 @@ func _physics_process(delta: float) -> void:
 		dir2 = Vector2.ZERO  # sem balanço de passos em cima da moto
 	velocity.y = 0.0 if is_on_floor() else velocity.y - 9.8 * delta
 	move_and_slide()
+	if moto != null:
+		moto.depois_de_andar(self, delta)
+		_camera_na_moto(delta)
 	if global_position.y < -6.0:  # rede de segurança: se um dia achar um buraco, volta pra calçada da loja
 		global_position = Vector3(0, 0.1, 10.0)
 		velocity = Vector3.ZERO

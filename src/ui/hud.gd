@@ -116,6 +116,10 @@ func _ready() -> void:
 	_ancorar(_desempenho, Control.PRESET_TOP_LEFT, Rect2(260, 28, 300, 80))
 	add_child(_desempenho)
 
+	var velocimetro := Velocimetro.new()
+	velocimetro.loja = loja
+	add_child(velocimetro)
+
 	_toque = ControlesToque.new()
 	_toque.loja = loja
 	add_child(_toque)
@@ -234,6 +238,9 @@ func mostrar_controles(visivel: bool) -> void:
 func _process(_delta: float) -> void:
 	if botao_obra != null and loja != null:
 		botao_obra.visible = Jogo.fase in ["fechada", "aberta", "fechando", "balanco"] and loja.modo_obra == null and loja.jogador.moto == null and _acao.visible
+		_tickets.offset_top = 186.0 if botao_obra.visible else 126.0  # os pedidos descem pra não ficar embaixo do botão
+		_fase.visible = loja.jogador.moto == null and not loja.jogador.bloqueado
+		_dica_teclado.modulate.a = 0.0 if loja.jogador.moto != null else 1.0  # o canto é do velocímetro
 		botao_obra.text = Dados.t("obra_botao") if Jogo.usar_toque() else "[O] " + Dados.t("obra_botao")
 	Tema.justo(_topo_grade.get_parent().get_parent())
 	_hora.text = "%s · %s" % [Dados.t("hud_dia", {"dia": Jogo.dia}), loja.hora_do_dia()]

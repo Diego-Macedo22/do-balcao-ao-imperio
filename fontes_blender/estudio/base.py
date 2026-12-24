@@ -431,7 +431,7 @@ class Modelo:
             if callable(p["cor"]):  # degradê: função dos pontos (N x 3) -> cor linear (N x 3)
                 C = p["cor"](p["L"])[p["F"]].reshape(-1, 3)
             q = p["P"][p["F"]].reshape(-1, 3)
-            chave = np.round(np.concatenate([q, N.reshape(-1, 3), uv.reshape(-1, 2)], 1), 5)
+            chave = np.round(np.concatenate([q, N.reshape(-1, 3), uv.reshape(-1, 2)] + ([C] if C.ndim == 2 else []), 1), 5)
             _, ini, inv = np.unique(chave, axis=0, return_index=True, return_inverse=True)
             inv = inv.reshape(-1)
             meio = np.repeat(p["P"][p["F"]].mean(1), 3, 0)  # amostra puxada pra dentro da face: canto enterrado não escurece
