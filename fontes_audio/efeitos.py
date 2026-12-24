@@ -1,0 +1,681 @@
+"""Os efeitos do jogo. Cada função recebe (r, v): sorteio próprio e número da variação (0, 1, 2...).
+SONS diz quantas variações e o volume alvo (LUFS momentâneo) de cada um."""
+import base64, pathlib, subprocess
+import numpy as np
+import scipy.signal as sg
+from sintese import *
+
+RAIZ = pathlib.Path(__file__).resolve().parent.parent
+
+
+# === Sinos e avisos ==================================================================================
+
+def sino_entrada(r, v):
+    # sininho de latão na mola da porta: 2 ou 3 batidas desiguais, cada vez mais fracas
+    f = (2050, 2090, 2015)[v]
+    bate = [[0, 0.17, 0.43], [0, 0.21], [0, 0.13, 0.36]][v]
+    forca = [[0.8, 1.0, 0.45], [1.0, 0.5], [1.0, 0.6, 0.35]][v]
+    x = soma(1.7, *[(t, sino(r, f, 1.5, g, 1.15), 1.0) for t, g in zip(bate, forca)])
+    mola = graos(r, 0.4, 40, 2500, 6000, 0.01, 0.5) * queda(0.4, 0.4)
+    return x + soma(1.7, (0.0, mola, 0.05))
+
+
+def cliente_saindo(r, v):
+    # o mesmo sininho, uma batida só e mais fraca, e a porta encostando
+    porta = baque(r, 105, 0.3, 0.14) + tabua(r, 190, 0.3, 0.09) * 0.5
+    return soma(1.4, (0, sino(r, 2050, 1.2, 0.6, 0.8), 0.5), (0.34 + 0.04 * v, porta, 0.75))
+
+
+def sino_bancada(r, v):
+    # campainha de balcão: o botão desce (clique), o martelinho bate uma vez no copo de metal
+    botao = tabua(r, 1300, 0.04, 0.014) * 0.4
+    return soma(1.7, (0, botao, 0.5), (0.012, sino(r, 1480, 1.6, 1.0, 1.35), 1.0))
+
+
+def anotar(r, v):
+    # caneta no bloquinho: três ou quatro riscos e o ponto final
+    partes, t = [], 0.0
+    for i in range(3 + v % 2):
+        d = r.uniform(0.045, 0.10)
+        risco = ruido(r, d, 1400, 5200, 1) * np.hanning(n_de(d)) ** 0.6
+        risco += graos(r, d, 260, 1800, 5200, 0.004, 0.6) * 0.5
+        partes.append((t, risco, r.uniform(0.7, 1.0)))
+        t += d + r.uniform(0.015, 0.05)
+    partes.append((t + 0.03, tabua(r, 700, 0.06, 0.025), 0.35))
+    return soma(t + 0.15, *partes)
+
+
+def apito_pronto(r, v):
+    # "tin-tin" da casa: duas notas na barra de metal, sobe de sol pra dó
+    return soma(1.1, (0, nota(r, DO["G5"], 0.8, 0.55), 0.8), (0.12, nota(r, DO["C6"], 0.95, 0.75), 1.0))
+
+
+def erro_pedido(r, v):
+    # gentil: duas notas na madeira, descendo; sem susto
+    return soma(0.75, (0, nota(r, DO["E4"] * 2, 0.5, 0.34, "madeira"), 0.8),
+                (0.15, nota(r, DO["C4"] * 2, 0.6, 0.45, "madeira"), 1.0), (0.15, nota(r, DO["C4"], 0.6, 0.5, "madeira"), 0.4))
+
+
+def pop_ui(r, v):
+    # toque de madeirinha com um "ploc" de bolha: curto e redondo
+    d = 0.09
+    f = (560, 590, 540)[v] * (1 + 0.35 * np.linspace(0, 1, n_de(d)) ** 0.5)
+    ploc = np.sin(2 * np.pi * np.cumsum(f) / SR) * queda(d, 0.05, 0.003)
+    return ploc + soma(d, (0, tabua(r, 780, 0.05, 0.018), 0.35))
+
+
+# === Dinheiro =========================================================================================
+
+def _moedas(r, quantas, dur, caindo=True):
+    partes, t = [], 0.0
+    f0s = r.uniform(3300, 4700, max(2, quantas // 2 + 1))
+    for i in range(quantas):
+        f = f0s[i % len(f0s)]
+        partes.append((t, moeda(r, f, 0.3, r.uniform(0.09, 0.22)) + tabua(r, 330, 0.3, 0.05) * 0.22, r.uniform(0.45, 1.0)))
+        t += r.uniform(0.03, 0.11) * (1.0 if caindo else 0.6)
+    return soma(dur, *partes)
+
+
+def moedas(r, v):
+    return _moedas(r, 5 + v, 0.85)
+
+
+def _nota_de_papel(r):
+    d = r.uniform(0.05, 0.08)
+    return (ruido(r, d, 900, 5500, 1) + graos(r, d, 500, 1500, 6000, 0.004) * 0.7) * curva(d, (0, 0), (d * 0.2, 1), (d, 0))
+
+
+def caixa_registradora(r, v):
+    # tecla, "tchim", a gaveta corre no trilho, bate no fim e as moedas pulam
+    tecla = tabua(r, 620, 0.08, 0.03) + ruido(r, 0.08, 1500, 5000) * queda(0.08, 0.012) * 0.5
+    trilho = ruido(r, 0.2, 260, 1900, 1) * curva(0.2, (0, 0), (0.03, 0.5), (0.17, 1), (0.2, 0.2))
+    fim = baque(r, 130, 0.25, 0.1) + tabua(r, 310, 0.25, 0.08) * 0.8
+    return soma(1.35, (0, tecla, 0.55), (0.07, sino(r, 2350, 1.2, 0.9, 0.95), 0.6), (0.12, trilho, 0.6),
+                (0.32, fim, 0.85), (0.34, _moedas(r, 5, 0.5, False), 0.38))
+
+
+def caixa_dinheiro(r, v):
+    # pagou uma compra: três notas contadas e uma moeda em cima do balcão
+    t = [0, 0.09, 0.185]
+    return soma(0.85, *[(a, _nota_de_papel(r), 0.9) for a in t], (0.32, _moedas(r, 2, 0.5), 0.75),
+                (0.30, tabua(r, 260, 0.2, 0.07), 0.4))
+
+
+# === Corpo a corpo: passo, mão, faca, louça ==============================================================
+
+def passos(r, v):
+    # calcanhar (surdo) e ponta do pé (mais leve) no ladrilho
+    calc = baque(r, r.uniform(88, 104), 0.16, 0.075) + tabua(r, r.uniform(250, 300), 0.16, 0.035, 0.0011) * 0.4
+    sola = ruido(r, 0.05, 700, 2800, 1) * queda(0.05, 0.035, 0.004)
+    ponta = tabua(r, r.uniform(330, 390), 0.1, 0.03, 0.0012) * 0.35
+    dt = r.uniform(0.055, 0.075)
+    return soma(0.24, (0, calc, 1.0), (0.003, sola, 0.25), (dt, ponta, 0.6), (dt, sola, 0.3))
+
+
+def pegar(r, v):
+    # a mão fecha no objeto: paninho rápido e um toque macio
+    pano = ruido(r, 0.09, 500, 3200, 1) * curva(0.09, (0, 0), (0.03, 1), (0.09, 0))
+    return soma(0.2, (0, pano, 0.5), (0.045, tabua(r, r.uniform(340, 420), 0.12, 0.045, 0.0012), 0.9),
+                (0.045, baque(r, 170, 0.1, 0.05), 0.5))
+
+
+def repor(r, v):
+    # guardar/encaixar: potinho apoiado na bancada, com um segundo toque de acomodar
+    a = tabua(r, r.uniform(230, 270), 0.18, 0.07, 0.0009) + baque(r, 120, 0.18, 0.07) * 0.6
+    b = tabua(r, r.uniform(300, 340), 0.1, 0.04, 0.001)
+    return soma(0.3, (0, a, 1.0), (r.uniform(0.07, 0.1), b, 0.4))
+
+
+def _corte(r, peso=1.0):
+    lamina = ruido(r, 0.03, 2600, 7500, 1) * queda(0.03, 0.02, 0.002)
+    croc = graos(r, 0.03, 500, 1500, 5000, 0.006, 0.7) * queda(0.03, 0.03)
+    return soma(0.2, (0, croc, 0.7), (0.006, lamina, 0.35), (0.012, tabua(r, r.uniform(185, 215), 0.18, 0.085, 0.0005), 1.0 * peso),
+                (0.012, baque(r, 110, 0.12, 0.05), 0.45 * peso))
+
+
+def faca_corte_unico(r, v):
+    return _corte(r)
+
+
+def faca_cortando(r, v):
+    ts = np.cumsum([0, r.uniform(0.12, 0.15), r.uniform(0.12, 0.15), r.uniform(0.13, 0.16)])
+    return soma(0.65, *[(t, _corte(r, r.uniform(0.75, 1.0)), r.uniform(0.75, 1.0)) for t in ts])
+
+
+def cortar(r, v):
+    # corte puxado: a lâmina desliza e só depois encontra a tábua
+    d = 0.12
+    puxa = ruido(r, d, 1700, 5600, 1) * curva(d, (0, 0), (0.08, 0.8), (d, 0.1)) + graos(r, d, 240, 1200, 4000, 0.006) * 0.5
+    return soma(0.36, (0, puxa, 0.5), (0.105, _corte(r), 1.0))
+
+
+def ingrediente_prato(r, v):
+    # comida pousando: "plap" macio, úmido, com a louça respondendo bem baixinho
+    plap = baque(r, r.uniform(150, 190), 0.12, 0.055, 0.5) + ruido(r, 0.12, 400, 2400, 1) * queda(0.12, 0.05, 0.003) * 0.6
+    return soma(0.3, (0, plap, 1.0), (0.004, louca(r, r.uniform(820, 960), 0.28, 0.13, 0.0005), 0.22))
+
+
+def prato_colocado(r, v):
+    # prato na mesa: encosta de um lado, acomoda do outro
+    f = r.uniform(640, 740)
+    a = louca(r, f, 0.4, 0.2, 0.0003) + tabua(r, 170, 0.4, 0.08) * 0.8
+    return soma(0.5, (0, a, 1.0), (r.uniform(0.06, 0.085), louca(r, f * 1.02, 0.3, 0.14, 0.0004), 0.45))
+
+
+def pratos_louca(r, v):
+    # pilha de pratos na pia: batidas soltas, cada prato com o seu tom
+    ts = np.cumsum(np.concatenate([[0], r.uniform(0.05, 0.12, 3)]))
+    return soma(0.75, *[(t, louca(r, r.uniform(700, 1250), 0.4, r.uniform(0.12, 0.24), 0.0002), g)
+                        for t, g in zip(ts, (1.0, 0.7, 0.85, 0.45))], (0, tabua(r, 150, 0.2, 0.07), 0.5))
+
+
+def lixo(r, v):
+    # saco plástico amassa, a coisa cai no fundo da lixeira
+    saco = graos(r, 0.3, 420, 1800, 7000, 0.006, 0.9) * curva(0.3, (0, 0.1), (0.07, 1), (0.3, 0))
+    return soma(0.5, (0, saco, 0.8), (0.1, baque(r, 92, 0.3, 0.13) + tabua(r, 210, 0.3, 0.07, 0.0014) * 0.45, 1.0))
+
+
+def embrulhar_som(r, v):
+    # papel de lanche: três dobras, cada uma um punhado de estalos, e a palmada final
+    partes = []
+    for i, t in enumerate((0.0, 0.17, 0.33)):
+        d = r.uniform(0.15, 0.2)
+        e = curva(d, (0, 0.1), (d * r.uniform(0.2, 0.5), 1), (d, 0))
+        partes.append((t, graos(r, d, 900, 1300, 7500, 0.005, 1.0, e) + ruido(r, d, 1500, 6000, 1) * e * 0.35, (0.8, 1.0, 0.7)[i]))
+    return soma(0.72, *partes, (0.54, baque(r, 160, 0.12, 0.05) + ruido(r, 0.12, 600, 2500, 1) * queda(0.12, 0.04), 0.55))
+
+
+def cadeira_arrastando(r, v):
+    # pé de cadeira no piso: gruda e solta (pulsos irregulares) fazendo a madeira cantar grave
+    d = 0.42
+    out, t = np.zeros(n_de(d + 0.15)), 0.0
+    while t < d:
+        x = tabua(r, 235, 0.12, 0.045, 0.0006)
+        i = n_de(t)
+        out[i:i + len(x)] += x[: len(out) - i] * r.uniform(0.4, 1.0) * np.sin(np.pi * (t / d) ** 0.7) ** 0.6
+        t += r.uniform(0.007, 0.019)
+    return out + soma(d + 0.15, (0, ruido(r, d, 500, 2600, 1) * curva(d, (0, 0), (0.1, 1), (d, 0)), 0.3),
+                      (d, tabua(r, 190, 0.14, 0.06), 0.6))
+
+
+def vassoura(r, v):
+    # duas varridas de piaçava: cerdas (grãos) mais o sopro do pó
+    partes = []
+    for i, t in enumerate((0.0, 0.31)):
+        d = r.uniform(0.24, 0.29)
+        e = curva(d, (0, 0), (d * 0.45, 1), (d, 0))
+        partes.append((t, graos(r, d, 1100, 1500, 6500, 0.004, 0.7, e) * 0.9 + ruido(r, d, 1100, 5000, 1) * e * 0.7, (1.0, 0.8)[i]))
+    return soma(0.65, *partes)
+
+
+def vassoura_lancou(r, v):
+    # a tacada: assobio no ar, pancada e a sujeira indo embora
+    d = 0.17
+    ar = ruido(r, d, 350, 2200, 1) * curva(d, (0, 0), (0.13, 1), (d, 0.3))
+    bate = baque(r, 95, 0.3, 0.13) + tabua(r, 300, 0.3, 0.09)
+    return soma(0.75, (0, ar, 0.7), (0.15, bate, 1.1), (0.2, _sopro(r, 0.4, 1500, 500), 0.35))
+
+
+def _sopro(r, d, de, para, largura=1.2):
+    """Ruído com a faixa andando de `de` até `para` Hz: ar passando."""
+    x, out = ruido(r, d), np.zeros(n_de(d))
+    passos_ = 10
+    for i in range(passos_):
+        f = de * (para / de) ** (i / (passos_ - 1))
+        y = faixa(x, f / largura ** 1.5, f * largura ** 1.5, 1)
+        c = np.linspace(0, passos_ - 1, len(x))
+        out += y * np.clip(1 - np.abs(c - i), 0, 1)
+    return out * np.sin(np.pi * np.linspace(0, 1, len(out)) ** 0.8) ** 1.3
+
+
+def whoosh(r, v):
+    return _sopro(r, (0.28, 0.32, 0.25)[v], 420, 1300) + _sopro(r, (0.28, 0.32, 0.25)[v], 900, 2600) * 0.25
+
+
+def geladeira_abrindo(r, v):
+    # a borracha descola, o ar frio sai e as garrafas da porta se encostam
+    cola = baque(r, 85, 0.2, 0.08, 0.6) + ruido(r, 0.2, 200, 1300, 1) * queda(0.2, 0.07, 0.006) * 0.8
+    ar = ruido(r, 0.5, 250, 1500, 1) * curva(0.5, (0, 0), (0.08, 1), (0.5, 0))
+    vidro = soma(0.4, *[(t, corpo(r, 0.25, [f, f * 2.4, f * 4.1], [1, 0.5, 0.2], [0.13, 0.07, 0.04], 0.0002), g)
+                        for t, f, g in ((0, 1750, 1), (0.05, 2080, 0.7), (0.13, 1830, 0.4))])
+    return soma(0.8, (0, cola, 1.0), (0.05, ar, 0.28), (0.17 + 0.03 * v, vidro, 0.3))
+
+
+def porta_enrolar(r, v):
+    # porta de aço: as lâminas passam uma a uma pelo tambor, aceleram, e a porta bate no fim
+    d, out, t = 1.45, np.zeros(n_de(2.1)), 0.0
+    while t < d:
+        u = t / d
+        x = corpo(r, 0.12, [f * r.uniform(0.96, 1.04) for f in (240, 415, 690, 1130, 1850, 2700)],
+                  [0.8, 1, 0.8, 0.55, 0.3, 0.14], [0.09, 0.08, 0.06, 0.045, 0.03, 0.02], 0.0003)
+        i = n_de(t)
+        out[i:i + len(x)] += x * r.uniform(0.35, 0.8) * (0.55 + 0.45 * np.sin(np.pi * u))
+        t += r.uniform(0.85, 1.15) * (0.062 - 0.03 * np.sin(np.pi * min(1, u * 1.1)))
+    ronco = ruido(r, d, 90, 480, 1) * curva(d, (0, 0), (0.25, 1), (1.2, 1), (d, 0.2))
+    fim = baque(r, 72, 0.5, 0.25) + corpo(r, 0.5, [190, 335, 560, 940], [1, 0.8, 0.5, 0.3], [0.3, 0.2, 0.14, 0.09], 0.0006)
+    return out + soma(2.1, (0, ronco, 0.6), (d, fim, 1.0))
+
+
+def spray(r, v):
+    # gatilho e névoa: "psst"
+    d = 0.17
+    psst = ruido(r, d, 2600, 8500, 1) * curva(d, (0, 0), (0.015, 1), (0.07, 0.6), (d, 0))
+    return soma(0.24, (0, tabua(r, 950, 0.05, 0.015), 0.25), (0.012, psst, 0.9))
+
+
+def caixa_batendo(r, v):
+    oco = corpo(r, 0.3, [118, 205, 330, 520], [1, 0.8, 0.45, 0.2], [0.12, 0.09, 0.06, 0.04], 0.0018, 0.05)
+    papelao = ruido(r, 0.3, 350, 2200, 1) * queda(0.3, 0.06, 0.002)
+    return soma(0.34, (0, oco, 1.0), (0, papelao, 0.55), (r.uniform(0.05, 0.08), oco, 0.22))
+
+
+def puf(r, v):
+    # a caixa abre: fita rasga e o papelão bate
+    fita = graos(r, 0.12, 700, 1500, 6000, 0.004, 0.6) + ruido(r, 0.12, 1200, 5000, 1) * 0.5
+    return soma(0.4, (0, fita * curva(0.12, (0, 0.2), (0.09, 1), (0.12, 0)), 0.5), (0.1, caixa_batendo(r, 0), 0.8),
+                (0.1, _sopro(r, 0.26, 700, 300), 0.5))
+
+
+def mapa_abrir(r, v):
+    d = 0.42
+    e = curva(d, (0, 0), (0.06, 1), (0.16, 0.35), (0.25, 1), (d, 0))
+    return soma(0.55, (0, graos(r, d, 750, 900, 5500, 0.006, 0.9, e) + ruido(r, d, 700, 4000, 1) * e * 0.4, 1.0),
+                (0.4, tabua(r, 280, 0.12, 0.05, 0.001), 0.3))
+
+
+# === Fogo, óleo e água =====================================================================================
+
+def _fritura(r, d, densidade, e, claro=1.0):
+    chia = ruido(r, d, 1600, 7500 * claro, 1) * 0.42 + ruido(r, d, 350, 1500, 1) * 0.12
+    return chia * e + graos(r, d, densidade, 1100, 6500, 0.007, 0.8, e) * 0.9
+
+
+def chapa_chiando(r, v):
+    # a carne encosta: "tssss" forte que assenta, com respingos de gordura
+    d = 1.5
+    e = curva(d, (0, 0), (0.025, 1), (0.25, 0.62), (0.8, 0.3), (d, 0))
+    return _fritura(r, d, 160, e) + soma(d, (0, baque(r, 130, 0.12, 0.05), 0.35))
+
+
+def virar_carne_som(r, v):
+    # a espátula raspa o ferro, a carne sai e cai do outro lado
+    d = 0.13
+    raspa = ruido(r, d, 2200, 6500, 1) * curva(d, (0, 0.2), (0.1, 1), (d, 0)) + \
+        corpo(r, d, [980, 1730, 2900, 4300], [0.5, 0.4, 0.3, 0.15], [0.06, 0.05, 0.04, 0.03], 0.0002) * 0.6
+    return soma(0.75, (0, raspa, 0.55), (0.3, baque(r, 140, 0.15, 0.06) + ruido(r, 0.15, 500, 2500, 1) * queda(0.15, 0.05), 0.8),
+                (0.3, _fritura(r, 0.42, 200, curva(0.42, (0, 0), (0.02, 1), (0.42, 0))), 0.55))
+
+
+def _bolha(r, f, d=0.05):
+    ft = f * (1 + 0.55 * np.linspace(0, 1, n_de(d)) ** 2)  # bolha: o tom sobe um pouco quando estoura
+    return np.sin(2 * np.pi * np.cumsum(ft) / SR) * queda(d, d * 0.9, 0.002)
+
+
+def _bolhas(r, d, por_seg, lo, hi, e):
+    out = np.zeros(n_de(d) + 4000)
+    for _ in range(r.poisson(por_seg * d)):
+        i = int(r.integers(0, n_de(d)))
+        if r.random() > e[i]:
+            continue
+        x = _bolha(r, np.exp(r.uniform(np.log(lo), np.log(hi))), r.uniform(0.015, 0.05))
+        out[i:i + len(x)] += x * r.lognormal(0, 0.6) * 0.12
+    return out[: n_de(d)]
+
+
+def fritadeira(r, v):
+    # o cesto mergulha: o óleo ferve em volta, forte, e assenta
+    d = 2.8
+    e = curva(d, (0, 0), (0.12, 1), (0.7, 0.75), (1.9, 0.42), (d, 0))
+    return _fritura(r, d, 130, e, 0.8) * 0.8 + _bolhas(r, d, 190, 280, 1100, e) * 1.3
+
+
+def agua_pia(r, v):
+    # torneira na cuba, espuma e um prato esbarrando no outro
+    d = 1.35
+    e = curva(d, (0, 0), (0.12, 1), (1.05, 0.9), (d, 0))
+    agua = ruido(r, d, 500, 5200, 1) * 0.5 + ruido(r, d, 180, 700, 1) * 0.25
+    pratos = [(t, louca(r, r.uniform(680, 1050), 0.3, 0.12, 0.0004), 0.24) for t in (0.33 + 0.05 * v, 0.78)]
+    return soma(d, (0, agua * e + _bolhas(r, d, 120, 380, 1500, e) * 1.0, 1.0), *pratos)
+
+
+def servir_bebida(r, v):
+    # o copo enche: o borbulho sobe de tom conforme sobra menos ar (2,3 s; a máquina leva 2,5)
+    d = 2.3
+    e = curva(d, (0, 0), (0.08, 1), (2.0, 0.9), (d, 0))
+    x = ruido(r, d, 700, 4800, 1) * 0.3 * e
+    y = np.zeros(n_de(d))
+    for t in np.arange(0, d - 0.06, 0.011):
+        f = (430 + 560 * (t / d) ** 1.6) * r.uniform(0.75, 1.35)
+        b = _bolha(r, f, r.uniform(0.02, 0.05)) * r.lognormal(0, 0.5) * 0.13
+        i = n_de(t + r.uniform(0, 0.01)); b = b[: len(y) - i]
+        y[i:i + len(b)] += b
+    gelo = [(0.02, corpo(r, 0.1, [2300, 3900], [1, 0.5], [0.06, 0.03], 0.0002), 0.25)] if v == 0 else []
+    return x + y * e + soma(d, *gelo)
+
+
+def liquidificador(r, v):
+    # motorzinho acelerando com o leite rodando dentro (3,6 s; o copo leva 4)
+    d = 3.6
+    t = tempo(d)
+    giro = 60 + 75 * np.clip(t / 0.5, 0, 1) ** 0.6 - 55 * np.clip((t - 3.2) / 0.4, 0, 1)
+    marcas = np.arange(0, d + 0.1, 0.05)
+    giro = giro * (1 + np.interp(t, marcas, r.normal(0, 0.008, len(marcas))))
+    fase = 2 * np.pi * np.cumsum(giro) / SR
+    motor_ = sum(np.sin(k * fase + k) / k ** 0.9 for k in (1, 2, 3, 4, 6, 8, 11, 13))
+    e = curva(d, (0, 0), (0.25, 1), (3.2, 0.9), (d, 0))
+    leite = _bolhas(r, d, 90, 250, 900, e)
+    return faixa(motor_, 100, 1500, 1) * 0.16 * e + ruido(r, d, 500, 3200, 1) * 0.35 * e + leite * 0.9
+
+
+# === Comer e falar ===========================================================================================
+
+def _mastiga(r, molhado=0.6):
+    d = r.uniform(0.09, 0.13)
+    e = curva(d, (0, 0), (d * 0.3, 1), (d, 0))
+    return ruido(r, d, 350, 1900, 1) * e * molhado + graos(r, d, 260, 700, 2800, 0.008, 0.7, e) * 0.6
+
+
+def comendo(r, v):
+    ts = np.cumsum([0, r.uniform(0.2, 0.26), r.uniform(0.2, 0.26)])
+    return soma(0.75, *[(t, _mastiga(r), g) for t, g in zip(ts, (1.0, 0.8, 0.6))])
+
+
+def mordida_crocante(r, v):
+    d = 0.11
+    croc = graos(r, d, 900, 1100, 5200, 0.007, 1.0, curva(d, (0, 0.6), (0.02, 1), (d, 0)))
+    return soma(0.5, (0, croc, 1.0), (0, baque(r, 180, 0.07, 0.03), 0.3), (0.24, _mastiga(r, 0.4), 0.45))
+
+
+def bebendo(r, v):
+    # três goles: "glup" grave que sobe um tico
+    partes = []
+    for i, t in enumerate(np.cumsum([0.0, r.uniform(0.2, 0.25), r.uniform(0.2, 0.25)])):
+        n = n_de(0.09)
+        f = r.uniform(210, 250) * (1 + 0.55 * np.linspace(0, 1, n))
+        glup = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.hanning(n) + ruido(r, 0.09, 300, 1300, 1)[:n] * np.hanning(n) * 0.5
+        partes.append((t, glup, (1.0, 0.85, 0.65)[i]))
+    return soma(0.68, *partes)
+
+
+def canudo_final(r, v):
+    # canudo no fundo: ar e bolhinha engasgando, sem assobio
+    d = 0.55
+    e = curva(d, (0, 0), (0.06, 1), (0.42, 0.8), (d, 0))
+    engasga = 0.35 + 0.65 * np.interp(tempo(d), np.linspace(0, d, 16), r.uniform(0, 1, 16))
+    return ruido(r, d, 450, 2600, 1) * e * engasga * 0.6 + _bolhas(r, d, 90, 260, 760, e) * 1.6
+
+
+def _fala(r, base, trato, silabas, sopro=0.05):
+    """silabas: [(duração, vogal, tom relativo no começo, no fim, força, pausa depois)]"""
+    f0, env, forma, t = [], [], [], 0.0
+    for d, vog, a, b, g, pausa in silabas:
+        d = d * r.uniform(0.92, 1.08)
+        n, p = n_de(d), n_de(pausa) + 1
+        f0 += [base * np.geomspace(a, b, n), np.full(p, base * b)]
+        u = np.linspace(0, 1, n)
+        env += [g * np.minimum(1, u / 0.18) ** 0.8 * np.minimum(1, (1 - u) / 0.35) ** 0.8, np.zeros(p)]
+        for k, c in enumerate(vog):
+            forma.append((t + d * (0.15 + 0.7 * k / max(1, len(vog) - 1)), c))
+        t += (n + p) / SR
+    f0, env = np.concatenate(f0), np.concatenate(env)
+    f0 = faixa(np.pad(f0, 4000, "edge"), None, 12, 1)[4000:-4000]
+    env = faixa(np.pad(env, 4000), None, 38, 1)[4000:-4000].clip(0)
+    return voz(r, f0, forma, env, sopro, trato)
+
+
+def _conversa(base, trato):
+    """Resmungo neutro: "hum, hum-mm", "ah, é...", "hmm". Uma frase curtinha sem palavra."""
+    def f(r, v):
+        s = [[(0.13, "me", 1.0, 1.1, 0.8, 0.03), (0.2, "am", 1.12, 0.92, 1.0, 0.0)],
+             [(0.1, "a", 1.1, 1.05, 0.8, 0.02), (0.1, "ie", 1.0, 1.08, 0.7, 0.02), (0.2, "oa", 1.05, 0.88, 1.0, 0.0)],
+             [(0.3, "mum", 1.0, 1.12, 0.9, 0.0)]][v]
+        return _fala(r, base * r.uniform(0.97, 1.03), trato, s)
+    return f
+
+
+def resmungo_feliz(r, v):
+    s = [[(0.13, "ma", 1.0, 1.12, 0.8, 0.03), (0.25, "am", 1.35, 1.12, 1.0, 0.0)],
+         [(0.09, "o", 1.0, 1.1, 0.8, 0.03), (0.28, "oai", 1.18, 1.42, 1.0, 0.0)],
+         [(0.09, "e", 1.2, 1.2, 0.8, 0.035), (0.09, "e", 1.3, 1.25, 0.9, 0.035), (0.13, "e", 1.25, 1.1, 0.8, 0.0)]][v]
+    return _fala(r, 195, 1.08, s, 0.06)
+
+
+def resmungo_bravo(r, v):
+    s = [[(0.12, "h", 1.05, 1.0, 0.7, 0.03), (0.3, "um", 1.05, 0.78, 1.0, 0.0)],
+         [(0.1, "a", 1.1, 1.05, 1.0, 0.03), (0.1, "a", 1.05, 0.98, 1.0, 0.03), (0.2, "o", 1.0, 0.78, 1.0, 0.0)],
+         [(0.36, "aum", 1.12, 0.75, 1.0, 0.0)]][v]
+    x = _fala(r, 128, 0.98, s, 0.09)
+    return x + soma(len(x) / SR, (len(x) / SR - 0.1, ruido(r, 0.1, 500, 2600, 1) * np.hanning(n_de(0.1)), 0.12))
+
+
+def resmungo_surpreso(r, v):
+    s = [[(0.24, "uo", 1.0, 1.5, 1.0, 0.0)], [(0.08, "o", 1.0, 1.0, 0.7, 0.03), (0.2, "e", 1.15, 1.55, 1.0, 0.0)],
+         [(0.28, "am", 1.45, 1.05, 1.0, 0.0)]][v]
+    return _fala(r, 180, 1.06, s, 0.06)
+
+
+# === Conquistas: mesmo instrumento, dó maior =====================================================================
+
+def _melodia(r, dur, notas, tipo="metal", t60=0.8):
+    return soma(dur, *[(t, nota(r, DO[n], min(dur - t, t60 * 1.5), t60 * (523 / DO[n]) ** 0.35, tipo), g) for t, n, g in notas])
+
+
+def brilho(r, v):
+    return _melodia(r, 0.8, [(0, "E5", 0.7), (0.07, "G5", 0.8), (0.14, "C6", 1.0)], t60=0.5)
+
+
+def estrela_charme(r, v):
+    return _melodia(r, 1.1, [(0, "G5", 0.7), (0.09, "C6", 0.9), (0.18, "E6", 1.0)], t60=0.8)
+
+
+def medalha(r, v):
+    return _melodia(r, 1.5, [(0, "C5", 0.8), (0.1, "G5", 0.8), (0.2, "C6", 1.0), (0.2, "E5", 0.5)], t60=1.1) + \
+        soma(1.5, (0, nota(r, DO["C4"], 1.0, 0.8, "madeira"), 0.6))
+
+
+def contratou(r, v):
+    # aperto de mão (dois toques macios) e a resposta alegre
+    return _melodia(r, 1.2, [(0.12, "C5", 0.8), (0.24, "E5", 0.8), (0.36, "G5", 1.0)], t60=0.85) + \
+        soma(1.2, (0, nota(r, DO["C4"], 0.6, 0.4, "madeira"), 0.6), (0.12, nota(r, DO["G4"], 0.6, 0.4, "madeira"), 0.5))
+
+
+def nivel_subiu(r, v):
+    x = _melodia(r, 1.9, [(0, "C5", 0.8), (0.11, "E5", 0.8), (0.22, "G5", 0.85), (0.36, "C6", 1.0), (0.36, "E5", 0.5), (0.36, "G5", 0.5)], t60=1.2)
+    return x + soma(1.9, *[(t, nota(r, DO[n], 0.9, 0.6, "madeira"), 0.65) for t, n in ((0, "C4"), (0.22, "G4"), (0.36, "C4"))])
+
+
+def _palmas(r, d, gente):
+    out = np.zeros(n_de(d))
+    for _ in range(gente):
+        t, passo, f = r.uniform(0, 0.25), r.uniform(0.17, 0.25), r.uniform(800, 1500)
+        while t < d - 0.06:
+            x = ruido(r, 0.05, f, f * 2.6, 1) * queda(0.05, 0.025, 0.0008) * r.uniform(0.4, 1)
+            i = n_de(t); x = x[: len(out) - i]
+            out[i:i + len(x)] += x
+            t += passo * r.uniform(0.9, 1.12)
+    return out * curva(d, (0, 0.4), (0.3, 1), (d * 0.6, 0.8), (d, 0))
+
+
+def comemoracao(r, v):
+    x = _melodia(r, 2.3, [(0, "G4", 0.7), (0.1, "C5", 0.8), (0.2, "E5", 0.8), (0.34, "G5", 0.9), (0.5, "E5", 0.7), (0.62, "C6", 1.0),
+                          (0.62, "G5", 0.55), (0.62, "E5", 0.5)], t60=1.25)
+    base = soma(2.3, *[(t, nota(r, DO[n], 0.9, 0.6, "madeira"), 0.7) for t, n in ((0, "C4"), (0.34, "G4"), (0.62, "C4"))])
+    return x + base + soma(2.3, (0.45, _palmas(r, 1.8, 7), 0.5))
+
+
+def transicao_dia(r, v):
+    # um dia vira o outro: arpejo calmo que abre e pousa em dó
+    return _melodia(r, 2.8, [(0, "A4", 0.6), (0.2, "C5", 0.6), (0.4, "E5", 0.7), (0.62, "G5", 0.8), (0.95, "E5", 0.6),
+                             (1.25, "C6", 0.9), (1.25, "G5", 0.5), (1.25, "C5", 0.6)], t60=1.4) + \
+        soma(2.8, (0, nota(r, DO["A4"] / 2, 1.2, 0.9, "madeira"), 0.6), (1.25, nota(r, DO["C4"], 1.2, 0.9, "madeira"), 0.6))
+
+
+def pedido_entregue(r, v):
+    # o prato chega na mesa e a casa responde baixinho: tum-tim
+    return soma(1.0, (0, prato_colocado(r, v), 1.0), (0.13, nota(r, DO["E5"], 0.8, 0.45), 0.35), (0.24, nota(r, DO["G5"], 0.75, 0.55), 0.42))
+
+
+def pc_liga(r, v):
+    # PC de tubo: chave, o HD arranha, o ventilador sobe e um acorde de boas-vindas
+    chave = tabua(r, 520, 0.08, 0.03)
+    hd = soma(0.4, *[(t, tabua(r, 1050, 0.03, 0.01), r.uniform(0.3, 0.8)) for t in np.sort(r.uniform(0, 0.35, 9))])
+    vento = ruido(r, 1.0, 150, 900, 1) * curva(1.0, (0, 0), (0.5, 1), (1.0, 0))
+    return soma(1.6, (0, chave, 0.9), (0.15, hd, 0.3), (0.05, vento, 0.35),
+                (0.45, _melodia(r, 1.1, [(0, "C5", 0.7), (0.0, "G5", 0.6), (0.13, "E5", 0.6), (0.13, "C6", 0.5)], t60=0.8), 0.7))
+
+
+def pc_desliga(r, v):
+    vento = ruido(r, 0.6, 120, 700, 1) * curva(0.6, (0, 1), (0.6, 0))
+    return soma(1.0, (0, _melodia(r, 0.9, [(0, "G5", 0.6), (0.13, "C5", 0.8)], t60=0.55), 0.7), (0.3, tabua(r, 480, 0.08, 0.03), 0.8), (0.32, vento, 0.35))
+
+
+# === Rua ==============================================================================================================
+
+def _motor_ciclo(r, giro, corpo_f, corpo_t, aspero):
+    """Motor por explosões: cada estouro excita o escapamento, com força e intervalo um pouco diferentes."""
+    n = len(giro)
+    pulsos = np.zeros(n + 8000)
+    i = 0.0
+    while i < n:
+        j = int(i)
+        k = n_de(0.004)
+        pulsos[j:j + k] += (np.hanning(k) + r.standard_normal(k) * aspero * np.hanning(k)) * r.uniform(0.75, 1.0)
+        i += SR / giro[j] * r.uniform(0.97, 1.03)
+    ir = corpo(r, 0.12, corpo_f, [1.0 / (1 + 0.6 * q) for q in range(len(corpo_f))], corpo_t, 0.0004, 0)
+    return sg.fftconvolve(pulsos, ir)[:n]
+
+
+def motor(r, v):
+    # caminhãozinho em laço de 4 s: explosões com intervalo desigual (sem o tremor de 4 e 8 Hz de antes)
+    d = 4.0
+    n = n_de(d)
+    giro = np.full(n * 2, 31.0) * (1 + 0.012 * np.sin(2 * np.pi * np.arange(n * 2) / n))
+    x = _motor_ciclo(r, giro, [78, 142, 235, 410, 760], [0.09, 0.07, 0.05, 0.03, 0.02], 0.35)
+    x = x / np.abs(x).max() + ruido(r, d * 2, 300, 1800, 1)[: 2 * n] * 0.12
+    m = n_de(0.25)  # costura cruzada: o fim do segundo giro entra no começo do primeiro
+    y = x[n // 2: n // 2 + n].copy()
+    rampa = np.sin(np.linspace(0, np.pi / 2, m)) ** 2
+    y[:m] = x[n // 2: n // 2 + m] * np.sqrt(rampa) + x[n // 2 + n: n // 2 + n + m] * np.sqrt(1 - rampa)
+    return y
+
+
+def _moto(r, giro_de, giro_ate, volume, d=2.2):
+    giro = np.geomspace(giro_de, giro_ate, n_de(d))
+    x = _motor_ciclo(r, giro, [120, 260, 430, 820, 1500], [0.05, 0.04, 0.03, 0.02, 0.012], 0.5)
+    return (x / np.abs(x).max() + ruido(r, d, 500, 3000, 1) * 0.12) * curva(d, *volume)
+
+
+def moto_chegando(r, v):
+    return _moto(r, 62, 27, [(0, 0.05), (1.3, 1), (1.9, 0.7), (2.2, 0)])
+
+
+def moto_saindo(r, v):
+    return _moto(r, 30, 74, [(0, 0), (0.12, 1), (0.9, 0.85), (2.2, 0.03)])
+
+
+def buzina(r, v):
+    # "bi-biii" de caminhãozinho: duas cornetas de latão, macias
+    t = tempo(0.46)
+    x = np.zeros(len(t))
+    for f in (392.0, 493.9):
+        for k in range(1, 9):
+            x += np.sin(2 * np.pi * f * k * t + k) / k ** 1.1 / (1 + (f * k / 1900) ** 2)
+    return x * curva(0.46, (0, 0), (0.015, 1), (0.11, 1), (0.13, 0), (0.18, 0), (0.195, 1), (0.42, 0.9), (0.46, 0))
+
+
+# === Gravações que ficam: só mixagem e emenda =========================================================================
+
+def original(caminho):
+    """Som da versão anterior (originais/ ou o .b64 em assets_binarios/), pra não perder o que já era bom."""
+    aqui = RAIZ / "fontes_audio" / "originais" / pathlib.Path(caminho).name
+    dados = aqui.read_bytes() if aqui.exists() else \
+        base64.b64decode((RAIZ / "assets_binarios" / (caminho + ".b64")).read_bytes())
+    p = subprocess.run(["ffmpeg", "-v", "error", "-i", "-", "-f", "f32le", "-ac", "1", "-ar", str(SR), "-"], input=dados, capture_output=True)
+    return np.frombuffer(p.stdout, np.float32).astype(float)
+
+
+def carne_chapa(r, v):
+    """O chiado que o Diego gosta. Mesmo som: pedaços do original costurados em cruzado num anel de 8 s,
+    então some a emenda de 2,5 em 2,5 s e o ouvido não decora a repetição."""
+    x = original("assets/audio/sfx/carne_chapa.wav")
+    n, bloco = n_de(8.0), n_de(1.0)
+    janela = np.sqrt(np.hanning(bloco))  # potência constante: ruído costurado não oscila
+    out = np.zeros(n)
+    for i in range(0, n, bloco // 2):
+        j = int(r.integers(n_de(0.05), len(x) - bloco - n_de(0.05)))
+        np.add.at(out, (np.arange(bloco) + i) % n, x[j:j + bloco] * janela)
+    return out
+
+
+def _so_mixagem(caminho):
+    return lambda r, v: original(caminho)
+
+
+# nome: (função, variações, volume alvo, é laço)
+SONS = {
+    "sino_entrada": (sino_entrada, 3, -20, False),
+    "cliente_saindo": (cliente_saindo, 2, -20, False),
+    "sino_bancada": (sino_bancada, 1, -18, False),
+    "anotar": (anotar, 3, -19, False),
+    "apito_pronto": (apito_pronto, 1, -18, False),
+    "erro_pedido": (erro_pedido, 1, -18, False),
+    "pop_ui": (pop_ui, 3, -20, False),
+    "moedas": (moedas, 3, -19, False),
+    "caixa_registradora": (caixa_registradora, 1, -17, False),
+    "caixa_dinheiro": (caixa_dinheiro, 1, -18, False),
+    "passos": (passos, 5, -20, False),
+    "pegar": (pegar, 3, -19, False),
+    "repor": (repor, 3, -19, False),
+    "faca_corte_unico": (faca_corte_unico, 4, -18, False),
+    "faca_cortando": (faca_cortando, 3, -18, False),
+    "cortar": (cortar, 3, -18, False),
+    "ingrediente_prato": (ingrediente_prato, 4, -19, False),
+    "prato_colocado": (prato_colocado, 3, -18, False),
+    "pratos_louca": (pratos_louca, 3, -19, False),
+    "lixo": (lixo, 3, -18, False),
+    "embrulhar_som": (embrulhar_som, 3, -18, False),
+    "cadeira_arrastando": (cadeira_arrastando, 3, -20, False),
+    "vassoura": (vassoura, 3, -19, False),
+    "vassoura_lancou": (vassoura_lancou, 2, -17, False),
+    "whoosh": (whoosh, 3, -20, False),
+    "geladeira_abrindo": (geladeira_abrindo, 2, -18, False),
+    "porta_enrolar": (porta_enrolar, 1, -17, False),
+    "spray": (spray, 3, -20, False),
+    "caixa_batendo": (caixa_batendo, 3, -18, False),
+    "puf": (puf, 1, -18, False),
+    "mapa_abrir": (mapa_abrir, 1, -19, False),
+    "chapa_chiando": (chapa_chiando, 3, -18, False),
+    "virar_carne_som": (virar_carne_som, 2, -18, False),
+    "fritadeira": (fritadeira, 2, -18, False),
+    "agua_pia": (agua_pia, 2, -19, False),
+    "servir_bebida": (servir_bebida, 2, -20, False),
+    "liquidificador": (liquidificador, 1, -20, False),
+    "comendo": (comendo, 3, -20, False),
+    "mordida_crocante": (mordida_crocante, 4, -19, False),
+    "bebendo": (bebendo, 2, -20, False),
+    "canudo_final": (canudo_final, 2, -20, False),
+    "resmungo_grave": (_conversa(112, 0.95), 3, -19, False),
+    "resmungo_medio": (_conversa(150, 1.03), 3, -19, False),
+    "resmungo_agudo": (_conversa(215, 1.15), 3, -19, False),
+    "resmungo_feliz": (resmungo_feliz, 3, -18, False),
+    "resmungo_bravo": (resmungo_bravo, 3, -18, False),
+    "resmungo_surpreso": (resmungo_surpreso, 3, -18, False),
+    "brilho": (brilho, 1, -20, False),
+    "estrela_charme": (estrela_charme, 1, -18, False),
+    "medalha": (medalha, 1, -17, False),
+    "contratou": (contratou, 1, -17, False),
+    "nivel_subiu": (nivel_subiu, 1, -16, False),
+    "comemoracao": (comemoracao, 1, -16, False),
+    "transicao_dia": (transicao_dia, 1, -18, False),
+    "pedido_entregue": (pedido_entregue, 2, -18, False),
+    "pc_liga": (pc_liga, 1, -19, False),
+    "pc_desliga": (pc_desliga, 1, -19, False),
+    "motor": (motor, 1, -20, True),
+    "moto_chegando": (moto_chegando, 1, -18, False),
+    "moto_saindo": (moto_saindo, 1, -18, False),
+    "buzina": (buzina, 1, -18, False),
+    "carne_chapa": (carne_chapa, 1, -19, True),
+    "apito_fiscal": (_so_mixagem("assets/audio/sfx/apito_fiscal.mp3"), 1, -18, False),
+    "sino_moto": (_so_mixagem("assets/audio/sfx/sino_moto.mp3"), 1, -18, False),
+}
+VOZES = ["bia", "bruno", "cabo_nunes", "enzo", "gabi", "seu_otavio"]

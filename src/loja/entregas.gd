@@ -139,13 +139,15 @@ func _chamar_caminhao(ids: Array) -> void:
 	var motor := AudioStreamPlayer3D.new()
 	motor.stream = SonsGerados.som("motor")
 	motor.unit_size = 6.0
-	motor.volume_db = -6.0
+	motor.volume_db = -4.0
+	motor.bus = "Efeitos"
 	no.add_child(motor)
 	motor.play()
 	var buzina := AudioStreamPlayer3D.new()
 	buzina.name = "Buzina"
 	buzina.stream = SonsGerados.som("buzina")
 	buzina.unit_size = 10.0
+	buzina.bus = "Efeitos"
 	no.add_child(buzina)
 	var rodas: Array = []
 	for nome in ["roda*", "calota*"]:
@@ -419,6 +421,7 @@ func _puf(pos: Vector3) -> void:
 	p.global_position = pos
 	var som := AudioStreamPlayer3D.new()
 	som.stream = SonsGerados.som("puf")
+	som.bus = "Efeitos"
 	p.add_child(som)
 	som.play()
 	get_tree().create_timer(1.0).timeout.connect(p.queue_free)

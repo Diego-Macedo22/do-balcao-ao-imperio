@@ -81,7 +81,7 @@ func lavar() -> void:
 	limpos = mini(limpos + 1, 6)
 	Jogo.contar("louca_lavada")
 	Jogo.ganhar_xp(2)
-	Visuais.tocar("pop_ui", -10.0)
+	Visuais.tocar("pop_ui", -5.0)
 	_desenhar()
 
 

@@ -49,6 +49,7 @@ func preparar(p_entregas: Entregas, p_id: String, tam: Vector3, letra: String) -
 	_som = AudioStreamPlayer3D.new()
 	_som.stream = SonsGerados.som("caixa_batendo")
 	_som.unit_size = 5.0
+	_som.bus = "Efeitos"
 	add_child(_som)
 	body_entered.connect(_bateu)
 

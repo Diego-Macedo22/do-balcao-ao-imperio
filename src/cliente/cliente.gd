@@ -163,7 +163,11 @@ func _process(delta: float) -> void:
 	_atualizar_textos(delta)
 	if not _passou_porta and loja != null and global_position.distance_to(loja.porta_entrada) < 0.9:
 		_passou_porta = true
-		Visuais.tocar_em("sino_entrada", loja.porta_entrada + Vector3.UP * 2.2, -6.0)
+		Visuais.tocar_em("sino_entrada", loja.porta_entrada + Vector3.UP * 2.2, -1.0)
+	if estado == "saindo" and _passou_porta and not has_meta("saiu") and loja != null \
+			and global_position.distance_to(loja.porta_entrada) < 0.9:
+		set_meta("saiu", true)
+		Visuais.tocar_em("cliente_saindo", loja.porta_entrada + Vector3.UP * 2.0, -4.0)
 	if estado == "comendo" and sentado:
 		_comendo_t += delta
 		_sons_comendo(delta)
@@ -213,7 +217,7 @@ func _olhar_mesa() -> float:
 
 func _sentar() -> void:
 	sentado = true
-	Visuais.tocar_em("cadeira_arrastando", global_position, -8.0)
+	Visuais.tocar_em("cadeira_arrastando", global_position, -4.0)
 	_rota.clear()
 	_andando = false
 	var p := _no_chao(assento["pos"])
@@ -279,7 +283,7 @@ func _anim_sentado(comendo: bool) -> void:
 
 func _levantar() -> void:
 	sentado = false
-	Visuais.tocar_em("cadeira_arrastando", global_position, -10.0, 1.1)
+	Visuais.tocar_em("cadeira_arrastando", global_position, -5.0, 1.1)
 	_mostrar_sentado(false)
 	_altura_corpo = 0.0
 	_corpo.position.y = 0.0
@@ -292,7 +296,7 @@ func comecar_a_comer(lanche: Dictionary) -> bool:
 		return false
 	estado = "comendo"
 	_comendo_t = 0.0
-	Visuais.tocar_em("prato_colocado", global_position + Vector3.UP * 0.8, -4.0)
+	Visuais.tocar_em("pedido_entregue", global_position + Vector3.UP * 0.8, -1.0)
 	_anim_sentado(true)
 	reservado = false
 	return true
@@ -495,7 +499,7 @@ func falar(texto: String, segundos: float = 2.5, humor := "") -> void:
 ## A "voz" do cliente: resmungo da Marin (universal, sem palavras), no tom dele.
 func resmungar(humor := "") -> void:
 	var id := "resmungo_" + (humor if humor != "" else _voz)
-	Visuais.tocar_em(id, global_position + Vector3.UP * 1.5, -4.0, _tom)
+	Visuais.tocar_em(id, global_position + Vector3.UP * 1.5, -2.0, _tom)
 
 
 ## Mastigando na mesa: mordidas de vez em quando e, se pediu bebida, um gole e o canudinho no fim.
@@ -505,14 +509,23 @@ func _sons_comendo(delta: float) -> void:
 	var pos := global_position + Vector3.UP * 1.0
 	if pedido != null and pedido.bebida != "" and not _bebeu and _comendo_t > tempo * 0.55:
 		_bebeu = true
-		Visuais.tocar_em("bebendo", pos, -8.0, _tom)
+		_som_gole()
 		return
 	if _som_comer_t <= 0.0:
 		_som_comer_t = randf_range(2.8, 4.5)
-		Visuais.tocar_em("mordida_crocante" if randf() < 0.35 else "comendo", pos, -10.0, _tom)
+		_som_mordida()
 	if _bebeu and _comendo_t > tempo - 0.6 and _som_comer_t > 0.0 and not has_meta("canudo"):
 		set_meta("canudo", true)
-		Visuais.tocar_em("canudo_final", pos, -8.0, _tom)
+		Visuais.tocar_em("canudo_final", pos, -4.0, _tom)
+
+
+## Mordida e gole: quem anima o cliente pode chamar no quadro certo.
+func _som_mordida() -> void:
+	Visuais.tocar_em("mordida_crocante" if randf() < 0.35 else "comendo", global_position + Vector3.UP, -5.0, _tom)
+
+
+func _som_gole() -> void:
+	Visuais.tocar_em("bebendo", global_position + Vector3.UP, -4.0, _tom)
 
 
 # --- Interação com o jogador ---------------------------------------------------

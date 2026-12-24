@@ -190,7 +190,7 @@ func _process(delta: float) -> void:
 					no.scale = escala * 0.2
 					no.create_tween().tween_property(no, "scale", escala, 0.2) \
 						.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-			Visuais.tocar("sininho", -8.0)
+			Visuais.tocar("sininho", -4.0)
 
 
 var _base_copo_liq := {}  # liquidificador: posição de repouso das peças que chacoalham
@@ -270,7 +270,11 @@ func servir(i: int) -> bool:
 	_puxar_alavanca(b)
 	if modo == "bico":
 		_abrir_jato(b, alvo)
-	Visuais.tocar("fritando" if modo == "bater" else "repor", -6.0 if modo == "bater" else 0.0)
+	# cada um no seu tempo: o som é esticado de leve pra acabar junto com o copo cheio
+	if modo == "bater":
+		Visuais.tocar("liquidificador", -2.0, clampf(3.7 / tempo_encher, 0.75, 1.3))
+	else:
+		Visuais.tocar("servir_bebida", -2.0, clampf(2.4 / tempo_encher, 0.75, 1.3))
 	return true
 
 

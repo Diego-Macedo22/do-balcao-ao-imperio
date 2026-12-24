@@ -62,7 +62,7 @@ func interagir(j: Jogador) -> void:
 	if j.segura("carne") and str(j.segurando.get("ponto", "")) == "ponto" and itens.size() < lugares():
 		var item := j.esvaziar_mao()
 		itens.append({"ingrediente": str(item.get("ingrediente", "carne")), "ponto": "ponto", "t": 0.0})
-		Visuais.tocar("pop_ui", -8.0)
+		Visuais.tocar("pop_ui", -4.0)
 		_desenhar()
 	elif j.mao_vazia() and not itens.is_empty():
 		j.segurar(tirar())

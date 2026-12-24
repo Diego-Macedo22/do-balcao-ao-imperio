@@ -1,6 +1,6 @@
 extends Node
 ## Gera ícones PNG transparentes (256×256) a partir dos modelos 3D, pros ingredientes que ainda não
-## têm ícone da Marin, e salva os sons feitos no código (SonsGerados) como .wav.
+## têm ícone da Marin (os sons saem de fontes_audio/gerar.py).
 ## xvfb-run godot --rendering-method gl_compatibility res://tests/gerar_icones.tscn
 
 const ICONES := {
@@ -17,7 +17,6 @@ const ICONES := {
 	"recheio_queijo": "res://assets/modelos/produtos/lanchonete/recheio_queijo.glb",
 	"salsicha": "res://assets/modelos/produtos/lanchonete/salsicha_pronto.glb",
 }
-const SONS := ["buzina", "caixa_batendo", "motor", "puf"]
 
 
 func _ready() -> void:
@@ -64,11 +63,6 @@ func _ready() -> void:
 		print("ícone ", id)
 		no.queue_free()
 		await get_tree().process_frame
-	for s in SONS:
-		var st := SonsGerados.som(s) as AudioStreamWAV
-		if st != null:
-			st.save_to_wav("res://assets/audio/sfx/%s.wav" % s)
-			print("som ", s)
 	get_tree().quit()
 
 
