@@ -36,10 +36,10 @@ func _ready() -> void:
 	collision_mask = 1 | Loja.LIMITE_JOGADOR
 	var forma := CollisionShape3D.new()
 	var capsula := CapsuleShape3D.new()
-	capsula.radius = 0.3
-	capsula.height = 1.7
+	capsula.radius = 0.285  # 5% menor, igual ao corpo (CameraJogo.ESCALA_CORPO); os olhos ficam na altura de sempre
+	capsula.height = 1.615
 	forma.shape = capsula
-	forma.position.y = 0.85
+	forma.position.y = capsula.height / 2.0
 	add_child(forma)
 
 	camera = Camera3D.new()
@@ -165,8 +165,10 @@ func _atualizar_alvo() -> void:
 		alvo = null
 		acao_atual = loja.construcao.acao_colocar()
 		return
-	if not bloqueado and mao_vazia() and loja != null and _raio_mover.is_colliding():
+	if not bloqueado and mao_vazia() and loja != null and (_raio_mover.is_colliding() or (is_instance_valid(alvo) and alvo is GanchoFerramenta)):
 		alvo_mover = _raio_mover.get_collider() as ObjetoLoja
+		if alvo is GanchoFerramenta:
+			alvo_mover = (alvo as GanchoFerramenta).suporte  # mirando a vassoura: F leva o canto da limpeza inteiro
 		acao_mover = loja.construcao.acao_levantar(alvo_mover)
 		if acao_mover == "":
 			alvo_mover = null
@@ -189,6 +191,11 @@ func _atualizar_alvo() -> void:
 	if novo == null and not bloqueado and loja != null and (segura("lanche") or segura("bandeja")) \
 			and _raio_mover.is_colliding() and Superficie.tem(_raio_mover.get_collider() as Node):
 		novo = loja.cliente_esperando_na_mesa(_raio_mover.get_collider() as ObjetoLoja, int(segurando.get("numero", 0)))
+	# olhos: nada útil na mira, mas um cliente chama do outro lado do balcão bem na frente
+	if not bloqueado and not de_cima() and (novo == null or str(novo.acao(self)) == ""):
+		var c := Atendimento.cliente_do_outro_lado(loja, self, 0.9)
+		if c != null:
+			novo = c
 	alvo = novo
 	acao_atual = str(alvo.acao(self)) if alvo != null else ""
 

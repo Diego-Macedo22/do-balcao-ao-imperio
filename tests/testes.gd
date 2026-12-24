@@ -77,7 +77,8 @@ func _ready() -> void:
 		_teste_luz_e_perfil,
 		_teste_andar2,
 		_teste_moto,
-		_teste_som]
+		_teste_som,
+		_teste_balcao_de_cima, _teste_acessorios, _teste_obra_aberta, _teste_limpeza_muda]
 	# `-- _teste_camera` roda só esse
 	var so := Array(OS.get_cmdline_user_args()).filter(func(a): return str(a).begins_with("_teste"))
 	for i in testes.size():
@@ -3697,7 +3698,7 @@ func _teste_modo_obra() -> void:
 	await _esperar(0.1)
 	Jogo.dinheiro = 99999.0
 	Jogo.fase = "aberta"
-	checar(loja.motivo_obra() == "obra_loja_aberta", "não abre com a loja aberta")
+	checar(loja.motivo_obra() == "", "abre também com a loja aberta")
 	Jogo.fase = "fechada"
 	checar(loja.abrir_obra() and loja.modo_obra != null, "abre o modo obra")
 	var m := loja.modo_obra
@@ -3963,3 +3964,239 @@ func _sons_do_codigo(pasta: String, re: RegEx, achados: Dictionary) -> void:
 		if f.ends_with(".gd"):
 			for m in re.search_all(FileAccess.get_file_as_string(pasta + "/" + f)):
 				achados[m.get_string(1)] = true
+
+
+# --- Next Level ------------------------------------------------------------------------------
+
+## Loja nova sem sobra de outro teste (duas lojas no mesmo lugar confundem raio e câmera).
+func _loja_limpa() -> Loja:
+	for l in get_children():
+		if l is Loja:
+			remove_child(l)
+			l.queue_free()
+	return _nova_loja()
+
+
+## Um cliente parado no balcão, pedindo.
+func _cliente_pedindo(loja: Loja) -> Cliente:
+	loja.abrir_loja()
+	loja._novo_cliente()
+	loja._proximo_cliente = 999.0
+	var c: Cliente = loja.clientes[-1]
+	c.global_position = loja.ponto_pedido
+	c._rota.clear()
+	return c
+
+
+func _teste_balcao_de_cima() -> void:
+	print("Atender por cima do balcão: 3 câmeras, sem dar a volta, sem pegar o que não deve")
+	Jogo.demo = false
+	Jogo.novo_jogo("mina")
+	var loja := _loja_limpa()
+	await _esperar(0.1)
+	var c := _cliente_pedindo(loja)
+	var j := loja.jogador
+	var dentro := loja.ponto_pedido - loja.frente_balcao * (loja.ponto_pedido.z + 0.85)
+	for v in ["primeira", "inclinada", "cima"]:
+		loja.camera_jogo.trocar(v)
+		j.global_position = dentro + Vector3(0.35, 0.05, 0)
+		j.rotation.y = PI
+		if v != "primeira":
+			j.camera.rotation.x = CameraJogo.PITCH_MIRA
+		await _esperar(0.7 if v != "primeira" else 0.15)
+		checar(j.alvo == c and j.acao_atual == Dados.t("acao_anotar"), "%s: do lado de dentro, a ação é anotar (%s)" % [v, j.acao_atual])
+	var marca: Atendimento = loja.get_node("MarcaAtendimento")
+	checar(marca._marca.visible and marca._marca.global_position.y > 2.0, "o cliente escolhido fica marcado em cima da cabeça")
+	# de costas, longe do balcão ou com caixa na mão: não atende
+	j.rotation.y = 0.0
+	await _esperar(0.1)
+	checar(j.alvo != c, "de costas pro cliente não anota")
+	j.rotation.y = PI
+	j.global_position = dentro + Vector3(0, 0.05, -1.2)
+	await _esperar(0.1)
+	checar(j.alvo != c, "longe do balcão não alcança")
+	j.global_position = dentro + Vector3(2.4, 0.05, 0)
+	await _esperar(0.1)
+	checar(j.alvo != c, "de lado, longe do cliente, não alcança")
+	j.global_position = dentro + Vector3(0.35, 0.05, 0)
+	j.segurar({"tipo": "caixa", "ingrediente": "queijo"})
+	await _esperar(0.1)
+	checar(j.alvo != c, "com caixa na mão não é hora de atender")
+	j.esvaziar_mao()
+	await _esperar(0.1)
+	j.interagir()
+	checar(c.pedido.responsavel == "jogador" and loja.tickets.has(c.pedido), "anotou por cima do balcão")
+	# entrega: em pé, de volta no balcão
+	c.assento = {}
+	c.estado = "esperando"
+	c.global_position = loja.ponto_pedido
+	c._rota.clear()
+	j.segurar({"tipo": "lanche", "ingredientes": c.pedido.esperado(Dados.ramo("lanchonete")), "pontos_carne": ["ponto"], "numero": c.numero})
+	await _esperar(0.1)
+	checar(j.alvo == c and j.acao_atual == Dados.t("acao_entregar"), "e entrega por cima do balcão (%s)" % j.acao_atual)
+	loja.camera_jogo.trocar("primeira")
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+func _teste_acessorios() -> void:
+	print("Boné, chapéu, capacete e mochila seguem o osso em toda animação; corpo 5% menor")
+	for id in ["funcionario_atendente", "funcionario_atendente_m", "funcionario_zelador", "funcionario_cozinheiro", "funcionario_entregador"]:
+		var corpo := Visuais.modelo("personagem", id, "", Vector3.ONE)
+		add_child(corpo)
+		var sk: Skeleton3D = corpo.find_children("*", "Skeleton3D", true, false)[0]
+		var soltos := 0
+		var rel := {}
+		for nome in Acessorios.OSSO:
+			var no := corpo.find_child(nome, true, false) as Node3D
+			if no != null and not no.get_parent() is BoneAttachment3D:
+				soltos += 1
+		checar(soltos == 0, "%s: nenhum acessório solto" % id)
+		var peca: Node3D = null
+		for nome in ["bone", "chapeu_base", "capacete"]:
+			if peca == null:
+				peca = corpo.find_child(nome, true, false) as Node3D
+		var pior := 0.0
+		for anim in ["parado", "andando", "sentado", "pegando", "feliz"]:
+			Visuais.animar(corpo, anim, "parado")
+			await _esperar(0.25)
+			await get_tree().process_frame
+			var osso := sk.global_transform * sk.get_bone_global_pose(sk.find_bone("head"))
+			var r: Vector3 = osso.affine_inverse() * peca.global_position
+			if rel.has("r"):
+				pior = maxf(pior, r.distance_to(rel["r"]))
+			rel["r"] = r
+		checar(pior < 0.03, "%s: a peça da cabeça não descola (%.3f)" % [id, pior])
+		corpo.queue_free()
+	Jogo.demo = false
+	Jogo.novo_jogo("mina")
+	var loja := _loja_limpa()
+	await _esperar(0.1)
+	loja.camera_jogo.trocar("inclinada")
+	checar(is_equal_approx(loja.camera_jogo._corpo.scale.x, Visuais.ESCALA_PERSONAGEM * 0.95), "corpo do jogador 5% menor")
+	loja.camera_jogo.trocar("primeira")
+	loja.camera_jogo.trocar("cima")
+	checar(is_equal_approx(loja.camera_jogo._corpo.scale.x, Visuais.ESCALA_PERSONAGEM * 0.95), "trocar de câmera não encolhe de novo")
+	checar(is_equal_approx(loja.jogador.camera.position.y, 1.35), "os olhos ficam na mesma altura")
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+func _peca(loja: Loja, id: String, n := 0) -> ObjetoLoja:
+	for o in loja.pecas:
+		if is_instance_valid(o) and o.id_peca == id:
+			if n == 0:
+				return o
+			n -= 1
+	return null
+
+
+func _teste_obra_aberta() -> void:
+	print("Obra com a loja aberta: o jogo não para, o que está em uso não sai do lugar, não fecha passagem")
+	Jogo.demo = false
+	Dados.config["comer_na_mesa"] = true
+	Jogo.novo_jogo("mina")
+	var loja := _loja_limpa()
+	await _esperar(0.1)
+	var c := _cliente_pedindo(loja)
+	loja.anotar_pedido(c, "jogador")
+	checar(not c.assento.is_empty(), "cliente com lugar reservado")
+	checar(loja.abrir_obra(), "obra abre com a loja aberta")
+	var m := loja.modo_obra
+	var t0 := loja.tempo_dia
+	await _esperar(0.3)
+	checar(loja.tempo_dia > t0 and not get_tree().paused, "a loja continua funcionando")
+	var mesa: ObjetoLoja = c.assento["mesa"]
+	var cadeira: ObjetoLoja = c.assento["obj"]
+	checar(RegrasObra.motivo_uso(loja, mesa) == "obra_uso_cliente" and RegrasObra.motivo_uso(loja, cadeira) == "obra_uso_cliente", "mesa e cadeira reservadas estão em uso")
+	m._sel = null
+	var tela := m.cam.unproject_position(mesa.global_position + Vector3(0, 0.7, 0))
+	m._tocar(tela)
+	checar(m._sel == null, "tocar na mesa em uso não escolhe")
+	checar(loja.construcao.acao_levantar(mesa).begins_with("!"), "andando, também não levanta")
+	# a outra mesa anda, com prévia, confirmar e cancelar
+	var outra: ObjetoLoja = null
+	for o in loja.pecas:
+		if o.id_peca == "mesa" and o != mesa:
+			outra = o
+	var p0 := outra.global_position
+	m._selecionar(outra, false)
+	m._arrastar_peca(Vector3(-2.5, 0, 4.5))
+	checar(m._sel_ok and absf(float(outra.get_meta("dados")["pos"][0]) - p0.x) < 0.02, "a prévia ainda não foi pro save")
+	m.cancelar_selecao()
+	checar(outra.global_position.is_equal_approx(p0) and m._sel == null, "Cancelar volta pro lugar")
+	m._selecionar(outra, false)
+	m._arrastar_peca(Vector3(-2.5, 0, 4.5))
+	m.confirmar_selecao()
+	checar(absf(outra.global_position.x + 2.5) < 0.01 and absf(float(outra.get_meta("dados")["pos"][0]) + 2.5) < 0.01, "Confirmar guarda no layout")
+	# em cima de cliente e na passagem da porta, não
+	c.global_position = Vector3(-1.0, 0, 3.0)
+	c._rota.clear()
+	m._selecionar(outra, false)
+	m._arrastar_peca(Vector3(-1.0, 0, 3.0))
+	checar(not m._sel_ok, "não põe móvel em cima do cliente")
+	m.cancelar_selecao()
+	c.global_position = Vector3(3.0, 0, 1.4)
+	# parede de ponta a ponta fecharia a loja: sobra passagem
+	Jogo.dinheiro = 9999.0
+	m._construir(m._linha(Vector3(-4.5, 0, 2.0), Vector3(4.5, 0, 2.0)), false)
+	checar(loja.nav.ligado(loja.porta_entrada, loja.ponto_pedido), "parede de ponta a ponta não fecha o caminho da porta ao balcão")
+	# equipamento cozinhando
+	loja.chapa.carnes.append({"lugar": 0})
+	checar(RegrasObra.motivo_uso(loja, loja.chapa) == "obra_uso_cozinhando", "chapa com comida não sai do lugar")
+	loja.chapa.carnes.clear()
+	checar(RegrasObra.motivo_uso(loja, loja.chapa) == "", "desocupou: pode de novo")
+	# o cliente foi embora: a mesa libera
+	loja.liberar_assento(c)
+	checar(RegrasObra.motivo_uso(loja, mesa) == "", "cliente saiu: a mesa volta a ser editável")
+	# acabou o dia com a obra aberta
+	loja._terminar_dia()
+	checar(loja.modo_obra == null, "fim do dia fecha a obra sozinho")
+	Dados.config["comer_na_mesa"] = false
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+func _teste_limpeza_muda() -> void:
+	print("Canto da limpeza: escolhe pela vassoura, muda com prévia, não atravessa parede nem fecha passagem, salva")
+	Jogo.demo = false
+	Jogo.novo_jogo("mina")
+	var loja := _loja_limpa()
+	await _esperar(0.2)
+	Jogo.fase = "fechada"
+	loja.abrir_obra()
+	var m := loja.modo_obra
+	await _esperar(0.2)
+	var s: SuporteVassoura = loja.suporte_vassoura
+	var g: GanchoFerramenta = s._ganchos["vassoura"]
+	var alvo := g.global_position + Vector3(0, 0.1, 0)
+	for f in g.get_children():
+		if f is CollisionShape3D:
+			alvo = (f as CollisionShape3D).global_position
+	var achou := m._peca_no(m.cam.unproject_position(alvo))
+	checar(achou == s, "tocar na vassoura escolhe o canto inteiro (%s)" % [achou.id_peca if achou != null else "nada"])
+	m._selecionar(s, false)
+	var p0 := s.global_position
+	m._arrastar_peca(Vector3(4.45, 0, 2.0))
+	checar(not m._sel_ok, "não atravessa a parede")
+	m._arrastar_peca(Vector3(0.0, 0, 6.6))
+	checar(not m._sel_ok, "não fica na frente da porta")
+	m._arrastar_peca(Vector3(-3.5, 0, 6.5))
+	checar(m._sel_ok, "cabe no canto do salão (%s)" % m._info.text)
+	m.confirmar_selecao()
+	checar(s.global_position.distance_to(p0) > 2.0, "mudou de lugar")
+	m.fechar()
+	await _esperar(1.2)
+	var r := loja.retangulo_lote()
+	var dentro := true
+	for gg in s._ganchos.values():
+		if gg.get_parent() == s._frente:
+			dentro = dentro and r.has_point(Vector2(gg.global_position.x, gg.global_position.z))
+	checar(dentro, "ferramentas dentro da loja, sem furar a parede")
+	var salvo: Array = (Jogo.layout["pecas"] as Array).filter(func(d): return d["id"] == "suporte_vassoura")
+	checar(salvo.size() == 1 and absf(float(salvo[0]["pos"][0]) + 3.5) < 0.02, "lugar novo no save")
+	loja.jogador.global_position = s.global_position + Vector3(0, 0.05, -1.0)
+	s.interagir(loja.jogador)
+	checar(loja.jogador.segura("vassoura"), "e a vassoura continua funcionando lá")
+	loja.queue_free()
+	await _esperar(0.1)

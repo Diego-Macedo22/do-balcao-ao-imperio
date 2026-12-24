@@ -62,7 +62,7 @@ func nome_peca(p_id: String) -> String:
 func acao_levantar(obj: ObjetoLoja) -> String:
 	if obj == null or not Dados.peca(obj.id_peca).get("movel", false):
 		return ""
-	if _ocupada(obj):
+	if _ocupada(obj) or RegrasObra.motivo_uso(loja, obj) != "":
 		return "!" + Dados.t("acao_movel_ocupado", {"nome": nome_peca(obj.id_peca)})
 	return Dados.t("acao_mover", {"nome": nome_peca(obj.id_peca)})
 
@@ -246,6 +246,9 @@ func validar(xf: Transform3D) -> String:
 	var centro := xf.origin
 	var giro := xf.basis.get_euler().y
 	var meia := Vector2(tamanho.x, tamanho.z) / 2.0
+	var area: Array = Dados.peca(id).get("area_obra", [])
+	if not area.is_empty():  # o que aparece é maior que a colisão (canto da limpeza): vale o que aparece
+		meia = Vector2(float(area[0]), float(area[2])) / 2.0
 	# 1) dentro da loja (e perto do jogador: não dá pra montar lá de fora, pela parede). No modo obra
 	# (visto de cima) não tem jogador no meio: vale a área construível toda (loja e, liberado, o pátio).
 	if not sem_jogador:
@@ -294,7 +297,7 @@ func validar(xf: Transform3D) -> String:
 		if _sobrepoe(centro, meia - Vector2.ONE * FOLGA_SOBREPOR, giro, outra.global_position, m2, outra.rotation.y):
 			return "motivo_ocupado"
 	# 3) alguém em pé ali
-	var pessoas: Array = ([] if sem_jogador else [loja.jogador]) + loja.clientes
+	var pessoas: Array = ([] if sem_jogador and not RegrasObra.loja_viva(loja) else [loja.jogador]) + loja.clientes
 	if objeto == null or objeto != loja.chapa:
 		pessoas += loja.funcionarios_nos  # mexendo na chapa, o cozinheiro vai junto
 	if Construcao.nao_ocupa_chao(id):
@@ -303,9 +306,10 @@ func validar(xf: Transform3D) -> String:
 		if is_instance_valid(p) and absf(p.global_position.y - centro.y) < 1.5 \
 				and _dentro(p.global_position, centro, meia + Vector2.ONE * RAIO_PESSOA, giro):
 			return "motivo_pessoa"
-	# 4) o caminho NÃO trava a construção (pedido do Diego): quem anda se adapta à loja (Navegacao.caminho
-	# acha o melhor caminho e, se a passagem fechar de vez, a pessoa se espreme por entre os móveis)
-	return ""
+	# 4) de portas fechadas o caminho NÃO trava a construção (pedido do Diego): quem anda se adapta à loja
+	# (Navegacao.caminho acha o melhor caminho e, se a passagem fechar de vez, a pessoa se espreme). Com a loja
+	# aberta tem gente andando agora: não pode fechar passagem nem ocupar o lugar de quem está chegando.
+	return RegrasObra.motivo_lugar(loja, objeto, id, tamanho, xf)
 
 
 ## Ponto de uma peça, considerando que `objeto` (se for ela ou o suporte dela) iria pra `xf`.

@@ -489,6 +489,12 @@ func _atualizar_textos(delta: float) -> void:
 		_anel.mostrar(coracoes, paciencia / maxf(paciencia_max, 0.01), paciencia < 0.0, nota_espera())
 
 
+## Altura da marca de "pode atender" (Atendimento): acima da fala, que cresce pra cima linha a linha.
+func altura_da_marca() -> float:
+	var linhas := ceili(_balao.text.length() / 27.0) if _balao != null else 0
+	return 2.3 - _abaixo + linhas * 0.15
+
+
 ## Atender devolve paciência: cada coração = paciencia_max / coracoes segundos, sem passar do máximo.
 ## Se ela já tinha acabado, volta do zero (e a cara feia some).
 func devolver_coracoes(n: float) -> void:

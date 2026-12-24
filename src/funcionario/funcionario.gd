@@ -56,11 +56,8 @@ func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 	add_child(forma)
 	var corpo := Visuais.modelo("personagem", Jogo.modelo_funcionario(str(dados["funcao"]), str(dados.get("sexo", ""))), "", Vector3(0.6, 1.6, 0.6),
 		{"forma": "capsula", "cor": Color("#FFF1D6")})
-	var cozinheiro := str(dados["funcao"]) == "cozinheiro"
 	add_child(corpo)
 	_corpo = corpo
-	if cozinheiro:
-		_ajustar_roupa(corpo)
 	_vestir_bone(corpo)
 	if str(dados["funcao"]) == "garcom":
 		_tirar_quepe(corpo)
@@ -78,40 +75,6 @@ func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 
 
 var _corpo: Node3D
-
-
-## Chapéu do cozinheiro da Marin em posição e tamanho fixos, conferidos em print: o modelo veio com a roupa
-## em medidas de outra base (o chapéu ficava na altura do rosto). O avental e o lenço são do Avental.
-const ROUPA := {
-	"chapeu_base": [Vector3(0, 1.23, 0), Vector3.ONE],
-	"chapeu_topo": [Vector3(0, 1.37, 0), Vector3(0.24, 0.17, 0.24)],
-}
-
-
-## Põe a roupa no lugar e prende o chapéu no osso da cabeça, pra acompanhar a animação.
-func _ajustar_roupa(corpo: Node3D) -> void:
-	for nome in ROUPA:
-		var no := corpo.find_child(nome, true, false) as Node3D
-		if no != null:
-			no.position = ROUPA[nome][0]
-			no.scale = ROUPA[nome][1]
-	_prender_na_cabeca(corpo, ["chapeu_base", "chapeu_topo"])
-
-
-## Peças soltas do modelo (chapéu, boné) presas no osso da cabeça, pra acompanhar a animação.
-func _prender_na_cabeca(corpo: Node3D, nomes: Array) -> void:
-	var esqueleto: Skeleton3D = null
-	for sk in corpo.find_children("*", "Skeleton3D", true, false):
-		esqueleto = sk
-	if esqueleto == null or esqueleto.find_bone("head") < 0:
-		return
-	var preso := BoneAttachment3D.new()
-	preso.bone_name = "head"
-	esqueleto.add_child(preso)
-	for nome in nomes:
-		var no := corpo.find_child(nome, true, false) as Node3D
-		if no != null:
-			no.reparent(preso, true)
 
 
 ## Cores do boné (atendente, zelador, entregador): cada funcionário sorteia uma e a aba pra frente ou pra trás.
@@ -152,7 +115,6 @@ func _vestir_bone(corpo: Node3D) -> void:
 		bone.rotate_y(PI)
 		bone.position.y += 0.01
 		bone.position.z -= 0.09
-	_prender_na_cabeca(corpo, ["bone"])
 
 
 func nome() -> String:

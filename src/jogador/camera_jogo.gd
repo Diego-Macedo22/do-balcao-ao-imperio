@@ -24,6 +24,7 @@ const TEMPO := 0.55  # s da passagem de uma vista pra outra
 const SEGUIR := 9.0  # quão colada a câmera anda atrás do jogador
 const PITCH_MIRA := -0.42  # pra onde os olhos apontam nas vistas de cima: tampo a 1,5 m, chão a 3 m
 const BAIXA := 0.28  # parede abaixada (a mesma da maquete do modo Obra)
+const ESCALA_CORPO := 0.95  # o jogador é um tico menor que os outros (pedido do Diego)
 const ALCANCE := 1.55  # m do jogador até a beirada do que dá pra usar
 
 var loja: Loja
@@ -85,6 +86,8 @@ func trocar(novo: String) -> void:
 		giro = snappedf(jogador.rotation.y, PI / 2.0)
 		_foco = _ponto_do_foco()
 		_montar_corpo()
+		if _corpo != null:
+			Acessorios.por_chapeu(_corpo, Jogo.chapeu)  # o do vestiário, se escolheu um
 	modo = novo
 	cam.global_transform = _de
 	cam.fov = _fov_de
@@ -176,6 +179,7 @@ func _montar_corpo() -> void:
 	var id := "funcionario_atendente" + ("_m" if Jogo.personagem == "masculino" else "")
 	_corpo = Visuais.modelo("personagem", id, "", Vector3(0.5, 1.4, 0.5), {"forma": "capsula", "cor": Color("#E4572E")})
 	_corpo.name = "Corpo"
+	_corpo.scale *= ESCALA_CORPO
 	jogador.add_child(_corpo)
 	var sombra := SombraContato.redonda(0.34)
 	_corpo.add_child(sombra)
@@ -264,6 +268,10 @@ func alvo_perto() -> Node:
 	q.collision_mask = 2
 	q.collide_with_areas = true
 	q.exclude = [jogador.get_rid()]
+	# cliente chamando do outro lado do balcão, na frente: ganha do que está em cima do balcão
+	var servir := Atendimento.cliente_do_outro_lado(loja, jogador)
+	if servir != null:
+		return servir
 	var frente := -jogador.global_basis.z
 	var espaco := get_world_3d().direct_space_state
 	var melhor: Node = null
@@ -303,6 +311,9 @@ static func _beirada(corpo: CollisionObject3D, p: Vector3) -> Vector3:
 			var m := (cs.shape as BoxShape3D).size / 2.0
 			var l := cs.global_transform.affine_inverse() * p
 			return cs.global_transform * l.clamp(-m, m)
+		if cs != null and cs.shape is CapsuleShape3D:  # gente: a beirada é o ombro, não o meio do corpo
+			var ate := (p - cs.global_position) * Vector3(1, 0, 1)
+			return cs.global_position + ate.limit_length((cs.shape as CapsuleShape3D).radius)
 	return corpo.global_position
 
 
@@ -349,6 +360,8 @@ func _atualizar_anel() -> void:
 		raio = clampf(minf((a as ObjetoLoja).tamanho.x, (a as ObjetoLoja).tamanho.z) * 0.55, 0.35, 0.8)
 	elif a is Sujeira:
 		raio = (a as Sujeira).tamanho * 0.6
+	elif a is Cliente:
+		raio = 0.5
 	raio *= 1.0 + 0.06 * sin(Time.get_ticks_msec() * 0.006)
 	_anel.global_position = Vector3(a.global_position.x, loja.chao_em(jogador.global_position) + 0.05, a.global_position.z)
 	_anel.scale = Vector3(raio, 0.12, raio)

@@ -103,6 +103,15 @@ func caminho(de: Vector3, ate: Vector3) -> Array[Vector3]:
 	return res
 
 
+## Dá pra ir andando de verdade (sem se espremer)? Os pontos podem cair em célula bloqueada: vale a livre do lado.
+func ligado(de: Vector3, ate: Vector3) -> bool:
+	var a := _mais_perto_livre(_celula(Vector2(de.x, de.z)))
+	var b := _mais_perto_livre(_celula(Vector2(ate.x, ate.z)))
+	if a == Vector2i(-1, -1) or b == Vector2i(-1, -1):
+		return false
+	return a == b or not _astar.get_id_path(a, b).is_empty()
+
+
 func existe_caminho(de: Vector3, ate: Vector3) -> bool:
 	return not caminho(de, ate).is_empty() or Vector2(de.x - ate.x, de.z - ate.z).length() < tamanho
 

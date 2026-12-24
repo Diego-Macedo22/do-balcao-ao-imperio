@@ -150,3 +150,48 @@ O `interruptor` fica em −22,7 pelo mesmo motivo: mais alto, o limitador iguala
 **Sons da faxina (2026-12-24), conferidos por medida, sem ouvir:** começam e terminam em zero, DC abaixo de 0,0001 e nenhuma
 amostra estourada. Metade da energia do `esfregar` fica abaixo de 1,3 kHz; na `vassoura`, abaixo de 4 kHz: um é molhado e abafado, a outra é seca.
 A `teia` cresce até soltar, em vez de varrer duas vezes. `esfregar` tem trava de 300 ms; `limpou`, 150 ms (várias manchas juntas soam uma vez).
+
+## Moto, minigames novos e obra (2026-12-24)
+
+Todos novos, em `fontes_audio/efeitos.py`. Pico e volume medidos no arquivo (o pior caso entre as variações); laço em LUFS médio, efeito em LUFS momentâneo.
+
+| Som | Dura | Pico / volume | Var. | O que é |
+|---|---|---|---|---|
+| `moto_motor` | 2,00 s, **laço** | −6,7 / −22,0 | 1 | 125 de um cilindro girando: 32 explosões por segundo (3.840 rpm no pitch 1) e válvula de máquina de costura |
+| `moto_lenta` | 2,00 s, **laço** | −4,7 / −23,0 | 1 | marcha lenta: 10 "pof" por segundo (1.200 rpm), nenhum igual ao outro |
+| `moto_vento` | 3,00 s, **laço** | −13,0 / −26,0 | 1 | ar no rosto: grave, lufadas rasas, sem assobio |
+| `moto_freada` | 0,50 s | −7,4 / −20,0 | 1 | borracha segurando, metade da energia abaixo de 1,2 kHz |
+| `moto_ligar` | 0,95 s | −5,4 / −19,0 | 1 | relê, partida elétrica em três giros, o motor pega e assenta |
+| `carretilha_corte` | 0,31 a 0,36 s | −3,1 / −19,0 | 3 | rodinha na tábua, casca crocante e o toque no fim |
+| `pizza_separa` | 0,19 s | −3,2 / −20,0 | 2 | casca estala, queijo solta |
+| `encaixe_perfeito` | 0,37 s | −3,2 / −18,0 | 1 | "plim": dó e sol na barra de metal, madeira embaixo |
+| `encaixe_bom` | 0,18 s | −3,1 / −20,1 | 1 | um toque de madeira em sol, sem brilho |
+| `encaixe_torto` | 0,25 s | −3,1 / −20,0 | 1 | "plof" de almofada que balança |
+| `sopa_borbulha` | 3,00 s, **laço** | −5,9 / −23,0 | 1 | caldo grosso: bolhas graves em intervalos soltos e bolhinhas |
+| `colher_mexe` | 0,40 s | −6,6 / −21,0 | 3 | o caldo gira, a colher de pau encosta na panela |
+| `ingrediente_agua` | 0,27 a 0,29 s | −3,1 / −19,0 | 3 | "plop" com respingo e gotinhas |
+| `concha_serve` | 0,90 s | −8,1 / −20,0 | 1 | a tigela enche: o tom sobe de 230 para 650 Hz |
+| `bacon_fritando` | 2,50 s, **laço** | −3,2 / −21,0 | 1 | chiado mais fino que o da carne, com estalos |
+| `tira_no_ponto` | 0,27 s | −5,2 / −20,0 | 1 | cristal: mi e sol agudos |
+| `sal_polvilha` | 0,25 s | −3,2 / −23,0 | 3 | duas sacudidinhas de grão fino |
+| `sacode_tigela` | 0,24 a 0,26 s | −3,1 / −19,1 | 3 | três baques molhados no inox |
+| `bisnaga_aperta` | 0,40 s | −9,7 / −23,0 | 2 | fio de molho, discreto |
+| `colherada_prato` | 0,13 a 0,16 s | −3,1 / −20,6 | 3 | arroz e feijão pousam, metal na louça |
+| `obra_confirma` | 0,27 s | −3,1 / −19,0 | 1 | madeira subindo, sol e dó (canal Interface) |
+| `obra_cancela` | 0,20 s | −3,1 / −21,0 | 1 | madeira descendo, ré e lá (canal Interface) |
+| `moveis_ocupado` | 0,18 s | −3,2 / −21,0 | 1 | "não dá agora": dois toques abafados iguais (canal Interface) |
+
+**Laços:** nascem num anel (`_no_anel`, `_anel_ruido`): o que passa do fim entra pelo começo, então não há emenda. Tocar com
+`Som.criar_laco(id, nome)` + `Som.levar(player, alvo_db, delta)` todo quadro; tom em `player.pitch_scale`.
+
+| Laço | Pitch | Dica |
+|---|---|---|
+| `moto_lenta` | 0,9 a 1,6 | parada e saindo; cruza com o motor na arrancada |
+| `moto_motor` | 0,7 a 2,2 | rpm = 3.840 × pitch; 0,7 emenda com a lenta em 1,6 |
+| `moto_vento` | 0,8 a 1,3 | quem manda é o volume: mudo devagar, 0 dB na velocidade máxima |
+| `sopa_borbulha` | 0,85 a 1,2 | mais fogo = um pouco mais agudo e mais alto |
+| `bacon_fritando` | 0,95 a 1,1 | quase fixo; varie o volume |
+
+**Conferido por medida, sem ouvir:** nenhum pico acima de −3 dBFS, nenhuma amostra estourada, DC abaixo de 0,003. Os cinco laços foram
+gravados saindo do próprio motor de áudio do Godot em pitch 0,7, 1, 1,5 e 2,2: na emenda não há degrau maior que no resto do som.
+Som musical (`encaixe_perfeito`, `encaixe_bom`, `tira_no_ponto`) e a moto ficam fora da variação de ±5% (`Som.TOM_FIXO`).

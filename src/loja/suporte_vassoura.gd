@@ -86,12 +86,43 @@ func _lugar(id: String) -> Vector3:
 	return Vector3(l.x, l.y, -tamanho.z / 2.0 + 0.05 + l.z)
 
 
+## Perto do canto, as ferramentas chegam pro lado em vez de atravessar a parede da loja.
+func _caber_no_lote() -> void:
+	if loja == null or _frente == null:
+		return
+	var a := INF
+	var b := -INF
+	for id in _ganchos:
+		if is_instance_valid(_ganchos[id]) and (_ganchos[id] as Node).get_parent() == _frente:
+			a = minf(a, _lugar(id).x - 0.14)
+			b = maxf(b, _lugar(id).x + 0.14)
+	if a > b:
+		return
+	var r: Rect2 = loja.retangulo_lote().grow(-0.03)
+	var melhor := 0.0
+	var eixo: Vector3 = (global_transform.basis * _frente.transform.basis).x
+	for passo in range(0, 16):  # o menor empurrão que cabe, pra um lado ou pro outro
+		var achou := false
+		for s in [passo * 0.05, -passo * 0.05]:
+			var ok := true
+			for x in [a + s, b + s]:
+				var p: Vector3 = global_position + eixo * x
+				ok = ok and r.has_point(Vector2(p.x, p.z))
+			if ok:
+				melhor = s
+				achou = true
+				break
+		if achou:
+			break
+	_frente.position = _frente.transform.basis.x * melhor
+
+
 ## De tempos em tempos (e depois de mover o móvel): se tem parede na frente, vira o painel pro outro lado.
 func _physics_process(delta: float) -> void:
 	_checar -= delta
 	if _checar > 0.0 or _frente == null:
 		return
-	_checar = 1.0
+	_checar = 1.0 if not has_meta("em_obra") else 0.1  # na prévia da obra acompanha na hora
 	var espaco := get_world_3d().direct_space_state
 	var altura := global_position + Vector3(0, tamanho.y + 0.5, 0)
 	var livre := func(dir: Vector3) -> bool:
@@ -106,6 +137,7 @@ func _physics_process(delta: float) -> void:
 		giro = 0.0
 	if not is_equal_approx(giro, _frente.rotation.y):
 		_frente.rotation.y = giro
+	_caber_no_lote()
 
 
 func acao(j: Jogador) -> String:

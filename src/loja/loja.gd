@@ -117,6 +117,9 @@ func _ready() -> void:
 	jogador.rotation.y = PI  # olhando para o balcão
 	camera_jogo = CameraJogo.new()
 	camera_jogo.montar(self)
+	var atendimento := Atendimento.new()  # atender por cima do balcão (e a marca de quem chama)
+	atendimento.loja = self
+	add_child(atendimento)
 	for f in Jogo.funcionarios:
 		_criar_funcionario(f)
 	_montar_ui()
@@ -1118,11 +1121,31 @@ func layout_mudou() -> void:
 		if is_instance_valid(c):
 			c.recalcular_rota()
 	for f in funcionarios_nos:
-		_posicionar_funcionario(f)
+		_funcionario_se_ajeita(f)
 	fluxo = FluxoCozinha.avaliar(self)
 	if is_inside_tree() and Jogo.fase != "balanco":
 		Eventos.avisar(FluxoCozinha.texto(fluxo), "bom" if float(fluxo["nota"]) >= 4.0 else "")
 	Jogo.salvar()
+
+
+## Loja fechada: todo mundo volta pro posto. Aberta: quem está trabalhando segue de onde está, só refaz o caminho
+## (e quem ficou com um móvel em cima dá um passo pro lado).
+func _funcionario_se_ajeita(f: Node3D) -> void:
+	if not RegrasObra.loja_viva(self):
+		_posicionar_funcionario(f)
+		return
+	if not is_instance_valid(f):
+		return
+	if not nav.livre(f.global_position) and _tem_movel_em(f.global_position):
+		var p := nav.ponto_livre_perto(f.global_position)
+		f.global_position = Vector3(p.x, f.global_position.y, p.z)
+	var rota: Array = f.get("_rota")
+	if not rota.is_empty():
+		var destino: Vector3 = rota[-1]
+		rota.clear()
+		rota.append_array(caminho(f.global_position, destino))
+		if rota.is_empty():
+			rota.append(destino)
 
 
 ## Sujeira que ficou embaixo de um móvel recém-colocado vai pro chão livre mais perto: escondida, ninguém limpa.
@@ -1181,8 +1204,6 @@ func _montar_ui() -> void:
 func motivo_obra() -> String:
 	if modo_obra != null or tem_tela_aberta():
 		return "obra_ja_aberta"
-	if Jogo.fase == "aberta" or Jogo.fase == "fechando":
-		return "obra_loja_aberta"
 	if jogador.moto != null:
 		return "aviso_moto_mao"
 	if not jogador.mao_vazia():
@@ -1439,6 +1460,8 @@ func encerrar_dia() -> void:
 
 func _terminar_dia() -> void:
 	hora_da_limpeza = false
+	if modo_obra != null:
+		modo_obra.fechar()  # o balanço vem com a loja de pé
 	recolher_dinheiro_restante()
 	var n := sujeiras.size()
 	if n > 0:
@@ -1853,13 +1876,15 @@ func reservar_assento(c: Cliente) -> bool:
 	for o in pecas:
 		if not is_instance_valid(o) or not o.visible or not Dados.peca(o.id_peca).has("assento") or o.position.y > 2.5:
 			continue  # 2º andar: por enquanto cliente não sobe a escada
+		if o.has_meta("em_obra"):
+			continue  # o jogador está mudando essa cadeira de lugar agora
 		var lugares := lugares_de(o)
 		for k in lugares.size():
 			if _assentos.has(_chave_assento(o, k)):
 				continue
 			var p: Vector3 = lugares[k]
 			var mesa := mesa_do_lugar(p)
-			if mesa == null:
+			if mesa == null or mesa.has_meta("em_obra"):
 				continue
 			if not Superficie.lugar_perto(self, mesa, p, Vector2(Superficie.CELULA, Superficie.CELULA)).get("ok", false):
 				continue  # mesa sem espaço (louça suja, enfeite...)
@@ -2131,6 +2156,8 @@ func abrir_tela(tela: Control) -> void:
 	# aberta de uma tela que pausa (mapa/visuais pela pausa): continua parado, mas a nova tela roda
 	# (sem isso o ✕ e as animações dela congelavam junto com o jogo)
 	var pausado := get_tree().paused
+	if modo_obra != null:
+		modo_obra.fechar()  # aviso do dia no meio da obra: guarda a obra e mostra a tela
 	fechar_tela()
 	if pausado:
 		tela.process_mode = Node.PROCESS_MODE_ALWAYS

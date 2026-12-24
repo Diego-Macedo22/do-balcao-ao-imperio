@@ -3,7 +3,7 @@ extends Control
 ## HUD: dinheiro, dia, hora, reputação, pedidos anotados, mira, ação atual, avisos e controles de toque.
 
 var loja: Loja
-var botao_obra: Button = null  # entra no modo obra (some com a loja aberta)
+var botao_obra: Button = null  # entra no modo obra (a qualquer hora, menos em cima da moto)
 
 var _hora: Label
 var _dinheiro: Label
@@ -233,7 +233,7 @@ func mostrar_controles(visivel: bool) -> void:
 
 func _process(_delta: float) -> void:
 	if botao_obra != null and loja != null:
-		botao_obra.visible = (Jogo.fase == "fechada" or Jogo.fase == "balanco") and loja.modo_obra == null and _acao.visible
+		botao_obra.visible = Jogo.fase in ["fechada", "aberta", "fechando", "balanco"] and loja.modo_obra == null and loja.jogador.moto == null and _acao.visible
 		botao_obra.text = Dados.t("obra_botao") if Jogo.usar_toque() else "[O] " + Dados.t("obra_botao")
 	Tema.justo(_topo_grade.get_parent().get_parent())
 	_hora.text = "%s · %s" % [Dados.t("hud_dia", {"dia": Jogo.dia}), loja.hora_do_dia()]
