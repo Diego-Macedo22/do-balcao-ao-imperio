@@ -29,7 +29,6 @@ var _voz_tocada := false
 var _voz := "medio"  # resmungo da Marin: grave, medio ou agudo (sorteado pelo modelo)
 var _tom := 1.0
 var _passou_porta := false
-var _som_comer_t := 2.0
 var _bebeu := false
 var _fala_temporaria := ""
 var _tempo_fala := 0.0
@@ -37,6 +36,7 @@ var _passo := 0.0
 var _corpo: Node3D
 var _modelo_id := ""
 var _corpo_sentado: Node3D = null  # modelo sentado da Marin (pose de mesa, animação "comendo")
+var _animador: AnimadorCliente  # gestos: comer, reagir, esperar
 var _animado := false  # o modelo tem esqueleto/animações (senão balança o placeholder)
 var _andando := false
 var _tempo_travado := 0.0
@@ -88,6 +88,11 @@ func preparar(p_loja: Node, p_numero: int, p_tipo: String, p_pedido: Pedido, rng
 	_corpo = Visuais.modelo("personagem", _modelo_id, "", Vector3(0.6, 1.6, 0.6), {"forma": "capsula", "cor": cor})
 	_animado = Visuais.animar(_corpo, "parado")
 	add_child(_corpo)
+	_animador = AnimadorCliente.new()
+	_animador.preparar(self)
+	_animador.mordeu.connect(_som_mordida)
+	_animador.bebeu.connect(_ao_beber)
+	add_child(_animador)
 	var cabeca := Visuais.placeholder(Vector3(0.36, 0.3, 0.3), {"cor": Color("#E8B796")})
 	cabeca.position.y = 1.45
 	if _corpo.name == "Placeholder":
@@ -170,7 +175,9 @@ func _process(delta: float) -> void:
 		Visuais.tocar_em("cliente_saindo", loja.porta_entrada + Vector3.UP * 2.0, -4.0)
 	if estado == "comendo" and sentado:
 		_comendo_t += delta
-		_sons_comendo(delta)
+		if _bebeu and _comendo_t > float(Dados.cfg("tempo_comer_segundos", 14.0)) - 0.6 and not has_meta("canudo"):
+			set_meta("canudo", true)
+			Visuais.tocar_em("canudo_final", global_position + Vector3.UP, -4.0, _tom)  # o restinho do copo
 		var tempo := float(Dados.cfg("tempo_comer_segundos", 14.0))
 		if is_instance_valid(prato):
 			prato.comer(_comendo_t / tempo)
@@ -265,7 +272,7 @@ static func posicao_sentado(m: Node3D, chave: String, altura_assento: float, fun
 	return Vector3(0, altura_assento - float(med["base"]) + 0.01, -pra_frente)
 
 
-## Esperando o prato: pose parada; com o prato na mesa: "comendo" em loop.
+## A "comendo" da Marin fica no quadro 0 (é a pose de quem está sentado); quem mexe o corpo é o AnimadorCliente.
 func _anim_sentado(comendo: bool) -> void:
 	if _corpo_sentado == null:
 		return
@@ -276,6 +283,8 @@ func _anim_sentado(comendo: bool) -> void:
 	var ap := aps[0] as AnimationPlayer
 	if comendo:
 		ap.play()
+		ap.seek(0.0, true)
+		ap.speed_scale = 0.0
 	else:
 		ap.seek(0.0, true)
 		ap.pause()
@@ -502,26 +511,14 @@ func resmungar(humor := "") -> void:
 	Visuais.tocar_em(id, global_position + Vector3.UP * 1.5, -2.0, _tom)
 
 
-## Mastigando na mesa: mordidas de vez em quando e, se pediu bebida, um gole e o canudinho no fim.
-func _sons_comendo(delta: float) -> void:
-	_som_comer_t -= delta
-	var tempo := float(Dados.cfg("tempo_comer_segundos", 14.0))
-	var pos := global_position + Vector3.UP * 1.0
-	if pedido != null and pedido.bebida != "" and not _bebeu and _comendo_t > tempo * 0.55:
-		_bebeu = true
-		_som_gole()
-		return
-	if _som_comer_t <= 0.0:
-		_som_comer_t = randf_range(2.8, 4.5)
-		_som_mordida()
-	if _bebeu and _comendo_t > tempo - 0.6 and _som_comer_t > 0.0 and not has_meta("canudo"):
-		set_meta("canudo", true)
-		Visuais.tocar_em("canudo_final", pos, -4.0, _tom)
-
-
-## Mordida e gole: quem anima o cliente pode chamar no quadro certo.
+## Mordida e gole: o AnimadorCliente avisa no quadro certo (sinais `mordeu` e `bebeu`).
 func _som_mordida() -> void:
 	Visuais.tocar_em("mordida_crocante" if randf() < 0.35 else "comendo", global_position + Vector3.UP, -5.0, _tom)
+
+
+func _ao_beber() -> void:
+	_bebeu = true
+	_som_gole()
 
 
 func _som_gole() -> void:

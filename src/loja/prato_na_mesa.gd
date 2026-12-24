@@ -16,6 +16,7 @@ var sujo := false
 var comido := 0.0  # 0 = intacto, 1 = acabou
 var _comida: Node3D  # o que some enquanto ele come
 var _visual: Node3D
+var _mordidas := 0
 
 
 func preparar(p_loja: Node, p_lanche: Dictionary, p_cliente: Node) -> void:
@@ -147,6 +148,91 @@ func _prato_sujo_provisorio() -> Node3D:
 	guardanapo.scale = Vector3(1.2, 0.8, 1.0)
 	raiz.add_child(guardanapo)
 	return raiz
+
+
+## Pro AnimadorCliente: onde estão a comida e a bebida, e uma cópia de cada pra ele segurar.
+func ponto_comida() -> Vector3:
+	return _comida.global_position + Vector3.UP * 0.05 if is_instance_valid(_comida) else global_position
+
+
+func ponto_bebida() -> Vector3:
+	var copo := _visual.find_child("Bebida", false, false) as Node3D
+	return copo.global_position + Vector3.UP * 0.08 if copo != null else global_position
+
+
+func copia_da_comida() -> Node3D:
+	if sujo or _comida == null:
+		return null
+	var raiz := Node3D.new()
+	var tipo := "pizza" if PizzaVisual.eh_lanche_pizza(lanche) else Pratos.prato(lanche.get("ingredientes", []))
+	if tipo == "pizza":
+		raiz.add_child(_fatia())
+	elif tipo == "asinhas":
+		raiz.add_child(Pratos.peca("asinha"))
+	else:
+		var l := LancheVisual.criar_do(lanche)
+		l.scale *= ESCALA_LANCHE
+		raiz.add_child(l)
+	raiz.scale = Vector3.ONE * pow(0.86, _mordidas)
+	return raiz
+
+
+func copia_da_bebida() -> Node3D:
+	if sujo or not _tem_bebida():
+		return null
+	var raiz := Node3D.new()
+	var c := MaquinaBebida.copo(str(lanche["bebida"]), 1.0 - comido)
+	c.scale = Vector3.ONE * 0.62
+	raiz.add_child(c)
+	return raiz
+
+
+## Fatia de pizza pra segurar: massa, queijo e duas rodelas.
+static func _fatia() -> Node3D:
+	var raiz := Node3D.new()
+	for f in [[0.0, 0.016, 0.22, Color("#D9A05B")], [0.013, 0.010, 0.19, Color("#F2C04E")]]:
+		var mi := MeshInstance3D.new()
+		var p := PrismMesh.new()
+		p.size = Vector3(float(f[2]) * 0.8, float(f[2]), float(f[1]))
+		mi.mesh = p
+		mi.material_override = Visuais.material(f[3])
+		mi.rotation.x = PI / 2.0  # deitada, com a ponta pra quem come
+		mi.rotation.y = PI
+		mi.position.y = float(f[0])
+		raiz.add_child(mi)
+	for q in [Vector3(-0.034, 0.020, 0.052), Vector3(0.032, 0.020, 0.040), Vector3(0, 0.020, -0.012)]:
+		var mi := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = 0.021
+		c.bottom_radius = 0.021
+		c.height = 0.005
+		c.radial_segments = 10
+		mi.mesh = c
+		mi.material_override = Visuais.material(Color("#C8413B"))
+		mi.position = q
+		raiz.add_child(mi)
+	return raiz
+
+
+## A comida (o lanche, não as fritas) ou o copo está na mão dele: some da mesa.
+func na_mao(o_que: String, sim: bool) -> void:
+	if sujo or _visual == null:
+		return
+	if o_que != "bebida" and _comida != null and _comida.get_child_count() > 0 and _inteira():
+		(_comida.get_child(0) as Node3D).visible = not sim
+	if o_que != "comida":
+		var copo := _visual.find_child("Bebida", false, false) as Node3D
+		if copo != null:
+			copo.visible = not sim
+
+
+## Pizza e balde ficam na mesa: ele pega só um pedaço.
+func _inteira() -> bool:
+	return not PizzaVisual.eh_lanche_pizza(lanche) and Pratos.prato(lanche.get("ingredientes", [])) != "asinhas"
+
+
+func mordido() -> void:
+	_mordidas += 1
 
 
 ## O cliente comendo: a comida diminui; a bebida vai baixando junto.

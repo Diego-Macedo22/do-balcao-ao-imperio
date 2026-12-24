@@ -70,3 +70,10 @@ Render do próprio modelo 3D do jogo, mesma câmera (3/4, 35° de cima), mesma l
 - Ação repetida (passo, corte, ingrediente, mordida) tem **3 ou mais variações** e tom sorteado em ±5%.
 - Loop sem emenda audível e sem modulação periódica perceptível.
 - Quatro canais: Efeitos, Ambiente, Interface, Vozes.
+
+## 7. Animação dos clientes
+- **Gesto é código por cima do modelo:** `AnimadorCliente` decide o que fazer, `PoseCliente` leva cabeça, tronco, braços e pé até o alvo com uma mola. Gesto novo é um alvo novo, nunca um corte seco entre duas animações.
+- **Comer:** olhar o prato, pegar, levar, morder (a cabeça vem ao encontro), mastigar, pausar. O lanche encolhe a cada mordida e o som sai do sinal `mordeu`/`bebeu`, no quadro certo.
+- **Reação** depois da primeira mordida: nota 4 ou mais aprova, de 2,5 a 4 estranha, menos de 2,5 reprova.
+- **Espera** muda com a paciência e nunca repete o mesmo gesto em seguida.
+- Mão nunca passa por dentro do tampo nem do rosto. Conferir sempre de frente e de lado: `res://tests/prints_comendo.tscn` (aceita cliente, nota, prato, mesa e cadeira).

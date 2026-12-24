@@ -1,4 +1,4 @@
-"""Mãos dos clientes na cor da pele do próprio rosto (alguns modelos vinham de luva azul ou verde-água).
+"""Mãos dos clientes (e do cozinheiro) na cor da pele do próprio rosto (alguns modelos vinham de luva azul ou verde-água).
 Só troca o UV da mão (peça de 64 vértices na ponta do braço) pra faixa de pele que o rosto usa. Na família
 "female-a" também tira o lança-coisas de brinquedo preso no pulso, que fazia a mão parecer azul.
 Uso: /root/ferr/bl/bin/python fontes_blender/estudio/maos_clientes.py [--fazer]   (sem --fazer só lista)"""
@@ -41,6 +41,8 @@ def trata(f, fazer):
     malhas = {}
     for m in j["meshes"]:
         a = m["primitives"][0]
+        if "JOINTS_0" not in a["attributes"]:
+            continue  # enfeite solto (chapéu, crachá)
         P, UV, I = ler(a["attributes"]["POSITION"]), ler(a["attributes"]["TEXCOORD_0"]), ler(a["indices"])
         O = ler(a["attributes"]["JOINTS_0"])[np.arange(len(P)), ler(a["attributes"]["WEIGHTS_0"]).argmax(1)]
         malhas[m["name"]] = (a, P, UV, I, np.array([nomes[o] for o in O]), pedacos(P, I.reshape(-1, 3)))
@@ -85,5 +87,5 @@ def trata(f, fazer):
         s.write(struct.pack("<III", 0x46546C67, 2, 20 + len(t) + 8 + len(b)) + struct.pack("<II", len(t), 0x4E4F534A) + t + struct.pack("<II", len(b), 0x004E4942) + b)
 
 
-for f in sorted(glob.glob(str(RAIZ / "assets/personagens/cliente_*.glb")) + glob.glob(str(RAIZ / "assets/modelos/personagens/cliente_*.glb"))):
+for f in sorted(glob.glob(str(RAIZ / "assets/personagens/cliente_*.glb")) + glob.glob(str(RAIZ / "assets/personagens/funcionario_cozinheiro*.glb")) + glob.glob(str(RAIZ / "assets/modelos/personagens/cliente_*.glb"))):
     trata(f, "--fazer" in sys.argv)

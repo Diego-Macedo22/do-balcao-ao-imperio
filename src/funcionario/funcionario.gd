@@ -57,8 +57,6 @@ func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 	var corpo := Visuais.modelo("personagem", Jogo.modelo_funcionario(str(dados["funcao"]), str(dados.get("sexo", ""))), "", Vector3(0.6, 1.6, 0.6),
 		{"forma": "capsula", "cor": Color("#FFF1D6")})
 	var cozinheiro := str(dados["funcao"]) == "cozinheiro"
-	if cozinheiro:
-		_pintar_maos(corpo)
 	add_child(corpo)
 	_corpo = corpo
 	if cozinheiro:
@@ -80,29 +78,6 @@ func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 
 
 var _corpo: Node3D
-
-
-## O corpo-base (cliente_normal_3) usa luvas azuis; no cozinheiro, as mãos ficam da cor da pele. A textura
-## cozinheiro_sem_luva_colormap.png é a do cliente_normal_3 com a área das mãos pintada no tom do rosto
-## (só pra ele: os clientes continuam com a deles).
-const TEXTURA_SEM_LUVA := "res://assets/personagens/cozinheiro_sem_luva_colormap.png"
-
-
-func _pintar_maos(base: Node3D) -> void:
-	if not ResourceLoader.exists(TEXTURA_SEM_LUVA):
-		return
-	var tex: Texture2D = load(TEXTURA_SEM_LUVA)
-	for mi in base.find_children("*", "MeshInstance3D", true, false):
-		var malha := (mi as MeshInstance3D).mesh
-		if malha == null:
-			continue
-		for i in malha.get_surface_count():
-			var mat := (mi as MeshInstance3D).get_active_material(i) as StandardMaterial3D
-			if mat == null or mat.albedo_texture == null:
-				continue
-			var novo := mat.duplicate() as StandardMaterial3D
-			novo.albedo_texture = tex
-			(mi as MeshInstance3D).set_surface_override_material(i, novo)
 
 
 ## Chapéu do cozinheiro da Marin em posição e tamanho fixos, conferidos em print: o modelo veio com a roupa

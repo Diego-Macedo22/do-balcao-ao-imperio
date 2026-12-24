@@ -48,6 +48,7 @@ func _ready() -> void:
 		_teste_catalogo,
 		_teste_em_cima,
 		_teste_mesa,
+		_teste_gestos_cliente,
 		_teste_progressao,
 		_teste_vinhetas,
 		_teste_reforma_e_charme,
@@ -738,6 +739,99 @@ func _teste_mesa() -> void:
 	p.interagir(loja.jogador)
 	await _esperar(0.05)
 	checar(loja.pratos_na_mesa.is_empty() and loja.quantidade_sujeira() == suj - 1, "um clique e a louça vai pra cozinha")
+	Dados.config["tempo_comer_segundos"] = tempo_antes
+	Dados.config["comer_na_mesa"] = false
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+func _teste_gestos_cliente() -> void:
+	print("Gestos do cliente: esperar, comer, reagir e as expressões")
+	var sem_boca: Array = []
+	for arq in ResourceLoader.list_directory("res://assets/modelos/personagens"):
+		if arq.begins_with("cliente_") and arq.ends_with("_sentado.glb"):
+			var m := Visuais.modelo("personagem_sentado", arq.trim_suffix("_sentado.glb"), "", Vector3.ONE)
+			var cab := Cara._cabeca(m)
+			if cab == null or Cara.ler(cab.mesh, cab.get_active_material(0))["boca"].size() < 8:
+				sem_boca.append(arq)
+			m.free()
+	checar(sem_boca.is_empty(), "acha a boca de todo cliente (pra zangar e ficar sério) %s" % [sem_boca])
+	Dados.config["comer_na_mesa"] = true
+	var tempo_antes = Dados.config.get("tempo_comer_segundos", 14.0)
+	Dados.config["tempo_comer_segundos"] = 12.0
+	var loja := _nova_loja()
+	await _esperar(0.1)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var c := Cliente.new()
+	loja.add_child(c)
+	c.preparar(loja, 901, "normal", Pedido.gerar(Dados.ramo(Jogo.ramo), rng, Dados.clientes, false, Jogo.receitas_disponiveis(), [], []), rng)
+	c.estado = "esperando"
+	var an := c._animador
+	var normal := Cara._cabeca(c._corpo).mesh
+	# impaciente: perde o sorriso e nunca repete o mesmo gesto em seguida
+	c.paciencia = c.paciencia_max * 0.2
+	var vistos: Array = []
+	Engine.time_scale = 6.0
+	for i in 600:
+		await get_tree().process_frame
+		c.paciencia = c.paciencia_max * 0.2
+		if an.acao != "nada" and (vistos.is_empty() or vistos[-1] != an.acao):
+			vistos.append(an.acao)
+		if vistos.size() >= 5:
+			break
+	checar(vistos.size() >= 5, "impaciente troca de gesto (%s)" % [vistos])
+	checar(str(Cara._cabeca(c._corpo).get_meta("humor", "")) == "serio" and Cara._cabeca(c._corpo).mesh != normal, "esperando demais: perde o sorriso")
+	Cara.zangar(c._corpo, true)
+	Cara.ficar_serio(c._corpo, true)
+	checar(Cara.esta_zangado(c._corpo), "a zanga manda mais que a cara séria")
+	Cara.zangar(c._corpo, false)
+	Cara.fechar_olhos(c._corpo, false)
+	checar(Cara._cabeca(c._corpo).mesh == normal, "de volta à cara de sempre")
+	# comendo: os sinais do som saem uma vez por mordida/gole e as mãos não entram na mesa nem no rosto
+	checar(loja.reservar_assento(c), "tem lugar na mesa")
+	c._sentar()
+	c.avaliacao = {"nota": 5.0, "nota_final": 5.0}
+	var conta := {"mordeu": 0, "bebeu": 0}
+	an.mordeu.connect(func(): conta["mordeu"] += 1)
+	an.bebeu.connect(func(): conta["bebeu"] += 1)
+	checar(an.mordeu.is_connected(c._som_mordida) and an.bebeu.is_connected(c._ao_beber), "o som sai dos sinais do animador")
+	Engine.time_scale = 1.0
+	await _esperar(0.6)
+	checar(c.comecar_a_comer({"tipo": "lanche", "ingredientes": ["pao", "carne", "queijo"], "bebida": "cola"}), "o prato chegou")
+	var prato := c.prato as PratoNaMesa
+	var mesa: ObjetoLoja = c.assento["mesa"]
+	var topo := mesa.global_position.y + mesa.tamanho.y
+	var acoes := {}
+	var mao_baixa := INF
+	var no_rosto := INF
+	var sumiu := false
+	Engine.time_scale = 2.0
+	while c.estado == "comendo" and c._comendo_t < 11.7:
+		await get_tree().process_frame
+		acoes[an.acao] = true
+		if c._comendo_t < 0.9 or an._pose == null:
+			continue
+		var sk := an._pose.get_skeleton()
+		var cab := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("head"))).affine_inverse()
+		for l in ["d", "e"]:
+			var mao := sk.to_global(an._pose.maos[l])
+			mao_baixa = minf(mao_baixa, mao.y - topo)
+			no_rosto = minf(no_rosto, (cab * mao).z if (cab * mao).y > 0.02 and absf((cab * mao).x) < 0.18 else INF)
+		if is_instance_valid(an._comida) and prato._comida.get_child_count() > 0:
+			sumiu = sumiu or not (prato._comida.get_child(0) as Node3D).visible
+	Engine.time_scale = 1.0
+	checar(conta["mordeu"] >= 2 and conta["bebeu"] >= 1, "morde e bebe (%s)" % [conta])
+	checar(acoes.has("levar") and acoes.has("mastigar") and acoes.has("reagir") and acoes.has("fim"), "leva à boca, mastiga, reage e termina (%s)" % [acoes.keys()])
+	checar(sumiu, "com o lanche na mão, ele sai do prato")
+	checar(mao_baixa > -0.03, "as mãos ficam em cima da mesa (%.3f)" % mao_baixa)
+	checar(no_rosto > 0.17, "a mão não entra no rosto (%.3f)" % no_rosto)
+	for i in 120:
+		await get_tree().process_frame
+		if c.estado != "comendo":
+			break
+	await _esperar(0.8)
+	checar(not is_instance_valid(an._comida) and not is_instance_valid(an._copo), "levantou de mãos vazias")
 	Dados.config["tempo_comer_segundos"] = tempo_antes
 	Dados.config["comer_na_mesa"] = false
 	loja.queue_free()

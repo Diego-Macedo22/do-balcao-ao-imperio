@@ -64,6 +64,7 @@ static func _prender_enfeites(corpo: Node3D, sk: Skeleton3D) -> void:
 		# as medidas são do corpo em repouso, com o osso sem giro
 		var repouso := sk.get_bone_global_rest(sk.find_bone("torso"))
 		var pro_osso := (_ate(sk, corpo) * repouso).affine_inverse()
+		no.owner = null  # vem da cena do modelo: com dono, a troca de pai dá aviso
 		no.reparent(preso, false)
 		no.transform = pro_osso * Transform3D(Basis.IDENTITY, ENFEITES[nome])
 
