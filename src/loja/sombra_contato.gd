@@ -62,6 +62,8 @@ class Prancha extends MultiMeshInstance3D:
 		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		custom_aabb = AABB(Vector3(-40, -1, -40), Vector3(80, 20, 80))
 
+	var _ultimas: Array[Transform3D] = []  # o que já está no buffer: sombra parada não é mandada de novo pra GPU
+
 	func _process(_delta: float) -> void:
 		var n := 0
 		var mundo := get_world_3d()
@@ -71,10 +73,18 @@ class Prancha extends MultiMeshInstance3D:
 			if n >= multimesh.instance_count:
 				multimesh.instance_count = n + FOLGA  # apaga o que havia: recomeça no próximo quadro
 				multimesh.visible_instance_count = 0
+				_ultimas.clear()
 				return
 			var tam := s.base + Vector2.ONE * s.borda * 2.0
 			var t := s.global_transform
-			multimesh.set_instance_transform(n, Transform3D(t.basis * Basis.from_scale(Vector3(tam.x, 1, tam.y)), t.origin))
-			multimesh.set_instance_custom_data(n, Color(tam.x, tam.y, s.borda, s.forca))
+			var xf := Transform3D(t.basis * Basis.from_scale(Vector3(tam.x, 1, tam.y)), t.origin)
+			if n >= _ultimas.size() or _ultimas[n] != xf:
+				multimesh.set_instance_transform(n, xf)
+				multimesh.set_instance_custom_data(n, Color(tam.x, tam.y, s.borda, s.forca))
+				if n >= _ultimas.size():
+					_ultimas.append(xf)
+				else:
+					_ultimas[n] = xf
 			n += 1
-		multimesh.visible_instance_count = n
+		if multimesh.visible_instance_count != n:
+			multimesh.visible_instance_count = n

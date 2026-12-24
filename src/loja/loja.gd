@@ -81,6 +81,7 @@ var teto: Node3D
 var dia_zero: DiaZero  # só no Dia 0 (loja abandonada pra limpar e mobiliar)
 const ENERGIA_LAMPADA := 0.62  # à noite sobe, ao meio-dia quase some (Ceu.lampadas)
 var _luzes_teto: Array = []  # [OmniLight3D, MeshInstance3D da lâmpada]
+var _pocas: PocasDeLuz  # o claro das lâmpadas nos perfis sem luz de verdade
 var tutorial: Tutorial  # só na primeira partida
 var piso: ObjetoLoja  # chão de dentro (o módulo vem da reforma: piso_<id>)
 
@@ -135,17 +136,27 @@ func _comecar_tutorial() -> void:
 
 ## Acende/apaga as luminárias do teto (Dia 0 começa no escuro). `piscar`: lâmpada velha piscando antes.
 func acender_luzes(sim: bool, piscar := false) -> void:
+	_por_luzes(sim)
+	if sim and piscar:
+		var tw := create_tween()
+		for k in 3:
+			tw.tween_callback(_por_luzes.bind(false)).set_delay(0.07 + randf() * 0.1)
+			tw.tween_callback(_por_luzes.bind(true)).set_delay(0.05 + randf() * 0.12)
+
+
+var _luzes_acesas := true
+
+
+## O perfil gráfico decide se a lâmpada é luz de verdade ou só o claro desenhado (PocasDeLuz): nunca `luz.visible` aqui.
+func _por_luzes(sim: bool) -> void:
+	_luzes_acesas = sim
 	if ceu != null:
 		ceu.escuro = 0.0 if sim else 1.0
 		ceu.definir_hora(hora_atual())
 	for par in _luzes_teto:
-		var luz := par[0] as OmniLight3D
-		luz.visible = sim
-		if sim and piscar:
-			var tw := create_tween()
-			for k in 3:
-				tw.tween_callback(func(): luz.visible = false).set_delay(0.07 + randf() * 0.1)
-				tw.tween_callback(func(): luz.visible = true).set_delay(0.05 + randf() * 0.12)
+		Graficos.ligar_luz(par[0], sim)
+	if is_instance_valid(_pocas):
+		_pocas.acender(sim)
 
 
 ## Fim do Dia 0: transição pro Dia 1 com a loja montada; a partir daí é o jogo normal (com tutorial).
@@ -478,6 +489,7 @@ func _montar_teto() -> void:
 	_montar_forro(dentro)
 	# luminárias: salão (2), balcão e cozinha, espalhadas pela largura da loja
 	var q := dentro.size.x / 4.0
+	var bulbos: Array = []
 	for p in [Vector3(-q, 0, 3.8), Vector3(q, 0, 3.8), Vector3(0, 0, 0.2), Vector3(-q, 0, -3.0), Vector3(q, 0, -3.0)]:
 		var lum := Node3D.new()
 		lum.name = "Luminaria"
@@ -503,6 +515,13 @@ func _montar_teto() -> void:
 		_luzes_teto.append([luz, mi])
 		teto.add_child(lum)
 		lum.position = p + Vector3(0, 2.94, 0)
+		bulbos.append(lum.position + Vector3(0, -0.66 if pendente else -0.1, 0))
+		Graficos.ligar_luz(luz, _luzes_acesas)
+	_pocas = PocasDeLuz.new()
+	teto.add_child(_pocas)
+	_pocas.montar(bulbos, 2.95)
+	_pocas.definir_forca(ceu.lampadas if ceu != null else 1.0)
+	_pocas.acender(_luzes_acesas)
 
 
 ## Forro de placas 1 × 1 m (modelo `forro` da Marin) num MultiMesh: 144 placas, 1 draw call.
@@ -624,12 +643,9 @@ func _bloco_laje(corpo: StaticBody3D, t: Vector3, pos: Vector3, mat: Material) -
 
 ## Refaz teto/laje (escada nova ou mudada de lugar, 2º andar liberado).
 func refazer_teto() -> void:
-	var acesas := _luzes_teto.is_empty() or (_luzes_teto[0][0] as OmniLight3D).visible
 	teto.queue_free()
 	_luzes_teto.clear()
 	_montar_teto()
-	for par in _luzes_teto:
-		(par[0] as OmniLight3D).visible = acesas
 
 
 func _montar_forro(area: Rect2) -> void:
@@ -1303,6 +1319,8 @@ func _atualizar_luz() -> void:
 	ceu.definir_hora(h)
 	for par in _luzes_teto:
 		(par[0] as OmniLight3D).light_energy = ENERGIA_LAMPADA * ceu.lampadas
+	if is_instance_valid(_pocas):
+		_pocas.definir_forca(ceu.lampadas)
 	# de noite a loja derrama luz quente na calçada (chama o freguês e separa o dentro do fora)
 	if _luz_fachada == null:
 		_luz_fachada = OmniLight3D.new()

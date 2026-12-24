@@ -5,11 +5,14 @@ extends Node
 ## O que cada uma mexe:
 ## - resolução do 3D (a interface continua nítida), antisserrilhado (MSAA) e limite de FPS;
 ## - sombra do sol (tamanho e alcance; desligada no desempenho);
-## - luzes das luminárias (desligadas no desempenho; a luz ambiente sobe pra compensar);
+## - luzes das luminárias (só no ultra; nos outros a luz ambiente sobe e PocasDeLuz desenha o claro das lâmpadas);
+## - brilho em volta do que é claro (glow): são várias passadas na tela inteira, fica fora do desempenho;
 ## - nível de detalhe das malhas (LOD) e quantidade de partículas;
 ## - física a 30 Hz no desempenho (metade do trabalho da CPU).
 ## Luzes, sombras e partículas são ajustadas sozinhas quando entram na árvore (node_added),
 ## então ninguém precisa lembrar de chamar nada ao criar um nó novo.
+## Pra acender/apagar uma luz no jogo use `ligar_luz` (nunca `luz.visible`): senão a lâmpada acende por cima do
+## perfil (era o que derrubava o FPS do celular ao apertar o interruptor) ou fica apagada pra sempre ao trocar de perfil.
 
 signal mudou(qualidade: String)
 
@@ -20,17 +23,17 @@ const PERFIS := {
 	"ultra": {
 		"escala_3d": 1.0, "msaa": Viewport.MSAA_4X, "fps": 60, "fisica": 60,
 		"sombra": true, "sombra_atlas": 4096, "sombra_alcance": 18.0,
-		"luzes": true, "particulas": 1.0, "lod": 0.5, "ladrilho": 0.008, "ambiente": 1.0, "cidade_perto": 420.0, "cidade_detalhe": 220.0,
+		"luzes": true, "brilho": true, "particulas": 1.0, "lod": 0.5, "ladrilho": 0.008, "ambiente": 1.0, "cidade_perto": 420.0, "cidade_detalhe": 220.0,
 	},
 	"normal": {
 		"escala_3d": 0.9, "msaa": Viewport.MSAA_2X, "fps": 60, "fisica": 60,
 		"sombra": true, "sombra_atlas": 2048, "sombra_alcance": 12.0,
-		"luzes": false, "particulas": 0.6, "lod": 1.0, "ladrilho": 0.016, "ambiente": 1.3, "cidade_perto": 340.0, "cidade_detalhe": 160.0,
+		"luzes": false, "brilho": true, "particulas": 0.6, "lod": 1.0, "ladrilho": 0.016, "ambiente": 1.3, "cidade_perto": 340.0, "cidade_detalhe": 160.0,
 	},
 	"desempenho": {
 		"escala_3d": 0.75, "msaa": Viewport.MSAA_DISABLED, "fps": 30, "fisica": 30,
 		"sombra": false, "sombra_atlas": 1024, "sombra_alcance": 8.0,
-		"luzes": false, "particulas": 0.35, "lod": 2.0, "ladrilho": 0.032, "ambiente": 1.3, "cidade_perto": 260.0, "cidade_detalhe": 110.0,
+		"luzes": false, "brilho": false, "particulas": 0.35, "lod": 2.0, "ladrilho": 0.032, "ambiente": 1.3, "cidade_perto": 260.0, "cidade_detalhe": 110.0,
 	},
 }
 
@@ -88,6 +91,26 @@ func erro_ladrilho() -> float:
 ## Multiplica a luz ambiente (sem as luminárias, a loja ficaria escura).
 func fator_ambiente() -> float:
 	return float(perfil()["ambiente"])
+
+
+## As lâmpadas viram luz de verdade (calculada em cada pixel) neste perfil?
+func tem_lampadas() -> bool:
+	return bool(perfil()["luzes"])
+
+
+func tem_brilho() -> bool:
+	return bool(perfil()["brilho"])
+
+
+## Acende/apaga uma lâmpada respeitando o perfil: guarda o que o jogo quer e mostra só se o perfil aguenta.
+func ligar_luz(luz: Light3D, sim: bool) -> void:
+	luz.set_meta("visivel_original", sim)
+	luz.visible = sim and tem_lampadas()
+
+
+## O jogo quer essa luz acesa? (mesmo que o perfil não a desenhe)
+func luz_ligada(luz: Light3D) -> bool:
+	return bool(luz.get_meta("visivel_original", luz.visible))
 
 
 func msaa() -> Viewport.MSAA:

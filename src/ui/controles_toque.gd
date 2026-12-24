@@ -23,6 +23,7 @@ var _joy_centro := Vector2.ZERO
 var _joy_pos := Vector2.ZERO
 var _olhar_idx := -1
 var _brilho_acao := 0.0
+var _desenhado: Array = []  # o que está na tela agora
 var _fonte: Font
 var _caixa := Tema.cartao(0)
 var _risco := StyleBoxFlat.new()
@@ -134,7 +135,11 @@ func _soltar_tudo() -> void:
 func _process(delta: float) -> void:
 	if _brilho_acao > 0.0:
 		_brilho_acao -= delta
-	queue_redraw()
+	# redesenha só quando muda (o toque já pede o dele): eram 60 desenhos por segundo da mesma imagem
+	var agora := [texto_acao, texto_soltar, pode_soltar, pode_mover, pode_vender, _brilho_acao > 0.0, size]
+	if agora != _desenhado:
+		_desenhado = agora
+		queue_redraw()
 
 
 func _draw() -> void:

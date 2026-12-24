@@ -47,6 +47,7 @@ var hora := 12.0
 var escuro := 0.0  # 1 = loja com as luzes apagadas (Dia 0): a luz ambiente de dentro cai
 var lampadas := 1.0  # força que as lâmpadas da loja devem ter agora (a Loja aplica)
 var estado: Dictionary = {}  # a linha da tabela já misturada pra hora de agora
+var olho := Vector3.INF  # câmera de cima acompanhando o jogador: a luz de dentro/fora é a de onde ele está
 var area_dentro := Rect2()  # chão da loja (a Loja informa): câmera aqui = olhos acostumados com o interior
 
 var _luz: DirectionalLight3D
@@ -84,7 +85,10 @@ func montar(luz: DirectionalLight3D, ambiente: Environment) -> void:
 	_do_piso.light_color = Color("#FFDDB0")
 	add_child(_do_piso)
 	_do_piso.look_at_from_position(Vector3.ZERO, Vector3(0.35, 0.75, 0.6), Vector3.FORWARD)
-	Graficos.mudou.connect(func(_q): definir_hora(hora))
+	Graficos.mudou.connect(func(_q):
+		_ambiente.glow_enabled = Graficos.tem_brilho()
+		definir_hora(hora))
+	ambiente.glow_enabled = Graficos.tem_brilho()
 	_ceu_mat = ShaderMaterial.new()
 	_ceu_mat.shader = load("res://src/loja/ceu.gdshader")
 	_ceu_mat.set_shader_parameter("nuvens", load("res://assets/texturas/ceu/nuvens.png"))
@@ -207,7 +211,8 @@ func _process(delta: float) -> void:
 	if _segue_camera:
 		global_position = Vector3(p.x, 0, p.z)
 	if area_dentro.has_area():
-		var alvo := 1.0 if area_dentro.has_point(Vector2(p.x, p.z)) and p.y < 8.0 else 0.0
+		var o := olho if olho.is_finite() else p
+		var alvo := 1.0 if area_dentro.has_point(Vector2(o.x, o.z)) and o.y < 8.0 else 0.0
 		if not is_equal_approx(_dentro, alvo):
 			_dentro = move_toward(_dentro, alvo, delta * 1.6)
 			definir_hora(hora)
