@@ -386,6 +386,31 @@ func _instanciar(c: String, esconder: Array = []) -> Node3D:
 	return raiz
 
 
+## Junta malhas soltas (irmãs ou netas de `base`) numa só, no lugar delas: um draw call por material em vez de um por peça.
+## Pra coisa montada de muitas partes que não se mexem entre si (moto, bordas de uma cuba).
+func juntar(base: Node3D, malhas: Array, nome := "Junto") -> MeshInstance3D:
+	var temp := Node3D.new()
+	for m: MeshInstance3D in malhas:
+		var c := MeshInstance3D.new()
+		c.mesh = m.mesh
+		c.material_override = m.material_override
+		c.transform = _transform_ate(m, base)
+		for s in m.get_surface_override_material_count():
+			c.set_surface_override_material(s, m.get_surface_override_material(s))
+		temp.add_child(c)
+		m.visible = false
+	var r := MeshInstance3D.new()
+	r.name = nome
+	r.mesh = _mesclar(temp)["mesh"]
+	temp.free()
+	base.add_child(r)
+	for m: MeshInstance3D in malhas:
+		if m.get_parent() != null:
+			m.get_parent().remove_child(m)
+		m.queue_free()
+	return r
+
+
 func _mesclar(original: Node3D) -> Dictionary:
 	var por_material: Dictionary = {}  # Material -> {"st": SurfaceTool, "pecas": [...], "vtx": int, "idx": int, "ok": bool}
 	var pontos: Array = []

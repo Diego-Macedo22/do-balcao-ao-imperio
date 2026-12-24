@@ -2438,6 +2438,14 @@ func _teste_mecanicas_cozinha() -> void:
 	Eventos.pedidos_mudaram.emit()
 	await _esperar(0.1)
 	checar(trilho.find_child("Ticket0", false, false) != null, "pedido anotado vira comandinha no trilho")
+	loja.abrir_montagem(b)
+	await _esperar(0.3)
+	checar(not trilho.visible, "na bancada as comandinhas saem da frente (a receita está no painel)")
+	loja.fechar_tela()
+	await _esperar(0.8)
+	checar(trilho.visible, "saiu da bancada: as comandinhas voltam")
+	var moto := loja.find_children("MotoJogador*", "", true, false)[0] as Node3D
+	checar(moto._rodas.size() == 2 and moto._visual.find_children("*", "MeshInstance3D", true, false).size() == 3, "moto = corpo + 2 rodas que giram (3 malhas, não 45)")
 	loja.tickets.clear()
 	Eventos.pedidos_mudaram.emit()
 	# pia: louça na mão vai pra pia; lavar tira um prato e conta

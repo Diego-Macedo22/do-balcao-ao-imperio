@@ -25,6 +25,14 @@ Ferramentas: Mover (verde/vermelho, gira, vende), Comprar (catálogo), Parede (a
 (retângulo, R$/m²) e Missões da **Dona Neide**: Mãos à obra → Pátio → Varanda → Porão → Mezanino (em breve).
 Código: `src/loja/modo_obra.gd`, `src/loja/obra.gd`. Próximos passos e peças que faltam: `PESQUISA_CONSTRUCAO.md`.
 
+### Cores e materiais dos móveis (24/12)
+Tocar num móvel → **Cores**: escolhe a parte (tampo, pés, assento, metal, puxador...) e toca numa bolinha: madeira (8, cada uma com
+seu veio), metal (7), pintura (14), estofado (10) ou pedra e azulejo (7). Muda na hora, é de graça, "Todas iguais" veste as peças
+repetidas e a bolinha "Original" volta ao de fábrica. Fica no save, na entrada da peça: `"acabamento": {"tampo": "madeira/nogueira"}`.
+- Cores e quais materiais cada parte aceita: `data/acabamentos.json`. Código: `src/core/acabamentos.gd` e `src/ui/painel_acabamento.gd`.
+- Um móvel entra sozinho no sistema quando os materiais do .glb se chamam `<id>_<parte>` (`DIRECAO_ARTE.md`, seção 2).
+- Modelo com atlas próprio (Duet): só cor, metal e brilho mudam; a textura fica.
+
 ## 2º andar e escada (20/12)
 Missão **Laje nova** da Dona Neide (nível 3, depois do Pátio) libera o 2º andar: o teto vira laje andável
 (`Loja.ALTURA_ANDAR` = 3,18 m) com guarda-corpo em volta. A **Escada** (aba Obra, R$ 450) só vai no térreo,

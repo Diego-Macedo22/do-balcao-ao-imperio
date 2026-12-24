@@ -58,6 +58,7 @@ func montar(p_ingredientes: Array) -> void:
 		interno.material_override = _material_cuba(false)
 		cuba.add_child(interno)
 		var mat_borda := Visuais.material(Color("#DDE2E6"))
+		var bordas := []
 		for lado in 4:
 			var parede := MeshInstance3D.new()
 			var pm := BoxMesh.new()
@@ -69,6 +70,8 @@ func montar(p_ingredientes: Array) -> void:
 				(meio.y if lado == 0 else -meio.y) if ao_longo_x else 0.0)
 			parede.material_override = mat_borda
 			cuba.add_child(parede)
+			bordas.append(parede)
+		Visuais.juntar(cuba, bordas, "Bordas")
 		_cubas[ing] = {"no": cuba, "fundo": interno, "n": -1, "pecas": Node3D.new()}
 		cuba.add_child(_cubas[ing]["pecas"])
 	if not Eventos.estoque_mudou.is_connected(atualizar):
@@ -99,17 +102,35 @@ func atualizar() -> void:
 		for filho in pecas.get_children():
 			filho.queue_free()
 		(c["fundo"] as MeshInstance3D).material_override = _material_cuba(n == 0)
+		if n == 0:
+			continue
+		# as pecinhas são todas iguais: uma MultiMesh desenha a cuba inteira de uma vez
+		var p := _peca(ing)
+		var caixa := Vitrine.caixa_de(p)
+		var lugares: Array[Transform3D] = []
 		for k in n:
-			var p := _peca(ing)
 			var camada := int(k / 4)
 			var canto := k % 4
 			var desloc := Vector3((canto % 2 - 0.5) * 0.065, 0.0, (int(canto / 2) - 0.5) * 0.07) * _escala_peca
 			if camada % 2 == 1:
 				desloc = desloc.rotated(Vector3.UP, PI / 4.0) * 0.7  # a de cima assenta nos vãos
-			var caixa := Vitrine.caixa_de(p)
 			p.position = desloc + Vector3(0, ESPESSURA + camada * caixa.size.y * p.scale.y * 0.8 - caixa.position.y * p.scale.y, 0)
 			p.rotation.y = float((k * 73) % 360) * PI / 180.0
-			pecas.add_child(p)
+			lugares.append(p.transform)
+		for mi: MeshInstance3D in p.find_children("*", "MeshInstance3D", true, false):
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = mi.mesh
+			mm.instance_count = n
+			var dentro := Visuais._transform_ate(mi, p)
+			for k in n:
+				mm.set_instance_transform(k, lugares[k] * dentro)
+			var mmi := MultiMeshInstance3D.new()
+			mmi.multimesh = mm
+			mmi.material_override = mi.material_override
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # dentro da cuba não se vê
+			pecas.add_child(mmi)
+		p.free()
 
 
 func _peca(ing: String) -> Node3D:

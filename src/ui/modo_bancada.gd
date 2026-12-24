@@ -24,6 +24,7 @@ var _fantasma: Node3D
 var _alvos: Array = []  # [{nome, no}]
 var _dica_faca: Label3D
 var _sobre := -1
+var _trilho: Node3D
 var _saindo := false
 var _mira: MeshInstance3D  # anel amarelo no pote/cuba embaixo do mouse
 # minigame de mira (Mira): sombra de onde cai e marquinha do meio
@@ -62,6 +63,10 @@ func iniciar(p_bancada: Node3D, lista: Array) -> void:
 	ingredientes = lista
 	name = "ModoBancada"
 	bancada.add_child(self)
+	# a receita já está no painel: as comandinhas penduradas só tapariam os potes
+	_trilho = bancada.get_node_or_null("TrilhoTickets")
+	if _trilho != null:
+		_trilho.visible = false
 	_montar_potes()
 	_montar_alvos()
 	_montar_camera()
@@ -117,6 +122,8 @@ func _acabar() -> void:
 
 
 func _exit_tree() -> void:
+	if _trilho != null and is_instance_valid(_trilho):
+		_trilho.visible = true
 	if _cam_antiga != null and is_instance_valid(_cam_antiga) and _cam != null and _cam.current:
 		_cam_antiga.current = true
 

@@ -45,9 +45,17 @@ No Godot: **Editor → Gerenciar modelos de exportação → Baixar**, configura
 - `src/` — código (Claude). `src/core` = sistemas centrais, `src/loja` = loja genérica, `src/ramos/lanchonete` = o que é só da lanchonete.
 - `tests/` — testes automáticos.
 
+## Padrões do jogo
+
+- `DIRECAO_ARTE.md` — forma, materiais, cor, luz, ícones e som. Leia antes de fazer qualquer modelo, tela ou som novo.
+- `REFERENCIAS_VISUAIS.md` — fichas e referências de cada móvel e equipamento. `AUDIO.md` — cada som, o que faz e como foi medido.
+- `fontes_blender/estudio/` — gera modelos, texturas e ícones. `fontes_audio/gerar.py` — gera os sons.
+
 ## Testes
 
 ```
-godot --headless res://tests/testes.tscn
+tests/rodar.sh 6                             # a suíte em 6 processos ao mesmo tempo (~1 min)
+godot --headless res://tests/testes.tscn     # num processo só
 ```
-Sai com código 0 se tudo passou. Prints do jogo rodando (precisa de tela): `godot res://tests/prints.tscn -- <pasta>`.
+Sai com código 0 se tudo passou. Peso na tela: `godot res://tests/medir_desempenho.tscn`. Luz em várias horas: `res://tests/luz.tscn`.
+Interface: `res://tests/prints_ui.tscn`. Cores dos móveis: `res://tests/prints_cores.tscn`. Prints do jogo rodando (precisa de tela): `godot res://tests/prints.tscn -- <pasta>`.

@@ -35,8 +35,26 @@ func _ready() -> void:
 	_visual = (load(c) as PackedScene).instantiate() if ResourceLoader.exists(c) \
 		else Visuais.placeholder(Vector3(0.63, 1.06, 1.48), {"cor": Color("#E4572E")})
 	add_child(_visual)
-	for n in _visual.find_children("roda_*", "Node3D", true, false):
-		_rodas.append(n)
+	# 45 pecinhas viram 3 malhas: o corpo e as duas rodas, que giram cada uma no seu eixo
+	for lado in ["roda_frente", "roda_tras"]:
+		var eixo := _visual.find_child(lado, true, false) as MeshInstance3D
+		if eixo == null:
+			continue
+		var roda := Node3D.new()
+		_visual.add_child(roda)
+		roda.position = Visuais._transform_ate(eixo, _visual).origin
+		var partes := _visual.find_children(lado + "*", "MeshInstance3D", true, false)
+		for p: MeshInstance3D in partes:
+			p.owner = null
+			var xf := Visuais._transform_ate(p, _visual)
+			p.get_parent().remove_child(p)
+			roda.add_child(p)
+			p.transform = Transform3D(Basis(), -roda.position) * xf
+		Visuais.juntar(roda, partes, "Roda")
+		_rodas.append(roda)
+	var corpo := _visual.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.name != "Roda")
+	if corpo.size() > 1:
+		Visuais.juntar(_visual, corpo, "Corpo")
 	estacionar()
 
 
