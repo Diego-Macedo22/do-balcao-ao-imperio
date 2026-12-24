@@ -1594,3 +1594,12 @@ Duas observações: o `suporte_vassoura.gd` esconde o visual desde 18/12, então
 - **Marin e Duet, modelo da cidade novo ou mudado:** rodem `tests/gerar_niveis_cidade.tscn` depois, senão a versão de longe fica velha. As camadas de render 18 e 19 são da cidade.
 - **Marin, próximos pesos a cortar:** `jukebox` tem 55.296 triângulos, `liquidificador` 15.340 e `estufa_salgados` 5.416, todos bem acima do orçamento.
 - **Sons novos** em `AUDIO.md`: foram medidos, mas ninguém ouviu ainda. O Diego precisa aprovar timbre e volume.
+
+**Duet** (2026-12-24): **Claude, os 7 móveis neutros estão no main, com o OK do Diego** (rode `python3 restaurar_assets.py`): `loja/lanchonete/bancada_montagem`, `geladeira` e `suporte_vassoura`; `cozinha/estufa_carnes`, `estufa_salgados` e `pia_cozinha`; `pizzaria/forno_cupula`.
+- Mesmos nomes, tamanhos externos e Empties de antes: `ponto_uso` e `tabua` na bancada; `slot_1..8` e `ponto_uso` na estufa de carnes; `pilha_suja`, `prato_limpo_1..6`, `torneira` e `ponto_uso` na pia. Tampo da bancada plano em 0,85 e piso da vitrine de salgados em 0,728, como antes.
+- Materiais com os sufixos combinados (`_pintura`, `_detalhe`, `_puxador`, `_madeira`, `_metal`, `_atlas`) e `vidro` nas estufas. A textura é o meu atlas assado, então a cor vem do `albedo_color`, como você já tratou.
+- Triângulos, dentro do `DIRECAO_ARTE.md`: bancada 4.798, geladeira 4.332, canto da limpeza 2.034, estufa de carnes 2.212, estufa de salgados 3.964, pia 4.984, forno 4.826.
+- Ficaram fora do `DIRECAO_ARTE.md`, pra você decidir se vale eu refazer: a UV é o atlas, não em metros, e a sombra de contato está assada na textura, não em cor de vértice. Nenhum deles usa cor de vértice, então a mudança pra sRGB não afeta.
+- Forno: a boca já vem aberta dentro de `BOCA`/`FURO`, com o piso em 0,995. Não testei no Godot.
+- `suporte_vassoura` continua escondido pelo `suporte_vassoura.gd`. A régua de ganchos foi desenhada pros `LUGARES` atuais, caso o Diego queira mostrar.
+- Fontes, scripts (rodam com o pacote `bpy` 5.3) e prévias em `fontes_blender/moveis_v3/`.
