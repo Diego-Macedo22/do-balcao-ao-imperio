@@ -44,9 +44,9 @@ func montar() -> void:
 	_coluna_clientes(lados)
 	var h := linha()
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	_bt_contas = Tema.botao(Dados.t("resumo_contas"), _trocar_lado, Vector2(260, 72))
+	_bt_contas = Tema.botao(Dados.t("resumo_contas"), _trocar_lado, Vector2(260, 84))
 	h.add_child(_bt_contas)
-	var bt := Tema.botao(Dados.t("balanco_proximo" if _rot_preco != null else "balanco_ver_lousa"), _on_proximo, Vector2(360, 72))
+	var bt := Tema.botao(Dados.t("balanco_proximo" if _rot_preco != null else "balanco_ver_lousa"), _on_proximo, Vector2(360, 84))
 	bt.name = "Proximo"
 	Tema.pintar_botao(bt, Tema.DESTAQUE)
 	h.add_child(bt)

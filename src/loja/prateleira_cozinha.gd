@@ -72,7 +72,7 @@ func _mostrar_estoque() -> void:
 		var n := int(Jogo.estoque_reserva[ing])
 		if n <= 0 or not Dados.produtos.has(ing):
 			continue
-		if i >= ANDARES.size() * SLOTS_POR_ANDAR:
+		if i >= ANDARES_ESTOQUE.size() * SLOTS_POR_ANDAR:
 			break
 		var x := (float(i % SLOTS_POR_ANDAR) - 1.0) * tamanho.x / 3.2
 		var slot := Node3D.new()

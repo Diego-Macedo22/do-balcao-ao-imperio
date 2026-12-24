@@ -6,6 +6,7 @@ extends RefCounted
 var nome := ""
 var membros: Array = []  # Cliente; o primeiro é quem fala no balcão
 var notas: Array = []
+var _da_equipe := false  # o cozinheiro faz um por vez: o prazo do brinde é maior
 var _primeiro := -1.0  # hora em que o primeiro foi servido
 
 
@@ -48,14 +49,21 @@ func fala() -> String:
 	return Dados.t("turma_fala", {"nome": nome, "n": membros.size(), "pedidos": ", ".join(pedidos), "ultimo": ultimo})
 
 
+## Um foi embora sem comer: o brinde vale pra quem ficou.
+func saiu(c: Cliente) -> void:
+	membros.erase(c)
+
+
 ## Um da turma recebeu o lanche. Devolve a gorjeta do brinde (só no último, e só se comeram juntos).
-func recebeu(nota: float, agora: float) -> float:
+func recebeu(nota: float, agora: float, da_equipe := false) -> float:
+	_da_equipe = _da_equipe or da_equipe
 	notas.append(nota)
 	if _primeiro < 0.0:
 		_primeiro = agora
 	if notas.size() < membros.size():
 		return 0.0
-	var juntos := agora - _primeiro <= float(cfg("janela", 30.0))
+	var janela := float(cfg("janela_equipe", 35.0)) * membros.size() if _da_equipe else float(cfg("janela", 30.0))
+	var juntos := agora - _primeiro <= janela
 	var bom: bool = notas.all(func(n): return float(n) >= float(cfg("nota", 3.5)))
 	return float(cfg("gorjeta", 2.0)) * membros.size() if juntos and bom else 0.0
 

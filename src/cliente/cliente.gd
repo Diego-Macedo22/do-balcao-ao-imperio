@@ -355,6 +355,7 @@ func _andar(delta: float) -> void:
 	passo *= fator
 	_mover_com_cuidado(dir * passo + _separacao() * delta * 3.0)
 	velocidade_atual = (global_position - antes) / maxf(delta, 0.0001)
+	_conferir_preso(delta)
 	# vira pra onde anda, suavemente
 	rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), minf(1.0, delta * GIRO))
 	if not _andando:
@@ -363,6 +364,25 @@ func _andar(delta: float) -> void:
 	if not _animado:
 		_passo += delta * 10.0
 		_corpo.position.y = absf(sin(_passo)) * 0.05
+
+
+var _preso := 0.0  # segundos sem avançar no caminho
+var _marco := Vector3.INF  # onde estava na última conferida
+
+
+## Um esbarrão tira o cliente da linha do caminho e ele pode ficar empurrando a quina da porta pra sempre.
+## Sem avançar por 2 s, refaz o caminho dali; em 8 s passa por cima da quina (o dia não pode ficar preso).
+func _conferir_preso(delta: float) -> void:
+	if _rota.is_empty() or global_position.distance_to(_marco) > 0.3:
+		_marco = global_position
+		_preso = 0.0
+		return
+	var antes := _preso
+	_preso += delta
+	if _preso > 8.0:
+		global_position = Vector3(_rota[0].x, global_position.y, _rota[0].z)
+	elif floori(_preso / 2.0) > floori(antes / 2.0):
+		recalcular_rota()
 
 
 ## Empurrãozinho pra longe de quem está perto demais (outros clientes e o jogador).
@@ -429,6 +449,8 @@ func tem_conversa() -> bool:
 
 ## Esperando com o prato que não vai sair (faltou coisa, a loja fechou, passou da hora): dá pra conversar.
 func quer_satisfacao() -> bool:
+	if estado == "esperando" and loja != null and loja.has_method("equipe_travada") and loja.equipe_travada(self):
+		return true  # o cozinheiro pegou o pedido e ficou sem ingrediente
 	return estado == "esperando" and not reservado and loja != null and loja.has_method("consegue_fazer") \
 		and (paciencia < 0.0 or Jogo.fase == "fechando" or not loja.consegue_fazer(pedido))
 
@@ -442,7 +464,7 @@ func _atualizar_paciencia(delta: float) -> void:
 		ritmo *= float(Dados.clientes.get("ritmo_fila", 0.25))
 	ritmo *= float(fixo.get("ritmo_paciencia", 1.0))
 	# varanda (missão da obra): na mesa do pátio, com toldo, o cliente espera mais tranquilo
-	if not assento.is_empty() and assento.get("mesa") is Node3D and Obra.liberado("varanda") \
+	if not assento.is_empty() and is_instance_valid(assento.get("mesa")) and Obra.liberado("varanda") \
 			and loja.has_method("no_patio") and loja.no_patio((assento["mesa"] as Node3D).global_position):
 		ritmo *= float(Dados.construcao.get("obra", {}).get("varanda_ritmo", 0.8))
 	# no tutorial, enquanto o jogador está dentro da bancada (ou lendo o livro), o cliente espera sem perder paciência
@@ -665,7 +687,7 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 	if pagamento["paga"] and pedido.fiado != "":
 		Bairro.fechar_conta(self)  # vai pro caderninho ou fica por conta da casa
 	Jogo.registrar_atendimento(nota)
-	var brinde := turma.recebeu(nota, loja.relogio) if turma != null else 0.0
+	var brinde := turma.recebeu(nota, loja.relogio, pedido.responsavel != "jogador") if turma != null else 0.0
 	if brinde > 0.0:
 		pagamento["gorjeta"] = float(pagamento.get("gorjeta", 0.0)) + brinde
 		loja.brinde_da_turma(turma, brinde)

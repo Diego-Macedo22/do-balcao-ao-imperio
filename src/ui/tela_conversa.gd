@@ -120,8 +120,8 @@ func _botao_opcao(i: int, op: Dictionary) -> Button:
 
 ## O que falta pra poder escolher ("" = pode).
 static func motivo(op: Dictionary) -> String:
-	if Jogo.dinheiro < float(op.get("precisa", 0.0)):
-		return Dados.t("conversa_falta_dinheiro", {"valor": Dados.reais(float(op["precisa"]))})
+	if float(op.get("precisa", 0.0)) > 0.0 and Jogo.dinheiro < float(op["precisa"]):
+		return Dados.t("conversa_falta_dinheiro", {"valor": Dados.reais(float(op.get("precisa", 0.0)))})
 	if str(op.get("ef", {}).get("fiado", "")) == "casa" and Jogo.nivel < 5 and int(Bairro.hoje().get("cortesias", 0)) > 0:
 		return Dados.t("conversa_so_uma")  # casa pequena não aguenta dar lanche toda hora
 	for ing in op.get("precisa_estoque", {}):
@@ -137,11 +137,22 @@ func _campo_apelido() -> void:
 	_nome_novo = LineEdit.new()
 	_nome_novo.placeholder_text = Dados.t("conversa_apelido_seu")
 	_nome_novo.max_length = 18
-	_nome_novo.custom_minimum_size = Vector2(LARGURA - 130.0, 64)
+	_nome_novo.custom_minimum_size = Vector2(LARGURA - 130.0, 80)
 	_nome_novo.add_theme_font_size_override("font_size", 24)
+	var papel := StyleBoxFlat.new()
+	papel.bg_color = Color("#FFF8EA")
+	papel.border_color = Color("#8A63D2")
+	papel.set_border_width_all(3)
+	papel.set_corner_radius_all(14)
+	papel.set_content_margin_all(14)
+	for est in ["normal", "focus"]:
+		_nome_novo.add_theme_stylebox_override(est, papel)
+	_nome_novo.add_theme_color_override("font_color", Tema.TEXTO)
+	_nome_novo.add_theme_color_override("caret_color", Tema.TEXTO)
+	_nome_novo.add_theme_color_override("font_placeholder_color", Color(Tema.TEXTO, 0.55))
 	_nome_novo.text_submitted.connect(func(_t): _apelido_escrito())
 	h.add_child(_nome_novo)
-	h.add_child(Tema.botao(Dados.t("conversa_apelido_ok"), _apelido_escrito, Vector2(120, 64)))
+	h.add_child(Tema.botao(Dados.t("conversa_apelido_ok"), _apelido_escrito, Vector2(120, 80)))
 
 
 func _apelido_escrito() -> void:

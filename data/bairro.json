@@ -37,10 +37,10 @@
     "fama_memoria": 0.75
   },
   "falas_caro": ["Gostoso. Mas esse preço vem com o prato junto?", "Por esse valor eu achei que ia ganhar um brinde.", "Tá salgado. E não é a batata.", "Bom, viu? Agora é voltar a pé pra economizar.", "Meu bolso mandou lembranças. De longe."],
-  "cafezinho": ["Por conta da casa? Agora eu sou obrigado a gostar daqui.", "Olha o tratamento! Vou contar pra todo mundo.", "Cafezinho sem pedir? Isso é amor ou é o preço subindo?", "Opa! Agora eu espero até o ano que vem.", "Hum... passado na hora. Cê me ganhou."],
+  "cafezinho": ["Por conta da casa? Agora não tem jeito, eu gosto daqui.", "Olha o tratamento! Vou contar pra todo mundo.", "Cafezinho sem pedir? Isso é amor ou é o preço subindo?", "Opa! Agora eu espero até o ano que vem.", "Hum... passado na hora. Cê me ganhou."],
   "turmas": {
-    "_doc": "Grupos (src/cliente/turma.gd). chance: por cliente que chegaria; chance_correria: durante o almoço da firma. janela: segundos entre o primeiro e o último servido pra valer o brinde. gorjeta: por pessoa.",
-    "dia": 3, "por_dia": 2, "maximo": 3, "chance": 0.15, "chance_correria": 0.5, "janela": 30.0, "nota": 3.5, "gorjeta": 2.0, "paciencia": 1.3,
+    "_doc": "Grupos (src/cliente/turma.gd). chance: por cliente que chegaria; chance_correria: durante o almoço da firma. janela: segundos entre o primeiro e o último servido pra valer o brinde; janela_equipe: por pessoa, quando é o cozinheiro da casa que faz. gorjeta: por pessoa.",
+    "dia": 3, "por_dia": 2, "maximo": 3, "chance": 0.15, "chance_correria": 0.5, "janela": 30.0, "janela_equipe": 35.0, "nota": 3.5, "gorjeta": 2.0, "paciencia": 1.3,
     "nomes": ["Turma da obra", "Pessoal da firma", "Time da pelada", "Ensaio do coral", "Clube do dominó", "Turma da escola", "Comissão da festa junina", "Família da rua de trás"],
     "brinde": ["Todo mundo com prato na mesa? Isso é um milagre. Brinde!", "Chegou tudo junto! Ninguém precisou roubar batata de ninguém.", "Foto antes de comer! ...Não, depois. Tô com fome.", "Um brinde à cozinha! E a quem vai pagar, que não sou eu."],
     "separado": ["O primeiro já terminou e agora tá olhando pro meu.", "A gente veio junto, mas comeu em capítulos.", "Tudo bem, eu dividi o dele."]
@@ -49,7 +49,7 @@
   "amigos": {"bia": ["enzo"], "enzo": ["bia"], "bruno": ["gabi"], "gabi": ["bruno"], "cabo_nunes": ["seu_otavio"], "seu_otavio": ["cabo_nunes"]},
   "apelidos": {
     "_doc": "Só de pedido e de acontecimento. Nunca do corpo, da cor, do sotaque ou da idade.",
-    "queimou": ["Carvão", "Bem-Passado"],
+    "queimou": ["Fumacinha", "Bem-Passado"],
     "chuva": ["Chuvisco", "Guarda-Chuva"],
     "rush": ["Pé-Quente", "Hora do Rush"],
     "festival": ["Pé na Lousa"],
@@ -75,7 +75,7 @@
   },
   "fala_volta": ["Volto amanhã! De verdade.", "Achei minha lanchonete.", "Agora vocês não se livram de mim."],
   "fala_juro": ["Nunca mais piso aqui! ...Provavelmente."],
-  "chamados": ["Chefia, uma palavrinha?", "Ô, chefia... chega mais.", "Posso falar com o dono?", "Rapidinho, chefia: um assunto."],
+  "chamados": ["Chefia, uma palavrinha?", "Ô, chefia... chega mais.", "Tem um minutinho?", "Rapidinho, chefia: um assunto."],
   "sempre": ["O de sempre, chefia!", "Aquele meu, você sabe.", "O de sempre. Lembra qual é?"],
   "sempre_certo": ["Você lembrou! Tô em casa.", "É por isso que eu não vou no Bigode.", "Sabia que você sabia."],
   "sempre_errado": ["Quase! É {certo}. Mas valeu a tentativa.", "Ih... esse é de outra pessoa. O meu é {certo}.", "Hmm, não. {certo}. Sem mágoa!"],
@@ -154,8 +154,8 @@
       "fala": ["Eu tava passando do outro lado da rua pra você não me ver. Aí choveu vergonha. Vim resolver os R$ {deve}.", "Sumi, eu sei. Fiquei com vergonha dos R$ {deve}. O lanche do outro lado é horrível."],
       "opcoes": [
         {"t": "Que bom que você voltou!", "r": "Toma, tá tudo aqui. E um pouquinho a mais, pela vergonha.", "ef": {"v": 2, "paga_extra": 1.25, "palavra": 25, "coracao": 1}},
-        {"t": "Paga metade e tá certo", "r": "Metade? Você é o melhor dono de lanchonete da rua. E olha que são dois!", "ef": {"v": 3, "paga_extra": 0.5, "palavra": 20, "coracao": 1, "fato": "ajudado"}},
-        {"t": "E o juros do sumiço?", "r": "Aqui. Com juros e sem graça.", "ef": {"v": -1, "paga_extra": 1.5}}]},
+        {"t": "Paga metade e tá certo", "r": "Metade? Essa é a melhor lanchonete da rua. E olha que são duas!", "ef": {"v": 3, "paga_extra": 0.5, "palavra": 20, "coracao": 1, "fato": "ajudado"}},
+        {"t": "E os juros do sumiço?", "r": "Aqui. Com juros e sem graça.", "ef": {"v": -1, "paga_extra": 1.5}}]},
 
     {"id": "apelido", "quem": "rosto", "so_agenda": true, "especial": "apelido", "padrao": 0, "repete": 0,
       "fala": ["Já é a {visitas}ª vez que eu venho e ninguém me chama por nada. Já sou de casa ou não sou?"], "opcoes": []},
@@ -165,7 +165,7 @@
       "opcoes": [
         {"t": "Hoje é por nossa conta", "r": "Agora eu fico sem graça de reclamar. Golpe baixo. Gostei.", "ef": {"fiado": "casa", "v": 3, "coracao": 2, "fato": "ajudado"}},
         {"t": "Senta que eu faço direito", "r": "Quero ver, hein. Tô de olho e de estômago aberto.", "ef": {"v": 1}},
-        {"t": "Você não disse que era nunca mais?", "r": "Disse. Fui dramático. Vamos fingir que não ouvi essa.", "ef": {"v": -1}}]},
+        {"t": "Você não disse que era nunca mais?", "r": "Disse. Foi drama meu. Vamos fingir que não ouvi essa.", "ef": {"v": -1}}]},
 
     {"id": "boato_fogo", "quem": "vizinho", "se": {"fato": ["queimou", 1]}, "repete": 4, "peso": 4, "padrao": 0,
       "fala": ["Tão dizendo na rua que pegou fogo aqui e vieram três caminhões de bombeiro. É verdade?"],
@@ -284,7 +284,7 @@
         {"t": "Deve ter sido a gaivota", "r": "...Eu SABIA. Nunca confiei nelas.", "ef": {"v": 1, "xp": 10}}]},
 
     {"id": "cabo_silencio", "quem": "cabo_nunes", "se": {"v": 1}, "padrao": 1,
-      "fala": ["Recebemos uma denúncia: 'cheiro bom demais na rua, ninguém consegue trabalhar'. O senhor confirma a autoria?"],
+      "fala": ["Recebemos uma denúncia: 'cheiro bom demais na rua, ninguém consegue trabalhar'. A casa confirma a autoria?"],
       "opcoes": [
         {"t": "Confesso. Fui eu e a chapa", "r": "Vou ter que apreender um lanche como prova.", "ef": {"v": 2, "rep": 0.05}},
         {"t": "Só falo na presença do meu ketchup", "r": "Direito dele. Do ketchup, digo.", "ef": {"v": 2}},

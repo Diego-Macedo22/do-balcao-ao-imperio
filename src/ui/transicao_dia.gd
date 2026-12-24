@@ -184,7 +184,7 @@ func _mostrar_folha() -> void:
 	_lista = VBoxContainer.new()
 	_lista.add_theme_constant_override("separation", 8)
 	v.add_child(_lista)
-	_bt = Tema.botao(Dados.t("transicao_comecar"), _sair, Vector2(360, 72))
+	_bt = Tema.botao(Dados.t("transicao_comecar"), _sair, Vector2(360, 84))
 	_bt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_bt.modulate.a = 0.0
 	v.add_child(_bt)

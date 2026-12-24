@@ -322,10 +322,17 @@ func _ponto_simulado(obj: ObjetoLoja, nome: String, xf: Transform3D) -> Vector3:
 func _ocupada(obj: ObjetoLoja) -> bool:
 	var meia := Vector2(obj.tamanho.x, obj.tamanho.z) / 2.0 + Vector2.ONE * OCUPADO
 	for c in loja.clientes:
-		if is_instance_valid(c) and c.estado != "saindo" \
-				and _dentro(c.global_position, obj.global_position, meia, obj.rotation.y):
+		if not is_instance_valid(c) or c.estado == "saindo":
+			continue
+		if _dentro(c.global_position, obj.global_position, meia, obj.rotation.y):
 			return true
+		if not c.assento.is_empty() and (_mesmo(c.assento.get("mesa"), obj) or _mesmo(c.assento.get("obj"), obj)):
+			return true  # ainda está andando, mas o lugar já é dele
 	return false
+
+
+static func _mesmo(a, b: ObjetoLoja) -> bool:
+	return is_instance_valid(a) and a == b
 
 
 func _em_cima_de(obj: ObjetoLoja) -> Array:

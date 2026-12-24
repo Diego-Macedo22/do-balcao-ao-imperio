@@ -34,7 +34,7 @@ func montar() -> void:
 	conteudo.add_child(corpo)
 	# lista
 	var rolar := ScrollContainer.new()
-	rolar.custom_minimum_size = Vector2(320, 430)
+	rolar.custom_minimum_size = Vector2(320, 400)
 	rolar.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	corpo.add_child(rolar)
 	_lista = VBoxContainer.new()
@@ -90,7 +90,7 @@ func montar() -> void:
 	texto.add_child(_passos)
 	var rodape := linha()
 	rodape.alignment = BoxContainer.ALIGNMENT_CENTER
-	rodape.add_child(Tema.botao(Dados.t("receitas_fechar"), _on_fechar, Vector2(300, 60)))
+	rodape.add_child(Tema.botao(Dados.t("receitas_fechar"), _on_fechar, Vector2(300, 80)))
 	_preencher_lista()
 	get_tree().paused = true
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -121,7 +121,7 @@ func _preencher_lista() -> void:
 	var primeira := ""
 	for id in receitas_ordenadas():
 		var tem: bool = disponiveis.has(id)
-		var b := Tema.botao(Dados.t("receita_" + id) + ("" if tem else "  🔒"), _mostrar.bind(id), Vector2(310, 52))
+		var b := Tema.botao(Dados.t("receita_" + id) + ("" if tem else "  🔒"), _mostrar.bind(id), Vector2(310, 64))
 		if not tem:
 			b.modulate = Color(1, 1, 1, 0.55)
 		_lista.add_child(b)

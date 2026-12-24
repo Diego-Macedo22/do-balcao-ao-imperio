@@ -80,6 +80,7 @@ func _ready() -> void:
 	await _teste_turma()
 	_teste_lousa()
 	await _teste_save_seguro()
+	await _teste_achados_do_qa()
 	var faltando: Array = Visuais.faltando.keys()
 	faltando.sort()
 	print("\nVisuais faltando (%d):\n  %s" % [faltando.size(), "\n  ".join(faltando)])
@@ -3809,6 +3810,17 @@ func _teste_bairro_na_loja() -> void:
 	Jogo.reputacao = 5.0
 	checar(is_equal_approx(Bairro.preco_justo(), 1.2), "reputação 5 sustenta 120%")
 	Jogo.preco_mult = 1.0
+	# vendeu a pia principal tendo outra: a outra assume
+	var velha := loja.pia
+	var dados_pia: Dictionary = (velha.get_meta("dados") as Dictionary).duplicate(true)
+	dados_pia["pos"] = [float(dados_pia["pos"][0]) - 1.2, 0, dados_pia["pos"][2]]
+	loja.layout["pecas"].append(dados_pia)
+	loja.colocar_peca(dados_pia)
+	loja.pecas.erase(velha)
+	loja.layout["pecas"].erase(velha.get_meta("dados"))
+	velha.queue_free()
+	loja.layout_mudou()
+	checar(loja.pia != null and loja.pia != velha, "vendeu a pia principal: a outra assume na hora")
 	# caderninho no balcão
 	checar(loja.caixa.caderninho.visible and loja.caixa.acao(j) == Dados.t("acao_caderninho"), "o caderninho fica no balcão, do lado do caixa")
 	loja.caixa.interagir(j)
@@ -3968,4 +3980,118 @@ func _teste_turma() -> void:
 	Dados.config["comer_na_mesa"] = false
 	loja.queue_free()
 	await _esperar(0.1)
+	Jogo.novo_jogo("mina")
+
+
+## Cada conserto que o QA pediu, pra não voltar.
+func _teste_achados_do_qa() -> void:
+	print("Achados do QA: cozinheiro sem ingrediente, recado que não se perde, mesa reservada, turma com equipe")
+	Jogo.novo_jogo("mina")
+	var loja := _nova_loja()
+	Jogo.dia = 5
+	Jogo.tutorial_feito = true
+	Dados.config["comer_na_mesa"] = true
+	await _esperar(0.1)
+	loja.abrir_loja()
+	loja._proximo_cliente = 9999.0
+	# 1) cozinheiro travado: dá pra conversar e liberar
+	var c := _no_balcao(loja, "")
+	loja.anotar_pedido(c, "funcionario")
+	c.reservado = true
+	var f := Funcionario.new()
+	f.cliente = c
+	f.estado = "sem_estoque"
+	loja.funcionarios_nos.append(f)
+	checar(c.quer_satisfacao() and c.acao(loja.jogador) != "", "cozinheiro sem ingrediente: o dono pode falar com o cliente")
+	f.estado = "preparando"
+	checar(not c.quer_satisfacao(), "com o lanche saindo, ninguém precisa pedir desculpa")
+	loja.funcionarios_nos.erase(f)
+	f.free()
+	loja.dispensar(c, "acabou")
+	checar(c.estado == "saindo", "liberou, e o dia pode fechar")
+	# cliente empurrando a quina da porta: percebe, refaz o caminho e chega
+	var preso := _no_balcao(loja, "")
+	preso.global_position = Vector3(-0.75, 0.0, 7.53)
+	preso._rota.clear()
+	preso._rota.append(loja.ponto_pedido)  # linha reta que a parede corta
+	Engine.time_scale = 6.0
+	for i in 40:
+		await _esperar(0.5)
+		if preso.chegou():
+			break
+	Engine.time_scale = 1.0
+	checar(preso.chegou() and preso.global_position.distance_to(loja.ponto_pedido) < 0.6, "cliente que travou na porta acha outro caminho e chega")
+	loja.despedir(preso)
+	# 7) mesa de quem ainda está andando
+	var a := _no_balcao(loja, "")
+	loja.anotar_pedido(a, "jogador")
+	checar(not a.assento.is_empty() and loja.construcao._ocupada(a.assento["mesa"]) and loja.construcao._ocupada(a.assento["obj"]),
+		"mesa e cadeira de quem está indo sentar não saem do lugar")
+	# 4) quem está comendo: o dinheiro dele vai no save
+	a.estado = "comendo"
+	a.pagamento = {"paga": true, "valor": 20.0, "gorjeta": 2.0}
+	# 2) veio pagar o fiado e o jogo fechou
+	Bairro.pendurar("bruno", 22.0)
+	Bairro.estado()["agenda"] = []
+	var b := _no_balcao(loja, "bruno")
+	b.promessa = {"quem": "bruno", "tipo": "pagar", "dia": 5}
+	var tinha := Jogo.dinheiro
+	Jogo.salvar()
+	loja.queue_free()
+	await _esperar(0.1)
+	Jogo.carregar()
+	loja = Loja.new()
+	add_child(loja)
+	await _esperar(0.1)
+	checar(is_equal_approx(Jogo.dinheiro, tinha + 22.0), "o dinheiro de quem comia não se perde")
+	checar(Bairro.marcado("bruno", "pagar"), "quem veio pagar e foi interrompido volta amanhã")
+	# 5) comprou com a porta fechada e recarregou
+	Jogo.receber(500.0, "moveis")
+	var compras := float(Jogo.registro["compras"])
+	Jogo.gastar(20.0, "compras")
+	Jogo.salvar()
+	Jogo.carregar()
+	checar(is_equal_approx(float(Jogo.registro["compras"]), compras + 20.0), "compra de porta fechada continua nas contas do dia")
+	loja.queue_free()
+	await _esperar(0.1)
+	Jogo.novo_jogo("mina")
+	Jogo.dia = 4
+	Jogo.gastar(10.0, "compras")
+	Jogo.salvar()
+	Jogo.carregar()
+	checar(is_equal_approx(float(Jogo.registro["compras"]), 10.0) and Jogo.retomar.is_empty(), "e antes de abrir um dia novo também, sem virar dia pela metade")
+	# 3) ninguém fica esquecido
+	Bairro.estado()["pessoas"]["fr_1"] = {"vinculo": 1.0, "palavra": 70, "deve": 0.0, "modelo": "cliente_normal_13", "tipo": "normal", "rosto": true, "pistas": [], "pedido": {}}
+	Bairro.pessoa("enzo")["deve"] = 15.0
+	Bairro.estado()["agenda"] = []
+	Bairro.novo_dia(_dado())
+	checar(Bairro.marcado("fr_1", "visita") and Bairro.marcado("enzo", "acerto"), "quem deve ou ainda não tem apelido sempre tem volta marcada")
+	# 6) dez ingredientes na prateleira
+	for ing in Dados.produtos:
+		Jogo.estoque_reserva[ing] = 1
+	loja = Loja.new()
+	add_child(loja)
+	await _esperar(0.1)
+	checar(is_instance_valid(loja), "prateleira com todos os ingredientes não dá erro")
+	loja.queue_free()
+	await _esperar(0.1)
+	# 8 e 9) brinde com a equipe cozinhando e com alguém a menos
+	var t := Turma.new()
+	var gente := [Cliente.new(), Cliente.new(), Cliente.new()]
+	t.membros = gente.duplicate()
+	t.recebeu(5.0, 0.0, true)
+	t.recebeu(5.0, 40.0, true)
+	checar(t.recebeu(5.0, 78.0, true) > 0.0, "com o cozinheiro fazendo, o prazo do brinde é maior")
+	t = Turma.new()
+	t.membros = gente.duplicate()
+	t.saiu(gente[1])
+	t.recebeu(5.0, 0.0)
+	checar(t.recebeu(5.0, 10.0) > 0.0, "um foi embora: o brinde vale pra quem ficou")
+	for g in gente:
+		g.free()
+	# 12) placar do rival
+	Jogo.rival = {"aberto": 2, "jogada": "normal"}
+	Jogo.dia = 5
+	checar(DiaEspecial.placar_rival(5.0, 3) == Dados.t("rival_poucos"), "com pouca gente, o Bigode não ganha no grito")
+	Dados.config["comer_na_mesa"] = false
 	Jogo.novo_jogo("mina")

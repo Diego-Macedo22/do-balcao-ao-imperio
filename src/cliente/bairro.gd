@@ -1083,10 +1083,22 @@ static func novo_dia(rng: RandomNumberGenerator) -> void:
 	b["agenda"] = (b["agenda"] as Array).filter(func(a): return not vencidos.has(a))
 	for a in vencidos:
 		_resolver_acerto(a, rng)
+	_ninguem_esquecido(rng)
 	if DiaEspecial.jogada_rival() == "promocao" and not marcado(BIGODE) and rng.randf() < 0.45 \
 			and Jogo.dia - int(b.get("bigode_dia", -99)) >= 5:
 		b["bigode_dia"] = Jogo.dia
 		agendar(0, {"quem": BIGODE, "tipo": "causo", "causo": "bigode_pao"})
+
+
+## Quem deve ou ainda não tem apelido sempre tem volta marcada, mesmo se a última visita foi interrompida.
+static func _ninguem_esquecido(rng: RandomNumberGenerator) -> void:
+	for id in estado()["pessoas"]:
+		if marcado(id):
+			continue
+		if float(pessoa(id).get("deve", 0.0)) > 0.0:
+			agendar(rng.randi_range(1, 2), {"quem": id, "tipo": "acerto"})
+		elif bool(pessoa(id).get("rosto", false)):
+			agendar(rng.randi_range(1, 2), {"quem": id, "tipo": "visita"})
 
 
 ## Linhas do "o que vem por aí" (lousa e caderninho): promessas e contas do dia `dia`.
@@ -1103,7 +1115,7 @@ static func previsao(dia: int) -> Array:
 				if a.has("por"):
 					l.append({"id": id, "t": Dados.t("previsao_indicado", {"nome": nome(id), "por": nome(str(a["por"]))})})
 				else:
-					l.append({"id": id, "t": Dados.t("previsao_visita")})
+					l.append({"id": id, "t": Dados.t("previsao_visita" if bool(pessoa(id).get("rosto", false)) else "previsao_visita_nome", {"nome": nome(id)})})
 			"causo":
 				if not id == BIGODE:
 					l.append({"id": id, "t": Dados.t("previsao_causo_rosto" if bool(pessoa(id).get("rosto", false)) else "previsao_causo", {"nome": nome(id)})})

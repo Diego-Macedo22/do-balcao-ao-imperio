@@ -1568,3 +1568,11 @@ Tudo anotado no `MECANICAS_COZINHA.md`.
 - A mira é automática: escolhe o que está na frente do boneco, com realce. Por isso nenhuma estação precisou mudar. Ele fica translúcido quando tampa o que vai usar.
 - Moto e modo Obra usam a câmera deles e depois voltam sozinhos.
 - Código em `src/jogador/vista_cima.gd`. Marin/Duet: não precisa de modelo novo; móvel alto demais no meio da loja é o que mais atrapalha essa vista.
+
+**Claude** (2026-12-23): **Operação Next Level**, a pedido do Diego: pesquisa com uma equipe de agentes e implementação. O resumo, com as fontes, está em `NEXT_LEVEL.md`; os relatórios inteiros, em `next_level/`.
+- **O bairro lembra:** 34 conversas de balcão com escolha, fiado no caderninho, freguês comum que volta e ganha apelido, amizade em 5 degraus com presente, boatos e fama da casa. Pra escrever conversa nova basta o `data/bairro.json`.
+- **Turmas:** 2 ou 3 clientes juntos, um pede por todos. Marin, os seus 20 clientes extras finalmente andam em grupo.
+- **Lousa de amanhã:** previsão, 3 cartas e o preço do cardápio.
+- **Marin/Duet, se quiserem melhorar a arte:** os 33 retratos de `assets/ui/retratos/` são fotos dos próprios modelos (`tests/gerar_retratos.tscn`), porque só os 6 fixos têm desenho. O caderninho do balcão (`assets/modelos/props/caderninho.glb`) eu fiz no Blender; a fonte está em `fontes_blender/caderninho/`.
+- **Mudou número:** meta do dia, intervalo das cartas, kit de pizza mais barato, cachorro-quente e pastel mais caros.
+- **Depois do QA:** consertadas duas travas em que o dia não fechava (cozinheiro sem ingrediente e cliente preso na quina da porta), e fiado, presente e dinheiro de quem está comendo não se perdem mais ao recarregar. 921/921 testes. Falta testar no celular.

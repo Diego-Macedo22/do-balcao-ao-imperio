@@ -80,6 +80,13 @@ Também no celular: botão do **livro de receitas** no canto de cima da tela de 
 | **Rival do outro lado da rua** | A partir do dia 4 abre a **Bigode Lanches** (o prédio de restaurante rival do Duet) bem em frente, com a placa da jogada do dia: promoção 2 por 1 (vem menos gente), boato do cabelo no lanche (clientes com menos paciência), "fechado pra reforma" (a clientela dele vem pra cá) ou normal. No fim do dia, a sua nota média contra a dele: ganhar dá um pouco de reputação, e 3 vitórias seguidas fecham o rival por um dia. `config.json` → `rival`. |
 | **Pilha na mão, só pras caixas de estoque** | Com uma caixa na mão, a geladeira oferece "pôr mais uma na pilha", até 3, de coisas diferentes. Cada estação repõe a caixa que cabe nela e as outras continuam na mão. Soltar devolve a pilha toda. Na bancada nada empilha. |
 | **Cidade 2 do Duet** | A loja fica dentro da cidade: bairros, rotatória, praia, shopping, lojas do rival e o motel de kitnets (casa do jogador). Perto vem tudo em MultiMesh, e longe vem a malha leve. A distância muda com a qualidade gráfica. |
+| **Bairro que lembra** | A partir do dia 2, até 3 conversas por dia no balcão, com 2 ou 3 respostas; muitas voltam dias depois. Amizade em 5 degraus, boatos e um título da casa que muda quem vem. Regras e falas em `data/bairro.json`. |
+| **Fiado no caderninho** | A partir do dia 3. Pendurar, dar de cortesia ou negar. Até R$ 60 por pessoa e 4 devendo; cada um tem uma palavra escondida. Quem não consegue pagar some uns dias e volta, ou paga em serviço. |
+| **Freguês com apelido** | Cliente comum bem atendido volta; na 3ª visita você batiza. Passa a ter rosto, página, costume e fiado. Até 10. |
+| **Cafezinho da casa** | Café na mão e cliente esperando: ele acalma e fica mais fácil de virar freguês. |
+| **Turmas** | A partir do dia 3, até 2 por dia. 2 ou 3 pessoas, um pedido só no balcão, a mesma mesa. Todos servidos em até 30 s = brinde e R$ 2 por pessoa. Sem castigo se não der. |
+| **Lousa de amanhã** | A partir do dia 2: previsão e 1 de 3 cartas (prato do dia, almoço pra firma, dia de prosa, preço de amigo, só no capricho, dia comum). |
+| **Preço que a reputação sustenta** | 95% + 5% por estrela. Cada 10% acima disso tira 0,4 de nota e 20% da gorjeta. |
 
 ## ⏳ Fica pra depois (o Diego decidiu)
 - **Histórias de clientes em capítulos** e **um tipo de restaurante por capítulo**. O foco agora é a lanchonete.

@@ -400,7 +400,7 @@
           "pao_hotdog",
           "salsicha"
         ],
-        "preco": 9,
+        "preco": 12,
         "peso": 2
       },
       "cachorro_ketchup": {
@@ -410,7 +410,7 @@
           "salsicha",
           "ketchup"
         ],
-        "preco": 10,
+        "preco": 14,
         "peso": 2
       },
       "cachorro_maionese": {
@@ -420,7 +420,7 @@
           "salsicha",
           "maionese"
         ],
-        "preco": 10,
+        "preco": 14,
         "peso": 1
       },
       "cachorro_ketchup_mostarda": {
@@ -431,7 +431,7 @@
           "ketchup",
           "mostarda"
         ],
-        "preco": 11,
+        "preco": 16,
         "peso": 2
       },
       "cachorro_completo": {
@@ -443,7 +443,7 @@
           "maionese",
           "mostarda"
         ],
-        "preco": 13,
+        "preco": 18,
         "peso": 1
       },
       "balde_asinhas": {
@@ -464,7 +464,7 @@
           "massa_pastel",
           "recheio_queijo"
         ],
-        "preco": 9,
+        "preco": 13,
         "peso": 2
       },
       "pastel_carne": {
@@ -473,7 +473,7 @@
           "massa_pastel",
           "recheio_carne"
         ],
-        "preco": 11,
+        "preco": 15,
         "peso": 2
       },
       "pastel_frango": {
@@ -482,7 +482,7 @@
           "massa_pastel",
           "recheio_frango"
         ],
-        "preco": 11,
+        "preco": 15,
         "peso": 1
       },
       "pastel_carne_queijo": {
@@ -492,7 +492,7 @@
           "recheio_carne",
           "recheio_queijo"
         ],
-        "preco": 13,
+        "preco": 17,
         "peso": 1
       }
     },

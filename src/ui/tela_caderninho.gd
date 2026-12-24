@@ -5,7 +5,7 @@ extends TelaBase
 ## Abre no caderninho do lado do caixa, na pausa ou na tecla B. O jogo fica pausado.
 
 const RUA := "_rua"
-const ALTURA := 450.0
+const ALTURA := 396.0
 
 var foco := ""
 var da_pausa := false
@@ -34,7 +34,7 @@ func montar() -> void:
 		_aba(id, Bairro.nome(id), Bairro.retrato(id))
 	var faltam := ClientesFixos.lista().filter(func(f): return not Jogo.fixos.has(str(f["id"]))).size()
 	if faltam > 0:
-		_lista.add_child(Tema.rotulo(Dados.t("caderninho_faltam", {"n": faltam}), 18, Color(Tema.TEXTO, 0.65)))
+		_lista.add_child(Tema.rotulo(Dados.t("caderninho_faltam", {"n": faltam}), 20, Color(Tema.TEXTO, 0.65)))
 	mostrar(foco if _botoes.has(foco) else RUA)
 	get_tree().paused = true
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -49,10 +49,10 @@ static func abas(tela: TelaBase, da_pausa_: bool) -> HBoxContainer:
 	var aqui := tela is TelaCaderninho
 	var r := Tema.botao(Dados.t("livro_receitas"), func():
 		if aqui:
-			tela.loja.abrir_receitas(da_pausa_), Vector2(230, 58))
+			tela.loja.abrir_receitas(da_pausa_), Vector2(230, 80))
 	var f := Tema.botao(Dados.t("livro_fregueses"), func():
 		if not aqui:
-			tela.loja.abrir_caderninho("", da_pausa_), Vector2(230, 58))
+			tela.loja.abrir_caderninho("", da_pausa_), Vector2(230, 80))
 	Tema.pintar_botao(f if aqui else r, Tema.DESTAQUE)
 	h.add_child(r)
 	h.add_child(f)
@@ -85,7 +85,7 @@ func _rolagem(pai: Control, largura: float) -> VBoxContainer:
 
 
 func _aba(id: String, nome: String, foto: Texture2D) -> void:
-	var b := Tema.botao(nome, mostrar.bind(id), Vector2(310, 62))
+	var b := Tema.botao(nome, mostrar.bind(id), Vector2(310, 80))
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	if foto != null:
 		b.icon = foto
@@ -132,7 +132,7 @@ func _pagina_da_pessoa(id: String) -> void:
 	v.add_child(Tema.rotulo(Dados.t("caderninho_visitas", {"n": int(Jogo.fixos.get(id, {}).get("visitas", 0)),
 		"dia": int(Jogo.fixos.get(id, {}).get("dia", 0))}), 19, Color(Tema.TEXTO, 0.75)))
 	if d < 4:
-		v.add_child(Tema.rotulo(Dados.t("caderninho_proximo_%d" % (d + 1)), 18, Color(Tema.TEXTO, 0.75)))
+		v.add_child(Tema.rotulo(Dados.t("caderninho_proximo_%d" % (d + 1)), 20, Color(Tema.TEXTO, 0.75)))
 	var deve := float(p.get("deve", 0.0))
 	if deve > 0.0:
 		_texto(Dados.t("caderninho_deve", {"valor": Dados.reais(deve), "dia": int(p.get("desde", 0))}), 24, Tema.ALERTA)

@@ -755,6 +755,9 @@ func de_dict(d: Dictionary) -> void:
 	iniciar_dia()
 	# dia interrompido (fechou o app, voltou pro menu): continua da mesma hora, com o que já foi vendido
 	retomar = d.get("em_andamento", {})
+	if retomar.get("so_contas", false):  # nem abriu a porta: só o que já comprou hoje
+		registro.merge(retomar.get("registro", {}), true)
+		retomar = {}
 	if not retomar.is_empty():
 		registro.merge(retomar.get("registro", {}), true)
 		for k in ["atendidos", "perdidos", "xp", "queimados"]:
@@ -764,7 +767,11 @@ func de_dict(d: Dictionary) -> void:
 ## Com a loja aberta, o save leva a hora e as contas do dia: recarregar não repete o dia já faturado.
 func _em_andamento() -> Dictionary:
 	if fase == "fechada":
-		return retomar  # carregou e ainda não abriu a porta: continua valendo
+		if retomar.is_empty():  # comprou antes de abrir: entra nas contas do dia mesmo se recarregar
+			return {"so_contas": true, "registro": registro.duplicate(true)}
+		var r := retomar.duplicate(true)  # carregou e ainda não abriu a porta: continua valendo
+		r["registro"] = registro.duplicate(true)
+		return r
 	var a := {"fase": fase, "registro": registro.duplicate(true), "tempo": 0.0}
 	if andamento.is_valid():
 		a.merge(andamento.call(), true)

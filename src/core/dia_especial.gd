@@ -129,12 +129,18 @@ static func placar_rival(media: float, atendidos: int) -> String:
 		return ""
 	var r := cfg("rival")
 	var dele := minf(float(r.get("media_base", 3.8)) + float(r.get("media_por_dia", 0.02)) * (Jogo.dia - int(Jogo.rival.get("aberto", Jogo.dia))), float(r.get("media_max", 4.4)))
-	if atendidos >= int(r.get("minimo_clientes", 6)) and media > dele:
+	var notas := {"sua": ("%.1f" % media).replace(".", ","), "dele": ("%.1f" % dele).replace(".", ",")}
+	if atendidos < int(r.get("minimo_clientes", 6)):
+		Jogo.rival["vitorias"] = 0
+		return Dados.t("rival_poucos")
+	if notas["sua"] == notas["dele"]:
+		return Dados.t("rival_empate", notas)
+	if media > dele:
 		Jogo.rival["vitorias"] = int(Jogo.rival.get("vitorias", 0)) + 1
 		Jogo.reputacao = minf(Jogo.reputacao + float(r.get("rep_vitoria", 0.05)), 5.0)
-		return Dados.t("rival_ganhou", {"sua": "%.1f" % media, "dele": "%.1f" % dele})
+		return Dados.t("rival_ganhou", notas)
 	Jogo.rival["vitorias"] = 0
-	return Dados.t("rival_perdeu", {"sua": "%.1f" % media, "dele": "%.1f" % dele})
+	return Dados.t("rival_perdeu", notas)
 
 
 ## Texto do começo do dia (popup), ou "" se o dia é comum.

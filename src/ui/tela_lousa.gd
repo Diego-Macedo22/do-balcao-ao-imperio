@@ -26,7 +26,7 @@ func montar() -> void:
 	linhas.add_theme_constant_override("separation", 4)
 	conteudo.add_child(linhas)
 	linhas.add_child(_giz(Dados.t("lousa_vem_ai"), 22, GIZ_AMARELO))
-	for p in Lousa.previsao().slice(0, 6):
+	for p in Lousa.previsao().slice(0, 4):
 		linhas.add_child(_giz("•  " + str(p["t"]), 21, GIZ_ROSA if str(p["tipo"]) == "rival" else GIZ))
 	conteudo.add_child(_giz(Dados.t("lousa_escolha"), 22, GIZ_AMARELO))
 	var h := linha()
@@ -40,10 +40,9 @@ func montar() -> void:
 	_rot_preco = _giz("", 22, GIZ)
 	conteudo.add_child(_rot_preco)
 	conteudo.add_child(slider_preco(_on_preco))
-	conteudo.add_child(_giz(Dados.t("balanco_preco_dica"), 18, Color(GIZ, 0.75)))
 	var pe := linha()
 	pe.alignment = BoxContainer.ALIGNMENT_CENTER
-	var bt := Tema.botao(Dados.t("lousa_abrir"), _on_abrir, Vector2(340, 72))
+	var bt := Tema.botao(Dados.t("lousa_abrir"), _on_abrir, Vector2(360, 84))
 	bt.name = "Abrir"
 	Tema.pintar_botao(bt, Tema.DESTAQUE)
 	pe.add_child(bt)
@@ -93,7 +92,7 @@ static func texto_preco(v: float) -> String:
 func _carta(op: Dictionary, i: int) -> Button:
 	var c: Dictionary = Lousa.cfg()["cartas"][op["id"]]
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(330, 212)
+	b.custom_minimum_size = Vector2(330, 184)
 	b.pressed.connect(func():
 		escolher(i)
 		Visuais.tocar("pop_ui", -4.0))
@@ -104,7 +103,7 @@ func _carta(op: Dictionary, i: int) -> Button:
 	b.add_child(v)
 	var t := _giz(Lousa.titulo(op), 25, GIZ)
 	t.add_theme_font_override("font", Tema.fonte(true))
-	for l: Label in [t, _giz("+ " + str(c["bom"]), 19, GIZ_VERDE), _giz("− " + str(c["ruim"]), 19, GIZ_ROSA)]:
+	for l: Label in [t, _giz("+ " + str(c["bom"]), 20, GIZ_VERDE), _giz("− " + str(c["ruim"]), 20, GIZ_ROSA)]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(l)
