@@ -72,6 +72,7 @@ func _ready() -> void:
 		_teste_bandeja_solta,
 		_teste_obra,
 		_teste_modo_obra,
+		_teste_botao_obra,
 		_teste_andar2,
 		_teste_moto,
 		_teste_som]
@@ -3469,6 +3470,77 @@ func _teste_moto() -> void:
 	checar(j.moto == null and m.get_parent() == loja and m.acao(j) == Dados.t("acao_subir_moto"), "desceu: a moto fica onde parou")
 	m.estacionar()
 	checar(m.position.is_equal_approx(MotoJogador.PARADA), "de manhã volta pra vaga")
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+## O botão Obra com entrada de verdade (o evento passa pela tela, não chama a função direto).
+func _teste_botao_obra() -> void:
+	print("Botão Obra: toque, clique e tecla abrem de verdade")
+	Jogo.demo = false
+	Jogo.novo_jogo("mina")
+	var loja := _nova_loja()
+	Jogo.fase = "fechada"
+	var antes := Jogo.controles_toque
+	for toque in [1, 0]:
+		Jogo.controles_toque = toque
+		loja.hud.mostrar_controles(true)
+		await _esperar(0.1)
+		var b: Button = loja.hud.botao_obra
+		var r := b.get_global_rect()
+		checar(b.is_visible_in_tree() and get_viewport().get_visible_rect().encloses(r), "botão Obra inteiro na tela (toque %d)" % toque)
+		for frac in [Vector2(0.5, 0.5), Vector2(0.06, 0.1), Vector2(0.94, 0.9)]:
+			var p: Vector2 = r.position + r.size * frac
+			for apertado in [true, false]:
+				var e: InputEvent
+				if toque == 1:
+					e = InputEventScreenTouch.new()
+				else:
+					e = InputEventMouseButton.new()
+					e.button_index = MOUSE_BUTTON_LEFT
+				e.position = p
+				e.pressed = apertado
+				get_viewport().push_input(e, true)
+			await _esperar(0.05)
+			checar(loja.modo_obra != null, "%s no botão Obra em %s abre" % ["toque" if toque == 1 else "clique", frac])
+			if loja.modo_obra != null:
+				loja.modo_obra.fechar()
+			await _esperar(0.05)
+	var tecla := InputEventKey.new()
+	tecla.physical_keycode = KEY_O
+	tecla.keycode = KEY_O
+	tecla.pressed = true
+	get_viewport().push_input(tecla)
+	checar(loja.modo_obra != null, "tecla O abre a obra (mouse preso na câmera)")
+	get_viewport().push_input(tecla)
+	checar(loja.modo_obra == null, "tecla O fecha")
+	loja.abrir_obra()
+	var esc := InputEventKey.new()
+	esc.keycode = KEY_ESCAPE
+	esc.physical_keycode = KEY_ESCAPE
+	esc.pressed = true
+	get_viewport().push_input(esc)
+	checar(loja.modo_obra == null and not loja.tem_tela_aberta(), "Esc sai da obra sem abrir a pausa")
+	# dedo no joystick ao abrir: não volta andando sozinho
+	Jogo.controles_toque = 1
+	loja.hud.mostrar_controles(true)
+	loja.jogador.mover_toque = Vector2(0, -1)
+	loja.abrir_obra()
+	loja.modo_obra.fechar()
+	checar(loja.jogador.mover_toque == Vector2.ZERO, "joystick solto ao voltar da obra")
+	# qualquer outro botão solto na tela (ex.: Pular tutorial) também funciona no toque, e só uma vez
+	var vezes := [0]
+	var solto := Tema.botao("Teste", func(): vezes[0] += 1, Vector2(120, 60))
+	loja.ui.add_child(solto)
+	solto.position = Vector2(300, 300)
+	await _esperar(0.05)
+	for apertado in [true, false]:
+		var dedo := InputEventScreenTouch.new()
+		dedo.position = solto.get_global_rect().get_center()
+		dedo.pressed = apertado
+		get_viewport().push_input(dedo, true)
+	checar(vezes[0] == 1, "botão solto na tela recebe o toque uma vez (%d)" % vezes[0])
+	Jogo.controles_toque = antes
 	loja.queue_free()
 	await _esperar(0.1)
 

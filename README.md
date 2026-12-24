@@ -12,7 +12,7 @@ Comece pelo `DESIGN.md` (a ideia completa do jogo) e pelo `PESQUISA.md` (pesquis
 2. Abra o Godot → **Importar** → escolha o arquivo `project.godot` desta pasta.
 3. Aperte **F5** (ou o botão ▶).
 
-Controles no computador: **WASD** anda, **mouse** olha (clique na tela para prender o mouse), **E**/clique age, **Q**/botão direito solta o item, **Esc** pausa. Controle de videogame também funciona.
+Controles no computador: **WASD** anda, **mouse** olha (clique na tela para prender o mouse), **E**/clique age, **Q**/botão direito solta o item, **O** abre o modo Obra (loja fechada), **Esc** pausa. Controle de videogame também funciona.
 No celular: joystick na esquerda, arrastar na direita para olhar, botão grande de ação, **Soltar** e **II** (pausa).
 
 ### Testar no celular (Android)

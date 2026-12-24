@@ -272,7 +272,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_Q: _girar_vista(-PI / 4.0)
 			KEY_E: _girar_vista(PI / 4.0)
 			KEY_R: _girar_selecao()
-			KEY_ESCAPE: fechar()
+			KEY_ESCAPE, KEY_O:
+				get_viewport().set_input_as_handled()  # senão a mesma tecla chega na loja: reabria a obra ou abria a pausa
+				fechar()
 
 
 func _girar_vista(a: float) -> void:

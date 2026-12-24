@@ -103,7 +103,7 @@ func _ready() -> void:
 	_avisos.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_avisos)
 
-	_dica_teclado = Tema.rotulo("WASD andar · mouse olhar · E/clique agir · F mover móvel · V vender · Q soltar · Esc pausa", 18, Color(Tema.TEXTO, 0.7))
+	_dica_teclado = Tema.rotulo("WASD andar · mouse olhar · E/clique agir · F mover móvel · V vender · O obra · Q soltar · Esc pausa", 18, Color(Tema.TEXTO, 0.7))
 	_ancorar(_dica_teclado, Control.PRESET_BOTTOM_LEFT, Rect2(48, -50, 900, 30))
 	_dica_teclado.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_dica_teclado.add_theme_constant_override("outline_size", 6)
@@ -183,6 +183,7 @@ func mostrar_controles(visivel: bool) -> void:
 func _process(_delta: float) -> void:
 	if botao_obra != null and loja != null:
 		botao_obra.visible = (Jogo.fase == "fechada" or Jogo.fase == "balanco") and loja.modo_obra == null and _acao.visible
+		botao_obra.text = Dados.t("obra_botao") if Jogo.usar_toque() else "[O] " + Dados.t("obra_botao")
 	Tema.justo(_topo_grade.get_parent().get_parent())
 	_hora.text = "%s · %s" % [Dados.t("hud_dia", {"dia": Jogo.dia}), loja.hora_do_dia()]
 	_dinheiro.text = "R$ " + Dados.reais(Jogo.dinheiro)

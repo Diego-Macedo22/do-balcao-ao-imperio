@@ -2,6 +2,8 @@
 # Suite inteira em fatias paralelas: os testes quase so esperam timers, entao um processo so levava 3m30.
 # Uso: tests/rodar.sh [fatias]   (sai com 1 se algo falhou ou se uma fatia nao terminou)
 cd "$(dirname "$0")/.." || exit 1
+# teste que nao compila deixaria as fatias paradas ate o limite: avisa ja
+timeout 60 godot --headless --check-only --script res://tests/testes.gd 2>&1 | grep "Parse Error" && exit 1
 N=${1:-6}; D=$(mktemp -d); pids=()
 for ((i = 0; i < N; i++)); do
 	timeout 400 godot --headless res://tests/testes.tscn -- "$i/$N" >"$D/$i.log" 2>&1 & pids+=($!)

@@ -1143,6 +1143,7 @@ func abrir_obra() -> bool:
 	if motivo != "":
 		Eventos.avisar(Dados.t(motivo))
 		return false
+	hud.mostrar_controles(false)  # solta o joystick: senão o jogador voltava da obra andando sozinho
 	modo_obra = ModoObra.new()
 	modo_obra.abrir(self)
 	return true
@@ -2136,6 +2137,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("receitas"):
 		get_viewport().set_input_as_handled()
 		abrir_receitas()
+	elif event.is_action_pressed("obra"):  # no computador o mouse fica preso na câmera: o botão Obra só vai pela tecla
+		get_viewport().set_input_as_handled()
+		abrir_obra()
 	elif event is InputEventMouseButton and event.pressed and not Jogo.usar_toque() \
 			and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

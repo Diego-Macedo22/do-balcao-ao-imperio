@@ -66,9 +66,15 @@ func _rect_livro() -> Rect2:
 	return Rect2(size.x - 225, 24, 90, 70)
 
 
-func _botao_obra_em(p: Vector2) -> bool:
-	var b: Button = loja.hud.botao_obra if loja != null and loja.hud != null else null
-	return b != null and b.is_visible_in_tree() and b.get_global_rect().has_point(p)
+## Botão comum da tela (Obra, Pular tutorial...) debaixo do dedo. Os controles engolem o toque, então ele é apertado daqui.
+func _botao_em(p: Vector2) -> Button:
+	if loja == null or loja.ui == null:
+		return null
+	for no in loja.ui.find_children("*", "Button", true, false):
+		var b := no as Button
+		if b.is_visible_in_tree() and not b.disabled and b.get_global_rect().has_point(p):
+			return b
+	return null
 
 
 func _input(event: InputEvent) -> void:
@@ -90,8 +96,8 @@ func _input(event: InputEvent) -> void:
 				loja.abrir_pausa()
 			elif _rect_livro().has_point(p):
 				loja.abrir_receitas()
-			elif _botao_obra_em(p):
-				loja.abrir_obra()  # os controles de toque engolem o toque: o botão Obra é tratado aqui
+			elif _botao_em(p) != null:
+				_botao_em(p).pressed.emit()
 			elif p.x < size.x * 0.45 and _joy_idx == -1:
 				_joy_idx = event.index
 				_joy_centro = p
