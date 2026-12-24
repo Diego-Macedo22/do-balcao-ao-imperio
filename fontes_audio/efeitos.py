@@ -929,6 +929,154 @@ def colherada_prato(r, v):
     return soma(0.21, (0, pof, 1.0), (0.055 + 0.012 * v, toque, 0.27))
 
 
+# === Cozinhas do Mundo ===================================================================================================
+
+def espalha_arroz(r, v):
+    # dedos úmidos apertando arroz na alga: três toquinhos grudentos, com a tábua por baixo
+    partes = []
+    for t, g in zip(np.cumsum([0, r.uniform(0.09, 0.12), r.uniform(0.09, 0.12)]), (1.0, 0.8, 0.65)):
+        d = 0.085
+        e = curva(d, (0, 0), (0.018, 1), (d, 0))
+        gruda = ruido(r, d, 380, 1900, 1) * e + graos(r, d, 420, 700, 2600, 0.008, 0.5, e) * 0.7
+        partes += [(t, gruda, g), (t + 0.006, baque(r, r.uniform(150, 180), 0.09, 0.045, 0.3), 0.42 * g), (t + 0.008, tabua(r, 310, 0.08, 0.03, 0.0016), 0.16 * g)]
+    return faixa(soma(0.36, *partes), None, 5200, 1)
+
+
+def espalha_goma(r, v):
+    # goma seca caindo e sendo puxada na chapa morna: areia fininha em duas passadas e um chiadinho no fundo
+    d = 0.46
+    e = curva(d, (0, 0), (0.07, 1), (0.19, 0.35), (0.28, 0.85), (d, 0))
+    areia = graos(r, d, 1100, 1700, 5200, 0.004, 0.45, e) + ruido(r, d, 900, 4200, 1) * e * 0.55
+    morna = _fritura(r, d, 25, curva(d, (0, 0), (0.12, 1), (d, 0)), 0.8)
+    return faixa(soma(d, (0, areia, 0.9), (0, morna, 0.22)), None, 7000, 1)
+
+
+def espalha_crepe(r, v):
+    # massa líquida e o rodinho de madeira dando a volta: molhado, redondo, a chapa responde baixinho
+    d = 0.56
+    e = curva(d, (0, 0), (0.12, 1), (0.36, 0.8), (d, 0))
+    gira = 1 + 0.3 * np.sin(2 * np.pi * tempo(d) / 0.33 + v)
+    massa = ruido(r, d, 260, 1300, 1) * e * gira + _bolhas(r, d, 70, 240, 700, e) * 0.7
+    chia = _fritura(r, d, 40, curva(d, (0, 0), (0.2, 1), (d, 0)), 0.85)
+    return soma(d, (0, massa, 1.0), (0, chia, 0.24), (0.01, tabua(r, 340, 0.1, 0.045, 0.0016), 0.28))
+
+
+def esteira(r, v):
+    # varetas de bambu rolando umas nas outras: toque-toque miúdo que acelera, e o aperto no fim
+    partes, t, passo = [], 0.0, 0.052
+    while t < 0.36:
+        f = r.uniform(780, 1250)
+        partes.append((t, corpo(r, 0.07, [f, f * 1.9, f * 3.1], [1, 0.45, 0.18], [0.028, 0.018, 0.01], 0.0005, 0.03), r.uniform(0.45, 0.8) * (0.6 + t)))
+        t += passo * r.uniform(0.85, 1.15); passo *= 0.94
+    d = 0.4
+    pano = ruido(r, d, 500, 2200, 1) * curva(d, (0, 0), (0.15, 0.8), (0.32, 1), (d, 0))
+    return soma(0.5, *partes, (0, pano, 0.3), (0.37, baque(r, 165, 0.12, 0.05) + tabua(r, 420, 0.12, 0.04, 0.0014) * 0.4, 0.55))
+
+
+def molda_massa(r, v):
+    # duas apertadas de massa macia na palma da mão
+    partes = []
+    for t, g in ((0, 1.0), (r.uniform(0.15, 0.18), 0.75)):
+        d = 0.13
+        e = curva(d, (0, 0), (0.045, 1), (d, 0))
+        fofo = ruido(r, d, 220, 1100, 1) * e + graos(r, d, 130, 420, 1500, 0.010, 0.5, e) * 0.5
+        partes += [(t, fofo, g), (t + 0.012, baque(r, r.uniform(120, 145), 0.12, 0.07, 0.35), 0.5 * g)]
+    return soma(0.34, *partes)
+
+
+def empana(r, v):
+    # a peça rola na farinha de rosca: farelo seco e três batidinhas fofas
+    d = 0.42
+    e = curva(d, (0, 0.2), (0.06, 1), (0.13, 0.45), (0.2, 1), (0.28, 0.45), (0.33, 0.8), (d, 0))
+    farelo = graos(r, d, 950, 1300, 4600, 0.0045, 0.55, e) + ruido(r, d, 800, 3600, 1) * e * 0.35
+    toques = [(t, baque(r, r.uniform(150, 185), 0.09, 0.045), g) for t, g in ((0.02, 0.45), (0.165, 0.38), (0.30, 0.28))]
+    return faixa(soma(0.45, (0, farelo, 1.0), *toques), None, 7000, 1)
+
+
+def wok_chia(r, v):
+    # fogo alto: a comida bate no ferro e sobe um "tsshhh" cheio, que assenta depressa
+    d = (1.0, 0.92, 1.08)[v]
+    e = curva(d, (0, 0), (0.03, 1), (0.22, 0.75), (0.55, 0.4), (d, 0))
+    ferro = corpo(r, 0.3, [340, 610, 985, 1520], [1, 0.7, 0.4, 0.2], [0.14, 0.10, 0.07, 0.04], 0.0008, 0.03)
+    ronco = ruido(r, d, 160, 520, 1) * curva(d, (0, 0), (0.12, 1), (d, 0))
+    return soma(d, (0, _fritura(r, d, 210, e, 0.85), 1.0), (0, ronco, 0.35), (0, ferro, 0.22), (0, baque(r, 125, 0.14, 0.06), 0.35))
+
+
+def wok_salto(r, v):
+    # o wok empurra e puxa na grelha, a comida voa e cai em cacho com um chiado curto
+    d = 0.16
+    raspa = ruido(r, d, 700, 2600, 1) * curva(d, (0, 0), (0.09, 1), (d, 0)) + \
+        corpo(r, d, [420, 760, 1240, 1900], [0.6, 0.5, 0.3, 0.12], [0.08, 0.06, 0.04, 0.025], 0.0007, 0.03) * 0.5
+    ar = _sopro(r, 0.2, 380, 900)
+    cai = [(t, baque(r, r.uniform(150, 210), 0.12, 0.05, 0.4) + corpo(r, 0.12, [f * r.uniform(0.97, 1.03) for f in (380, 690, 1120)], [0.5, 0.35, 0.15], [0.07, 0.05, 0.03], 0.0009), g)
+           for t, g in zip(0.30 + np.cumsum([0, r.uniform(0.02, 0.035), r.uniform(0.025, 0.04), r.uniform(0.03, 0.045)]), (0.9, 0.55, 0.7, 0.4))]
+    chia = _fritura(r, 0.42, 190, curva(0.42, (0, 0), (0.03, 1), (0.42, 0)), 0.85)
+    return soma(0.76, (0, raspa, 0.7), (0.1, ar, 0.35), *cai, (0.32, chia, 0.6))
+
+
+def escorre_massa(r, v):
+    # o cesto sai da água: a cortina cai forte, afina e sobram gotas; uma sacudidinha no arame
+    d = 1.05
+    e = curva(d, (0, 0), (0.06, 1), (0.3, 0.6), (0.62, 0.14), (d, 0))
+    agua = ruido(r, d, 480, 3800, 1) * 0.42 * e + _bolhas(r, d, 210, 380, 1500, e) * 1.2
+    gotas = [(t, _bolha(r, r.uniform(620, 1150), 0.04), g) for t, g in zip(0.60 + np.cumsum(r.uniform(0.04, 0.11, 5)), (0.26, 0.2, 0.17, 0.12, 0.09))]
+    arame = [(t, corpo(r, 0.08, [1250, 2080, 3150], [1, 0.5, 0.2], [0.03, 0.022, 0.014], 0.0005, 0.04), g) for t, g in ((0.40 + 0.03 * v, 0.13), (0.50 + 0.03 * v, 0.10))]
+    return soma(d, (0, agua, 1.0), *gotas, *arame)
+
+
+def tampa_panela(r, v):
+    # a tampa de metal pousa na panela: um toque cheio, dois quiques miúdos na borda e o abafado do ar preso
+    def toque(g):
+        return corpo(r, 0.34, [f * r.uniform(0.98, 1.02) for f in (465, 830, 1370, 2050)], [1, 0.6, 0.3, 0.1], [0.13, 0.09, 0.055, 0.03], 0.0009, 0.03) * g
+    quica = [(t, toque(1.0), g) for t, g in ((0.085, 0.4), (0.14, 0.2), (0.175, 0.1))]
+    ar = ruido(r, 0.2, 200, 750, 1) * curva(0.2, (0, 0), (0.02, 1), (0.2, 0))
+    return soma(0.55, (0, toque(1.0), 0.8), (0, baque(r, 140, 0.14, 0.06), 0.55), (0.0, ar, 0.3), *quica)
+
+
+def rala_queijo(r, v):
+    # duas passadas: o queijo pula de dente em dente e a chapinha do ralador canta abafada
+    partes = []
+    for t0, dur, g in ((0.0, 0.17, 1.0), (0.225, 0.15, 0.8)):
+        t = 0.0
+        while t < dur:
+            u = t / dur
+            dente = corpo(r, 0.035, [f * r.uniform(0.95, 1.05) for f in (720, 1310, 2240)], [1, 0.6, 0.25], [0.016, 0.011, 0.007], 0.0007, 0.03) + \
+                ruido(r, 0.035, 700, 3200, 1) * queda(0.035, 0.012, 0.001) * 0.9
+            partes.append((t0 + t, dente, g * r.uniform(0.5, 1.0) * np.sin(np.pi * (0.12 + 0.8 * u))))
+            t += r.uniform(0.010, 0.0145)
+        partes.append((t0, ruido(r, dur, 420, 1700, 1) * curva(dur, (0, 0), (dur * 0.5, 1), (dur, 0)), 0.5 * g))
+    return faixa(soma(0.42, *partes), None, 6500, 1)
+
+
+def macarico(r, v):
+    # jato de gás: sopro cheio e parado. Entra e sai em 70 ms na medida de cruzar com o próximo (repetir a cada 0,48 s)
+    d, w = 0.55, n_de(0.07)
+    x = ruido(r, d, 380, 2300, 1) + ruido(r, d, 140, 480, 1) * 0.55 + ruido(r, d, 2300, 5200, 1) * 0.22
+    x *= 1 + 0.10 * np.interp(tempo(d), np.linspace(0, d, 24), r.uniform(-1, 1, 24))      # tremor leve de chama
+    e = np.ones(len(x)); e[:w] = np.sin(np.linspace(0, np.pi / 2, w)); e[-w:] = np.cos(np.linspace(0, np.pi / 2, w))
+    return x * e
+
+
+def caramelo_quebra(r, v):
+    # a colher bate e a casquinha de açúcar racha: "crec" fino, dois estilhaços e o ramequim embaixo
+    d = 0.07
+    racha = graos(r, d, 750, 1500, 5200, 0.006, 0.9, curva(d, (0, 1), (0.02, 0.7), (d, 0)))
+    placa = corpo(r, 0.12, [f * r.uniform(0.96, 1.04) for f in (1480, 2390, 3700)], [1, 0.6, 0.3], [0.035, 0.024, 0.015], 0.0003, 0.03)
+    lascas = [(0.05 + r.uniform(0, 0.02) + 0.045 * i, corpo(r, 0.06, [f, f * 1.7], [1, 0.4], [0.02, 0.012], 0.0003), g)
+              for i, (f, g) in enumerate(((r.uniform(1900, 2500), 0.28), (r.uniform(2300, 3000), 0.18)))]
+    return faixa(soma(0.3, (0, racha, 1.0), (0, placa, 0.45), *lascas, (0.004, louca(r, 720, 0.26, 0.10, 0.0006), 0.22),
+                      (0.004, baque(r, 190, 0.08, 0.035), 0.35)), None, 8000, 1)
+
+
+def dobra_massa(r, v):
+    # a massa levanta, vira no ar e pousa em cima dela mesma: paninho e um "pof" fofo
+    d = 0.17
+    vira = ruido(r, d, 420, 2000, 1) * curva(d, (0, 0), (0.1, 1), (d, 0.15))
+    pousa = baque(r, r.uniform(125, 150), 0.15, 0.075, 0.35)
+    fofo = ruido(r, 0.12, 280, 1500, 1) * queda(0.12, 0.06, 0.005)
+    return soma(0.36, (0, vira, 0.55), (0.15, pousa, 0.8), (0.15, fofo, 0.9))
+
+
 # === Obra: madeira afinada, da família do pop_ui ==========================================================================
 
 def obra_confirma(r, v):
@@ -1068,6 +1216,20 @@ SONS = {
     "sacode_tigela": (sacode_tigela, 3, -19, False),
     "bisnaga_aperta": (bisnaga_aperta, 2, -23, False),
     "colherada_prato": (colherada_prato, 3, -20, False),
+    "espalha_arroz": (espalha_arroz, 3, -20, False),
+    "espalha_goma": (espalha_goma, 3, -21, False),
+    "espalha_crepe": (espalha_crepe, 3, -20, False),
+    "esteira": (esteira, 3, -20, False),
+    "molda_massa": (molda_massa, 3, -20, False),
+    "empana": (empana, 3, -20, False),
+    "wok_chia": (wok_chia, 3, -18, False),
+    "wok_salto": (wok_salto, 3, -18, False),
+    "escorre_massa": (escorre_massa, 2, -20, False),
+    "tampa_panela": (tampa_panela, 3, -20, False),
+    "rala_queijo": (rala_queijo, 3, -20, False),
+    "macarico": (macarico, 3, -21, False),
+    "caramelo_quebra": (caramelo_quebra, 3, -19, False),
+    "dobra_massa": (dobra_massa, 3, -20, False),
     "obra_confirma": (obra_confirma, 1, -19, False),
     "obra_cancela": (obra_cancela, 1, -21, False),
     "moveis_ocupado": (moveis_ocupado, 1, -21, False),

@@ -195,3 +195,24 @@ Todos novos, em `fontes_audio/efeitos.py`. Pico e volume medidos no arquivo (o p
 **Conferido por medida, sem ouvir:** nenhum pico acima de −3 dBFS, nenhuma amostra estourada, DC abaixo de 0,003. Os cinco laços foram
 gravados saindo do próprio motor de áudio do Godot em pitch 0,7, 1, 1,5 e 2,2: na emenda não há degrau maior que no resto do som.
 Som musical (`encaixe_perfeito`, `encaixe_bom`, `tira_no_ponto`) e a moto ficam fora da variação de ±5% (`Som.TOM_FIXO`).
+
+## Cozinhas do Mundo (24/12/2026)
+
+| Som | Dura | Pico / volume | Var. | O que é |
+|---|---|---|---|---|
+| `espalha_arroz` | 0,32 s | −3,2 / −20,0 | 3 | três toquinhos grudentos, tábua por baixo |
+| `espalha_goma` | 0,46 s | −8,0 / −21,0 | 3 | areia fina em duas passadas, chapa morna no fundo |
+| `espalha_crepe` | 0,56 s | −6,5 / −20,0 | 3 | massa líquida e rodinho de madeira dando a volta |
+| `esteira` | 0,44 s | −4,8 / −20,0 | 3 | varetas de bambu que aceleram e o aperto no fim |
+| `molda_massa` | 0,30 a 0,32 s | −3,4 / −20,0 | 3 | duas apertadas de massa na palma |
+| `empana` | 0,44 s | −6,4 / −20,0 | 3 | farelo seco e três batidinhas fofas |
+| `wok_chia` | 0,92 a 1,08 s | −3,1 / −18,0 | 3 | "tsshhh" de fogo alto que assenta depressa |
+| `wok_salto` | 0,76 s | −3,1 / −18,0 | 3 | raspa na grelha, a comida voa e cai chiando |
+| `escorre_massa` | 1,05 s | −7,5 / −20,0 | 2 | a água cai do cesto, afina e sobram gotas |
+| `tampa_panela` | 0,55 s | −3,1 / −20,0 | 3 | a tampa de metal pousa, dois quiques e o ar preso |
+| `rala_queijo` | 0,40 s | −3,7 / −20,0 | 3 | duas passadas, dente por dente |
+| `macarico` | 0,55 s | −9,9 / −21,0 | 3 | sopro de gás; repetir a cada 0,48 s (cruza 70 ms com o próximo) |
+| `caramelo_quebra` | 0,15 s | −3,1 / −20,1 | 3 | a casquinha racha, dois estilhaços, ramequim embaixo |
+| `dobra_massa` | 0,24 s | −3,1 / −20,0 | 3 | a massa vira no ar e pousa num "pof" |
+
+Conferido por medida, sem ouvir: nenhum pico acima de −3 dBFS, começo e fim em zero, DC abaixo de 0,002.
