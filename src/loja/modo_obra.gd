@@ -49,6 +49,7 @@ var _barra: HBoxContainer
 var _info: Label
 var _painel: PanelContainer  # catálogo / paleta / missões, embaixo
 var _acoes_sel: HBoxContainer
+var _bt_cores: Button
 var _mat_ok: StandardMaterial3D
 var _mat_ruim: StandardMaterial3D
 var _mat_previa: StandardMaterial3D
@@ -430,7 +431,37 @@ func _selecionar(p: ObjetoLoja, nova: bool) -> void:
 					and Construcao._dentro(o.global_position, p.global_position, meia, p.rotation.y):
 				_sel_apoiados.append(o)
 	_validar_sel()
+	_bt_cores.visible = not Acabamentos.componentes(p.visual).is_empty()
 	_mostrar_acoes(true)
+
+
+## Pincel: cor e material de cada parte do móvel escolhido. Some o verde de cima pra ver a cor de verdade.
+func abrir_cores() -> void:
+	if _sel == null:
+		return
+	if not _sel_ok:
+		Eventos.avisar(Dados.t("obra_cor_lugar"))
+		return
+	_confirmar_peca()
+	for g in _sel.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).material_overlay = null
+	_mostrar_acoes(false)
+	var v := _limpar_painel()
+	var p := PainelAcabamento.new().montar(loja, _sel)
+	p.fechar.connect(_soltar_selecao.bind(false))
+	v.add_child(p)
+	_info.text = Dados.t("obra_dica_cor")
+	# a peça vem pro meio da parte de cima da tela, de perto
+	var frente := Vector3(sin(giro), 0, cos(giro))
+	var perto := clampf(maxf(_sel.tamanho.length() * 2.6, 3.6), ZOOM_MIN, ZOOM_MAX)
+	var destino := _sel.global_position + frente * perto * 0.13
+	var de := alvo
+	var de_d := distancia
+	var tw := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_method(func(k: float):
+		alvo = de.lerp(destino, k)
+		distancia = lerpf(de_d, perto, k)
+		_atualizar_camera(), 0.0, 1.0, 0.45)
 
 
 func _arrastar_peca(ponto: Vector3) -> void:
@@ -508,6 +539,7 @@ func _soltar_selecao(fechando: bool) -> void:
 	_sel = null
 	_sel_apoiados = []
 	if not fechando:
+		_painel.visible = false
 		_mostrar_acoes(false)
 		_info.text = Dados.t("obra_dica_" + ferramenta)
 
@@ -859,10 +891,13 @@ func _montar_ui() -> void:
 	# ações da peça escolhida (girar, vender, pronto), logo acima da barra
 	_acoes_sel = HBoxContainer.new()
 	_acoes_sel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_acoes_sel.offset_top = -190
-	_acoes_sel.offset_bottom = -120
+	_acoes_sel.offset_top = -200
+	_acoes_sel.offset_bottom = -130
 	_acoes_sel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_acoes_sel.add_theme_constant_override("separation", 12)
+	_bt_cores = Tema.botao(Dados.t("obra_cores"), abrir_cores, Vector2(170, 60))
+	Tema.por_icone(_bt_cores, "paleta", 40)
+	_acoes_sel.add_child(_bt_cores)
 	_acoes_sel.add_child(Tema.botao(Dados.t("obra_girar"), _girar_selecao, Vector2(170, 60)))
 	_acoes_sel.add_child(Tema.botao(Dados.t("acao_vender"), _vender_selecao, Vector2(170, 60)))
 	_acoes_sel.add_child(Tema.botao(Dados.t("obra_pronto"), _soltar_selecao.bind(false), Vector2(170, 60)))
@@ -871,8 +906,9 @@ func _montar_ui() -> void:
 	# painel de baixo (catálogo, cores, missões), em cima da barra
 	_painel = PanelContainer.new()
 	_painel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	_painel.offset_top = -330
-	_painel.offset_bottom = -104
+	_painel.offset_top = -340
+	_painel.offset_bottom = -116
+	_painel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_painel.offset_left = 24
 	_painel.offset_right = -24
 	_painel.visible = false
@@ -881,7 +917,8 @@ func _montar_ui() -> void:
 	var fundo := PanelContainer.new()
 	fundo.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	fundo.offset_top = -96
-	fundo.offset_bottom = -12
+	fundo.offset_bottom = -10
+	fundo.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	fundo.offset_left = 24
 	fundo.offset_right = -24
 	raiz.add_child(fundo)

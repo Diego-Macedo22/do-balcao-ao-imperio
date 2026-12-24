@@ -56,10 +56,10 @@ ICONES = {
                     (P + "porcao_fritas.glb", (.62, .15, .1), (0, 0, 0), 4.2)],
     # sinais
     **{n: [(S + n, (0, 0, 0), (0, 0, 14), 1)] for n in ("certo", "fechar", "seta_esq", "seta_dir", "estrela", "estrela_vazia", "moeda", "relogio",
-       "paciencia", "cadeado", "aumentar", "diminuir", "recusar", "info", "alerta", "girar", "seta_baixo", "flor")},
+       "paciencia", "cadeado", "aumentar", "diminuir", "recusar", "info", "alerta", "girar", "seta_baixo", "flor", "paleta")},
 }
 COR = {"tomate": "#E4572E", "mostarda": "#F2B33D", "salvia": "#6FA27B", "petroleo": "#2F6F7E", "cafe": "#4A3428", "creme": "#FFF3DC",
-       "inox": "#C9CED1", "cinza": "#D9CDB8", "vermelho": "#D8433A", "rosa": "#EE9A9A"}
+       "inox": "#C9CED1", "cinza": "#D9CDB8", "vermelho": "#D8433A", "rosa": "#EE9A9A", "mel": "#D39A62"}
 
 
 def lin(h):
@@ -145,6 +145,10 @@ def sinal(nome):
         return [chapa2d(arred([(-.85, .5), (.85, .5), (0, -.75)], .28), "tomate", .34)]
     if nome == "flor":
         return [chapa2d(disco(.4, .56 * math.sin(i * math.tau / 5), .56 * math.cos(i * math.tau / 5)), "rosa", .28 + .03 * i) for i in range(5)] + [chapa2d(disco(.3), "mostarda", .46)]
+    if nome == "paleta":
+        fora = [(math.cos(t) * (1.02 - .1 * math.cos(2 * t)), .86 * math.sin(t)) for t in np.linspace(0, math.tau, 48, endpoint=False)]
+        return [chapa2d(fora, "mel", .3, 0, [disco(.17, .42, -.36)])] + [
+            chapa2d(disco(.21, x, z), c, .52) for x, z, c in ((-.55, -.2, "tomate"), (-.48, .33, "mostarda"), (.05, .52, "salvia"), (.55, .22, "creme"))]
     if nome.startswith("seta_"):
         k = -1 if nome.endswith("esq") else 1
         return [chapa2d(arred([(-.5 * k, .85), (.75 * k, 0), (-.5 * k, -.85)][::k], .28), "tomate", .34)]

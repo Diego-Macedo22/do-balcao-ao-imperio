@@ -733,6 +733,8 @@ func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
 	obj.bloqueia = bool(cat.get("bloqueia", true))
 	if cat.get("movel", false):
 		obj.collision_layer |= Construcao.CAMADA_MOVEL
+	if dados_peca.has("acabamento"):
+		Acabamentos.aplicar(obj.visual, dados_peca["acabamento"])
 	obj.set_meta("dados", dados_peca)  # a mesma entrada de layout["pecas"]: mover a peça atualiza o save
 	add_child(obj)
 	var p: Array = dados_peca.get("pos", [0, 0, 0])
@@ -853,6 +855,23 @@ func pintar_lado(obj: ObjetoLoja, lado: String, tinta: String) -> bool:
 	d["tinta_" + lado] = tinta
 	obj.refazer_visual(str(cat.get("categoria", "loja")), modelo_da_peca(obj.id_peca), opcoes_da_instancia(cat, d, obj.id_peca))
 	return true
+
+
+## Muda o acabamento de uma parte do móvel; `escolha` "" volta ao de fábrica. A cor vai no save com a peça.
+func acabar(obj: ObjetoLoja, componente: String, escolha: String) -> void:
+	if not is_instance_valid(obj) or not obj.has_meta("dados"):
+		return
+	var d: Dictionary = obj.get_meta("dados")
+	var a: Dictionary = d.get("acabamento", {})
+	if escolha == "":
+		a.erase(componente)
+	else:
+		a[componente] = escolha
+	if a.is_empty():
+		d.erase("acabamento")
+	else:
+		d["acabamento"] = a
+	Acabamentos.aplicar(obj.visual, a)
 
 
 func _pintavel(id: String) -> bool:

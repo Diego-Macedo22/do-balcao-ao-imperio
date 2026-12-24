@@ -9,6 +9,7 @@ var clientes_fixos: Dictionary = {}  # da Marin: nome, modelo, corações, falas
 var funcionarios: Dictionary = {}
 var textos: Dictionary = {}
 var construcao: Dictionary = {}
+var acabamentos: Dictionary = {}  # madeiras, metais, tintas... que o jogador escolhe pros móveis
 var negociacao: Dictionary = {}
 var progressao: Dictionary = {}
 
@@ -26,6 +27,7 @@ func carregar() -> void:
 	funcionarios = _ler("res://data/funcionarios.json")
 	textos = _ler("res://data/textos_ptbr.json")
 	construcao = _ler("res://data/construcao.json")
+	acabamentos = _ler("res://data/acabamentos.json")
 	negociacao = _ler("res://data/negociacao.json")
 	progressao = _ler("res://data/progressao.json")
 

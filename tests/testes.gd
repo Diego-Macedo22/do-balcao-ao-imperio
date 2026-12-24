@@ -59,7 +59,7 @@ func _ready() -> void:
 		_teste_coberturas_novas,
 		_teste_mecanicas_cozinha,
 		_teste_telas_cabem,
-		_teste_ceu_e_luz, _teste_painel_receita, _teste_mira,
+		_teste_ceu_e_luz, _teste_acabamentos, _teste_painel_receita, _teste_mira,
 		_teste_pratos_novos,
 		_teste_cidade,
 		_teste_pilha_caixas,
@@ -485,6 +485,10 @@ func _teste_funcionario_sobras() -> void:
 	var aproveitou := false
 	var max_carnes := 0
 	while t < 120.0 and loja.lanches_prontos.is_empty():
+		for c in loja.fila_pedido:  # o pedido é sorteado: um pastel não teria carne pra aproveitar
+			if c.pedido.responsavel == "":
+				c.pedido.receita = "burger"
+				c.pedido.sem.clear()
 		aproveitou = aproveitou or f._carnes.has(sobra)
 		max_carnes = maxi(max_carnes, loja.chapa.carnes.size())
 		await _esperar(0.25)
@@ -2585,6 +2589,70 @@ func _teste_telas_cabem() -> void:
 	loja.queue_free()
 	get_tree().root.size = antes
 	await _esperar(0.2)
+
+
+func _teste_acabamentos() -> void:
+	print("Acabamentos: cor e material de cada parte do móvel")
+	var ruins := []
+	for f in Dados.acabamentos["familias"]:
+		for id in Acabamentos.familia(f):
+			var a := Acabamentos.dados("%s/%s" % [f, id])
+			if not Color.html_is_valid(str(a["cor"])) or (str(a.get("tex", "")) != "" and not ResourceLoader.exists(Acabamentos.PASTA + str(a["tex"]) + ".png")):
+				ruins.append(id)
+	checar(ruins.is_empty(), "toda cor é válida e toda textura existe %s" % [ruins])
+	checar(Dados.acabamentos["componentes"].keys().all(func(c): return c in Visuais.COMPONENTES) \
+		and Visuais.COMPONENTES.all(func(c): return not Acabamentos.familias_de(c).is_empty()), "as partes são as mesmas do contrato dos modelos")
+	Jogo.demo = false
+	Jogo.novo_jogo("mina")
+	var loja := _nova_loja()
+	await _esperar(0.1)
+	var mesas: Array = loja.pecas.filter(func(o): return o.id_peca == "mesa")
+	var mesa: ObjetoLoja = mesas[0]
+	var cor_de := func(o: ObjetoLoja, parte: String) -> Color:
+		for s in Acabamentos._superficies(o.visual):
+			if Visuais.componente_do_material(s[2]) == parte:
+				return ((s[0] as MeshInstance3D).get_active_material(s[1]) as StandardMaterial3D).albedo_color
+		return Color.BLACK
+	checar(Acabamentos.componentes(mesa.visual) == ["tampo", "pes"], "a mesa tem tampo e pés")
+	var fabrica: Color = cor_de.call(mesa, "tampo")
+	var fabrica_pes: Color = cor_de.call(mesa, "pes")
+	loja.acabar(mesa, "tampo", "pedra/marmore")
+	checar(cor_de.call(mesa, "tampo").is_equal_approx(Color("#F4F1EC")) and cor_de.call(mesa, "pes").is_equal_approx(fabrica_pes), "muda o tampo e só ele")
+	checar(mesas.size() < 2 or cor_de.call(mesas[1], "tampo").is_equal_approx(fabrica), "a outra mesa igual não muda junto")
+	loja.acabar(mesa, "tampo", "estofado/linho_cru")
+	checar(cor_de.call(mesa, "tampo").is_equal_approx(fabrica), "tampo não aceita estofado")
+	loja.acabar(mesa, "tampo", "madeira/nogueira")
+	# salva e volta igual
+	var texto := JSON.stringify(loja.layout)
+	loja.queue_free()
+	await _esperar(0.05)
+	Jogo.layout = JSON.parse_string(texto)
+	loja = Loja.new()  # sem novo_jogo: é a loja do save
+	add_child(loja)
+	await _esperar(0.1)
+	mesas = loja.pecas.filter(func(o): return o.id_peca == "mesa")
+	checar(cor_de.call(mesas[0], "tampo").is_equal_approx(Color("#7A4B2E")), "a cor volta com o save")
+	# a tela no modo obra
+	Jogo.fase = "fechada"
+	loja.abrir_obra()
+	var m := loja.modo_obra
+	m._selecionar(mesas[0], false)
+	checar(m._bt_cores.visible, "mesa escolhida mostra o botão Cores")
+	m.abrir_cores()
+	var pa := m._painel.find_children("*", "PainelAcabamento", true, false)[0] as PainelAcabamento
+	pa.mostrar("pes")
+	pa.escolher("metal/latao")
+	checar(cor_de.call(mesas[0], "pes").is_equal_approx(Color("#D9A845")), "tocar na bolinha veste a peça na hora")
+	pa._ligar_iguais(true)
+	checar(mesas.all(func(o): return cor_de.call(o, "pes").is_equal_approx(Color("#D9A845")) and cor_de.call(o, "tampo").is_equal_approx(Color("#7A4B2E"))), "\"todas iguais\" veste as %d mesas" % mesas.size())
+	pa.escolher("")
+	checar(mesas.all(func(o): return cor_de.call(o, "pes").is_equal_approx(fabrica_pes)), "\"original\" volta ao de fábrica")
+	pa.fechar.emit()
+	checar(m._sel == null and not m._painel.visible, "fechar o painel solta a peça")
+	m.fechar()
+	loja.queue_free()
+	Jogo.novo_jogo("mina")
+	await _esperar(0.1)
 
 
 func _teste_ceu_e_luz() -> void:

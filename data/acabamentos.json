@@ -1,0 +1,74 @@
+{
+	"_doc": "Acabamentos dos móveis. familias: id -> {nome, cor, tex (assets/texturas/materiais), metal, rug}. componentes: sufixo do material no .glb -> famílias que ele aceita (a primeira abre primeiro).",
+	"familias": {
+		"madeira": {
+			"mel": {"nome": "Mel", "cor": "#C98E5B", "tex": "madeira_media", "rug": 0.55},
+			"pinho": {"nome": "Pinho claro", "cor": "#E6C592", "tex": "madeira_nos", "rug": 0.6},
+			"carvalho": {"nome": "Carvalho", "cor": "#B78B58", "tex": "madeira_larga", "rug": 0.55},
+			"tacos": {"nome": "Tacos", "cor": "#C39058", "tex": "madeira_espinha", "rug": 0.45},
+			"cerejeira": {"nome": "Cerejeira", "cor": "#A8583A", "tex": "madeira_fina", "rug": 0.4},
+			"nogueira": {"nome": "Nogueira", "cor": "#7A4B2E", "tex": "madeira_larga", "rug": 0.5},
+			"ebano": {"nome": "Ébano", "cor": "#4A3830", "tex": "madeira_fina", "rug": 0.4},
+			"patina": {"nome": "Pátina branca", "cor": "#F0E8DA", "tex": "madeira_nos", "rug": 0.7}
+		},
+		"metal": {
+			"inox": {"nome": "Inox escovado", "cor": "#C3CBD1", "tex": "metal_escovado", "metal": 0.5, "rug": 0.33},
+			"cromado": {"nome": "Cromado", "cor": "#DCE2E6", "tex": "", "metal": 0.65, "rug": 0.16},
+			"latao": {"nome": "Latão", "cor": "#D9A845", "tex": "", "metal": 0.5, "rug": 0.3},
+			"cobre": {"nome": "Cobre", "cor": "#C9764A", "tex": "", "metal": 0.55, "rug": 0.28},
+			"bronze": {"nome": "Bronze", "cor": "#8A6440", "tex": "metal_escovado", "metal": 0.5, "rug": 0.4},
+			"grafite": {"nome": "Grafite", "cor": "#5B6168", "tex": "metal_escovado", "metal": 0.4, "rug": 0.42},
+			"preto_fosco": {"nome": "Preto fosco", "cor": "#2E2F33", "tex": "", "metal": 0.1, "rug": 0.7}
+		},
+		"tinta": {
+			"creme": {"nome": "Creme", "cor": "#F3E2C7", "rug": 0.5},
+			"branco": {"nome": "Branco", "cor": "#F7F4EE", "rug": 0.45},
+			"salvia": {"nome": "Sálvia", "cor": "#7FA287", "rug": 0.5},
+			"menta": {"nome": "Menta", "cor": "#A9D8C4", "rug": 0.45},
+			"petroleo": {"nome": "Petróleo", "cor": "#2F6F7E", "rug": 0.45},
+			"marinho": {"nome": "Azul-marinho", "cor": "#2C3F63", "rug": 0.5},
+			"ceu": {"nome": "Azul-céu", "cor": "#8FBFDB", "rug": 0.45},
+			"tomate": {"nome": "Tomate", "cor": "#E4572E", "rug": 0.42},
+			"vinho": {"nome": "Vinho", "cor": "#7C2F3A", "rug": 0.45},
+			"mostarda": {"nome": "Mostarda", "cor": "#F2B33D", "rug": 0.45},
+			"rosa": {"nome": "Rosa queimado", "cor": "#D99A93", "rug": 0.5},
+			"lavanda": {"nome": "Lavanda", "cor": "#A99AC9", "rug": 0.5},
+			"terracota": {"nome": "Terracota", "cor": "#B9623F", "rug": 0.6},
+			"grafite": {"nome": "Grafite", "cor": "#44474D", "rug": 0.55}
+		},
+		"estofado": {
+			"couro_tomate": {"nome": "Couro tomate", "cor": "#D9502B", "tex": "couro", "rug": 0.38},
+			"couro_caramelo": {"nome": "Couro caramelo", "cor": "#A9683A", "tex": "couro", "rug": 0.42},
+			"couro_petroleo": {"nome": "Couro petróleo", "cor": "#2F7C86", "tex": "couro", "rug": 0.38},
+			"couro_preto": {"nome": "Couro preto", "cor": "#36343A", "tex": "couro", "rug": 0.4},
+			"couro_creme": {"nome": "Couro creme", "cor": "#EADBC0", "tex": "couro", "rug": 0.42},
+			"linho_cru": {"nome": "Linho cru", "cor": "#E3D3B6", "tex": "tecido", "rug": 0.9},
+			"linho_salvia": {"nome": "Linho sálvia", "cor": "#86AA8C", "tex": "tecido", "rug": 0.9},
+			"linho_mostarda": {"nome": "Linho mostarda", "cor": "#DDA23A", "tex": "tecido", "rug": 0.9},
+			"linho_rosa": {"nome": "Linho rosa", "cor": "#D9A099", "tex": "tecido", "rug": 0.9},
+			"linho_marinho": {"nome": "Linho marinho", "cor": "#3A4E75", "tex": "tecido", "rug": 0.9}
+		},
+		"pedra": {
+			"marmore": {"nome": "Mármore branco", "cor": "#F4F1EC", "tex": "marmore", "rug": 0.2},
+			"marmore_verde": {"nome": "Mármore verde", "cor": "#5F8672", "tex": "marmore", "rug": 0.2},
+			"granilite": {"nome": "Granilite", "cor": "#F1E9DC", "tex": "granilite", "rug": 0.3},
+			"granilite_rosa": {"nome": "Granilite rosa", "cor": "#E3B7AB", "tex": "granilite", "rug": 0.3},
+			"cimento": {"nome": "Cimento", "cor": "#B4B0A8", "tex": "cimento", "rug": 0.75},
+			"azulejo_branco": {"nome": "Azulejo branco", "cor": "#F5F1E8", "tex": "ceramica", "rug": 0.18},
+			"azulejo_salvia": {"nome": "Azulejo sálvia", "cor": "#93B79B", "tex": "ceramica", "rug": 0.18}
+		}
+	},
+	"nomes_familias": {"madeira": "Madeira", "metal": "Metal", "tinta": "Pintura", "estofado": "Estofado", "pedra": "Pedra"},
+	"componentes": {
+		"tampo": {"nome": "Tampo", "familias": ["madeira", "pedra", "tinta", "metal"]},
+		"assento": {"nome": "Assento", "familias": ["estofado", "madeira", "tinta"]},
+		"encosto": {"nome": "Encosto", "familias": ["estofado", "madeira", "tinta"]},
+		"pintura": {"nome": "Pintura", "familias": ["tinta", "madeira", "metal"]},
+		"detalhe": {"nome": "Detalhe", "familias": ["tinta", "metal"]},
+		"madeira": {"nome": "Madeira", "familias": ["madeira", "tinta"]},
+		"estrutura": {"nome": "Estrutura", "familias": ["metal", "madeira", "tinta"]},
+		"pes": {"nome": "Pés", "familias": ["madeira", "metal", "tinta"]},
+		"metal": {"nome": "Metal", "familias": ["metal", "tinta"]},
+		"puxador": {"nome": "Puxador", "familias": ["metal", "madeira"]}
+	}
+}

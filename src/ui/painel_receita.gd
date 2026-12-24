@@ -306,11 +306,13 @@ func _desenhar(p: Pedido, total: int, ls: Array, et: Array, ac: Array, fg: Array
 	num.add_theme_font_override("font", Tema.fonte(true))
 	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	num.visible = p != null
+	num.autowrap_mode = TextServer.AUTOWRAP_OFF
 	nome.add_child(num)
 	if largo:
 		var t := Tema.rotulo(Dados.nome_receita(p.receita) if p != null else Dados.t("receita_livre"), 21)
 		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		t.max_lines_visible = 2
+		t.custom_minimum_size.x = LARGURA - (150.0 if total > 1 else 50.0)  # largura certa já no 1º quadro: sem isso o painel pula
 		nome.add_child(t)
 		if total > 1:
 			cab.add_child(_seta("seta_dir", 1))
