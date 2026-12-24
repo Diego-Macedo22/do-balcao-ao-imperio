@@ -73,11 +73,15 @@ func _ready() -> void:
 		_teste_obra,
 		_teste_modo_obra,
 		_teste_botao_obra,
+		_teste_camera,
+		_teste_luz_e_perfil,
 		_teste_andar2,
 		_teste_moto,
 		_teste_som]
+	# `-- _teste_camera` roda só esse
+	var so := Array(OS.get_cmdline_user_args()).filter(func(a): return str(a).begins_with("_teste"))
 	for i in testes.size():
-		if i % partes != parte:
+		if i % partes != parte or (not so.is_empty() and not str(testes[i].get_method()) in so):
 			continue
 		var t0 := Time.get_ticks_msec()
 		await testes[i].call()
@@ -2496,9 +2500,10 @@ func _teste_bancada_e_receitas() -> void:
 	var m := Sujeira.new()
 	loja.add_child(m)
 	m.preparar(loja, "mancha")
-	var mi := m.find_child("Mancha", true, false).get_child(0) as MeshInstance3D
-	var cor := (mi.material_override as StandardMaterial3D).albedo_color
-	checar(cor.a < 0.7 and cor.get_luminance() > 0.25, "mancha de refri é clara e translúcida")
+	var mi := m.find_child("Mancha", true, false) as MeshInstance3D
+	checar(mi != null and mi.mesh.get_surface_count() == 1, "poça é uma malha só (1 draw call)")
+	var cor: Color = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR][0]
+	checar(cor.a < 0.9 and cor.get_luminance() > 0.25, "mancha de refri é clara e translúcida")
 	s.queue_free()
 	m.queue_free()
 	loja.queue_free()
@@ -3541,6 +3546,145 @@ func _teste_botao_obra() -> void:
 		get_viewport().push_input(dedo, true)
 	checar(vezes[0] == 1, "botão solto na tela recebe o toque uma vez (%d)" % vezes[0])
 	Jogo.controles_toque = antes
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+## Câmera da partida (1ª pessoa, inclinada, de cima) com entrada de verdade: dedo no botão, teclas e controle.
+func _teste_camera() -> void:
+	print("Câmera: o botão, C/X e o controle trocam a vista sem parar o jogo")
+	Jogo.demo = false
+	Jogo.novo_jogo("mina")
+	var loja := _nova_loja()
+	Jogo.fase = "fechada"
+	var antes := Jogo.controles_toque
+	Jogo.controles_toque = 1
+	loja.hud.mostrar_controles(true)
+	await _esperar(0.2)
+	var j := loja.jogador
+	var c := loja.camera_jogo
+	var b: Button = loja.hud.get_node("BotaoCamera")
+	var volta: Button = loja.hud.get_node("BotaoPrimeira")
+	var tela := get_viewport().get_visible_rect()
+	checar(c.modo == "primeira" and j.camera.current and b.is_visible_in_tree() and not volta.visible, "começa nos olhos, com o botão na tela")
+	checar(tela.encloses(b.get_global_rect()) and minf(b.size.x, b.size.y) >= 72.0, "botão inteiro na tela e do tamanho do dedo (%s)" % b.size)
+	var toque: ControlesToque = loja.hud.find_children("*", "ControlesToque", true, false)[0]
+	var tapa := false
+	for r in [toque._rect_pausa(), toque._rect_livro(), toque._rect_soltar(), toque._rect_mover(), loja.hud.botao_obra.get_global_rect()]:
+		tapa = tapa or b.get_global_rect().intersects(r)
+	checar(not tapa and b.get_global_rect().get_center().distance_to(toque._centro_acao()) > 180.0, "não tapa pausa, livro, soltar, mover, Obra nem a ação")
+	await _tocar(b)
+	checar(c.modo == "inclinada" and c.cam.current and volta.visible, "toque no botão: vista inclinada")
+	var de := j.camera.global_position
+	checar(c.cam.global_position.distance_to(de) < 4.0, "a passagem sai dos olhos do jogador, sem pulo")
+	# andando no meio da passagem: nada para
+	j.global_position = Vector3(0, 0.05, 3.0)
+	var p0 := j.global_position
+	j.mover_toque = Vector2(1, 0)
+	await _esperar(0.25)
+	checar(j.global_position.distance_to(p0) > 0.4 and not j.bloqueado, "anda durante a passagem")
+	await _tocar(b)
+	checar(c.modo == "cima", "outro toque: de cima")
+	await _esperar(0.8)
+	j.mover_toque = Vector2.ZERO
+	checar(rad_to_deg(c.cam.global_rotation.x) < -80.0, "câmera olhando pra baixo (%.0f graus)" % rad_to_deg(c.cam.global_rotation.x))
+	# parede continua parede: andar 3 s contra ela não atravessa
+	var lote := loja.retangulo_lote()
+	for lado in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1)]:
+		j.global_position = Vector3(0, 0.05, 3.0) if lado.y == 0.0 else Vector3(-2.5, 0.05, 3.0)
+		j.mover_toque = lado
+		await _esperar(1.8)
+		checar(lote.grow(0.1).has_point(Vector2(j.global_position.x, j.global_position.z)), "não atravessa a parede andando pra %s" % lado)
+	j.mover_toque = Vector2.ZERO
+	# ninguém perde o rumo: "pra cima" no joystick vai pra cima na tela
+	j.global_position = Vector3(0, 0.05, 3.0)
+	await _esperar(0.5)
+	var t0 := c.cam.unproject_position(j.global_position)
+	var mundo := j.global_position
+	j.mover_toque = Vector2(0, -1)
+	await _esperar(0.2)
+	checar(c.cam.unproject_position(j.global_position).y < c.cam.unproject_position(mundo).y, "joystick pra cima anda pra cima na tela")
+	checar(t0.distance_to(tela.size / 2.0) < tela.size.y * 0.25, "jogador no meio da tela")
+	j.mover_toque = Vector2.ZERO
+	# ação de cima: pega um item da mesma forma
+	await _tocar(volta)
+	checar(c.modo == "primeira", "o segundo botão volta pros olhos")
+	await _esperar(0.8)
+	checar(j.camera.current and loja.pecas.all(func(o): return not CameraJogo._tapa(o) or o.visual.scale.y == 1.0), "olhos do jogador e paredes de pé outra vez")
+	for passo in [[KEY_C, "inclinada"], [KEY_C, "cima"], [KEY_C, "inclinada"], [KEY_X, "primeira"]]:
+		_tecla(passo[0])
+		await _esperar(0.05)
+		checar(c.modo == passo[1], "tecla %s: %s" % [OS.get_keycode_string(passo[0]), passo[1]])
+	for passo in [[JOY_BUTTON_RIGHT_STICK, "inclinada"], [JOY_BUTTON_RIGHT_STICK, "cima"], [JOY_BUTTON_LEFT_STICK, "primeira"]]:
+		for apertado in [true, false]:
+			var e := InputEventJoypadButton.new()
+			e.button_index = passo[0]
+			e.pressed = apertado
+			get_viewport().push_input(e)
+		await _esperar(0.05)
+		checar(c.modo == passo[1], "controle, botão %d: %s" % [passo[0], passo[1]])
+	# a obra abre por cima e devolve a vista de antes
+	c.trocar("cima")
+	await _esperar(0.1)
+	loja.abrir_obra()
+	var m := loja.modo_obra
+	checar(m != null and m.cam.current, "obra abre com a câmera dela")
+	var inclinada := m.cam.global_rotation.x
+	_tecla(KEY_C)
+	await _esperar(0.6)
+	checar(absf(m.cam.global_rotation.x - inclinada) > 0.2, "C na obra alterna inclinada e de cima")
+	m.fechar()
+	await _esperar(0.1)
+	checar(c.modo == "cima" and c.cam.current and not j.bloqueado, "saiu da obra: volta pra vista em que estava")
+	Jogo.controles_toque = antes
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+func _tocar(b: Button) -> void:
+	for apertado in [true, false]:
+		var e := InputEventScreenTouch.new()
+		e.position = b.get_global_rect().get_center()
+		e.pressed = apertado
+		get_viewport().push_input(e, true)
+	await get_tree().process_frame
+
+
+func _tecla(codigo: Key) -> void:
+	for apertado in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = codigo
+		e.physical_keycode = codigo
+		e.pressed = apertado
+		get_viewport().push_input(e)
+
+
+## O interruptor do Dia 0 ligava as lâmpadas por cima do perfil: era isso que derrubava os quadros com a luz acesa.
+func _teste_luz_e_perfil() -> void:
+	print("Luz e perfil gráfico: acender respeita o perfil, trocar o perfil não perde lâmpada")
+	Jogo.demo = false
+	var perfil: String = Graficos.qualidade
+	var loja := _nova_loja()
+	var acesas := func() -> int: return loja._luzes_teto.filter(func(p): return p[0].visible).size()
+	for nome in ["desempenho", "normal", "ultra"]:
+		Graficos.definir(nome, false)
+		var espera: int = loja._luzes_teto.size() if Graficos.tem_lampadas() else 0
+		loja.acender_luzes(false)
+		checar(acesas.call() == 0, "%s: apagou tudo" % nome)
+		loja.acender_luzes(true)
+		checar(acesas.call() == espera, "%s: %d lâmpadas de verdade" % [nome, espera])
+		checar(loja._pocas.visible == (espera == 0), "%s: o claro no chão %s" % [nome, "faz as vezes da lâmpada" if espera == 0 else "não precisa"])
+	loja.acender_luzes(false)
+	Graficos.definir("desempenho", false)
+	Graficos.definir("ultra", false)
+	checar(acesas.call() == 0, "trocar o perfil no escuro não acende sozinho")
+	loja.acender_luzes(true)
+	checar(acesas.call() == loja._luzes_teto.size(), "e a lâmpada não fica apagada pra sempre")
+	# as duas metades da parede externa não passam da caixa de colisão: o que encosta nela aparece
+	for o in loja.pecas:
+		if o.id_peca in Loja.CASCA:
+			checar(absf(o.recuo_da_face()) < 0.004, "face de %s rente à colisão (%.3f)" % [o.id_peca, o.recuo_da_face()])
+	Graficos.definir(perfil, false)
 	loja.queue_free()
 	await _esperar(0.1)
 

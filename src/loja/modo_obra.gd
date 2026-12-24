@@ -903,8 +903,8 @@ func _montar_ui() -> void:
 	_info = Tema.rotulo("", 22, Tema.TEXTO)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fundo_info.add_child(_info)
-	_bt_camera = Tema.botao_icone("camera_inclinada", alternar_camera)
-	_bt_camera.name = "Camera"
+	_bt_camera = Tema.botao_icone("camera_inclinada", alternar_camera, 92.0)
+	_bt_camera.name = "BotaoCameraObra"
 	topo.add_child(_bt_camera)
 	topo.add_child(Tema.botao_icone("girar_esq", _girar_vista.bind(-PI / 4.0)))
 	topo.add_child(Tema.botao_icone("girar", _girar_vista.bind(PI / 4.0)))

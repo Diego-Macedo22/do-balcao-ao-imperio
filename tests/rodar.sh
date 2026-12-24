@@ -8,9 +8,16 @@ N=${1:-6}; D=$(mktemp -d); pids=()
 for ((i = 0; i < N; i++)); do
 	timeout 400 godot --headless res://tests/testes.tscn -- "$i/$N" >"$D/$i.log" 2>&1 & pids+=($!)
 done
+# o Dia 0 jogado inteiro, uma vez em cada câmera
+for v in primeira inclinada cima; do
+	timeout 200 godot --headless res://tests/dia_zero.tscn -- "$v" >"$D/dia0_$v.log" 2>&1 & pids+=($!)
+done
 ruim=0
-for ((i = 0; i < N; i++)); do wait "${pids[$i]}" || { ruim=1; echo "fatia $i saiu com erro"; }; done
+for i in "${!pids[@]}"; do wait "${pids[$i]}" || { ruim=1; echo "processo $i saiu com erro"; }; done
+# erro de script aborta o teste no meio sem contar falha: é falha também
+grep -qE "SCRIPT ERROR" "$D"/*.log && ruim=1
 grep -hE "FALHOU|SCRIPT ERROR|Parse Error" -A2 "$D"/*.log
 grep -hoE "^[0-9]+/[0-9]+ testes" "$D"/*.log | awk -F'[/ ]' '{a+=$1;b+=$2;n++}END{printf "%d/%d testes passaram (%d fatias)\n",a,b,n}'
+grep -h "checagens do Dia 0" "$D"/*.log
 echo "logs em $D"
 exit $ruim
