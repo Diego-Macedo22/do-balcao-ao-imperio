@@ -25,7 +25,7 @@ func montar() -> void:
 	_bt_embrulhar = LayoutBancada.acao(Dados.t("montagem_embrulhar"), _on_embrulhar, Tema.SUCESSO.darkened(0.15), lado, "acao_servir")
 	LayoutBancada.acao(Dados.t("montagem_sair"), fechar, Tema.ALERTA.darkened(0.15), lado, "fechar")
 	LayoutBancada.explicar("bancada_dica_preparo" if Jogo.fase == "fechada" else "bancada_dica")
-	var lista := Jogo.ingredientes_em_uso().filter(func(i): return not Proteina.eh(i) and not Jogo.eh_da_pizza(i) and not Pratos.DA_ESPERA.has(i))  # carne, frango... vêm do fogo; massa e cia. são da pizza
+	var lista := Jogo.ingredientes_em_uso().filter(func(i): return not Proteina.eh(i) and not Jogo.eh_da_pizza(i) and not Jogo.eh_do_chef(i) and not Pratos.DA_ESPERA.has(i))  # carne, frango... vêm do fogo; massa e cia. são da pizza
 	if bancada != null:
 		for ing in bancada.espera:  # salsicha e asinhas fritas esperando no potinho
 			if not (bancada.espera[ing] as Array).is_empty() and not lista.has(ing):

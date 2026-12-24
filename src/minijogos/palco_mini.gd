@@ -13,6 +13,7 @@ var ui: Dictionary
 var mini: MiniJogo
 var _cam: Camera3D
 var _cam_antiga: Camera3D
+var volta: Camera3D  # câmera pra onde sair (null = a que estava valendo)
 var _cartao: PanelContainer
 var _titulo: Label
 var _dica: Label
@@ -34,6 +35,7 @@ func iniciar(p_tela: TelaBase, p_ui: Dictionary, movel: Node3D, p_mini: MiniJogo
 	mini.movel = movel
 	movel.add_child(mini)
 	tela.add_child(self)
+	add_to_group("palco_mini")
 	Eventos.avisos_visiveis.emit(false)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -57,10 +59,12 @@ func _montar_camera(movel: Node3D) -> void:
 		_cam.global_transform = _cam_antiga.global_transform
 		_cam.fov = _cam_antiga.fov
 	_cam.current = true
+	if volta != null:
+		_cam_antiga = volta
 	var alvo := Transform3D(Basis(), v[0]).looking_at(v[1], Vector3.UP)
-	var tw := _cam.create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	var tw := _cam.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_cam, "transform", alvo, 0.4)
-	tw.tween_property(_cam, "fov", float(v[2]), 0.4)
+	# fov e desvio: _desviar_da_receita
 
 
 func _montar_cartao() -> void:
@@ -180,8 +184,29 @@ func _process(delta: float) -> void:
 		mini.ponta.y = mini.plano()
 	_cursor.visible = not _por_mouse
 	_cursor.position = mini.ponta + Vector3(0, 0.004, 0)
+	_desviar_da_receita(delta)
 	mini.andar(delta)
 	_atualizar_cartao()
+
+
+## A receita fica à esquerda e a dica em cima: a imagem anda pro meio do espaço que sobra, e abre
+## o quanto precisar pra caber tudo que se pega (tela estreita, tablet).
+func _desviar_da_receita(delta: float) -> void:
+	var area := get_viewport_rect().size
+	var v := mini.vista()
+	var meia := tan(deg_to_rad(float(v[2])) / 2.0)
+	var alto := 2.0 * (v[0] as Vector3).distance_to(v[1]) * meia
+	var esq := 0.0
+	var aba: Control = ui.get("aba")
+	if aba != null and aba.visible:
+		esq = aba.get_global_rect().end.x
+	var livre := alto * (area.x - esq) / area.y
+	var abre := maxf(1.0, mini.largura() / livre)
+	alto *= abre
+	var f := 1.0 - exp(-10.0 * delta)
+	_cam.fov = lerpf(_cam.fov, rad_to_deg(2.0 * atan(meia * abre)), f)
+	_cam.h_offset = lerpf(_cam.h_offset, -alto * (area.x / area.y) * (esq / area.x) * 0.5, f)
+	_cam.v_offset = lerpf(_cam.v_offset, alto * (_cartao.size.y / area.y) * 0.5, f)
 
 
 func _atualizar_cartao() -> void:
@@ -206,12 +231,18 @@ func _atualizar_cartao() -> void:
 	_bt.position = Vector2(area.x - _bt.size.x - 16.0, area.y - _bt.size.y - 16.0)
 
 
+func _devolver_avisos() -> void:
+	remove_from_group("palco_mini")
+	if get_tree().get_nodes_in_group("palco_mini").is_empty():
+		Eventos.avisos_visiveis.emit(true)
+
+
 ## Câmera volta e o minijogo some.
 func sair() -> void:
 	if _saindo:
 		return
 	_saindo = true
-	Eventos.avisos_visiveis.emit(true)
+	_devolver_avisos()
 	if is_instance_valid(mini):
 		mini.largar()
 		mini.queue_free()
@@ -219,10 +250,14 @@ func sair() -> void:
 	if _cam != null and is_instance_valid(_cam):
 		var antiga := _cam_antiga
 		var cam := _cam
-		if antiga != null and is_instance_valid(antiga):
+		if not cam.current:  # outro palco já assumiu
+			cam.queue_free()
+		elif antiga != null and is_instance_valid(antiga):
 			var tw := cam.create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 			tw.tween_property(cam, "global_transform", antiga.global_transform, 0.3)
 			tw.tween_property(cam, "fov", antiga.fov, 0.3)
+			tw.tween_property(cam, "h_offset", 0.0, 0.3)
+			tw.tween_property(cam, "v_offset", 0.0, 0.3)
 			tw.chain().tween_callback(func():
 				if is_instance_valid(antiga) and cam.current:
 					antiga.current = true
@@ -235,7 +270,7 @@ func sair() -> void:
 func _exit_tree() -> void:
 	if not _saindo and is_instance_valid(mini):
 		_saindo = true
-		Eventos.avisos_visiveis.emit(true)
+		_devolver_avisos()
 		mini.largar()
 		mini.queue_free()
 		if is_instance_valid(_cam_antiga):

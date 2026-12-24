@@ -42,7 +42,20 @@
       "massa_pastel",
       "recheio_queijo",
       "recheio_carne",
-      "recheio_frango"
+      "recheio_frango",
+      "cenoura",
+      "abobora",
+      "frango_cozido",
+      "macarrao",
+      "cheiro_verde",
+      "tilapia",
+      "limao",
+      "arroz",
+      "salada",
+      "feijao",
+      "bife",
+      "farofa",
+      "molho_bbq_asinha"
     ],
     "ingredientes_fixos": [
       "pao",
@@ -59,7 +72,13 @@
       "massa_pastel",
       "recheio_queijo",
       "recheio_carne",
-      "recheio_frango"
+      "recheio_frango",
+      "tilapia",
+      "bife",
+      "frango_cozido",
+      "molho_bbq_asinha",
+      "arroz",
+      "feijao"
     ],
     "cortar": [
       "pao",
@@ -494,6 +513,75 @@
         ],
         "preco": 13,
         "peso": 1
+      },
+      "sopa_legumes": {
+        "prato": "sopa",
+        "ingredientes": [
+          "batata",
+          "cenoura",
+          "abobora",
+          "cheiro_verde"
+        ],
+        "preco": 22,
+        "peso": 2
+      },
+      "canja": {
+        "prato": "sopa",
+        "ingredientes": [
+          "frango_cozido",
+          "macarrao",
+          "cenoura",
+          "cheiro_verde"
+        ],
+        "preco": 26,
+        "peso": 2
+      },
+      "tilapia_grelhada": {
+        "prato": "peixe",
+        "ingredientes": [
+          "tilapia",
+          "arroz",
+          "salada",
+          "limao"
+        ],
+        "preco": 36,
+        "peso": 2
+      },
+      "bacon_crocante": {
+        "prato": "bacon",
+        "ingredientes": [
+          "bacon",
+          "bacon",
+          "bacon",
+          "bacon"
+        ],
+        "preco": 20,
+        "peso": 1
+      },
+      "prato_feito": {
+        "prato": "pf",
+        "ingredientes": [
+          "arroz",
+          "feijao",
+          "bife",
+          "ovo",
+          "farofa",
+          "salada"
+        ],
+        "preco": 34,
+        "peso": 3
+      },
+      "asinhas_barbecue": {
+        "prato": "asinhas_molho",
+        "ingredientes": [
+          "asinha",
+          "asinha",
+          "asinha",
+          "asinha",
+          "molho_bbq_asinha"
+        ],
+        "preco": 28,
+        "peso": 2
       }
     },
     "extras": {
@@ -617,6 +705,86 @@
         "tira_por_pedaco": 0.3,
         "tira_max": 1.2,
         "tira_inteira": 1.0
+      }
+    },
+    "chef": {
+      "_doc": "Estação do Chef (src/ramos/lanchonete/estacao_chef.gd). passos: a fila de minijogos de cada prato (TelaChef.mini_do_passo). lugares: onde cada coisa vai no prato raso, em metros a partir do meio. ajustes: segundos de fogo por lado da grelha e quanto dá pra esperar antes de queimar, tempo do bacon, segundos mexendo a sopa e vazão da concha.",
+      "passos": {
+        "sopa": [
+          "panela",
+          "mexer",
+          "concha",
+          "verde"
+        ],
+        "peixe": [
+          "sal",
+          "grelha",
+          "empratar"
+        ],
+        "bacon": [
+          "crocante"
+        ],
+        "pf": [
+          "grelha",
+          "empratar"
+        ],
+        "asinhas_molho": [
+          "sacudir"
+        ]
+      },
+      "lugares": {
+        "tilapia_grelhada": {
+          "tilapia": [
+            0,
+            0.05
+          ],
+          "arroz": [
+            -0.06,
+            -0.055
+          ],
+          "salada": [
+            0.058,
+            -0.055
+          ],
+          "limao": [
+            0.0,
+            -0.1
+          ]
+        },
+        "prato_feito": {
+          "arroz": [
+            -0.055,
+            -0.055
+          ],
+          "feijao": [
+            0.055,
+            -0.06
+          ],
+          "farofa": [
+            0.093,
+            0.022
+          ],
+          "salada": [
+            -0.072,
+            0.045
+          ],
+          "bife": [
+            0.022,
+            0.062
+          ],
+          "ovo": [
+            0.022,
+            0.06
+          ]
+        }
+      },
+      "ajustes": {
+        "grelha_lado": 6.0,
+        "grelha_margem": 3.5,
+        "bacon_tempo": 7.0,
+        "bacon_margem": 2.6,
+        "mexer_segundos": 6.0,
+        "concha_vazao": 0.42
       }
     }
   }

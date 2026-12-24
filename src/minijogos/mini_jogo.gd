@@ -49,6 +49,11 @@ func faixa_boa() -> Vector2:
 	return Vector2.ZERO
 
 
+## Largura (m) do que precisa caber na tela, de ponta a ponta; 0 = tanto faz.
+func largura() -> float:
+	return 0.0
+
+
 ## Até onde o cursor do teclado vai (x, z).
 func limites() -> Rect2:
 	return Rect2(-0.5, -0.4, 1.0, 0.8)

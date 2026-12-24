@@ -366,3 +366,72 @@ func p_corte() -> void:
 	tela.palco._confirmar()
 	await esperar(0.5)
 	await foto("corte_7_desigual")
+
+
+## Estação do Chef (rode com `demo`): escolha, cada minijogo no meio e o prato pronto.
+func p_chef() -> void:
+	ModoTeste.encher()
+	var est := loja.estacao_chef
+	var j := loja.jogador
+	j.global_position = loja.ponto_da_peca(est, "ponto_uso")
+	est.asinhas = ["ponto", "ponto", "ponto", "ponto"]
+	for r in ["prato_feito", "canja"]:
+		var p := Pedido.new()
+		p.receita = r
+		p.numero = 3 + loja.tickets.size()
+		loja.tickets.append(p)
+	loja.abrir_chef(est)
+	await esperar(1.2)
+	await foto("chef_00_escolha")
+	var estado := func(id: String, passo: int, pronto_ate: Array, extra := {}):
+		est.preparo = {}
+		est.asinhas = ["ponto", "ponto", "ponto", "ponto"]
+		est.comecar(id)
+		est.preparo["passo"] = passo
+		est.preparo["montagem"] = pronto_ate
+		est.preparo.merge(extra, true)
+		(loja._tela_aberta as TelaChef)._seguir()
+		await esperar(1.0)
+	var palco := func() -> PalcoMini: return (loja._tela_aberta as TelaChef).palco
+	var legumes := ["batata", "cenoura", "abobora"]
+	await estado.call("sopa_legumes", 0, ["batata"])
+	await foto("chef_01_panela")
+	await estado.call("sopa_legumes", 1, legumes.duplicate(), {"mexido": 0.45})
+	var m: MiniJogo = palco.call().mini
+	m.apertado = true
+	palco.call()._por_mouse = false
+	m._vel = 3.0
+	await esperar(0.3)
+	await foto("chef_02_mexer")
+	await estado.call("sopa_legumes", 2, legumes.duplicate(), {"mexido": 1.0})
+	m = palco.call().mini
+	palco.call()._apertar()
+	m._nivel = 0.6
+	await esperar(0.25)
+	await foto("chef_03_concha")
+	m.apertado = false
+	await estado.call("sopa_legumes", 3, legumes.duplicate())
+	m = palco.call().mini
+	for k in 3:
+		m._pontos[k]["q"] = 1.1
+		MiniJogo.pintar(m._pontos[k]["no"], Mira.COR_PERFEITO)
+	await foto("chef_04_verde")
+	await estado.call("tilapia_grelhada", 0, [])
+	await foto("chef_05_sal")
+	await estado.call("tilapia_grelhada", 1, [], {"fogo": {"ing": "tilapia", "lados": [6.0, 0.0], "baixo": 0, "notas": []}})
+	await foto("chef_06_grelha")
+	await estado.call("bacon_crocante", 0, [])
+	for k in 4:
+		est.preparo["tiras"][k]["t"] = [3.0, 7.3, 5.8, 10.5][k]
+	await esperar(0.2)
+	await foto("chef_07_bacon")
+	await estado.call("prato_feito", 1, ["bife", "arroz"], {"pontos": ["ponto"]})
+	await foto("chef_08_empratar")
+	await estado.call("asinhas_barbecue", 0, ["asinha", "asinha", "asinha", "asinha"])
+	m = palco.call().mini
+	m._cobriu = 0.5
+	PratosChef.molhar(m._asinhas, 0.5)
+	await foto("chef_09_sacudir")
+	for id in ["sopa_legumes", "canja", "tilapia_grelhada", "bacon_crocante", "prato_feito", "asinhas_barbecue"]:
+		await estado.call(id, 9, PratosChef.ingredientes(id).duplicate(), {"pronto": true, "pontos": ["ponto", "ponto", "ponto", "ponto"]})
+		await foto("chef_1_" + id)

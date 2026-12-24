@@ -8,7 +8,7 @@ extends Node
 signal mordeu
 signal bebeu
 
-const UMA_MAO := ["pizza", "asinhas"]  # come com uma mão só (fatia, asinha); o resto é com as duas
+const UMA_MAO := ["pizza", "asinhas", "chef"]  # come com uma mão só (fatia, asinha); o resto é com as duas
 ## Quanto dura cada pedaço de uma mordida (s).
 const MORDIDA := {"levar": 0.55, "morder": 0.34, "baixar": 0.42}
 
@@ -183,7 +183,7 @@ func _comecar_a_comer() -> void:
 	_golou = false
 	var tipo := ""
 	if is_instance_valid(cliente.prato):
-		tipo = "pizza" if PizzaVisual.eh_lanche_pizza(cliente.prato.lanche) else Pratos.prato(cliente.prato.lanche.get("ingredientes", []))
+		tipo = "pizza" if PizzaVisual.eh_lanche_pizza(cliente.prato.lanche) else ("chef" if PratosChef.eh_lanche(cliente.prato.lanche) else Pratos.prato(cliente.prato.lanche.get("ingredientes", [])))
 	_uma_mao = tipo in UMA_MAO
 	_nova("olhar_prato", 0.55 * _ritmo)
 	_fila = [["pegar", 0.5]]

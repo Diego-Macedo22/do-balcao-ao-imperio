@@ -20,6 +20,8 @@ const ASSENTAR := 0.22
 static func criar_do(lanche: Dictionary) -> Node3D:
 	if PizzaVisual.eh_lanche_pizza(lanche):
 		return PizzaVisual.criar(lanche)
+	if PratosChef.eh_lanche(lanche):
+		return PratosChef.visual(lanche)
 	if Pratos.prato(lanche.get("ingredientes", [])) != "":
 		return Pratos.criar_do(lanche)
 	return criar(lanche.get("ingredientes", []), Jogo.ramo, true)

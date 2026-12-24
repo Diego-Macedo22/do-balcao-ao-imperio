@@ -36,5 +36,18 @@
   "massa_pastel": {"ramo": "lanchonete", "custo_caixa": 12, "unidades_caixa": 10, "cor_placeholder": "#F1DDB0", "altura": 0.004},
   "recheio_queijo": {"ramo": "lanchonete", "custo_caixa": 18, "unidades_caixa": 10, "cor_placeholder": "#F6E3A0", "altura": 0.012},
   "recheio_carne": {"ramo": "lanchonete", "custo_caixa": 22, "unidades_caixa": 10, "cor_placeholder": "#7A4A2A", "altura": 0.012},
-  "recheio_frango": {"ramo": "lanchonete", "custo_caixa": 22, "unidades_caixa": 10, "cor_placeholder": "#E8C88A", "altura": 0.012}
+  "recheio_frango": {"ramo": "lanchonete", "custo_caixa": 22, "unidades_caixa": 10, "cor_placeholder": "#E8C88A", "altura": 0.012},
+  "cenoura": {"ramo": "lanchonete", "custo_caixa": 12, "unidades_caixa": 10, "cor_placeholder": "#EE8A3C", "altura": 0.035, "prato": "chef"},
+  "abobora": {"ramo": "lanchonete", "custo_caixa": 16, "unidades_caixa": 10, "cor_placeholder": "#E8953A", "altura": 0.05, "prato": "chef"},
+  "frango_cozido": {"ramo": "lanchonete", "custo_caixa": 32, "unidades_caixa": 10, "cor_placeholder": "#EBD3AE", "altura": 0.035, "prato": "chef"},
+  "macarrao": {"ramo": "lanchonete", "custo_caixa": 14, "unidades_caixa": 10, "cor_placeholder": "#EBCB6C", "altura": 0.035, "prato": "chef"},
+  "cheiro_verde": {"ramo": "lanchonete", "custo_caixa": 8, "unidades_caixa": 12, "cor_placeholder": "#5E9A3A", "altura": 0.03, "prato": "chef"},
+  "tilapia": {"ramo": "lanchonete", "custo_caixa": 70, "unidades_caixa": 8, "cor_placeholder": "#E9C3AE", "altura": 0.04, "prato": "chef"},
+  "limao": {"ramo": "lanchonete", "custo_caixa": 8, "unidades_caixa": 12, "cor_placeholder": "#8CC152", "altura": 0.03, "prato": "chef"},
+  "arroz": {"ramo": "lanchonete", "custo_caixa": 18, "unidades_caixa": 12, "cor_placeholder": "#F7F3E8", "altura": 0.045, "prato": "chef"},
+  "salada": {"ramo": "lanchonete", "custo_caixa": 14, "unidades_caixa": 10, "cor_placeholder": "#7DB352", "altura": 0.04, "prato": "chef"},
+  "feijao": {"ramo": "lanchonete", "custo_caixa": 20, "unidades_caixa": 12, "cor_placeholder": "#6B3B2A", "altura": 0.035, "prato": "chef"},
+  "bife": {"ramo": "lanchonete", "custo_caixa": 64, "unidades_caixa": 8, "cor_placeholder": "#8A4A32", "altura": 0.022, "prato": "chef"},
+  "farofa": {"ramo": "lanchonete", "custo_caixa": 14, "unidades_caixa": 12, "cor_placeholder": "#E3B768", "altura": 0.03, "prato": "chef"},
+  "molho_bbq_asinha": {"ramo": "lanchonete", "custo_caixa": 16, "unidades_caixa": 10, "cor_placeholder": "#7A2A17", "altura": 0.01, "prato": "chef"}
 }

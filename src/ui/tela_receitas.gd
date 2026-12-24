@@ -137,6 +137,7 @@ func _mostrar(id: String) -> void:
 	var r: Dictionary = Dados.ramo(Jogo.ramo).get("cardapio", {}).get(id, {})
 	var ings: Array = r.get("ingredientes", [])
 	var pizza := PizzaVisual.eh_receita(id)
+	var chef := PratosChef.tipo_da_receita(id)
 	_nome.text = Dados.t("receita_" + id)
 	var faltam := ings.filter(func(i): return not Jogo.ingredientes_em_uso().has(i))
 	_preco.text = Dados.t("receitas_preco", {"preco": int(r.get("preco", 0))})
@@ -162,7 +163,7 @@ func _mostrar(id: String) -> void:
 		if passo != "":
 			h.add_child(PainelReceita.imagem(passo, 34))
 		_ordem.add_child(h)
-	_passos.text = _como_fazer(ings, pizza)
+	_passos.text = _como_fazer(ings, pizza) if chef == "" else Dados.t("receitas_passos_" + chef)
 	# prato em 3D
 	if _prato != null:
 		_prato.queue_free()
@@ -170,6 +171,8 @@ func _mostrar(id: String) -> void:
 		"ponto": "pronto", "fatiada": true, "oregano": true, "seed": 7}
 	if pizza:
 		lanche["coberturas"] = ings
+	if chef != "":
+		lanche.merge({"chef": true, "prato": chef, "receita": id}, true)
 	_prato = LancheVisual.criar_do(lanche)
 	_palco.add_child(_prato)
 	var caixa := Vitrine.caixa_de(_prato)

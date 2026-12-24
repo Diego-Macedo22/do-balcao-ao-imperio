@@ -957,6 +957,7 @@
         ]
       }
     },
+    "estacao_chef": {"categoria": "cozinha", "tamanho": [1.2, 0.9, 0.735], "grupo": "cozinha", "interagivel": true, "bloqueia": true, "movel": true, "preco": 900, "caixa": "g", "script": "estacao_chef", "rotulo": "obj_estacao_chef", "papel": "estacao_chef", "pontos": {"ponto_uso": [0, 0, 0.75]}},
     "fritadeira_dupla": {
       "categoria": "cozinha",
       "tamanho": [

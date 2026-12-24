@@ -32,6 +32,10 @@ func plano() -> float:
 	return BancadaPizza.LUGAR_PIZZA.y + 0.012
 
 
+func largura() -> float:
+	return 0.46
+
+
 func vista() -> Array:
 	var c := BancadaPizza.LUGAR_PIZZA
 	return [c + Vector3(0, 0.56, 0.21), c + Vector3(-0.005, 0, -0.014), 40.0]

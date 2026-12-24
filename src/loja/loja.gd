@@ -49,7 +49,9 @@ var forno_pizza: FornoPizza
 var modo_obra: ModoObra = null  # o modo construção visto de cima (ModoObra)
 var moto: MotoJogador  # a moto do jogador, pra passear pela cidade
 var bancada_pizza: BancadaPizza
+var estacao_chef: EstacaoChef
 var _avisou_pizza := false
+var _avisou_chef := false
 var maquina_bebida: MaquinaBebida  # a primeira estação de bebida (compatível com quem só usa uma)
 var maquinas_bebida: Array = []  # todas: refrigerante, café, liquidificador
 var estacoes_extras: Array = []  # VitrineExtras: estufa de salgados, vitrine de doces, freezer de sorvete
@@ -135,6 +137,8 @@ func _ready() -> void:
 		dia_zero.iniciar(self)
 	else:
 		_comecar_tutorial()
+	if ModoTeste.ligado():
+		add_child(ModoTeste.new().iniciar(self))
 
 
 func _comecar_tutorial() -> void:
@@ -788,6 +792,7 @@ func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
 		"fogao": fogao = obj as Fogao if fogao == null else fogao
 		"forno_pizza": forno_pizza = obj as FornoPizza if forno_pizza == null else forno_pizza
 		"bancada_pizza": bancada_pizza = obj as BancadaPizza if bancada_pizza == null else bancada_pizza
+		"estacao_chef": estacao_chef = obj as EstacaoChef if estacao_chef == null else estacao_chef
 		"bebida":
 			maquinas_bebida.append(obj)
 			maquina_bebida = obj as MaquinaBebida if maquina_bebida == null else maquina_bebida
@@ -966,6 +971,7 @@ func _nova_peca(script: String) -> ObjetoLoja:
 		"fogao": return Fogao.new()
 		"forno_pizza": return FornoPizza.new()
 		"bancada_pizza": return BancadaPizza.new()
+		"estacao_chef": return EstacaoChef.new()
 		"maquina_bebida": return MaquinaBebida.new()
 		"vitrine_extras": return VitrineExtras.new()
 		"decoracao_viva": return DecoracaoViva.new()
@@ -1654,6 +1660,9 @@ func anotar_pedido(c: Cliente, quem: String) -> void:
 		if PizzaVisual.eh_receita(c.pedido.receita) and not _avisou_pizza:
 			_avisou_pizza = true
 			Eventos.avisar(Dados.t("aviso_pizza_nova"), "bom")
+		if PratosChef.eh_receita(c.pedido.receita) and not _avisou_chef:
+			_avisou_chef = true
+			Eventos.avisar(Dados.t("aviso_chef_novo"), "bom")
 	Visuais.tocar("anotar")
 	_atualizar_filas()
 	Eventos.pedidos_mudaram.emit()
@@ -2127,12 +2136,19 @@ func abrir_montagem(p_bancada: BancadaMontagem) -> void:
 
 
 func montagem_aberta() -> bool:
-	return _tela_aberta is TelaMontagem or _tela_aberta is TelaPizza
+	return _tela_aberta is TelaMontagem or _tela_aberta is TelaPizza or _tela_aberta is TelaChef
 
 
 func abrir_pizza(p_bancada: BancadaPizza) -> void:
 	var tela := TelaPizza.new()
 	tela.bancada = p_bancada
+	tela.loja = self
+	abrir_tela(tela)
+
+
+func abrir_chef(p_estacao: EstacaoChef) -> void:
+	var tela := TelaChef.new()
+	tela.estacao = p_estacao
 	tela.loja = self
 	abrir_tela(tela)
 
@@ -2145,7 +2161,11 @@ func tem_pizzaria() -> bool:
 ## Receitas que a loja consegue fazer agora: as do Jogo (ingredientes) menos as pizzas, se faltar forno ou bancada.
 func receitas_possiveis() -> Array:
 	var pizza := tem_pizzaria()
-	return Jogo.receitas_disponiveis().filter(func(r): return pizza or not PizzaVisual.eh_receita(r))
+	var chef := is_instance_valid(estacao_chef)
+	return Jogo.receitas_disponiveis().filter(func(r):
+		if PratosChef.eh_receita(r):
+			return chef and (PratosChef.tipo_da_receita(r) != "asinhas_molho" or is_instance_valid(fritadeira))
+		return pizza or not PizzaVisual.eh_receita(r))
 
 
 func abrir_computador(aba: String = "") -> void:

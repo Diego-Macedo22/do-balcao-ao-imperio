@@ -57,6 +57,7 @@ func _ready() -> void:
 		_teste_tutorial_e_demo,
 		_teste_pizza,
 		_teste_corte_pizza,
+		_teste_chef,
 		_teste_bancada_e_receitas,
 		_teste_coberturas_novas,
 		_teste_mecanicas_cozinha,
@@ -2436,6 +2437,199 @@ func _teste_corte_pizza() -> void:
 	ped.pedacos = 4
 	checar(float(ped.avaliar(lanche, ramo)["nota"]) < 5.0, "a mira da pizza (molho torto) agora conta na nota")
 	loja.fechar_tela()
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+## Joga um minijogo do jeito que a pessoa joga: ponteiro na tela, apertar, arrastar, soltar.
+func _mao_em(palco: PalcoMini, p: Vector3) -> void:
+	palco._por_mouse = true
+	palco._mouse = palco._cam.unproject_position(palco.mini.to_global(p))
+	palco._seguir_mouse()
+
+
+func _apertar_em(palco: PalcoMini, p: Vector3, sim: bool) -> void:
+	_mao_em(palco, p)
+	palco.entrada(_clique(palco._mouse, sim))
+
+
+func _arrastar(palco: PalcoMini, de: Vector3, ate: Vector3) -> void:
+	_apertar_em(palco, de, true)
+	await _esperar(0.05)
+	_mao_em(palco, ate)
+	await _esperar(0.05)
+	_apertar_em(palco, ate, false)
+	await _esperar(0.05)
+
+
+## Joga o passo atual da Estação do Chef bem jogado. `pular`: ingredientes que o pedido não quer.
+func _jogar_passo(tela: TelaChef, pular: Array = []) -> void:
+	var est := tela.estacao
+	var palco := tela.palco
+	var m := palco.mini
+	var y := m.plano()
+	var no_plano := func(p: Vector3) -> Vector3: return Vector3(p.x, y, p.z)
+	match est.passo_atual():
+		"panela":
+			for i in m._itens:
+				if PratosChef.ingredientes(est.preparo["receita"]).has(i["ing"]) and not pular.has(i["ing"]):
+					await _arrastar(palco, no_plano.call(i["base"]), no_plano.call(EstacaoChef.BOCA))
+			palco._confirmar()
+		"mexer":
+			var a := 0.0
+			_apertar_em(palco, no_plano.call(EstacaoChef.BOCA + Vector3(0.1, 0, 0)), true)
+			var quadros := 0
+			while not m.terminou and quadros < 3000:
+				a += 3.4 * get_process_delta_time()
+				_mao_em(palco, no_plano.call(EstacaoChef.BOCA + Vector3(cos(a), 0, sin(a)) * 0.1))
+				quadros += 1
+				await get_tree().process_frame
+		"concha":
+			_apertar_em(palco, no_plano.call(EstacaoChef.PRATO), true)
+			var quadros := 0
+			while m._nivel < 0.84 and quadros < 3000:
+				quadros += 1
+				await get_tree().process_frame
+			_apertar_em(palco, no_plano.call(EstacaoChef.PRATO), false)
+		"sal", "verde":
+			if m.verde and pular.has("cheiro_verde"):
+				palco._confirmar()
+			else:
+				for p in m._pontos.duplicate():
+					if m.terminou:
+						break
+					var alvo: Vector3 = no_plano.call(m._alvo + p["p"])
+					_apertar_em(palco, alvo, true)
+					while p["q"] < 1.0 and not m.terminou:
+						await get_tree().process_frame
+					_apertar_em(palco, alvo, false)
+		"grelha":
+			for lado in 2:
+				est.preparo["fogo"]["lados"][lado] = est.tempo_lado() + 0.2
+				await _esperar(0.05)
+				await _arrastar(palco, no_plano.call(EstacaoChef.BOCA), no_plano.call(EstacaoChef.BOCA + Vector3(0.0, 0, -0.14)))
+				await _esperar(1.0)
+		"crocante":
+			for k in 4:
+				est.preparo["tiras"][k]["t"] = est.tempo_tira() + 0.2
+				_apertar_em(palco, no_plano.call(EstacaoChef.BOCA + EstacaoChef.lugar_tira(k)), true)
+				_apertar_em(palco, no_plano.call(EstacaoChef.BOCA + EstacaoChef.lugar_tira(k)), false)
+				await _esperar(0.05)
+		"empratar":
+			for i in m._itens.duplicate():
+				var na_tela: Vector2 = palco._cam.unproject_position(m.to_global(i["base"]))
+				checar(not palco.sobre_ui(na_tela) and get_viewport().get_visible_rect().has_point(na_tela), "%s ao alcance, fora dos cartões" % i["ing"])
+				if not pular.has(i["ing"]):
+					var l: Vector2 = i["lugar"]
+					await _arrastar(palco, no_plano.call(i["base"]), no_plano.call(EstacaoChef.PRATO + Vector3(l.x + 0.006, 0, l.y)))
+			if not m.terminou:
+				palco._confirmar()
+		"sacudir":
+			_apertar_em(palco, no_plano.call(EstacaoChef.PRATO), true)
+			var t := 0.0
+			while not m.terminou and t < 12.0:
+				t += get_process_delta_time()
+				_mao_em(palco, no_plano.call(EstacaoChef.PRATO + Vector3(sin(t * 11.0) * 0.1, 0, 0)))
+				await get_tree().process_frame
+	var antes := est.preparo.get("passo", 0) as int
+	var espera := 0.0
+	while palco == tela.palco and espera < 4.0 and not est.pode_servir() and est.preparo.get("passo", 0) == antes:
+		espera += 0.1
+		await _esperar(0.1)
+
+
+## Cada prato da Estação do Chef do pedido ao pagamento, pelo caminho do jogador.
+func _teste_chef() -> void:
+	print("Estação do Chef: sopa, canja, peixe, bacon, prato feito e asinhas, do pedido ao pagamento")
+	Jogo.novo_jogo("mina")
+	Jogo.aplicar_demo()
+	var loja := Loja.new()
+	add_child(loja)
+	await _esperar(0.3)
+	var est := loja.estacao_chef
+	var j := loja.jogador
+	checar(est != null, "a demo já vem com a Estação do Chef")
+	Dados.config["comer_na_mesa"] = true
+	ModoTeste.encher()
+	loja._proximo_cliente = 9999.0
+	var ramo := Dados.ramo("lanchonete")
+	checar(Jogo.eh_do_chef("cenoura") and not Jogo.ingredientes_nas_cubas().has("arroz"),
+		"ingrediente do chef não aparece na bancada do lanche nem nas cubas")
+	var todos := ramo["cardapio"].keys().filter(func(i): return PratosChef.eh_receita(i)) as Array
+	checar(todos.size() == 6, "seis pratos do chef no cardápio (%d)" % todos.size())
+	checar(todos.all(func(i): return loja.receitas_possiveis().has(i)), "com a estação, todos podem ser pedidos")
+	var comeram := 0
+	for id in todos:
+		var c := ModoTeste.pedir(loja, id)
+		loja._proximo_cliente = 9999.0
+		await _esperar(0.15)
+		c.interagir(j)
+		checar(loja.tickets.has(c.pedido), "%s: pedido anotado" % id)
+		if id == "asinhas_barbecue":
+			checar(est.falta(id) != "", "asinhas: sem fritar, não começa")
+			j.segurar({"tipo": "asinhas", "ponto": "ponto", "n": 4})
+			est.interagir(j)
+			checar(est.asinhas.size() == 4 and j.mao_vazia(), "asinhas: as fritas esperam na estação")
+		est.interagir(j)
+		await _esperar(0.45)
+		var tela := loja._tela_aberta as TelaChef
+		tela._escolher(id)
+		checar(not est.preparo.is_empty(), "%s: começou" % id)
+		var ordem: Array = est.preparo["passos"].duplicate()
+		for passo in ordem:
+			await _esperar(0.45)
+			checar(est.passo_atual() == passo, "%s: passo %s na vez" % [id, passo])
+			await _jogar_passo(tela)
+		checar(est.pode_servir() and est.preparo["minis"].all(func(n): return n != "torto"), "%s: pronto, notas %s" % [id, est.preparo.get("minis", [])])
+		tela._on_servir()
+		await _esperar(0.4)
+		checar(j.segura("lanche") and j.mao.find_child("PratoChef", true, false) != null, "%s: o prato montado está na mão" % id)
+		var veio := Pedido.contar(j.segurando.get("ingredientes", []))
+		checar(veio == Pedido.contar(PratosChef.ingredientes(id)), "%s: entrou o que a receita pede" % id)
+		var antes := loja.dinheiros.size()
+		c.interagir(j)
+		var av := c.avaliacao
+		checar(float(av.get("nota", 0.0)) >= 4.9 and j.mao_vazia(), "%s: entregue, nota %.1f" % [id, float(av.get("nota", 0.0))])
+		checar(c.pagamento["paga"] and is_equal_approx(float(c.pagamento["valor"]), Jogo.preco_receita(id)), "%s: paga %.0f" % [id, float(c.pagamento["valor"])])
+		if is_instance_valid(c.prato):  # senta, come e deixa o dinheiro na mesa
+			comeram += 1
+			c.prato.comer(0.5)
+			var comida := c.prato.find_child("Comida", true, false).find_child("Comida", true, false) as Node3D
+			checar(c.prato.copia_da_comida() != null and comida != null and comida.scale.y < 0.8, "%s: come a comida, a louça fica" % id)
+		else:  # sem mesa: paga na hora
+			checar(loja.dinheiros.size() == antes + 1, "%s: deixou o dinheiro no balcão" % id)
+		loja.clientes.erase(c)
+		c.queue_free()
+	checar(comeram > 0, "%d dos 6 comeram na mesa" % comeram)
+	Dados.config["comer_na_mesa"] = false
+	# errado e desatento
+	var ped := Pedido.new()
+	ped.receita = "prato_feito"
+	ped.sem = ["ovo"]
+	est.comecar("prato_feito")
+	est.preparo["montagem"] = ["arroz", "feijao", "bife", "farofa", "salada"]
+	est.preparo["pontos"] = ["ponto"]
+	est.preparo["minis"] = ["perfeito", "perfeito"]
+	est.preparo["pronto"] = true
+	var l := est.servir()
+	checar(is_equal_approx(ped.avaliar(l, ramo)["nota"], 5.0), "PF sem ovo, sem ovo: nota 5")
+	ped.sem = []
+	checar(ped.avaliar(l, ramo)["nota"] < 4.0, "faltou o ovo: perde nota")
+	l["pontos_carne"] = ["queimado"]
+	l["mira"] = ["torto", "torto"]
+	checar(ped.avaliar(l, ramo)["nota"] < 2.0, "bife queimado e tudo torto: nota bem baixa")
+	# sair no meio guarda, e o fogo não para
+	est.comecar("tilapia_grelhada")
+	est.passar("bom")
+	loja.abrir_chef(est)
+	await _esperar(0.3)
+	loja._tela_aberta.fechar()
+	await _esperar(1.0)
+	checar(est.passo_atual() == "grelha" and float(est.preparo["fogo"]["lados"][0]) > 0.8, "fechou a tela: o peixe segue no fogo")
+	checar(BalaoCozinha.ler(est).size() == 1 and RegrasObra.cozinhando(est), "o balão mostra o peixe, e a obra não leva a estação embora")
+	est.preparo["fogo"]["lados"] = [99.0, 0.0]
+	checar(est.ponto_do_fogo() == "queimado", "esqueceu: queima")
+	est.descartar()
 	loja.queue_free()
 	await _esperar(0.1)
 

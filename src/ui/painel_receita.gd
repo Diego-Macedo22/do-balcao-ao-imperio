@@ -137,6 +137,14 @@ static func etapas(p: Pedido, b: Node) -> Array:
 		return [{"icone": "massa", "feito": assada or montado}, {"icone": "acao_forno", "feito": assada},
 			{"icone": "oregano", "feito": bool(pz.get("oregano", false))},
 			{"icone": "acao_cortar", "feito": bool(pz.get("fatiada", false))}, {"icone": "acao_servir", "feito": false}]
+	if b is EstacaoChef:
+		var tipo := PratosChef.tipo_da_receita(p.receita) if p != null else ""
+		var dele: bool = not b.preparo.is_empty() and (p == null or b.preparo["receita"] == p.receita)
+		var passos: Array = b.preparo["passos"] if dele else PratosChef.passos(tipo)
+		var lista: Array = [{"icone": "acao_fritar", "feito": dele or not b.asinhas.is_empty()}] if tipo == "asinhas_molho" else []
+		for i in passos.size():
+			lista.append({"icone": TelaChef.ICONE_PASSO[passos[i]], "feito": dele and i < int(b.preparo["passo"])})
+		return lista + [{"icone": "acao_servir", "feito": false}]
 	var saida: Array = []
 	var fogos := {}
 	var corta := false
@@ -308,7 +316,7 @@ func _desenhar(p: Pedido, total: int, ls: Array, et: Array, ac: Array, fg: Array
 	var num := Tema.rotulo("#%d" % p.numero if p != null else "", 24, Tema.DESTAQUE)
 	num.add_theme_font_override("font", Tema.fonte(true))
 	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	num.visible = p != null
+	num.visible = p != null and p.numero > 0  # 0 = sem pedido: só a receita do que está fazendo
 	num.autowrap_mode = TextServer.AUTOWRAP_OFF
 	nome.add_child(num)
 	if largo:

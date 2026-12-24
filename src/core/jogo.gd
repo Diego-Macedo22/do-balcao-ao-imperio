@@ -526,6 +526,23 @@ func liberar_pizza_basica() -> void:
 		Eventos.avisar(Dados.t("aviso_pizza_bancada"), "bom")
 
 
+func eh_do_chef(ing: String) -> bool:
+	return bool(item_progressao("ingrediente", ing).get("do_chef", false))
+
+
+## A Estação do Chef vem com o básico dela (legumes, arroz, limão...). Tilápia e bife se liberam no computador.
+func liberar_do_chef() -> void:
+	var novos := false
+	for id in Dados.progressao.get("ingredientes", {}):
+		if Dados.progressao["ingredientes"][id].get("com_estacao_chef", false) and not liberados.has(id):
+			liberados.append(id)
+			estoque_estacao[id] = int(estoque_estacao.get(id, 0)) + int(Dados.produtos.get(id, {}).get("unidades_caixa", 10))
+			novos = true
+	if novos:
+		Eventos.estoque_mudou.emit()
+		Eventos.avisar(Dados.t("aviso_estacao_chef"), "bom")
+
+
 func eh_molho(ing: String) -> bool:
 	return ing in Dados.progressao.get("molhos", [])
 

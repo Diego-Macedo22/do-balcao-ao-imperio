@@ -168,6 +168,8 @@ func copia_da_comida() -> Node3D:
 	var tipo := "pizza" if PizzaVisual.eh_lanche_pizza(lanche) else Pratos.prato(lanche.get("ingredientes", []))
 	if tipo == "pizza":
 		raiz.add_child(_fatia_de_verdade() if _fatias() > 1 else _fatia())
+	elif PratosChef.eh_lanche(lanche):
+		raiz.add_child(PratosChef.garfada(lanche))
 	elif tipo == "asinhas":
 		raiz.add_child(Pratos.peca("asinha"))
 	else:
@@ -249,7 +251,7 @@ func _fatias() -> int:
 
 ## Pizza e balde ficam na mesa: ele pega só um pedaço.
 func _inteira() -> bool:
-	return not PizzaVisual.eh_lanche_pizza(lanche) and Pratos.prato(lanche.get("ingredientes", [])) != "asinhas"
+	return not PizzaVisual.eh_lanche_pizza(lanche) and not PratosChef.eh_lanche(lanche) and Pratos.prato(lanche.get("ingredientes", [])) != "asinhas"
 
 
 func mordido() -> void:
@@ -272,6 +274,10 @@ func comer(fracao: float) -> void:
 			_comida.move_child(nova, 0)
 			_comida.remove_child(velha)
 			velha.queue_free()
+	elif PratosChef.eh_lanche(lanche) and _comida != null:  # a louça fica, a comida acaba
+		var c := _comida.find_child("Comida", true, false) as Node3D
+		if c != null:
+			c.scale = Vector3(1.0 - comido * 0.5, 1.0 - comido * 0.7, 1.0 - comido * 0.5)
 	elif _comida != null:
 		_comida.scale = Vector3.ONE * maxf(0.05, 1.0 - comido * 0.85)
 	var copo := _visual.find_child("Bebida", false, false) as Node3D
