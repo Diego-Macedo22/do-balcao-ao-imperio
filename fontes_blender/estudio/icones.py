@@ -54,6 +54,13 @@ ICONES = {
     "acao_fritar": u("loja/lanchonete/fritadeira.glb", (0, 0, 20)), "acao_fogao": u("loja/lanchonete/frigideira.glb", (0, 0, 20)), "acao_forno": [(S + "chama", (0, 0, 0), (0, 0, 20), 1)],
     "acao_servir": [(P + "bandeja_lanche.glb", (0, 0, 0), (0, 0, 15), 5.2), ("kaykit/food_burger.gltf", (-.3, 0, .1), (0, 0, 0), .95),
                     (P + "porcao_fritas.glb", (.62, .15, .1), (0, 0, 0), 4.2)],
+    # abas e melhorias do computador
+    "grupo_tudo": u(S + "grade", (0, 0, 14)), "grupo_cozinha": u("cozinha/panela_sopa.glb", (0, 0, 20)),
+    "grupo_salao": [("loja/lanchonete/mesa.glb", (0, 0, 0), (0, 0, 0), 1), ("decoracao/cadeira_madeira.glb", (.72, .1, 0), (0, 0, -80), 1)],
+    "grupo_decoracao": u("decoracao/planta_vaso.glb", (0, 0, 20)), "grupo_moveis": u("decoracao/cadeira_fofa.glb", (0, 0, 30)),
+    "grupo_obra": u(S + "martelo", (0, 0, 14)), "faca_aco": u("loja/lanchonete/faquinha.glb", (60, 0, 40)),
+    "fritadeira_dupla": u("cozinha/fritadeira_dupla.glb", (0, 0, 20)), "jarrinha_gorjeta": u("loja/lanchonete/jarrinha_gorjeta.glb", (0, 0, 20)),
+    "cubas_p": u(S + "cuba1", (0, 0, 14)), "cubas_m": u(S + "cuba2", (0, 0, 14)), "cubas_refrigerada": u(S + "cuba3", (0, 0, 14)),
     # sinais
     "livro_receitas": [(S + "livro_receitas", (0, 0, 0), (-18, 0, 32), 1)],
     **{n: [(S + n, (0, 0, 0), (0, 0, 14), 1)] for n in ("certo", "fechar", "seta_esq", "seta_dir", "estrela", "estrela_vazia", "moeda", "relogio",
@@ -146,6 +153,19 @@ def sinal(nome):
         return [chapa2d(arred([(-.85, .5), (.85, .5), (0, -.75)], .28), "tomate", .34)]
     if nome == "flor":
         return [chapa2d(disco(.4, .56 * math.sin(i * math.tau / 5), .56 * math.cos(i * math.tau / 5)), "rosa", .28 + .03 * i) for i in range(5)] + [chapa2d(disco(.3), "mostarda", .46)]
+    q4 = lambda x0, z0, x1, z1, r=.12: arred([(x0, z0), (x1, z0), (x1, z1), (x0, z1)], r)
+    if nome == "grade":
+        return [chapa2d(q4(x - .42, z - .42, x + .42, z + .42, .2), c, .34) for x, z, c in ((-.5, .5, "tomate"), (.5, .5, "mostarda"), (-.5, -.5, "salvia"), (.5, -.5, "petroleo"))]
+    if nome == "martelo":
+        g = lambda pts: [(x * .77 - z * .64, x * .64 + z * .77) for x, z in pts]
+        return [chapa2d(g(q4(-.13, -1.1, .13, .6, .1)), "mel", .26), chapa2d(g(q4(-.62, .42, .5, .88, .12)), "inox", .44), chapa2d(g(q4(-.74, .36, -.46, .94, .1)), "inox", .52)]
+    if nome.startswith("cuba"):
+        n = int(nome[-1])
+        cs = {1: ["tomate"], 2: ["tomate", "salvia", "mostarda"], 3: ["salvia", "tomate", "mostarda"]}[n]
+        l = 2.0 / len(cs)
+        return [chapa2d(q4(-1.1, -.72, 1.1, .38, .16), "petroleo" if n == 3 else "inox", .4)] + [
+            chapa2d(disco(min(l * .46, .5), -1 + l * (i + .5), .34), c, .3, .02) for i, c in enumerate(cs)] + (
+            [chapa2d(traco([(.36 * math.cos(a), -.18 + .36 * math.sin(a)), (-.36 * math.cos(a), -.18 - .36 * math.sin(a))], .11), "creme", .5 + .02 * k) for k, a in enumerate((.52, 1.57, 2.62))] if n == 3 else [chapa2d(q4(-.4, -.3, .4, -.16, .06), "creme", .46)])
     if nome == "livro_receitas":
         ret = lambda x0, z0, x1, z1, r=.12: arred([(x0, z0), (x1, z0), (x1, z1), (x0, z1)], r)
         return [chapa2d(ret(-.74, -.96, .78, .96), "tomate", .16, .2), chapa2d(ret(-.68, -.88, .71, .88, .05), "creme", .34, 0),

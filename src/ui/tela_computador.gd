@@ -5,11 +5,9 @@ extends TelaBase
 ## da peça na diagonal, nome e preço; o card escolhido aparece grande, girando, com o botão de encomendar.
 ## Reforma troca a pintura das paredes e o piso da loja inteira, na hora, e mostra o charme da loja.
 
-const ICONES := "res://assets/ui/icones/menu/%s.svg"
-const ICONE_ABA := {"melhorias": "estrela_xp"}  # sem ícone no menu: usa um da interface
-const ICONE_EQUIP := {"jarrinha_gorjeta": "dinheiro", "faca_aco": "cozinha", "chapa_grande": "cozinha",
-	"fritadeira_dupla": "cozinha", "cubas_p": "estoque", "cubas_m": "estoque", "cubas_refrigerada": "estoque"}
-const ICONE_MENU := {"reforma": "decoracao"}  # aba sem ícone próprio no menu
+## Ícone de cada aba e grupo (renders dos modelos, fontes_blender/estudio/icones.py).
+const ICONE_ABA := {"tudo": "grupo_tudo", "cozinha": "grupo_cozinha", "salao": "grupo_salao", "decoracao": "grupo_decoracao",
+	"obra": "grupo_obra", "moveis": "grupo_moveis", "reforma": "paleta", "melhorias": "estrela", "estoque": "acao_servir", "equipe": "paciencia"}
 const COLUNAS := 4
 const TAM_FOTO := Vector2(150, 118)
 
@@ -49,14 +47,8 @@ func montar() -> void:
 
 
 func _com_icone(b: Button, nome: String, largura: int) -> void:
-	var c := ICONES % ICONE_MENU.get(nome, nome)
 	if ICONE_ABA.has(nome):
-		c = "res://assets/ui/icones/interface/%s.svg" % ICONE_ABA[nome]
-	if ResourceLoader.exists(c):
-		b.icon = load(c)
-		b.expand_icon = false
-		b.add_theme_constant_override("icon_max_width", largura)
-		b.add_theme_constant_override("h_separation", 10)
+		Tema.por_icone(b, ICONE_ABA[nome], largura)
 
 
 func _mostrar_aba(aba: String) -> void:
@@ -140,6 +132,7 @@ func _montar_melhorias() -> void:
 	var grade := GridContainer.new()
 	grade.name = "Melhorias"
 	grade.columns = 5
+	grade.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grade.add_theme_constant_override("h_separation", 14)
 	grade.add_theme_constant_override("v_separation", 14)
 	rolagem.add_child(grade)
@@ -170,6 +163,7 @@ func _card_melhoria(tipo: String, id: String) -> Control:
 	var card := PanelContainer.new()
 	card.name = "Melhoria_" + id
 	card.custom_minimum_size = CARD_MELHORIA
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var fundo := Tema.botao_caixa(Tema.LANCHONETE_CREME, 18, false)
 	card.add_theme_stylebox_override("panel", fundo)
 	if situacao == "bloqueado" or situacao == "em_breve":
@@ -197,9 +191,7 @@ func _card_melhoria(tipo: String, id: String) -> Control:
 	else:
 		icone.texture = Visuais.icone(id)  # ícones de equipamento da Marin
 		if icone.texture == null:
-			var nome_icone: String = ICONE_EQUIP.get(id, "cozinha")
-			var c := "res://assets/ui/icones/interface/%s.svg" % nome_icone
-			icone.texture = load(c) if ResourceLoader.exists(c) else load(ICONES % nome_icone)
+			icone.texture = Visuais.icone("grupo_cozinha")
 	topo.add_child(icone)
 	if situacao == "bloqueado" or situacao == "em_breve":
 		var cadeado := TextureRect.new()
@@ -292,10 +284,10 @@ func _montar_moveis() -> void:
 	esquerda.add_child(filtros)
 	_botoes_grupo.clear()
 	for g in ["tudo"] + GRUPOS_MOVEIS:
-		var b := Tema.botao(Dados.t("pc_grupo_" + g), _filtrar.bind(g), Vector2(0, 54))
+		var b := Tema.botao(Dados.t("pc_grupo_" + g), _filtrar.bind(g), Vector2(170 if g == "decoracao" else 136, 54))
 		b.name = "Grupo_" + g
 		b.add_theme_font_size_override("font_size", 20)
-		_com_icone(b, g, 30)
+		_com_icone(b, g, 36)
 		filtros.add_child(b)
 		_botoes_grupo[g] = b
 	var rolagem := ScrollContainer.new()
@@ -306,6 +298,7 @@ func _montar_moveis() -> void:
 	var grade := GridContainer.new()
 	grade.name = "Cards"
 	grade.columns = COLUNAS
+	grade.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grade.add_theme_constant_override("h_separation", 12)
 	grade.add_theme_constant_override("v_separation", 12)
 	rolagem.add_child(grade)
@@ -381,6 +374,7 @@ func _card(id: String) -> Button:
 	var b := Button.new()
 	b.name = "Card_" + id
 	b.custom_minimum_size = Vector2(TAM_FOTO.x + 24, TAM_FOTO.y + 86)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.toggle_mode = true
 	b.pressed.connect(_escolher.bind(id))
 	Tema.pintar_botao(b, Tema.LANCHONETE_CREME)
@@ -406,7 +400,7 @@ func _card(id: String) -> Button:
 	foto.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	foto.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var grupo := str(Dados.peca(id).get("grupo", "salao"))
-	foto.texture = Vitrine.fotos.get(id, load(ICONES % grupo) if ResourceLoader.exists(ICONES % grupo) else null)
+	foto.texture = Vitrine.fotos.get(id, Visuais.icone(ICONE_ABA.get(grupo, "grupo_tudo")))  # até a foto ficar pronta
 	v.add_child(foto)
 	var nome := Tema.rotulo(loja.construcao.nome_peca(id), 16, Tema.TEXTO)
 	nome.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1102,7 +1096,7 @@ func _janela_do_app(id: String) -> void:
 			var b := Tema.botao(Dados.t("pc_aba_" + aba), _mostrar_aba.bind(aba), Vector2(170, 48))
 			b.name = "Aba_" + aba
 			b.add_theme_font_size_override("font_size", 20)
-			_com_icone(b, aba, 30)
+			_com_icone(b, aba, 36)
 			_abas_janela.add_child(b)
 			_botoes_aba[aba] = b
 	var x := Tema.botao_icone("fechar", _fechar_janela, 48.0)
