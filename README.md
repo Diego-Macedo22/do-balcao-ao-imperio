@@ -12,7 +12,7 @@ Comece pelo `DESIGN.md` (a ideia completa do jogo) e pelo `PESQUISA.md` (pesquis
 2. Abra o Godot → **Importar** → escolha o arquivo `project.godot` desta pasta.
 3. Aperte **F5** (ou o botão ▶).
 
-Controles no computador: **WASD** anda, **mouse** olha (clique na tela para prender o mouse), **E**/clique age, **Q**/botão direito solta o item, **O** abre o modo Obra (loja fechada), **C** alterna a câmera inclinada e de cima, **X** volta pra 1ª pessoa, **Esc** pausa. Controle de videogame também funciona (analógico direito olha, **R3** e **L3** trocam a câmera).
+Controles no computador: **WASD** anda, **mouse** olha (clique na tela para prender o mouse), **E**/clique age, **Q**/botão direito solta o item, **O** abre o modo Obra (a qualquer hora, até com a loja aberta), **C** alterna a câmera inclinada e de cima, **X** volta pra 1ª pessoa, **Esc** pausa. Controle de videogame também funciona (analógico direito olha, **R3** e **L3** trocam a câmera).
 No celular: joystick na esquerda, arrastar na direita para olhar, botão grande de ação, **Soltar** e **II** (pausa). O botão do lado do livro mostra a câmera de agora e alterna inclinada e de cima; o dos olhos volta pra 1ª pessoa.
 
 ### Testar no celular (Android)
@@ -31,6 +31,9 @@ No Godot: **Editor → Gerenciar modelos de exportação → Baixar**, configura
 - **Dia 0:** o jogo novo começa com a loja abandonada (escuro, sujeira, manchas, teias e mofo). O jogador acende a luz, varre a sujeira e as teias com a vassoura, esfrega as manchas e o mofo com o esfregão e monta os móveis iniciais que estão nas caixas.
 - **Computador de tubo** com área de trabalho e apps: Casa Aconchego (móveis), Feira Express (ingredientes), Vagas & Cia (equipe), Banco Ameixa (saldo e extrato) e Janelinha (navegador).
 - **Bandeja do combo** (lanche, fritas e bebida juntos) e **transição entre os dias** com a folhinha do "Dia N" e as novidades.
+
+- **Pratos com minijogo próprio:** pizza cortada à mão em 4, 6, 8 ou 12, cachorro-quente com o molho riscado na bisnaga e a **Estação do Chef** (nível 4): sopa, canja, tilápia, bacon, prato feito e asinhas barbecue. Tudo no mouse, no dedo e no teclado (setas, Espaço e Enter).
+- **Moto pra passear pela cidade**, com velocímetro.
 
 ### Registrado para versões futuras (não implementar ainda)
 - Rede social do jogo, com postagens pra divulgar o restaurante.
@@ -54,9 +57,12 @@ No Godot: **Editor → Gerenciar modelos de exportação → Baixar**, configura
 ## Testes
 
 ```
-tests/rodar.sh 6                             # a suíte em 6 processos ao mesmo tempo (~1 min)
+tests/rodar.sh 6                             # a suíte em 6 processos ao mesmo tempo (~2 min)
 godot --headless res://tests/testes.tscn     # num processo só (`-- _teste_camera` roda um só)
 godot --headless res://tests/dia_zero.tscn   # joga o Dia 0 inteiro (`-- cima` ou `-- inclinada`: na outra câmera)
+godot --headless res://tests/testes_cidade.tscn  # prédios no chão, colisores justos, calçadas (~70 s, fora do rodar.sh)
+godot -- --cozinha-teste                     # joga com a cozinha de teste (só na versão de depuração)
 ```
+**Cozinha de teste** (`src/core/modo_teste.gd`): tudo liberado, estoque cheio e todos os equipamentos. **F7/F8** escolhe o prato, **F9** traz um cliente pedindo ele, **F10** repõe o estoque, **F11** põe os equipamentos que faltam. Não existe no jogo exportado.
 Sai com código 0 se tudo passou. Peso na tela: `godot res://tests/medir_desempenho.tscn`. Luz em várias horas: `res://tests/luz.tscn`.
 Interface: `res://tests/prints_ui.tscn`. Cores dos móveis: `res://tests/prints_cores.tscn`. Prints do jogo rodando (precisa de tela): `godot res://tests/prints.tscn -- <pasta>`.

@@ -478,3 +478,49 @@ func p_bisnaga() -> void:
 	tela._on_embrulhar()
 	await esperar(0.8)
 	await foto("bisnaga_z_mao")
+
+
+## Pratos do chef na mão (1ª e 3ª pessoa) e na mesa, com o cliente comendo.
+func p_pratos() -> void:
+	ModoTeste.encher()
+	var j := loja.jogador
+	var feito := func(id: String) -> Dictionary:
+		var est := loja.estacao_chef
+		est.preparo = {}
+		est.asinhas = ["ponto", "ponto", "ponto", "ponto"]
+		est.comecar(id)
+		est.preparo["montagem"] = PratosChef.ingredientes(id).duplicate()
+		est.preparo["pontos"] = ["ponto", "ponto", "ponto", "ponto"] if id in ["bacon_crocante", "asinhas_barbecue"] else ["ponto"]
+		est.preparo["pronto"] = true
+		return est.servir()
+	j.global_position = Vector3(1.0, 0.0, 2.6)
+	j.rotation.y = PI
+	for id in ["prato_feito", "canja"]:
+		j.segurar(feito.call(id))
+		await esperar(0.6)
+		await foto("pratos_mao_" + id)
+		j.esvaziar_mao()
+	var c := ModoTeste.pedir(loja, "prato_feito")
+	loja._proximo_cliente = 9999.0
+	await esperar(0.3)
+	c.interagir(j)
+	if not c.assento.is_empty():
+		var p: Vector3 = c.assento["pos"]
+		c.global_position = p
+		c._rota.clear()
+		await esperar(0.6)
+		c.receber_lanche(feito.call("prato_feito"), 1.0)
+		var cam := Camera3D.new()
+		add_child(cam)
+		var m: Vector3 = (c.assento["mesa"] as Node3D).global_position
+		var d := Vector3(m.x - p.x, 0, m.z - p.z)
+		cam.look_at_from_position(m + d * 0.9 + Vector3(0.35, 1.75, 0.5), p + d * 0.5 + Vector3(0, 0.85, 0), Vector3.UP)
+		loja.hud.visible = false
+		cam.fov = 45.0
+		cam.current = true
+		await esperar(3.0)
+		await foto("pratos_mesa_0")
+		if is_instance_valid(c.prato):
+			c.prato.comer(0.6)
+		await esperar(0.6)
+		await foto("pratos_mesa_1")

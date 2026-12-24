@@ -3120,7 +3120,7 @@ func _teste_mecanicas_cozinha() -> void:
 	await _esperar(0.8)
 	checar(trilho.visible, "saiu da bancada: as comandinhas voltam")
 	var moto := loja.find_children("MotoJogador*", "", true, false)[0] as Node3D
-	checar(moto._rodas.size() == 2 and moto._visual.find_children("*", "MeshInstance3D", true, false).size() == 3, "moto = corpo + 2 rodas que giram (3 malhas, não 45)")
+	checar(moto._rodas.size() == 2 and moto._visual.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.is_visible_in_tree()).size() == 4, "moto = corpo + frente que vira + 2 rodas que giram (4 malhas, não 45)")
 	loja.tickets.clear()
 	Eventos.pedidos_mudaram.emit()
 	# pia: louça na mão vai pra pia; lavar tira um prato e conta
@@ -4593,6 +4593,9 @@ func _teste_som() -> void:
 		pedidos["resmungo_" + v] = true
 	for id in ["salao_leve", "salao_cheio", "rua_dia", "rua_noite", "mordida_crocante", "comendo", "chapa_chiando"]:
 		pedidos[id] = true
+	if pedidos.erase("encaixe_"):  # "encaixe_" + nota
+		for n in MiniJogo.NOTAS:
+			pedidos["encaixe_" + n] = true
 	var faltam := []
 	for id in pedidos:
 		if Som.variacoes(str(Visuais.APELIDOS_SOM.get(id, id))).is_empty():

@@ -90,7 +90,11 @@ func montar() -> void:
 static func receitas_com(ing: String) -> Array:
 	var lista: Array = []
 	var cardapio: Dictionary = Dados.ramo(Jogo.ramo).get("cardapio", {})
+	# prato do chef só conta pra quem já comprou a estação
+	var tem_chef: bool = Jogo.layout.get("pecas", []).any(func(p): return str(p.get("id", "")) == "estacao_chef")
 	for r in cardapio:
+		if PratosChef.eh_receita(r) and not tem_chef:
+			continue
 		if ing in cardapio[r].get("ingredientes", []) and Jogo.receita_disponivel(r):
 			lista.append(r)
 	return lista

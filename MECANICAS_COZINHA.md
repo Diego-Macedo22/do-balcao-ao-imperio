@@ -81,10 +81,29 @@ Também no celular: botão do **livro de receitas** no canto de cima da tela de 
 | **Pilha na mão, só pras caixas de estoque** | Com uma caixa na mão, a geladeira oferece "pôr mais uma na pilha", até 3, de coisas diferentes. Cada estação repõe a caixa que cabe nela e as outras continuam na mão. Soltar devolve a pilha toda. Na bancada nada empilha. |
 | **Cidade 2 do Duet** | A loja fica dentro da cidade: bairros, rotatória, praia, shopping, lojas do rival e o motel de kitnets (casa do jogador). Perto vem tudo em MultiMesh, e longe vem a malha leve. A distância muda com a qualidade gráfica. |
 
+### Quarta rodada: Operação Next Level (24/12)
+
+Cada prato tem o seu minijogo, curto (5 a 15 s) e com nota **perfeito, bom ou torto**. Um passo torto tira até 1 estrela; nenhum estraga o prato sozinho.
+
+| Prato | Passos | O que o jogador faz |
+|---|---|---|
+| **Pizza** | cortar | O cliente pede 4, 6, 8 ou 12 pedaços. Risca de ponta a ponta, de onde e pra onde quiser; os pedaços são de verdade. Conta o número e a igualdade. |
+| **Cachorro-quente** | bisnaga | Segura pra apertar e segue os pontinhos. Ketchup faz zigue-zague, mostarda faz onda, maionese faz curva larga. O risco feito vai pro lanche. |
+| **Sopa e canja** | panela, mexer, concha, cheiro-verde | Põe o que a receita pede, gira a colher no ritmo, enche até a marca e salpica. |
+| **Tilápia grelhada** | sal, grelha, empratar | Salga por igual, vira na hora certa e monta o prato. |
+| **Porção de bacon** | crocante | Quatro tiras, cada uma no seu tempo. |
+| **Prato feito** | grelha, empratar | Bife no ponto e seis coisas, cada uma na sua silhueta. |
+| **Asinhas barbecue** | fritar, sacudir | Vêm da fritadeira; sacode a tigela até cobrir de molho. |
+
+- Peças comuns: `src/minijogos/mini_jogo.gd` (a base) e `palco_mini.gd` (câmera, ponteiro único de mouse, dedo e tecla, cartão da dica, botão Pronto). Minijogo novo = uma classe `Mini...` e uma linha em `TelaChef.mini_do_passo`.
+- Prato novo do chef: receita em `data/ramos.json` com `"prato": "<tipo>"`, passos e lugares em `chef`, ingredientes em `progressao.json` com `do_chef`. O teste `_teste_chef` já joga todos do pedido ao pagamento.
+- O fogo não espera: fechar a tela no meio guarda o preparo, mas o peixe continua na frigideira. O balão em cima da estação avisa.
+- O cozinheiro contratado ainda não faz os pratos do chef.
+
 ## ⏳ Fica pra depois (o Diego decidiu)
 - **Histórias de clientes em capítulos** e **um tipo de restaurante por capítulo**. O foco agora é a lanchonete.
 - **Mapa clicável com viagem rápida** e **quiosque da praia** (o Duet já deixou o marcador `ponto_da_praia`).
-- **O jogador entregar de moto**, num futuro distante.
+- **O jogador entregar de moto**, num futuro distante (passear de moto já dá).
 
 ## ❌ Fora por enquanto
 - **Cozinha cooperativa de 2 jogadores**, **atalhos de teclado** (o jogo é de celular) e **restaurante de evento por tempo limitado**.

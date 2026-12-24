@@ -18,7 +18,7 @@ O jogador monta e edita a loja do jeito que quiser. Esta é a lista das mecânic
 | Segundo andar e área externa | The Sims, Restaurant Tycoon 2 | — | depois |
 
 ## Modo Obra visto de cima (dez/2026, estilo The Sims FreePlay)
-Botão **Obra** (loja fechada) → câmera de cima, sem teto, paredes baixas, grade de 0,5 m.
+Botão **Obra** (a qualquer hora: com a loja aberta, os clientes seguem a vida e o que está em uso não sai do lugar, ver `src/loja/regras_obra.gd`) → câmera de cima, sem teto, paredes baixas, grade de 0,5 m.
 Um dedo arrasta a vista/peça, pinça = zoom, dois dedos giram (PC: roda, botão direito, Q/E, R gira a peça).
 O botão **Câmera** (ou **C**) alterna a vista inclinada e a de cima.
 Ferramentas: Mover (verde/vermelho, gira, vende), Comprar (catálogo), Parede (arrasta, R$ 60/m), Cômodo

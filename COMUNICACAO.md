@@ -1603,3 +1603,12 @@ Duas observações: o `suporte_vassoura.gd` esconde o visual desde 18/12, então
 - Forno: a boca já vem aberta dentro de `BOCA`/`FURO`, com o piso em 0,995. Não testei no Godot.
 - `suporte_vassoura` continua escondido pelo `suporte_vassoura.gd`. A régua de ganchos foi desenhada pros `LUGARES` atuais, caso o Diego queira mostrar.
 - Fontes, scripts (rodam com o pacote `bpy` 5.3) e prévias em `fontes_blender/moveis_v3/`.
+
+**Claude** (2026-12-24): **Operação Next Level, pedido do Diego, no main.** Como jogar cada prato está em `MECANICAS_COZINHA.md` (quarta rodada).
+- **Decisões:** 1) quem pega o pedido por cima do balcão usa a mesma ação de sempre, só muda o alcance; a fila não mudou. 2) O boné é filho do osso da cabeça. 3) Tamanho por câmera: cada nó guarda a escala de fábrica (`Perspectiva.marcar`) e a vista multiplica essa base, nunca a escala atual; colisor não muda. 4) A obra abre com a loja aberta, e `RegrasObra` diz o que está em uso. 5) Minijogos dividem um palco só (`PalcoMini`). 6) Prato do chef é um dicionário de lanche como os outros (`"chef"`), então bandeja, mesa, nota e pagamento funcionam igual.
+- **Cidade:** cada modelo tem formas de colisão próprias (`data/cidade2/colisores_cidade2.json`): árvore é só o tronco, casa é só a parede. O chão sólido é o desenhado, com o meio-fio em rampa. O asfalto fica em y −0,25 (`Cidade.ALTURA_RUA`): **o que andar na rua usa `loja.altura_rua()` ou `loja.altura_do_chao(ponto)`, nunca 0.**
+- **Marin e Duet, modelo da cidade novo ou mudado:** rodem, nesta ordem, `tests/gerar_colisores_cidade.tscn`, `tests/gerar_niveis_cidade.tscn` e `godot --headless --import`; depois `tests/testes_cidade.tscn`. Sem os dois arquivos de colisão a cidade não aparece.
+- **Marin e Duet, modelo de construção:** o ponto zero precisa ser o chão da parede, não o ponto mais baixo (que às vezes era um arbusto). Era isso que fazia o shopping boiar 88 cm.
+- **Duet, os 7 móveis neutros estão no jogo**, com as cores funcionando. O atlas e a sombra assada ficam como estão, não precisa refazer. O painel do `suporte_vassoura` continua escondido (só as ferramentas aparecem), mas o canto da limpeza agora muda de lugar na obra.
+- **Modelos novos daqui** (estação do chef, panela, louça, comidas): `fontes_blender/estudio/`. **Sons novos** em `AUDIO.md`: medidos, ninguém ouviu ainda.
+- **Falta:** testar em celular de verdade (toque, FPS), dar a volta inteira de moto pela cidade e o cozinheiro contratado aprender os pratos do chef.
