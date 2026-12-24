@@ -105,12 +105,9 @@ func _pintar_maos(base: Node3D) -> void:
 			(mi as MeshInstance3D).set_surface_override_material(i, novo)
 
 
-## Roupa do cozinheiro da Marin (chapéu, avental, bolso, lenço) em posição e tamanho fixos, conferidos
-## em print: o modelo veio com a roupa em medidas de outra base (o chapéu ficava na altura do rosto).
+## Chapéu do cozinheiro da Marin em posição e tamanho fixos, conferidos em print: o modelo veio com a roupa
+## em medidas de outra base (o chapéu ficava na altura do rosto). O avental e o lenço são do Avental.
 const ROUPA := {
-	"avental": [Vector3(0, 0.33, 0.24), Vector3(1.2, 1.1, 1)],
-	"bolso_avental": [Vector3(0, 0.24, 0.27), Vector3(1.2, 1.2, 1)],
-	"lenco": [Vector3(0, 0.6, 0.2), Vector3.ONE],
 	"chapeu_base": [Vector3(0, 1.23, 0), Vector3.ONE],
 	"chapeu_topo": [Vector3(0, 1.37, 0), Vector3(0.24, 0.17, 0.24)],
 }

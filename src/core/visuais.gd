@@ -133,6 +133,7 @@ func modelo(categoria: String, id: String, ramo: String, tamanho: Vector3, opcoe
 		if no != null:
 			no.name = "Visual"
 			if categoria.begins_with("personagem"):
+				Avental.vestir(no, id)
 				# Blender exporta a frente em +Z; no Godot "pra frente" é -Z (look_at, atan2 dos clientes).
 				no.rotation.y = PI
 				no.scale = Vector3.ONE * ESCALA_PERSONAGEM
