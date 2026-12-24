@@ -9,13 +9,13 @@ extends RefCounted
 const CANAIS := ["Geral", "Efeitos", "Ambiente", "Interface", "Vozes"]
 const MUDO := -60.0  # dB: daqui pra baixo o som em laço para de verdade
 const DE_INTERFACE := ["pop_ui", "erro_pedido", "estrela_charme", "medalha", "comemoracao", "contratou", "nivel_subiu",
-	"transicao_dia", "mapa_abrir", "caixa_dinheiro"]
+	"transicao_dia", "mapa_abrir", "caixa_dinheiro", "camera_troca"]
 ## Som afinado (ou de máquina) não muda de tom: sairia da escala. O resto varia ±5%.
 const TOM_FIXO := ["sino_entrada", "cliente_saindo", "sino_bancada", "apito_pronto", "brilho", "pc_liga", "pc_desliga", "pedido_entregue", "sino_moto",
-	"apito_fiscal", "motor", "buzina", "liquidificador"]
+	"apito_fiscal", "motor", "buzina", "liquidificador", "limpou", "lampada_acende"]
 ## Tempo mínimo entre dois disparos do mesmo som (milissegundos). O geral só evita o dobro no mesmo instante.
 const TRAVA_MS := {"sino_entrada": 700, "cliente_saindo": 700, "chapa_chiando": 120, "moedas": 120, "passos": 140,
-	"cadeira_arrastando": 150, "apito_pronto": 250}
+	"cadeira_arrastando": 150, "apito_pronto": 250, "esfregar": 300, "limpou": 150, "lampada_acende": 500}
 const TRAVA_PADRAO_MS := 60
 const PASTA := "res://assets/audio/sfx/"
 

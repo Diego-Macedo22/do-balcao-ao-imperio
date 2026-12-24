@@ -133,9 +133,20 @@ Pico em dBFS, o maior entre as variações. "Onde toca" = arquivo:linha em `src/
 | `lixo` | tela_pizza:103, lixeira:85, lixeira:107 | — | −3,1 / −18,1 | 3 | **novo** | era o som de louça quebrando na pia |
 | `servir_bebida` | maquina_bebida:277 | — | −7,6 / −20,1 | 2 | **novo** | era o som de repor; agora o copo enche |
 | `liquidificador` | maquina_bebida:275 | — | −7,0 / −20,1 | 1 | **novo** | era o som da **fritadeira** |
+| `esfregar` | limpeza com esfregão (mofo, mancha) | — | −3,8 / −19,0 | 3 | **novo** | não tinha som próprio; pano molhado, 3 vaivéns de 0,34 s (1,06 s) |
+| `limpou` | mancha ou mofo que sumiu | — | −3,2 / −20,0 | 2 | **novo** | retorno de "ficou limpo": rangido do pano e brilhinho (0,41 s) |
+| `teia` | teia derrubada | — | −3,2 / −20,0 | 2 | **novo** | era o som da vassoura; fios secos arrebentando (0,42 s) |
+| `interruptor` | interruptor do Dia 0 | — | −3,1 / −22,7 | 1 | **novo** | era o som de `pegar`; tecla antiga, clique duplo (0,13 s) |
+| `lampada_acende` | luz do Dia 0, junto do interruptor | — | −9,4 / −25,0 | 1 | **novo** | tubo velho: duas tentativas, pega e o zumbido assenta (0,70 s); baixo de propósito |
+| `camera_troca` | troca de câmera (canal Interface) | — | −5,8 / −20,0 | 1 | **novo** | ar macio, mais grave que o `whoosh` (0,36 s) |
 
 **Vozes dos clientes fixos** (`assets/audio/vozes/`, 6 falas): ficam. Só mixagem: picos de −0,8 a −5,3 foram pra −4 ou menos, todas em −18 LUFS.
 
 **Sem uso no código** (não apagados, podem sair quando alguém confirmar): `embrulhar`, `virar_carne`, `sino_porta`, `ovo_fritando`, `panela_pf`.
 
 Batidas muito curtas (`passos`, `pop_ui`, `ingrediente_prato`, cerca de 0,1 s) ficam em −21: subir mais exigiria esmagar a batida no teto de −3 dBFS.
+O `interruptor` fica em −22,7 pelo mesmo motivo: mais alto, o limitador igualava o primeiro clique (fraco) ao segundo (forte).
+
+**Sons da faxina (2026-12-24), conferidos por medida, sem ouvir:** começam e terminam em zero, DC abaixo de 0,0001 e nenhuma
+amostra estourada. Metade da energia do `esfregar` fica abaixo de 1,3 kHz; na `vassoura`, abaixo de 4 kHz: um é molhado e abafado, a outra é seca.
+A `teia` cresce até soltar, em vez de varrer duas vezes. `esfregar` tem trava de 300 ms; `limpou`, 150 ms (várias manchas juntas soam uma vez).

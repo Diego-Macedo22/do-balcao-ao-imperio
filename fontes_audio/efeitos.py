@@ -529,6 +529,75 @@ def pc_desliga(r, v):
     return soma(1.0, (0, _melodia(r, 0.9, [(0, "G5", 0.6), (0.13, "C5", 0.8)], t60=0.55), 0.7), (0.3, tabua(r, 480, 0.08, 0.03), 0.8), (0.32, vento, 0.35))
 
 
+# === Faxina e luz do Dia 0 ==============================================================================================
+
+def esfregar(r, v):
+    # pano molhado no piso: três vaivéns de 0,34 s. A ida é mais longa e clara, a volta mais curta e grave; a água estala junto
+    partes = []
+    for i in range(3):
+        for t, d, lo, hi, g in ((0.0, r.uniform(0.20, 0.215), 300, 1700, 1.0), (0.185, r.uniform(0.165, 0.18), 220, 1150, 0.72)):
+            e = curva(d, (0, 0), (d * r.uniform(0.3, 0.45), 1), (d, 0))
+            pano = ruido(r, d, lo, hi, 1) * (0.75 + 0.6 * np.abs(ruido(r, d, None, 45, 1)))  # o pano prende e solta: nunca liso
+            agua = _bolhas(r, d, 150, 380, 1500, e) * 0.9 + graos(r, d, 200, 800, 3000, 0.006, 0.7, e) * 0.35
+            partes.append((max(0.0, i * 0.34 + t + r.uniform(-0.008, 0.008)), pano * e + agua, g * r.uniform(0.85, 1.0)))
+    return soma(1.1, *partes)
+
+
+def _rangido(r, d, de, para):
+    """Pano em superfície limpa: gruda e solta centenas de vezes por segundo, sem regularidade (não é um tom)."""
+    out, t = np.zeros(n_de(d + 0.03)), 0.0
+    while t < d:
+        u = t / d
+        f = de * (para / de) ** u
+        x = corpo(r, 0.02, [f * 2.0, f * 3.1, f * 4.7], [1, 0.6, 0.3], [0.009, 0.006, 0.004], 0.0001, 0.05)
+        i = n_de(t)
+        out[i:i + len(x)] += x[: len(out) - i] * r.uniform(0.5, 1.0) * np.sin(np.pi * u) ** 0.7
+        t += r.uniform(0.86, 1.14) / f
+    return out + soma(d + 0.03, (0, ruido(r, d, 900, 4500, 1) * np.hanning(n_de(d)), 0.5))
+
+
+def limpou(r, v):
+    # "ficou limpo": o pano range na superfície já seca e sobra um brilhinho de duas notas, baixo
+    a, b = (("E6", "G6"), ("D6", "G6"))[v]
+    return soma(0.46, (0, _rangido(r, 0.10, 520 + 40 * v, 760), 0.75), (0.115, _rangido(r, 0.085, 640, 930 + 50 * v), 0.6),
+                (0.17, nota(r, DO[a], 0.27, 0.22), 0.34), (0.225, nota(r, DO[b], 0.23, 0.22), 0.4))
+
+
+def teia(r, v):
+    # fios secos que esticam e arrebentam, cada vez mais juntos, e a teia que solta com um pozinho
+    d, solta = 0.27, 0.24 + 0.02 * v
+    e = curva(d, (0, 0.15), (0.12, 0.45), (0.24, 1), (d, 0.2))
+    fios = graos(r, d, 150, 2000, 7500, 0.004, 0.9, e) + ruido(r, d, 1800, 6500, 1) * e * 0.12
+    puxao = ruido(r, 0.05, 900, 5000, 1) * queda(0.05, 0.035, 0.002)
+    po = ruido(r, 0.15, 500, 2600, 1) * curva(0.15, (0, 0), (0.03, 1), (0.15, 0))
+    return soma(0.42, (0, fios, 1.0), (solta, puxao, 0.8), (solta + 0.01, po, 0.32))
+
+
+def interruptor(r, v):
+    # tecla antiga: a mola arma (clique fino) e o contato bate na caixinha da parede (clique cheio)
+    arma = corpo(r, 0.04, [1750, 2900, 4600], [1, 0.7, 0.4], [0.014, 0.010, 0.006], 0.00012)
+    bate = corpo(r, 0.1, [1180, 2050, 3400, 5200], [1, 0.8, 0.5, 0.25], [0.055, 0.036, 0.02, 0.012], 0.00012)
+    caixa = tabua(r, 290, 0.1, 0.045)
+    x = soma(0.17, (0, arma, 0.22), (0.058, bate, 0.9), (0.058, caixa, 0.38), (0.098, arma, 0.1))
+    return faixa(x, 150, None, 1)
+
+
+def lampada_acende(r, v):
+    # tubo velho: tenta duas vezes (tinido do vidro e um tranco de zumbido), pega na terceira e o zumbido assenta
+    d = 0.7
+    t = tempo(d)
+    rede = sum(a * np.sin(2 * np.pi * 120 * k * t + k) for k, a in ((1, 0.35), (2, 0.7), (3, 0.5), (4, 0.5), (6, 0.35), (9, 0.2)))
+    e = curva(d, (0, 0), (0.012, 0.8), (0.045, 0), (0.13, 0), (0.142, 0.9), (0.2, 0), (0.29, 0), (0.305, 1), (0.42, 0.5), (0.58, 0.28), (d, 0))
+    zumbe = (rede * 0.22 + ruido(r, d, 1500, 5000, 1) * 0.22) * e
+    vidro = [(s, corpo(r, 0.1, [2350, 3900, 5700], [1, 0.5, 0.25], [0.05, 0.03, 0.02], 0.0002), g) for s, g in ((0, 0.16), (0.13, 0.2), (0.29, 0.26))]
+    return soma(d, (0, zumbe, 1.0), *vidro)
+
+
+def camera_troca(r, v):
+    # ar macio, sem agudo que chame atenção: sobe e some
+    return _sopro(r, 0.36, 300, 950) + _sopro(r, 0.36, 700, 1700) * 0.15
+
+
 # === Rua ==============================================================================================================
 
 def _motor_ciclo(r, giro, corpo_f, corpo_t, aspero):
@@ -637,6 +706,12 @@ SONS = {
     "cadeira_arrastando": (cadeira_arrastando, 3, -20, False),
     "vassoura": (vassoura, 3, -19, False),
     "vassoura_lancou": (vassoura_lancou, 2, -17, False),
+    "esfregar": (esfregar, 3, -19, False),
+    "limpou": (limpou, 2, -20, False),
+    "teia": (teia, 2, -20, False),
+    "interruptor": (interruptor, 1, -22, False),
+    "lampada_acende": (lampada_acende, 1, -25, False),  # de propósito abaixo da faixa: é detalhe, não aviso
+    "camera_troca": (camera_troca, 1, -20, False),
     "whoosh": (whoosh, 3, -20, False),
     "geladeira_abrindo": (geladeira_abrindo, 2, -18, False),
     "porta_enrolar": (porta_enrolar, 1, -17, False),
