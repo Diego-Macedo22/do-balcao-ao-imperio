@@ -6,7 +6,7 @@ extends Node3D
 
 const MODELO := "res://assets/modelos/cidade/pecas/rival_restaurante.glb"
 const LETREIRO := "res://assets/modelos/cidade/pecas/letreiro_rival.glb"  # do Duet, mesmo espaço do prédio
-const LUGAR := Vector3(-2.0, -0.14, 38.0)  # do outro lado da rua, no estacionamento do shopping
+const LUGAR := Vector3(-2.0, -0.05, 38.0)  # do outro lado da rua, no estacionamento do shopping
 const ESCALA := 1.6  # filial grande: o prédio do Duet 60% maior
 
 var _placa: Label3D

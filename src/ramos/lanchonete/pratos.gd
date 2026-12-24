@@ -85,7 +85,9 @@ static func criar_do(lanche: Dictionary) -> Node3D:
 		var raiz := Node3D.new()
 		raiz.add_child(modelo("pastel_" + ponto_do_modelo(str(lanche["ponto"]))))
 		return raiz
-	return criar(ings, true)
+	var pronto := criar(ings, true)
+	RiscoMolho.aplicar(pronto, ings, lanche.get("riscos", {}))
+	return pronto
 
 
 static func _cachorro(raiz: Node3D, ings: Array) -> void:

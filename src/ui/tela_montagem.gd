@@ -10,6 +10,7 @@ var _bt_cortar: Button
 var modo: ModoBancada  # a câmera em cima da bancada e os potinhos 3D
 var _ui: Dictionary = {}  # cartões e botões em volta da bancada (LayoutBancada)
 var _bt_lixo: Button
+var palco: PalcoMini  # riscando o molho (MiniBisnaga)
 
 
 func montar() -> void:
@@ -33,11 +34,13 @@ func montar() -> void:
 	if bancada != null and bancada.is_inside_tree():
 		modo = ModoBancada.new()
 		modo.iniciar(bancada, lista)
+		modo.riscar.connect(_riscar_molho)
 	if loja != null and loja.hud != null:
 		loja.hud.mostrar_tickets(false)  # o pedido já está no cartão de cima (e no trilho)
 
 
 func _process(_delta: float) -> void:
+	(_ui["lado"] as Control).visible = palco == null
 	if modo != null and is_instance_valid(modo) and modo.mira_ativa():
 		LayoutBancada.explicar("bancada_dica_mira")
 	var tickets: Array = loja.tickets
@@ -56,6 +59,32 @@ func _process(_delta: float) -> void:
 	if loja != null and bancada.prato() == "pastel" and not loja.jogador.mao_vazia():
 		_bt_embrulhar.disabled = true  # o pastel cru vai na mão
 	_bt_lixo.disabled = bancada.montagem.is_empty() and bancada.na_tabua == "" and not bancada.palitos
+
+
+## Molho no cachorro-quente: a câmera desce e o jogador risca com a bisnaga.
+func _riscar_molho(molho: String) -> void:
+	if palco != null:
+		return
+	palco = PalcoMini.new()
+	palco.volta = modo._cam
+	palco.iniciar(self, _ui, bancada, MiniBisnaga.new().mirar(bancada, molho))
+	palco.acabou.connect(func(_nota): _sair_do_palco())
+	modo.visible = false
+
+
+func _sair_do_palco() -> void:
+	if palco != null:
+		palco.sair()
+		palco = null
+		modo.visible = true
+
+
+## ✕ no meio do risco: volta pra bancada, sem o molho.
+func _on_fechar() -> void:
+	if palco != null:
+		_sair_do_palco()
+	else:
+		fechar()
 
 
 func _trocar_ticket(d: int) -> void:
@@ -91,15 +120,20 @@ func _on_embrulhar() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pausa"):
 		get_viewport().set_input_as_handled()
-		fechar()
+		_on_fechar()
 
 
 ## Toque fora dos cartões e botões vai pra bancada 3D: pegar, soltar, cortar. Botão direito larga.
 func _input(event: InputEvent) -> void:
+	if palco != null:
+		if palco.entrada(event):
+			get_viewport().set_input_as_handled()
+		return
 	LayoutBancada.toque_na_bancada(self, _ui, modo, event)
 
 
 func fechar() -> void:
+	_sair_do_palco()
 	if loja != null and loja.hud != null:
 		loja.hud.mostrar_tickets(true)
 	if modo != null and is_instance_valid(modo):

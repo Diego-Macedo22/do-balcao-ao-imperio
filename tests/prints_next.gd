@@ -435,3 +435,46 @@ func p_chef() -> void:
 	for id in ["sopa_legumes", "canja", "tilapia_grelhada", "bacon_crocante", "prato_feito", "asinhas_barbecue"]:
 		await estado.call(id, 9, PratosChef.ingredientes(id).duplicate(), {"pronto": true, "pontos": ["ponto", "ponto", "ponto", "ponto"]})
 		await foto("chef_1_" + id)
+
+
+## Cachorro-quente: riscando ketchup e mostarda, e o resultado na bancada e na mão.
+func p_bisnaga() -> void:
+	ModoTeste.encher()
+	var b := loja.bancada
+	var j := loja.jogador
+	j.global_position = loja.ponto_da_peca(b, "ponto_uso")
+	b.montagem = ["pao_hotdog"]
+	b.desvios = [Vector2.ZERO]
+	b.receber_espera("salsicha", ["ponto"])
+	b.escolher("salsicha")
+	loja.abrir_montagem(b)
+	await esperar(0.9)
+	var tela := loja._tela_aberta as TelaMontagem
+	for molho in ["ketchup", "mostarda"]:
+		tela._riscar_molho(molho)
+		await esperar(1.6)
+		await foto("bisnaga_%s_0" % molho)
+		var palco := tela.palco
+		var m := palco.mini
+		var g := RiscoMolho.guia(molho, 80)
+		palco._por_mouse = false
+		m.ponta = Vector3(g[0].x, m.plano(), g[0].y)
+		m.apertado = true
+		m.apertar()
+		palco.set_process(false)
+		for k in g.size():
+			m.ponta = Vector3(g[k].x, m.plano(), g[k].y + sin(k * 0.7) * 0.0015)
+			m.andar(0.016)
+			if k == 48:
+				palco._atualizar_cartao()
+				await foto("bisnaga_%s_1" % molho)
+		m.apertado = false
+		m.soltar()
+		palco.set_process(true)
+		while tela.palco != null:
+			await esperar(0.2)
+		await esperar(0.6)
+	await foto("bisnaga_z_bancada")
+	tela._on_embrulhar()
+	await esperar(0.8)
+	await foto("bisnaga_z_mao")

@@ -6,6 +6,7 @@ extends Node3D
 ## Fica como filho da bancada (coordenadas do tampo); a tela de montagem cria e cuida dos botões.
 
 signal soltou(ing: String, ok: bool)
+signal riscar(molho: String)  # molho no cachorro-quente: a tela abre a MiniBisnaga
 
 const RAIO_CLIQUE := 74.0  # px em volta do potinho/alvo que conta como clique nele
 const ALTURA_CAM := 1.25
@@ -492,6 +493,10 @@ func _pegar(i: int) -> void:
 
 func _soltar_em(alvo: String) -> void:
 	var ing := _segurando
+	if bancada.has_method("quer_bisnaga") and bancada.quer_bisnaga(ing):
+		_largar()
+		riscar.emit(ing)
+		return
 	var destino := _lugar_alvo(alvo) + Vector3(0, 0.03, 0)
 	var com_mira: bool = "proximo_desvio" in bancada and bancada.proximo_desvio != Vector2.INF
 	if com_mira:

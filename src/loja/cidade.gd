@@ -19,9 +19,14 @@ extends Node3D
 const CHAO := "res://assets/modelos/cidade/cidade2/cidade2_chao.glb"
 const LOJAS := "res://assets/modelos/cidade/cidade2/cidade2_lojas.glb"
 const DADOS := "res://data/cidade2/pedacos_cidade2.json"
+const COLISORES := "res://data/cidade2/colisores_cidade2.json"  # formas justas por modelo (tests/gerar_colisores_cidade.tscn)
+const COLISAO_CHAO := "res://assets/modelos/cidade/cidade2/cidade2_colisao_chao.res"  # o chão com o meio-fio em rampa
 const NIVEIS := "res://assets/modelos/cidade/cidade2/cidade2_niveis.res"
 const ATLAS := "res://assets/modelos/cidade/cidade2/cidade2_atlas.jpg"  # a textura do nível leve
-const PORTA := Vector3(0, -0.14, 11.3)  # onde o marcador `loja` cai no espaço da loja: a rua da cidade começa no meio-fio (z 13)
+const PORTA := Vector3(0, -0.05, 11.3)  # onde o marcador `loja` cai no espaço da loja: a rua da cidade começa no meio-fio (z 13)
+const ALTURA_RUA := -0.25  # y do asfalto da cidade no espaço da loja (com esta PORTA)
+const ALTURA_CALCADA := -0.07  # o gramado fica 6 cm acima: -0,01, logo abaixo do piso da loja (0)
+const FUNDO := -1.5  # pra onde desce o plano de segurança da loja: abaixo da rua, da areia e do mar
 const LIVRE := Rect2(-16, -12, 32, 40)  # x, z: o lote, a calçada e a rua da loja; nada da cidade aqui
 
 const CELULA := 50.0  # metros: tamanho da célula das casas e árvores
@@ -36,13 +41,16 @@ var _inteiras: Array[GeometryInstance3D] = []
 var _celulas: Array[GeometryInstance3D] = []  # leve por célula
 var _pedacos: Array[GeometryInstance3D] = []  # leve por pedaço
 var _lojas: Array = []  # [inteira, média, raio] das lojas sempre carregadas
+var _contatos: Array[GeometryInstance3D] = []  # sombra no pé das paredes, por pedaço
+var _mat_chao: StandardMaterial3D
 var _portal := PortalCidade.new()
 var _teto_do_vao: Node = null  # o teto muda quando a escada muda: hora de refazer os vãos
 var _lote_do_vao := Rect2()
 
 
 static func disponivel() -> bool:
-	return ResourceLoader.exists(CHAO) and ResourceLoader.exists(NIVEIS) and ResourceLoader.exists(ATLAS) and FileAccess.file_exists(DADOS)
+	return ResourceLoader.exists(CHAO) and ResourceLoader.exists(NIVEIS) and ResourceLoader.exists(ATLAS) and FileAccess.file_exists(DADOS) \
+		and FileAccess.file_exists(COLISORES) and ResourceLoader.exists(COLISAO_CHAO)
 
 
 func montar() -> void:
@@ -53,23 +61,30 @@ func montar() -> void:
 	transform = _encaixe(chao)
 	add_child(chao)
 	_sem_sombra(chao)
-	_solido(chao, true)
+	_chao_solido(chao)
+	_tirar_chao_provisorio()
 	marcadores = _ler_marcadores(chao, transform)
 	var niveis: Resource = load(NIVEIS)
 	_montar_chao(chao, niveis)
+	var dados: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DADOS))
 	if ResourceLoader.exists(LOJAS):
 		var lojas: Node3D = (load(LOJAS) as PackedScene).instantiate()
 		add_child(lojas)
 		_sem_sombra(lojas)
 		var predios := lojas.find_children("*", "MeshInstance3D", true, false)
-		for mi in predios:
-			if str(mi.name).begins_with("predio_da_loja") or no_lote(transform * _pos_no_glb(mi as Node3D, lojas)):
-				(mi as Node3D).visible = false
-		_solido(lojas, false)
+		var alturas := {}  # a altura certa vem do JSON (medida contra o chão), não do .glb
+		for it: Dictionary in dados.get("lojas", []):
+			alturas[str(it["nome"])] = float(it["z"])
+		var corpo := StaticBody3D.new()
 		for mi: MeshInstance3D in predios:
-			if mi.visible:
-				_montar_loja(mi, niveis)
-	_montar_pedacos(niveis.get_meta("leve"))
+			if str(mi.name).begins_with("predio_da_loja") or no_lote(transform * _pos_no_glb(mi, lojas)):
+				mi.visible = false  # a do jogador: a de verdade é a nossa
+				continue
+			mi.position.y = alturas.get(str(mi.name), mi.position.y)
+			_solidos(corpo, mi.transform, str(mi.name))
+			_montar_loja(mi, niveis)
+		lojas.add_child(corpo)
+	_montar_pedacos(dados, niveis.get_meta("leve"), niveis.get_meta("contato", {}))
 	definir_perto(perto)
 	if not RenderingServer.frame_pre_draw.is_connected(_antes_de_desenhar):
 		RenderingServer.frame_pre_draw.connect(_antes_de_desenhar)
@@ -95,6 +110,8 @@ func definir_perto(m: float) -> void:
 	var pedaco := minf(perto, inteiro + 150.0)  # daí em diante nenhuma célula do pedaço estaria inteira mesmo
 	for g in _pedacos:
 		_faixa(g, pedaco, 0.0)
+	for g in _contatos:
+		_faixa(g, 0.0, pedaco)  # mais longe que isso a faixa some no tamanho do pixel
 
 
 static func _faixa(g: GeometryInstance3D, de: float, ate: float) -> void:
@@ -173,11 +190,7 @@ func _montar_chao(chao: Node3D, niveis: Resource) -> void:
 			mi.visible = false
 		else:
 			_portal.abrir(mi.global_transform * mi.get_aabb(), [mi])
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.roughness = 0.85
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var mat := _material_do_chao()
 	for m: Mesh in niveis.get_meta("chao"):
 		var mi := MeshInstance3D.new()
 		mi.name = "ChaoArea"
@@ -186,6 +199,16 @@ func _montar_chao(chao: Node3D, niveis: Resource) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 		_portal.abrir(global_transform * m.get_aabb(), [mi])
+
+
+func _material_do_chao() -> StandardMaterial3D:
+	if _mat_chao == null:
+		_mat_chao = StandardMaterial3D.new()
+		_mat_chao.vertex_color_use_as_albedo = true
+		_mat_chao.vertex_color_is_srgb = true
+		_mat_chao.roughness = 0.85
+		_mat_chao.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _mat_chao
 
 
 ## Onde a cidade fica no espaço da loja: o marcador `loja` do Duet na nossa porta, de frente pra rua.
@@ -230,33 +253,79 @@ static func _pos_no_glb(no: Node3D, raiz: Node3D) -> Vector3:
 	return xf.origin
 
 
-## Colisão do que foi carregado: o chão vira malha sólida; as lojas, uma caixa cada (a nossa, escondida, fica de fora).
-func _solido(raiz: Node3D, chao: bool) -> void:
+## O chão sólido inteiro, pronto: a malha do chão com o meio-fio em rampa (a cápsula do jogador não sobe quina).
+func _chao_solido(chao: Node3D) -> void:
 	var corpo := StaticBody3D.new()
-	raiz.add_child(corpo)
-	for g in raiz.find_children("*", "MeshInstance3D", true, false):
-		var mi := g as MeshInstance3D
-		if mi.mesh == null or not mi.is_visible_in_tree():
-			continue
-		var xf := raiz.global_transform.affine_inverse() * mi.global_transform if raiz.is_inside_tree() else Transform3D()
-		if chao:
-			var cs := CollisionShape3D.new()
-			cs.shape = mi.mesh.create_trimesh_shape()
-			cs.transform = xf
-			corpo.add_child(cs)
-		else:
-			var aabb := mi.mesh.get_aabb()
-			if aabb.size.y > 0.8 and aabb.size.x < 60.0 and aabb.size.z < 60.0:
-				_caixa(corpo, xf, aabb)
-
-
-static func _caixa(corpo: StaticBody3D, xf: Transform3D, aabb: AABB) -> void:
+	corpo.name = "ChaoSolido"
 	var cs := CollisionShape3D.new()
-	var b := BoxShape3D.new()
-	b.size = aabb.size * xf.basis.get_scale()
-	cs.shape = b
-	cs.transform = Transform3D(xf.basis.orthonormalized(), xf * aabb.get_center())
+	cs.shape = load(COLISAO_CHAO)
 	corpo.add_child(cs)
+	chao.add_child(corpo)
+
+
+## Sem a cidade, a loja anda em cima de um plano (-0,2) e de um asfalto dela (-0,1), que ficam acima do asfalto
+## desenhado: o jogador e a moto passavam flutuando 14 a 24 cm. Com a cidade sólida, o chão é o dela.
+func _tirar_chao_provisorio() -> void:
+	var loja := get_parent() as Loja
+	if loja == null:
+		return
+	var plano := loja.get_node_or_null("ChaoMundo") as Node3D
+	if plano != null:
+		plano.position.y = FUNDO
+	for r in loja.rua:
+		(r as CollisionObject3D).collision_layer &= ~1
+
+
+static var _medidas: Dictionary = {}  # COLISORES lido, uma vez por jogo
+static var _formas: Dictionary = {}  # "modelo@escala" -> [[forma, lugar no modelo], ...], dividido por todas as cópias
+
+
+## Põe no `corpo` as formas do modelo `tipo` (só o que barra alguém em pé: parede, muro, tronco; não o beiral,
+## a copa nem o degrau). As formas são as mesmas pra todas as cópias; sem um nó por forma, monta rápido.
+static func _solidos(corpo: StaticBody3D, xf: Transform3D, tipo: String) -> void:
+	var lugar := xf.orthonormalized()
+	for f in formas_de(tipo, xf.basis.x.length()):
+		var dono := corpo.create_shape_owner(corpo)
+		corpo.shape_owner_set_transform(dono, lugar * (f[1] as Transform3D))
+		corpo.shape_owner_add_shape(dono, f[0])
+
+
+static func medidas(tipo: String) -> Array:
+	if _medidas.is_empty():
+		_medidas = JSON.parse_string(FileAccess.get_file_as_string(COLISORES))
+	return _medidas.get(tipo, [])
+
+
+static func formas_de(tipo: String, escala := 1.0) -> Array:
+	var chave := "%s@%.2f" % [tipo, escala]
+	if _formas.has(chave):
+		return _formas[chave]
+	var r := []
+	for m: Array in medidas(tipo):
+		var forma: Shape3D
+		var y0 := float(m[m.size() - 2]) * escala
+		var y1 := float(m[m.size() - 1]) * escala
+		var c := Vector3(0, (y0 + y1) / 2.0, 0)
+		match str(m[0]):
+			"b":  # caixa: x0, z0, x1, z1
+				forma = BoxShape3D.new()
+				forma.size = Vector3((m[3] - m[1]) * escala, y1 - y0, (m[4] - m[2]) * escala)
+				c += Vector3(m[1] + m[3], 0, m[2] + m[4]) * escala / 2.0
+			"c":  # cilindro: x, z, raio
+				forma = CylinderShape3D.new()
+				forma.height = y1 - y0
+				forma.radius = m[3] * escala
+				c += Vector3(m[1], 0, m[2]) * escala
+			"p":  # prisma: contorno [x, z]
+				var pts := PackedVector3Array()
+				for p: Array in m[1]:
+					pts.append(Vector3(p[0] * escala, y0 - c.y, p[1] * escala))
+					pts.append(Vector3(p[0] * escala, y1 - c.y, p[1] * escala))
+				forma = ConvexPolygonShape3D.new()
+				forma.points = pts
+		r.append([forma, Transform3D(Basis(), c)])
+	_formas[chave] = r
+	return r
 
 
 static func no_lote(p: Vector3) -> bool:
@@ -311,11 +380,7 @@ static func celula(pos: Vector3, centro: Vector3) -> Vector2i:
 	return Vector2i(floori((pos.x - centro.x) / CELULA), floori((pos.z - centro.z) / CELULA))
 
 
-func _montar_pedacos(leves: Dictionary) -> void:
-	var f := FileAccess.open(DADOS, FileAccess.READ)
-	if f == null:
-		return
-	var dados: Dictionary = JSON.parse_string(f.get_as_text())
+func _montar_pedacos(dados: Dictionary, leves: Dictionary, contatos: Dictionary) -> void:
 	var modelos: Dictionary = dados.get("modelos", {})
 	var pedacos: Dictionary = dados.get("pedacos", {})
 	var mat := StandardMaterial3D.new()
@@ -325,14 +390,17 @@ func _montar_pedacos(leves: Dictionary) -> void:
 	var longe := Node3D.new()
 	longe.name = "Longe"
 	add_child(longe)
+	if contatos.has("lojas"):
+		var das_lojas := _leve("ContatoLojas", contatos["lojas"], _material_do_chao(), AABB())
+		add_child(das_lojas)
+		_portal.abrir(global_transform * (contatos["lojas"] as Mesh).get_aabb(), [das_lojas])
 	for id_pedaco in pedacos:
 		var pedaco: Dictionary = pedacos[id_pedaco]
 		var centro := centro_do_pedaco(pedaco)
 		var no_pedaco := Node3D.new()
 		no_pedaco.name = str(id_pedaco)
 		add_child(no_pedaco)
-		var corpo := StaticBody3D.new()  # casas, postes e árvores sólidos (uma caixa por peça)
-		no_pedaco.add_child(corpo)
+		var corpo := StaticBody3D.new()  # casas, muros e troncos sólidos
 		var celulas := {}  # célula -> modelo -> posições
 		var caixas := {}  # célula -> AABB de tudo que tem nela
 		var caixa_pedaco := AABB()
@@ -345,20 +413,26 @@ func _montar_pedacos(leves: Dictionary) -> void:
 			if malha == null:
 				continue
 			var aabb := malha.get_aabb()
-			if aabb.size.y > 0.8 and aabb.size.x < 60.0 and aabb.size.z < 60.0:
-				_caixa(corpo, xf, aabb)
+			_solidos(corpo, xf, tipo)
 			instancias += 1
 			var k := celula(xf.origin, centro)
 			(celulas.get_or_add(k, {}).get_or_add(tipo, []) as Array).append(xf)
 			caixas[k] = xf * aabb if not caixas.has(k) else (caixas[k] as AABB).merge(xf * aabb)
 			caixa_pedaco = xf * aabb if caixa_pedaco.size == Vector3.ZERO else caixa_pedaco.merge(xf * aabb)
+		no_pedaco.add_child(corpo)  # já com as formas: entra na física uma vez só
 		# todos os nós de uma célula usam a mesma caixa: a distância da troca é a mesma pra eles
 		var do_pedaco: Dictionary = leves.get(id_pedaco, {})
 		var tudo := _leve(str(id_pedaco) + "_longe", do_pedaco.get("tudo"), mat, caixa_pedaco)
 		if tudo != null:
 			longe.add_child(tudo)
 			_pedacos.append(tudo)
-		var no_portal := _portal.abrir(global_transform * caixa_pedaco, [tudo] if tudo != null else [])
+		var do_portal: Array = [tudo] if tudo != null else []
+		var contato := _leve("Contato", contatos.get(id_pedaco), _material_do_chao(), caixa_pedaco)
+		if contato != null:
+			no_pedaco.add_child(contato)
+			_contatos.append(contato)
+			do_portal.append(contato)
+		var no_portal := _portal.abrir(global_transform * caixa_pedaco, do_portal)
 		for k: Vector2i in celulas:
 			var nos: Array = []
 			var leve := _leve("leve_%d_%d" % [k.x, k.y], do_pedaco.get(k), mat, caixas[k])
@@ -414,10 +488,30 @@ static func _malha(caminho: String) -> Mesh:
 	if not _malhas.has(caminho):
 		var no := Visuais._instanciar(caminho)
 		var mi := no.get_node_or_null("Mesh") as MeshInstance3D if no != null else null
-		_malhas[caminho] = mi.mesh if mi != null else null
+		_malhas[caminho] = _remendada(mi.mesh, caminho.get_file().get_basename()) if mi != null else null
 		if no != null:
 			no.free()
 	return _malhas[caminho]
+
+
+## Peça solta no ar dentro do modelo: [o que está nesta caixa, quanto desce]. Na casa indiana, os dois vasos
+## da entrada boiavam a 60 cm, já fora da plataforma.
+const REMENDOS := {"casa_indiana": [AABB(Vector3(-2.4, 0.55, 4.2), Vector3(4.8, 1.4, 0.85)), -0.6]}
+
+
+static func _remendada(m: Mesh, tipo: String) -> Mesh:
+	if not REMENDOS.has(tipo):
+		return m
+	var a := m.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	for i in v.size():
+		if (REMENDOS[tipo][0] as AABB).has_point(v[i]):
+			v[i].y += REMENDOS[tipo][1]
+	a[Mesh.ARRAY_VERTEX] = v
+	var r := ArrayMesh.new()
+	r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	r.surface_set_material(0, m.surface_get_material(0))
+	return r
 
 
 ## Marcadores que começam com `prefixo` (endereco, terreno, rival_), em ordem de nome.

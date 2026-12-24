@@ -468,6 +468,20 @@ func ampliar() -> bool:
 	return true
 
 
+## Altura do asfalto na frente da loja: o da cidade fica mais baixo que o provisório.
+func altura_rua() -> float:
+	return Cidade.ALTURA_RUA if cidade != null else -0.1
+
+
+## Altura do chão nesse ponto (calçada, asfalto, gramado...), pra deixar coisas apoiadas nele.
+func altura_do_chao(p: Vector3) -> float:
+	if not is_inside_tree():
+		return 0.0
+	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, 1.2, p.z), Vector3(p.x, -3.0, p.z), 1)
+	var r := get_world_3d().direct_space_state.intersect_ray(q)
+	return (r["position"] as Vector3).y if not r.is_empty() else 0.0
+
+
 func _montar_cidade() -> void:
 	if not bool(Dados.cfg("cidade", {}).get("ligada", true)) or not Cidade.disponivel():
 		return

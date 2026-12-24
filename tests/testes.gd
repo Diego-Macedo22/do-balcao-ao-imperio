@@ -58,6 +58,9 @@ func _ready() -> void:
 		_teste_pizza,
 		_teste_corte_pizza,
 		_teste_chef,
+		_teste_bisnaga,
+		_teste_minijogos_teclado,
+		_teste_minijogos_teclado_2,
 		_teste_bancada_e_receitas,
 		_teste_coberturas_novas,
 		_teste_mecanicas_cozinha,
@@ -2632,6 +2635,267 @@ func _teste_chef() -> void:
 	est.descartar()
 	loja.queue_free()
 	await _esperar(0.1)
+
+
+## Cachorro-quente: o molho é riscado com a bisnaga (pontinhos), no mouse e no teclado, e vai junto com o lanche.
+func _teste_bisnaga() -> void:
+	print("Bisnaga: riscar o molho no cachorro-quente")
+	Jogo.novo_jogo("mina")
+	Jogo.aplicar_demo()
+	ModoTeste.encher()
+	for molho in ["ketchup", "mostarda", "maionese"]:
+		var perfeito := [RiscoMolho.guia(molho, 80).map(func(p): return Vector3(p.x, p.y, RiscoMolho.GROSSO))]
+		var reto := [range(40).map(func(k): return Vector3(lerpf(-0.105, 0.105, k / 39.0), 0.0, RiscoMolho.GROSSO))]
+		var m := RiscoMolho.medir(perfeito, molho)
+		checar(m[0] > 0.99 and m[1] > 0.95, "%s: seguir o desenho cobre tudo (%.2f %.2f)" % [molho, m[0], m[1]])
+		checar(RiscoMolho.medir(reto, molho)[1] < 0.8, "%s: linha reta não é o desenho (%.2f)" % [molho, RiscoMolho.medir(reto, molho)[1]])
+	checar(RiscoMolho.guia("ketchup") != RiscoMolho.guia("mostarda"), "cada molho tem o desenho dele")
+	var loja := Loja.new()
+	add_child(loja)
+	await _esperar(0.3)
+	loja._proximo_cliente = 9999.0
+	var b := loja.bancada
+	checar(not b.quer_bisnaga("ketchup"), "sem cachorro-quente não tem risco")
+	b.montagem = ["pao_hotdog"]
+	b.desvios = [Vector2.ZERO]
+	checar(not b.quer_bisnaga("ketchup"), "sem salsicha também não")
+	b.receber_espera("salsicha", ["ponto"])
+	b.escolher("salsicha")
+	loja.abrir_montagem(b)
+	await _esperar(0.7)
+	var tela := loja._tela_aberta as TelaMontagem
+	var antes := int(Jogo.estoque_estacao["ketchup"])
+	tela.modo._segurando = "ketchup"
+	tela.modo._soltar_em("pilha")
+	checar(tela.palco != null and tela.palco.mini is MiniBisnaga, "soltar o ketchup abre a bisnaga")
+	await _esperar(0.7)
+	var palco := tela.palco
+	var g := RiscoMolho.guia("ketchup", 90)
+	_apertar_em(palco, Vector3(g[0].x, palco.mini.plano(), g[0].y), true)
+	for p in g:
+		_mao_em(palco, Vector3(p.x, palco.mini.plano(), p.y))
+		await get_tree().process_frame
+		await get_tree().process_frame
+	checar(palco.mini._cobriu > 0.95 and b.montagem.size() == 2, "riscou de ponta a ponta (%.2f)" % palco.mini._cobriu)
+	_apertar_em(palco, Vector3(g[-1].x, palco.mini.plano(), g[-1].y), false)
+	checar(b.montagem == ["pao_hotdog", "salsicha", "ketchup"] and b.miras[-1] == "perfeito", "soltou: o ketchup está no lanche, %s" % b.miras[-1])
+	checar(int(Jogo.estoque_estacao["ketchup"]) == antes - 1, "gastou uma porção")
+	await _esperar(1.3)
+	checar(tela.palco == null and tela.modo.visible, "volta pra bancada")
+	# um molho atrás do outro, com a câmera ainda voltando: no fim ela para na bancada
+	tela._riscar_molho("maionese")
+	await _esperar(0.1)
+	tela._on_fechar()
+	await _esperar(0.05)
+	tela._riscar_molho("maionese")
+	await _esperar(0.1)
+	tela._on_fechar()
+	await _esperar(0.6)
+	checar(get_viewport().get_camera_3d() == tela.modo._cam, "a câmera volta pra bancada, não pro jogador")
+	# mostarda no teclado
+	tela._riscar_molho("mostarda")
+	await _esperar(0.7)
+	palco = tela.palco
+	palco._por_mouse = false
+	Input.action_press("mover_direita", 0.01)
+	await _esperar(0.05)
+	Input.action_release("mover_direita")
+	palco._apertar()
+	var t := 0.0
+	while palco.mini.apertado and t < 9.0:
+		var alvo := 0.0
+		var d := INF
+		for p in RiscoMolho.guia("mostarda", 90):
+			if absf(p.x - palco.mini.ponta.x - 0.003) < d:
+				d = absf(p.x - palco.mini.ponta.x - 0.003)
+				alvo = p.y
+		var falta: float = alvo - palco.mini.ponta.z
+		for a in [["mover_tras", falta > 0.001], ["mover_frente", falta < -0.001]]:
+			if a[1]:
+				Input.action_press(a[0], clampf(absf(falta) * 300.0, 0.3, 1.0))
+			else:
+				Input.action_release(a[0])
+		t += get_process_delta_time()
+		await get_tree().process_frame
+	Input.action_release("mover_tras")
+	Input.action_release("mover_frente")
+	checar(b.montagem.has("mostarda") and b.miras[-1] != "torto", "no teclado a bisnaga anda e as setas guiam: %s" % b.miras[-1])
+	await _esperar(1.3)
+	# desistir no meio não gasta nem suja
+	tela._riscar_molho("maionese")
+	await _esperar(0.5)
+	tela._on_fechar()
+	checar(tela.palco == null and loja._tela_aberta == tela and not b.montagem.has("maionese"), "o ✕ no meio volta pra bancada sem o molho")
+	b.montagem.erase("mostarda")
+	b.riscos.erase("mostarda")
+	b.miras = ["perfeito"]
+	var lanche := b.embrulhar()
+	checar(lanche["riscos"].has("ketchup") and b.riscos.is_empty(), "o risco vai com o lanche e a bancada fica limpa")
+	var ped := Pedido.new()
+	ped.receita = "cachorro_ketchup"
+	checar(is_equal_approx(ped.avaliar(lanche, Dados.ramo("lanchonete"))["nota"], 5.0), "nota cheia")
+	lanche["mira"] = ["torto"]
+	checar(ped.avaliar(lanche, Dados.ramo("lanchonete"))["nota"] < 5.0, "molho tremido tira um pouco")
+	var v := LancheVisual.criar_do(lanche)
+	checar(v.find_child("Risco", true, false) != null and v.get_child_count() == 3, "na mão aparece o risco que o jogador fez")
+	v.free()
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+## Todo minijogo da Estação do Chef termina só com teclado (setas, Espaço e Enter).
+func _teste_minijogos_teclado() -> void:
+	await _chef_no_teclado(["sopa_legumes"])
+
+
+func _teste_minijogos_teclado_2() -> void:
+	await _chef_no_teclado(["tilapia_grelhada", "bacon_crocante", "asinhas_barbecue"])
+
+
+func _chef_no_teclado(receitas: Array) -> void:
+	print("Minijogos do chef só no teclado: ", ", ".join(receitas))
+	Jogo.novo_jogo("mina")
+	Jogo.aplicar_demo()
+	var loja := Loja.new()
+	add_child(loja)
+	await _esperar(0.3)
+	ModoTeste.encher()
+	loja._proximo_cliente = 9999.0
+	var est := loja.estacao_chef
+	loja.abrir_chef(est)
+	await _esperar(0.4)
+	var tela := loja._tela_aberta as TelaChef
+	for id in receitas:
+		if id == "asinhas_barbecue":
+			est.asinhas = ["ponto", "ponto", "ponto", "ponto"]
+		tela._escolher(id)
+		for passo in est.preparo["passos"].duplicate():
+			await _esperar(0.45)
+			var nota := await _passo_no_teclado(tela)
+			checar(nota != "", "%s, %s no teclado: %s" % [id, passo, nota])
+		checar(est.pode_servir(), "%s pronto sem mouse" % id)
+		est.descartar()
+		tela._seguir()
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+func _acao_mini(acao: String, sim := true) -> void:
+	var e := InputEventAction.new()
+	e.action = acao
+	e.pressed = sim
+	(get_tree().get_first_node_in_group("palco_mini") as PalcoMini).entrada(e)
+
+
+## Leva o cursor até lá com as setas.
+func _setas_ate(palco: PalcoMini, onde: Vector3) -> void:
+	var t := 0.0
+	while t < 4.0:
+		var d := Vector2(onde.x - palco.mini.ponta.x, onde.z - palco.mini.ponta.z)
+		if d.length() < 0.008:
+			break
+		for a in [["mover_direita", d.x], ["mover_esquerda", -d.x], ["mover_tras", d.y], ["mover_frente", -d.y]]:
+			if a[1] > 0.004:  # tecla: ou está apertada, ou não
+				Input.action_press(a[0])
+			else:
+				Input.action_release(a[0])
+		t += get_process_delta_time()
+		await get_tree().process_frame
+	for a in ["mover_direita", "mover_esquerda", "mover_tras", "mover_frente"]:
+		Input.action_release(a)
+	await get_tree().process_frame
+
+
+func _passo_no_teclado(tela: TelaChef) -> String:
+	var est := tela.estacao
+	var palco := tela.palco
+	var m := palco.mini
+	var saiu := [""]
+	m.acabou.connect(func(n): saiu[0] = n if n != "" else "feito")  # a panela não dá nota
+	palco._por_mouse = false
+	await get_tree().process_frame
+	match est.passo_atual():
+		"panela", "empratar":
+			for i in m._itens.duplicate():
+				if not PratosChef.ingredientes(est.preparo["receita"]).has(i["ing"]):
+					continue
+				await _setas_ate(palco, i["base"])
+				_acao_mini("interagir_tecla")
+				var alvo: Vector3 = EstacaoChef.BOCA if est.passo_atual() == "panela" else EstacaoChef.PRATO + Vector3(i["lugar"].x, 0, i["lugar"].y)
+				await _setas_ate(palco, alvo)
+				_acao_mini("interagir_tecla")
+				await _esperar(0.05)
+			_acao_mini("confirmar")
+		"mexer":
+			var t := 0.0
+			while not m.terminou and t < 25.0:
+				if m._vel < (MiniMexer.LENTO + MiniMexer.RAPIDO) / 2.0:  # olhando o anel: aperta quando vai ficando devagar
+					Input.action_press("mover_direita")
+				else:
+					Input.action_release("mover_direita")
+				t += get_process_delta_time()
+				await get_tree().process_frame
+			Input.action_release("mover_direita")
+		"concha":
+			_acao_mini("interagir_tecla")
+			var t := 0.0
+			while m._nivel < 0.84 and t < 6.0:
+				t += get_process_delta_time()
+				await get_tree().process_frame
+			_acao_mini("interagir_tecla", false)
+		"sal", "verde":
+			for p in m._pontos.duplicate():
+				if m.terminou:
+					break
+				await _setas_ate(palco, m._alvo + p["p"])
+				if not m.apertado:
+					_acao_mini("interagir_tecla")
+				var t := 0.0
+				while p["q"] < 1.0 and not m.terminou and t < 3.0:
+					t += get_process_delta_time()
+					await get_tree().process_frame
+				_acao_mini("interagir_tecla", false)
+				if m.apertado:
+					_acao_mini("interagir_tecla")
+			if not m.terminou:
+				_acao_mini("confirmar")
+		"grelha":
+			for lado in 2:
+				est.preparo["fogo"]["lados"][lado] = est.tempo_lado() + 0.2
+				await _esperar(0.05)
+				Input.action_press("mover_frente")
+				await _esperar(0.1)
+				Input.action_release("mover_frente")
+				_acao_mini("interagir_tecla")
+				await get_tree().process_frame
+				_acao_mini("interagir_tecla", false)
+				await _esperar(1.0)
+		"crocante":
+			for k in 4:
+				await get_tree().process_frame  # tirou uma, a escolha pula sozinha pra próxima
+				est.preparo["tiras"][m._sel]["t"] = est.tempo_tira() + 0.2
+				_acao_mini("interagir_tecla")
+				await get_tree().process_frame
+				_acao_mini("interagir_tecla", false)
+				await _esperar(0.05)
+		"sacudir":
+			_acao_mini("interagir_tecla")
+			var t := 0.0
+			var lado := false
+			while not m.terminou and t < 15.0:
+				lado = not lado
+				Input.action_press("mover_direita" if lado else "mover_esquerda")
+				Input.action_release("mover_esquerda" if lado else "mover_direita")
+				await _esperar(0.28)
+				t += 0.28
+			Input.action_release("mover_direita")
+			Input.action_release("mover_esquerda")
+	var t := 0.0
+	while saiu[0] == "" and t < 3.0:
+		t += 0.1
+		await _esperar(0.1)
+	await get_tree().process_frame
+	return saiu[0]
 
 
 func _clique(pos: Vector2, apertou: bool) -> InputEventMouseButton:

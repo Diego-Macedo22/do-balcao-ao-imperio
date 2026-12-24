@@ -658,5 +658,11 @@
   "chef_sacudir_certo": "Isso!",
   "chef_sacudir_devagar": "Mais ligeiro",
   "chef_sacudir_rapido": "Calma!",
-  "chef_sacudir_pulou": "Uma asinha pulou!"
+  "chef_sacudir_pulou": "Uma asinha pulou!",
+  "bisnaga_titulo": "Riscar {ing}",
+  "bisnaga_dica": "Segure pra apertar a bisnaga e siga os pontinhos até a outra ponta.",
+  "bisnaga_dica_teclas": "Espaço aperta e a bisnaga anda sozinha. Guie com cima e baixo. Enter termina.",
+  "bisnaga_nota_perfeito": "Que capricho!",
+  "bisnaga_nota_bom": "Boa!",
+  "bisnaga_nota_torto": "Saiu tremido"
 }

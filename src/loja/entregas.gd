@@ -135,7 +135,7 @@ func _chamar_caminhao(ids: Array) -> void:
 	Visuais.aplicar_vidros(no)
 	_motorista(no)
 	add_child(no)
-	no.position = Vector3(X_INICIO, 0, Z_RUA)
+	no.position = Vector3(X_INICIO, loja.altura_rua(), Z_RUA)
 	var motor := AudioStreamPlayer3D.new()
 	motor.stream = SonsGerados.som("motor")
 	motor.unit_size = 6.0

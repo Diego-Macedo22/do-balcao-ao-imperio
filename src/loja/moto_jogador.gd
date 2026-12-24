@@ -238,7 +238,7 @@ func descer() -> void:
 	var assento := j.global_transform
 	j.remove_child(self)
 	loja.add_child(self)
-	global_transform = Transform3D(Basis(Vector3.UP, xf.basis.get_euler().y), Vector3(xf.origin.x, 0.0, xf.origin.z))
+	global_transform = Transform3D(Basis(Vector3.UP, xf.basis.get_euler().y), Vector3(xf.origin.x, loja.altura_do_chao(xf.origin), xf.origin.z))
 	piloto = null
 	j.moto = null
 	if is_instance_valid(_corpo_no_piloto):

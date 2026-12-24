@@ -373,8 +373,8 @@ func _animar_saida() -> void:
 	_moto_na_rua(true)
 	Visuais.tocar_em("moto_saindo", _moto.global_position)
 	var tw := create_tween()
-	tw.tween_property(_moto, "position", Vector3(PARADA_MOTO.x + 1.5, 0, 14.6), 0.8)
-	tw.tween_property(_moto, "position", Vector3(SAIDA_X, 0, 14.6), TEMPO_MANOBRA).set_ease(Tween.EASE_IN)
+	tw.tween_property(_moto, "position", Vector3(PARADA_MOTO.x + 1.5, loja.altura_rua(), 14.6), 0.8)
+	tw.tween_property(_moto, "position", Vector3(SAIDA_X, loja.altura_rua(), 14.6), TEMPO_MANOBRA).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
 		_moto.visible = false
 		_moto_na_rua(false))
@@ -387,11 +387,11 @@ func _animar_volta() -> void:
 		return
 	_moto.visible = true
 	_moto_na_rua(true)
-	_moto.position = Vector3(-SAIDA_X, 0, 14.6)
+	_moto.position = Vector3(-SAIDA_X, loja.altura_rua(), 14.6)
 	_pos_antes = _moto.position
 	Visuais.tocar_em("moto_chegando", PARADA_MOTO + global_position)
 	var tw := create_tween()
-	tw.tween_property(_moto, "position", Vector3(PARADA_MOTO.x - 1.5, 0, 14.6), TEMPO_MANOBRA).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_moto, "position", Vector3(PARADA_MOTO.x - 1.5, loja.altura_rua(), 14.6), TEMPO_MANOBRA).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_moto, "position", PARADA_MOTO, 0.8)
 	tw.tween_callback(func():
 		_moto_na_rua(false)

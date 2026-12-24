@@ -51,6 +51,7 @@ var _camadas_mostradas := 0  # pra só a camada nova cair na pilha
 # Minigame de mira (Mira): desvio de cada camada (Vector2 em x/z, metros) e a nota de cada momento mirado
 var desvios: Array = []
 var miras: Array = []
+var riscos: Dictionary = {}  # molho riscado à mão no cachorro-quente (RiscoMolho): molho -> traços
 var proximo_desvio := Vector2.INF  # a tela de cima põe aqui antes de soltar; INF = sem mira
 var ultima_mira := ""
 # Pratos novos (Pratos): salsicha e asinhas fritas esperam aqui até irem pro pão/balde (ing -> [pontos])
@@ -548,6 +549,26 @@ func aceita_mira(ing: String) -> bool:
 	return miras.size() < Mira.por_prato()
 
 
+## Molho no cachorro-quente com a salsicha já no pão: é riscado à mão (MiniBisnaga).
+func quer_bisnaga(ing: String) -> bool:
+	return prato() == "cachorro" and montagem.has("salsicha") and Pratos.MOLHO.has(ing) and not riscos.has(ing) \
+		and not preparando() and Jogo.tem_na_estacao(ing)
+
+
+func por_molho(ing: String, tracos: Array, nota: String) -> bool:
+	if not Jogo.usar_da_estacao(ing):
+		return false
+	riscos[ing] = tracos
+	miras.append(nota)
+	if nota == "perfeito":
+		Jogo.contar("mira_perfeita")
+	montagem.append(ing)
+	desvios.append(Vector2.ZERO)
+	_camadas_mostradas = montagem.size()  # já está no lugar: não cai do alto
+	_atualizar_pilha()
+	return true
+
+
 ## Meio do topo do lanche (onde a marquinha aparece), no espaço da bancada.
 func centro_mira() -> Vector3:
 	var c := _no_tampo(LUGAR_PILHA)
@@ -561,6 +582,7 @@ func descartar() -> void:
 	montagem.clear()
 	desvios.clear()
 	miras.clear()
+	riscos.clear()
 	proximo_desvio = Vector2.INF
 	pontos_carne.clear()
 	na_tabua = ""
@@ -589,6 +611,8 @@ func embrulhar() -> Dictionary:
 		"fritas": fritas, "bebida": bebida, "extra": extra}
 	if not miras.is_empty():
 		lanche["mira"] = miras.duplicate()
+	if not riscos.is_empty():
+		lanche["riscos"] = riscos.duplicate(true)
 	_animar_fechando(montagem.duplicate())
 	descartar()
 	return lanche
@@ -601,6 +625,8 @@ func _animar_fechando(ings: Array) -> void:
 		return
 	var aberto := LancheVisual.criar(ings, Jogo.ramo, false)
 	var fechado := LancheVisual.criar(ings, Jogo.ramo, true)
+	RiscoMolho.aplicar(aberto, ings, riscos)
+	RiscoMolho.aplicar(fechado, ings, riscos)
 	var base := _no_tampo(LUGAR_PILHA)
 	aberto.position = base
 	add_child(aberto)
@@ -631,6 +657,7 @@ func _atualizar_pilha() -> void:
 	if _pilha_visual != null:
 		_pilha_visual.queue_free()
 	_pilha_visual = LancheVisual.criar(montagem, Jogo.ramo)
+	RiscoMolho.aplicar(_pilha_visual, montagem, riscos)
 	_pilha_visual.position = _no_tampo(LUGAR_PILHA)
 	add_child(_pilha_visual)
 	Perspectiva.marcar(_pilha_visual, 1.25)

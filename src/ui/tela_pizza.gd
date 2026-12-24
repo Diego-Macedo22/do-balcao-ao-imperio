@@ -128,6 +128,7 @@ func _on_cortar() -> void:
 	var p := _pedido_atual()
 	mini.quer = p.pedacos if p != null else 0
 	palco = PalcoMini.new()
+	palco.volta = modo._cam
 	palco.iniciar(self, _ui, bancada, mini)
 	palco.acabou.connect(func(_nota): _sair_do_corte())
 	modo.visible = false
