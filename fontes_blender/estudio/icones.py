@@ -1,0 +1,284 @@
+"""Ícones do jogo: render dos próprios modelos, mesma câmera (3/4), mesma luz, contorno creme de adesivo e
+fundo transparente (DIRECAO_ARTE.md, seção 5). Sinais (certo, estrela, moeda...) são modelados aqui, no mesmo barro.
+Uso: ~/ferr/bl/bin/python fontes_blender/estudio/icones.py [parte/partes | id id ...]"""
+import math, os, sys, tempfile
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+from PIL import Image, ImageFilter
+
+RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+P = "produtos/lanchonete/"
+Z = "produtos/pizzaria/"
+K = "kaykit/food_ingredient_"
+S = "sinal:"
+# id: [(modelo, posição, giro em graus (x, y, z), escala), ...]; a câmera enquadra o conjunto
+def u(arq, giro=(0, 0, 0)):
+    return [(arq, (0, 0, 0), giro, 1)]
+DE_PE, INCL = (0, 0, 25), (18, 0, 20)
+ICONES = {
+    # ingredientes (o mesmo modelo que aparece no jogo)
+    "pao": u(K + "bun.gltf"), "pao_baixo": u(K + "bun_bottom.gltf"), "pao_cima": u(K + "bun_top.gltf"),
+    "carne": u(K + "burger_cooked.gltf"), "queijo": u(K + "cheese_slice.gltf", INCL), "alface": u(K + "lettuce_slice.gltf", INCL),
+    "tomate": u(K + "tomato.gltf"), "cebola": u(K + "onion.gltf"), "batata": u(K + "potato.gltf"),
+    "ketchup": u("kaykit/ketchup.gltf", DE_PE), "mostarda": u("kaykit/mustard.gltf", DE_PE),
+    "maionese": u(P + "maionese.glb", DE_PE), "barbecue": u(P + "barbecue.glb", DE_PE),
+    "bacon": u(P + "bacon_pronto.glb", INCL), "picles": u(P + "picles.glb", INCL), "ovo": u(P + "ovo.glb", INCL),
+    "presunto": u(Z + "presunto.glb", INCL), "pimenta": u(P + "pimenta.glb", INCL),
+    "frango": u(P + "frango_pronto.glb", INCL), "peixe": u(P + "peixe_pronto.glb", INCL), "linguica": u(P + "linguica.glb", INCL),
+    "pao_hotdog": u(P + "pao_hotdog.glb", INCL), "salsicha": u(P + "salsicha_pronto.glb", (18, 0, 48)),
+    "balde": u(P + "balde_asinhas_vazio.glb"), "asinha": u(P + "asinha_pronto.glb", INCL),
+    "massa_pastel": u(P + "massa_pastel.glb", INCL), "recheio_queijo": u(P + "recheio_queijo.glb", INCL),
+    "recheio_carne": u(P + "recheio_carne.glb", INCL), "recheio_frango": u(P + "recheio_frango.glb", INCL),
+    "massa": u(Z + "massa_bola.glb"), "molho_tomate": u(Z + "molho_tomate_cru.glb", INCL), "calabresa": u(Z + "calabresa.glb", INCL),
+    "pimentao": u(Z + "pimentao.glb"), "champignon": u(Z + "champignon.glb"), "azeitona": u(Z + "azeitona_cru.glb", INCL),
+    "milho": u(Z + "milho_cru.glb", INCL), "frango_desfiado": u(Z + "frango_cru.glb", INCL), "catupiry": u(Z + "catupiry_cru.glb", INCL),
+    "bacon_cubo": u(Z + "bacon_cubo_cru.glb", INCL), "manjericao": u(Z + "manjericao_cru.glb", INCL), "oregano": u(Z + "oregano.glb", DE_PE),
+    # estados
+    "carne_cru": u(K + "burger_uncooked.gltf"), "carne_ponto": u(K + "burger_cooked.gltf"), "carne_queimado": u(K + "burger_trash.gltf"),
+    **{"%s_%s" % (i, b): u(P + "%s_%s.glb" % (i, a), INCL) for i in ("frango", "peixe", "bacon", "asinha", "pastel")
+       for a, b in (("cru", "cru"), ("pronto", "ponto"), ("queimado", "queimado"))},
+    **{"salsicha_" + b: u(P + "salsicha_%s.glb" % a, (18, 0, 48)) for a, b in (("cru", "cru"), ("pronto", "ponto"), ("queimado", "queimado"))},
+    "pizza_cru": u(Z + "massa_aberta_cru.glb", INCL), "pizza_ponto": u(Z + "massa_aberta_pronto.glb", INCL),
+    "pizza_queimado": u(Z + "massa_aberta_queimado.glb", INCL),
+    # acompanhamentos e pratos prontos
+    "fritas": u(P + "porcao_fritas.glb"), "refrigerante": u(P + "copo_refrigerante.glb"), "suco": u(P + "copo_suco.glb"),
+    "milkshake": u(P + "milkshake.glb"), "cafe": u(P + "xicara_cafe.glb"), "coxinha": u(P + "coxinha.glb"),
+    "donut": u(P + "donut.glb"), "cupcake": u(P + "cupcake.glb"), "sorvete": u(P + "sorvete_casquinha.glb"),
+    "hamburguer": u("kaykit/food_burger.gltf"), "hot_dog": u(P + "cachorro_quente.glb", INCL), "asinhas": u(P + "balde_asinhas_cheio.glb"),
+    # ações
+    "acao_cortar": [("kaykit/cuttingboard.gltf", (0, 0, 0), (0, 0, 20), 1), (K + "tomato_slices.gltf", (0, 0, .12), (0, 0, 0), .9),
+                    ("kaykit/knife.gltf", (.55, -.15, .5), (0, -50, 20), 1.1)],
+    "acao_virar": [(S + "volta", (0, 0, .95), (0, 0, 0), 1.15), (K + "burger_cooked.gltf", (0, 0, 0), (12, 0, 0), 1.6)],
+    "acao_lixo": u("cozinha/lixeira.glb"), "acao_chapa": u("loja/lanchonete/chapa.glb", (0, 0, 20)),
+    "acao_fritar": u("loja/lanchonete/fritadeira.glb", (0, 0, 20)), "acao_fogao": u("loja/lanchonete/frigideira.glb", (0, 0, 20)), "acao_forno": [(S + "chama", (0, 0, 0), (0, 0, 20), 1)],
+    "acao_servir": [(P + "bandeja_lanche.glb", (0, 0, 0), (0, 0, 15), 5.2), ("kaykit/food_burger.gltf", (-.3, 0, .1), (0, 0, 0), .95),
+                    (P + "porcao_fritas.glb", (.62, .15, .1), (0, 0, 0), 4.2)],
+    # sinais
+    **{n: [(S + n, (0, 0, 0), (0, 0, 14), 1)] for n in ("certo", "fechar", "seta_esq", "seta_dir", "estrela", "estrela_vazia", "moeda", "relogio",
+       "paciencia", "cadeado", "aumentar", "diminuir", "recusar", "info", "alerta", "girar", "seta_baixo", "flor")},
+}
+COR = {"tomate": "#E4572E", "mostarda": "#F2B33D", "salvia": "#6FA27B", "petroleo": "#2F6F7E", "cafe": "#4A3428", "creme": "#FFF3DC",
+       "inox": "#C9CED1", "cinza": "#D9CDB8", "vermelho": "#D8433A", "rosa": "#EE9A9A"}
+
+
+def lin(h):
+    return [((int(h[i:i + 2], 16) / 255) + .055) ** 2.4 / 1.055 ** 2.4 if int(h[i:i + 2], 16) > 10 else 0 for i in (1, 3, 5)] + [1]
+
+
+def barro(cor, bruto=.42, metal=0.0):
+    m = bpy.data.materials.new(cor)
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = lin(COR[cor])
+    b.inputs["Roughness"].default_value = bruto
+    b.inputs["Metallic"].default_value = metal
+    return m
+
+
+def chapa2d(pts, cor, esp=.26, y=0.0, buracos=()):
+    """Contorno 2D (x, z) extrudado com borda bem redonda."""
+    c = bpy.data.curves.new("c", "CURVE")
+    c.dimensions, c.fill_mode = "2D", "BOTH"
+    c.extrude, c.bevel_depth, c.bevel_resolution = esp / 2 - .06, .06, 4
+    if sum(x0 * z1 - x1 * z0 for (x0, z0), (x1, z1) in zip(pts, list(pts[1:]) + [pts[0]])) < 0:
+        pts = list(pts)[::-1]  # sentido trocado inverte as normais (a peça sai escura)
+    for lista in (pts, *buracos):
+        s = c.splines.new("POLY")
+        s.points.add(len(lista) - 1)
+        for q, (x, z) in zip(s.points, lista):
+            q.co = (x, z, 0, 1)
+        s.use_cyclic_u = True
+    o = bpy.data.objects.new("c", c)
+    bpy.context.collection.objects.link(o)
+    o.data.materials.append(barro(cor))
+    o.matrix_world = Matrix.Translation((0, y, 0)) @ Matrix.Rotation(math.pi / 2, 4, "X")
+    return o
+
+
+def arred(pts, r=.12, n=6):
+    """Arredonda os cantos de um polígono."""
+    out = []
+    for i, p in enumerate(pts):
+        a, b, c = Vector(pts[i - 1]), Vector(p), Vector(pts[(i + 1) % len(pts)])
+        d1, d2 = (a - b), (c - b)
+        k = min(r, d1.length * .45, d2.length * .45)
+        p1, p2 = b + d1.normalized() * k, b + d2.normalized() * k
+        for t in np.linspace(0, 1, n):
+            out.append(tuple(p1 * (1 - t) ** 2 + b * 2 * t * (1 - t) + p2 * t * t))
+    return out
+
+
+def disco(r, cx=0, cz=0, n=48):
+    return [(cx + r * math.cos(t), cz + r * math.sin(t)) for t in np.linspace(0, math.tau, n, endpoint=False)]
+
+
+def traco(pts, larg):
+    """Fita grossa seguindo uma linha."""
+    e, d = [], []
+    for i, p in enumerate(pts):
+        a, b = Vector(pts[max(i - 1, 0)]), Vector(pts[min(i + 1, len(pts) - 1)])
+        n = (b - a).normalized()
+        n = Vector((-n.y, n.x)) * larg / 2
+        e.append(tuple(Vector(p) + n)); d.append(tuple(Vector(p) - n))
+    return e + d[::-1]
+
+
+def sinal(nome):
+    estrela = arred([((1 if i % 2 == 0 else .52) * math.sin(i * math.pi / 5), (1 if i % 2 == 0 else .52) * math.cos(i * math.pi / 5)) for i in range(10)], .16)
+    if nome == "certo":
+        return [chapa2d(arred([(-.95, .05), (-.6, .4), (-.2, 0), (.62, .85), (.97, .5), (-.2, -.72)], .14), "salvia", .34)]
+    if nome in ("fechar", "recusar"):
+        a, b = .22, .85
+        x = [(0, a * 1.41), (b - a, b + 0), (b, b - a), (a * 1.41, 0), (b, -b + a), (b - a, -b), (0, -a * 1.41), (-b + a, -b), (-b, -b + a), (-a * 1.41, 0), (-b, b - a), (-b + a, b)]
+        return [chapa2d(arred(x, .12), "creme" if nome == "fechar" else "vermelho", .34)]
+    if nome == "info":
+        return [chapa2d(disco(1), "petroleo", .34), chapa2d(disco(.17, 0, .5), "creme", .5),
+                chapa2d(arred([(-.16, -.62), (.16, -.62), (.16, .2), (-.16, .2)], .1), "creme", .5)]
+    if nome == "alerta":
+        return [chapa2d(arred([(0, 1), (1.08, -.82), (-1.08, -.82)], .4), "mostarda", .34), chapa2d(disco(.13, 0, -.52), "cafe", .5),
+                chapa2d(arred([(-.1, -.26), (.1, -.26), (.15, .42), (-.15, .42)], .08), "cafe", .5)]
+    if nome == "girar":
+        arc = [(.72 * math.cos(a), .72 * math.sin(a)) for a in np.linspace(math.radians(400), math.radians(110), 40)]
+        return [chapa2d(traco(arc, .27), "tomate", .3), chapa2d(arred([(-.5, 1.06), (-.72, .28), (.16, .66)], .07), "tomate", .37)]
+    if nome == "seta_baixo":
+        return [chapa2d(arred([(-.85, .5), (.85, .5), (0, -.75)], .28), "tomate", .34)]
+    if nome == "flor":
+        return [chapa2d(disco(.4, .56 * math.sin(i * math.tau / 5), .56 * math.cos(i * math.tau / 5)), "rosa", .28 + .03 * i) for i in range(5)] + [chapa2d(disco(.3), "mostarda", .46)]
+    if nome.startswith("seta_"):
+        k = -1 if nome.endswith("esq") else 1
+        return [chapa2d(arred([(-.5 * k, .85), (.75 * k, 0), (-.5 * k, -.85)][::k], .28), "tomate", .34)]
+    if nome in ("estrela", "estrela_vazia"):
+        return [chapa2d(estrela, "mostarda" if nome == "estrela" else "cinza", .36)]
+    if nome == "paciencia":
+        t = np.linspace(0, math.tau, 60, endpoint=False) + .10
+        return [chapa2d([(16 * math.sin(a) ** 3 / 17, (13 * math.cos(a) - 5 * math.cos(2 * a) - 2 * math.cos(3 * a) - math.cos(4 * a)) / 17) for a in t[:28]] + [(0, -.93)] + [
+            (16 * math.sin(a) ** 3 / 17, (13 * math.cos(a) - 5 * math.cos(2 * a) - 2 * math.cos(3 * a) - math.cos(4 * a)) / 17) for a in t[33:]], "vermelho", .42)]
+    if nome == "moeda":
+        return [chapa2d(disco(1), "mostarda", .3), chapa2d(disco(.78), "mostarda", .36, 0, [disco(.68)]),
+                chapa2d(traco([(.30 * math.sin(a) , .43 * math.cos(a) * 1.0) for a in np.linspace(0, 0.01, 2)], .01), "mostarda")][:2] + [
+                chapa2d([(x * .52, z * .52) for x, z in estrela], "creme", .42)]
+    if nome == "relogio":
+        return [chapa2d(disco(1), "petroleo", .3), chapa2d(disco(.78), "creme", .36), chapa2d(arred([(-.07, -.07), (.07, -.07), (.07, .6), (-.07, .6)], .06), "cafe", .46),
+                chapa2d(arred([(-.05, -.07), (.46, .2), (.4, .33), (-.07, .07)], .06), "tomate", .46)]
+    if nome == "cadeado":
+        arco = traco([(-.42, .1)] + [(.42 * math.cos(a), .45 + .42 * math.sin(a)) for a in np.linspace(math.pi, 0, 16)] + [(.42, .1)], .2)
+        return [chapa2d(arco, "inox", .24), chapa2d(arred([(-.72, -.85), (.72, -.85), (.72, .22), (-.72, .22)], .2), "mostarda", .46),
+                chapa2d(disco(.15, 0, -.22), "cafe", .54), chapa2d(arred([(-.06, -.55), (.06, -.55), (.06, -.2), (-.06, -.2)], .04), "cafe", .54)]
+    if nome in ("aumentar", "diminuir"):
+        s = 1 if nome == "aumentar" else -1
+        r = []
+        for k in (1, -1):  # duas setas na diagonal, abrindo ou fechando
+            cx = .48 * k
+            seta = [(.5, .0), (0, .42), (0, .16), (-.46, .16), (-.46, -.16), (0, -.16), (0, -.42)]
+            g = math.pi / 4 if k * s > 0 else math.pi * 5 / 4
+            r.append(chapa2d(arred([(cx + x * math.cos(g) - z * math.sin(g), cx + x * math.sin(g) + z * math.cos(g)) for x, z in seta], .09), "tomate", .32))
+        return r
+    if nome == "chama":
+        ext = [(0, 1.15), (.28, .72), (.36, .35), (.52, .5), (.74, .05), (.7, -.45), (.38, -.85), (0, -.95), (-.38, -.85), (-.7, -.45), (-.72, .0), (-.45, .42), (-.2, .7)]
+        return [chapa2d(arred(ext, .3, 8), "tomate", .4), chapa2d(arred([(x * .55, z * .55 - .3) for x, z in ext], .2, 8), "mostarda", .5)]
+    if nome == "volta":
+        arc = [(.7 * math.cos(a), .55 * math.sin(a)) for a in np.linspace(math.pi * 1.0, .35, 20)]
+        return [chapa2d(traco(arc, .24), "tomate", .24), chapa2d(arred([(.98, .28), (.34, .12), (.82, -.32)], .07), "tomate", .24)]
+    raise KeyError(nome)
+
+
+def cena():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    s = bpy.context.scene
+    s.render.engine = "CYCLES"
+    s.cycles.samples, s.cycles.use_denoising = 20, True
+    s.render.resolution_x = s.render.resolution_y = 256
+    s.render.film_transparent = True
+    s.render.threads_mode, s.render.threads = "FIXED", 2
+    s.view_settings.view_transform = "Standard"
+    s.view_settings.look = "None"
+    w = bpy.data.worlds.new("w"); s.world = w
+    w.use_nodes = True
+    w.node_tree.nodes["Background"].inputs[0].default_value = (1, .95, .88, 1)
+    w.node_tree.nodes["Background"].inputs[1].default_value = .62
+    for rot, e, cor, ang in (((42, 0, -38), 2.7, (1, .93, .82), 12), ((65, 0, 130), 1.3, (.78, .88, 1), 20), ((60, 0, 40), .5, (1, .9, .8), 40)):
+        l = bpy.data.objects.new("l", bpy.data.lights.new("l", "SUN"))
+        l.data.energy, l.data.color, l.data.angle = e, cor, math.radians(ang)
+        l.rotation_euler = [math.radians(a) for a in rot]
+        s.collection.objects.link(l)
+    c = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    c.data.type = "ORTHO"
+    s.collection.objects.link(c)
+    s.camera = c
+    return s, c
+
+
+def render(nome, pecas, saida):
+    s, cam = cena()
+    objs, so_sinal = [], all(p[0].startswith(S) for p in pecas)
+    for arq, pos, giro, esc in pecas:
+        antes = set(bpy.data.objects)
+        if arq.startswith(S):
+            sinal(arq[len(S):])
+        else:
+            bpy.ops.import_scene.gltf(filepath=os.path.join(RAIZ, "assets/modelos", arq))
+        novos = [o for o in bpy.data.objects if o not in antes]
+        pai = bpy.data.objects.new("pai", None)
+        s.collection.objects.link(pai)
+        for o in novos:
+            if o.parent is None:
+                m = o.matrix_world.copy()
+                o.parent = pai
+                o.matrix_world = m
+        pai.matrix_world = Matrix.Translation(pos) @ Matrix.Rotation(math.radians(giro[2]), 4, "Z") @ Matrix.Rotation(math.radians(giro[0]), 4, "X") \
+            @ Matrix.Rotation(math.radians(giro[1]), 4, "Y") @ Matrix.Scale(esc, 4)
+        objs += [o for o in novos if o.type in ("MESH", "CURVE")]
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    elev = math.radians(14 if so_sinal else 35)
+    cam.rotation_euler = (math.pi / 2 - elev, 0, 0)
+    bpy.context.view_layer.update()
+    inv = cam.matrix_world.to_3x3().inverted()
+    pts = []
+    for o in objs:
+        me = o.evaluated_get(dg).to_mesh()
+        n = len(me.vertices)
+        co = np.empty(n * 3); me.vertices.foreach_get("co", co)
+        pts.append((co.reshape(-1, 3) @ np.array((inv @ o.matrix_world.to_3x3())).T) + np.array(inv @ o.matrix_world.translation))
+    pts = np.vstack(pts)
+    lo, hi = pts.min(0), pts.max(0)
+    cen, tam = (lo + hi) / 2, max(hi[0] - lo[0], hi[1] - lo[1])
+    cam.data.ortho_scale = tam / .84
+    cam.data.clip_start, cam.data.clip_end = tam * .05, 1000
+    cam.location = cam.matrix_world.to_3x3() @ Vector((cen[0], cen[1], hi[2] + tam * 3))
+    tmp = os.path.join(tempfile.gettempdir(), "ic_%s_%d.png" % (nome, os.getpid()))
+    s.render.filepath = tmp
+    bpy.ops.render.render(write_still=True)
+    im = Image.open(tmp).convert("RGBA")
+    os.remove(tmp)
+    # adesivo: borda creme + sombra macia
+    a = im.getchannel("A").point(lambda v: 255 if v > 90 else 0)
+    borda = a.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(1.6)).point(lambda v: min(255, max(0, int((v - 90) * 2.4))))
+    out = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    som = Image.new("RGBA", im.size, (74, 52, 40, 0))
+    som.putalpha(Image.fromarray(np.roll(np.asarray(borda), 3, 0)).filter(ImageFilter.GaussianBlur(3)).point(lambda v: int(v * .42)))
+    cre = Image.new("RGBA", im.size, (255, 248, 236, 0)); cre.putalpha(borda)
+    fio = Image.new("RGBA", im.size, (92, 60, 40, 0))  # fio café: maionese e massa crua não somem no painel creme
+    fio.putalpha(borda.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(.8)).point(lambda v: int(v * .55)))
+    for camada in (som, fio, cre, im):
+        out.alpha_composite(camada)
+    out.save(saida, optimize=True)
+    if nome == "girar":
+        out.transpose(Image.FLIP_LEFT_RIGHT).save(saida.replace("girar", "girar_esq"), optimize=True)
+
+
+def main():
+    ids, args = list(ICONES), sys.argv[1:]
+    if args and "/" in args[0]:
+        i, n = map(int, args[0].split("/")); ids = ids[i::n]
+    elif args:
+        ids = args
+    for n in ids:
+        try:
+            render(n, ICONES[n], os.path.join(RAIZ, "assets/ui/icones", n + ".png"))
+        except Exception as e:
+            print("FALHOU", n, repr(e)[:200], file=sys.stderr)
+
+
+main()

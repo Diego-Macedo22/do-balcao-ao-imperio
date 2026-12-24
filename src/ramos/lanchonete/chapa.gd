@@ -186,13 +186,7 @@ func colocar_carne(dono: Node = null, ing := "carne") -> bool:
 			no.scale = Vector3.ONE * ESCALA_CARNE
 	no.position = _posicao_lugar(lugar)
 	add_child(no)
-	var etiqueta := Label3D.new()
-	etiqueta.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	etiqueta.pixel_size = 0.0018
-	etiqueta.font_size = 30
-	etiqueta.outline_size = 9
-	etiqueta.no_depth_test = true
-	etiqueta.position = _posicao_lugar(lugar) + Vector3(0, 0.14 + 0.09 * (lugar % 2), 0.04)  # alterna a altura: não se encostam
+	var etiqueta := SeloFogo.novo(_posicao_lugar(lugar) + Vector3(0, 0.17 + 0.05 * (lugar % 2), 0.02))
 	add_child(etiqueta)
 	var c := {"lugar": lugar, "lados": [0.0, 0.0], "baixo": 0, "virando": false, "no": no,
 		"etiqueta": etiqueta, "fumaca": null, "dono": dono, "ing": ing}
@@ -310,7 +304,7 @@ func _process(delta: float) -> void:
 		var antes_lado := float(c["lados"][c["baixo"]])
 		c["lados"][c["baixo"]] = float(c["lados"][c["baixo"]]) + delta
 		if antes_lado < tempo_lado() and float(c["lados"][c["baixo"]]) >= tempo_lado():
-			Visuais.tocar("apito_pronto", -8.0)  # lado pronto: hora de virar (ou tirar)
+			Visuais.tocar("apito_pronto", -3.0)  # lado pronto: hora de virar (ou tirar)
 		var agora := ponto(c)
 		if agora == "queimado" and antes != "queimado":
 			_queimou(c)
@@ -333,7 +327,7 @@ static func cor_do_lado(segundos: float, lado: float, margem_s: float) -> Color:
 
 
 ## A carne mostra a cor do lado de cima (e um pouco do de baixo, que vai cozinhando por dentro).
-## A etiqueta em cima diz o que fazer: barrinha cozinhando, "Virar!", "Pronta!" ou "Queimou!".
+## O selo em cima diz o que fazer: anel enchendo (cozinhando), virar, pronta ou queimou.
 func _pintar(c: Dictionary) -> void:
 	var lado := tempo_lado()
 	var m := margem()
@@ -379,30 +373,13 @@ func _pintar_malhas(c: Dictionary, cima: Color, baixo: Color) -> void:
 
 
 func _etiqueta(c: Dictionary, lado: float, m: float) -> void:
-	var et: Label3D = c["etiqueta"]
-	var p := ponto(c)
-	if p == "queimado":
-		et.text = Dados.t("chapa_queimou")
-		et.modulate = Tema.ALERTA
-	elif p == "ponto":
-		et.text = Dados.t("chapa_pronta") + " " + _barra(1.0 - (float(c["lados"][c["baixo"]]) - lado) / m)
-		et.modulate = Tema.SUCESSO
-	elif precisa_virar(c):
-		et.text = Dados.t("chapa_virar") + " " + _barra(1.0 - (float(c["lados"][c["baixo"]]) - lado) / m)
-		et.modulate = Color("#FFC94A")
-	else:
-		et.text = _barra(float(c["lados"][c["baixo"]]) / lado)
-		et.modulate = Color.WHITE
+	(c["etiqueta"] as SeloFogo).mostrar(PainelReceita.no_fogo(str(c.get("ing", "carne")), ponto(c), float(c["lados"][c["baixo"]]),
+		lado, m, precisa_virar(c)))
 
 
 ## Cores arredondadas: Visuais.material guarda um material por cor, não um por quadro.
 static func _arredondar(cor: Color) -> Color:
 	return Color(snappedf(cor.r, 0.04), snappedf(cor.g, 0.04), snappedf(cor.b, 0.04))
-
-
-static func _barra(frac: float) -> String:
-	var n := clampi(int(round(clampf(frac, 0.0, 1.0) * 5.0)), 0, 5)
-	return "●".repeat(n) + "○".repeat(5 - n)
 
 
 func _queimou(c: Dictionary) -> void:

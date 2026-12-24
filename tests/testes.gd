@@ -59,7 +59,7 @@ func _ready() -> void:
 		_teste_coberturas_novas,
 		_teste_mecanicas_cozinha,
 		_teste_telas_cabem,
-		_teste_mira,
+		_teste_painel_receita, _teste_mira,
 		_teste_pratos_novos,
 		_teste_cidade,
 		_teste_pilha_caixas,
@@ -72,7 +72,8 @@ func _ready() -> void:
 		_teste_obra,
 		_teste_modo_obra,
 		_teste_andar2,
-		_teste_moto]
+		_teste_moto,
+		_teste_som]
 	for i in testes.size():
 		if i % partes != parte:
 			continue
@@ -2208,7 +2209,7 @@ func _teste_tutorial_e_demo() -> void:
 	loja.jogador.global_position += Vector3(2.0, 0, 0)
 	await _esperar(0.1)
 	checar(tut.id_passo() == "abrir", "andou: passo de abrir a loja")
-	var seta := loja.find_child("SetaTutorial", true, false) as Label3D
+	var seta := loja.find_child("SetaTutorial", true, false) as Node3D
 	checar(seta != null and seta.visible and seta.global_position.distance_to(loja.porta.global_position) < 4.0, "setinha em cima da porta")
 	loja.porta.interagir(loja.jogador)
 	await _esperar(0.1)
@@ -2264,7 +2265,7 @@ func _teste_pizza() -> void:
 	checar(bp.pizza["coberturas"] == ["massa", "molho_tomate", "queijo", "calabresa"], "a pizza guarda o que entrou, na ordem")
 	var rodada := bp.find_child("Rodada0", true, false) as MultiMeshInstance3D
 	checar(rodada != null and rodada.visible and rodada.multimesh.instance_count == 8, "a calabresa vira 8 rodelas numa MultiMesh")
-	checar(bp.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.get_parent() == bp).is_empty(),
+	checar(bp.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.get_parent() == bp and not str(m.name).begins_with("SombraContato")).is_empty(),
 		"os pedaços voando somem depois de pousar")
 	# pá e forno
 	var item := bp.para_a_pa()
@@ -2569,7 +2570,7 @@ func _teste_telas_cabem() -> void:
 			visiveis += 1
 	checar(visiveis >= 3 and _dentro_da_tela(tm._bt_embrulhar) and _dentro_da_tela(tm.bt_x),
 		"bancada mostra embrulhar, jogar fora, sair e ✕ dentro da tela")
-	checar(_dentro_da_tela(tm._ui["topo_painel"]), "o pedido aparece em cima, dentro da tela")
+	checar(_dentro_da_tela(tm._ui["topo_painel"]) and _dentro_da_tela(tm._ui["aba"]), "a receita aparece à esquerda, dentro da tela")
 	tm._on_x()
 	await _esperar(0.6)
 	checar(not loja.tem_tela_aberta(), "o ✕ sai da bancada")
@@ -2581,6 +2582,70 @@ func _teste_telas_cabem() -> void:
 	checar(r2.position.y >= -1.0 and r2.end.y <= tela.y + 1.0, "fechamento do dia cabe na tela")
 	loja.fechar_tela()
 	get_tree().paused = false
+	loja.queue_free()
+	get_tree().root.size = antes
+	await _esperar(0.2)
+
+
+func _teste_painel_receita() -> void:
+	print("Painel de receita: pilha, passo de agora, etapas e ponto da comida")
+	var antes := get_tree().root.size
+	var aberto := PainelReceita.aberto()
+	get_tree().root.size = Vector2i(1600, 720)
+	var loja := _nova_loja()
+	Jogo.fase = "aberta"
+	await _esperar(0.3)
+	var b: BancadaMontagem = loja.bancada
+	var p := Pedido.new()
+	p.numero = 7
+	p.receita = "x_tudo"
+	p.sem = ["tomate"]
+	p.fritas = true
+	p.bebida = "suco"
+	p.extra = "coxinha"
+	var estado := func(ls: Array, ing: String) -> String:
+		for l in ls:
+			if l["ing"] == ing and not l.has("tampa"):
+				return l["estado"]
+		return ""
+	var ls := PainelReceita.linhas(p, b)
+	checar(ls[0]["ing"] == "pao" and ls[0]["estado"] == "agora" and ls.back().get("tampa", false), "a pilha começa no pão e termina na tampa")
+	checar(estado.call(ls, "tomate") == "sem", "o que o cliente não quer aparece marcado")
+	b.montagem = ["pao", "carne"]
+	b.pontos_carne = ["queimado"]
+	ls = PainelReceita.linhas(p, b)
+	checar(estado.call(ls, "carne") == "feito" and ls[1]["icone"] == "carne_queimado", "a carne posta mostra o ponto dela")
+	checar(estado.call(ls, "queijo") == "agora" and ls.filter(func(l): return l["estado"] == "agora").size() == 1, "um passo de cada vez em destaque")
+	b.montagem = ["pao", "carne", "tomate", "ketchup"]
+	ls = PainelReceita.linhas(p, b)
+	checar(estado.call(ls, "tomate") == "sobra" and estado.call(ls, "ketchup") == "sobra", "o que foi a mais aparece como erro")
+	b.montagem = []
+	b.pontos_carne = []
+	b.bebida = "suco"
+	var ac := PainelReceita.acompanhamentos(p, b)
+	checar(ac.size() == 3 and not ac[0]["feito"] and ac[1]["feito"], "fritas, bebida e extra marcam o que já está na bancada")
+	b.bebida = ""
+	var et := PainelReceita.etapas(p, b).map(func(e): return e["icone"])
+	checar(et.has("acao_chapa") and et.has("acao_cortar") and et.back() == "acao_servir", "etapas: chapa, faca e servir")
+	for id in et + ls.map(func(l): return l["icone"]) + ac.map(func(a): return a["icone"]):
+		checar(Visuais.icone(id) != null, "ícone existe: " + id)
+	checar(PainelReceita.no_fogo("carne", "cru", 5.0, 10.0, 10.0, false)["passo"] == ""
+		and PainelReceita.no_fogo("carne", "cru", 11.0, 10.0, 10.0, true)["passo"] == "acao_virar"
+		and PainelReceita.no_fogo("carne", "ponto", 11.0, 10.0, 10.0, false)["passo"] == "certo"
+		and PainelReceita.no_fogo("carne", "queimado", 25.0, 10.0, 10.0, false)["passo"] == "acao_lixo", "o selo diz esperar, virar, tirar ou jogar fora")
+	# o maior pedido do cardápio com a chapa cheia cabe na tela, aberto e recolhido
+	loja.tickets.append(p)
+	for i in 4:
+		loja.chapa.colocar_carne()
+	loja.abrir_montagem(b)
+	for v in [true, false]:
+		PainelReceita.definir_aberto(v)
+		await _esperar(0.3)
+		var tm := loja._tela_aberta as TelaMontagem
+		checar(_dentro_da_tela(tm._ui["topo_painel"]) and _dentro_da_tela(tm._ui["aba"]),
+			"X-Tudo com tudo cabe na tela (%s): %s" % ["aberto" if v else "recolhido", (tm._ui["topo_painel"] as Control).get_global_rect()])
+	PainelReceita.definir_aberto(aberto)
+	loja.fechar_tela()
 	loja.queue_free()
 	get_tree().root.size = antes
 	await _esperar(0.2)
@@ -3356,3 +3421,129 @@ func _teste_andar2() -> void:
 	checar(j.global_position.y > Loja.ALTURA_ANDAR - 0.2, "o jogador sobe a escada andando (y=%.2f)" % j.global_position.y)
 	loja.queue_free()
 	await _esperar(0.1)
+
+
+# --- Som: arquivos, canais, variações, trava e ambiente -----------------------------------------
+
+func _teste_som() -> void:
+	print("\n[som]")
+	# todo som pedido no código existe
+	var pedidos := {}
+	var re := RegEx.create_from_string("(?:tocar(?:_em)?|SonsGerados\\.som|Som\\.criar_laco)\\(\"([a-z_0-9]+)\"")
+	_sons_do_codigo("res://src", re, pedidos)
+	for v in ["grave", "medio", "agudo", "feliz", "bravo", "surpreso"]:
+		pedidos["resmungo_" + v] = true
+	for id in ["salao_leve", "salao_cheio", "rua_dia", "rua_noite", "mordida_crocante", "comendo", "chapa_chiando"]:
+		pedidos[id] = true
+	var faltam := []
+	for id in pedidos:
+		if Som.variacoes(str(Visuais.APELIDOS_SOM.get(id, id))).is_empty():
+			faltam.append(id)
+	checar(pedidos.size() > 40 and faltam.is_empty(), "todo som do código tem arquivo (%d, faltam %s)" % [pedidos.size(), faltam])
+	# pico: nenhum .wav passa de -3 dBFS (lido do arquivo, 16 bits)
+	var altos := []
+	var medidos := 0
+	for arq in DirAccess.get_files_at("res://assets/audio/sfx"):
+		if not arq.ends_with(".wav"):
+			continue
+		var id := arq.get_basename()
+		if id in ["embrulhar", "virar_carne", "sino_porta"]:
+			continue  # sem uso no jogo (listados em AUDIO.md)
+		var dados := FileAccess.get_file_as_bytes("res://assets/audio/sfx/" + arq)
+		var pico := 0
+		for i in range(44, dados.size() - 1, 2):
+			pico = maxi(pico, absi(dados.decode_s16(i)))
+		medidos += 1
+		if linear_to_db(pico / 32768.0) > -2.9:
+			altos.append(arq)
+	checar(medidos > 100 and altos.is_empty(), "nenhum som passa de -3 dBFS (%d medidos, altos: %s)" % [medidos, altos])
+	# ação repetida tem 3 ou mais variações e nunca repete a última
+	for id in ["passos", "faca_corte_unico", "ingrediente_prato", "comendo", "mordida_crocante"]:
+		checar(Som.variacoes(id).size() >= 3, "%s tem 3 ou mais variações" % id)
+	var antes := ""
+	var repetiu := false
+	var sairam := {}
+	for i in 60:
+		var c := Som.sortear("passos")
+		repetiu = repetiu or c == antes
+		sairam[c] = true
+		antes = c
+	checar(not repetiu and sairam.size() == Som.variacoes("passos").size(), "sorteio usa todas as variações sem repetir a última")
+	for i in 40:
+		var t := Som.tom("passos")
+		if t < 0.95 or t > 1.05:
+			checar(false, "tom dentro de 5%%: %f" % t)
+	checar(Som.tom("medalha") == 1.0, "som musical não muda de tom")
+	# trava: o mesmo som duas vezes no mesmo instante toca uma vez só; e o tom volta ao normal
+	await _esperar(0.2)
+	for p in Visuais._sons:
+		p.stop()
+		p.pitch_scale = 2.0
+	Visuais.tocar("medalha")
+	Visuais.tocar("medalha")
+	var tocando := Visuais._sons.filter(func(p): return p.playing)
+	checar(tocando.size() == 1, "mesmo som no mesmo instante toca uma vez (%d)" % tocando.size())
+	checar(tocando.size() == 1 and tocando[0].pitch_scale == 1.0 and str(tocando[0].bus) == "Interface", "tom restaurado e canal certo")
+	# canais e volumes
+	for canal in ["Efeitos", "Ambiente", "Interface", "Vozes"]:
+		checar(AudioServer.get_bus_index(canal) > 0, "canal %s existe" % canal)
+	checar(AudioServer.get_bus_effect_count(0) == 1 and AudioServer.get_bus_effect(0, 0) is AudioEffectHardLimiter, "limitador no canal geral")
+	var arquivo := Som.arquivo
+	Som.arquivo = "user://som_teste_%d.cfg" % OS.get_process_id()
+	Som.definir_volume("Ambiente", 0.5)
+	checar(is_equal_approx(Som.volume("Ambiente"), 0.5) and absf(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Ambiente")) + 6.02) < 0.1, "meio volume = -6 dB")
+	Som.definir_volume("Ambiente", 0.0, false)
+	checar(AudioServer.is_bus_mute(AudioServer.get_bus_index("Ambiente")), "zero emudece o canal")
+	Som.preparar()
+	checar(is_equal_approx(Som.volume("Ambiente"), 0.5), "volume volta do arquivo salvo")
+	DirAccess.remove_absolute(Som.arquivo)
+	Som.arquivo = arquivo
+	Som.preparar()
+	# ambiente: laço de verdade, só com cliente, sem reiniciar a cada quadro
+	for id in ["salao_leve", "salao_cheio", "rua_dia", "rua_noite"]:
+		var st := Som.som(id) as AudioStreamOggVorbis
+		checar(st != null and st.loop and st.get_length() >= 20.0, "%s em laço de 20 s ou mais" % id)
+	var chiado := Som.som("carne_chapa") as AudioStreamWAV
+	checar(chiado != null and chiado.loop_mode == AudioStreamWAV.LOOP_FORWARD and chiado.loop_end > 300000, "chiado da carne em laço sem emenda")
+	var loja := Loja.new()
+	add_child(loja)
+	await _esperar(0.1)
+	loja.set_process(false)
+	loja._ambiente_som(5.0)
+	var leve: AudioStreamPlayer = loja._ambiente["salao_leve"]
+	var cheio: AudioStreamPlayer = loja._ambiente["salao_cheio"]
+	checar(not leve.playing and not cheio.playing, "sem cliente, o salão fica quieto")
+	checar(loja._ambiente["rua_dia"].playing != loja._ambiente["rua_noite"].playing, "a rua toca de dia ou de noite, uma só")
+	var gente := loja.clientes.duplicate()
+	loja.clientes.append(null)
+	for i in 5:
+		loja._ambiente_som(1.0)
+	checar(leve.playing and not cheio.playing and leve.volume_db > -15.0, "um cliente: conversa leve")
+	await _esperar(0.4)
+	var pos := leve.get_playback_position()
+	for i in 20:
+		loja._ambiente_som(0.016)
+	checar(pos > 0.1 and leve.get_playback_position() >= pos, "chamar todo quadro não reinicia o laço (%.2f s)" % pos)
+	while loja.clientes.size() < 4:
+		loja.clientes.append(null)
+	for i in 5:
+		loja._ambiente_som(1.0)
+	checar(cheio.playing and not leve.playing, "quatro clientes: salão cheio")
+	loja.clientes.pop_back()
+	loja._ambiente_som(1.0)
+	checar(cheio.playing and not leve.playing, "saiu um: não fica trocando de som")
+	loja.clientes.assign(gente)
+	for i in 5:
+		loja._ambiente_som(1.0)
+	checar(not leve.playing and not cheio.playing, "o último saiu: o ambiente para")
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+func _sons_do_codigo(pasta: String, re: RegEx, achados: Dictionary) -> void:
+	for d in DirAccess.get_directories_at(pasta):
+		_sons_do_codigo(pasta + "/" + d, re, achados)
+	for f in DirAccess.get_files_at(pasta):
+		if f.ends_with(".gd"):
+			for m in re.search_all(FileAccess.get_file_as_string(pasta + "/" + f)):
+				achados[m.get_string(1)] = true

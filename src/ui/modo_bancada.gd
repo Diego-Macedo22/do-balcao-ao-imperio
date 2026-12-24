@@ -355,7 +355,7 @@ func _pegar(i: int) -> void:
 	if estoque(ing) <= 0 or (pizza and not bancada.pode(ing)):
 		if p["no"] is Node3D:
 			_tremer(p["no"])
-		Visuais.tocar("erro_pedido", -10.0)
+		Visuais.tocar("erro_pedido", -4.0)
 		return
 	_segurando = ing
 	_pos_pegou = get_viewport().get_mouse_position()
@@ -366,7 +366,7 @@ func _pegar(i: int) -> void:
 	var escala := _fantasma.scale
 	_fantasma.scale = escala * 0.6
 	tw.tween_property(_fantasma, "scale", escala, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	Visuais.tocar("pop_ui", -8.0)
+	Visuais.tocar("pop_ui", -4.0)
 
 
 func _soltar_em(alvo: String) -> void:
@@ -396,7 +396,7 @@ func _soltar_em(alvo: String) -> void:
 			tw.tween_interval(0.2)
 			tw.tween_callback(f.queue_free)
 	if not ok:
-		Visuais.tocar("erro_pedido", -10.0)
+		Visuais.tocar("erro_pedido", -4.0)
 	soltou.emit(ing, ok)
 
 
@@ -418,7 +418,7 @@ func _mostrar_mira(nota: String, onde: Vector3) -> void:
 	tw.parallel().tween_property(r, "modulate:a", 0.0, 0.8).set_delay(0.35)
 	tw.tween_callback(r.queue_free)
 	if nota == "perfeito":
-		Visuais.tocar("medalha", -12.0)
+		Visuais.tocar("medalha", -6.0)
 		Efeitos.rajada(self, to_global(onde + Vector3(0, 0.03, 0)), Color("#FFD23F"), 12, 0.012, 0.35, 0.5, 0.5)
 
 
@@ -460,20 +460,10 @@ func _som_da_estacao(delta: float) -> void:
 			fritando = true
 		if loja.fritadeira != null and is_instance_valid(loja.fritadeira) and loja.fritadeira.fritando_algo():
 			fritando = true
-	var alvo := -4.0 if fritando and not _saindo else -60.0
 	if _chiado == null:
-		var c := Visuais.caminho("sfx", "carne_chapa")
-		if not ResourceLoader.exists(c):
-			return
-		_chiado = AudioStreamPlayer.new()
-		_chiado.name = "ChiadoEstacao"
-		_chiado.stream = load(c)
-		_chiado.volume_db = -60.0
-		_chiado.finished.connect(func(): if _chiado.volume_db > -55.0: _chiado.play())  # loop
+		_chiado = Som.criar_laco("carne_chapa", "ChiadoEstacao")
 		add_child(_chiado)
-	_chiado.volume_db = move_toward(_chiado.volume_db, alvo, delta * 40.0)
-	if alvo > -55.0 and not _chiado.playing:
-		_chiado.play()
+	Som.levar(_chiado, -1.0 if fritando and not _saindo else Som.MUDO, delta, 40.0)
 
 
 func segurando() -> String:

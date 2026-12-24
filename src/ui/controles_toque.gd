@@ -24,13 +24,17 @@ var _joy_pos := Vector2.ZERO
 var _olhar_idx := -1
 var _brilho_acao := 0.0
 var _fonte: Font
+var _caixa := Tema.cartao(0)
+var _risco := StyleBoxFlat.new()
 var _icone_livro: TextureRect  # ícone da Marin num nó próprio (desenhado no _draw ficava branco)
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fonte = ThemeDB.fallback_font
+	_fonte = Tema.fonte()
+	_risco.bg_color = Tema.TEXTO
+	_risco.set_corner_radius_all(4)
 	var ic := Visuais.icone("livro_receitas")
 	if ic != null:
 		_icone_livro = TextureRect.new()
@@ -143,28 +147,33 @@ func _draw() -> void:
 		cor = cor.lightened(0.35)
 	draw_circle(c, 110, Color(cor, 0.92))
 	draw_arc(c, 110, 0, TAU, 48, Color(Tema.TEXTO, 0.6), 4.0)
-	var texto := texto_acao if tem_acao else "•"
-	_texto_centralizado(texto, c, 200.0, Tema.FUNDO if tem_acao else Tema.TEXTO)
+	if tem_acao:
+		_texto_centralizado(texto_acao, c, 200.0, Tema.FUNDO)
+	else:
+		draw_circle(c, 12.0, Color(Tema.TEXTO, 0.5), true, -1.0, true)
 	# soltar
 	if pode_soltar:
 		var r := _rect_soltar()
-		draw_rect(r, Color(Tema.SUPERFICIE, 0.85))
+		_botao(r)
 		_texto_centralizado(texto_soltar, r.get_center(), r.size.x - 10, Tema.TEXTO)
 	if pode_mover or pode_vender:
 		var rm := _rect_mover()
-		draw_rect(rm, Color(Tema.SUPERFICIE, 0.85))
+		_botao(rm)
 		_texto_centralizado(Dados.t("botao_mover" if pode_mover else "acao_vender"), rm.get_center(), rm.size.x - 10, Tema.TEXTO)
 	# pausa
 	var rp := _rect_pausa()
-	draw_rect(rp, Color(Tema.SUPERFICIE, 0.7))
-	_texto_centralizado("II", rp.get_center(), rp.size.x, Tema.TEXTO)
+	_botao(rp)
+	for dx in [-16.0, 5.0]:
+		draw_style_box(_risco, Rect2(rp.get_center() + Vector2(dx, -17), Vector2(11, 34)))
 	var rl := _rect_livro()
-	draw_rect(rl, Color(Tema.SUPERFICIE, 0.7))
+	_botao(rl)
 	if _icone_livro != null:
 		_icone_livro.position = rl.position + Vector2(4, 4)
 		_icone_livro.size = rl.size - Vector2(8, 8)
-	else:
-		_texto_centralizado("📖", rl.get_center(), rl.size.x, Tema.TEXTO)
+
+
+func _botao(r: Rect2) -> void:
+	draw_style_box(_caixa, r)
 
 
 func _texto_centralizado(texto: String, centro: Vector2, largura: float, cor: Color) -> void:

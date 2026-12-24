@@ -24,9 +24,56 @@ const FONTE_TITULO := "res://assets/ui/fontes/fredoka_700.woff2"
 const PROFUNDIDADE := 6  # px da "lateral" do botão; apertado ele afunda isso
 
 
+## Sinais que aparecem no meio de textos ("★★★☆☆", "✿ +2"): em vez do desenho da fonte do aparelho (cada
+## celular tem o seu), sai o ícone do jogo, colorido, do tamanho da letra.
+const SINAIS := {"★": "estrela", "☆": "estrela_vazia", "✔": "certo", "🔒": "cadeado", "✿": "flor", "❤": "paciencia", "✂": "acao_cortar"}
+
+static var _fonte_sinais: FontFile
+
+
 static func fonte(titulo := false) -> Font:
 	var c := FONTE_TITULO if titulo else FONTE
-	return load(c) if ResourceLoader.exists(c) else ThemeDB.fallback_font
+	if not ResourceLoader.exists(c):
+		return ThemeDB.fallback_font
+	var f: Font = load(c)
+	if f.fallbacks.is_empty():
+		f.fallbacks = [fonte_sinais()]
+	return f
+
+
+static func fonte_sinais() -> FontFile:
+	if _fonte_sinais != null:
+		return _fonte_sinais
+	var lado := 64
+	var f := FontFile.new()
+	f.fixed_size = lado
+	f.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_ENABLED
+	f.generate_mipmaps = true
+	f.set_cache_ascent(0, lado, lado * 0.8)
+	f.set_cache_descent(0, lado, lado * 0.2)
+	var folha := Image.create(lado * SINAIS.size(), lado, false, Image.FORMAT_RGBA8)
+	var tam := Vector2i(lado, 0)
+	var i := 0
+	for s in SINAIS:
+		var tex := Visuais.icone(SINAIS[s])
+		if tex != null:
+			var img := tex.get_image()
+			if img.is_compressed():
+				img.decompress()
+			img.convert(Image.FORMAT_RGBA8)
+			img.clear_mipmaps()
+			img.resize(lado, lado, Image.INTERPOLATE_LANCZOS)
+			folha.blit_rect(img, Rect2i(0, 0, lado, lado), Vector2i(i * lado, 0))
+		var g: int = (s as String).unicode_at(0)
+		f.set_glyph_advance(0, lado, g, Vector2(lado * 1.02, 0))
+		f.set_glyph_offset(0, tam, g, Vector2(0, -lado * 0.8))
+		f.set_glyph_size(0, tam, g, Vector2(lado, lado))
+		f.set_glyph_uv_rect(0, tam, g, Rect2(i * lado, 0, lado, lado))
+		f.set_glyph_texture_idx(0, tam, g, 0)
+		i += 1
+	f.set_texture_image(0, tam, 0, folha)
+	_fonte_sinais = f
+	return f
 
 
 static func criar() -> Theme:
@@ -121,6 +168,64 @@ static func titulo(texto: String, tamanho := 34, cor: Color = DESTAQUE) -> Label
 	l.add_theme_constant_override("shadow_offset_x", 0)
 	l.add_theme_constant_override("shadow_offset_y", 4)
 	return l
+
+
+## Cartão creme que flutua em cima do jogo (receita, pedidos, dia e dinheiro).
+static func cartao(margem := 10.0) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(SUPERFICIE, 0.96)
+	s.set_corner_radius_all(18)
+	s.set_content_margin_all(margem)
+	s.border_color = BORDA
+	s.set_border_width_all(3)
+	s.shadow_color = Color(0.25, 0.12, 0.05, 0.22)
+	s.shadow_size = 8
+	s.shadow_offset = Vector2(0, 4)
+	return s
+
+
+## Fora de container o painel só cresce: chamado todo quadro, volta pro tamanho do conteúdo.
+static func justo(p: Control) -> void:
+	var m := p.get_combined_minimum_size()
+	if not p.size.is_equal_approx(m):
+		p.size = m
+
+
+## Botão só com ícone (✕, setas, cadeado): o desenho ocupa o botão todo.
+static func botao_icone(id: String, ao_apertar: Callable, lado := 64.0) -> Button:
+	var b := botao("", ao_apertar, Vector2(lado, lado))
+	por_icone(b, id)
+	return b
+
+
+static func por_icone(b: Button, id: String, largura := 0) -> void:
+	b.icon = Visuais.icone(id)
+	b.expand_icon = true
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if largura > 0:
+		b.add_theme_constant_override("icon_max_width", largura)
+		b.add_theme_constant_override("h_separation", 10)
+	else:
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+## Fileira de 5 estrelas desenhadas (nota de 0 a 5).
+static func estrelas(nota: float, lado := 30.0) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_theme_constant_override("separation", 2)
+	for i in 5:
+		h.add_child(PainelReceita.imagem("estrela", lado))
+	acender(h, nota)
+	return h
+
+
+static func acender(h: HBoxContainer, nota: float) -> void:
+	if int(h.get_meta("nota", -1)) == int(round(nota)):
+		return
+	h.set_meta("nota", int(round(nota)))
+	for i in h.get_child_count():
+		(h.get_child(i) as TextureRect).texture = Visuais.icone("estrela" if i < int(round(nota)) else "estrela_vazia")
 
 
 static func _caixa(cor: Color, raio: int, borda: Color, largura_borda: int) -> StyleBoxFlat:

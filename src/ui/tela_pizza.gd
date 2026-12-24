@@ -6,9 +6,6 @@ extends TelaBase
 
 var bancada: BancadaPizza
 var _indice_ticket := 0
-var _rot_ticket: Label
-var _rot_forno: Label
-var _rot_pizza: Label
 var modo: ModoBancada  # câmera em cima da bancada de pizza e os potinhos 3D
 var _ui: Dictionary = {}  # cartões e botões em volta da bancada (LayoutBancada)
 var _bt_oregano: Button
@@ -34,97 +31,31 @@ func montar() -> void:
 	titulo.text = Dados.t("pizza_titulo")
 	_fundo.color = Color(0, 0, 0, 0.0)
 	esconder_painel()  # nada de painel no meio: a pizza fica à vista e livre pro toque
-	_ui = LayoutBancada.criar(self)
-	var topo: VBoxContainer = _ui["topo"]
-	var linha_t := HBoxContainer.new()
-	topo.add_child(linha_t)
-	linha_t.add_child(Tema.botao("◀", func(): _trocar_ticket(-1), Vector2(60, 56)))
-	_rot_ticket = Tema.rotulo("", 19, Tema.DESTAQUE)
-	_rot_ticket.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_rot_ticket.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_rot_ticket.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_rot_ticket.max_lines_visible = 3
-	linha_t.add_child(_rot_ticket)
-	linha_t.add_child(Tema.botao("▶", func(): _trocar_ticket(1), Vector2(60, 56)))
-	var info: VBoxContainer = _ui["info"]
-	_rot_pizza = Tema.rotulo("", 17)
-	_rot_pizza.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_rot_pizza.max_lines_visible = 8
-	info.add_child(_rot_pizza)
-	info.add_child(HSeparator.new())
-	_rot_forno = Tema.rotulo("", 17, Tema.DESTAQUE)
-	_rot_forno.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	info.add_child(_rot_forno)
+	_ui = LayoutBancada.criar(self, bancada, true)
+	(_ui["receita"] as PainelReceita).trocar.connect(_trocar_ticket)
 	var lado: VBoxContainer = _ui["lado"]
-	_bt_oregano = LayoutBancada.acao(Dados.t("pizza_oregano"), func(): bancada.por_oregano(), Tema.DESTAQUE, lado)
-	_bt_cortar = LayoutBancada.acao(Dados.t("pizza_cortar"), func(): bancada.cortar(), Tema.DESTAQUE, lado)
-	_bt_lixo = LayoutBancada.acao(Dados.t("montagem_lixo"), _on_lixo, Color(), lado)
-	_bt_forno = LayoutBancada.acao(Dados.t("pizza_ao_forno"), _on_forno, Tema.SUCESSO.darkened(0.15), lado)
-	_bt_servir = LayoutBancada.acao(Dados.t("pizza_servir"), _on_servir, Tema.SUCESSO.darkened(0.15), lado)
-	LayoutBancada.acao(Dados.t("montagem_sair"), fechar, Tema.ALERTA.darkened(0.15), lado)
-	(_ui["dica"] as Label).text = Dados.t("bancada_dica_pizza")
+	_bt_oregano = LayoutBancada.acao(Dados.t("pizza_oregano"), func(): bancada.por_oregano(), Tema.DESTAQUE, lado, "oregano")
+	_bt_cortar = LayoutBancada.acao(Dados.t("pizza_cortar"), func(): bancada.cortar(), Tema.DESTAQUE, lado, "acao_cortar")
+	_bt_lixo = LayoutBancada.acao(Dados.t("montagem_lixo"), _on_lixo, Color(), lado, "acao_lixo")
+	_bt_forno = LayoutBancada.acao(Dados.t("pizza_ao_forno"), _on_forno, Tema.SUCESSO.darkened(0.15), lado, "acao_forno")
+	_bt_servir = LayoutBancada.acao(Dados.t("pizza_servir"), _on_servir, Tema.SUCESSO.darkened(0.15), lado, "acao_servir")
+	LayoutBancada.acao(Dados.t("montagem_sair"), fechar, Tema.ALERTA.darkened(0.15), lado, "fechar")
+	LayoutBancada.explicar("bancada_dica_pizza")
 	if loja != null and loja.hud != null:
 		loja.hud.mostrar_tickets(false)
 
 
 func _process(_delta: float) -> void:
-	if modo != null and is_instance_valid(modo) and _ui.has("dica"):
-		(_ui["dica"] as Label).text = Dados.t("bancada_dica_mira") if modo.mira_ativa() else Dados.t("bancada_dica_pizza")
+	if modo != null and is_instance_valid(modo) and modo.mira_ativa():
+		LayoutBancada.explicar("bancada_dica_mira")
 	if bancada == null or not is_instance_valid(bancada):
 		return
 	# pedido selecionado (as pizzas primeiro)
 	var tickets: Array = loja.tickets.filter(func(p): return PizzaVisual.eh_receita(p.receita))
-	if tickets.is_empty():
-		_rot_ticket.text = Dados.t("montagem_livre")
-	else:
+	if not tickets.is_empty():
 		_indice_ticket = clampi(_indice_ticket, 0, tickets.size() - 1)
-		var p: Pedido = tickets[_indice_ticket]
-		var nomes: Array = []
-		for ing in p.esperado(Dados.ramo(Jogo.ramo)):
-			nomes.append(Dados.nome_ingrediente(ing))
-		if p.bebida != "":
-			nomes.append(MaquinaBebida.nome(p.bebida))
-		_rot_ticket.text = "#%d %s: %s" % [p.numero, p.resumo(), " + ".join(nomes)]
-	# o que tem na pizza
-	var pz := bancada.pizza
-	if pz.is_empty():
-		_rot_pizza.text = Dados.t("pizza_vazia")
-	else:
-		var nomes: Array = []
-		for ing in PizzaVisual.ingredientes(pz.get("coberturas", [])):
-			var n := (pz["coberturas"] as Array).count(ing)
-			nomes.append(Dados.nome_ingrediente(ing) + (" ×%d" % n if n > 1 else ""))
-		var estado := Dados.t("pizza_" + {"cru": "crua", "pronto": "assada", "queimado": "queimada"}.get(str(pz.get("ponto", "cru")), "crua"))
-		var extras: Array = []
-		if pz.get("oregano", false):
-			extras.append(Dados.t("pizza_com_oregano"))
-		if pz.get("fatiada", false):
-			extras.append(Dados.t("pizza_cortada"))
-		var txt := "%s: %s" % [estado, ", ".join(nomes)]
-		if not extras.is_empty():
-			txt += " (" + ", ".join(extras) + ")"
-		if bancada.assada() and not pz.get("fatiada", false):
-			txt += "\n" + Dados.t("pizza_dica_assada")
-		_rot_pizza.text = txt
-	if bancada.bebida != "":
-		_rot_pizza.text += "\n" + Dados.t("pizza_bebida", {"bebida": MaquinaBebida.nome(bancada.bebida)})
-	# forno
+	(_ui["receita"] as PainelReceita).atualizar(tickets[_indice_ticket] if not tickets.is_empty() else null, tickets.size())
 	var forno: FornoPizza = loja.forno_pizza
-	if forno == null:
-		_rot_forno.text = Dados.t("pizza_sem_forno")
-	elif forno.pizzas.is_empty():
-		_rot_forno.text = Dados.t("pizza_forno_vazio")
-	else:
-		var linhas: Array = []
-		for e in forno.pizzas:
-			var p := forno.ponto(e)
-			var txt := Chapa._barra(float(e["t"]) / forno.tempo())
-			if p == "pronto":
-				txt = Dados.t("chapa_pronta")
-			elif p == "queimado":
-				txt = Dados.t("chapa_queimou")
-			linhas.append(txt)
-		_rot_forno.text = Dados.t("pizza_no_forno") + ": " + "  ".join(linhas)
 	_bt_oregano.visible = bancada.assada()
 	_bt_cortar.visible = bancada.assada()
 	_bt_oregano.disabled = not bancada.pode_oregano()

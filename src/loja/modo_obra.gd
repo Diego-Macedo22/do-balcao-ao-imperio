@@ -847,8 +847,8 @@ func _montar_ui() -> void:
 	_info = Tema.rotulo("", 22, Tema.TEXTO)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fundo_info.add_child(_info)
-	topo.add_child(Tema.botao("⟲", _girar_vista.bind(-PI / 4.0), Vector2(64, 64)))
-	topo.add_child(Tema.botao("⟳", _girar_vista.bind(PI / 4.0), Vector2(64, 64)))
+	topo.add_child(Tema.botao_icone("girar_esq", _girar_vista.bind(-PI / 4.0)))
+	topo.add_child(Tema.botao_icone("girar", _girar_vista.bind(PI / 4.0)))
 	_bt_andar = Tema.botao(Dados.t("obra_andar_cima"), trocar_andar, Vector2(170, 64))
 	_bt_andar.name = "Andar"
 	_bt_andar.visible = loja.tem_andar2()
@@ -951,7 +951,7 @@ func _catalogo(grupo: String) -> void:
 		b.toggle_mode = true
 		b.button_pressed = g == grupo
 		abas.add_child(b)
-	abas.add_child(Tema.botao("✕", func(): _painel.visible = false, Vector2(52, 52)))
+	abas.add_child(Tema.botao_icone("recusar", func(): _painel.visible = false, 52.0))
 	var rol := ScrollContainer.new()
 	rol.custom_minimum_size = Vector2(0, 130)
 	rol.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1038,7 +1038,7 @@ func _missoes() -> void:
 	var titulo := Tema.rotulo(Dados.t("obra_neide"), 24, Tema.DESTAQUE)
 	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cab.add_child(titulo)
-	cab.add_child(Tema.botao("✕", func(): _painel.visible = false, Vector2(52, 52)))
+	cab.add_child(Tema.botao_icone("recusar", func(): _painel.visible = false, 52.0))
 	if m.is_empty():
 		v.add_child(Tema.rotulo(Dados.t("obra_missoes_fim"), 20, Tema.TEXTO))
 		return

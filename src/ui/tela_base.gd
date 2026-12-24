@@ -45,10 +45,9 @@ func _ready() -> void:
 	_centro = centro
 	montar()
 	if fechavel:
-		bt_x = Tema.botao("✕", _on_x, Vector2(80, 80))
+		bt_x = Tema.botao_icone("fechar", _on_x, 80.0)
 		bt_x.name = "BotaoFechar"
 		bt_x.tooltip_text = Dados.t("fechar")
-		bt_x.add_theme_font_size_override("font_size", 36)
 		Tema.pintar_botao(bt_x, Tema.ALERTA.darkened(0.15))
 		add_child(bt_x)
 	_centro.resized.connect(_encaixar)

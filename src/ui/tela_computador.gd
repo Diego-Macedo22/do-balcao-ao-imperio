@@ -1027,7 +1027,7 @@ func _clicou_icone(id: String) -> void:
 		_ultimo_clique[id] = -10000
 	else:
 		_ultimo_clique[id] = agora
-		Visuais.tocar("pop_ui", -10.0)
+		Visuais.tocar("pop_ui", -5.0)
 
 
 func abrir_app(id: String) -> void:
@@ -1105,7 +1105,7 @@ func _janela_do_app(id: String) -> void:
 			_com_icone(b, aba, 30)
 			_abas_janela.add_child(b)
 			_botoes_aba[aba] = b
-	var x := Tema.botao("✕", _fechar_janela, Vector2(48, 48))
+	var x := Tema.botao_icone("fechar", _fechar_janela, 48.0)
 	x.name = "FecharJanela"
 	Tema.pintar_botao(x, Tema.ALERTA.darkened(0.1))
 	h.add_child(x)
@@ -1124,7 +1124,7 @@ func _janela_do_app(id: String) -> void:
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(_janela, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_janela, "modulate:a", 1.0, 0.12)
-	Visuais.tocar("pop_ui", -6.0)
+	Visuais.tocar("pop_ui", -3.0)
 
 
 func _fechar_janela() -> void:
@@ -1323,8 +1323,8 @@ func _montar_navegador() -> void:
 	var barra := HBoxContainer.new()
 	barra.add_theme_constant_override("separation", 8)
 	_area.add_child(barra)
-	for s in ["◀", "▶", "⟳"]:
-		var b := Tema.botao(s, func(): pass, Vector2(48, 44))
+	for s in ["seta_esq", "seta_dir", "girar"]:
+		var b := Tema.botao_icone(s, func(): pass, 48.0)
 		b.disabled = true
 		barra.add_child(b)
 	var endereco := LineEdit.new()

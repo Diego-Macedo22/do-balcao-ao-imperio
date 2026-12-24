@@ -178,7 +178,7 @@ func _mostrar(id: String) -> void:
 	if maior > 0.0:
 		_prato.scale = Vector3.ONE * (0.24 / maior)
 	_prato.position.y = -caixa.get_center().y * _prato.scale.y
-	Visuais.tocar("pop_ui", -10.0)
+	Visuais.tocar("pop_ui", -5.0)
 
 
 func _como_fazer(ings: Array, pizza: bool) -> String:

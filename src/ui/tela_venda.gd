@@ -49,7 +49,7 @@ func _montar_negociacao() -> void:
 	var n := negociacao
 	_area.add_child(Tema.rotulo(Dados.t("venda_comprador", {"nome": n.comprador,
 		"perfil": Dados.t("perfil_" + n.perfil)}), 24, Tema.DESTAQUE))
-	_area.add_child(Tema.rotulo(Dados.t("venda_paciencia", {"pontos": "●".repeat(n.paciencia) if n.paciencia > 0 else "acabou"}), 22))
+	_area.add_child(Tema.rotulo(Dados.t("venda_paciencia", {"pontos": "❤".repeat(n.paciencia) if n.paciencia > 0 else "acabou"}), 22))
 	_fala = Tema.rotulo("", 22, Tema.TEXTO)
 	_fala.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_fala.custom_minimum_size = Vector2(760, 0)

@@ -224,7 +224,7 @@ func acao(j: Jogador) -> String:
 		for x in pizzas:
 			if float(x["t"]) > float(mais["t"]):
 				mais = x
-		return Dados.t("acao_forno_assando", {"barra": Chapa._barra(float(mais["t"]) / tempo())})
+		return Dados.t("acao_forno_assando", {"barra": "%d%%" % int(clampf(float(mais["t"]) / tempo(), 0.0, 1.0) * 100.0)})
 	return ""
 
 
@@ -252,13 +252,7 @@ func colocar(item: Dictionary) -> bool:
 	var e := {"lugar": lugar, "pizza": pz, "t": float(pz.get("forno_t", 0.0)), "no": null, "estagio": "",
 		"etiqueta": null, "fumaca": null, "entrando": true}
 	pizzas.append(e)
-	var et := Label3D.new()
-	et.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	et.pixel_size = 0.0018
-	et.font_size = 30
-	et.outline_size = 9
-	et.no_depth_test = true
-	et.position = Vector3(_x_lugar(lugar), 1.32 * ESCALA + 0.06 * lugar, BOCA_Z)
+	var et := SeloFogo.novo(Vector3(_x_lugar(lugar), 1.32 * ESCALA + 0.06 * lugar, BOCA_Z))
 	add_child(et)
 	e["etiqueta"] = et
 	_desenhar(e)
@@ -357,7 +351,7 @@ func _process(delta: float) -> void:
 		e["t"] = float(e["t"]) + delta
 		var agora := ponto(e)
 		if agora == "pronto" and antes == "cru":
-			Visuais.tocar("apito_pronto", -6.0)
+			Visuais.tocar("apito_pronto", -2.0)
 			Efeitos.brilho(self, to_global(Vector3(_x_lugar(int(e["lugar"])), CHAO + 0.25, BOCA_Z)))
 		if agora == "queimado" and antes != "queimado":
 			_queimou(e)
@@ -370,20 +364,8 @@ func _process(delta: float) -> void:
 
 
 func _etiqueta(e: Dictionary) -> void:
-	var et: Label3D = e["etiqueta"]
-	if et == null:
-		return
-	var t := float(e["t"])
-	match ponto(e):
-		"queimado":
-			et.text = Dados.t("chapa_queimou")
-			et.modulate = Tema.ALERTA
-		"pronto":
-			et.text = Dados.t("chapa_pronta") + " " + Chapa._barra(1.0 - (t - tempo()) / margem())
-			et.modulate = Tema.SUCESSO
-		_:
-			et.text = Chapa._barra(t / tempo())
-			et.modulate = Color.WHITE
+	if e["etiqueta"] != null:
+		(e["etiqueta"] as SeloFogo).mostrar(PainelReceita.no_fogo("pizza", ponto(e), float(e["t"]), tempo(), margem(), false))
 
 
 func _queimou(e: Dictionary) -> void:

@@ -14,7 +14,7 @@ var passo := 0
 var _cartao: PanelContainer
 var _titulo: Label
 var _texto: Label
-var _seta: Label3D
+var _seta: Sprite3D
 var _inicio := Vector3.ZERO
 var _t := 0.0
 var _fim_t := 0.0
@@ -26,17 +26,13 @@ func _ready() -> void:
 	name = "Tutorial"
 	_inicio = loja.jogador.global_position
 	_montar_cartao()
-	_seta = Label3D.new()
+	_seta = Sprite3D.new()
 	_seta.name = "SetaTutorial"
-	_seta.text = "▼"
-	_seta.font_size = 160
-	_seta.outline_size = 28
-	_seta.modulate = Color("#FF7A3D")
-	_seta.outline_modulate = Color("#FFF1D6")
+	_seta.texture = Visuais.icone("seta_baixo")
 	_seta.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_seta.no_depth_test = true
 	_seta.render_priority = 10
-	_seta.pixel_size = 0.003
+	_seta.pixel_size = 0.0013
 	loja.add_child(_seta)
 	_mostrar()
 
@@ -95,7 +91,7 @@ func _mostrar() -> void:
 	_cartao.scale = Vector2(0.85, 0.85)
 	_cartao.create_tween().tween_property(_cartao, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK)
 	if passo > 0:
-		Visuais.tocar("pop_ui", -6.0)
+		Visuais.tocar("pop_ui", -3.0)
 
 
 ## O passo atual já foi feito?

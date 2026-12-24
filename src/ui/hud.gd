@@ -5,11 +5,17 @@ extends Control
 var loja: Loja
 var botao_obra: Button = null  # entra no modo obra (some com a loja aberta)
 
-var _info: Label
+var _hora: Label
+var _dinheiro: Label
+var _meta: Label
+var _linha_meta: HBoxContainer
+var _estrelas: HBoxContainer
+var _topo_grade: GridContainer
+var _barras_pedidos: Array = []  # [[pedido, barra]]
 var _tickets: VBoxContainer
 var _acao: Label
 var _mover: Label
-var _mira: Label
+var _mira: Mira2D
 var _fase: Label
 var _avisos: VBoxContainer
 var _toque: ControlesToque
@@ -28,27 +34,32 @@ func _ready() -> void:
 	theme = Tema.criar()
 
 	var topo_esq := PanelContainer.new()
-	topo_esq.position = Vector2(48, 24)
+	topo_esq.name = "Estado"
+	topo_esq.position = Vector2(12, 12)
+	topo_esq.add_theme_stylebox_override("panel", Tema.cartao(12))
 	topo_esq.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(topo_esq)
 	var coluna := VBoxContainer.new()
 	coluna.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	topo_esq.add_child(coluna)
-	_info = Tema.rotulo("", 26)
-	_info.autowrap_mode = TextServer.AUTOWRAP_OFF
-	coluna.add_child(_info)
-	# nível: estrela, "Nível N" e a barrinha de XP até o próximo
+	coluna.add_theme_constant_override("separation", 4)
+	_topo_grade = GridContainer.new()
+	_topo_grade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_topo_grade.add_theme_constant_override("h_separation", 18)
+	_topo_grade.add_theme_constant_override("v_separation", 4)
+	coluna.add_child(_topo_grade)
+	_hora = _linha_icone(_topo_grade, "relogio", 24)
+	_dinheiro = _linha_icone(_topo_grade, "moeda", 28)
+	_estrelas = Tema.estrelas(0.0, 28)
+	coluna.add_child(_estrelas)
+	_meta = _linha_icone(coluna, "acao_servir", 22)
+	_linha_meta = _meta.get_parent()
+	# nível: "Nível N" e a barrinha de XP até o próximo
 	_caixa_xp = HBoxContainer.new()
 	_caixa_xp.name = "XP"
 	_caixa_xp.add_theme_constant_override("separation", 6)
 	_caixa_xp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	coluna.add_child(_caixa_xp)
-	var estrela := TextureRect.new()
-	estrela.texture = Visuais.icone("estrela_xp")
-	estrela.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	estrela.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	estrela.custom_minimum_size = Vector2(30, 30)
-	_caixa_xp.add_child(estrela)
 	_nivel = Tema.rotulo("", 22, Tema.DESTAQUE)
 	_nivel.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_caixa_xp.add_child(_nivel)
@@ -72,15 +83,13 @@ func _ready() -> void:
 	_caixa_xp.add_child(_barra_xp)
 
 	_tickets = VBoxContainer.new()
-	_ancorar(_tickets, Control.PRESET_TOP_RIGHT, Rect2(-380, 110, 330, 0))
+	_ancorar(_tickets, Control.PRESET_TOP_RIGHT, Rect2(-352, 110, 336, 0))
 	_tickets.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_tickets)
 
-	_mira = Tema.rotulo("•", 34)
+	_mira = Mira2D.new()
 	_ancorar(_mira, Control.PRESET_CENTER, Rect2(-20, -20, 40, 40))
-	_mira.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_mira.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_mira.add_theme_constant_override("outline_size", 6)
+	_mira.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_mira)
 
 	_acao = _rotulo_centro(Vector2(-400, 40), 30)
@@ -138,17 +147,34 @@ static func _ancorar(c: Control, preset: int, r: Rect2) -> void:
 	c.offset_bottom = r.position.y + r.size.y
 
 
-## Na bancada o pedido já aparece no cartão de cima: a lista da direita sai pra dar lugar aos botões.
+## Na bancada a receita já está à esquerda: a lista da direita sai pra dar lugar aos botões, e o cartão de
+## dia e dinheiro encolhe numa linha só.
 func mostrar_tickets(visivel: bool) -> void:
 	if _tickets != null:
 		_tickets.visible = visivel
+		_topo_grade.columns = 1 if visivel else 2
+		_estrelas.visible = visivel
+		_caixa_xp.visible = visivel
+
+
+## Ícone + texto numa linha do cartão de cima; devolve o texto.
+func _linha_icone(pai: Control, icone: String, fonte: int) -> Label:
+	var h := HBoxContainer.new()
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_theme_constant_override("separation", 8)
+	h.add_child(PainelReceita.imagem(icone, 32))
+	var l := Tema.rotulo("", fonte)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	h.add_child(l)
+	pai.add_child(h)
+	return l
 
 
 func mostrar_controles(visivel: bool) -> void:
 	var toque := Jogo.usar_toque()
 	_toque.ativo = visivel and toque
 	_toque.visible = visivel and toque
-	_dica_teclado.visible = visivel and not toque
+	_dica_teclado.visible = visivel and not toque and Jogo.dia <= 1  # depois do primeiro dia já se sabe
 	_mira.visible = visivel
 	_acao.visible = visivel
 	_mover.visible = visivel and not toque
@@ -157,10 +183,17 @@ func mostrar_controles(visivel: bool) -> void:
 func _process(_delta: float) -> void:
 	if botao_obra != null and loja != null:
 		botao_obra.visible = (Jogo.fase == "fechada" or Jogo.fase == "balanco") and loja.modo_obra == null and _acao.visible
-	var estrelas := "★".repeat(int(round(Jogo.reputacao))) + "☆".repeat(5 - int(round(Jogo.reputacao)))
-	_info.text = "%s · %s\nR$ %s\n%s" % [Dados.t("hud_dia", {"dia": Jogo.dia}), loja.hora_do_dia(), Dados.reais(Jogo.dinheiro), estrelas]
-	if Jogo.fase == "aberta":
-		_info.text += "\n" + Dados.t("hud_meta", {"a": int(Jogo.registro.get("atendidos", 0)), "m": Jogo.meta_do_dia()})
+	Tema.justo(_topo_grade.get_parent().get_parent())
+	_hora.text = "%s · %s" % [Dados.t("hud_dia", {"dia": Jogo.dia}), loja.hora_do_dia()]
+	_dinheiro.text = "R$ " + Dados.reais(Jogo.dinheiro)
+	Tema.acender(_estrelas, Jogo.reputacao)
+	_linha_meta.visible = Jogo.fase == "aberta" and _estrelas.visible
+	_meta.text = Dados.t("hud_meta", {"a": int(Jogo.registro.get("atendidos", 0)), "m": Jogo.meta_do_dia()})
+	for par in _barras_pedidos:
+		var f := PainelReceita.paciencia_de(loja, par[0])
+		par[1].visible = f >= 0.0
+		par[1].value = maxf(f, 0.0)
+		par[1].modulate = PainelReceita.cor_paciencia(f)
 	_nivel.text = Dados.t("hud_nivel", {"n": Jogo.nivel})
 	_barra_xp.value = lerpf(_barra_xp.value, Jogo.progresso_nivel(), 0.15) if _barra_xp.value <= Jogo.progresso_nivel() \
 		else Jogo.progresso_nivel()
@@ -173,15 +206,15 @@ func _process(_delta: float) -> void:
 	var a := j.acao_atual
 	if a == "":
 		_acao.text = ""
-		_mira.modulate = Color(1, 1, 1, 0.6)
+		_mira.definir(false)
 	elif a.begins_with("!"):
 		_acao.text = a.substr(1)
 		_acao.modulate = Color(1, 1, 1, 0.55)
-		_mira.modulate = Color(1, 1, 1, 0.6)
+		_mira.definir(false)
 	else:
 		_acao.text = a if Jogo.usar_toque() else "[E] " + a
 		_acao.modulate = Color.WHITE
-		_mira.modulate = Tema.DESTAQUE
+		_mira.definir(true)
 	_toque.texto_acao = "" if a.begins_with("!") else a
 	_toque.pode_soltar = not j.mao_vazia()
 	_toque.texto_soltar = Dados.t("acao_cancelar") if j.segura("movel") else Dados.t("acao_soltar")
@@ -206,15 +239,60 @@ func _process(_delta: float) -> void:
 	_fim_fase()
 
 
+const MAX_PEDIDOS := 4
+
+
+## Cada pedido é uma comanda: número, nome, a pilha em ícones (o "sem X" com o X vermelho do lado) e a paciência.
 func _atualizar_tickets() -> void:
 	for filho in _tickets.get_children():
 		filho.queue_free()
-	for p in loja.tickets:
-		var painel := PanelContainer.new()
-		painel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var l := Tema.rotulo(Dados.t("hud_pedido", {"n": p.numero, "texto": p.resumo()}), 22, Tema.TEXTO)
-		painel.add_child(l)
-		_tickets.add_child(painel)
+	_barras_pedidos.clear()
+	for p in loja.tickets.slice(0, MAX_PEDIDOS):
+		_tickets.add_child(_comanda(p))
+	if loja.tickets.size() > MAX_PEDIDOS:
+		var mais := Tema.rotulo("+%d" % (loja.tickets.size() - MAX_PEDIDOS), 24, Tema.DESTAQUE)
+		mais.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		mais.add_theme_constant_override("outline_size", 8)
+		_tickets.add_child(mais)
+
+
+func _comanda(p: Pedido) -> Control:
+	var painel := PanelContainer.new()
+	painel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	painel.add_theme_stylebox_override("panel", Tema.cartao(8))
+	var v := VBoxContainer.new()
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", 2)
+	painel.add_child(v)
+	var l := Tema.rotulo("#%d  %s" % [p.numero, Dados.nome_receita(p.receita)], 21)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(l)
+	var h := HFlowContainer.new()
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_theme_constant_override("h_separation", 2)
+	h.add_theme_constant_override("v_separation", 0)
+	v.add_child(h)
+	for x in PainelReceita.linhas(p, null):
+		if x["estado"] == "sem":
+			var s := HBoxContainer.new()
+			s.add_theme_constant_override("separation", -4)
+			var ic := PainelReceita.imagem(x["icone"], 32)
+			ic.modulate.a = 0.45
+			s.add_child(ic)
+			s.add_child(PainelReceita.imagem("recusar", 20))
+			h.add_child(s)
+		else:
+			h.add_child(PainelReceita.imagem(x["icone"], 32))
+	for a in PainelReceita.acompanhamentos(p, null):
+		var f := PainelReceita._ficha(Color(PainelReceita.COR_OURO, 0.45))
+		f.add_child(PainelReceita.imagem(a["icone"], 28))
+		h.add_child(f)
+	var b := PainelReceita.barra(8)
+	v.add_child(b)
+	_barras_pedidos.append([p, b])
+	return painel
 
 
 # --- Vinhetas (uma por vez, em fila) ------------------------------------------------
@@ -265,7 +343,7 @@ func _on_nivel(n: int) -> void:
 	tw.tween_property(_caixa_xp, "scale", Vector2.ONE, 0.2)
 
 
-const ICONE_AVISO := {"bom": "estrela_xp", "ruim": "paciencia", "info": "relogio"}
+const ICONE_AVISO := {"bom": "certo", "ruim": "alerta", "info": "info"}
 const COR_AVISO := {"bom": Color("#3E9B62"), "ruim": Color("#D9534F"), "info": Color("#B07A55"), "fixo": Color("#8A63D2")}
 
 
@@ -295,7 +373,7 @@ func _on_aviso(texto: String, tipo: String, imagem: Texture2D = null) -> void:
 	linha.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cartao.add_child(linha)
 	var icone := TextureRect.new()
-	icone.texture = imagem if imagem != null else Visuais.icone(ICONE_AVISO.get(tipo, "relogio"))
+	icone.texture = imagem if imagem != null else Visuais.icone(ICONE_AVISO.get(tipo, "info"))
 	icone.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icone.custom_minimum_size = Vector2(64, 64) if imagem != null else Vector2(34, 34)  # retrato maior
@@ -328,3 +406,21 @@ func _fim_fase() -> void:
 			_fase.text = Dados.t("hud_limpeza" if loja.hora_da_limpeza else "hud_fechando")
 		_:
 			_fase.text = ""
+
+
+## A mira: um pontinho com contorno; vira um anel tomate quando dá pra agir.
+class Mira2D extends Control:
+	var _ativa := false
+
+	func definir(ativa: bool) -> void:
+		if ativa != _ativa:
+			_ativa = ativa
+			queue_redraw()
+
+	func _draw() -> void:
+		var c := size / 2.0
+		if _ativa:
+			draw_arc(c, 11.0, 0, TAU, 32, Tema.FUNDO, 7.0, true)
+			draw_arc(c, 11.0, 0, TAU, 32, Tema.DESTAQUE, 4.0, true)
+		draw_circle(c, 5.0, Color(Tema.TEXTO, 0.55), true, -1.0, true)
+		draw_circle(c, 3.2, Tema.FUNDO, true, -1.0, true)

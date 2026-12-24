@@ -107,12 +107,7 @@ func _usar_modelo_com_vaos(n: int) -> void:
 
 
 func _novo_cesto(piv: Node3D, descida: float, fundo: float, pos_oleo: Vector3, area: Vector3) -> Dictionary:
-	var etiqueta := Label3D.new()
-	etiqueta.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	etiqueta.pixel_size = 0.0018
-	etiqueta.font_size = 30
-	etiqueta.outline_size = 9
-	etiqueta.no_depth_test = true
+	var etiqueta := SeloFogo.novo()
 	etiqueta.visible = false
 	add_child(etiqueta)
 	var bolhas := _bolhas(area)
@@ -644,7 +639,7 @@ func _process(delta: float) -> void:
 		if agora == "queimado" and antes != "queimado":
 			_queimou(i)
 		if agora == "ponto" and antes == "cru":
-			Visuais.tocar("apito_pronto", -6.0)
+			Visuais.tocar("apito_pronto", -2.0)
 		var t := tempo_fritar(c["item"])
 		if not c["avisou"] and agora == "ponto" and float(c["segundos"]) > t + margem(c["item"]) - 3.0 \
 				and not (loja != null and loja.montagem_aberta()):
@@ -687,21 +682,13 @@ func _pintar(i: int) -> void:
 			var cor := Chapa._arredondar(cor_da_batata(s, t, m))
 			for mi in (c["conteudo"] as Node).find_children("*", "MeshInstance3D", true, false):
 				(mi as MeshInstance3D).material_override = Visuais.material(cor)
-	var et: Label3D = c["etiqueta"]
+	(c["etiqueta"] as SeloFogo).mostrar(PainelReceita.no_fogo("fritas" if item == "batata" else item, ponto(i), s, t, m, false))
 	match ponto(i):
 		"queimado":
-			et.text = Dados.t("fritas_queimou")
-			et.modulate = Tema.ALERTA
 			_pintar_luz(c, Tema.ALERTA)
 		"ponto":
-			var pronto_txt := Dados.t("frito_pronto", {"item": nome_item(item)}) if item in ["asinha", "pastel"] \
-				else Dados.t("peixe_pronto" if item == "peixe" else "fritas_prontas")
-			et.text = pronto_txt + " " + Chapa._barra(1.0 - (s - t) / m)
-			et.modulate = Tema.SUCESSO
 			_pintar_luz(c, Tema.SUCESSO)
 		_:
-			et.text = Chapa._barra(s / t)
-			et.modulate = Color.WHITE
 			_pintar_luz(c, LUZ_FRITANDO)
 
 

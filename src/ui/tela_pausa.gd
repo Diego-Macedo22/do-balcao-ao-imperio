@@ -12,34 +12,78 @@ var _dica_graficos: Label
 
 func montar() -> void:
 	titulo.text = Dados.t("pausa_titulo")
-	painel.custom_minimum_size = Vector2(560, 0)
-	conteudo.add_child(Tema.botao(Dados.t("pausa_continuar"), fechar, Vector2(480, 68)))
-	conteudo.add_child(Tema.botao(Dados.t("pausa_receitas"), func(): loja.abrir_receitas(true), Vector2(480, 68)))
-	var b_mapa := Tema.botao(Dados.t("pausa_mapa"), func(): loja.delivery.abrir_mapa(), Vector2(480, 68))
+	# duas colunas: à esquerda, pra onde ir; à direita, som e opções (numa só, tudo encolhia no celular)
+	var colunas := HBoxContainer.new()
+	colunas.add_theme_constant_override("separation", 28)
+	conteudo.add_child(colunas)
+	var ir := VBoxContainer.new()
+	var opcoes := VBoxContainer.new()
+	for c in [ir, opcoes]:
+		c.add_theme_constant_override("separation", 10)
+		c.custom_minimum_size.x = 430
+		colunas.add_child(c)
+	var continuar := _botao(ir, Dados.t("pausa_continuar"), fechar)
+	Tema.pintar_botao(continuar, Tema.DESTAQUE)
+	var livro := _botao(ir, Dados.t("pausa_receitas"), func(): loja.abrir_receitas(true))
+	Tema.por_icone(livro, "livro_receitas", 44)
+	var b_mapa := _botao(ir, Dados.t("pausa_mapa"), func(): loja.delivery.abrir_mapa())
 	if ResourceLoader.exists(ICONE_MAPA):
 		b_mapa.icon = load(ICONE_MAPA)
 		b_mapa.add_theme_constant_override("icon_max_width", 44)
-	conteudo.add_child(b_mapa)
-	conteudo.add_child(Tema.botao(Dados.t("pausa_especial"), func(): loja.abrir_tela(_nova_especial()), Vector2(480, 68)))
-	conteudo.add_child(Tema.botao(Dados.t("pausa_conquistas"), _on_conquistas, Vector2(480, 68)))
-	conteudo.add_child(Tema.botao(Dados.t("pausa_visuais"), _on_visuais, Vector2(480, 68)))
-	_bt_graficos = Tema.botao("", _on_graficos, Vector2(480, 68))
-	conteudo.add_child(_bt_graficos)
+	Tema.por_icone(_botao(ir, Dados.t("pausa_especial"), func(): loja.abrir_tela(_nova_especial())), "hamburguer", 44)
+	Tema.por_icone(_botao(ir, Dados.t("pausa_conquistas"), _on_conquistas), "estrela", 44)
+	_botao(ir, Dados.t("pausa_visuais"), _on_visuais)
+	_botao(ir, Dados.t("pausa_menu"), _on_menu)
+	opcoes.add_child(Tema.rotulo(Dados.t("pausa_som"), 24, Tema.DESTAQUE))
+	for canal in Som.CANAIS:
+		opcoes.add_child(_volume(canal))
+	opcoes.add_child(HSeparator.new())
+	_bt_graficos = _botao(opcoes, "", _on_graficos)
 	_dica_graficos = Tema.rotulo("", 16, Color(Tema.TEXTO, 0.7))
 	_dica_graficos.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_dica_graficos.custom_minimum_size.x = 480
-	conteudo.add_child(_dica_graficos)
-	_bt_toque = Tema.botao("", _on_toque, Vector2(480, 68))
-	conteudo.add_child(_bt_toque)
-	_bt_desempenho = Tema.botao("", _on_desempenho, Vector2(480, 68))
-	conteudo.add_child(_bt_desempenho)
-	_bt_comida = Tema.botao("", _on_comida, Vector2(480, 68))
-	conteudo.add_child(_bt_comida)
-	conteudo.add_child(Tema.botao(Dados.t("pausa_menu"), _on_menu, Vector2(480, 68)))
-	conteudo.add_child(Tema.rotulo(Dados.t("pausa_aviso_save"), 18, Color(Tema.TEXTO, 0.7)))
+	_dica_graficos.custom_minimum_size.x = 430
+	opcoes.add_child(_dica_graficos)
+	_bt_toque = _botao(opcoes, "", _on_toque)
+	_bt_desempenho = _botao(opcoes, "", _on_desempenho)
+	_bt_comida = _botao(opcoes, "", _on_comida)
+	var aviso := Tema.rotulo(Dados.t("pausa_aviso_save"), 18, Color(Tema.TEXTO, 0.7))
+	aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	conteudo.add_child(aviso)
 	_atualizar()
 	get_tree().paused = true
 	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func _botao(coluna: Container, texto: String, ao_apertar: Callable) -> Button:
+	var b := Tema.botao(texto, ao_apertar, Vector2(430, 62))
+	coluna.add_child(b)
+	return b
+
+
+## Volume de um canal: arrasta e já ouve; fica salvo no aparelho (Som).
+func _volume(canal: String) -> Control:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12)
+	var nome := Tema.rotulo(Dados.t("som_" + canal.to_lower()), 20)
+	nome.custom_minimum_size.x = 120
+	h.add_child(nome)
+	var s := HSlider.new()
+	s.name = "Volume" + canal
+	s.max_value = 1.0
+	s.step = 0.05
+	s.value = Som.volume(canal)
+	s.custom_minimum_size = Vector2(0, 44)  # alvo pro dedo
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(s)
+	var pct := Tema.rotulo("%d%%" % roundi(s.value * 100.0), 20)
+	pct.custom_minimum_size.x = 60
+	pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	h.add_child(pct)
+	s.value_changed.connect(func(v: float):
+		Som.definir_volume(canal, v)
+		pct.text = "%d%%" % roundi(v * 100.0))
+	s.drag_ended.connect(func(_m): Visuais.tocar("pop_ui" if canal != "Vozes" else "resmungo_feliz"))
+	return h
 
 
 func _atualizar() -> void:
