@@ -55,6 +55,7 @@ ICONES = {
     "acao_servir": [(P + "bandeja_lanche.glb", (0, 0, 0), (0, 0, 15), 5.2), ("kaykit/food_burger.gltf", (-.3, 0, .1), (0, 0, 0), .95),
                     (P + "porcao_fritas.glb", (.62, .15, .1), (0, 0, 0), 4.2)],
     # sinais
+    "livro_receitas": [(S + "livro_receitas", (0, 0, 0), (-18, 0, 32), 1)],
     **{n: [(S + n, (0, 0, 0), (0, 0, 14), 1)] for n in ("certo", "fechar", "seta_esq", "seta_dir", "estrela", "estrela_vazia", "moeda", "relogio",
        "paciencia", "cadeado", "aumentar", "diminuir", "recusar", "info", "alerta", "girar", "seta_baixo", "flor", "paleta")},
 }
@@ -145,6 +146,12 @@ def sinal(nome):
         return [chapa2d(arred([(-.85, .5), (.85, .5), (0, -.75)], .28), "tomate", .34)]
     if nome == "flor":
         return [chapa2d(disco(.4, .56 * math.sin(i * math.tau / 5), .56 * math.cos(i * math.tau / 5)), "rosa", .28 + .03 * i) for i in range(5)] + [chapa2d(disco(.3), "mostarda", .46)]
+    if nome == "livro_receitas":
+        ret = lambda x0, z0, x1, z1, r=.12: arred([(x0, z0), (x1, z0), (x1, z1), (x0, z1)], r)
+        return [chapa2d(ret(-.74, -.96, .78, .96), "tomate", .16, .2), chapa2d(ret(-.68, -.88, .71, .88, .05), "creme", .34, 0),
+                chapa2d(ret(-.74, -.96, .78, .96), "tomate", .16, -.2), chapa2d(ret(-.82, -.96, -.5, .96, .1), "vermelho", .62, 0),
+                chapa2d([(.14 + x * .5, .12 + z * .5) for x, z in estrela], "mostarda", .2, -.26),
+                chapa2d(ret(-.2, -.62, .48, -.48, .06), "creme", .16, -.24), chapa2d(arred([(.3, -.8), (.56, -.8), (.56, -1.2), (.43, -1.08), (.3, -1.2)], .03), "mostarda", .1, 0)]
     if nome == "paleta":
         fora = [(math.cos(t) * (1.02 - .1 * math.cos(2 * t)), .86 * math.sin(t)) for t in np.linspace(0, math.tau, 48, endpoint=False)]
         return [chapa2d(fora, "mel", .3, 0, [disco(.17, .42, -.36)])] + [
