@@ -22,6 +22,9 @@ func montar(p_loja: Node, categoria: String, id: String, p_tamanho: Vector3, opc
 	forma.shape = caixa
 	forma.position.y = p_tamanho.y / 2.0
 	add_child(forma)
+	var sombra := SombraContato.da_peca(p_tamanho, opcoes)
+	if sombra != null:
+		add_child(sombra)
 	var ramo := Jogo.ramo if categoria == "loja" or categoria == "produto" else ""
 	if opcoes.has("ladrilho"):
 		# parede/piso feitos de módulos da Marin repetidos (a cor escolhida no catálogo de pintura)
@@ -69,7 +72,7 @@ func refazer_visual(categoria: String, id: String, opcoes: Dictionary) -> void:
 static func _ladrilho(opcoes: Dictionary, t: Vector3) -> Node3D:
 	var frente := str(opcoes["ladrilho"])
 	var tras := str(opcoes.get("ladrilho_tras", frente))
-	if tras == frente or t.y <= 1.0:
+	if tras == frente or t.y <= 1.0 or not ResourceLoader.exists(Visuais.caminho("construcao", tras)):
 		return Visuais.ladrilhar("construcao", frente, t)
 	var raiz := Node3D.new()
 	raiz.name = "Visual"

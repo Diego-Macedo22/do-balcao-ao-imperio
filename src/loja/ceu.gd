@@ -1,50 +1,93 @@
 class_name Ceu
 extends Node3D
-## Céu da Marin: cúpula com degradê, sol na direção da luz do sol e nuvens fofas em alturas e
-## tamanhos diferentes, derivando devagar (quando uma sai de um lado, volta do outro).
-## O sol marca a hora: nasce no leste (+X) às 6h, passa alto (puxado pro lado da rua, +Z) ao meio-dia e
-## se põe no oeste às 18h. Ele move a luz do sol (direção, cor e força), a luz ambiente e o tom do céu.
-
-const RAIO_NUVENS := 48.0
-const VENTO := Vector3(0.35, 0, 0.08)  # m/s
-const QUANTAS_NUVENS := 0  # decisão do Diego: só as nuvens pintadas na cúpula (sem as nuvens 3D de bolas)
-const GIRO_CUPULA := 0.0  # céu antigo da Marin (espelhado): os eixos de simetria ficam nas laterais, longe da fachada
+## Céu, sol, lua e luz do dia. Uma tabela de horas (HORAS) manda em tudo: cor do céu, das nuvens e da névoa,
+## cor e força do sol, luz ambiente, lâmpadas e exposição. Entre uma linha e outra, mistura suave.
+## O sol nasce no leste (+X) às 6h, passa alto (puxado pro lado da rua, +Z) e se põe no oeste às 18h; depois
+## quem ilumina é a lua, azulada e fraca, e as lâmpadas da loja mandam.
+##
+## Quatro luzes, sempre: o sol/lua (com sombra), a "rebatida" (sem sombra, quente, vem da rua e de lado: dá
+## volume aos móveis até onde o sol não entra), a que o piso devolve pra cima e a ambiente (levemente fria de dia: é o contraste que tira
+## a cara de tudo-bege).
 
 const NASCE := 6.0
 const POE := 18.0
-const CUPULA_RAIO := 60.0  # a cúpula da Marin é achatada: 60 m de raio, 33 m de altura
-const CUPULA_ALTURA := 33.0
-const TAMANHO_SOL := 0.075  # escala do sol por metro de distância (mesmo tamanho na tela)
-const COR_MEIO_DIA := Color("#FFE9C9")
-const COR_BAIXO := Color("#FF9E5E")  # nascer/pôr do sol
-const CEU_CREPUSCULO := Color("#6E5A8C")  # depois que o sol se põe
 
-var _nuvens: Array[Node3D] = []
-var _luz: DirectionalLight3D
-var _ambiente: Environment
-var _sol: Node3D
-var _cupula: Node3D
-var _materiais_ceu: Array[BaseMaterial3D] = []
-var _ceu_mat: ShaderMaterial  # o céu contínuo (ceu.gdshader) no fundo do ambiente
-var _chao: MeshInstance3D  # chão até o horizonte (a cidade não acaba num vazio)
-var _forca_luz := 0.34
-var _forca_ambiente := 0.38
+## Dentro de casa os olhos se acostumam: com a câmera na loja, a ambiente puxa pra esta cor quente.
+const AMBIENTE_DENTRO_DIA := Color("#FBF0E2")
+const AMBIENTE_DENTRO_NOITE := Color("#FFDDB4")
+
+## [hora, {topo, meio, horiz: céu; nuvem, sombra: nuvens; sol: cor da luz direta; brilho: halo do sol;
+##  forca: luz direta; amb/amb_f: ambiente de fora; dentro: ambiente de dentro; lamp: lâmpadas;
+##  rebate: rebatida; noite: estrelas e lua; cob: cobertura de nuvem (menor = mais nuvem)}]
+const HORAS := [
+	[5.0, {"topo": "#182449", "meio": "#2F3F6E", "horiz": "#5E6390", "nuvem": "#5A628C", "sombra": "#343C66", "sol": "#A9BEFF", "brilho": "#C98A7A",
+		"forca": 0.12, "amb": "#8FA2DA", "amb_f": 0.33, "dentro": 0.40, "lamp": 1.0, "rebate": 0.08, "noite": 0.75, "cob": 0.56}],
+	[6.3, {"topo": "#4A6FB0", "meio": "#9FA9CF", "horiz": "#FFC79A", "nuvem": "#FFD3B4", "sombra": "#A48FB4", "sol": "#FFAE73", "brilho": "#FF9E5E",
+		"forca": 0.32, "amb": "#C3C4E8", "amb_f": 0.34, "dentro": 0.42, "lamp": 0.8, "rebate": 0.16, "noite": 0.05, "cob": 0.54}],
+	[8.0, {"topo": "#3E86CC", "meio": "#86BFE6", "horiz": "#F6E4CC", "nuvem": "#FFF6EA", "sombra": "#A9BBD6", "sol": "#FFDDAA", "brilho": "#FFD9A0",
+		"forca": 0.68, "amb": "#CFDCF4", "amb_f": 0.36, "dentro": 0.42, "lamp": 0.5, "rebate": 0.26, "noite": 0.0, "cob": 0.52}],
+	[12.0, {"topo": "#2F7CCB", "meio": "#74B8E8", "horiz": "#D9ECF3", "nuvem": "#FFFDF8", "sombra": "#A7BEDB", "sol": "#FFF0D2", "brilho": "#FFF0CC",
+		"forca": 0.81, "amb": "#D2E2F8", "amb_f": 0.39, "dentro": 0.43, "lamp": 0.4, "rebate": 0.27, "noite": 0.0, "cob": 0.54}],
+	[15.5, {"topo": "#3A80C6", "meio": "#8CC0E0", "horiz": "#F7E3C2", "nuvem": "#FFF4E2", "sombra": "#B3B4CC", "sol": "#FFDDA0", "brilho": "#FFD488",
+		"forca": 0.76, "amb": "#D2DAF0", "amb_f": 0.37, "dentro": 0.42, "lamp": 0.55, "rebate": 0.27, "noite": 0.0, "cob": 0.52}],
+	[17.3, {"topo": "#4D74B4", "meio": "#E0A98C", "horiz": "#FFB56B", "nuvem": "#FFC896", "sombra": "#A87A94", "sol": "#FFA557", "brilho": "#FF8F3E",
+		"forca": 0.61, "amb": "#CDB8D6", "amb_f": 0.34, "dentro": 0.40, "lamp": 0.85, "rebate": 0.22, "noite": 0.0, "cob": 0.50}],
+	[18.2, {"topo": "#34427F", "meio": "#96719E", "horiz": "#F28C64", "nuvem": "#C98294", "sombra": "#5F5486", "sol": "#FF8F5C", "brilho": "#F2703E",
+		"forca": 0.07, "amb": "#A79CD0", "amb_f": 0.34, "dentro": 0.40, "lamp": 1.05, "rebate": 0.13, "noite": 0.25, "cob": 0.52}],
+	[19.2, {"topo": "#1B2752", "meio": "#35457C", "horiz": "#6D6A98", "nuvem": "#59618E", "sombra": "#333C68", "sol": "#A9BEFF", "brilho": "#9A6A80",
+		"forca": 0.19, "amb": "#8C9EDB", "amb_f": 0.33, "dentro": 0.40, "lamp": 1.2, "rebate": 0.08, "noite": 0.85, "cob": 0.55}],
+	[20.5, {"topo": "#131D42", "meio": "#263463", "horiz": "#4A5484", "nuvem": "#444E7C", "sombra": "#29325A", "sol": "#A9BEFF", "brilho": "#5A5A88",
+		"forca": 0.22, "amb": "#8698DA", "amb_f": 0.33, "dentro": 0.40, "lamp": 1.25, "rebate": 0.08, "noite": 1.0, "cob": 0.56}],
+	[29.0, {"topo": "#182449", "meio": "#2F3F6E", "horiz": "#5E6390", "nuvem": "#5A628C", "sombra": "#343C66", "sol": "#A9BEFF", "brilho": "#C98A7A",
+		"forca": 0.12, "amb": "#8FA2DA", "amb_f": 0.33, "dentro": 0.40, "lamp": 1.0, "rebate": 0.08, "noite": 0.75, "cob": 0.56}],
+]
+const COR_CHAO := Color("#8FB06E")
+
 var hora := 12.0
-var escuro := 0.0  # 1 = loja com as luzes apagadas (Dia 0): a luz ambiente cai
-var _rng := RandomNumberGenerator.new()
+var escuro := 0.0  # 1 = loja com as luzes apagadas (Dia 0): a luz ambiente de dentro cai
+var lampadas := 1.0  # força que as lâmpadas da loja devem ter agora (a Loja aplica)
+var estado: Dictionary = {}  # a linha da tabela já misturada pra hora de agora
+var area_dentro := Rect2()  # chão da loja (a Loja informa): câmera aqui = olhos acostumados com o interior
+
+var _luz: DirectionalLight3D
+var _rebatida: DirectionalLight3D
+var _do_piso: DirectionalLight3D
+var _ambiente: Environment
+var _ceu_mat: ShaderMaterial
+var _chao: MeshInstance3D  # chão até o horizonte (a cidade não acaba num vazio)
+var _dentro := 1.0  # 0 na rua, 1 dentro da loja (suave)
+var _tabela: Array = []
 
 
 func montar(luz: DirectionalLight3D, ambiente: Environment) -> void:
 	name = "Ceu"
 	_luz = luz
 	_ambiente = ambiente
-	_forca_luz = luz.light_energy
-	_forca_ambiente = ambiente.ambient_light_energy
-	Graficos.mudou.connect(_on_graficos)
-	_rng.seed = 7  # o mesmo céu em todo dia (muda devagar com o vento)
-	# decisão do Diego (18/12): céu como uma manta contínua, sem a cúpula (que mostrava borda e beliscava no alto)
+	for linha in HORAS:
+		var d := {}
+		for k in linha[1]:
+			d[k] = Color(str(linha[1][k])) if linha[1][k] is String else float(linha[1][k])
+		_tabela.append([linha[0], d])
+	_rebatida = DirectionalLight3D.new()
+	_rebatida.name = "Rebatida"
+	_rebatida.shadow_enabled = false
+	_rebatida.light_specular = 0.25
+	_rebatida.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	add_child(_rebatida)
+	_rebatida.look_at_from_position(Vector3.ZERO, Vector3(-0.55, -0.42, -0.72), Vector3.UP)  # vem da rua, pela direita
+	# luz que o piso de madeira devolve pra cima: tira o cinza do forro e da parede contra a luz
+	_do_piso = DirectionalLight3D.new()
+	_do_piso.name = "DoPiso"
+	_do_piso.shadow_enabled = false
+	_do_piso.light_specular = 0.0
+	_do_piso.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	_do_piso.light_color = Color("#FFDDB0")
+	add_child(_do_piso)
+	_do_piso.look_at_from_position(Vector3.ZERO, Vector3(0.35, 0.75, 0.6), Vector3.FORWARD)
+	Graficos.mudou.connect(func(_q): definir_hora(hora))
 	_ceu_mat = ShaderMaterial.new()
 	_ceu_mat.shader = load("res://src/loja/ceu.gdshader")
+	_ceu_mat.set_shader_parameter("nuvens", load("res://assets/texturas/ceu/nuvens.png"))
 	var sky := Sky.new()
 	sky.sky_material = _ceu_mat
 	sky.radiance_size = Sky.RADIANCE_SIZE_32
@@ -53,43 +96,12 @@ func montar(luz: DirectionalLight3D, ambiente: Environment) -> void:
 	# névoa leve com a cor do horizonte: a cidade some macio na distância, sem fim seco
 	ambiente.fog_enabled = true
 	ambiente.fog_mode = Environment.FOG_MODE_DEPTH
-	ambiente.fog_depth_begin = 220.0
-	ambiente.fog_depth_end = 1300.0
-	ambiente.fog_depth_curve = 1.4
+	ambiente.fog_depth_begin = 90.0
+	ambiente.fog_depth_end = 1100.0
+	ambiente.fog_depth_curve = 1.2
 	ambiente.fog_density = 1.0
 	ambiente.fog_sky_affect = 0.0
 	_montar_chao()
-	var cupula: Node3D = null
-	if false:
-		_sem_luz(cupula, true)
-		cupula.rotation.y = GIRO_CUPULA
-		add_child(cupula)
-		_cupula = cupula
-		for mi in cupula.find_children("*", "MeshInstance3D", true, false):
-			for i in (mi as MeshInstance3D).mesh.get_surface_count():
-				var m := (mi as MeshInstance3D).get_surface_override_material(i) as BaseMaterial3D
-				if m != null:
-					_materiais_ceu.append(m)
-	var sol := Visuais.modelo("ambiente", "sol", "", Vector3.ONE, {"cru": true})
-	if sol.name != "Placeholder":
-		_sem_luz(sol, false)
-		add_child(sol)
-		_sol = sol
-	for i in QUANTAS_NUVENS:
-		var id := "nuvem_%d" % (i % 4 + 1)
-		var n := Visuais.modelo("ambiente", id, "", Vector3.ONE, {"cru": true})
-		if n.name == "Placeholder":
-			n.free()
-			continue
-		_sem_luz(n, false)
-		add_child(n)
-		var ang := _rng.randf() * TAU
-		var dist := _rng.randf_range(18.0, RAIO_NUVENS - 6.0)
-		n.position = Vector3(cos(ang) * dist, _rng.randf_range(22.0, 32.0), sin(ang) * dist)
-		n.rotation.y = _rng.randf_range(-0.4, 0.4)
-		n.scale = Vector3.ONE * _rng.randf_range(3.5, 5.5)
-		n.set_meta("vel", _rng.randf_range(0.7, 1.3))
-		_nuvens.append(n)
 
 
 ## Chão liso até o horizonte, um pouco abaixo da cidade: olhando pra qualquer lado não sobra vazio.
@@ -100,7 +112,7 @@ func _montar_chao() -> void:
 	pm.size = Vector2(9000, 9000)
 	_chao.mesh = pm
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color("#A9C982")
+	m.albedo_color = COR_CHAO
 	m.roughness = 1.0
 	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	_chao.material_override = m
@@ -115,106 +127,86 @@ static func direcao_sol(h: float) -> Vector3:
 	return Vector3(cos(a), sin(a) * 0.9, 0.42).normalized()
 
 
+## A lua sobe do lado da rua quando o sol se põe (18h) e fica à vista de quem está na porta.
+static func direcao_lua(h: float) -> Vector3:
+	var t := fposmod(h - POE, 24.0) / 12.0
+	return Vector3(lerpf(0.75, -0.75, t), 0.38 + 0.4 * sin(clampf(t, 0.0, 1.0) * PI), 0.62).normalized()
+
+
 ## Altura do sol de 0 (horizonte ou abaixo) a 1 (alto, meio-dia).
 static func altura_sol(h: float) -> float:
 	return clampf(direcao_sol(h).y / direcao_sol((NASCE + POE) / 2.0).y, 0.0, 1.0)
 
 
-func _on_graficos(_q: String) -> void:
-	definir_hora(hora)
+## A linha da tabela na hora `h`, misturando as duas vizinhas.
+func cores_da_hora(h: float) -> Dictionary:
+	var t := h if h >= float(_tabela[0][0]) else h + 24.0
+	for i in range(1, _tabela.size()):
+		if t <= float(_tabela[i][0]):
+			var a: Dictionary = _tabela[i - 1][1]
+			var b: Dictionary = _tabela[i][1]
+			var k := smoothstep(0.0, 1.0, (t - float(_tabela[i - 1][0])) / (float(_tabela[i][0]) - float(_tabela[i - 1][0])))
+			var r := {}
+			for c in a:
+				r[c] = (a[c] as Color).lerp(b[c], k) if a[c] is Color else lerpf(a[c], b[c], k)
+			return r
+	return _tabela[-1][1]
 
 
 func definir_hora(h: float) -> void:
 	hora = h
-	var dir := direcao_sol(h)
-	var alto := altura_sol(h)
-	# luz: vem do sol (nunca de baixo do chão: no crepúsculo fica rasante e fraca)
-	var dir_luz := dir
-	dir_luz.y = maxf(dir_luz.y, 0.12)
+	var c := cores_da_hora(h)
+	estado = c
+	var sol := direcao_sol(h)
+	var lua := direcao_lua(h)
+	# troca de sol pra lua com o sol já abaixo do horizonte, quando a luz direta está quase apagada
+	var de_lua := sol.y < -0.06
 	if _luz != null:
-		_luz.look_at_from_position(Vector3.ZERO, -dir_luz.normalized(), Vector3.UP)
-		var dia := smoothstep(0.0, 0.35, alto)  # sobe rápido de manhã, cai no fim da tarde
-		_luz.light_energy = _forca_luz * lerpf(0.25, 1.0, dia)
-		_luz.light_color = COR_BAIXO.lerp(COR_MEIO_DIA, smoothstep(0.1, 0.85, alto))
+		var dir := lua if de_lua else sol
+		dir.y = maxf(dir.y, 0.10)
+		_luz.look_at_from_position(Vector3.ZERO, -dir.normalized(), Vector3.UP)
+		# apaga dos dois lados da troca, senão a sombra pula
+		_luz.light_energy = float(c["forca"]) * smoothstep(0.0, 0.10, absf(sol.y + 0.06))
+		_luz.light_color = c["sol"]
+	if _rebatida != null:
+		_rebatida.light_energy = float(c["rebate"]) * lerpf(1.0, 0.25, escuro * _dentro)
+		_rebatida.light_color = (c["sol"] as Color).lerp(Color("#FFE8CC"), lerpf(0.5, 0.95, _dentro))
+		_do_piso.light_energy = lerpf(float(c["rebate"]) * 0.35, 0.20, _dentro) * lerpf(1.0, 0.25, escuro * _dentro)
+	lampadas = float(c["lamp"])
 	if _ambiente != null:
-		_ambiente.ambient_light_energy = _forca_ambiente * Graficos.fator_ambiente() * lerpf(0.7, 1.0, smoothstep(0.0, 0.4, alto)) * lerpf(1.0, 0.4, escuro)
-	# o sol no céu (encostado no horizonte depois de se pôr, e some no crepúsculo)
-	if _sol != null:
-		var visivel := dir
-		visivel.y = maxf(visivel.y, 0.03)
-		visivel = visivel.normalized()
-		# por dentro da cúpula achatada, com folga (senão some atrás do céu)
-		var r := 0.85 / sqrt(pow(Vector2(visivel.x, visivel.z).length() / CUPULA_RAIO, 2) + pow(visivel.y / CUPULA_ALTURA, 2))
-		_sol.position = visivel * r
-		_sol.scale = Vector3.ONE * r * TAMANHO_SOL
-		_sol.look_at(Vector3.ZERO, Vector3.UP)
-		_sol.rotate_object_local(Vector3.UP, PI)  # a frente do modelo (+Z) olha pra loja
-		_sol.visible = dir.y > -0.08
-	# céu: mais quente com o sol baixo, arroxeado no crepúsculo
-	var tom := Color.WHITE.lerp(Color("#FFC49A"), 1.0 - smoothstep(0.1, 0.75, alto))
-	if dir.y < 0.0:
-		tom = tom.lerp(CEU_CREPUSCULO, clampf(-dir.y / 0.25, 0.0, 1.0))
-	for m in _materiais_ceu:
-		m.albedo_color = tom
+		var noite := float(c["noite"])
+		var cor_dentro := AMBIENTE_DENTRO_DIA.lerp(AMBIENTE_DENTRO_NOITE, maxf(noite, smoothstep(16.0, 18.5, h) * 0.6))
+		_ambiente.ambient_light_color = (c["amb"] as Color).lerp(cor_dentro, _dentro)
+		_ambiente.ambient_light_energy = lerpf(float(c["amb_f"]), float(c["dentro"]) * Graficos.fator_ambiente(), _dentro) * lerpf(1.0, 0.4, escuro)
+		_ambiente.fog_light_color = c["horiz"]
 	if _ceu_mat != null:
-		var crep := clampf(-dir.y / 0.25, 0.0, 1.0) if dir.y < 0.0 else 0.0
-		var topo := Color("#62AAE3").lerp(Color("#7E9BD6"), 1.0 - smoothstep(0.1, 0.6, alto)).lerp(Color("#3E3A6E"), crep)
-		var horiz := Color("#DCEBF2").lerp(Color("#FFC9A0"), 1.0 - smoothstep(0.05, 0.55, alto)).lerp(CEU_CREPUSCULO, crep)
-		_ceu_mat.set_shader_parameter("cor_topo", topo)
-		_ceu_mat.set_shader_parameter("cor_horizonte", horiz)
-		_ceu_mat.set_shader_parameter("cor_baixo", horiz.lerp(Color("#A9C982"), 0.5))
-		_ceu_mat.set_shader_parameter("cor_nuvem", Color("#FFFAF4").lerp(Color("#FFD9BE"), 1.0 - smoothstep(0.1, 0.6, alto)).lerp(Color("#B8A6C9"), crep))
-		_ceu_mat.set_shader_parameter("dir_sol", dir)
-		if _ambiente != null:
-			_ambiente.fog_light_color = horiz
-	# as nuvens pegam a cor do céu (dourada de manhã/tarde, arroxeada no crepúsculo)
-	for n in _nuvens:
-		for mi in n.find_children("*", "MeshInstance3D", true, false):
-			for i in (mi as MeshInstance3D).mesh.get_surface_count():
-				var m := (mi as MeshInstance3D).get_surface_override_material(i) as BaseMaterial3D
-				if m != null:
-					m.albedo_color = Color(tom, m.albedo_color.a)
+		for par in [["cor_topo", "topo"], ["cor_meio", "meio"], ["cor_horizonte", "horiz"], ["cor_nuvem", "nuvem"],
+				["sombra_nuvem", "sombra"], ["brilho_sol", "brilho"], ["noite", "noite"], ["cobertura", "cob"]]:
+			_ceu_mat.set_shader_parameter(par[0], c[par[1]])
+		_ceu_mat.set_shader_parameter("cor_baixo", (c["horiz"] as Color).lerp(COR_CHAO, 0.35))
+		_ceu_mat.set_shader_parameter("dir_sol", sol)
+		_ceu_mat.set_shader_parameter("dir_lua", lua)
 
 
-## Com a cidade em volta, a cúpula cresce (senão vira uma bolha no meio dos prédios) e anda com a câmera.
-func aumentar(fator: float) -> void:
-	scale = Vector3.ONE * fator
-	if _chao != null:
-		_chao.scale = Vector3.ONE / fator  # o chão do horizonte não cresce junto (já vai até lá)
-		_chao.position.y = -0.6 / fator
+## O chão do horizonte anda com a câmera (nunca se chega na beirada). `_fator` ficou da cúpula antiga.
+func aumentar(_fator: float) -> void:
+	_segue_camera = true
+
+
+var _segue_camera := false
 
 
 func _process(delta: float) -> void:
-	if scale.x > 1.0:
-		var cam := get_viewport().get_camera_3d()
-		if cam != null:
-			global_position = Vector3(cam.global_position.x, 0, cam.global_position.z)
-	for n in _nuvens:
-		n.position += VENTO * float(n.get_meta("vel")) * delta
-		var plano := Vector2(n.position.x, n.position.z)
-		if plano.length() > RAIO_NUVENS:
-			# saiu pelo lado do vento: volta do outro lado
-			plano = -plano.normalized() * (RAIO_NUVENS - 1.0)
-			n.position.x = plano.x
-			n.position.z = plano.y
-
-
-## Céu, sol e nuvens não recebem luz nem fazem sombra (a cúpula é vista por dentro).
-func _sem_luz(raiz: Node3D, por_dentro: bool) -> void:
-	for mi in raiz.find_children("*", "MeshInstance3D", true, false):
-		var m := mi as MeshInstance3D
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		for i in m.mesh.get_surface_count():
-			var mat := m.get_active_material(i) as BaseMaterial3D
-			if mat == null:
-				continue
-			var novo := mat.duplicate() as BaseMaterial3D
-			novo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			if mat.emission_enabled and mat.emission_texture != null:
-				# a cúpula da Marin guarda o degradê na emissão (albedo preto): sem luz, vira a cor
-				novo.albedo_texture = mat.emission_texture
-				novo.albedo_color = Color.WHITE
-			novo.disable_fog = true
-			if por_dentro:
-				novo.cull_mode = BaseMaterial3D.CULL_DISABLED
-			m.set_surface_override_material(i, novo)
+	if _ceu_mat != null:
+		_ceu_mat.set_shader_parameter("tempo", Time.get_ticks_msec() / 1000.0)
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var p := cam.global_position
+	if _segue_camera:
+		global_position = Vector3(p.x, 0, p.z)
+	if area_dentro.has_area():
+		var alvo := 1.0 if area_dentro.has_point(Vector2(p.x, p.z)) and p.y < 8.0 else 0.0
+		if not is_equal_approx(_dentro, alvo):
+			_dentro = move_toward(_dentro, alvo, delta * 1.6)
+			definir_hora(hora)

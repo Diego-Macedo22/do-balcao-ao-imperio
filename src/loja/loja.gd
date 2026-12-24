@@ -79,6 +79,7 @@ var hud: Hud
 var _tela_aberta: Control = null
 var teto: Node3D
 var dia_zero: DiaZero  # só no Dia 0 (loja abandonada pra limpar e mobiliar)
+const ENERGIA_LAMPADA := 0.62  # à noite sobe, ao meio-dia quase some (Ceu.lampadas)
 var _luzes_teto: Array = []  # [OmniLight3D, MeshInstance3D da lâmpada]
 var tutorial: Tutorial  # só na primeira partida
 var piso: ObjetoLoja  # chão de dentro (o módulo vem da reforma: piso_<id>)
@@ -168,29 +169,26 @@ func _montar_ambiente() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("#9ED8F0")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	# luz mais baixa e quente: o branco não estoura e os tons pastel aparecem
-	env.ambient_light_color = Color("#FFE6C7")
-	env.ambient_light_energy = 0.38
+	# cor e força da ambiente vêm do Ceu, pela hora. Aqui fica o "filme": AgX/ACES lavavam o creme;
+	# o filmic com branco alto guarda a cor nas luzes sem estourar.
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 0.92
-	env.tonemap_white = 2.4
-	# direção de arte cozy (18/12): brilho macio em volta das luzes e cores um tico mais quentes e
-	# menos duras (contraste levemente menor, saturação levemente maior), como a capa da Marin
+	env.tonemap_exposure = 1.0
+	env.tonemap_white = 6.0
 	env.glow_enabled = true
-	env.glow_intensity = 0.35
+	env.glow_intensity = 0.30
 	env.glow_strength = 0.9
-	env.glow_bloom = 0.04
-	env.glow_hdr_threshold = 0.95
+	env.glow_bloom = 0.02
+	env.glow_hdr_threshold = 1.05
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 0.95
-	env.adjustment_saturation = 1.08
+	env.adjustment_contrast = 1.04
+	env.adjustment_saturation = 1.10
 	amb.environment = env
 	add_child(amb)
 	var sol := DirectionalLight3D.new()
 	sol.rotation_degrees = Vector3(-58, 35, 0)
-	sol.light_energy = 0.34
-	sol.light_color = Color("#FFE2B8")
+	sol.shadow_blur = 1.4  # sombra macia
+	sol.shadow_opacity = 0.86
 	sol.shadow_enabled = true
 	sol.directional_shadow_max_distance = 18.0
 	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -198,6 +196,7 @@ func _montar_ambiente() -> void:
 	ceu = Ceu.new()
 	add_child(ceu)
 	ceu.montar(sol, env)
+	ceu.area_dentro = retangulo_lote()
 	ceu.definir_hora(hora_atual())
 
 
@@ -489,8 +488,9 @@ func _montar_teto() -> void:
 		var luz := OmniLight3D.new()
 		luz.position.y = -0.9 if pendente else -0.3
 		luz.omni_range = 6.5
-		luz.light_energy = 0.48
-		luz.light_color = Color("#FFDFAE")
+		luz.light_energy = ENERGIA_LAMPADA * (ceu.lampadas if ceu != null else 1.0)
+		luz.omni_attenuation = 1.3
+		luz.light_color = Color("#FFD29A")
 		lum.add_child(luz)
 		_luzes_teto.append([luz, mi])
 		teto.add_child(lum)
@@ -717,7 +717,7 @@ func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
 		t = [casca[1].x, casca[1].y, casca[1].z]
 	# "modelo": usa o .glb de outro id (ex.: o fogão usa o modelo antigo da chapa)
 	obj.montar(self, str(cat.get("categoria", "loja")), modelo_da_peca(id), Vector3(t[0], t[1], t[2]),
-		opcoes_da_instancia(cat, dados_peca), bool(cat.get("interagivel", true)))
+		opcoes_da_instancia(cat, dados_peca, id), bool(cat.get("interagivel", true)))
 	obj.id_peca = id
 	obj.name = id.capitalize().replace(" ", "")
 	if cat.get("vazado", false):
@@ -777,7 +777,7 @@ func ladrilho_pintado(ladrilho: String) -> String:
 ## .glb da peça; porta e janela de entrega na parede seguem a pintura (parede_porta_creme → parede_porta_menta).
 func modelo_da_peca(id: String) -> String:
 	var modelo := str(Dados.peca(id).get("modelo", id))
-	var cor := pintura_atual().replace("creme_cozy", "creme")
+	var cor := pintura_atual()
 	for base in ["parede_porta", "janela_entrega"]:
 		if modelo == base + "_creme" and ResourceLoader.exists(Visuais.caminho("construcao", base + "_" + cor)):
 			return base + "_" + cor
@@ -801,7 +801,7 @@ func reformar(tipo: String, id_reforma: String) -> bool:
 		for obj in pecas:
 			if is_instance_valid(obj) and _pintavel(obj.id_peca):
 				obj.refazer_visual(str(Dados.peca(obj.id_peca).get("categoria", "loja")), modelo_da_peca(obj.id_peca),
-					opcoes_da_instancia(Dados.peca(obj.id_peca), obj.get_meta("dados", {})))
+					opcoes_da_instancia(Dados.peca(obj.id_peca), obj.get_meta("dados", {}), obj.id_peca))
 	Visuais.tocar("estrela_charme")
 	if jogador != null:
 		for k in 3:  # brilho espalhado em volta de quem reformou
@@ -813,7 +813,7 @@ func reformar(tipo: String, id_reforma: String) -> bool:
 
 
 ## Opções da peça + a tinta própria de cada lado (modo obra), se o jogador pintou essa parede.
-func opcoes_da_instancia(cat: Dictionary, dados_peca: Dictionary) -> Dictionary:
+func opcoes_da_instancia(cat: Dictionary, dados_peca: Dictionary, id := "") -> Dictionary:
 	var o := opcoes_peca(cat)
 	if o.has("ladrilho") and str(o["ladrilho"]).begins_with("parede_"):
 		if dados_peca.has("tinta_frente"):
@@ -822,6 +822,13 @@ func opcoes_da_instancia(cat: Dictionary, dados_peca: Dictionary) -> Dictionary:
 			o["ladrilho_tras"] = "parede_" + str(dados_peca["tinta_tras"])
 		elif dados_peca.has("tinta_frente"):
 			o["ladrilho_tras"] = ladrilho_pintado(str(cat["ladrilho"]))
+		# parede de fora: o lado da rua é fachada (tijolinho e pastilha), a não ser que o jogador pinte
+		if id in CASCA:
+			var rua := "tras" if id in ["parede_fundo", "parede_esquerda"] else "frente"
+			if not dados_peca.has("tinta_" + rua):
+				var dentro := str(o["ladrilho"]) if rua == "tras" else str(o.get("ladrilho_tras", o["ladrilho"]))
+				o["ladrilho"] = dentro if rua == "tras" else "parede_fachada"
+				o["ladrilho_tras"] = "parede_fachada" if rua == "tras" else dentro
 	return o
 
 
@@ -836,7 +843,7 @@ func pintar_lado(obj: ObjetoLoja, lado: String, tinta: String) -> bool:
 	if str(d.get("tinta_" + lado, "")) == tinta:
 		return false
 	d["tinta_" + lado] = tinta
-	obj.refazer_visual(str(cat.get("categoria", "loja")), modelo_da_peca(obj.id_peca), opcoes_da_instancia(cat, d))
+	obj.refazer_visual(str(cat.get("categoria", "loja")), modelo_da_peca(obj.id_peca), opcoes_da_instancia(cat, d, obj.id_peca))
 	return true
 
 
@@ -1254,10 +1261,34 @@ func hora_do_dia() -> String:
 	return "%02d:%02d" % [int(horas), int(fmod(horas, 1.0) * 60.0) / 10 * 10]
 
 
+var _hora_luz := -1.0
+var _luz_fachada: OmniLight3D
+
+
+## Céu e lâmpadas seguem o relógio. Refaz só quando a hora anda um pouquinho (1 min do jogo), não a cada quadro.
+func _atualizar_luz() -> void:
+	var h := hora_atual()
+	if ceu == null or absf(h - _hora_luz) < 0.016:
+		return
+	_hora_luz = h
+	ceu.area_dentro = retangulo_lote()
+	ceu.definir_hora(h)
+	for par in _luzes_teto:
+		(par[0] as OmniLight3D).light_energy = ENERGIA_LAMPADA * ceu.lampadas
+	# de noite a loja derrama luz quente na calçada (chama o freguês e separa o dentro do fora)
+	if _luz_fachada == null:
+		_luz_fachada = OmniLight3D.new()
+		_luz_fachada.name = "LuzFachada"
+		_luz_fachada.omni_range = 7.0
+		_luz_fachada.light_color = Color("#FFC27A")
+		add_child(_luz_fachada)
+	_luz_fachada.position = Vector3(0, 2.7, retangulo_lote().end.y + 1.5)
+	_luz_fachada.light_energy = 4.0 * float(ceu.estado.get("noite", 0.0)) * (0.35 if ceu.escuro > 0.5 else 1.0)
+
+
 func _process(delta: float) -> void:
 	_atualizar_teto()
-	if ceu != null:
-		ceu.definir_hora(hora_atual())
+	_atualizar_luz()
 	match Jogo.fase:
 		"aberta":
 			tempo_dia += delta
@@ -1290,31 +1321,30 @@ func _process(delta: float) -> void:
 	_ambiente_som(delta)
 
 
-# --- Vozerio: o salão conversando (loop da Marin), mais cheio com mais gente ---------------------
+# --- Ambiente: o salão conversando (só com gente) e a rua (pássaros de dia, grilos à noite) ----------------
 
-var _vozerio: AudioStreamPlayer
-var _vozerio_alvo := -80.0
+const VOLUME_AMBIENTE := {"salao_leve": -3.0, "salao_cheio": 0.0, "rua_dia": 0.0, "rua_noite": 0.0}
+var _ambiente: Dictionary = {}  # id do som -> AudioStreamPlayer em laço
+var _salao_cheio := false
 
 
 func _ambiente_som(delta: float) -> void:
 	var n := clientes.size()
-	var qual := "vozerio_cheio" if n >= int(Dados.cfg("vozerio_cheio_a_partir", 4)) else "vozerio_leve"
-	_vozerio_alvo = -80.0 if n == 0 else (-15.0 if qual == "vozerio_leve" else -12.0)
-	if _vozerio == null:
-		_vozerio = AudioStreamPlayer.new()
-		_vozerio.name = "Vozerio"
-		_vozerio.volume_db = -80.0
-		_vozerio.finished.connect(func(): if _vozerio_alvo > -60.0: _vozerio.play())  # loop
-		add_child(_vozerio)
-	var c := Visuais.caminho("sfx", qual)
-	if n > 0 and ResourceLoader.exists(c) and (_vozerio.stream == null or _vozerio.stream.resource_path != c):
-		_vozerio.stream = load(c)
-		_vozerio.play()
-	_vozerio.volume_db = move_toward(_vozerio.volume_db, _vozerio_alvo, delta * 20.0)
-	if _vozerio.volume_db <= -79.0 and _vozerio.playing:
-		_vozerio.stop()
-	elif n > 0 and not _vozerio.playing and _vozerio.stream != null:
-		_vozerio.play()
+	var cheio := int(Dados.cfg("vozerio_cheio_a_partir", 4))
+	_salao_cheio = n >= cheio or (_salao_cheio and n >= cheio - 1)  # folga: um cliente saindo não troca o som
+	var h := hora_atual()
+	var noite := h < 6.0 or h >= 18.5
+	# da rua chega só um fiapo dentro da loja; na calçada ela abre
+	var fora := jogador != null and is_instance_valid(jogador) and jogador.global_position.z > porta_entrada.z + 0.3
+	for id in VOLUME_AMBIENTE:
+		if not _ambiente.has(id):
+			_ambiente[id] = Som.criar_laco(id, "Ambiente_" + id)
+			add_child(_ambiente[id])
+		var liga: bool = n > 0 and _salao_cheio == (id == "salao_cheio") if id.begins_with("salao_") else noite == (id == "rua_noite")
+		var alvo := float(VOLUME_AMBIENTE[id]) if liga else Som.MUDO
+		if liga and id.begins_with("salao_") == fora:
+			alvo -= 9.0  # o que está do outro lado da porta soa abafado
+		Som.levar(_ambiente[id], alvo, delta)
 
 
 ## A loja já esvaziou: o jogador limpa e fecha a porta (Porta.interagir) pra encerrar o dia.
@@ -1528,6 +1558,7 @@ func lanche_entregue(c: Cliente, vai_pagar: bool, lanche: Dictionary = {}) -> vo
 		return
 	liberar_assento(c)
 	if vai_pagar:
+		Visuais.tocar_em("pedido_entregue", c.global_position + Vector3.UP, -1.0)
 		# paga deixando o dinheiro no balcão, na frente de onde recebeu, e vai embora
 		deixar_dinheiro(c.global_position, float(c.pagamento.get("valor", 0.0)), float(c.pagamento.get("gorjeta", 0.0)))
 		if _rng.randf() < float(Dados.cfg("chance_sujeira_por_cliente", 0.5)):
