@@ -1032,6 +1032,99 @@
       "caixa": "tv",
       "superficie": true
     },
+    "mesa_retangular": {
+      "categoria": "decoracao",
+      "tamanho": [
+        1.3,
+        0.76,
+        0.8
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 190,
+      "caixa": "g",
+      "superficie": true
+    },
+    "mesa_oval": {
+      "categoria": "decoracao",
+      "tamanho": [
+        1.5,
+        0.76,
+        0.95
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 280,
+      "caixa": "g",
+      "superficie": true
+    },
+    "mesa_losango": {
+      "categoria": "decoracao",
+      "tamanho": [
+        1.4,
+        0.76,
+        0.9
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 260,
+      "caixa": "g",
+      "superficie": true,
+      "tampo_fora": [
+        [
+          0,
+          0
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          3,
+          1
+        ]
+      ]
+    },
+    "mesa_bistro": {
+      "categoria": "decoracao",
+      "tamanho": [
+        0.7,
+        0.76,
+        0.7
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 170,
+      "caixa": "tv",
+      "superficie": true
+    },
+    "mesa_alta": {
+      "categoria": "decoracao",
+      "tamanho": [
+        0.7,
+        1.05,
+        0.7
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 160,
+      "caixa": "alta",
+      "superficie": true
+    },
     "cadeira_madeira": {
       "categoria": "decoracao",
       "tamanho": [
@@ -1095,6 +1188,74 @@
       "bloqueia": true,
       "movel": true,
       "preco": 50,
+      "caixa": "p",
+      "assento": {
+        "altura": 0.75
+      }
+    },
+    "cadeira_aco": {
+      "categoria": "decoracao",
+      "tamanho": [
+        0.46,
+        0.86,
+        0.52
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 75,
+      "caixa": "p",
+      "assento": {
+        "altura": 0.46
+      }
+    },
+    "cadeira_concha": {
+      "categoria": "decoracao",
+      "tamanho": [
+        0.48,
+        0.83,
+        0.53
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 85,
+      "caixa": "p",
+      "assento": {
+        "altura": 0.46
+      }
+    },
+    "cadeira_plastico": {
+      "categoria": "decoracao",
+      "tamanho": [
+        0.46,
+        0.84,
+        0.52
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 25,
+      "caixa": "p",
+      "assento": {
+        "altura": 0.45
+      }
+    },
+    "banqueta_aco": {
+      "categoria": "decoracao",
+      "tamanho": [
+        0.44,
+        0.75,
+        0.44
+      ],
+      "grupo": "salao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 65,
       "caixa": "p",
       "assento": {
         "altura": 0.75

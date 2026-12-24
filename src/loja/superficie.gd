@@ -55,6 +55,8 @@ static func encaixar(obj: ObjetoLoja, ponto: Vector3, pegada: Vector2, quarto: i
 static func ocupadas(loja: Node, obj: ObjetoLoja, ignorar: Array = []) -> Dictionary:
 	var g := grade(obj)
 	var res := {}
+	for f in Dados.peca(obj.id_peca).get("tampo_fora", []):  # losango: os cantos da grade ficam no ar
+		res[Vector2i(int(f[0]), int(f[1]))] = true
 	var candidatos: Array = []
 	for o in loja.pecas:
 		if o != obj and is_instance_valid(o) and o.visible and not o in ignorar:

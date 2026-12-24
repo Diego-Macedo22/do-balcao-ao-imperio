@@ -155,8 +155,8 @@ def marmore():
         n = pega(ruido(sem, f, f * 1.5), U + wu, V + wv)
         return np.exp(-np.abs(n) / larg)
     forca = suave(-.6, 1.4, ruido(58, 2, 2))
-    x = .965 - .30 * veio(55, 1.6, .045) * (.35 + .65 * forca) - .13 * veio(56, 3.2, .05) * forca
-    x -= .07 * suave(-.5, 2, pega(ruido(57, 2.4, 2.4), U + wu, V + wv)) + .012 * ruido(59, 30, 30)
+    x = .955 - (.34 * veio(55, 1.6, .035) + .24 * veio(55, 1.6, .16)) * (.35 + .65 * forca) - .20 * veio(56, 3.2, .08) * forca
+    x -= .10 * suave(-.5, 2, pega(ruido(57, 2.4, 2.4), U + wu, V + wv)) + .012 * ruido(59, 30, 30)
     salva("marmore", x, (1.08, 1.0, .92))
 
 

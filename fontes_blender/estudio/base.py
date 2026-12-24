@@ -285,22 +285,47 @@ class Modelo:
         self._chanfra(bm, ch, seg)
         return self._bm(comp, bm, pos, **kw)
 
-    def grade(self, comp, fn, nu, nv, esp=0, **kw):
-        """Superfície curva: fn(u, v) -> ponto, u e v de 0 a 1. esp: espessura (fecha atrás e nas bordas)."""
+    def grade(self, comp, fn, nu, nv, esp=0, tras=None, **kw):
+        """Superfície curva: fn(u, v) -> ponto, u e v de 0 a 1. esp: espessura (fecha atrás e nas bordas);
+        tras: fn das costas, quando elas não acompanham a frente (almofada de gomos com as costas lisas)."""
         P = np.array([[fn(i / nu, j / nv) for i in range(nu + 1)] for j in range(nv + 1)], float)
         idx = lambda i, j, k=0: k * (nu + 1) * (nv + 1) + j * (nu + 1) + i
         F = [(idx(i, j), idx(i + 1, j), idx(i + 1, j + 1), idx(i, j + 1)) for j in range(nv) for i in range(nu)]
         V = P.reshape(-1, 3)
-        if esp:
+        if tras:
+            V = np.concatenate([V, np.array([tras(i / nu, j / nv) for j in range(nv + 1) for i in range(nu + 1)], float)])
+        elif esp:
             gu, gv = np.gradient(P, axis=1), np.gradient(P, axis=0)
             n = np.cross(gu, gv); n /= np.linalg.norm(n, axis=2, keepdims=True) + 1e-12
             V = np.concatenate([V, (P - n * esp).reshape(-1, 3)])
+        if esp or tras:
             F += [tuple(q + (nu + 1) * (nv + 1) for q in f[::-1]) for f in F]
             for i in range(nu):
                 F += [(idx(i + 1, 0), idx(i, 0), idx(i, 0, 1), idx(i + 1, 0, 1)), (idx(i, nv), idx(i + 1, nv), idx(i + 1, nv, 1), idx(i, nv, 1))]
             for j in range(nv):
                 F += [(idx(0, j), idx(0, j + 1), idx(0, j + 1, 1), idx(0, j, 1)), (idx(nu, j + 1), idx(nu, j), idx(nu, j, 1), idx(nu, j + 1, 1))]
         return self.malha(comp, V, F, **kw)
+
+    def loft(self, comp, secoes, tampas=(True, True), **kw):
+        """Casca por uma lista de contornos (todos com o mesmo número de pontos): perna torneada, almofada, concha."""
+        bm = bmesh.new()
+        aneis = [[bm.verts.new(p) for p in s] for s in secoes]
+        n = len(aneis[0])
+        for A, B in zip(aneis, aneis[1:]):
+            for i in range(n):
+                j = (i + 1) % n
+                bm.faces.new((A[i], A[j], B[j], B[i]))
+        if tampas[0]:
+            bm.faces.new(aneis[0][::-1])
+        if tampas[1]:
+            bm.faces.new(aneis[-1])
+        c = np.array(secoes[len(secoes) // 2], float).mean(0)
+        f = bm.faces[:][(len(aneis) // 2 - (len(aneis) > 2)) * n]
+        bm.normal_update()
+        if f.normal.dot(f.calc_center_median() - Vector(c)) < 0:  # contorno no sentido contrário
+            bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+        kw.setdefault("lim", 50)
+        return self._bm(comp, bm, uv=kw.pop("uv", "caixa"), **kw)
 
     def pivo(self, no, pos):
         """Nó próprio com o pivô no lugar (parte que o código mexe): as peças dele levam no=<nome>."""
@@ -402,7 +427,9 @@ class Modelo:
             n, N = self._normais(p["P"], p["F"], p["lim"])
             uv = self._uv(p, n)
             piv = self.pivos.get(p["no"], np.zeros(3))
-            C = linear(p["cor"]) if p["cor"] else np.ones(3)
+            C = linear(p["cor"]) if p["cor"] and not callable(p["cor"]) else np.ones(3)
+            if callable(p["cor"]):  # degradê: função dos pontos (N x 3) -> cor linear (N x 3)
+                C = p["cor"](p["L"])[p["F"]].reshape(-1, 3)
             q = p["P"][p["F"]].reshape(-1, 3)
             chave = np.round(np.concatenate([q, N.reshape(-1, 3), uv.reshape(-1, 2)], 1), 5)
             _, ini, inv = np.unique(chave, axis=0, return_index=True, return_inverse=True)
@@ -415,7 +442,7 @@ class Modelo:
             np.add.at(soma, inv, am); np.add.at(cont, inv, 1)
             b = blocos.setdefault((p["no"], p["comp"]), dict(P=[], N=[], U=[], C=[], I=[], S=[], n=0))
             b["P"].append(q[ini] - piv); b["N"].append(N.reshape(-1, 3)[ini]); b["U"].append(uv.reshape(-1, 2)[ini])
-            b["C"].append(np.tile(C * p["tom"], (len(ini), 1))); b["I"].append(inv + b["n"]); b["n"] += len(ini)
+            b["C"].append((C[ini] if C.ndim == 2 else np.tile(C, (len(ini), 1))) * p["tom"]); b["I"].append(inv + b["n"]); b["n"] += len(ini)
             donos.append((b, len(ini)))
             amostra_p.append(soma / cont[:, None]); amostra_n.append(N.reshape(-1, 3)[ini])
         s = self._sombra(np.concatenate(amostra_p), np.concatenate(amostra_n))
