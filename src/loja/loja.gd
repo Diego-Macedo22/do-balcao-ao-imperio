@@ -87,6 +87,8 @@ var piso: ObjetoLoja  # chão de dentro (o módulo vem da reforma: piso_<id>)
 
 func _ready() -> void:
 	_rng.randomize()
+	child_entered_tree.connect(_sombra_da_pessoa)
+	add_child(SombraContato.Prancha.new())
 	_montar_ambiente()
 	_montar_loja()
 	_montar_cidade()
@@ -162,6 +164,12 @@ func concluir_dia_zero() -> void:
 
 
 # --- Montagem do espaço --------------------------------------------------------
+
+## Gente também tem sombra de contato no pé (as lâmpadas não fazem sombra).
+func _sombra_da_pessoa(no: Node) -> void:
+	if no is Cliente or no is Funcionario or no is Fiscal:
+		no.add_child(SombraContato.redonda(0.34))
+
 
 func _montar_ambiente() -> void:
 	var amb := WorldEnvironment.new()

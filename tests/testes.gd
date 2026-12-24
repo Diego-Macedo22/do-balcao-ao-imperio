@@ -59,7 +59,7 @@ func _ready() -> void:
 		_teste_coberturas_novas,
 		_teste_mecanicas_cozinha,
 		_teste_telas_cabem,
-		_teste_painel_receita, _teste_mira,
+		_teste_ceu_e_luz, _teste_painel_receita, _teste_mira,
 		_teste_pratos_novos,
 		_teste_cidade,
 		_teste_pilha_caixas,
@@ -2265,7 +2265,7 @@ func _teste_pizza() -> void:
 	checar(bp.pizza["coberturas"] == ["massa", "molho_tomate", "queijo", "calabresa"], "a pizza guarda o que entrou, na ordem")
 	var rodada := bp.find_child("Rodada0", true, false) as MultiMeshInstance3D
 	checar(rodada != null and rodada.visible and rodada.multimesh.instance_count == 8, "a calabresa vira 8 rodelas numa MultiMesh")
-	checar(bp.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.get_parent() == bp and not str(m.name).begins_with("SombraContato")).is_empty(),
+	checar(bp.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.get_parent() == bp).is_empty(),
 		"os pedaços voando somem depois de pousar")
 	# pá e forno
 	var item := bp.para_a_pa()
@@ -2585,6 +2585,36 @@ func _teste_telas_cabem() -> void:
 	loja.queue_free()
 	get_tree().root.size = antes
 	await _esperar(0.2)
+
+
+func _teste_ceu_e_luz() -> void:
+	print("Céu e luz: o dia clareia, o sol anda, a noite tem estrelas e lâmpada")
+	var loja := _nova_loja()
+	await _esperar(0.2)
+	var ceu := loja.ceu
+	var dia := ceu.cores_da_hora(12.0)
+	var noite := ceu.cores_da_hora(20.0)
+	checar(float(dia["forca"]) > float(noite["forca"]) * 2.0, "a luz direta do dia é bem mais forte que a da noite")
+	checar(float(noite["lamp"]) > float(dia["lamp"]) and float(noite["noite"]) > 0.7 and float(dia["noite"]) == 0.0, "à noite acendem lâmpadas e estrelas")
+	checar((dia["amb"] as Color).b > (dia["amb"] as Color).r and (noite["amb"] as Color).b > (noite["amb"] as Color).r, "lá fora o ambiente é frio")
+	checar(ceu.direcao_sol(8.0).x * ceu.direcao_sol(16.0).x < 0.0 and ceu.direcao_sol(12.0).y > 0.5, "o sol cruza o céu de um lado pro outro")
+	# nenhum salto: de 3 em 3 minutos a luz muda pouco
+	var salto := 0.0
+	var h := 6.0
+	ceu.definir_hora(h)
+	var antes := ceu._luz.light_energy
+	while h < 22.0:
+		h += 0.05
+		ceu.definir_hora(h)
+		salto = maxf(salto, absf(ceu._luz.light_energy - antes))
+		antes = ceu._luz.light_energy
+	checar(salto < 0.12, "a luz direta não pula de uma hora pra outra (%.3f)" % salto)
+	var c := Cliente.new()
+	loja._sombra_da_pessoa(c)
+	checar(c.get_node_or_null("SombraContato") != null, "gente tem sombra no pé")
+	c.free()
+	loja.queue_free()
+	await _esperar(0.1)
 
 
 func _teste_painel_receita() -> void:

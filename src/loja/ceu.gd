@@ -161,15 +161,16 @@ func definir_hora(h: float) -> void:
 	var lua := direcao_lua(h)
 	# troca de sol pra lua com o sol já abaixo do horizonte, quando a luz direta está quase apagada
 	var de_lua := sol.y < -0.06
+	var fora := lerpf(lerpf(0.78, 1.0, float(c["noite"])), 1.0, _dentro)  # na rua clara a pupila fecha: a calçada não estoura
 	if _luz != null:
 		var dir := lua if de_lua else sol
 		dir.y = maxf(dir.y, 0.10)
 		_luz.look_at_from_position(Vector3.ZERO, -dir.normalized(), Vector3.UP)
 		# apaga dos dois lados da troca, senão a sombra pula
-		_luz.light_energy = float(c["forca"]) * smoothstep(0.0, 0.10, absf(sol.y + 0.06))
+		_luz.light_energy = float(c["forca"]) * smoothstep(0.0, 0.10, absf(sol.y + 0.06)) * fora
 		_luz.light_color = c["sol"]
 	if _rebatida != null:
-		_rebatida.light_energy = float(c["rebate"]) * lerpf(1.0, 0.25, escuro * _dentro)
+		_rebatida.light_energy = float(c["rebate"]) * fora * lerpf(1.0, 0.25, escuro * _dentro)
 		_rebatida.light_color = (c["sol"] as Color).lerp(Color("#FFE8CC"), lerpf(0.5, 0.95, _dentro))
 		_do_piso.light_energy = lerpf(float(c["rebate"]) * 0.35, 0.20, _dentro) * lerpf(1.0, 0.25, escuro * _dentro)
 	lampadas = float(c["lamp"])

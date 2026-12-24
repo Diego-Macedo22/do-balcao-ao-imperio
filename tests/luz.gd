@@ -22,10 +22,19 @@ func _ready() -> void:
 	Jogo.caminho_save = "user://save_luz_%d.json" % OS.get_process_id()
 	Jogo.novo_jogo("mina")
 	Jogo.tutorial_feito = true
+	if args.has("dia0"):
+		Jogo.preparar_dia_zero()
 	var loja := Loja.new()
 	add_child(loja)
 	await get_tree().create_timer(0.8).timeout
 	loja.hud.get_parent().visible = false
+	if args.has("gente"):
+		loja.porta.interagir(loja.jogador)
+		for i in 4:
+			loja._novo_cliente()
+		Engine.time_scale = 6.0
+		await get_tree().create_timer(9.0).timeout
+		Engine.time_scale = 1.0
 	var cam := Camera3D.new()
 	cam.fov = 70
 	loja.add_child(cam)

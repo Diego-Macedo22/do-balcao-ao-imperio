@@ -43,7 +43,7 @@ func preparar(p_entregas: Entregas, p_id: String, tam: Vector3, letra: String) -
 	etiqueta.top_level = true  # não gira junto com a caixa rolando
 	etiqueta.font_size = 40
 	etiqueta.outline_size = 10
-	etiqueta.pixel_size = 0.005
+	etiqueta.pixel_size = 0.0036
 	etiqueta.no_depth_test = false
 	add_child(etiqueta)
 	_som = AudioStreamPlayer3D.new()
@@ -56,6 +56,9 @@ func preparar(p_entregas: Entregas, p_id: String, tam: Vector3, letra: String) -
 
 func _physics_process(_delta: float) -> void:
 	_etiqueta.global_position = global_position + Vector3(0, _altura_etiqueta, 0)
+	# só a caixa de perto diz o nome: num monte delas as letras se embolavam
+	var cam := get_viewport().get_camera_3d()
+	_etiqueta.visible = cam == null or cam.global_position.distance_to(_etiqueta.global_position) < 3.2
 	_vel_antes = linear_velocity
 
 

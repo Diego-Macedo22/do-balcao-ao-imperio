@@ -71,7 +71,7 @@ func montar() -> void:
 	vp.add_child(amb)
 	var texto := VBoxContainer.new()
 	texto.add_theme_constant_override("separation", 8)
-	texto.custom_minimum_size.x = 420
+	texto.custom_minimum_size.x = 400
 	detalhe.add_child(texto)
 	_nome = Tema.titulo("", 32)
 	texto.add_child(_nome)
@@ -84,7 +84,7 @@ func montar() -> void:
 	texto.add_child(Tema.rotulo(Dados.t("receitas_como"), 20, Tema.DESTAQUE))
 	_passos = Tema.rotulo("", 18)
 	_passos.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_passos.custom_minimum_size.x = 420
+	_passos.custom_minimum_size.x = 400
 	texto.add_child(_passos)
 	var rodape := linha()
 	rodape.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -152,16 +152,15 @@ func _mostrar(id: String) -> void:
 		var ing := str(ordem[k])
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 8)
-		var ic := TextureRect.new()
-		ic.custom_minimum_size = Vector2(30, 30)
-		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ic.texture = Visuais.icone("pao" if ing == "pao_cima" else ing)
-		h.add_child(ic)
+		h.add_child(PainelReceita.imagem(PainelReceita.icone_de(ing), 34))
 		var nome := Dados.t("receitas_pao_cima") if ing == "pao_cima" else Dados.t("ing_" + ing)
 		var rot := Tema.rotulo("%d. %s" % [k + 1, nome], 19)
 		rot.autowrap_mode = TextServer.AUTOWRAP_OFF
 		h.add_child(rot)
+		# o que fazer com ele antes de pôr: chapa, fogão, fritadeira ou faca (o mesmo ícone da bancada)
+		var passo := "acao_cortar" if ing in Dados.ramo(Jogo.ramo).get("cortar", []) and not pizza else PainelReceita.passo_de(ing, null)
+		if passo != "":
+			h.add_child(PainelReceita.imagem(passo, 34))
 		_ordem.add_child(h)
 	_passos.text = _como_fazer(ings, pizza)
 	# prato em 3D

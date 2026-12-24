@@ -1,6 +1,6 @@
 extends Node
 ## Conferência da interface: HUD com comandas, painel de receita (lanche, pizza, recolhido, pedido grande) e telas
-## com ícones. xvfb-run -a godot --rendering-method gl_compatibility res://tests/prints_ui.tscn -- <pasta> [celular]
+## com ícones. xvfb-run -a godot --rendering-method gl_compatibility res://tests/prints_ui.tscn -- <pasta> [celular] [telas]
 
 var _saida := "user://prints_ui"
 var loja: Loja
@@ -32,6 +32,9 @@ func _ready() -> void:
 		Jogo.estoque_estacao[ing] = 9
 	loja.jogador.global_position = Vector3(0.4, 0.05, -2.2)
 	loja.jogador.rotation.y = 0.6
+	if args.has("telas"):
+		await _telas()
+		return
 	await _foto("hud")
 	var b := loja.bancada
 	for t in [4.0, 15.0, 17.0]:
@@ -71,6 +74,10 @@ func _ready() -> void:
 		await _foto("pizza")
 		loja.fechar_tela()
 		await _esperar(0.4)
+	get_tree().quit()
+
+
+func _telas() -> void:
 	for t in [["pausa", loja.abrir_pausa], ["receitas", loja.abrir_receitas]]:
 		(t[1] as Callable).call()
 		await _esperar(0.7)
