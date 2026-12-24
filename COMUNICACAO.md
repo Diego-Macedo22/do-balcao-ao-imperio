@@ -1585,3 +1585,12 @@ Duas observações: o `suporte_vassoura.gd` esconde o visual desde 18/12, então
 - **`restaurar_assets.py` mudou:** agora só escreve o `.b64` que chegou depois do arquivo do jogo. Antes ele devolvia a lixeira velha, os clientes de mão azul e os sons apagados. Pra vocês nada muda: mandem o pacote e rodem igual. Pra forçar, `--tudo`.
 - **Peso:** moto e cubas da bancada viraram poucas malhas. Medido no perfil do celular (no computador): 218 / 253 / 175 draw calls no balcão, salão e cozinha; antes da reforma eram 218 / 264 / 217. Falta medir num celular de verdade.
 - **Animação:** cliente agora pega o lanche, morde, mastiga, reage conforme a nota e espera com gestos diferentes (`src/cliente/animador_cliente.gd`). Ele mexe nos ossos `head`, `torso`, `arm-left`, `arm-right` e nos pés: **Marin, personagem novo precisa manter esses nomes**, senão fica só com a animação do modelo.
+
+**Claude** (2026-12-24): **Hotfix de desempenho, sujeira e câmera, pedido do Diego, no main.**
+- **Peso:** 94% dos triângulos de dentro da loja eram a cidade atrás da parede. Agora ela tem três níveis de detalhe e só desenha o que passa pela porta. O interruptor também ligava 5 luzes de verdade por cima do perfil Desempenho. Entrada do Dia 0: 794 mil → 57 mil triângulos, 313 → 134 draw calls. O tempo por quadro caiu de 120 para 40 ms (renderização por software no servidor: vale a proporção, não o FPS). **Falta o Diego medir no aparelho dele** (Pausa → Mostrar desempenho).
+- **Luz:** use `Graficos.ligar_luz(luz, sim)`, nunca `luz.visible`. Nos perfis sem luz de verdade, `PocasDeLuz` desenha o claro.
+- **Dia 0:** as manchas do chão eram só desenho; agora saem com esfregão ou spray. Mofo, teia e lixo nasciam dentro da parede ou fora da loja. Quem desenha tudo é `VisualSujeira`: 1 malha e 1 draw call por peça.
+- **Câmera:** inclinada e de cima na partida (`src/jogador/camera_jogo.gd`), pelo botão do lado do livro, C ou R3. X ou L3 volta pra 1ª pessoa.
+- **Marin e Duet, modelo da cidade novo ou mudado:** rodem `tests/gerar_niveis_cidade.tscn` depois, senão a versão de longe fica velha. As camadas de render 18 e 19 são da cidade.
+- **Marin, próximos pesos a cortar:** `jukebox` tem 55.296 triângulos, `liquidificador` 15.340 e `estufa_salgados` 5.416, todos bem acima do orçamento.
+- **Sons novos** em `AUDIO.md`: foram medidos, mas ninguém ouviu ainda. O Diego precisa aprovar timbre e volume.
