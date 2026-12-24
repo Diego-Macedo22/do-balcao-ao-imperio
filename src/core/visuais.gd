@@ -83,11 +83,13 @@ var _sons_3d: Array[AudioStreamPlayer3D] = []  # sons com lugar (cliente falando
 
 func _ready() -> void:
 	comida_kaykit = bool(Dados.cfg("comida_kaykit", false))
-	for i in 6:
+	Som.preparar()
+	ThemeDB.fallback_font = Tema.fonte()  # os textos do mundo (balões, etiquetas) falam com a mesma letra da interface
+	for i in 14:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_sons.append(p)
-	for i in 8:
+	for i in 12:
 		var p3 := AudioStreamPlayer3D.new()
 		p3.unit_size = 4.0
 		p3.max_distance = 22.0
@@ -98,9 +100,9 @@ func _ready() -> void:
 func caminho(categoria: String, id: String, ramo: String = "") -> String:
 	var c := str(CAMINHOS[categoria]).format({"id": id, "ramo": ramo})
 	if categoria == "sfx" and not ResourceLoader.exists(c):
-		var mp3 := c.get_basename() + ".mp3"  # a Marin às vezes manda em mp3
-		if ResourceLoader.exists(mp3):
-			return mp3
+		var lista := Som.variacoes(id)  # .ogg, .mp3 ou só as variações (id_1, id_2...)
+		if not lista.is_empty():
+			return lista[0]
 	return c
 
 
@@ -125,6 +127,9 @@ func modelo(categoria: String, id: String, ramo: String, tamanho: Vector3, opcoe
 		var no: Node3D = (load(c) as PackedScene).instantiate() if opcoes.get("cru", false) else _instanciar(c, esconder)
 		if opcoes.get("cru", false):
 			_esconder_partes(no, esconder)
+			for mi in no.find_children("*", "MeshInstance3D", true, false):
+				for s in (mi as MeshInstance3D).mesh.get_surface_count():
+					_marcar_srgb((mi as MeshInstance3D).mesh.surface_get_material(s))
 		if no != null:
 			no.name = "Visual"
 			if categoria.begins_with("personagem"):
@@ -626,9 +631,28 @@ func malha_no_nivel(mesh: Mesh, erro: float) -> Mesh:
 	return nova
 
 
+## Partes que o jogador pode personalizar (DIRECAO_ARTE.md, seção 2): material `<id>_<componente>`.
+const COMPONENTES := ["tampo", "estrutura", "pes", "assento", "encosto", "madeira", "metal", "puxador", "pintura", "detalhe"]
+## O que não se personaliza, mas tem brilho próprio (não pode virar a tinta fosca da paleta).
+const MATERIAIS_COM_BRILHO := ["placa", "ferro", "arame", "visor", "esmalte"]
+
+
+func _final_do_nome(mat: Material) -> String:
+	return mat.resource_name.get_slice("_", mat.resource_name.get_slice_count("_") - 1)
+
+
+## Componente do material pelo nome ("mesa_tampo" -> "tampo"); "" se não é personalizável.
+func componente_do_material(mat: Material) -> String:
+	if mat == null:
+		return ""
+	var c := _final_do_nome(mat)
+	return c if c in COMPONENTES else ""
+
+
 ## Material de cor lisa (sem textura, opaco): dá pra trocar por cor de vértice sem mudar o visual.
 func _cor_chapada(mat: Material) -> bool:
-	if not mat is StandardMaterial3D:
+	if not mat is StandardMaterial3D or componente_do_material(mat) != "" \
+			or _final_do_nome(mat) in MATERIAIS_COM_BRILHO:
 		return false
 	var m := mat as StandardMaterial3D
 	return m.albedo_texture == null and m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED \
@@ -674,6 +698,7 @@ func _material_paleta_unico() -> StandardMaterial3D:
 	if _material_paleta == null:
 		_material_paleta = StandardMaterial3D.new()
 		_material_paleta.vertex_color_use_as_albedo = true
+		_material_paleta.vertex_color_is_srgb = true
 		_material_paleta.roughness = 0.72
 	return _material_paleta
 
@@ -682,13 +707,18 @@ func _material_paleta_unico() -> StandardMaterial3D:
 func _com_cor_de_vertice(mesh: Mesh, s: int, mat: StandardMaterial3D) -> ArrayMesh:
 	var arr := mesh.surface_get_arrays(s)
 	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-	var cor := mat.albedo_color.srgb_to_linear()  # cor de vértice é linear (vertex_color_is_srgb = false)
+	# sempre em sRGB: o gl_compatibility (celular) lê cor de vértice como sRGB com ou sem a marca do material;
+	# gravada em linear, toda cor saía escura e saturada demais (o tomate virava vermelho puro)
+	var srgb := _vertice_em_srgb(mat)
+	var cor := mat.albedo_color.srgb_to_linear()
 	var cores := PackedColorArray()
 	cores.resize(verts.size())
 	var tinha: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] != null else PackedColorArray()
 	var usa_tinha := mat.vertex_color_use_as_albedo and tinha.size() == verts.size()
 	for i in verts.size():
-		cores[i] = cor * tinha[i] if usa_tinha else cor
+		cores[i] = mat.albedo_color
+		if usa_tinha:
+			cores[i] = (cor * (tinha[i].srgb_to_linear() if srgb else tinha[i])).linear_to_srgb()
 	var novo := []
 	novo.resize(Mesh.ARRAY_MAX)
 	novo[Mesh.ARRAY_VERTEX] = verts
@@ -709,9 +739,20 @@ func _transform_ate(no: Node3D, raiz: Node3D) -> Transform3D:
 	return xf
 
 
+## Modelos do estúdio (fontes_blender/estudio): a cor de vértice (sombra de contato) vem em sRGB.
+func _vertice_em_srgb(mat: Material) -> bool:
+	return componente_do_material(mat) != "" or _final_do_nome(mat) == "atlas" or _final_do_nome(mat) in MATERIAIS_COM_BRILHO
+
+
+func _marcar_srgb(mat: Material) -> void:
+	if mat is StandardMaterial3D and _vertice_em_srgb(mat):
+		(mat as StandardMaterial3D).vertex_color_is_srgb = true
+
+
 ## Todos os modelos da Marin usam o mesmo material de cor por vértice ("paleta_vertex"):
 ## dividimos uma instância só entre eles.
 func _material_unico(mat: Material) -> Material:
+	_marcar_srgb(mat)
 	if mat is StandardMaterial3D and (mat as StandardMaterial3D).vertex_color_use_as_albedo \
 			and mat.resource_name.begins_with("paleta"):
 		return _material_paleta_unico()
@@ -776,50 +817,62 @@ func icone(id: String) -> Texture2D:
 	return null
 
 
-## Sons que o código chamava antes de existirem, agora com os da Marin.
+## Nomes antigos que o código usa -> o som de verdade.
 const APELIDOS_SOM := {"sininho": "sino_bancada", "comprou": "caixa_dinheiro", "vendeu": "moedas",
-	"fritando": "fritadeira", "pegar": "ingrediente_prato", "lixo": "pratos_louca"}
+	"fritando": "fritadeira"}
 
 
-func tocar(id_som: String, volume_db: float = 0.0) -> void:
-	var c := caminho("sfx", APELIDOS_SOM.get(id_som, id_som))
-	if not ResourceLoader.exists(c):
-		_marcar_faltando(c, "sfx")
-		return
-	for p in _sons:
-		if not p.playing:
-			p.stream = load(c)
-			p.volume_db = volume_db
-			p.play()
-			return
+## Toca um efeito: sorteia a variação, muda um tico o tom da ação física, escolhe o canal e não deixa o mesmo
+## som disparar várias vezes no mesmo instante (regras em Som).
+func tocar(id_som: String, volume_db: float = 0.0, tom := 1.0) -> void:
+	var id := str(APELIDOS_SOM.get(id_som, id_som))
+	var c := _escolher_som(id)
+	if c != "":
+		_soar(_lugar_de_som(_sons) as AudioStreamPlayer, c, Som.canal_de(id), volume_db, tom * Som.tom(id))
 
 
 ## Som num ponto do mundo: some com a distância (cliente lá na mesa fala mais baixo).
 func tocar_em(id_som: String, pos: Vector3, volume_db: float = 0.0, tom := 1.0) -> void:
-	var c := caminho("sfx", APELIDOS_SOM.get(id_som, id_som))
-	if not ResourceLoader.exists(c):
-		_marcar_faltando(c, "sfx")
-		return
-	for p in _sons_3d:
-		if not p.playing:
-			p.stream = load(c)
-			p.volume_db = volume_db
-			p.pitch_scale = tom
-			p.global_position = pos
-			p.play()
-			return
+	var id := str(APELIDOS_SOM.get(id_som, id_som))
+	var c := _escolher_som(id)
+	if c != "":
+		var p := _lugar_de_som(_sons_3d) as AudioStreamPlayer3D
+		p.global_position = pos
+		_soar(p, c, Som.canal_de(id), volume_db, tom * Som.tom(id))
 
 
 ## Toca um arquivo de áudio pelo caminho (voz de cliente fixo). Sem o arquivo, fica quieto.
 func tocar_arquivo(c: String, volume_db: float = 0.0) -> void:
-	if not ResourceLoader.exists(c):
-		return
-	for p in _sons:
+	if ResourceLoader.exists(c):
+		_soar(_lugar_de_som(_sons) as AudioStreamPlayer, c, "Vozes", volume_db, 1.0)
+
+
+func _escolher_som(id: String) -> String:
+	var c := Som.sortear(id)
+	if c == "":
+		_marcar_faltando(caminho("sfx", id), "sfx")
+	elif not Som.liberado(id):
+		return ""
+	return c
+
+
+## Um player parado; se todos estão tocando, o que está mais adiantado cede o lugar.
+func _lugar_de_som(lista: Array) -> Node:
+	var velho: Node = lista[0]
+	for p in lista:
 		if not p.playing:
-			p.stream = load(c)
-			p.volume_db = volume_db
-			p.play()
-			return
+			return p
+		if p.get_playback_position() > velho.get_playback_position():
+			velho = p
+	return velho
+
+
+func _soar(p: Node, c: String, canal: String, volume_db: float, tom: float) -> void:
+	p.stream = Som.abrir(c)
+	p.bus = canal
+	p.volume_db = volume_db
+	p.pitch_scale = tom  # sempre definido: o player é reaproveitado
+	p.play()
 
 
 func _marcar_faltando(c: String, categoria: String) -> void:
