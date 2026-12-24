@@ -1619,5 +1619,6 @@ Duas observações: o `suporte_vassoura.gd` esconde o visual desde 18/12, então
 - **Marin, pesos cortados:** `jukebox` de 55.296 para 4.416 triângulos, `liquidificador` de 15.340 para 2.070. Doze mesas e balcões agora têm peças separadas pra receber cor.
 - **Visuais faltando:** `tests/auditoria_visuais.tscn` pede tudo que o jogo usa (modelos, ícones, sons, selos) e lista o que falta. Hoje: zero. Rodem depois de criar item novo.
 - **Tutorial:** dicas que aparecem quando a situação acontece (`src/ui/dicas.gd`) e a mão que mostra o gesto (`mao_fantasma.gd`). Minijogo novo precisa de `demo()`.
+- **Peso** (`tests/medir_desempenho.tscn`, chamadas de desenho no balcão, salão e cozinha, perfil Normal): 283 / 409 / 257 antes, 283 / 414 / 264 agora. No pior caso, com as seis estações novas montadas (`-- cheia`): 409 / 472 / 264; no perfil Desempenho, 237 / 251 / 136. Textura na memória: 115 MB nos dois. FPS em celular não foi medido.
 - **Sobras conhecidas, só de arte:** chaminé do forno em latão amarelo, xadrez da cortina da pia, painel do `suporte_vassoura` escondido pelo código.
 - **Falta:** testar toque e FPS num celular de verdade, e alguém ouvir os sons novos (`AUDIO.md`).

@@ -1,6 +1,7 @@
 extends Node
 ## Mede draw calls e triângulos numa loja cheia (7 clientes, decoração, reforma), nos 3 perfis de gráficos.
 ## xvfb-run godot --rendering-method gl_compatibility res://tests/medir_desempenho.tscn
+## Com `-- cheia` a cozinha leva também as seis estações das Cozinhas do Mundo (o pior caso).
 ## (FPS no xvfb não vale; o que importa aqui são draw calls e triângulos, iguais no celular.)
 
 const DECOR := ["planta_vaso", "planta_grande", "luminaria_chao", "quadro_hamburguer", "quadro_fritas",
@@ -21,6 +22,8 @@ func _ready() -> void:
 		if not Dados.peca(id).is_empty():
 			loja.colocar_peca({"id": id, "pos": [x, 0, 6.2]})
 			x += 0.8
+	if "cheia" in OS.get_cmdline_user_args():
+		ModoTeste.equipar(loja)
 	loja.reformar("pintura", "menta")
 	loja.reformar("piso", "terracota")
 	loja.porta.interagir(loja.jogador)
