@@ -157,47 +157,26 @@ func por_oregano() -> bool:
 
 
 func pode_cortar() -> bool:
-	return assada() and not animando and not pizza.get("fatiada", false)
+	return assada() and not animando
 
 
-## Carretilha: três passadas pelo meio (6 fatias). Os traços aparecem conforme ela passa.
-func cortar() -> bool:
-	if not pode_cortar():
+## Por que esse corte não vale ("" = vale).
+func testar_corte(reta: Array) -> String:
+	var antes: Array = pizza.get("cortes", [])
+	var n := CortePizza.contar(antes)
+	var depois := CortePizza.contar(antes + [reta])
+	if depois == n:
+		return "corte_repetido"
+	return "corte_demais" if depois > CortePizza.MAX_PEDACOS else ""
+
+
+## Uma passada da carretilha, de borda a borda (CortePizza.reta). O jogador escolhe no MiniCortePizza.
+func cortar(reta: Array) -> bool:
+	if not pode_cortar() or reta.size() != 4 or testar_corte(reta) != "":
 		return false
+	pizza["cortes"] = (pizza.get("cortes", []) as Array) + [reta]
 	pizza["fatiada"] = true
 	_redesenhar()
-	var cortes: Array = []
-	for k in 3:
-		var c := _visual_pizza.find_child("Corte%d" % k, true, false) as Node3D
-		if c != null:
-			c.visible = false
-			cortes.append(c)
-	animando = true
-	var car := Visuais.modelo("loja", "carretilha", PizzaVisual.RAMO, Vector3(0.02, 0.14, 0.18), {"cor": Color("#C9CED3")})
-	var no := Node3D.new()
-	no.add_child(car)
-	car.scale = Vector3.ONE * ESCALA
-	add_child(no)
-	var centro := LUGAR_PIZZA + Vector3(0, 0.012, 0)
-	var r := 0.15
-	var tw := create_tween()
-	for k in 3:
-		var ang := k * PI / 3.0
-		var dir := Vector3(cos(ang), 0, -sin(ang))
-		var de := centro - dir * r
-		var ate := centro + dir * r
-		tw.tween_callback(func():
-			no.position = de + Vector3(0, 0.03, 0)
-			no.rotation.y = ang + PI / 2.0
-			Visuais.tocar("faca_corte_unico", -6.0))
-		tw.tween_property(no, "position", de, 0.06)
-		tw.tween_property(no, "position", ate, 0.26).set_trans(Tween.TRANS_SINE)
-		if k < cortes.size():
-			tw.tween_callback((cortes[k] as Node3D).show)
-		tw.tween_property(no, "position", ate + Vector3(0, 0.04, 0), 0.06)
-	tw.tween_callback(func():
-		no.queue_free()
-		animando = false)
 	return true
 
 
@@ -226,7 +205,9 @@ func servir() -> Dictionary:
 	var cob: Array = pizza.get("coberturas", [])
 	var lanche := {"tipo": "lanche", "prato": "pizza", "ingredientes": PizzaVisual.ingredientes(cob),
 		"coberturas": cob.duplicate(), "ponto": str(pizza.get("ponto", "pronto")), "fatiada": pizza.get("fatiada", false),
-		"oregano": pizza.get("oregano", false), "seed": pizza.get("seed", 1), "pontos_carne": [], "fritas": "",
+		"cortes": (pizza.get("cortes", []) as Array).duplicate(), "mira": (pizza.get("mira", []) as Array).duplicate(),
+		"desvios": pizza.get("desvios", {}).duplicate(), "oregano": pizza.get("oregano", false),
+		"seed": pizza.get("seed", 1), "pontos_carne": [], "fritas": "",
 		"bebida": bebida, "extra": ""}
 	_tirar_da_bancada()
 	por_bebida("")

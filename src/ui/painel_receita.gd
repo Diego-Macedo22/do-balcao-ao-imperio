@@ -167,6 +167,9 @@ static func acompanhamentos(p: Pedido, b: Node) -> Array:
 		return saida
 	if p.fritas:
 		saida.append({"icone": "fritas", "nome": Dados.t("item_fritas"), "feito": b != null and "fritas" in b and b.fritas != ""})
+	if p.pedacos > 0:
+		saida.append({"icone": "acao_cortar", "nome": Dados.t("corte_titulo", {"n": p.pedacos}), "n": p.pedacos,
+			"feito": b is BancadaPizza and not b.pizza.is_empty() and CortePizza.contar(CortePizza.cortes(b.pizza)) == p.pedacos})
 	if p.bebida != "":
 		saida.append({"icone": p.bebida, "nome": MaquinaBebida.nome(p.bebida), "feito": b != null and b.bebida == p.bebida})
 	if p.extra != "":
@@ -354,6 +357,8 @@ func _desenhar(p: Pedido, total: int, ls: Array, et: Array, ac: Array, fg: Array
 			h.alignment = BoxContainer.ALIGNMENT_CENTER
 			h.add_theme_constant_override("separation", 0)
 			h.add_child(imagem(a["icone"], 46 if largo else 38))
+			if a.has("n"):
+				h.add_child(Tema.rotulo(str(a["n"]), 28 if largo else 22, Tema.DESTAQUE))
 			if a["feito"]:
 				h.add_child(imagem("certo", 26 if largo else 20))
 			ficha.add_child(h)

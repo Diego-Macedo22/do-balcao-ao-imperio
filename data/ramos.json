@@ -602,7 +602,22 @@
         ]
       },
       "nota_queimada": 2.5,
-      "nota_sem_cortar": 0.5
+      "nota_sem_cortar": 0.5,
+      "_doc_corte": "Corte feito pelo jogador (MiniCortePizza). pedidos: peso de cada número de pedaços. perfeito/bom: quanto os pedaços podem variar de tamanho (0 = todos iguais). tira_*: quanto sai da nota.",
+      "corte": {
+        "pedidos": {
+          "4": 3,
+          "6": 3,
+          "8": 3,
+          "12": 1
+        },
+        "perfeito": 0.2,
+        "bom": 0.42,
+        "tira_irregular": 0.6,
+        "tira_por_pedaco": 0.3,
+        "tira_max": 1.2,
+        "tira_inteira": 1.0
+      }
     }
   }
 }

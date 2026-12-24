@@ -7,6 +7,7 @@ extends TelaBase
 var bancada: BancadaPizza
 var _indice_ticket := 0
 var modo: ModoBancada  # câmera em cima da bancada de pizza e os potinhos 3D
+var palco: PalcoMini  # cortando a pizza (MiniCortePizza)
 var _ui: Dictionary = {}  # cartões e botões em volta da bancada (LayoutBancada)
 var _bt_oregano: Button
 var _bt_cortar: Button
@@ -35,7 +36,7 @@ func montar() -> void:
 	(_ui["receita"] as PainelReceita).trocar.connect(_trocar_ticket)
 	var lado: VBoxContainer = _ui["lado"]
 	_bt_oregano = LayoutBancada.acao(Dados.t("pizza_oregano"), func(): bancada.por_oregano(), Tema.DESTAQUE, lado, "oregano")
-	_bt_cortar = LayoutBancada.acao(Dados.t("pizza_cortar"), func(): bancada.cortar(), Tema.DESTAQUE, lado, "acao_cortar")
+	_bt_cortar = LayoutBancada.acao(Dados.t("pizza_cortar"), _on_cortar, Tema.DESTAQUE, lado, "acao_cortar")
 	_bt_lixo = LayoutBancada.acao(Dados.t("montagem_lixo"), _on_lixo, Color(), lado, "acao_lixo")
 	_bt_forno = LayoutBancada.acao(Dados.t("pizza_ao_forno"), _on_forno, Tema.SUCESSO.darkened(0.15), lado, "acao_forno")
 	_bt_servir = LayoutBancada.acao(Dados.t("pizza_servir"), _on_servir, Tema.SUCESSO.darkened(0.15), lado, "acao_servir")
@@ -46,6 +47,7 @@ func montar() -> void:
 
 
 func _process(_delta: float) -> void:
+	(_ui["lado"] as Control).visible = palco == null
 	if modo != null and is_instance_valid(modo) and modo.mira_ativa():
 		LayoutBancada.explicar("bancada_dica_mira")
 	if bancada == null or not is_instance_valid(bancada):
@@ -60,6 +62,7 @@ func _process(_delta: float) -> void:
 	_bt_cortar.visible = bancada.assada()
 	_bt_oregano.disabled = not bancada.pode_oregano()
 	_bt_cortar.disabled = not bancada.pode_cortar()
+	Tema.por_icone(_bt_cortar, "certo" if bancada.pizza.get("fatiada", false) else "acao_cortar", 56)
 	_bt_forno.visible = not bancada.assada()
 	_bt_forno.disabled = not bancada.pode_levar() or not loja.jogador.mao_vazia() or forno == null
 	_bt_servir.visible = bancada.assada()
@@ -112,6 +115,31 @@ func _on_forno() -> void:
 	fechar()
 
 
+func _pedido_atual() -> Pedido:
+	var tickets: Array = loja.tickets.filter(func(p): return PizzaVisual.eh_receita(p.receita))
+	return tickets[clampi(_indice_ticket, 0, tickets.size() - 1)] if not tickets.is_empty() else null
+
+
+## Corte na mão: a câmera desce na pizza e o jogador passa a carretilha onde quiser.
+func _on_cortar() -> void:
+	if palco != null or not bancada.pode_cortar():
+		return
+	var mini := MiniCortePizza.new()
+	var p := _pedido_atual()
+	mini.quer = p.pedacos if p != null else 0
+	palco = PalcoMini.new()
+	palco.iniciar(self, _ui, bancada, mini)
+	palco.acabou.connect(func(_nota): _sair_do_corte())
+	modo.visible = false
+
+
+func _sair_do_corte() -> void:
+	if palco != null:
+		palco.sair()
+		palco = null
+		modo.visible = true
+
+
 func _on_servir() -> void:
 	var lanche := bancada.servir()
 	if lanche.is_empty():
@@ -124,7 +152,10 @@ func _on_servir() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pausa"):
 		get_viewport().set_input_as_handled()
-		fechar()
+		if palco != null:
+			_sair_do_corte()
+		else:
+			fechar()
 
 
 func _ready() -> void:
@@ -136,10 +167,23 @@ func _ready() -> void:
 
 ## Toque fora dos cartões e botões vai pra bancada 3D. Botão direito larga.
 func _input(event: InputEvent) -> void:
+	if palco != null:
+		if palco.entrada(event):
+			get_viewport().set_input_as_handled()
+		return
 	LayoutBancada.toque_na_bancada(self, _ui, modo, event)
 
 
+## ✕ no meio do corte: volta pra bancada (os cortes já feitos ficam).
+func _on_fechar() -> void:
+	if palco != null:
+		_sair_do_corte()
+	else:
+		fechar()
+
+
 func fechar() -> void:
+	_sair_do_corte()
 	if loja != null and loja.hud != null:
 		loja.hud.mostrar_tickets(true)
 	if modo != null and is_instance_valid(modo):

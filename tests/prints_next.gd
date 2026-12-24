@@ -302,3 +302,67 @@ func p_balao() -> void:
 		j.camera.rotation.x = -0.2
 		await esperar(0.5)
 		await foto("balao_" + ("fogao" if e is Fogao else "forno"))
+
+
+## Corte da pizza (rode com `demo`): riscando, 8 pedaços, desigual e a nota.
+func p_corte() -> void:
+	Jogo.aplicar_demo()
+	var bp := loja.bancada_pizza
+	bp.receber({"coberturas": ["massa", "molho_tomate", "queijo", "calabresa", "cebola", "azeitona"], "ponto": "pronto", "fatiada": false, "oregano": true, "seed": 5})
+	var ped := Pedido.new()
+	ped.receita = "pizza_portuguesa"
+	ped.pedacos = 8
+	ped.numero = 7
+	loja.tickets.append(ped)
+	var j := loja.jogador
+	j.global_position = loja.ponto_da_peca(bp, "ponto_uso")
+	loja.abrir_pizza(bp)
+	await esperar(0.6)
+	await foto("corte_0_bancada")
+	var tela := loja._tela_aberta as TelaPizza
+	tela._on_cortar()
+	await esperar(1.6)
+	var mini := tela.palco.mini as MiniCortePizza
+	var arrastar := func(de: Vector2, ate: Vector2, nome := ""):
+		var c := tela.palco._cam
+		var a := c.unproject_position(mini.to_global(BancadaPizza.LUGAR_PIZZA + Vector3(de.x * MiniCortePizza.R, 0.012, de.y * MiniCortePizza.R)))
+		var b := c.unproject_position(mini.to_global(BancadaPizza.LUGAR_PIZZA + Vector3(ate.x * MiniCortePizza.R, 0.012, ate.y * MiniCortePizza.R)))
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = true
+		e.position = a
+		tela.palco.entrada(e)
+		tela.palco._mouse = b
+		await esperar(0.25)
+		if nome != "":
+			await foto(nome)
+		e = e.duplicate()
+		e.pressed = false
+		e.position = b
+		tela.palco.entrada(e)
+		await esperar(1.6)
+	await arrastar.call(Vector2(-0.95, 0.3), Vector2(0.5, -0.2), "corte_1_riscando")
+	await arrastar.call(Vector2(-0.3, -0.95), Vector2(0.3, 0.9))
+	await foto("corte_2_quatro")
+	await arrastar.call(Vector2(-0.8, -0.5), Vector2(0.8, 0.45))
+	await arrastar.call(Vector2(0.45, -0.9), Vector2(-0.5, 0.8))
+	await foto("corte_3_oito")
+	while tela.palco.mini._ocupado:
+		await esperar(0.1)
+	tela.palco._confirmar()
+	await esperar(0.9)
+	await foto("corte_4_nota")
+	while tela.palco != null:
+		await esperar(0.1)
+	await foto("corte_5_volta")
+	bp.pizza["cortes"] = [CortePizza.reta(Vector2(-1, 0.5), Vector2(1, 0.45)), CortePizza.reta(Vector2(0.55, -1), Vector2(0.6, 1))]
+	bp._redesenhar()
+	tela._on_cortar()
+	mini = tela.palco.mini
+	mini.quer = 4
+	tela.palco._por_mouse = false
+	await esperar(0.6)
+	await foto("corte_6_teclado")
+	tela.palco._confirmar()
+	await esperar(0.5)
+	await foto("corte_7_desigual")

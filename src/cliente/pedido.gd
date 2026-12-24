@@ -8,6 +8,7 @@ var sem: Array = []
 var fritas := false  # quer porção de fritas junto
 var bebida := ""  # sabor da bebida que quer junto ("" = sem bebida)
 var extra := ""  # salgado/doce/sorvete que quer junto ("" = nenhum; ver Extras)
+var pedacos := 0  # pizza: em quantos pedaços ele quer (0 = não disse)
 var fala: String = ""
 var capricho := 1.0  # anotado no bloquinho: gorjeta um pouco maior (atendimento caprichado)
 var responsavel: String = ""  # "", "jogador", "funcionario"
@@ -47,6 +48,8 @@ static func gerar(ramo_dados: Dictionary, rng: RandomNumberGenerator, dados_clie
 	if not removiveis.is_empty() and rng.randf() < float(dados_clientes.get("chance_modificacao", 0.3)):
 		p.sem.append(removiveis[rng.randi() % removiveis.size()])
 	var eh_pizza := str(cardapio[p.receita].get("prato", "")) == "pizza"  # pizza vem só com bebida
+	if eh_pizza:
+		p.pedacos = sortear_pedacos(ramo_dados, rng)
 	var acomp: Dictionary = ramo_dados.get("acompanhamentos", {}).get("fritas", {})
 	if not acomp.is_empty() and com_fritas and not eh_pizza and rng.randf() < float(acomp.get("chance", 0.0)):
 		p.fritas = true
@@ -58,6 +61,20 @@ static func gerar(ramo_dados: Dictionary, rng: RandomNumberGenerator, dados_clie
 		p.extra = str(extras[rng.randi() % extras.size()])
 	p.fala = p._montar_fala(rng, dados_clientes)
 	return p
+
+
+## Em quantos pedaços: 4, 6, 8 ou 12, com peso (ramos.json, pizza.corte.pedidos).
+static func sortear_pedacos(ramo_dados: Dictionary, rng: RandomNumberGenerator) -> int:
+	var opcoes: Dictionary = ramo_dados.get("pizza", {}).get("corte", {}).get("pedidos", {})
+	var total := 0.0
+	for n in opcoes:
+		total += float(opcoes[n])
+	var sorteio := rng.randf() * total
+	for n in opcoes:
+		sorteio -= float(opcoes[n])
+		if sorteio <= 0.0:
+			return int(n)
+	return 0
 
 
 ## Ingredientes que dão a cara do lanche (sem pão, carne, queijo, massa e molho, que todo mundo tem).
@@ -89,6 +106,9 @@ func _montar_fala(rng: RandomNumberGenerator, dados_clientes: Dictionary) -> Str
 	for ing in sem:
 		var mods: Array = dados_clientes.get("falas_modificacao", ["Sem {ing}!"])
 		texto += " " + str(mods[rng.randi() % mods.size()]).format({"ing": Dados.nome_ingrediente(ing).to_lower()})
+	if pedacos > 0:
+		var fp: Array = dados_clientes.get("falas_pedacos", ["Em {n} pedaços."])
+		texto += " " + str(fp[rng.randi() % fp.size()]).format({"n": pedacos})
 	if fritas:
 		var f: Array = dados_clientes.get("falas_fritas", ["E uma fritas!"])
 		texto += " " + str(f[rng.randi() % f.size()])
@@ -130,6 +150,8 @@ func resumo() -> String:
 		texto = Dados.t("pedido_combo") + " " + texto
 	for ing in sem:
 		texto += " s/ " + Dados.nome_ingrediente(ing).to_lower()
+	if pedacos > 0:
+		texto += " " + Dados.t("pedido_pedacos", {"n": pedacos})
 	if fritas:
 		texto += " " + Dados.t("pedido_com_fritas")
 	if bebida != "":
@@ -194,7 +216,8 @@ func avaliar(lanche: Dictionary, ramo_dados: Dictionary, rigoroso: bool = false)
 		elif veio_extra != extra:
 			erros += 1
 			nota -= 1.0
-	# pizza: queimada amarga a nota; sem cortar, o cliente reclama um pouco
+	# pizza: queimada amarga a nota; o corte vale pelo número e pela regularidade dos pedaços
+	var corte := {}
 	var ponto_pizza := ""
 	if str(lanche.get("prato", "")) == "pizza":
 		var cfg: Dictionary = ramo_dados.get("pizza", {})
@@ -203,13 +226,13 @@ func avaliar(lanche: Dictionary, ramo_dados: Dictionary, rigoroso: bool = false)
 			nota -= float(cfg.get("nota_queimada", 2.5))
 		elif ponto_pizza == "cru":
 			nota -= 3.0
-		if not lanche.get("fatiada", false):
-			nota -= float(cfg.get("nota_sem_cortar", 0.5))
+		corte = CortePizza.avaliar(lanche, pedacos)
+		nota -= CortePizza.desconto(corte)
 	# minigame de mira: ingrediente que caiu torto
 	var miras: Array = lanche.get("mira", [])
 	nota -= Mira.penalidade_nota(miras)
 	return {"nota": clampf(nota, 0.0, 5.0), "erros": erros, "carne": pior_carne, "ponto_pizza": ponto_pizza, "fritas": veio_fritas,
-		"bebida": veio_bebida, "extra": veio_extra, "combo": combo_completo(lanche), "mira": miras}
+		"bebida": veio_bebida, "extra": veio_extra, "combo": combo_completo(lanche), "mira": miras, "corte": corte}
 
 
 ## Preço do pedido: a receita mais fritas e bebida, se pediu e vieram (a bebida só no sabor certo).
@@ -256,7 +279,8 @@ static func etapas(avaliacao: Dictionary) -> Dictionary:
 	else:
 		var c := str(avaliacao.get("carne", "ponto"))
 		ponto = {"ponto": 5.0, "": 5.0, "morna": 3.5, "mal_passada": 3.0, "cru": 1.0, "queimada": 1.0, "queimado": 1.0}.get(c, 3.0)
-	var montagem := clampf(5.0 - float(avaliacao.get("erros", 0)) * 1.5 - Mira.estrelas_perdidas(avaliacao.get("mira", [])), 0.0, 5.0)
+	var montagem := clampf(5.0 - float(avaliacao.get("erros", 0)) * 1.5 - Mira.estrelas_perdidas(avaliacao.get("mira", []))
+		- CortePizza.estrelas_perdidas(avaliacao.get("corte", {})), 0.0, 5.0)
 	return {"espera": snappedf(espera, 0.5), "ponto": ponto, "montagem": snappedf(montagem, 0.5)}
 
 

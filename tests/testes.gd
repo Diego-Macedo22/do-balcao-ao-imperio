@@ -56,6 +56,7 @@ func _ready() -> void:
 		_teste_clientes_fixos,
 		_teste_tutorial_e_demo,
 		_teste_pizza,
+		_teste_corte_pizza,
 		_teste_bancada_e_receitas,
 		_teste_coberturas_novas,
 		_teste_mecanicas_cozinha,
@@ -2336,6 +2337,117 @@ func _teste_tutorial_e_demo() -> void:
 	Dados.config["tutorial"] = false
 
 
+## Corte da pizza feito pelo jogador: contas, malhas, nota, e o minijogo com mouse e com teclado.
+func _teste_corte_pizza() -> void:
+	print("Pizza: corte do jogador (4, 6, 8 e 12), torto, repetido, nota e comando")
+	for n in [4, 6, 8, 12]:
+		var av := CortePizza.avaliar({"cortes": CortePizza.iguais(n, 0.3)}, n)
+		checar(av["n"] == n and av["nota"] == "perfeito" and CortePizza.desconto(av) == 0.0, "%d pedaços iguais: perfeito" % n)
+	var torto := [CortePizza.reta(Vector2(-1, 0.5), Vector2(1, 0.45)), CortePizza.reta(Vector2(0.55, -1), Vector2(0.6, 1))]
+	var at := CortePizza.avaliar({"cortes": torto}, 4)
+	checar(at["n"] == 4 and at["nota"] == "irregular", "4 pedaços bem desiguais: irregular (%.2f)" % at["desigual"])
+	checar(CortePizza.desconto(at) > 0.0 and CortePizza.desconto(at) < 1.5, "irregular perde nota, mas a pizza vale")
+	var mao := [CortePizza.reta(Vector2(-0.98, 0.06), Vector2(0.9, -0.03)), CortePizza.reta(Vector2(0.05, -0.95), Vector2(-0.04, 0.9))]
+	checar(CortePizza.avaliar({"cortes": mao}, 4)["nota"] == "perfeito", "mão um pouco torta ainda é perfeito (sem precisão de milímetro)")
+	checar(CortePizza.avaliar({"cortes": CortePizza.iguais(6)}, 8)["nota"] == "numero_errado", "6 quando pediu 8: número errado")
+	checar(CortePizza.avaliar({"cortes": []}, 8)["nota"] == "inteira", "sem cortar: inteira")
+	checar(CortePizza.contar([[-1, 0, 1, 0], [-1, 0.001, 1, 0.001]]) == 2, "corte em cima do outro não cria lasca")
+	checar(CortePizza.reta(Vector2(0.9, 0.9), Vector2(1.5, 0.2)).is_empty(), "reta fora da pizza não corta")
+	var soma := 0.0
+	for p in CortePizza.poligonos(torto + mao):
+		soma += CortePizza.area(p)
+	checar(absf(soma - CortePizza.area(CortePizza.circulo())) < 0.001, "os pedaços somam a pizza inteira")
+	Jogo.novo_jogo("mina")
+	Jogo.aplicar_demo()
+	var loja := Loja.new()
+	add_child(loja)
+	await _esperar(0.2)
+	var pizza := {"coberturas": ["massa", "molho_tomate", "queijo", "calabresa", "cebola"], "ponto": "pronto", "fatiada": false, "oregano": true, "seed": 5}
+	var t0 := Time.get_ticks_msec()
+	var doze := pizza.duplicate()
+	doze["cortes"] = CortePizza.iguais(12, 0.1)
+	var pedacos := CortePizza.pedacos(doze, "pronto")
+	print("    12 pedaços em %d ms" % (Time.get_ticks_msec() - t0))
+	checar(pedacos.size() == 12, "12 malhas de pedaço")
+	var tri := 0
+	var fora := 0
+	for p in pedacos:
+		var poli: PackedVector2Array = p["poli"]
+		for c in p["camadas"]:
+			var v: PackedVector3Array = c["v"]
+			tri += v.size() / 3
+			for i in range(0, v.size(), 3):
+				var m := (v[i] + v[i + 1] + v[i + 2]) / 3.0 / CortePizza.RAIO
+				if m.length() < 0.95 and not Geometry2D.is_point_in_polygon(Vector2(m.x, m.z), poli):
+					fora += 1
+	checar(fora < tri * 0.002, "cada pedaço só tem o que é dele (%d de %d fora)" % [fora, tri])
+	# o minijogo de verdade, pela tela
+	var bp: BancadaPizza = loja.bancada_pizza
+	bp.receber(pizza.duplicate(true))
+	var ped := Pedido.new()
+	ped.receita = "pizza_calabresa"
+	ped.pedacos = 4
+	loja.tickets.append(ped)
+	loja.abrir_pizza(bp)
+	await _esperar(0.5)
+	var tela := loja._tela_aberta as TelaPizza
+	tela._on_cortar()
+	await _esperar(0.6)
+	var mini := tela.palco.mini as MiniCortePizza
+	checar(mini != null and mini.quer == 4 and not mini.pode_confirmar(), "abre o corte sabendo que são 4; inteira não confirma")
+	for par in [[Vector2(-0.95, 0.05), Vector2(0.95, 0.0)], [Vector2(0.0, -0.95), Vector2(0.03, 0.95)]]:
+		var de := tela.palco._cam.unproject_position(mini.to_global(BancadaPizza.LUGAR_PIZZA + Vector3(par[0].x, 0.09, par[0].y) * MiniCortePizza.R))
+		var ate := tela.palco._cam.unproject_position(mini.to_global(BancadaPizza.LUGAR_PIZZA + Vector3(par[1].x, 0.09, par[1].y) * MiniCortePizza.R))
+		tela.palco.entrada(_clique(de, true))
+		await _esperar(0.05)
+		var mv := InputEventMouseMotion.new()
+		mv.position = ate
+		mv.relative = ate - de
+		tela.palco.entrada(mv)
+		await _esperar(0.05)
+		tela.palco.entrada(_clique(ate, false))
+		await _esperar(0.7)
+	checar(CortePizza.contar(bp.pizza.get("cortes", [])) == 4, "arrastar duas vezes: 4 pedaços (%d)" % CortePizza.contar(bp.pizza.get("cortes", [])))
+	checar(mini._nos.size() == 4 and (mini._nos[0] as Node3D).position.length() > 0.003, "os pedaços se afastam")
+	mini.por_tecla = true
+	tela.palco._por_mouse = false
+	mini._ang = 0.8
+	await _esperar(0.1)
+	var tecla := InputEventAction.new()
+	tecla.action = "interagir_tecla"
+	tecla.pressed = true
+	tela.palco.entrada(tecla)
+	await _esperar(0.7)
+	checar(CortePizza.contar(bp.pizza["cortes"]) == 6, "teclado: Espaço corta onde a carretilha está (%d)" % CortePizza.contar(bp.pizza["cortes"]))
+	checar(mini.dica().contains("6"), "avisa que passou do pedido")
+	bp.pizza["cortes"] = CortePizza.iguais(4)
+	tela.palco._confirmar()
+	await _esperar(1.6)
+	checar(tela.palco == null and bp._visual_pizza.visible, "confirmou: volta pra bancada")
+	ped.pedacos = 4
+	var lanche := bp.servir()
+	var ramo := Dados.ramo("lanchonete")
+	lanche["ingredientes"] = ped.esperado(ramo)
+	checar(is_equal_approx(float(ped.avaliar(lanche, ramo)["nota"]), 5.0), "4 de 4, iguais: nota 5")
+	ped.pedacos = 8
+	checar(float(ped.avaliar(lanche, ramo)["nota"]) < 4.5 and Pedido.etapas(ped.avaliar(lanche, ramo))["montagem"] < 5.0, "8 pedidos e 4 cortados: perde nota e estrela")
+	checar(ped.resumo().contains("8"), "o ticket diz quantos pedaços")
+	lanche["mira"] = ["torto"]
+	ped.pedacos = 4
+	checar(float(ped.avaliar(lanche, ramo)["nota"]) < 5.0, "a mira da pizza (molho torto) agora conta na nota")
+	loja.fechar_tela()
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+func _clique(pos: Vector2, apertou: bool) -> InputEventMouseButton:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = apertou
+	e.position = pos
+	return e
+
+
 func _teste_pizza() -> void:
 	print("Pizza montável (peças do Duet): bancada, forno, carretilha e entrega")
 	Jogo.novo_jogo("mina")
@@ -2395,9 +2507,10 @@ func _teste_pizza() -> void:
 	checar(j.mao_vazia() and bp.assada(), "volta pra bancada pra finalizar")
 	checar(not bp.pode("calabresa"), "assada não leva mais cobertura")
 	checar(bp.por_oregano(), "orégano")
-	checar(bp.cortar(), "carretilha")
-	await _esperar(1.5)
-	checar(bp.pizza.get("fatiada", false) and bp.find_child("Corte2", true, false) != null, "cortada em 6 (três traços)")
+	for c in CortePizza.iguais(6):
+		checar(bp.cortar(c), "passada da carretilha")
+	checar(bp.pizza.get("fatiada", false) and bp.find_child("Fatias", true, false) != null
+		and CortePizza.contar(bp.pizza["cortes"]) == 6, "cortada em 6 pedaços de verdade")
 	var lanche := bp.servir()
 	checar(lanche.get("prato", "") == "pizza" and lanche["ingredientes"] == ["massa", "molho_tomate", "queijo", "calabresa"]
 		and lanche["fatiada"] and lanche["oregano"], "servir: vira lanche de pizza")
@@ -2410,8 +2523,11 @@ func _teste_pizza() -> void:
 	lanche["ingredientes"].append("cebola")
 	checar(is_equal_approx(float(p.avaliar(lanche, ramo)["nota"]), 5.0), "calabresa completa, assada e cortada: nota 5")
 	lanche["fatiada"] = false
+	var cortes: Array = lanche["cortes"]
+	lanche["cortes"] = []
 	checar(float(p.avaliar(lanche, ramo)["nota"]) < 5.0, "sem cortar perde um pouco")
 	lanche["fatiada"] = true
+	lanche["cortes"] = cortes
 	lanche["ponto"] = "queimado"
 	checar(float(p.avaliar(lanche, ramo)["nota"]) <= 2.5, "queimada amarga a nota")
 	# queimar no forno

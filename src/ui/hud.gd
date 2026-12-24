@@ -129,6 +129,7 @@ func _ready() -> void:
 	_toque.loja = loja
 	add_child(_toque)
 
+	Eventos.avisos_visiveis.connect(func(sim: bool): _avisos.visible = sim)  # no minijogo o alto da tela é da dica
 	Eventos.aviso.connect(_on_aviso)
 	Eventos.aviso_imagem.connect(func(texto: String, imagem: Texture2D): _on_aviso(texto, "fixo", imagem))
 	Eventos.nivel_subiu.connect(_on_nivel)

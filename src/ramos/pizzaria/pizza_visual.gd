@@ -5,8 +5,8 @@ extends RefCounted
 ## As coberturas de um tipo saem numa MultiMesh só (um draw call por tipo, leve no celular).
 ##
 ## pizza = {"coberturas": ["massa", "molho_tomate", "queijo", "calabresa", "calabresa", ...] (cada toque),
-##          "ponto": "cru"|"pronto"|"queimado", "fatiada": bool, "oregano": bool, "seed": int}
-## Os filhos têm nome (Massa, Molho, Queijo, Rodada<i>, Oregano, Corte<k>) pra bancada animar o que entrou.
+##          "ponto": "cru"|"pronto"|"queimado", "fatiada": bool, "cortes": [...], "oregano": bool, "seed": int}
+## Os filhos têm nome (Massa, Molho, Queijo, Rodada<i>, Oregano; cortada: Fatias, ver CortePizza) pra bancada animar o que entrou.
 
 const RAMO := "pizzaria"
 const ESCALA := 0.85  # como as outras comidas e móveis: o Duet fez na escala adulta (pizza de 32 cm)
@@ -62,6 +62,11 @@ static func criar(pizza: Dictionary, estagio := "") -> Node3D:
 	var cob: Array = pizza.get("coberturas", [])
 	if not cob.has("massa"):
 		return raiz
+	if not CortePizza.cortes(pizza).is_empty():  # cortada: os pedaços de verdade, cada um no seu lugar
+		var fatias := CortePizza.junta(pizza, estagio, int(pizza.get("comidos", 0)))
+		fatias.name = "Fatias"
+		corpo.add_child(fatias)
+		return raiz
 	var est_massa := "cru" if estagio in ["cru", "assando"] else estagio
 	var massa := _camada("massa_aberta_" + est_massa, 0.32, 0.013, Color("#F1DDB0"))
 	massa.name = "Massa"
@@ -95,33 +100,15 @@ static func criar(pizza: Dictionary, estagio := "") -> Node3D:
 		ore.name = "Oregano"
 		ore.position.y = y + 0.004
 		corpo.add_child(ore)
-	if pizza.get("fatiada", false):
-		for k in 3:
-			var corte := linha_de_corte(k)
-			corte.position.y = y + 0.006
-			corpo.add_child(corte)
 	return raiz
 
 
-## Um traço do corte da carretilha (k = 0, 1, 2: a 0°, 60° e 120°): 6 fatias.
 ## Minigame de mira: molho/queijo que caiu fora do meio fica fora do meio (desvio em metros da bancada).
 static func _desviar(camada: Node3D, pizza: Dictionary, ing: String) -> void:
 	var d = pizza.get("desvios", {}).get(ing)
 	if d is Array and d.size() == 2:
 		camada.position.x += float(d[0]) / ESCALA
 		camada.position.z += float(d[1]) / ESCALA
-
-
-static func linha_de_corte(k: int) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.name = "Corte%d" % k
-	var m := BoxMesh.new()
-	m.size = Vector3(0.31, 0.004, 0.0035)
-	mi.mesh = m
-	mi.material_override = Visuais.material(Color(0.42, 0.25, 0.13))
-	mi.rotation.y = k * PI / 3.0
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return mi
 
 
 ## Onde cada peça de cada toque de cobertura fica (no espaço do Corpo, sem a altura).

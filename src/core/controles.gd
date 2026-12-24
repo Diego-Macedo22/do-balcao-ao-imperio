@@ -10,6 +10,7 @@ static func configurar() -> void:
 	_acao("mover_direita", [KEY_D, KEY_RIGHT], [], [[JOY_AXIS_LEFT_X, 1.0]])
 	_acao("interagir", [], [MOUSE_BUTTON_LEFT], [])
 	_acao("interagir_tecla", [KEY_E, KEY_SPACE], [], [], [JOY_BUTTON_A])
+	_acao("confirmar", [KEY_ENTER, KEY_KP_ENTER], [], [], [JOY_BUTTON_X])  # termina a etapa do minijogo
 	_acao("soltar", [KEY_Q], [MOUSE_BUTTON_RIGHT], [], [JOY_BUTTON_B])
 	_acao("mover", [KEY_F], [], [], [JOY_BUTTON_Y])
 	_acao("vender", [KEY_V], [], [], [JOY_BUTTON_X])

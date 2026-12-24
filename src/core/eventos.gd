@@ -2,6 +2,7 @@ extends Node
 ## Barramento de sinais: quem quer saber de algo escuta aqui, sem depender de quem emite.
 
 signal dinheiro_mudou(valor: float)
+signal avisos_visiveis(sim: bool)  # esconde os avisos durante um minijogo
 signal aviso(texto: String, tipo: String)  # tipo: "info", "bom", "ruim"
 signal aviso_imagem(texto: String, imagem: Texture2D)  # aviso com retrato (cliente fixo chegando)
 signal fase_mudou(fase: String)

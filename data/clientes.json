@@ -54,6 +54,7 @@
     "Mas tira o {ing}, por favor.",
     "Se vier {ing} eu choro."
   ],
+  "falas_pedacos": ["Cortada em {n}, por favor!", "Em {n} pedaços!", "Corta em {n} pra mim?"],
   "falas_fritas": ["E uma fritas!", "Com batata frita, por favor.", "Capricha nas fritas!"],
   "falas_bebida": ["E um {bebida}!", "Pra beber, {bebida}.", "Com {bebida} bem gelado!"],
   "falas_extra": ["E {extra} também!", "Me vê {extra} junto.", "Ah, e {extra}, por favor!"],

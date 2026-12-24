@@ -167,7 +167,7 @@ func copia_da_comida() -> Node3D:
 	var raiz := Node3D.new()
 	var tipo := "pizza" if PizzaVisual.eh_lanche_pizza(lanche) else Pratos.prato(lanche.get("ingredientes", []))
 	if tipo == "pizza":
-		raiz.add_child(_fatia())
+		raiz.add_child(_fatia_de_verdade() if _fatias() > 1 else _fatia())
 	elif tipo == "asinhas":
 		raiz.add_child(Pratos.peca("asinha"))
 	else:
@@ -186,6 +186,22 @@ func copia_da_bebida() -> Node3D:
 	c.scale = Vector3.ONE * 0.62
 	raiz.add_child(c)
 	return raiz
+
+
+## O próximo pedaço da pizza dele, com a ponta pra boca.
+func _fatia_de_verdade() -> Node3D:
+	var lista := CortePizza.pedacos(lanche, str(lanche.get("ponto", "pronto")))
+	var p: Dictionary = lista[mini(int(lanche.get("comidos", 0)), lista.size() - 1)]
+	var raiz := Node3D.new()
+	var no := CortePizza.no_do_pedaco(p)
+	var m: Vector2 = p["meio"]
+	no.position = Vector3(-m.x, 0, -m.y)
+	raiz.add_child(no)
+	raiz.rotation.y = atan2(m.x, m.y) * -1.0
+	raiz.scale = Vector3.ONE * PizzaVisual.ESCALA * ESCALA_LANCHE
+	var fora := Node3D.new()
+	fora.add_child(raiz)
+	return fora
 
 
 ## Fatia de pizza pra segurar: massa, queijo e duas rodelas.
@@ -227,6 +243,10 @@ func na_mao(o_que: String, sim: bool) -> void:
 			copo.visible = not sim
 
 
+func _fatias() -> int:
+	return CortePizza.contar(CortePizza.cortes(lanche)) if PizzaVisual.eh_lanche_pizza(lanche) else 0
+
+
 ## Pizza e balde ficam na mesa: ele pega só um pedaço.
 func _inteira() -> bool:
 	return not PizzaVisual.eh_lanche_pizza(lanche) and Pratos.prato(lanche.get("ingredientes", [])) != "asinhas"
@@ -241,7 +261,18 @@ func comer(fracao: float) -> void:
 	if sujo:
 		return
 	comido = clampf(fracao, 0.0, 1.0)
-	if _comida != null:
+	if _comida != null and _fatias() > 1:  # pizza cortada: somem os pedaços, um a um
+		var foram := mini(int(comido * _fatias()), _fatias() - 1)
+		if foram != int(lanche.get("comidos", 0)):
+			lanche["comidos"] = foram
+			var velha := _comida.get_child(0) as Node3D
+			var nova := PizzaVisual.criar(lanche)
+			nova.scale = velha.scale
+			_comida.add_child(nova)
+			_comida.move_child(nova, 0)
+			_comida.remove_child(velha)
+			velha.queue_free()
+	elif _comida != null:
 		_comida.scale = Vector3.ONE * maxf(0.05, 1.0 - comido * 0.85)
 	var copo := _visual.find_child("Bebida", false, false) as Node3D
 	if copo != null:
