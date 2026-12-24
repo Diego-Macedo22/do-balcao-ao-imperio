@@ -1,5 +1,5 @@
 extends Node
-## Testes do Claude. Rodar: godot --headless res://tests/testes.tscn
+## Testes do Claude. Rodar: tests/rodar.sh (em paralelo) ou godot --headless res://tests/testes.tscn
 ## Sai com código 0 se tudo passou, 1 se algo falhou.
 
 var _falhas := 0
@@ -14,57 +14,71 @@ func _ready() -> void:
 	Dados.config["tutorial"] = false  # o tutorial tem o teste dele (_teste_tutorial_e_demo)
 	Dados.config["cartao_receita_nova"] = false  # o cartão "Receita nova!" tem o teste dele (_teste_mecanicas_cozinha)
 	Dados.config["cidade"] = {"ligada": false, "perto": 170.0}  # a cidade tem o teste dela (_teste_cidade): sem ela, a loja monta rápido
-	_testes_pedido()
-	_testes_economia()
-	_testes_save()
-	await _teste_atendimento_completo()
-	await _teste_funcionario()
-	await _teste_funcionario_sobras()
-	await _teste_funcionario_fogao_peixe()
-	await _teste_layout_e_caminhos()
-	await _teste_clientes_nao_se_atravessam()
-	await _teste_mover_moveis()
-	await _teste_entrega()
-	await _teste_chapa()
-	await _teste_fritadeira()
-	await _teste_fogao_e_dupla()
-	await _teste_bebidas_e_combo()
-	await _teste_cafe_e_milkshake()
-	await _teste_extras_e_decoracao()
-	await _teste_equipe_nova()
-	await _teste_ferramentas()
-	await _teste_zelador_ferramentas()
-	await _teste_cozinha()
-	_testes_negociacao()
-	await _teste_vender_movel()
-	await _teste_catalogo()
-	await _teste_em_cima()
-	await _teste_mesa()
-	await _teste_progressao()
-	await _teste_vinhetas()
-	await _teste_reforma_e_charme()
-	await _teste_coracoes()
-	await _teste_clientes_fixos()
-	await _teste_tutorial_e_demo()
-	await _teste_pizza()
-	await _teste_bancada_e_receitas()
-	_teste_coberturas_novas()
-	await _teste_mecanicas_cozinha()
-	await _teste_telas_cabem()
-	await _teste_mira()
-	await _teste_pratos_novos()
-	await _teste_cidade()
-	await _teste_pilha_caixas()
-	await _teste_delivery()
-	await _teste_dia_especial()
-	await _teste_especial_e_fluxo()
-	_teste_carreira()
-	await _teste_decoracao_local()
-	await _teste_bandeja_solta()
-	await _teste_obra()
-	await _teste_modo_obra()
-	await _teste_andar2()
-	await _teste_moto()
+	# `-- parte/partes` (ex.: `-- 0/4`) roda só uma fatia: tests/rodar.sh abre as fatias em paralelo.
+	# Sem argumento roda tudo num processo só, na ordem de sempre.
+	var parte := 0
+	var partes := 1
+	for arg in OS.get_cmdline_user_args():
+		if arg.contains("/"):
+			parte = int(arg.get_slice("/", 0))
+			partes = int(arg.get_slice("/", 1))
+	var testes: Array[Callable] = [_testes_pedido,
+		_testes_economia,
+		_testes_save,
+		_teste_atendimento_completo,
+		_teste_funcionario,
+		_teste_funcionario_sobras,
+		_teste_funcionario_fogao_peixe,
+		_teste_layout_e_caminhos,
+		_teste_clientes_nao_se_atravessam,
+		_teste_mover_moveis,
+		_teste_entrega,
+		_teste_chapa,
+		_teste_fritadeira,
+		_teste_fogao_e_dupla,
+		_teste_bebidas_e_combo,
+		_teste_cafe_e_milkshake,
+		_teste_extras_e_decoracao,
+		_teste_equipe_nova,
+		_teste_ferramentas,
+		_teste_zelador_ferramentas,
+		_teste_cozinha,
+		_testes_negociacao,
+		_teste_vender_movel,
+		_teste_catalogo,
+		_teste_em_cima,
+		_teste_mesa,
+		_teste_progressao,
+		_teste_vinhetas,
+		_teste_reforma_e_charme,
+		_teste_coracoes,
+		_teste_clientes_fixos,
+		_teste_tutorial_e_demo,
+		_teste_pizza,
+		_teste_bancada_e_receitas,
+		_teste_coberturas_novas,
+		_teste_mecanicas_cozinha,
+		_teste_telas_cabem,
+		_teste_mira,
+		_teste_pratos_novos,
+		_teste_cidade,
+		_teste_pilha_caixas,
+		_teste_delivery,
+		_teste_dia_especial,
+		_teste_especial_e_fluxo,
+		_teste_carreira,
+		_teste_decoracao_local,
+		_teste_bandeja_solta,
+		_teste_obra,
+		_teste_modo_obra,
+		_teste_andar2,
+		_teste_moto]
+	for i in testes.size():
+		if i % partes != parte:
+			continue
+		var t0 := Time.get_ticks_msec()
+		await testes[i].call()
+		print("tempo %s %.1fs" % [testes[i].get_method(), (Time.get_ticks_msec() - t0) / 1000.0])
 	var faltando: Array = Visuais.faltando.keys()
 	faltando.sort()
 	print("\nVisuais faltando (%d):\n  %s" % [faltando.size(), "\n  ".join(faltando)])

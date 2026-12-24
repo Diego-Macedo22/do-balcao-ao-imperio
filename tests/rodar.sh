@@ -1,0 +1,14 @@
+#!/bin/bash
+# Suite inteira em fatias paralelas: os testes quase so esperam timers, entao um processo so levava 3m30.
+# Uso: tests/rodar.sh [fatias]   (sai com 1 se algo falhou ou se uma fatia nao terminou)
+cd "$(dirname "$0")/.." || exit 1
+N=${1:-6}; D=$(mktemp -d); pids=()
+for ((i = 0; i < N; i++)); do
+	timeout 400 godot --headless res://tests/testes.tscn -- "$i/$N" >"$D/$i.log" 2>&1 & pids+=($!)
+done
+ruim=0
+for ((i = 0; i < N; i++)); do wait "${pids[$i]}" || { ruim=1; echo "fatia $i saiu com erro"; }; done
+grep -hE "FALHOU|SCRIPT ERROR|Parse Error" -A2 "$D"/*.log
+grep -hoE "^[0-9]+/[0-9]+ testes" "$D"/*.log | awk -F'[/ ]' '{a+=$1;b+=$2;n++}END{printf "%d/%d testes passaram (%d fatias)\n",a,b,n}'
+echo "logs em $D"
+exit $ruim
