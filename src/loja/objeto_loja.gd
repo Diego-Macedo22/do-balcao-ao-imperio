@@ -78,14 +78,40 @@ static func _ladrilho(opcoes: Dictionary, t: Vector3) -> Node3D:
 	raiz.name = "Visual"
 	var em_z := t.z > t.x
 	var meia := Vector3(t.x / 2.0, t.y, t.z) if em_z else Vector3(t.x, t.y, t.z / 2.0)
-	var desloc := Vector3(t.x / 4.0, 0, 0) if em_z else Vector3(0, 0, t.z / 4.0)
 	for lado in [[frente, 1.0], [tras, -1.0]]:
 		var v := Visuais.ladrilhar("construcao", str(lado[0]), meia)
 		if v == null:
 			return Visuais.ladrilhar("construcao", frente, t)
+		# o módulo tem espessura própria (15 cm): a face de fora fica rente à da colisão. Centrada na metade, ela
+		# passava 2,5 cm da colisão e engolia o que fica encostado na parede (mofo do Dia 0, quadro)
+		var folga := (t.x if em_z else t.z) / 2.0 - _meia_espessura(v, em_z)
+		var desloc := Vector3(folga, 0, 0) if em_z else Vector3(0, 0, folga)
 		v.position = desloc * float(lado[1])
 		raiz.add_child(v)
 	return raiz
+
+
+static func _meia_espessura(v: Node3D, em_z: bool) -> float:
+	var m := 0.0
+	for g: MultiMeshInstance3D in v.find_children("*", "MultiMeshInstance3D", true, false):
+		var b := g.multimesh.get_aabb()
+		m = maxf(m, b.end.x if em_z else b.end.z)
+	return m
+
+
+## Quanto a face desenhada fica pra dentro da caixa de colisão (parede de um módulo só: 2,5 cm). Quem encosta
+## alguma coisa na parede por raio (mofo) desconta isto pra não flutuar nem ficar engolido (negativo: passa da caixa).
+func recuo_da_face() -> float:
+	if visual == null or tamanho.y <= 1.0:
+		return 0.0
+	var em_z := tamanho.z > tamanho.x
+	var m := 0.0
+	for g: MultiMeshInstance3D in visual.find_children("*", "MultiMeshInstance3D", true, false):
+		var pai := g.get_parent() as Node3D
+		var fora := pai.position if pai != visual else Vector3.ZERO
+		var b := g.multimesh.get_aabb()
+		m = maxf(m, (fora.x + b.end.x) if em_z else (fora.z + b.end.z))
+	return minf(tamanho.x, tamanho.z) / 2.0 - m if m > 0.0 else 0.0
 
 
 func acao(_jogador: Jogador) -> String:

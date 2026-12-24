@@ -4,34 +4,24 @@ extends Node3D
 ## sujo, teias nos cantos e mofo nas paredes. Ele acha a vassoura e o balde com pano encostados no canto
 ## da cozinha, acende a luz no interruptor da entrada, limpa tudo e monta os móveis que esperam em
 ## caixas no salão (Jogo.encomendas). Com tudo pronto, a porta vira "Abrir no Dia 1".
-## Texturas de sujeira, teia e mofo são geradas aqui até a Marin mandar as dela (assets/texturas/dia0/).
+## Tudo que aparece sujo dá pra limpar e está na lista: nada de mancha só de enfeite. O desenho é do VisualSujeira.
 
 const SUJEIRAS := 12
-const TEIAS := [  # cantos perto do teto: (x, z) do canto e pra onde a teia olha (centro da sala)
-	[Vector3(-4.35, 2.62, -3.85), Vector3(1, 0, 1)], [Vector3(4.35, 2.62, -3.85), Vector3(-1, 0, 1)],
-	[Vector3(-4.35, 2.62, 6.85), Vector3(1, 0, -1)], [Vector3(4.35, 2.62, 6.85), Vector3(-1, 0, -1)],
-	[Vector3(-4.35, 2.62, -1.95), Vector3(1, 0, 1)], [Vector3(4.35, 2.62, -1.65), Vector3(-1, 0, -1)],
-]
-const MOFOS := [  # de onde sai o raio (dentro) e pra onde vai (a parede que ele acha)
-	[Vector3(-3.6, 1.9, -3.2), Vector3(0, 0, -1)], [Vector3(2.6, 0.7, -3.2), Vector3(0, 0, -1)],
-	[Vector3(-3.0, 1.5, 3.0), Vector3(-1, 0, 0)], [Vector3(3.0, 0.8, 4.6), Vector3(1, 0, 0)],
-	[Vector3(-2.8, 2.1, 5.0), Vector3(0, 0, 1)], [Vector3(4.2, 1.7, 0.6), Vector3(0, 0, -1)],
-]
-const AREA_SALAO := Rect2(-4.0, 0.8, 8.0, 5.6)
-const AREA_COZINHA := Rect2(-5.2, -4.2, 10.4, 1.9)
+const MANCHAS := 7  # encardido no chão: sai com o esfregão
+const N_MOFOS := 6
+const FORRO := 2.93
+const LONGE := 1.05  # m entre uma sujeira do chão e outra: cada uma se vê e se mira sozinha
+const LONGE_MOFO := 1.7
 
 var loja: Loja
 var luz_acesa := false
 var teias: Array = []
 var mofos: Array = []
-var _po: Array = []  # manchas de pó no chão (somem conforme varre)
-var _sujeira_inicial := 1
 var _cartao: PanelContainer
 var _texto: Label
 var _relogio := 0.0
 var _avisou_pronto := false
 var _rng := RandomNumberGenerator.new()
-static var _tex: Dictionary = {}
 
 
 func iniciar(p_loja: Loja) -> void:
@@ -39,47 +29,158 @@ func iniciar(p_loja: Loja) -> void:
 	name = "DiaZero"
 	_rng.seed = 2026
 	loja.acender_luzes(false)
-	for i in SUJEIRAS:
-		var s := Sujeira.new()
-		s.name = "Sujeira"
-		loja.add_child(s)
-		s.preparar(loja, "sujeira")
-		var area := AREA_SALAO if i % 3 != 0 else AREA_COZINHA
-		s.position = Vector3(_rng.randf_range(area.position.x, area.end.x), 0, _rng.randf_range(area.position.y, area.end.y))
-		loja.sujeiras.append(s)
-	_sujeira_inicial = loja.sujeiras.size()
-	for i in 9:
-		var area := AREA_SALAO if i % 2 == 0 else AREA_COZINHA
-		var po := _quad(textura("po"), Vector2.ONE * _rng.randf_range(1.2, 2.2))
-		po.rotation = Vector3(-PI / 2.0, _rng.randf() * TAU, 0)
-		po.position = Vector3(_rng.randf_range(area.position.x, area.end.x), 0.012 + i * 0.001, _rng.randf_range(area.position.y, area.end.y))
-		add_child(po)
-		_po.append(po)
-	for t in TEIAS:
+	_sujar_chao()
+	for q in _quinas():
 		var a := Abandono.new()
-		a.criar(self, "teia", t[0], t[1])
+		a.criar(self, "teia", q[0], q[1])
 		teias.append(a)
 	_montar_cartao()
 	Eventos.avisar(Dados.t("dia0_chegada"), "info")
+	Eventos.mao_mudou.connect(_destacar)
 	# paredes e interruptor: espera a física enxergar as paredes recém-montadas pros raios acharem a parede
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	_interruptor()
-	var espaco := get_world_3d().direct_space_state
-	for m in MOFOS:
-		var q := PhysicsRayQueryParameters3D.create(m[0], m[0] + (m[1] as Vector3) * 6.0, 1)
-		var hit := espaco.intersect_ray(q)
-		if hit.is_empty():
-			continue
+	for i in N_MOFOS:
+		var p := _parede_livre()
+		if p.is_empty():
+			break
 		var a := Abandono.new()
-		a.criar(self, "mofo", hit["position"], hit["normal"])
+		a.criar(self, "mofo", p[0], p[1])
 		mofos.append(a)
 
 
-## O que ainda falta: {"luz", "sujeira", "teias", "mofo", "moveis"} (0 = feito).
+func sorte() -> RandomNumberGenerator:
+	return _rng
+
+
+# --- Onde a sujeira fica -----------------------------------------------------------------
+# Tudo sai do tamanho da loja e das peças de agora (nunca de coordenada fixa): com a loja menor, as posições
+# escritas à mão tinham ficado do lado de fora, dentro da parede ou embaixo de móvel.
+
+func _sujar_chao() -> void:
+	var caixas := loja.entregas.caixas if loja.entregas != null else []
+	# fora do pé dos móveis e das caixas de papelão: já na chegada dá pra ver tudo
+	var livres: Array = loja.nav.celulas_livres_em(loja.retangulo_lote().grow(-0.55)).filter(func(c):
+		return caixas.all(func(k): return Vector2(k.position.x - c.x, k.position.z - c.z).length() > 0.75))
+	for i in range(livres.size() - 1, 0, -1):
+		var k := _rng.randi() % (i + 1)
+		var t: Vector3 = livres[i]
+		livres[i] = livres[k]
+		livres[k] = t
+	var z := loja.z_cozinha()
+	var na_cozinha := livres.filter(func(c): return c.z < z - 0.4)
+	var no_salao := livres.filter(func(c): return c.z > z + 0.4)
+	for i in SUJEIRAS + MANCHAS:
+		var mancha := i % 3 == 2 and loja.sujeiras.filter(func(s): return s.eh_mancha()).size() < MANCHAS or i >= SUJEIRAS + MANCHAS - 1
+		var onde: Array = na_cozinha if i % 4 == 0 else no_salao
+		var c = _celula_longe(onde)
+		if c == null:
+			c = _celula_longe(livres)
+		if c == null:
+			break  # loja lotada de móvel: menos sujeira, mas nenhuma escondida
+		var s := Sujeira.new()
+		s.name = "Mancha" if mancha else "Sujeira"
+		loja.add_child(s)
+		s.preparar(loja, "encardido" if mancha else "sujeira", _rng.randf_range(0.8, 1.05) if mancha else 0.7)
+		s.position = c
+		loja.sujeiras.append(s)
+
+
+func _celula_longe(lista: Array) -> Variant:
+	for c: Vector3 in lista:
+		if loja.sujeiras.all(func(s): return s.position.distance_to(c) >= LONGE):
+			return c
+	return null
+
+
+## [quina no alto, pra onde a teia olha]: as quatro da loja e uma de cada lado da parede da cozinha.
+func _quinas() -> Array:
+	var r := loja.retangulo_lote()
+	var z := loja.z_cozinha()
+	var res := []
+	for canto in [[r.position.x, r.position.y, 1, 1], [r.end.x, r.position.y, -1, 1], [r.position.x, r.end.y, 1, -1],
+			[r.end.x, r.end.y, -1, -1], [r.position.x, z + 0.1, 1, 1], [r.end.x, z - 0.1, -1, -1]]:
+		res.append([Vector3(canto[0], FORRO, canto[1]), Vector3(canto[2], 0, canto[3])])
+	return res
+
+
+## [ponto na face da parede, normal] num pedaço de parede à vista (nada na frente), longe dos outros mofos. [] = não achou.
+func _parede_livre() -> Array:
+	var r := loja.retangulo_lote()
+	var z := loja.z_cozinha()
+	for tentativa in 80:
+		var cozinha := tentativa % 3 == 0
+		var z0 := r.position.y if cozinha else z
+		var z1 := z if cozinha else r.end.y
+		var de := Vector3(_rng.randf_range(r.position.x + 1.0, r.end.x - 1.0), _rng.randf_range(1.45, 2.05), _rng.randf_range(z0 + 1.0, z1 - 1.0))
+		var dir: Vector3 = [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK][_rng.randi() % 4]
+		var p := _ponto_na_parede(de, dir)
+		if p.is_empty():
+			continue
+		if mofos.all(func(m): return m.global_position.distance_to(p[0]) >= LONGE_MOFO):
+			return p
+	return []
+
+
+## Raio até a parede: só vale parede inteira (não porta, janela nem móvel) com espaço pro mofo dos dois lados.
+func _ponto_na_parede(de: Vector3, dir: Vector3) -> Array:
+	var espaco := get_world_3d().direct_space_state
+	var lado := dir.cross(Vector3.UP) * 0.5
+	var res := []
+	for d in [Vector3.ZERO, lado, -lado]:
+		var q := PhysicsRayQueryParameters3D.create(de + d, de + d + dir * 12.0, 1)
+		q.exclude = [loja.jogador.get_rid()]
+		var hit := espaco.intersect_ray(q)
+		var o := hit.get("collider") as ObjetoLoja
+		if o == null or not (o.id_peca == "parede" or o.id_peca in Loja.CASCA) or (hit["normal"] as Vector3).dot(dir) > -0.9:
+			return []
+		var face: Vector3 = hit["position"] - (hit["normal"] as Vector3) * o.recuo_da_face()
+		if res.is_empty():
+			res = [face, hit["normal"]]
+		elif absf((face - (res[0] as Vector3)).dot(dir)) > 0.02:
+			return []  # quina: metade do mofo ficaria no ar
+	return res
+
+
+## Móvel montado (ou parede mudada) em cima da sujeira: ela vai pro lugar livre mais perto, senão o Dia 0 não acaba.
+func arrumar() -> void:
+	await get_tree().physics_frame  # a colisão do móvel novo já conta
+	await get_tree().physics_frame
+	if loja == null or not is_inside_tree():
+		return
+	var espaco := get_world_3d().direct_space_state
+	for m: Abandono in mofos.duplicate():
+		var n := m.global_basis.z
+		var q := PhysicsRayQueryParameters3D.create(m.global_position + n * 0.9, m.global_position - n * 0.3, 1)
+		q.exclude = [loja.jogador.get_rid()]
+		var hit := espaco.intersect_ray(q)
+		var o := hit.get("collider") as ObjetoLoja
+		if o != null and (o.id_peca == "parede" or o.id_peca in Loja.CASCA):
+			continue
+		mofos.erase(m)
+		var p := _parede_livre()
+		if p.is_empty():
+			mofos.append(m)
+			continue
+		var novo := Abandono.new()
+		novo.criar(self, "mofo", p[0], p[1])
+		mofos.append(novo)
+		m.queue_free()
+
+
+## Com a ferramenta na mão, o que ela limpa pulsa de leve: dá pra achar o que falta sem caçar.
+func _destacar() -> void:
+	var j := loja.jogador
+	VisualSujeira.destacar(["sujeira", "teia"], 1.0 if j.segura("vassoura") else 0.0)
+	VisualSujeira.destacar(["mancha", "mancha_chao", "mofo"], 1.0 if j.segura("esfregao") or j.segura("spray") else 0.0)
+
+
+## O que ainda falta: {"luz", "sujeira", "manchas", "teias", "mofo", "moveis"} (0 = feito).
 func pendencias() -> Dictionary:
 	var montando := 1 if loja.construcao != null and loja.construcao.carregando() else 0
-	return {"luz": 0 if luz_acesa else 1, "sujeira": loja.sujeiras.size(), "teias": teias.size(),
+	var manchas := loja.sujeiras.filter(func(s): return s.eh_mancha()).size()
+	return {"luz": 0 if luz_acesa else 1, "sujeira": loja.sujeiras.size() - manchas, "manchas": manchas, "teias": teias.size(),
 		"mofo": mofos.size(), "moveis": Jogo.encomendas.size() + montando}
 
 
@@ -107,7 +208,7 @@ func acender() -> void:
 	if luz_acesa:
 		return
 	luz_acesa = true
-	Visuais.tocar("pegar")
+	Visuais.tocar("lampada_acende")
 	loja.acender_luzes(true, true)
 	Eventos.avisar(Dados.t("dia0_luz"), "bom")
 
@@ -119,11 +220,6 @@ func limpou(a: Abandono) -> void:
 
 
 func _process(delta: float) -> void:
-	# o pó do chão some junto com a sujeira varrida
-	var f := clampf(float(loja.sujeiras.size()) / maxf(1.0, float(_sujeira_inicial)), 0.0, 1.0)
-	for po in _po:
-		var m := (po as MeshInstance3D).material_override as StandardMaterial3D
-		m.albedo_color.a = lerpf(m.albedo_color.a, f, minf(1.0, delta * 3.0))
 	_relogio -= delta
 	if _relogio <= 0.0:
 		_relogio = 0.3
@@ -135,10 +231,12 @@ func _conferir() -> void:
 		return
 	var p := pendencias()
 	var linhas: Array = []
-	for k in ["luz", "sujeira", "teias", "mofo", "moveis"]:
+	for k in ["luz", "sujeira", "manchas", "teias", "mofo", "moveis"]:
 		var n := int(p[k])
 		linhas.append(("✔ " if n == 0 else "• ") + Dados.t("dia0_item_" + k, {"n": n}))
-	_texto.text = "\n".join(linhas)
+	var t := "\n".join(linhas)
+	if t != _texto.text:
+		_texto.text = t
 	if pronto() and not _avisou_pronto:
 		_avisou_pronto = true
 		Visuais.tocar("comemoracao")
@@ -155,16 +253,17 @@ func _montar_cartao() -> void:
 	_cartao.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	var v := VBoxContainer.new()
 	_cartao.add_child(v)
-	v.add_child(Tema.rotulo(Dados.t("dia0_titulo"), 24, Tema.DESTAQUE))
+	v.add_child(Tema.rotulo(Dados.t("dia0_titulo"), 20, Tema.DESTAQUE))
 	_texto = Tema.rotulo("", 18)
 	v.add_child(_texto)
 	loja.hud.add_child(_cartao)
 	_cartao.offset_left = -360
 	_cartao.offset_right = -24
-	_cartao.offset_top = 120
+	_cartao.offset_top = 186  # embaixo do botão Obra (ele ficava escondido atrás do cartão)
 
 
 func sair() -> void:
+	VisualSujeira.destacar(["sujeira", "teia", "mancha", "mancha_chao", "mofo"], 0.0)
 	if _cartao != null:
 		_cartao.queue_free()
 	queue_free()
@@ -178,67 +277,3 @@ func _interruptor() -> void:
 	var pos: Vector3 = hit["position"] if not hit.is_empty() else Vector3(1.6, 1.25, 6.9)
 	var a := Abandono.new()
 	a.criar(self, "interruptor", pos, Vector3(0, 0, -1))
-
-
-func _quad(tex: Texture2D, tam: Vector2) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var qm := QuadMesh.new()
-	qm.size = tam
-	mi.mesh = qm
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = tex
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.roughness = 1.0
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return mi
-
-
-## Texturas do abandono: da Marin se existir (assets/texturas/dia0/<id>.png), senão geradas uma vez.
-static func textura(id: String) -> Texture2D:
-	var c := "res://assets/texturas/dia0/%s.png" % id
-	if ResourceLoader.exists(c):
-		return load(c)
-	if _tex.has(id):
-		return _tex[id]
-	var img := Image.create(128, 128, false, Image.FORMAT_RGBA8)
-	var ruido := FastNoiseLite.new()
-	ruido.seed = id.hash()
-	ruido.frequency = 0.06
-	var centro := Vector2(64, 64)
-	match id:
-		"po", "mofo":
-			var cor := Color("#5E4A36") if id == "po" else Color("#4F5E3A")
-			var cor2 := Color("#3E3324") if id == "po" else Color("#2F3A2A")
-			for y in 128:
-				for x in 128:
-					var d := Vector2(x, y).distance_to(centro) / 64.0
-					var n := ruido.get_noise_2d(x, y) * 0.5 + 0.5
-					var a := clampf((n * 1.4 - d * 0.95) * 1.6, 0.0, 1.0)
-					if id == "mofo":
-						a = clampf(a + (0.35 if ruido.get_noise_2d(x * 3.0, y * 3.0) > 0.35 and d < 0.8 else 0.0), 0.0, 1.0)
-					img.set_pixel(x, y, Color(cor.lerp(cor2, n), a * (0.45 if id == "po" else 0.8)))
-		"teia":
-			img.fill(Color(1, 1, 1, 0))
-			var raios := 9
-			for r in raios:
-				var ang := TAU * r / raios + 0.2
-				for t in 64:
-					var p := centro + Vector2(cos(ang), sin(ang)) * t
-					img.set_pixelv(p.clamp(Vector2.ZERO, Vector2(127, 127)), Color(1, 1, 1, 0.75))
-			for anel in range(8, 64, 7):
-				for r in raios:
-					var a1 := TAU * r / raios + 0.2
-					var a2 := TAU * (r + 1) / raios + 0.2
-					var p1 := centro + Vector2(cos(a1), sin(a1)) * anel
-					var p2 := centro + Vector2(cos(a2), sin(a2)) * anel
-					var meio := (p1 + p2) / 2.0
-					meio = meio.lerp(centro, 0.12)  # o fio cede um pouco pro meio
-					for k in 12:
-						var t := k / 11.0
-						var p := p1.lerp(meio, t * 2.0) if t < 0.5 else meio.lerp(p2, (t - 0.5) * 2.0)
-						img.set_pixelv(p.clamp(Vector2.ZERO, Vector2(127, 127)), Color(1, 1, 1, 0.6))
-	var tex := ImageTexture.create_from_image(img)
-	_tex[id] = tex
-	return tex

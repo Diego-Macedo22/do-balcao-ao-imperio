@@ -1106,6 +1106,7 @@ func layout_mudou() -> void:
 		_assinatura_escadas = assinatura
 		refazer_teto()  # escada nova/mudada: o vão da laje acompanha
 	reconstruir_navegacao()
+	_desencalhar_sujeiras()
 	_atualizar_filas()
 	for c in clientes:
 		if is_instance_valid(c):
@@ -1116,6 +1117,35 @@ func layout_mudou() -> void:
 	if is_inside_tree() and Jogo.fase != "balanco":
 		Eventos.avisar(FluxoCozinha.texto(fluxo), "bom" if float(fluxo["nota"]) >= 4.0 else "")
 	Jogo.salvar()
+
+
+## Sujeira que ficou embaixo de um móvel recém-colocado vai pro chão livre mais perto: escondida, ninguém limpa.
+func _desencalhar_sujeiras() -> void:
+	var livres: Array[Vector3] = []
+	for s in sujeiras:
+		if not is_instance_valid(s) or not _tem_movel_em(s.position):
+			continue
+		if livres.is_empty():
+			livres = nav.celulas_livres_em(retangulo_lote().grow(-0.55))
+		var melhor := Vector3.INF
+		for c in livres:
+			if c.distance_squared_to(s.position) < melhor.distance_squared_to(s.position) \
+					and sujeiras.all(func(o): return o == s or not is_instance_valid(o) or o.position.distance_to(c) > 0.8):
+				melhor = c
+		if melhor.is_finite():
+			s.create_tween().tween_property(s, "position", melhor, 0.25).set_trans(Tween.TRANS_SINE)
+	if dia_zero != null and is_instance_valid(dia_zero):
+		dia_zero.arrumar()
+
+
+func _tem_movel_em(p: Vector3) -> bool:
+	for o in pecas:
+		if not is_instance_valid(o) or not o.bloqueia or o.is_queued_for_deletion() or o.position.y > 0.3:
+			continue
+		var l := o.to_local(p)
+		if absf(l.x) < o.tamanho.x / 2.0 + 0.1 and absf(l.z) < o.tamanho.z / 2.0 + 0.1:
+			return true
+	return false
 
 
 func _on_contratado(dados_f: Dictionary) -> void:
@@ -1981,7 +2011,7 @@ func sujeira_limpa(s: Sujeira, j: Node3D, modo := "voando") -> void:
 		else:
 			tw.tween_property(s, "scale", Vector3(0.01, 1, 0.01), 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 		tw.tween_callback(s.queue_free)
-		Visuais.tocar("brilho", -4.0)
+		Visuais.tocar("limpou" if modo == "esfregada" else "brilho", -4.0)
 		return
 	# a parte cômica: a sujeira sai voando longe
 	var bola := RigidBody3D.new()

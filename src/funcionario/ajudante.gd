@@ -409,7 +409,7 @@ func _comecar_a_varrer() -> void:
 		_largar_tudo()
 		return
 	_olhar(_sujeira.global_position)
-	if _sujeira.tipo == "mancha":
+	if _sujeira.eh_mancha():
 		# placa de piso molhado do lado, balde no chão e o esfregão nas duas mãos
 		estado = "esfregando"
 		_tempo = _tempo_de("tempo_varrer", 1.6) * 2.2
