@@ -33,6 +33,9 @@ No Godot: **Editor → Gerenciar modelos de exportação → Baixar**, configura
 - **Bandeja do combo** (lanche, fritas e bebida juntos) e **transição entre os dias** com a folhinha do "Dia N" e as novidades.
 
 - **Pratos com minijogo próprio:** pizza cortada à mão em 4, 6, 8 ou 12, cachorro-quente com o molho riscado na bisnaga e a **Estação do Chef** (nível 4): sopa, canja, tilápia, bacon, prato feito e asinhas barbecue. Tudo no mouse, no dedo e no teclado (setas, Espaço e Enter).
+- **Cozinhas do Mundo:** 52 pratos de 18 cozinhas em 6 estações novas (doces, chapa de discos, frituras, sushi, massas e wok), liberados do nível 4 ao 10, cada um com os seus passos. Ver `GASTRONOMIA.md`.
+- **Cardápio do dia, maestria, passaporte e dia temático** no computador; estoque em cartões com "Repor o que está acabando"; cozinheiro contratado que aprende os pratos que você domina.
+- **Dicas no momento certo** depois do tutorial, e uma mão que mostra o gesto na primeira vez de cada minijogo.
 - **Moto pra passear pela cidade**, com velocímetro.
 
 ### Registrado para versões futuras (não implementar ainda)
@@ -57,7 +60,7 @@ No Godot: **Editor → Gerenciar modelos de exportação → Baixar**, configura
 ## Testes
 
 ```
-tests/rodar.sh 6                             # a suíte em 6 processos ao mesmo tempo (~2 min)
+tests/rodar.sh                               # a suíte em 8 processos ao mesmo tempo (~5 min)
 godot --headless res://tests/testes.tscn     # num processo só (`-- _teste_camera` roda um só)
 godot --headless res://tests/dia_zero.tscn   # joga o Dia 0 inteiro (`-- cima` ou `-- inclinada`: na outra câmera)
 godot --headless res://tests/testes_cidade.tscn  # prédios no chão, colisores justos, calçadas (~70 s, fora do rodar.sh)

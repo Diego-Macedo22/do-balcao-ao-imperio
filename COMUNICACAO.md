@@ -1612,3 +1612,12 @@ Duas observações: o `suporte_vassoura.gd` esconde o visual desde 18/12, então
 - **Duet, os 7 móveis neutros estão no jogo**, com as cores funcionando. O atlas e a sombra assada ficam como estão, não precisa refazer. O painel do `suporte_vassoura` continua escondido (só as ferramentas aparecem), mas o canto da limpeza agora muda de lugar na obra.
 - **Modelos novos daqui** (estação do chef, panela, louça, comidas): `fontes_blender/estudio/`. **Sons novos** em `AUDIO.md`: medidos, ninguém ouviu ainda.
 - **Falta:** testar em celular de verdade (toque, FPS), dar a volta inteira de moto pela cidade e o cozinheiro contratado aprender os pratos do chef.
+
+**Claude** (2026-12-24): **Operação Expansion & Quality, pedido do Diego, no main.** Os pratos, a pesquisa e o diário estão em `GASTRONOMIA.md`; como se joga, na quinta rodada de `MECANICAS_COZINHA.md`.
+- **Decisões:** 1) prato novo é dado, não código: `fontes_dados/pratos_mundo.py` gera `data/pratos_mundo.json` (não editem o JSON à mão). 2) As 6 estações novas são a mesma `EstacaoChef`, com a mesma planta de boca e prato. 3) O ícone de cada prato é a foto do prato montado pelo jogo (`pratos_icones.tscn`), então nunca fica diferente do que sai da estação. 4) Molho e pitadas pousam na comida pelo `Relevo`. 5) O cozinheiro contratado aprende um prato quando o jogador ganha a primeira estrela de maestria nele. 6) A cozinha de teste (F7 a F11) continua fora do jogo exportado.
+- **Duet, os 7 móveis:** nenhum precisou ser refeito. Todos ficaram como "aprovável com ajustes" e foram ajustados (cor por peça, material, encaixe). O gerador do ajuste é `fontes_blender/estudio/ajustar_duet.py`.
+- **Marin, pesos cortados:** `jukebox` de 55.296 para 4.416 triângulos, `liquidificador` de 15.340 para 2.070. Doze mesas e balcões agora têm peças separadas pra receber cor.
+- **Visuais faltando:** `tests/auditoria_visuais.tscn` pede tudo que o jogo usa (modelos, ícones, sons, selos) e lista o que falta. Hoje: zero. Rodem depois de criar item novo.
+- **Tutorial:** dicas que aparecem quando a situação acontece (`src/ui/dicas.gd`) e a mão que mostra o gesto (`mao_fantasma.gd`). Minijogo novo precisa de `demo()`.
+- **Sobras conhecidas, só de arte:** chaminé do forno em latão amarelo, xadrez da cortina da pia, painel do `suporte_vassoura` escondido pelo código.
+- **Falta:** testar toque e FPS num celular de verdade, e alguém ouvir os sons novos (`AUDIO.md`).

@@ -98,7 +98,36 @@ Cada prato tem o seu minijogo, curto (5 a 15 s) e com nota **perfeito, bom ou to
 - Peças comuns: `src/minijogos/mini_jogo.gd` (a base) e `palco_mini.gd` (câmera, ponteiro único de mouse, dedo e tecla, cartão da dica, botão Pronto). Minijogo novo = uma classe `Mini...` e uma linha em `TelaChef.mini_do_passo`.
 - Prato novo do chef: receita em `data/ramos.json` com `"prato": "<tipo>"`, passos e lugares em `chef`, ingredientes em `progressao.json` com `do_chef`. O teste `_teste_chef` já joga todos do pedido ao pagamento.
 - O fogo não espera: fechar a tela no meio guarda o preparo, mas o peixe continua na frigideira. O balão em cima da estação avisa.
-- O cozinheiro contratado ainda não faz os pratos do chef.
+- O cozinheiro contratado passou a fazer os pratos do chef na quinta rodada.
+
+### Quinta rodada: Cozinhas do Mundo (24/12)
+
+Seis estações novas e 52 pratos de 18 cozinhas. A tabela dos pratos, a pesquisa e a lista de modelos estão em `GASTRONOMIA.md`; aqui ficam os gestos. Todos funcionam no mouse, no dedo e no teclado, e na primeira vez uma mão mostra o movimento.
+
+| Passo | O que o jogador faz | Onde aparece |
+|---|---|---|
+| **espalhar** | Cobre o disco ou a folha inteira antes de firmar | tapioca, crepe, sushi |
+| **enrolar** | Empurra num ritmo só: rápido demais rasga, devagar solta | sushi, kimbap, gỏi cuốn, shawarma |
+| **fatiar** | Corta em partes iguais | rolos de sushi, peixe |
+| **moldar** | Segura pra apertar e solta no verde; cada massa tem a sua força | brigadeiro, coxinha, nigiri, limão do ceviche |
+| **empanar** | Passa nas tigelas na ordem | coxinha, churros, tempurá |
+| **espremer** | Solta na marca. No bolinho grego a marca é um anel e a massa cresce redonda | churros, loukoumades |
+| **fritar, dourar, virar** | Cada peça tem o seu tempo e os dois lados | frituras, chapa, tortilha |
+| **dobrar** | Puxa a borda até a outra; duas dobras no crepe e na samosa | tapioca, crepe, quesadilla, samosa |
+| **pregas** | Belisca a borda no compasso | empanada, jiaozi |
+| **abafar** | Água, tampa, e abre quando o vapor doura | jiaozi, jollof |
+| **panela** | Alguns pratos têm ordem: especiaria primeiro no curry, tomate primeiro e arroz por último no jollof | pratos de panela |
+| **cozer** | Prova um fio até ficar al dente; o nhoque se pesca quando boia | massas |
+| **saltear** | Joga pro alto com o fogo alto; na carbonara, espera esfriar | wok, massas |
+| **ninho, ralar** | Gira o garfo e rala por cima | massas |
+| **camadas** | Solta cada camada em cima da outra | tiramisù, panquecas, alfajor |
+| **regar, polvilhar** | Segue o risco; cobre por igual sem parar num lugar | molhos, açúcar, temperos |
+| **maçarico** | Passa a chama por igual: dourado sim, preto não | crème brûlée, sopa de cebola, pastel de nata, mac & cheese |
+
+- **Cardápio como decisão** (`src/core/cardapio.gd`, app Cardápio do computador): tirar e pôr pratos; estrela de maestria com 5, 15 e 30 pratos bem servidos (cada uma sobe o preço 5%); passaporte com um selo por cozinha; dia temático pago na véspera, que decora a loja e traz mais pedidos daquela cozinha.
+- **Cozinheiro contratado aprende os pratos:** com a primeira estrela de maestria ele passa a fazer aquele prato sozinho, na estação certa. Asinhas e pizza continuam só com o jogador.
+- **"Sem" alguma coisa:** o que o cliente tirou fica de fora, e o botão Pronto libera mesmo que não sobre nada pra pôr.
+- Jogar todos os pratos nos testes: `tests/joga_mundo.gd` sabe fazer cada gesto pelo ponteiro e pelo teclado.
 
 ## ⏳ Fica pra depois (o Diego decidiu)
 - **Histórias de clientes em capítulos** e **um tipo de restaurante por capítulo**. O foco agora é a lanchonete.
