@@ -7,6 +7,8 @@ extends CharacterBody3D
 const VELOCIDADE := 3.6
 const SENSIBILIDADE_MOUSE := 0.0025
 const SENSIBILIDADE_TOQUE := 0.0055
+const SENSIBILIDADE_ANALOGICO := 2.6  # rad/s no analógico direito
+const VIRAR := 14.0  # quão rápido o corpo vira pra onde anda (vistas de cima)
 const ALCANCE := 2.8
 
 var camera: Camera3D
@@ -75,7 +77,22 @@ func _ready() -> void:
 	camera.add_child(mao)
 
 
+## A câmera da partida está de cima? (CameraJogo) Aí o corpo aparece e anda pra onde a tela aponta.
+func de_cima() -> bool:
+	return loja != null and loja.camera_jogo != null and loja.camera_jogo.de_cima()
+
+
+## Entrando/saindo das vistas de cima: os olhos ficam apontados um pouco pra baixo, na frente do corpo
+## (montar móvel e soltar item continuam mirando por eles), e voltam pra onde estavam.
+func mirar_de_cima(sim: bool) -> void:
+	camera.rotation.x = CameraJogo.PITCH_MIRA if sim else 0.0
+	_pitch = 0.0
+
+
 func olhar(delta_px: Vector2, sensibilidade: float) -> void:
+	if de_cima():
+		loja.camera_jogo.girar(-delta_px.x * sensibilidade)
+		return
 	rotate_y(-delta_px.x * sensibilidade)
 	_pitch = clampf(_pitch - delta_px.y * sensibilidade, -1.35, 1.35)
 	camera.rotation.x = _pitch
@@ -96,6 +113,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		mover()
 	elif event.is_action_pressed("vender"):
 		vender()
+	elif loja != null and event.is_action_pressed("camera"):
+		loja.camera_jogo.alternar()
+	elif loja != null and event.is_action_pressed("camera_primeira"):
+		loja.camera_jogo.trocar(CameraJogo.PRIMEIRA)
+
+
+func _process(delta: float) -> void:
+	if bloqueado:
+		return
+	var v := Input.get_vector("olhar_esquerda", "olhar_direita", "olhar_cima", "olhar_baixo")
+	if v != Vector2.ZERO:
+		olhar(v, SENSIBILIDADE_ANALOGICO * delta)
 
 
 func _physics_process(delta: float) -> void:
@@ -105,6 +134,10 @@ func _physics_process(delta: float) -> void:
 		if mover_toque.length() > 0.05:
 			dir2 = mover_toque
 	var dir := transform.basis * Vector3(dir2.x, 0.0, dir2.y)
+	if de_cima() and moto == null:
+		dir = loja.camera_jogo.direcao(dir2)
+		if dir2.length() > 0.1:
+			rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), minf(1.0, VIRAR * delta))
 	velocity.x = dir.x * VELOCIDADE
 	velocity.z = dir.z * VELOCIDADE
 	if moto != null:
@@ -142,7 +175,9 @@ func _atualizar_alvo() -> void:
 		acao_atual = moto.acao(self)
 		return
 	var novo: Node = null
-	if not bloqueado:
+	if not bloqueado and de_cima():
+		novo = loja.camera_jogo.alvo_perto()
+	elif not bloqueado:
 		if _raio.is_colliding():
 			novo = _interagivel_de(_raio.get_collider())
 		if novo == null and _esfera.is_colliding():

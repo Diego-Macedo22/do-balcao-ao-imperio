@@ -83,7 +83,7 @@ func _ready() -> void:
 	_caixa_xp.add_child(_barra_xp)
 
 	_tickets = VBoxContainer.new()
-	_ancorar(_tickets, Control.PRESET_TOP_RIGHT, Rect2(-352, 110, 336, 0))
+	_ancorar(_tickets, Control.PRESET_TOP_RIGHT, Rect2(-352, 126, 336, 0))
 	_tickets.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_tickets)
 
@@ -99,11 +99,12 @@ func _ready() -> void:
 
 	_avisos = VBoxContainer.new()
 	_avisos.add_theme_constant_override("separation", 6)
-	_ancorar(_avisos, Control.PRESET_CENTER_TOP, Rect2(-300, 24, 600, 0))
+	# entre o cartão do dinheiro e os botões de câmera, sem passar por baixo de nenhum dos dois
+	_ancorar(_avisos, Control.PRESET_CENTER_TOP, Rect2(-370, 24, LARGURA_AVISO, 0))
 	_avisos.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_avisos)
 
-	_dica_teclado = Tema.rotulo("WASD andar · mouse olhar · E/clique agir · F mover móvel · V vender · O obra · Q soltar · Esc pausa", 18, Color(Tema.TEXTO, 0.7))
+	_dica_teclado = Tema.rotulo("WASD andar · mouse olhar · E/clique agir · F mover móvel · V vender · O obra · C câmera · Q soltar · Esc pausa", 18, Color(Tema.TEXTO, 0.7))
 	_ancorar(_dica_teclado, Control.PRESET_BOTTOM_LEFT, Rect2(48, -50, 900, 30))
 	_dica_teclado.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_dica_teclado.add_theme_constant_override("outline_size", 6)
@@ -126,6 +127,50 @@ func _ready() -> void:
 	Eventos.marco.connect(_on_marco)
 	Eventos.pedidos_mudaram.connect(_atualizar_tickets)
 	mostrar_controles(true)
+
+
+# --- Botão de câmera --------------------------------------------------------------------
+
+var _bt_camera: Button
+var _bt_primeira: Button
+var _nome_camera: Label
+
+
+## Em cima, do lado do livro de receitas: o desenho mostra a vista de agora, o toque troca (inclinada <-> de cima).
+## Nas vistas de cima aparece o segundo botão, que volta pros olhos do jogador.
+func montar_camera() -> void:
+	_bt_camera = Tema.botao_icone("camera_primeira", func(): loja.camera_jogo.alternar(), 76.0)
+	_bt_camera.name = "BotaoCamera"
+	_bt_primeira = Tema.botao_icone("camera_primeira", func(): loja.camera_jogo.trocar(CameraJogo.PRIMEIRA), 76.0)
+	_bt_primeira.name = "BotaoPrimeira"
+	for par in [[_bt_camera, -330.0], [_bt_primeira, -424.0]]:
+		var b: Button = par[0]
+		b.focus_mode = Control.FOCUS_NONE
+		_ancorar(b, Control.PRESET_TOP_RIGHT, Rect2(par[1], 20, 88, 78))
+		add_child(b)
+	_nome_camera = Tema.rotulo("", 17)
+	_nome_camera.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_nome_camera.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_nome_camera.add_theme_constant_override("outline_size", 7)
+	_nome_camera.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ancorar(_nome_camera, Control.PRESET_TOP_RIGHT, Rect2(-356, 98, 140, 24))
+	add_child(_nome_camera)
+	loja.camera_jogo.mudou.connect(_na_camera)
+	_na_camera(loja.camera_jogo.modo)
+
+
+func _na_camera(modo: String) -> void:
+	Tema.por_icone(_bt_camera, "camera_" + modo)
+	_bt_primeira.visible = modo != CameraJogo.PRIMEIRA and _acao.visible
+	_nome_camera.text = Dados.t("camera_" + modo) + ("" if Jogo.usar_toque() else " [C]")
+	_mira.visible = modo == CameraJogo.PRIMEIRA and _acao.visible
+	# de cima o jogador fica no meio da tela: o texto da ação desce pra não tapar
+	var y := 40.0 if modo == CameraJogo.PRIMEIRA else 130.0
+	_ancorar(_acao, Control.PRESET_CENTER, Rect2(-400, y, 800, 50))
+	_ancorar(_mover, Control.PRESET_CENTER, Rect2(-400, y + 44, 800, 50))
+	_bt_camera.pivot_offset = _bt_camera.size / 2.0
+	_bt_camera.scale = Vector2(0.85, 0.85)
+	_bt_camera.create_tween().tween_property(_bt_camera, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _rotulo_centro(deslocamento: Vector2, fonte: int) -> Label:
@@ -178,6 +223,12 @@ func mostrar_controles(visivel: bool) -> void:
 	_mira.visible = visivel
 	_acao.visible = visivel
 	_mover.visible = visivel and not toque
+	# nas telas a barra do dinheiro fica deitada e os botões de cima somem: o aviso vai pro vão que sobra
+	_ancorar(_avisos, Control.PRESET_CENTER_TOP, Rect2(-370 if visivel else -190, 24, LARGURA_AVISO, 0))
+	if _bt_camera != null:
+		_bt_camera.visible = visivel
+		_nome_camera.visible = visivel
+		_na_camera(loja.camera_jogo.modo)
 
 
 func _process(_delta: float) -> void:
@@ -344,6 +395,7 @@ func _on_nivel(n: int) -> void:
 	tw.tween_property(_caixa_xp, "scale", Vector2.ONE, 0.2)
 
 
+const LARGURA_AVISO := 580.0
 const ICONE_AVISO := {"bom": "certo", "ruim": "alerta", "info": "info"}
 const COR_AVISO := {"bom": Color("#3E9B62"), "ruim": Color("#D9534F"), "info": Color("#B07A55"), "fixo": Color("#8A63D2")}
 
@@ -384,6 +436,10 @@ func _on_aviso(texto: String, tipo: String, imagem: Texture2D = null) -> void:
 	l.add_theme_font_override("font", Tema.fonte(true))
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	linha.add_child(l)
+	var cabe := LARGURA_AVISO - 44.0 - (icone.custom_minimum_size.x + 10.0 if icone.visible else 0.0)
+	if l.get_theme_font("font").get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x > cabe:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = cabe
 	_avisos.add_child(cartao, true)
 	while _avisos.get_child_count() > 4:
 		var velho := _avisos.get_child(0)

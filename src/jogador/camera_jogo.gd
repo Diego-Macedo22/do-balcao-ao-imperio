@@ -1,0 +1,390 @@
+class_name CameraJogo
+extends Node3D
+## As câmeras da partida: "primeira" (os olhos do jogador, a de sempre), "inclinada" (3/4, acompanhando de cima)
+## e "cima" (planta baixa). Troca no meio do jogo, sem parar nada: o botão da tela, C (alterna inclinada/de cima)
+## e X (1ª pessoa); no controle, R3 e L3.
+##
+## Nas vistas de cima:
+## - o corpo do jogador aparece, o que está na mão continua na frente dele e ele anda pra onde a tela aponta;
+## - a mira vira "o que está perto e na frente dele" (`alvo_perto`), marcado com um anel no chão;
+## - forro, parede entre a câmera e a loja e parede da cozinha saem da frente; o que está na parede
+##   (teia, mofo, interruptor) ganha um ícone flutuando, porque de cima quase não se vê.
+## A câmera dos olhos (jogador.camera) nunca sai do lugar: quem mira por ela (montar móvel, soltar item) continua valendo.
+
+signal mudou(modo: String)
+
+const PRIMEIRA := "primeira"
+const INCLINADA := "inclinada"
+const CIMA := "cima"
+const VISTAS := {
+	INCLINADA: {"angulo": 50.0, "distancia": 9.0, "fov": 45.0},
+	CIMA: {"angulo": 86.0, "distancia": 11.5, "fov": 45.0},
+}
+const TEMPO := 0.55  # s da passagem de uma vista pra outra
+const SEGUIR := 9.0  # quão colada a câmera anda atrás do jogador
+const PITCH_MIRA := -0.42  # pra onde os olhos apontam nas vistas de cima: tampo a 1,5 m, chão a 3 m
+const BAIXA := 0.28  # parede abaixada (a mesma da maquete do modo Obra)
+const ALCANCE := 1.55  # m do jogador até a beirada do que dá pra usar
+
+var loja: Loja
+var jogador: Jogador
+var modo := PRIMEIRA
+var giro := 0.0  # pra onde é "cima" na tela
+var cam: Camera3D
+
+var _t := 1.0  # 0 a 1: andamento da passagem
+var _de := Transform3D()
+var _fov_de := 72.0
+var _foco := Vector3.ZERO
+var _corpo: Node3D
+var _anel: MeshInstance3D
+var _paredes := {}  # ObjetoLoja -> altura (fração) que a parede deve ter
+var _conferir := 0.0
+var _pausada := false  # modo Obra ou outra câmera mandando
+var _icones := {}  # Abandono -> Sprite3D
+var _andando := false
+
+
+func montar(p_loja: Loja) -> void:
+	loja = p_loja
+	jogador = loja.jogador
+	name = "CameraJogo"
+	cam = Camera3D.new()
+	cam.name = "CameraDeCima"
+	cam.near = 0.3
+	cam.far = 900.0
+	add_child(cam)
+	loja.add_child(self)
+	# depois do jogador andar no mesmo quadro: sem isso a vista treme atrás dele
+	process_priority = 10
+
+
+func de_cima() -> bool:
+	return modo != PRIMEIRA
+
+
+## De cima e com a imagem na mão. Bancada e outras telas têm câmera própria: lá some o corpo e a parede volta.
+func mandando() -> bool:
+	return de_cima() and cam.current
+
+
+## O botão e a tecla C: entra na inclinada; de lá, alterna entre inclinada e de cima.
+func alternar() -> void:
+	trocar(CIMA if modo == INCLINADA else INCLINADA)
+
+
+func trocar(novo: String) -> void:
+	if novo == modo or _pausada or (novo != PRIMEIRA and not VISTAS.has(novo)):
+		return
+	var atual := cam if cam.current else jogador.camera
+	_de = atual.global_transform
+	_fov_de = atual.fov
+	_t = 0.0
+	if modo == PRIMEIRA:
+		# a frente de quem estava olhando vira o "pra cima" da tela: ninguém perde o rumo
+		giro = snappedf(jogador.rotation.y, PI / 2.0)
+		_foco = _ponto_do_foco()
+		_montar_corpo()
+	modo = novo
+	cam.global_transform = _de
+	cam.fov = _fov_de
+	cam.current = true
+	jogador.mirar_de_cima(de_cima())
+	if _corpo != null:
+		_corpo.visible = de_cima()
+	loja.ceu.olho = _foco if de_cima() else Vector3.INF
+	_conferir = 0.0
+	Visuais.tocar("camera_troca")
+	mudou.emit(modo)
+
+
+## Gira a vista de cima (arrastar o dedo, mouse, analógico direito).
+func girar(rad: float) -> void:
+	giro = wrapf(giro + rad, -PI, PI)
+
+
+## Direção no mundo pra onde o joystick/WASD aponta nesta vista.
+func direcao(dir2: Vector2) -> Vector3:
+	return Basis(Vector3.UP, giro) * Vector3(dir2.x, 0.0, dir2.y)
+
+
+## Modo Obra abrindo: devolve paredes e forro, e deixa a câmera pra ele.
+func pausar() -> void:
+	_pausada = true
+	_devolver_paredes()
+	_limpar_icones()
+	if _corpo != null:
+		_corpo.visible = false
+	if _anel != null:
+		_anel.visible = false
+
+
+func retomar() -> void:
+	_pausada = false
+	_conferir = 0.0
+	_t = 1.0
+	if _corpo != null:
+		_corpo.visible = de_cima()
+	(cam if de_cima() else jogador.camera).current = true
+
+
+## O forro aparece? Só quem está de fato embaixo dele, ou andando em cima da laje.
+func forro_visivel() -> bool:
+	return not mandando() or jogador.global_position.y > Loja.ALTURA_ANDAR - 0.8
+
+
+func _ponto_do_foco() -> Vector3:
+	return jogador.global_position + Vector3(0, 0.7, 0)
+
+
+func _pose(m: String) -> Transform3D:
+	var v: Dictionary = VISTAS[m]
+	var b := Basis.from_euler(Vector3(-deg_to_rad(float(v["angulo"])), giro, 0))
+	return Transform3D(b, _foco + b.z * float(v["distancia"]) * (1.7 if jogador.moto != null else 1.0))
+
+
+func _process(delta: float) -> void:
+	if _pausada or (modo == PRIMEIRA and _t >= 1.0):
+		return
+	if jogador.moto != null and de_cima():
+		giro = lerp_angle(giro, jogador.rotation.y, minf(1.0, delta * 2.5))  # guidão: "pra frente" é a frente da moto
+	_foco = _foco.lerp(_ponto_do_foco(), 1.0 - exp(-SEGUIR * delta))
+	if _foco.distance_to(_ponto_do_foco()) > 6.0:
+		_foco = _ponto_do_foco()
+	_t = minf(1.0, _t + delta / TEMPO)
+	var s := smoothstep(0.0, 1.0, _t)
+	if de_cima():
+		loja.ceu.olho = _foco
+		var alvo := _pose(modo)
+		cam.global_transform = alvo if _t >= 1.0 else _de.interpolate_with(alvo, s)
+		cam.fov = lerpf(_fov_de, float(VISTAS[modo]["fov"]), s)
+	else:
+		cam.global_transform = _de.interpolate_with(jogador.camera.global_transform, s)
+		cam.fov = lerpf(_fov_de, jogador.camera.fov, s)
+		if _t >= 1.0 and cam.current:
+			jogador.camera.current = true
+	_animar_corpo()
+	_atualizar_paredes(delta)
+	_atualizar_anel()
+
+
+# --- Corpo do jogador --------------------------------------------------------------------
+
+func _montar_corpo() -> void:
+	if _corpo != null:
+		return
+	var id := "funcionario_atendente" + ("_m" if Jogo.personagem == "masculino" else "")
+	_corpo = Visuais.modelo("personagem", id, "", Vector3(0.5, 1.4, 0.5), {"forma": "capsula", "cor": Color("#E4572E")})
+	_corpo.name = "Corpo"
+	jogador.add_child(_corpo)
+	var sombra := SombraContato.redonda(0.34)
+	_corpo.add_child(sombra)
+
+
+func _animar_corpo() -> void:
+	if _corpo == null:
+		return
+	_corpo.visible = mandando()
+	if not _corpo.visible:
+		return
+	if jogador.moto != null:
+		Visuais.animar(_corpo, "sentado")
+		return
+	var anda := Vector2(jogador.velocity.x, jogador.velocity.z).length() > 0.3
+	if anda or anda != _andando:
+		Visuais.animar(_corpo, "andando" if anda else ("parado" if jogador.mao_vazia() else "segurando"))
+	_andando = anda
+
+
+# --- Paredes e forro fora da frente --------------------------------------------------------
+
+## Quanto de cada parede fica em pé: de cima, todas baixas; inclinada, só as que tapam a vista.
+func _altura_da_parede(o: ObjetoLoja) -> float:
+	if not mandando():
+		return 1.0
+	if modo == CIMA or not (o.id_peca in Loja.CASCA or o.id_peca == "parede_frente_verga"):
+		return BAIXA
+	var r := loja.retangulo_lote()
+	var fora := Vector3(o.global_position.x - r.get_center().x, 0, o.global_position.z - r.get_center().y)
+	# paredes de lado são compridas: a direção "pra fora" é a do lado mais fino
+	fora = Vector3(signf(fora.x), 0, 0) if o.tamanho.x < o.tamanho.z else Vector3(0, 0, signf(fora.z))
+	return BAIXA if fora.dot(Basis(Vector3.UP, giro).z) > 0.35 else 1.0
+
+
+func _atualizar_paredes(delta: float) -> void:
+	_conferir -= delta
+	if _conferir <= 0.0:
+		_conferir = 0.2
+		for o in loja.pecas:
+			if is_instance_valid(o) and o.visual != null and _tapa(o):
+				_paredes[o] = _altura_da_parede(o)
+		_atualizar_icones()
+	for o in _paredes.keys():
+		if not is_instance_valid(o) or o.visual == null:
+			_paredes.erase(o)
+			continue
+		if o.id_peca == "letreiro":
+			o.visual.visible = _paredes[o] >= 1.0  # encolhido ele ficava boiando em cima da parede baixa
+			continue
+		var y := move_toward(o.visual.scale.y, _paredes[o], delta * 2.2)
+		if y != o.visual.scale.y:
+			o.visual.scale.y = y
+		elif not de_cima():
+			_paredes.erase(o)
+
+
+static func _tapa(o: ObjetoLoja) -> bool:
+	return ModoObra._eh_parede(o) or o.id_peca == "letreiro" or o is Porta
+
+
+func _devolver_paredes() -> void:
+	for o in _paredes:
+		if is_instance_valid(o) and o.visual != null:
+			o.visual.scale.y = 1.0
+			if o.id_peca == "letreiro":
+				o.visual.visible = true
+	_paredes.clear()
+
+
+# --- Mira das vistas de cima ----------------------------------------------------------------
+
+var _forma: CylinderShape3D
+
+
+## O que o jogador usa se apertar a ação agora: perto dele, de preferência na frente e que sirva pro que tem na mão.
+func alvo_perto() -> Node:
+	if _forma == null:
+		_forma = CylinderShape3D.new()
+		_forma.radius = ALCANCE + 0.3
+		_forma.height = 3.2
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _forma
+	var p := jogador.global_position
+	q.transform = Transform3D(Basis(), p + Vector3(0, 1.6, 0))
+	q.collision_mask = 2
+	q.collide_with_areas = true
+	q.exclude = [jogador.get_rid()]
+	var frente := -jogador.global_basis.z
+	var espaco := get_world_3d().direct_space_state
+	var melhor: Node = null
+	var menor := INF
+	for h in espaco.intersect_shape(q, 48):
+		var corpo := h["collider"] as CollisionObject3D
+		var no := jogador._interagivel_de(corpo)
+		if no == null or not no is Node3D or jogador.is_ancestor_of(no):
+			continue
+		var perto := _beirada(corpo, p)
+		var v := (perto - p) * Vector3(1, 0, 1)
+		var d := v.length()
+		if d > ALCANCE:
+			continue
+		var texto := str(no.acao(jogador))
+		if texto == "":
+			continue
+		var meio := ((corpo.global_position - p) * Vector3(1, 0, 1)).normalized()
+		var nota := d - 0.75 * frente.dot(v.normalized() if d > 0.05 else meio) - 0.25 * frente.dot(meio)
+		if texto.begins_with("!"):
+			nota += 1.0
+		if no == jogador.alvo:
+			nota -= 0.18  # não fica pulando entre dois vizinhos
+		if no is Sujeira or no is Abandono:
+			nota -= 0.3  # pequeno e perto de móvel grande: a sujeira ganha
+		if nota < menor and not _parede_no_meio(espaco, p, perto, corpo):
+			menor = nota
+			melhor = no
+	return melhor
+
+
+## Ponto da caixa de colisão mais perto do jogador.
+static func _beirada(corpo: CollisionObject3D, p: Vector3) -> Vector3:
+	for f in corpo.get_children():
+		var cs := f as CollisionShape3D
+		if cs != null and cs.shape is BoxShape3D:
+			var m := (cs.shape as BoxShape3D).size / 2.0
+			var l := cs.global_transform.affine_inverse() * p
+			return cs.global_transform * l.clamp(-m, m)
+	return corpo.global_position
+
+
+func _parede_no_meio(espaco: PhysicsDirectSpaceState3D, p: Vector3, ate: Vector3, corpo: CollisionObject3D) -> bool:
+	var de := p + Vector3(0, 1.0, 0)
+	var q := PhysicsRayQueryParameters3D.create(de, Vector3(ate.x, 1.0, ate.z), 1)
+	q.exclude = [jogador.get_rid(), corpo.get_rid()]
+	var hit := espaco.intersect_ray(q)
+	var o := hit.get("collider") as ObjetoLoja
+	# janela de entrega e porta abrem passagem; o resto das paredes separa
+	return o != null and (o.id_peca == "parede" or o.id_peca in Loja.CASCA) \
+		and (hit["position"] as Vector3).distance_to(q.to) > 0.12
+
+
+## Anel mostarda no pé do que está escolhido (nas vistas de cima não existe a mira do meio da tela).
+func _atualizar_anel() -> void:
+	var a := jogador.alvo as Node3D
+	var mostrar := mandando() and a != null and jogador.acao_atual != "" and not jogador.acao_atual.begins_with("!") \
+		and jogador.moto == null
+	if _anel == null:
+		if not mostrar:
+			return
+		_anel = MeshInstance3D.new()
+		var t := TorusMesh.new()
+		t.inner_radius = 0.84
+		t.outer_radius = 1.0
+		t.rings = 28
+		t.ring_segments = 4
+		_anel.mesh = t
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = Tema.DESTAQUE
+		m.no_depth_test = true
+		m.render_priority = 5
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_anel.material_override = m
+		_anel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_anel)
+	_anel.visible = mostrar
+	if not mostrar:
+		return
+	var raio := 0.4
+	if a is ObjetoLoja:
+		raio = clampf(minf((a as ObjetoLoja).tamanho.x, (a as ObjetoLoja).tamanho.z) * 0.55, 0.35, 0.8)
+	elif a is Sujeira:
+		raio = (a as Sujeira).tamanho * 0.6
+	raio *= 1.0 + 0.06 * sin(Time.get_ticks_msec() * 0.006)
+	_anel.global_position = Vector3(a.global_position.x, loja.chao_em(jogador.global_position) + 0.05, a.global_position.z)
+	_anel.scale = Vector3(raio, 0.12, raio)
+
+
+# --- Ícones do que está na parede --------------------------------------------------------
+
+func _atualizar_icones() -> void:
+	if not mandando() or loja.dia_zero == null or not is_instance_valid(loja.dia_zero):
+		_limpar_icones()
+		return
+	for a in _icones.keys():
+		if not is_instance_valid(a) or not _pendente(a):
+			if is_instance_valid(_icones[a]):
+				_icones[a].queue_free()
+			_icones.erase(a)
+	for a in loja.dia_zero.get_children():
+		if a is Abandono and not _icones.has(a) and _pendente(a):
+			var s := Sprite3D.new()
+			s.texture = Visuais.icone({"teia": "vassoura", "mofo": "esfregao", "interruptor": "lampada"}.get(a.tipo, "alerta"))
+			s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			s.no_depth_test = true
+			s.shaded = false
+			s.render_priority = 6
+			s.pixel_size = 0.55 / maxf(1.0, float(s.texture.get_width())) if s.texture != null else 0.002
+			add_child(s)
+			s.global_position = a.global_position + a.global_basis.z * 0.25 + Vector3(0, 0.15, 0)
+			_icones[a] = s
+
+
+func _pendente(a: Abandono) -> bool:
+	return a.collision_layer != 0 and not a.is_queued_for_deletion() and not (a.tipo == "interruptor" and loja.dia_zero.luz_acesa)
+
+
+func _limpar_icones() -> void:
+	for a in _icones:
+		if is_instance_valid(_icones[a]):
+			_icones[a].queue_free()
+	_icones.clear()

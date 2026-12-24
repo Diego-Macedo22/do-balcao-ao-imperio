@@ -25,6 +25,7 @@ var _espera: Array[Vector3] = []
 var _area_sujeira: Array[Vector3] = []
 
 var jogador: Jogador
+var camera_jogo: CameraJogo  # 1ª pessoa, inclinada ou de cima
 var chapa: Chapa
 var porta: Porta
 var caixa: CaixaRegistradora
@@ -114,6 +115,8 @@ func _ready() -> void:
 	add_child(jogador)
 	jogador.global_position = Vector3(-1.5, 0.05, -1.0)  # atrás do balcão, entre ele e a cozinha
 	jogador.rotation.y = PI  # olhando para o balcão
+	camera_jogo = CameraJogo.new()
+	camera_jogo.montar(self)
 	for f in Jogo.funcionarios:
 		_criar_funcionario(f)
 	_montar_ui()
@@ -683,6 +686,9 @@ func _atualizar_teto() -> void:
 		return
 	if modo_obra != null:
 		return  # o modo obra decide (térreo sem teto, 2º andar com a laje)
+	if camera_jogo != null and not camera_jogo.forro_visivel():
+		teto.visible = false
+		return
 	if tem_andar2():
 		teto.visible = true  # a laje é o chão do 2º andar
 		return
@@ -1168,6 +1174,7 @@ func _montar_ui() -> void:
 	obra.focus_mode = Control.FOCUS_NONE
 	hud.add_child(obra)
 	hud.botao_obra = obra
+	hud.montar_camera()
 
 
 ## Por que não dá pra entrar no modo obra agora ("" = pode).
@@ -1190,6 +1197,7 @@ func abrir_obra() -> bool:
 		Eventos.avisar(Dados.t(motivo))
 		return false
 	hud.mostrar_controles(false)  # solta o joystick: senão o jogador voltava da obra andando sozinho
+	camera_jogo.pausar()
 	modo_obra = ModoObra.new()
 	modo_obra.abrir(self)
 	return true

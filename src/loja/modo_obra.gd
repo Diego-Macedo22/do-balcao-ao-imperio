@@ -13,12 +13,14 @@ const PASSO_PISO := 0.5
 const ZOOM_MIN := 5.0
 const ZOOM_MAX := 34.0
 const BAIXA := 0.28  # altura das paredes baixas (fração)
+const INCLINADA := 56.0  # graus: as duas vistas do botão de câmera
+const DE_CIMA := 85.0
 
 var loja: Loja
 var cam: Camera3D
 var alvo := Vector3.ZERO  # pra onde a câmera olha
 var giro := 0.0
-var inclinacao := deg_to_rad(56.0)
+var inclinacao := deg_to_rad(INCLINADA)
 var distancia := 17.0
 var ferramenta := "mover"
 var tinta := ""
@@ -50,6 +52,8 @@ var _info: Label
 var _painel: PanelContainer  # catálogo / paleta / missões, embaixo
 var _acoes_sel: HBoxContainer
 var _bt_cores: Button
+var _bt_camera: Button
+var _tw_camera: Tween
 var _mat_ok: StandardMaterial3D
 var _mat_ruim: StandardMaterial3D
 var _mat_previa: StandardMaterial3D
@@ -94,7 +98,7 @@ func fechar() -> void:
 	_cortar_maquete(false)
 	loja.construcao.sem_jogador = false
 	loja.jogador.bloqueado = false
-	loja.jogador.camera.current = true
+	loja.camera_jogo.retomar()
 	loja.hud.visible = true
 	loja.hud.mostrar_controles(true)
 	loja.layout_mudou()
@@ -272,9 +276,27 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_Q: _girar_vista(-PI / 4.0)
 			KEY_E: _girar_vista(PI / 4.0)
 			KEY_R: _girar_selecao()
+			KEY_C: alternar_camera()
 			KEY_ESCAPE, KEY_O:
 				get_viewport().set_input_as_handled()  # senão a mesma tecla chega na loja: reabria a obra ou abria a pausa
 				fechar()
+
+
+func vista_de_cima() -> bool:
+	return inclinacao > deg_to_rad((INCLINADA + DE_CIMA) / 2.0)
+
+
+## Inclinada <-> de cima, deslizando. (No computador o botão direito continua inclinando livre.)
+func alternar_camera() -> void:
+	var para := deg_to_rad(INCLINADA if vista_de_cima() else DE_CIMA)
+	if _tw_camera != null and _tw_camera.is_valid():
+		_tw_camera.kill()
+	_tw_camera = create_tween()
+	_tw_camera.tween_method(func(a: float):
+		inclinacao = a
+		_atualizar_camera(), inclinacao, para, 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	Tema.por_icone(_bt_camera, "camera_cima" if para > deg_to_rad(70.0) else "camera_inclinada")
+	Visuais.tocar("camera_troca")
 
 
 func _girar_vista(a: float) -> void:
@@ -881,6 +903,9 @@ func _montar_ui() -> void:
 	_info = Tema.rotulo("", 22, Tema.TEXTO)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fundo_info.add_child(_info)
+	_bt_camera = Tema.botao_icone("camera_inclinada", alternar_camera)
+	_bt_camera.name = "Camera"
+	topo.add_child(_bt_camera)
 	topo.add_child(Tema.botao_icone("girar_esq", _girar_vista.bind(-PI / 4.0)))
 	topo.add_child(Tema.botao_icone("girar", _girar_vista.bind(PI / 4.0)))
 	_bt_andar = Tema.botao(Dados.t("obra_andar_cima"), trocar_andar, Vector2(170, 64))

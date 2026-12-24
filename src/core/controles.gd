@@ -16,6 +16,12 @@ static func configurar() -> void:
 	_acao("pausa", [KEY_ESCAPE, KEY_P], [], [], [JOY_BUTTON_START])
 	_acao("receitas", [KEY_R, KEY_TAB], [], [], [JOY_BUTTON_BACK])
 	_acao("obra", [KEY_O], [], [])
+	_acao("camera", [KEY_C], [], [], [JOY_BUTTON_RIGHT_STICK])  # inclinada <-> de cima
+	_acao("camera_primeira", [KEY_X], [], [], [JOY_BUTTON_LEFT_STICK])
+	_acao("olhar_esquerda", [], [], [[JOY_AXIS_RIGHT_X, -1.0]])
+	_acao("olhar_direita", [], [], [[JOY_AXIS_RIGHT_X, 1.0]])
+	_acao("olhar_cima", [], [], [[JOY_AXIS_RIGHT_Y, -1.0]])
+	_acao("olhar_baixo", [], [], [[JOY_AXIS_RIGHT_Y, 1.0]])
 
 
 static func _acao(nome: String, teclas: Array, mouse: Array, eixos: Array, botoes: Array = []) -> void:
