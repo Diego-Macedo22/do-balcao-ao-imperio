@@ -191,6 +191,11 @@ metros, largura × altura × fundo. Ver `DIRECAO_ARTE.md`. Um item por pedaço q
 | 15:05 a 16:00 | Primeira leva: 32 pratos, 6 estações, minijogos novos, modelos dos lotes A e B, sons, ícones, cozinha de teste (F7 a F11) |
 | 16:00 a 16:36 | Segunda leva: 8 pratos, 7 cozinhas novas, pregas e abafar, ordem na panela, cozinheiro que aprende, preços refeitos, textos conferidos com a pesquisa |
 | 16:36 a 17:05 | Terceira leva: 12 pratos, um segundo prato pra cada cozinha que só tinha um. Molho e pitadas passam a pousar na comida |
+| 17:05 a 17:10 | Suíte completa: 2.297 de 2.297, Dia 0 inteiro nas três câmeras, zero visuais faltando |
+| 17:10 a 21:23 | Parado: a sessão foi interrompida pelo limite de uso. Nada se perdeu |
+| 21:23 a 21:37 | Commits na main, peso medido com todas as estações, telas conferidas com os 52 pratos, e os pratos com molho jogados e olhados de novo |
+
+Relógio: cerca de 2h20 de trabalho. Nas duas primeiras levas uma parte do tempo foi dividida com o cardápio, as dicas e os móveis, então a parte só de comida é um pouco menor que isso.
 
 **Validado jogando** (os testes fazem o gesto no minijogo de verdade, com o ponteiro, e fotos foram olhadas passo a passo): os 52 pratos, cada um do pedido ao pagamento, e o cozinheiro contratado. No teclado: 35 pratos, que passam por todos os minijogos menos o cheiro-verde da moqueca (é o mesmo da sopa).
 **Não validado:** toque em celular de verdade, e ninguém ouviu os sons ainda (foram só medidos).
