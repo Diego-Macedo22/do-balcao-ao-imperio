@@ -30,6 +30,27 @@ func _ready() -> void:
 			Carreira.trabalhar(c, rng.randi_range(6, 14), rng)
 			Carreira.fim_do_dia([c], 2.0)
 	Carreira.treinar(Jogo.funcionarios[3], "limpeza", "intensivo")
+	if args.has("colegas"):  # loja ampliada com dois de alguns cargos: a equipe, o cargo com lugar e o cheio
+		Jogo.layout["ampliacao"] = 1
+		for f in ["cozinheiro", "atendente"]:
+			Jogo.contratar(Jogo.gerar_candidato(rng, f))
+		var tc := TelaComputador.new()
+		tc.loja = loja
+		tc.aba_inicial = "equipe"
+		AppEquipe.aba = "time"
+		loja.abrir_tela(tc)
+		await _esperar(2.0)
+		await _foto("colegas_time")
+		for r in tc.find_children("*", "ScrollContainer", true, false):
+			(r as ScrollContainer).scroll_vertical = 9999
+		await _esperar(0.5)
+		await _foto("colegas_time_fim")
+		for f in ["cozinheiro", "atendente"]:
+			AppEquipe.abrir_vagas(tc, f)
+			await _esperar(1.0)
+			await _foto("colegas_vagas_" + f)
+		get_tree().quit()
+		return
 	Jogo.funcionarios[0]["salario"] = 20.0
 	var so := "" if args.size() < 2 else args[1]
 	for lingua in ["pt", "en", "es"]:

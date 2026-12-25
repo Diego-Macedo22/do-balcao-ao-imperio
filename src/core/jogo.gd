@@ -428,9 +428,24 @@ func gerar_candidato(rng: RandomNumberGenerator, funcao_id := "cozinheiro") -> D
 	return c
 
 
-## Já tem alguém dessa função? (um de cada por enquanto)
+## Já tem alguém dessa função?
 func tem_funcionario(funcao_id: String) -> bool:
 	return funcionarios.any(func(f): return str(f.get("funcao", "cozinheiro")) == funcao_id)
+
+
+func do_cargo(funcao_id: String) -> Array:
+	return funcionarios.filter(func(f): return str(f.get("funcao", "cozinheiro")) == funcao_id)
+
+
+## Quantas pessoas desse cargo cabem numa loja com `ampliacao` (config.json → "vagas_cargo").
+static func limite_cargo(funcao_id: String, ampliacao: int) -> int:
+	var v: Array = (Dados.cfg("vagas_cargo", {}) as Dictionary).get(funcao_id, [1])
+	return int(v[clampi(ampliacao, 0, v.size() - 1)])
+
+
+## Ainda cabe alguém desse cargo na loja de agora?
+func tem_vaga(funcao_id: String) -> bool:
+	return do_cargo(funcao_id).size() < limite_cargo(funcao_id, int(layout.get("ampliacao", 0)))
 
 
 func contratar(candidato: Dictionary) -> void:

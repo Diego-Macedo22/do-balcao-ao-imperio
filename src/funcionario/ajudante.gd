@@ -116,9 +116,9 @@ func _atender() -> void:
 			if not _rota.is_empty():
 				return
 			if global_position.distance_to(posto()) > 0.3:
-				_ir(posto(), Callable())
+				_ir(posto(), Callable(), true)
 				return
-			var c: Cliente = loja.cliente_aguardando_anotacao()
+			var c: Cliente = loja.cliente_aguardando_anotacao(global_position)
 			if c != null:
 				cliente = c
 				cliente.reservado = true
@@ -161,7 +161,7 @@ func _servir_mesa(andando: bool) -> void:
 				estado = "recolhendo"
 				_ir(loja.ponto_livre_perto(_louca.global_position), _recolher_louca)
 			elif global_position.distance_to(posto()) > 0.3:
-				_ir(posto(), Callable())
+				_ir(posto(), Callable(), true)
 		"recolhendo":
 			_rotulo.text = _titulo() + "\n🍽"
 			if not is_instance_valid(_louca) or not loja.pratos_na_mesa.has(_louca):
@@ -359,7 +359,7 @@ func _zelar(andando: bool) -> void:
 				_ir(_no_chao(s.global_position + (de.normalized() if de.length() > 0.01 else Vector3.BACK) * 0.55),
 					_comecar_a_varrer)
 			elif global_position.distance_to(posto()) > 0.3:
-				_ir(posto(), Callable())
+				_ir(posto(), Callable(), true)
 		"indo_varrer":
 			_rotulo.text = _titulo()
 			if not is_instance_valid(_sujeira) or not loja.sujeiras.has(_sujeira):
@@ -482,7 +482,7 @@ func _pegar_placa() -> void:
 	_placa_mao.create_tween().tween_property(_placa_mao, "scale", Vector3.ONE * 0.85, 0.22).set_trans(Tween.TRANS_BACK)
 	estado = "levando_placa"
 	_tempo = 0.0
-	_ir(posto(), _guardou_placa)
+	_ir(posto(), _guardou_placa, true)
 
 
 func _guardou_placa() -> void:
@@ -584,7 +584,7 @@ func _gerenciar(andando: bool) -> void:
 				_ronda = _rng.randf_range(5.0, 9.0)
 				_ir(_ponto_da_ronda(), Callable())
 			elif Jogo.fase == "fechada" and global_position.distance_to(posto()) > 0.3:
-				_ir(posto(), Callable())
+				_ir(posto(), Callable(), true)
 		"buscando_caixa", "levando_caixa":
 			_rotulo.text = _titulo() + ("\n" + ", ".join(_caixas.map(func(i): return Dados.nome_ingrediente(i))) if not _caixas.is_empty() else "")
 			if not andando and _tempo <= -8.0:
@@ -708,23 +708,31 @@ func _ponto_da_ronda() -> Vector3:
 
 # --- Comum ------------------------------------------------------------------------
 
-## Onde cada um fica quando não tem nada pra fazer.
+## Onde cada um fica quando não tem nada pra fazer. Os do mesmo cargo ficam lado a lado.
 func posto() -> Vector3:
+	var lado: Vector3 = loja.frente_balcao.cross(Vector3.UP)
 	match funcao():
 		"atendente":
+			var atras := _no_chao(loja.ponto_pedido - loja.frente_balcao * 1.5)
 			if loja.caixa != null and is_instance_valid(loja.caixa):
-				return _no_chao(loja.caixa.global_position - loja.frente_balcao * 0.75)
-			return _no_chao(loja.ponto_pedido - loja.frente_balcao * 1.5)
+				var no_caixa := _no_chao(loja.caixa.global_position - loja.frente_balcao * 0.75)
+				if vez() == 1 and loja.nav != null:  # um no caixa, o outro no balcão: um pra cada guichê
+					for longe in [1.5, 1.75, 2.0]:
+						var p := _no_chao(loja.ponto_pedido - loja.frente_balcao * longe)
+						if loja.nav.livre(p) and p.distance_to(no_caixa) > PASSO_LADO:
+							return p
+				return posto_ao_lado(no_caixa, lado)
+			return posto_ao_lado(atras, lado)
 		"garcom":
 			var j := loja.janela_entrega() as ObjetoLoja
 			if j != null:
-				return _lado_salao(j, 1.1)
+				return posto_ao_lado(_lado_salao(j, 1.1), j.global_basis.x)
 		"gerente":
 			return _no_chao(loja.ponto_pedido + loja.frente_balcao * 1.6 + loja.frente_balcao.cross(Vector3.UP) * 1.4)
 		"zelador":
 			if loja.suporte_vassoura != null and is_instance_valid(loja.suporte_vassoura):
-				return _no_chao(loja.ponto_da_peca(loja.suporte_vassoura, "ponto_uso"))
-	return _no_chao(loja.ponto_pedido + loja.frente_balcao * 2.5)
+				return posto_ao_lado(_no_chao(loja.ponto_da_peca(loja.suporte_vassoura, "ponto_uso")), loja.suporte_vassoura.global_basis.x)
+	return posto_ao_lado(_no_chao(loja.ponto_pedido + loja.frente_balcao * 2.5), lado)
 
 
 ## Ponto na frente da peça, do lado do salão (onde ficam os clientes).

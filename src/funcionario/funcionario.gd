@@ -31,6 +31,7 @@ var _peixe_quer := 0  # peixes que o pedido ainda precisa (fritam nos cestos del
 var _pontos: Array = []  # ponto de cada peça já tirada do fogo
 var _quer_fritas := false
 var _fritas := ""  # ponto das fritas já tiradas
+var _faltou := ""  # ingrediente que acabou no meio do preparo (avisa uma vez)
 var _segurando := ""  # "carne"/"fritas" queimadas indo pro lixo
 var _montar := -1.0  # segundos de montagem na bancada (>= 0: montando)
 var _cortar := -1.0  # segundos cortando a batata na bancada (>= 0: cortando)
@@ -42,6 +43,7 @@ var _rota: Array[Vector3] = []
 var _parado_no_elevador := false  # com rota, mas esperando a cabine ou dentro dela: não mexe as pernas
 var em_curso := false  # fora da loja, em treinamento
 var _ao_chegar: Callable
+var _base := Vector3.ZERO  # o ponto da peça onde ele vai mexer (ele pode parar um passo pro lado)
 var _espera := 0.0  # distraído
 # o que sobrou de pedidos abandonados (cliente foi embora): continua dele, entra no próximo pedido
 # ou vai pro lixo quando ficar pronto/queimar. Sem isso, carne largada lotava a chapa e ele travava.
@@ -97,7 +99,17 @@ static func montar_corpo(d: Dictionary) -> Node3D:
 		"garcom": _tirar_quepe(corpo)
 		"gerente": Avental.vestir_gerente(corpo)
 		_: _vestir_bone(corpo, hash(str(d.get("id", d.get("nome", "")))))
+	if str(d["funcao"]) in ["cozinheiro", "garcom"]:
+		_colorir_pescoco(corpo, hash(str(d.get("id", d.get("nome", "")))))
 	return corpo
+
+
+## Lenço do cozinheiro e gravata do garçom numa cor de cada um: dois do mesmo cargo não ficam iguais.
+static func _colorir_pescoco(corpo: Node3D, sorte: int) -> void:
+	for n in ["lenco", "gravata_esq", "gravata_dir"]:
+		var mi := corpo.find_child(n, true, false) as MeshInstance3D
+		if mi != null:
+			mi.material_override = Visuais.material(CORES_BONE[absi(sorte) % CORES_BONE.size()])
 
 
 ## Demitido ou transferido: larga o que está fazendo e sai da loja.
@@ -176,6 +188,70 @@ static func _vestir_bone(corpo: Node3D, sorte: int) -> void:
 
 func nome() -> String:
 	return str(dados.get("nome", "?"))
+
+
+# --- Colegas do mesmo cargo ---------------------------------------------------------------------
+
+const PASSO_LADO := 0.75  # m entre dois que usam a mesma peça
+
+## Qual ele é entre os colegas do mesmo cargo em serviço (0 = o primeiro): cada um tem o seu lugar no posto.
+func vez() -> int:
+	var n := 0
+	for f in loja.funcionarios_nos:
+		if f == self:
+			break
+		if is_instance_valid(f) and str(f.dados.get("funcao", "")) == str(dados.get("funcao", "")) and not Carreira.em_treino(f.dados):
+			n += 1
+	return n
+
+
+## O posto dele: o primeiro do cargo fica em `p`; os outros, do lado, onde tem chão livre.
+func posto_ao_lado(p: Vector3, lado: Vector3) -> Vector3:
+	var n := vez()
+	if n == 0:
+		return p
+	var bons := _ao_lado(p, lado)
+	return bons[mini(n, bons.size()) - 1] if not bons.is_empty() else p
+
+
+## Pontos livres da grade dos dois lados de `p`, do mais perto pro mais longe.
+func _ao_lado(p: Vector3, lado: Vector3) -> Array[Vector3]:
+	var bons: Array[Vector3] = []
+	if loja.nav == null:
+		return bons
+	lado.y = 0.0
+	lado = lado.normalized() * PASSO_LADO
+	var grade: Navegacao = loja.nav_de(p)
+	for k in [1, -1, 2, -2, 3, -3]:
+		var q: Vector3 = p + lado * k
+		if grade.livre(q) and grade.visivel(q, q - lado * 0.6 * signi(k)):
+			bons.append(q)
+	return bons
+
+
+## Tem um colega parado em `p`, ou indo parar lá?
+func _tem_colega_em(p: Vector3) -> bool:
+	for f in loja.funcionarios_nos:
+		if f == self or not is_instance_valid(f) or f.em_curso:
+			continue
+		var dele: Vector3 = f.global_position if f._rota.is_empty() else f._rota[-1]
+		if absf(dele.y - p.y) < 1.0 and Vector2(dele.x - p.x, dele.z - p.z).length() < PASSO_LADO - 0.2:
+			return true
+	return false
+
+
+## Onde parar pra usar o que está em `p`: ali mesmo ou, com um colega no lugar, um passo pro lado.
+func _lugar_livre_em(p: Vector3) -> Vector3:
+	if not _tem_colega_em(p):
+		return p
+	var peca := _estacao_perto(p)
+	var lado := peca.global_basis.x if peca != null else (p - global_position).cross(Vector3.UP)
+	if Vector2(lado.x, lado.z).length() < 0.01:
+		lado = Vector3.RIGHT
+	for q in _ao_lado(p, lado):
+		if not _tem_colega_em(q):
+			return q
+	return p
 
 
 ## Tempo de tudo que ele faz: a mania (trait) vezes a carreira (nível, felicidade, ágil).
@@ -262,7 +338,7 @@ func _process(delta: float) -> void:
 			elif _tempo <= 0.0:
 				_tentar_cozinhar()
 		"preparando":
-			_rotulo.text = _titulo() + ("\n♪" if Carreira.traits(dados).has("cantor") else "\n#%d" % cliente.numero if is_instance_valid(cliente) else "")
+			_rotulo.text = _titulo() + ("\n!" if _faltou != "" else "\n♪" if Carreira.traits(dados).has("cantor") else "\n#%d" % cliente.numero if is_instance_valid(cliente) else "")
 			if not _cliente_valido(["esperando"]):
 				_desistir_do_pedido()
 			elif not andando:
@@ -296,6 +372,7 @@ func _largar() -> void:
 	_cortar = -1.0
 	_palitos = false
 	_pronto = false
+	_faltou = ""
 	_soltar_estacao()
 	# _segurando fica: o que está na mão (queimado) ainda vai pro lixo
 
@@ -620,6 +697,15 @@ func _tentar_cozinhar() -> void:
 	_pronto = false
 
 
+## Acabou o ingrediente no meio do preparo (outro usou o último): espera chegar mais sem largar o que já fez.
+func _esperar_ingrediente(ing: String) -> void:
+	_espera = 1.0
+	if _faltou == ing:
+		return
+	_faltou = ing
+	Eventos.avisar(Dados.t("aviso_funcionario_sem_estoque", {"nome": nome(), "ing": Dados.nome_ingrediente(ing).to_lower()}), "ruim")
+
+
 ## Decide o próximo passo do preparo e vai até a estação (a ação acontece ao chegar).
 func _preparar(delta: float) -> void:
 	if _chef != null or not _prato.is_empty():
@@ -666,9 +752,9 @@ func _preparar(delta: float) -> void:
 		if st == null or st.lugar_livre() < 0:
 			continue
 		if not Jogo.tem_na_estacao(ing):
-			estado = "sem_estoque"
-			_tempo = 1.0
+			_esperar_ingrediente(ing)
 			return
+		_faltou = ""
 		_ir(_ponto_fogo(st), func():
 			if int(_faltam.get(ing, 0)) > 0 and st.colocar_carne(self, ing):
 				_carnes.append(st.carnes[-1])
@@ -677,9 +763,9 @@ func _preparar(delta: float) -> void:
 	# peixe empanado no cesto
 	if fr != null and _peixes_faltam(fr) > 0 and fr.cesto_livre() >= 0:
 		if not Jogo.tem_na_estacao("peixe"):
-			estado = "sem_estoque"
-			_tempo = 1.0
+			_esperar_ingrediente("peixe")
 			return
+		_faltou = ""
 		_ir(_ponto_de(fr), func():
 			if _peixes_faltam(fr) > 0:
 				fr.por_peixe(self))
@@ -689,9 +775,9 @@ func _preparar(delta: float) -> void:
 		if not _palitos:
 			if _cortar < 0.0:
 				if not Jogo.tem_na_estacao("batata"):
-					estado = "sem_estoque"
-					_tempo = 1.0
+					_esperar_ingrediente("batata")
 					return
+				_faltou = ""
 				_ir(_ponto_de(loja.bancada), func():
 					if _cortar < 0.0 and Jogo.usar_da_estacao("batata"):
 						_cortar = TEMPO_CORTAR * _mult_oficio("preparo")
@@ -767,14 +853,18 @@ func _no_chao(p: Vector3) -> Vector3:
 	return Vector3(p.x, loja.chao_em(p), p.z)
 
 
-## Vai até `alvo` e faz `ao_chegar` lá (se já está lá, faz agora).
-func _ir(alvo: Vector3, ao_chegar: Callable) -> void:
+## Vai até `alvo` e faz `ao_chegar` lá (se já está lá, faz agora). Com um colega no lugar, para do lado dele;
+## `exato`: é um lugar só dele (o posto).
+func _ir(alvo: Vector3, ao_chegar: Callable, exato := false) -> void:
 	_ao_chegar = ao_chegar
+	_base = alvo
 	if not loja.liga_andares(global_position, alvo):
 		alvo.y = global_position.y  # sem passagem até lá: resolve do andar dele
+	if not exato:
+		alvo = _lugar_livre_em(alvo)
 	if global_position.distance_to(alvo) < 0.15:
 		_rota.clear()
-		_chegou(alvo)
+		_chegou(_base)
 		return
 	_rota = loja.caminho(global_position, alvo)
 	if _rota.is_empty() or _rota[-1].distance_to(alvo) > 0.05:
@@ -803,7 +893,7 @@ func _andar(delta: float) -> void:
 		global_position = alvo
 		_rota.remove_at(0)
 		if _rota.is_empty():
-			_chegou(alvo)
+			_chegou(_base)
 	else:
 		global_position += dif.normalized() * passo
 

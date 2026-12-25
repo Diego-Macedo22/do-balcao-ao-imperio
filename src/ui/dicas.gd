@@ -372,7 +372,7 @@ func _alvo(id: String) -> Variant:
 			for c in loja.entregas.caixas:
 				if is_instance_valid(c):
 					return c.global_position + Vector3.UP * 1.1
-		"delivery": return loja.delivery._alvo.global_position + Vector3.UP * 2.3 if j.segura("lanche") and is_instance_valid(loja.delivery._alvo) else null
+		"delivery": return loja.delivery.motoboy_livre().alvo.global_position + Vector3.UP * 2.3 if j.segura("lanche") and loja.delivery.motoboy_livre() != null else null
 		"moto": return loja.moto.global_position + Vector3.UP * 1.9
 		"obra": return loja.hud.botao_obra
 		"camera": return loja.hud._bt_camera

@@ -18,6 +18,7 @@ var queda := 60.0  # segundos, depois da paciência, até a nota de espera chega
 var avaliacao: Dictionary = {}
 var pagamento: Dictionary = {}
 var reservado := false  # funcionário já pegou este cliente
+var guiche := -1  # em qual ponto do balcão faz o pedido (Loja.guiches); -1 = ainda atrás, na fila
 
 var _rota: Array[Vector3] = []
 var _balao: Label3D

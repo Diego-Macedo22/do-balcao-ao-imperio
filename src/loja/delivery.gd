@@ -5,26 +5,17 @@ extends Node3D
 ## na calçada, do lado da moto) e ele sai pela rua. A viagem é fora da tela: no mapa, a motinho anda até o
 ## pino e volta. Cada viagem sorteia se chega antes, no prazo ou atrasa; longe atrasa mais, e o nível do
 ## entregador (sobe com as entregas) ajuda justamente nas longe. Volta com o dinheiro e deixa no balcão.
+## Cada entregador da equipe é um Motoboy, com a moto dele: com dois, saem duas entregas ao mesmo tempo e chegam mais pedidos.
 ## Números em config.json ("delivery"); endereços são os marcadores do Duet na cidade 2.
 
 const PARADA_MOTO := Vector3(5.6, 0, 11.7)  # na calçada, do lado da porta, de frente pra rua
 const LUGAR_ENTREGADOR := Vector3(4.2, 0, 10.6)
-const SAIDA_X := 48.0  # some no fim da quadra
-const TEMPO_MANOBRA := 2.6
-const RAIO_RODA := 0.2  # rodas da moto da Marin (1,48 m)
 
 var loja: Loja
 var pedidos: Array = []  # ver _novo_pedido
 var _proximo := 20.0
 var _rng := RandomNumberGenerator.new()
-var _corpo: Node3D  # o entregador em pé, esperando
-var _moto: Node3D
-var _moto_parada: Node3D
-var _moto_andando: Node3D
-var _rodas: Array = []
-var _pos_antes := Vector3.ZERO
-var _alvo: StaticBody3D  # onde o jogador mira pra entregar o lanche
-var _viagem: Dictionary = {}  # a entrega na rua agora ({} = em casa)
+var motoboys: Array[Motoboy] = []
 var _endereco_ruas: Array:  # no idioma de agora
 	get: return cfg().get("ruas", ["Rua das Acácias"])
 
@@ -33,7 +24,6 @@ func _ready() -> void:
 	name = "Delivery"
 	_rng.randomize()
 	_proximo = float(cfg().get("primeiro", 20.0))
-	_montar()
 	_atualizar_presenca()
 	Eventos.funcionario_contratado.connect(func(_c): _atualizar_presenca())
 	Eventos.funcionario_saiu.connect(func(_c): _atualizar_presenca())
@@ -43,16 +33,43 @@ static func cfg() -> Dictionary:
 	return Dados.cfg("delivery", {})
 
 
+## Tem entregador trabalhando hoje?
 func ativo() -> bool:
-	var d := dados_entregador()
-	return not d.is_empty() and not Carreira.em_treino(d)
+	return not disponiveis().is_empty()
 
 
-func dados_entregador() -> Dictionary:
-	for f in Jogo.funcionarios:
-		if str(f.get("funcao", "")) == "entregador":
-			return f
-	return {}
+## Os entregadores da equipe que não estão em curso.
+func disponiveis() -> Array:
+	return Jogo.funcionarios.filter(func(f): return str(f.get("funcao", "")) == "entregador" and not Carreira.em_treino(f))
+
+
+## Quem pode sair agora com um lanche (o mais perto da porta), ou null.
+func motoboy_livre() -> Motoboy:
+	for m in motoboys:
+		if m.livre():
+			return m
+	return null
+
+
+## Um motoboy por entregador contratado. Quem foi demitido no meio de uma entrega termina a viagem antes de sumir.
+func _atualizar_presenca() -> void:
+	var equipe := Jogo.funcionarios.filter(func(f): return str(f.get("funcao", "")) == "entregador")
+	for m: Motoboy in motoboys.duplicate():
+		if not equipe.any(func(f): return is_same(f, m.dados)) and m.viagem.is_empty():
+			motoboys.erase(m)
+			m.queue_free()
+	for f: Dictionary in equipe:
+		if not motoboys.any(func(m): return is_same(m.dados, f)):
+			var lugar := 0
+			while motoboys.any(func(m): return m.lugar == lugar):
+				lugar += 1
+			var novo := Motoboy.new()
+			add_child(novo)
+			novo.preparar(self, f, lugar)
+			motoboys.append(novo)
+	motoboys.sort_custom(func(a, b): return a.lugar < b.lugar)
+	for m in motoboys:
+		m.atualizar_presenca()
 
 
 ## Nível do entregador (1 a 5), pelas entregas feitas.
@@ -62,10 +79,6 @@ static func nivel_de(entregas: int) -> int:
 		if entregas >= int(limite):
 			n += 1
 	return n
-
-
-func nivel() -> int:
-	return nivel_de(int(dados_entregador().get("entregas", 0)))
 
 
 ## Os endereços do mapa: {nome, pos, faixa, dist, bairro}. Sem a cidade, uns de mentira pra não travar o jogo.
@@ -93,19 +106,22 @@ func enderecos() -> Array:
 # --- Pedidos ---------------------------------------------------------------------------------
 
 func _process(delta: float) -> void:
-	if _moto != null and _moto.visible and _moto_andando.visible:
-		_girar_rodas()
-	if not ativo():
+	for m: Motoboy in motoboys.duplicate():
+		if not m.viagem.is_empty():
+			_andar(m, delta)
+		elif m.fora != Carreira.em_treino(m.dados):  # foi pro curso ou voltou
+			m.atualizar_presenca()
+	var quantos := disponiveis().size()
+	if quantos == 0:
 		return
 	if Jogo.fase == "aberta" and (loja.tutorial == null or not is_instance_valid(loja.tutorial)):
 		_proximo -= delta
 		if _proximo <= 0.0:
 			var iv: Array = cfg().get("intervalo", [40, 70])
-			_proximo = _rng.randf_range(float(iv[0]), float(iv[1])) * DiaEspecial.mult_delivery()
-			if na_cozinha().size() < int(cfg().get("max_ativos", 2)):
+			_proximo = _rng.randf_range(float(iv[0]), float(iv[1])) * DiaEspecial.mult_delivery() \
+				/ (1.0 + float(cfg().get("por_entregador", 0.7)) * (quantos - 1))  # mais motos, mais bairro atendido
+			if na_cozinha().size() < int(cfg().get("max_ativos", 2)) * quantos:
 				novo_pedido()
-	if not _viagem.is_empty():
-		_andar(delta)
 
 
 ## Pedidos que ainda estão sendo feitos (o entregador espera o lanche).
@@ -115,7 +131,7 @@ func na_cozinha() -> Array:
 
 ## Nada pendente: a loja pode fechar o dia.
 func ocioso() -> bool:
-	return _viagem.is_empty() and na_cozinha().is_empty()
+	return motoboys.all(func(m): return m.viagem.is_empty()) and na_cozinha().is_empty()
 
 
 ## Dia novo: a lista do dia anterior some (o dia só fecha com tudo entregue).
@@ -157,79 +173,7 @@ func restante(e: Dictionary) -> float:
 	return prazo(e) - (loja.tempo_dia - float(e["criado"]))
 
 
-# --- O entregador e a moto ----------------------------------------------------------------------
-
-func _montar() -> void:
-	# moto da Marin: parada sozinha na guia; na rua vai a versão com o entregador sentado
-	_moto = Node3D.new()
-	_moto.name = "Moto"
-	add_child(_moto)
-	_moto_parada = _carregar_moto("moto")
-	_moto_andando = _carregar_moto("moto_entregador")
-	_moto_andando.visible = false
-	for lado in ["roda_frente", "roda_tras"]:
-		var partes := _moto_andando.find_children(lado + "*", "MeshInstance3D", true, false)
-		if not partes.is_empty():
-			_rodas.append(MotoJogador.montar_roda(_moto_andando, partes))
-	_moto.position = PARADA_MOTO
-	_moto.rotation.y = -PI / 2.0  # de lado, como quem estaciona na guia, com a frente (-Z) pra direita da rua
-	var alvo := _AlvoEntregador.new()
-	alvo.delivery = self
-	_alvo = alvo
-	_alvo.name = "Entregador"
-	_alvo.collision_layer = 2
-	_alvo.collision_mask = 0
-	var forma := CollisionShape3D.new()
-	var cap := CapsuleShape3D.new()
-	cap.radius = 0.35
-	cap.height = 1.7
-	forma.shape = cap
-	forma.position.y = 0.85
-	_alvo.add_child(forma)
-	add_child(_alvo)
-	_alvo.position = LUGAR_ENTREGADOR
-	_alvo.rotation.y = PI * 0.25  # olhando pra porta (a frente do modelo é o -Z)
-
-
-func _carregar_moto(id: String) -> Node3D:
-	var c := "res://assets/modelos/veiculos/%s.glb" % id
-	var m: Node3D = (load(c) as PackedScene).instantiate() if ResourceLoader.exists(c) \
-		else Visuais.placeholder(Vector3(0.63, 1.06, 1.48), {"cor": Color("#3A78C8")})
-	m.name = id
-	_moto.add_child(m)
-	return m
-
-
-## Na rua aparece a moto com o entregador montado; parada, só a moto (ele fica em pé do lado).
-func _moto_na_rua(sim: bool) -> void:
-	_moto_parada.visible = not sim
-	_moto_andando.visible = sim
-
-
-## Rodas giram pelo eixo (X local) conforme a distância andada: sem patinar.
-func _girar_rodas() -> void:
-	var anda := _moto.position.distance_to(_pos_antes)
-	_pos_antes = _moto.position
-	if anda <= 0.0 or anda > 5.0:
-		return
-	for r in _rodas:
-		MotoJogador.girar_roda(r, anda)
-
-
-func _atualizar_presenca() -> void:
-	var tem := ativo()
-	_moto.visible = tem
-	_alvo.process_mode = Node.PROCESS_MODE_INHERIT if tem else Node.PROCESS_MODE_DISABLED
-	_alvo.collision_layer = 2 if tem and _viagem.is_empty() else 0
-	if tem and _corpo == null:
-		var d := dados_entregador()
-		_corpo = Visuais.modelo("personagem", Jogo.modelo_funcionario("entregador", str(d.get("sexo", ""))), "",
-			Vector3(0.6, 1.6, 0.6), {"cor": Color("#3A78C8")})
-		_alvo.add_child(_corpo)
-		Visuais.animar(_corpo, "parado")
-	if _corpo != null:
-		_corpo.visible = tem and _viagem.is_empty()
-
+# --- O jogador e os entregadores ----------------------------------------------------------------
 
 func acao_entregador(j: Jogador) -> String:
 	if j.segura("lanche") or not _lanche_da_bandeja(j, false).is_empty():
@@ -241,11 +185,14 @@ func acao_entregador(j: Jogador) -> String:
 	return ""
 
 
-func interagir_entregador(j: Jogador) -> void:
+## `quem`: o entregador com quem ele falou (null = o primeiro livre).
+func interagir_entregador(j: Jogador, quem: Motoboy = null) -> void:
 	var da_bandeja := _lanche_da_bandeja(j, false)
 	if (j.segura("lanche") or not da_bandeja.is_empty()) and not na_cozinha().is_empty():
+		if motoboy_livre() == null:
+			return  # todos na rua: o lanche fica na mão
 		var lanche := j.esvaziar_mao() if da_bandeja.is_empty() else _lanche_da_bandeja(j, true)
-		sair(lanche)
+		sair(lanche, quem)
 	elif j.mao_vazia():
 		abrir_mapa()
 
@@ -266,7 +213,11 @@ func abrir_mapa() -> void:
 
 
 ## O lanche vai pro pedido que ele mais acerta (empate: o mais antigo) e a moto sai.
-func sair(lanche: Dictionary) -> Dictionary:
+func sair(lanche: Dictionary, quem: Motoboy = null) -> Dictionary:
+	if quem == null or not quem.livre():
+		quem = motoboy_livre()
+	if quem == null:
+		return {}
 	var ramo := Dados.ramo(Jogo.ramo)
 	var melhor: Dictionary = {}
 	var nota_melhor := -1.0
@@ -284,19 +235,19 @@ func sair(lanche: Dictionary) -> Dictionary:
 	melhor["estado"] = "rua"
 	loja.tickets.erase(melhor["pedido"])
 	Eventos.pedidos_mudaram.emit()
-	var ent := dados_entregador()
+	var ent := quem.dados
 	# rápido e organizado atrasa menos (vale até 2 níveis de rua) e volta antes
 	var extra := int(clampf((Carreira.atributo(ent, "velocidade") + Carreira.atributo(ent, "organizacao") - 80.0) / 40.0, 0.0, 2.0))
-	var r := sortear_resultado(str(melhor["endereco"]["faixa"]), nivel() + extra, _rng)
+	var r := sortear_resultado(str(melhor["endereco"]["faixa"]), quem.nivel() + extra, _rng)
 	melhor["resultado"] = r["resultado"]
 	var ida := float(melhor["previsto"]) / 2.0
 	melhor["ida"] = ida * float(r["mult"])
 	melhor["volta"] = ida * clampf(Carreira.mult_tempo(ent) * Carreira.trait_mult(ent, "tempo_mult"), 0.4, 1.4)
 	melhor["t"] = 0.0
 	melhor["saiu"] = loja.tempo_dia
-	_viagem = melhor
-	_atualizar_presenca()
-	_animar_saida()
+	quem.viagem = melhor
+	quem.atualizar_presenca()
+	quem.animar_saida()
 	Eventos.avisar(Dados.t("aviso_delivery_saiu", {"n": (melhor["pedido"] as Pedido).numero, "endereco": melhor["endereco"]["nome"]}))
 	return melhor
 
@@ -325,25 +276,25 @@ static func sortear_resultado(faixa: String, nivel_e: int, rng: RandomNumberGene
 	return {"resultado": "atrasou", "mult": rng.randf_range(1.15, 1.5)}
 
 
-func _andar(delta: float) -> void:
-	var e := _viagem
+func _andar(m: Motoboy, delta: float) -> void:
+	var e := m.viagem
 	e["t"] = float(e["t"]) + delta
 	if not e.has("pagamento") and float(e["t"]) >= float(e["ida"]):
-		_chegou(e)
+		_chegou(m, e)
 	if float(e["t"]) >= float(e["ida"]) + float(e["volta"]):
-		_voltou(e)
+		_voltou(m, e)
 
 
 ## Chegou no endereço: a nota do lanche junta com a pontualidade (no prazo ou antes = espera cheia;
 ## cai até zero em 1,5× o prazo). Chegar antes aumenta a gorjeta.
-func _chegou(e: Dictionary) -> void:
+func _chegou(m: Motoboy, e: Dictionary) -> void:
 	var total := float(e["saiu"]) - float(e["criado"]) + float(e["ida"])
 	var p := prazo(e)
 	var espera := 1.0 if total <= p else clampf(1.0 - (total - p) / (0.5 * p), 0.0, 1.0)
 	var av: Dictionary = e["avaliacao"]
 	av["espera"] = espera
 	var antes := float(cfg().get("bonus_antes", 1.3)) if str(e["resultado"]) == "antes" else 1.0
-	var trait_mult := Carreira.trait_mult(dados_entregador(), "gorjeta_mult") * Carreira.mult_gorjeta(dados_entregador())
+	var trait_mult := Carreira.trait_mult(m.dados, "gorjeta_mult") * Carreira.mult_gorjeta(m.dados)
 	e["pagamento"] = Pedido.calcular_pagamento((e["pedido"] as Pedido).preco(e["lanche"], Dados.ramo(Jogo.ramo)),
 		float(av["nota"]), espera, antes * trait_mult * Jogo.efeito("gorjeta_mult", 1.0))
 	var nota := Pedido.nota_final(float(av["nota"]), espera)
@@ -358,76 +309,19 @@ func _chegou(e: Dictionary) -> void:
 
 
 ## De volta: o dinheiro fica no balcão, mais uma entrega pro nível dele.
-func _voltou(e: Dictionary) -> void:
+func _voltou(m: Motoboy, e: Dictionary) -> void:
 	e["estado"] = "feito"
-	_viagem = {}
-	var d := dados_entregador()
-	var antes_nivel := nivel()
+	m.viagem = {}
+	var d := m.dados
+	var antes_nivel := m.nivel()
 	d["entregas"] = int(d.get("entregas", 0)) + 1
 	Carreira.fez(d, "entregar")
-	if nivel() > antes_nivel:
-		Eventos.avisar(Dados.t("aviso_entregador_nivel", {"nome": d.get("nome", ""), "n": nivel()}), "bom")
+	if m.nivel() > antes_nivel:
+		Eventos.avisar(Dados.t("aviso_entregador_nivel", {"nome": d.get("nome", ""), "n": m.nivel()}), "bom")
 	var pg: Dictionary = e["pagamento"]
 	if bool(pg.get("paga", false)):
 		loja.deixar_dinheiro(LUGAR_ENTREGADOR + Vector3(-3.0, 0, -4.0), float(pg["valor"]), float(pg["gorjeta"]))
-	_animar_volta()
+	m.animar_volta()
 	Eventos.pedidos_mudaram.emit()
-
-
-func _animar_saida() -> void:
-	if not is_inside_tree():
-		return
-	_moto_na_rua(true)
-	Visuais.tocar_em("moto_saindo", _moto.global_position)
-	var tw := create_tween()
-	tw.tween_property(_moto, "position", Vector3(PARADA_MOTO.x + 1.5, loja.altura_rua(), 14.6), 0.8)
-	tw.tween_property(_moto, "position", Vector3(SAIDA_X, loja.altura_rua(), 14.6), TEMPO_MANOBRA).set_ease(Tween.EASE_IN)
-	tw.tween_callback(func():
-		_moto.visible = false
-		_moto_na_rua(false))
-
-
-func _animar_volta() -> void:
-	if not is_inside_tree():
-		_atualizar_presenca()
-		_moto.position = PARADA_MOTO
-		return
-	_moto.visible = true
-	_moto_na_rua(true)
-	_moto.position = Vector3(-SAIDA_X, loja.altura_rua(), 14.6)
-	_pos_antes = _moto.position
-	Visuais.tocar_em("moto_chegando", PARADA_MOTO + global_position)
-	var tw := create_tween()
-	tw.tween_property(_moto, "position", Vector3(PARADA_MOTO.x - 1.5, loja.altura_rua(), 14.6), TEMPO_MANOBRA).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_moto, "position", PARADA_MOTO, 0.8)
-	tw.tween_callback(func():
-		_moto_na_rua(false)
-		Visuais.tocar_em("sino_moto", _moto.global_position)
-		_atualizar_presenca())
-
-
-## Onde a moto está no mapa (0 = loja, 1 = endereço), pra desenhar a motinha andando.
-func progresso_viagem() -> float:
-	if _viagem.is_empty():
-		return 0.0
-	var t := float(_viagem["t"])
-	var ida := float(_viagem["ida"])
-	if t <= ida:
-		return t / ida
-	return clampf(1.0 - (t - ida) / float(_viagem["volta"]), 0.0, 1.0)
-
-
-func viagem() -> Dictionary:
-	return _viagem
-
-
-## O alvo de mira do entregador (o jogador acha quem tem acao/interagir).
-class _AlvoEntregador:
-	extends StaticBody3D
-	var delivery: Delivery
-
-	func acao(j: Jogador) -> String:
-		return delivery.acao_entregador(j)
-
-	func interagir(j: Jogador) -> void:
-		delivery.interagir_entregador(j)
+	if not Jogo.funcionarios.any(func(f): return is_same(f, d)):
+		_atualizar_presenca()  # saiu da equipe no meio da entrega: agora sim, vai embora

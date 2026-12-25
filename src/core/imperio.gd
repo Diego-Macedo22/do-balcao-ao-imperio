@@ -376,9 +376,15 @@ static func gerente(id: String) -> Dictionary:
 	return g[0] if not g.is_empty() else {}
 
 
-## Muda alguém de unidade (só de manhã, como a troca). Uma pessoa por cargo em cada loja.
+## Ainda cabe alguém desse cargo nessa unidade? (o tamanho do prédio é que manda)
+static func tem_vaga(id: String, cargo: String) -> bool:
+	var l: Variant = campo(id, "layout")
+	return do_cargo(id, cargo).size() < Jogo.limite_cargo(cargo, int((l as Dictionary).get("ampliacao", 0)) if l is Dictionary else 0)
+
+
+## Muda alguém de unidade (só de manhã, como a troca), se lá couber mais um do cargo.
 static func transferir_funcionario(f: Dictionary, de: String, para: String) -> bool:
-	if Jogo.fase != "fechada" or not equipe(de).has(f) or not unidades().has(para) or not do_cargo(para, str(f.get("funcao", ""))).is_empty():
+	if Jogo.fase != "fechada" or not equipe(de).has(f) or not unidades().has(para) or not tem_vaga(para, str(f.get("funcao", ""))):
 		return false
 	equipe(de).erase(f)
 	equipe(para).append(f)
@@ -598,8 +604,9 @@ static func _dia_de_loja(id: String, u: Dictionary, r: Dictionary, rng: RandomNu
 	# --- desgaste do prédio e conserto
 	var desgaste: Array = cfg().get("simulacao", {}).get("desgaste", [3.0, 7.0])
 	var gasta := rng.randf_range(float(desgaste[0]), float(desgaste[1])) * (1.0 - 0.3 * org / 100.0)
-	if not zelo.is_empty():
-		gasta *= 1.0 - 0.6 * Carreira.nota(zelo[0]) / 100.0
+	for f in zelo:  # cada zelador cuida do que o outro não alcançou
+		if not Carreira.em_treino(f):
+			gasta *= 1.0 - 0.6 * Carreira.nota(f) / 100.0
 	u["condicao"] = clampf(float(u.get("condicao", 100.0)) - gasta, 0.0, 100.0)
 	if not g.is_empty() and bool(ordens["consertar"]) and float(u["condicao"]) < 60.0 and Jogo.dinheiro > _sim("conserto", 60) * 1.5:
 		consertar(u, r)

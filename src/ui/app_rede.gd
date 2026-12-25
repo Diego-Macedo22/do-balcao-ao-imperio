@@ -207,6 +207,9 @@ static func _equipe(v: VBoxContainer, id: String, refazer: Callable) -> void:
 				refazer.call(), Tema.CREME, Vector2(120, 40), 14)
 			b.name = "Mover_%s_%s" % [f.get("id", f["nome"]), o]
 			b.clip_text = true
+			if not Imperio.tem_vaga(o, str(f["funcao"])):
+				b.disabled = true
+				b.tooltip_text = Dados.t("rede_sem_vaga", {"loja": Imperio.nome(o), "cargo": Dados.t("funcao_" + str(f["funcao"]))})
 
 
 # --- Caminho: o que cada nível libera -------------------------------------------------------------

@@ -121,11 +121,20 @@ static func _rolar(pai: Control, colunas := 3) -> GridContainer:
 static func _time(pc: TelaComputador, area: VBoxContainer, foto: FotoFuncionario) -> void:
 	var g := _rolar(area)
 	var tam := Vector2(LARGURA / 3.0 - 12.0, 262)
-	for f in Jogo.funcionarios:
-		g.add_child(CartaFuncionario.deitada(f, foto, tam, abrir_ficha.bind(pc, str(f["id"]))))
-	for funcao in Jogo.FUNCOES:
+	for funcao in Jogo.FUNCOES:  # os do mesmo cargo juntos
+		for f in Jogo.do_cargo(funcao):
+			g.add_child(CartaFuncionario.deitada(f, foto, tam, abrir_ficha.bind(pc, str(f["id"]))))
+	for funcao in Jogo.FUNCOES:  # primeiro os cargos sem ninguém; depois onde cabe mais um
 		if not Jogo.tem_funcionario(funcao):
 			g.add_child(CartaFuncionario.vaga(funcao, tam, _trava(funcao), abrir_vagas.bind(pc, funcao)))
+	for funcao in Jogo.FUNCOES:
+		if Jogo.tem_funcionario(funcao) and Jogo.tem_vaga(funcao):
+			g.add_child(CartaFuncionario.vaga(funcao, tam, _trava(funcao), abrir_vagas.bind(pc, funcao), _ocupadas(funcao)))
+
+
+## "2 de 3": quantos tem e quantos cabem.
+static func _ocupadas(funcao: String) -> String:
+	return Dados.t("equipe_ocupadas", {"a": Jogo.do_cargo(funcao).size(), "b": Jogo.limite_cargo(funcao, int(Jogo.layout.get("ampliacao", 0)))})
 
 
 # --- Recrutamento ---------------------------------------------------------------------
@@ -142,7 +151,7 @@ static func _vagas(pc: TelaComputador, area: VBoxContainer, foto: FotoFuncionari
 	area.add_child(h)
 	for f in Jogo.FUNCOES:
 		var trava := _trava(f)
-		var b := Tema.botao(Dados.t("funcao_" + f) if trava == "" else trava, abrir_vagas.bind(pc, f), Vector2(150, 42))
+		var b := Tema.botao("%s · %s" % [Dados.t("funcao_" + f), _ocupadas(f)] if trava == "" else trava, abrir_vagas.bind(pc, f), Vector2(150, 42))
 		b.name = "Cargo_" + f
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.disabled = trava != ""
@@ -153,12 +162,16 @@ static func _vagas(pc: TelaComputador, area: VBoxContainer, foto: FotoFuncionari
 	if _trava(cargo) != "":
 		area.add_child(Tema.rotulo(_trava(cargo), 22, Tema.fraco(0.8)))
 		return
-	var ja := ""
-	for f in Jogo.funcionarios:
-		if str(f.get("funcao", "")) == cargo:
-			ja = str(f.get("nome", ""))
-	area.add_child(CartaFuncionario.linha(Dados.t("equipe_um_por_cargo", {"nome": ja}) if ja != "" else Dados.t("pc_dica_" + cargo), 17,
-		Tema.DESTAQUE if ja != "" else Tema.fraco(0.85)))
+	var cheio := not Jogo.tem_vaga(cargo)
+	var aviso := Dados.t("pc_dica_" + cargo)
+	if cheio:
+		var amplia := int(Jogo.layout.get("ampliacao", 0)) + 1
+		var mais := Jogo.limite_cargo(cargo, amplia) > Jogo.limite_cargo(cargo, amplia - 1)
+		aviso = Dados.t("equipe_cargo_cheio" if mais else "equipe_cargo_max",
+			{"cargo": Dados.t("funcao_" + cargo), "nomes": ", ".join(Jogo.do_cargo(cargo).map(func(f): return str(f.get("nome", ""))))})
+	elif Jogo.tem_funcionario(cargo):
+		aviso = Dados.t("equipe_mais_" + cargo)
+	area.add_child(CartaFuncionario.linha(aviso, 17, Tema.DESTAQUE if cheio else Tema.fraco(0.85)))
 	var lista := Carreira.vagas(_rng, cargo)
 	var melhores := {"nota": 0.0}
 	for c in lista:
@@ -169,7 +182,7 @@ static func _vagas(pc: TelaComputador, area: VBoxContainer, foto: FotoFuncionari
 	for c in lista:
 		var bt := Tema.botao(Dados.t("equipe_custo", {"v": "%.0f" % float(c.get("custo", 0))}), contratar.bind(pc, c), Vector2(0, 46))
 		bt.name = "Contratar"
-		bt.disabled = ja != "" or Jogo.dinheiro < float(c.get("custo", 0))
+		bt.disabled = cheio or Jogo.dinheiro < float(c.get("custo", 0))
 		Tema.letra(bt, 21)
 		Tema.pintar_botao(bt, Tema.LANCHONETE_VERDE)
 		var carta := CartaFuncionario.em_pe(c, foto, Vector2(LARGURA / 3.0 - 14.0, 440), melhores, bt)
@@ -186,7 +199,7 @@ static func renovar(pc: TelaComputador) -> void:
 
 
 static func contratar(pc: TelaComputador, c: Dictionary) -> void:
-	if Jogo.tem_funcionario(str(c["funcao"])) or not Jogo.gastar(float(c.get("custo", 0)), "contratacao"):
+	if not Jogo.tem_vaga(str(c["funcao"])) or not Jogo.gastar(float(c.get("custo", 0)), "contratacao"):
 		return
 	var primeira := Jogo.funcionarios.is_empty()
 	(Jogo.vagas["listas"][str(c["funcao"])] as Array).erase(c)

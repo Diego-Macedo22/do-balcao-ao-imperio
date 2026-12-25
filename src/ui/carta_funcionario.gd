@@ -252,7 +252,7 @@ static func em_pe(d: Dictionary, foto: FotoFuncionario, tam: Vector2, melhores: 
 
 
 ## Lugar vazio na equipe: o cargo, o que ele faz e o botão de ver candidatos (ou o nível que falta).
-static func vaga(funcao: String, tam: Vector2, trava: String, ao_abrir: Callable) -> PanelContainer:
+static func vaga(funcao: String, tam: Vector2, trava: String, ao_abrir: Callable, ocupadas := "") -> PanelContainer:
 	var p := PanelContainer.new()
 	p.custom_minimum_size = tam
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -261,8 +261,8 @@ static func vaga(funcao: String, tam: Vector2, trava: String, ao_abrir: Callable
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	p.add_child(v)
 	v.add_child(linha(Dados.t("funcao_" + funcao), 24, Color.TRANSPARENT, true))
-	v.add_child(linha(Dados.t("equipe_vaga"), 16, Tema.fraco(0.75), true))
-	var dica := Tema.rotulo(Dados.t("pc_dica_" + funcao), 16, Tema.fraco(0.8))
+	v.add_child(linha(Dados.t("equipe_vaga") if ocupadas == "" else Dados.t("equipe_mais_um", {"n": ocupadas}), 16, Tema.fraco(0.75), true))
+	var dica := Tema.rotulo(Dados.t(("pc_dica_" if ocupadas == "" else "equipe_mais_") + funcao), 16, Tema.fraco(0.8))
 	dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dica.custom_minimum_size.x = tam.x - 40
 	v.add_child(dica)

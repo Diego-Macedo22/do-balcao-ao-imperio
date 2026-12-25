@@ -1415,16 +1415,17 @@ func _criar_funcionario(dados_f: Dictionary) -> void:
 	f.name = "Funcionario"
 	add_child(f)
 	f.preparar(self, dados_f)
-	_posicionar_funcionario(f)
 	funcionarios_nos.append(f)
+	_posicionar_funcionario(f)
 
 
 func _posicionar_funcionario(f: Node3D) -> void:
 	if f is Ajudante:
 		f.global_position = (f as Ajudante).posto()
 		return
-	f.global_position = ponto_da_peca(chapa, "ponto_uso_2")
-	f.global_position.y = 0.0
+	var p := ponto_da_peca(chapa, "ponto_uso_2")
+	p.y = 0.0
+	f.global_position = (f as Funcionario).posto_ao_lado(p, chapa.global_basis.x)
 	f.rotation.y = chapa.rotation.y  # olhando pra chapa (frente do personagem = -Z)
 
 
@@ -1898,10 +1899,23 @@ func _novo_cliente() -> void:
 
 
 func _atualizar_filas() -> void:
-	for i in fila_pedido.size():
-		var c: Cliente = fila_pedido[i]
-		c.estado = "balcao" if i == 0 else "fila"
-		c.ir_para(ponto_pedido + frente_balcao * ESPACO_FILA * i)
+	var g := guiches()
+	var vagos: Array = range(g.size())
+	for c: Cliente in fila_pedido:  # quem já está sendo atendido não troca de guichê
+		if c.guiche >= g.size() or not vagos.has(c.guiche):
+			c.guiche = -1
+		vagos.erase(c.guiche)
+	var atras := 0
+	for c: Cliente in fila_pedido:
+		if c.guiche < 0 and not vagos.is_empty():
+			c.guiche = vagos.pop_front()
+		if c.guiche >= 0:
+			c.estado = "balcao"
+			c.ir_para(g[c.guiche])
+		else:
+			atras += 1
+			c.estado = "fila"
+			c.ir_para(ponto_pedido + frente_balcao * ESPACO_FILA * atras)
 	var em_pe := 0
 	for c in esperando:
 		if not (c as Cliente).assento.is_empty():
@@ -1919,13 +1933,34 @@ func quantidade_sujeira() -> int:
 	return n
 
 
-func cliente_aguardando_anotacao() -> Cliente:
-	if fila_pedido.is_empty():
-		return null
-	var c: Cliente = fila_pedido[0]
-	if c.estado == "balcao" and c.chegou() and c.pedido.responsavel == "" and not c.reservado:
-		return c
-	return null
+## Onde se faz pedido: na frente do balcão e, com dois atendentes no serviço, também na frente do caixa.
+func guiches() -> Array[Vector3]:
+	var g: Array[Vector3] = [ponto_pedido]
+	var quantos := 0
+	for f in funcionarios_nos:
+		if is_instance_valid(f) and str(f.dados.get("funcao", "")) == "atendente" and not Carreira.em_treino(f.dados):
+			quantos += 1
+	if quantos < 2:
+		return g
+	var lado := frente_balcao.cross(Vector3.UP)
+	for p: Vector3 in [caixa_frente, ponto_pedido + lado * 1.1, ponto_pedido - lado * 1.1]:
+		if p.distance_to(ponto_pedido) >= 0.9 and (nav == null or nav.livre(p)):
+			g.append(p)
+			break
+	return g
+
+
+## Quem está no balcão esperando alguém anotar: o mais perto de `perto` ou, sem isso, o primeiro da fila.
+func cliente_aguardando_anotacao(perto := Vector3.INF) -> Cliente:
+	var melhor: Cliente = null
+	for c: Cliente in fila_pedido:
+		if c.estado != "balcao" or not c.chegou() or c.pedido.responsavel != "" or c.reservado:
+			continue
+		if perto == Vector3.INF:
+			return c
+		if melhor == null or c.global_position.distance_to(perto) < melhor.global_position.distance_to(perto):
+			melhor = c
+	return melhor
 
 
 ## Sabores que as estações de bebida da loja servem (o que o cliente pode pedir).

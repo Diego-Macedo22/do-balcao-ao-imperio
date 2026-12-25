@@ -1454,7 +1454,6 @@
   "equipe_custo": "Contratar · R$ {v}",
   "equipe_renovar": "Outros 3 · R$ {v}",
   "equipe_renova_dia": "Candidatos novos todo dia.",
-  "equipe_um_por_cargo": "Um de cada cargo por unidade: {nome} já está nessa vaga.",
   "equipe_melhor": "Maior nota",
   "equipe_voltar": "Voltar",
   "equipe_habilidades": "Habilidades",
@@ -1958,5 +1957,15 @@
   "nav_man_rival_socio": "{nome} agora é sócia do Duet",
   "nav_txt_rival_socio": "O bairro ainda não acredita. O Seu Bigode diz que a ideia foi dele.",
   "caminho_topo": "Topo do império",
-  "obra_uso_elevador": "{nome}: tem gente usando. Espere desocupar"
+  "obra_uso_elevador": "{nome}: tem gente usando. Espere desocupar",
+  "equipe_ocupadas": "{a}/{b}",
+  "equipe_mais_um": "Cabe mais um ({n})",
+  "equipe_cargo_cheio": "{cargo}: vagas preenchidas ({nomes}). Ampliar a loja abre mais uma.",
+  "equipe_cargo_max": "{cargo}: vagas preenchidas ({nomes}).",
+  "equipe_mais_cozinheiro": "Mais um na cozinha: dois pedidos no fogo ao mesmo tempo. A chapa e a bancada são as mesmas.",
+  "equipe_mais_atendente": "Com dois no balcão abre o segundo guichê e a fila anda mais rápido.",
+  "equipe_mais_garcom": "Enquanto um sobe com o prato, o outro serve ou recolhe a louça.",
+  "equipe_mais_zelador": "Um esfrega a mancha, o outro varre e tira o lixo.",
+  "equipe_mais_entregador": "Outra moto na rua: duas entregas ao mesmo tempo e mais pedidos de delivery.",
+  "rede_sem_vaga": "{loja} não tem mais vaga de {cargo}."
 }

@@ -2009,7 +2009,6 @@
  "equipe_custo": "Hire · R$ {v}",
  "equipe_renovar": "3 others · R$ {v}",
  "equipe_renova_dia": "New candidates every day.",
- "equipe_um_por_cargo": "One of each role per location: {nome} already has this job.",
  "equipe_melhor": "Top score",
  "equipe_voltar": "Back",
  "equipe_habilidades": "Skills",
@@ -2513,5 +2512,15 @@
  "nav_man_rival_socio": "{nome} is now a Duet partner",
  "nav_txt_rival_socio": "The neighborhood still can't believe it. Mr. Bigode says it was his idea.",
  "caminho_topo": "Top of the empire",
- "obra_uso_elevador": "{nome}: someone is using it. Wait until it's free"
+ "obra_uso_elevador": "{nome}: someone is using it. Wait until it's free",
+ "equipe_ocupadas": "{a}/{b}",
+ "equipe_mais_um": "Room for one more ({n})",
+ "equipe_cargo_cheio": "{cargo}: all spots filled ({nomes}). A bigger store opens one more.",
+ "equipe_cargo_max": "{cargo}: all spots filled ({nomes}).",
+ "equipe_mais_cozinheiro": "One more in the kitchen: two orders cooking at once. They share the grill and the counter.",
+ "equipe_mais_atendente": "Two at the counter open a second register and the line moves faster.",
+ "equipe_mais_garcom": "While one goes upstairs with a dish, the other serves or clears tables.",
+ "equipe_mais_zelador": "One mops the stain, the other sweeps and takes out the trash.",
+ "equipe_mais_entregador": "Another bike on the road: two deliveries at once and more delivery orders.",
+ "rede_sem_vaga": "{loja} has no {cargo} spot left."
 }

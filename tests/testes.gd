@@ -4444,7 +4444,7 @@ func _teste_delivery() -> void:
 	var cand := Jogo.gerar_candidato(RandomNumberGenerator.new(), "entregador")
 	Jogo.contratar(cand)
 	await _esperar(0.1)
-	checar(d.ativo() and d._corpo != null and d._corpo.visible, "contratou: ele espera na calçada, do lado da moto")
+	checar(d.ativo() and d.motoboys.size() == 1 and d.motoboys[0].corpo.visible, "contratou: ele espera na calçada, do lado da moto")
 	checar(d.enderecos().size() >= 9, "os endereços do mapa vêm da cidade")
 	Jogo.fase = "aberta"
 	var longe: Dictionary = d.enderecos().filter(func(e): return e["faixa"] == "longe")[0]
@@ -4457,24 +4457,24 @@ func _teste_delivery() -> void:
 	checar(d.acao_entregador(j) == Dados.t("acao_delivery_entregar"), "com o lanche, entrega pro motoboy")
 	d._rng.seed = 3
 	d.interagir_entregador(j)
-	checar(j.mao_vazia() and not d.viagem().is_empty() and not loja.tickets.has(p), "a moto sai e o ticket sai do trilho")
-	checar(not d._corpo.visible and not d.ocioso(), "o entregador some (está na rua)")
+	checar(j.mao_vazia() and not d.motoboys[0].viagem.is_empty() and not loja.tickets.has(p), "a moto sai e o ticket sai do trilho")
+	checar(not d.motoboys[0].corpo.visible and not d.ocioso(), "o entregador some (está na rua)")
 	var dinheiro_antes := loja.dinheiros.size()
-	var v := d.viagem()
-	d._andar(float(v["ida"]) + 0.01)
+	var v := d.motoboys[0].viagem
+	d._andar(d.motoboys[0], float(v["ida"]) + 0.01)
 	checar(v.has("pagamento") and bool(v["pagamento"]["paga"]), "chegou: o cliente paga o lanche certo")
 	checar(is_equal_approx(float(v["avaliacao"]["espera"]), 1.0), "saiu logo: chegou dentro do prazo")
-	d._andar(float(v["volta"]) + 0.01)
-	checar(d.viagem().is_empty() and loja.dinheiros.size() == dinheiro_antes + 1, "voltou com o dinheiro e deixou no balcão")
-	checar(int(d.dados_entregador().get("entregas", 0)) == 1 and d.ocioso(), "conta uma entrega pro nível dele")
+	d._andar(d.motoboys[0], float(v["volta"]) + 0.01)
+	checar(d.motoboys[0].viagem.is_empty() and loja.dinheiros.size() == dinheiro_antes + 1, "voltou com o dinheiro e deixou no balcão")
+	checar(int(cand.get("entregas", 0)) == 1 and d.ocioso(), "conta uma entrega pro nível dele")
 	# atrasado: prazo já estourado na saída
 	var e2 := d.novo_pedido(longe)
 	e2["criado"] = loja.tempo_dia - Delivery.prazo(e2) * 1.2
 	j.segurar({"tipo": "lanche", "ingredientes": (e2["pedido"] as Pedido).esperado(Dados.ramo(Jogo.ramo)), "pontos_carne": ["ponto"]})
 	d.interagir_entregador(j)
-	d._andar(float(d.viagem()["ida"]) + 0.01)
+	d._andar(d.motoboys[0], float(d.motoboys[0].viagem["ida"]) + 0.01)
 	checar(float(e2["avaliacao"]["espera"]) < 0.7, "demorou na cozinha: chega atrasado e a nota cai")
-	d._andar(100.0)
+	d._andar(d.motoboys[0], 100.0)
 	var mapa := TelaMapa.new()
 	mapa.loja = loja
 	loja.abrir_tela(mapa)

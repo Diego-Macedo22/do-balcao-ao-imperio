@@ -125,12 +125,14 @@ class _Pinos:
 			if e["estado"] == "cozinha":
 				texto += "  " + (Dados.t("mapa_prazo", {"s": int(ceil(resto))}) if resto > 0 else Dados.t("mapa_atrasado"))
 			draw_string(fonte, px + Vector2(12, -8), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
-		var v := d.viagem()
-		if not v.is_empty():
+		for m in d.motoboys:
+			var v := m.viagem
+			if v.is_empty():
+				continue
 			var a := loja_px
 			var b := mapa.no_mapa(v["endereco"]["pos"])
 			draw_dashed_line(a, b, Color(1, 1, 1, 0.7), 2.0, 8.0)
-			var moto := a.lerp(b, d.progresso_viagem())
+			var moto := a.lerp(b, m.progresso())
 			draw_circle(moto, 11.0, Color("#3A78C8"))
 			draw_arc(moto, 11.0, 0, TAU, 20, Color.WHITE, 2.5)
 			draw_string(fonte, moto + Vector2(-7, 6), "M", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
