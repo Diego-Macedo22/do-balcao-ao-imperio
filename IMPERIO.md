@@ -84,7 +84,11 @@ Números em `data/imperio.json` (sistemas, bairros, portes, simulação, banco) 
 - **Andares** (`Loja.andares/andar_de/passagens/_celulas_vao(n)`): cada laje tem só o vão das escadas do andar de baixo e
   dos elevadores. Nas câmeras de cima aparece até o andar do jogador (`_mostrar_andares`); nos olhos, tudo.
 - **`Elevador`** (`src/loja/elevador.gd`): cabine, uma porta por andar que só abre com a cabine nela, chamada por fora,
-  painel por dentro (com dois andares vai direto).
+  painel por dentro (com dois andares vai direto). Tem uma lista de paradas e segue num sentido até acabar, como em
+  prédio. `Loja.caminho` compara escada e elevador (distância, cansaço de subir, espera) e põe a cabine como ponto da
+  rota; quem anda (`Cliente._andar`, `Funcionario._andar`) passa o passo pro `Elevador.conduzir`: esperar do lado da
+  porta, entrar um de cada vez, ficar numa das 4 vagas e sair antes de quem entra. Dentro da cabine ninguém tem colisão,
+  pra não trancar o jogador. `RegrasObra` não deixa tirar o elevador em uso nem a última descida de quem está em cima.
 
 Dependências: `Imperio` usa `Carreira` (notas e XP da equipe), `Obra`, `Dados`, `Cidade`; `Banco` e `Imperio` se chamam nos
 dois sentidos (financiar terreno, cobrar parcela). A virada do dia é uma só: `Jogo.fechar_dia → Imperio.virar_dia →
@@ -143,6 +147,7 @@ mãos, nem em celular: **nada aqui está validado por uma pessoa**.
 | Equipe: ficha, habilidades, cursos, características, candidatos | Implementado | `teste_equipe` | sim |
 | 2º, 3º e 4º andar, escada, elevador, câmeras | Implementado | `teste_andares` | sim |
 | Clientes e garçom no andar de cima | Implementado | `teste_andar_clientes` | só os clientes |
+| Clientes e equipe no elevador | Implementado | `teste_elevador_gente` | só os clientes e o jogador |
 | Grau na moto e mãos novas | Implementado | `teste_grau` | sim |
 | Fliperama com Asfalto Neon | Implementado | `teste_asfalto` | sim |
 | Navegador com três sites | Implementado | `teste_navegador` | sim |
@@ -156,11 +161,12 @@ mãos, nem em celular: **nada aqui está validado por uma pessoa**.
 
 | Teste | Resultado |
 |---|---|
-| `tests/rodar.sh 5` (suíte inteira) | 2411/2412; a fatia da falha, refeita, passou 506/506 (ver `_teste_entrega` abaixo) |
+| `tests/rodar.sh 5` (suíte inteira) | 2412/2412 |
 | Dia 0 jogado inteiro, nas três câmeras | 74/74 em cada |
 | `teste_imperio` (rede, banco, gerente, save, demo, projetos, palacete) | 187/187 |
 | `teste_andares` | 39/39 |
 | `teste_andar_clientes` | 40/40 |
+| `teste_elevador_gente` | 71/71 (ver "Queda do motor" abaixo) |
 | `teste_equipe` | 70/70 |
 | `teste_navegador` | 64/64 |
 | `teste_grau` / `teste_asfalto` | 24/24 / 25/25 |
@@ -179,8 +185,9 @@ Prints: `tests/prints_imperio.tscn -- <pasta> apps|mundo|filial|andares|niveis`,
 - **Projetos não têm prédio próprio na cidade:** a Central, a Academia e a Sede são investimentos no computador, com efeito
   nas lojas. Não dá pra visitar.
 - **Só o Bigode do outro lado da rua vira sócio.** Os outros prédios dele na cidade continuam cenário.
-- **Elevador:** só o jogador usa. Cliente e garçom vão de escada; zelador fica no térreo. Garçom no 3º andar e bebida no
-  andar de cima usam o mesmo código do 2º, mas não têm teste.
+- **Elevador:** clientes, garçom e gerente usam. Atendente, cozinheiro e zelador trabalham só no térreo (a sujeira só
+  aparece lá), então não têm por que subir. Só o garçom tem teste; o gerente anda com o mesmo código. Garçom no 3º andar
+  e bebida no andar de cima também não têm teste.
 - **Um funcionário por cargo** em cada unidade; mesma cara pra quem tem o mesmo cargo e sexo (só há um modelo de cada).
 - **Grau no toque:** não tem botão de freio separado. A sensação precisa ser provada num aparelho.
 - **Bigode por dentro:** falta provar com a câmera de cima e com o dia acabando lá dentro.
@@ -193,11 +200,14 @@ Prints: `tests/prints_imperio.tscn -- <pasta> apps|mundo|filial|andares|niveis`,
   sorteado. Em 24 rodadas no código de antes e 24 no novo não se repetiu, e as distâncias foram parecidas.
 - **`_teste_andar2`** ("o jogador sobe a escada andando") falhou nas duas rodadas com a suíte em 4 fatias, uma delas no código
   de antes desta operação, e passou em 5 fatias e sozinho. Depende da ordem dos testes; a causa não foi achada.
+- **Queda do motor, uma vez:** `teste_elevador_gente` fechou com erro de memória numa rodada, com a máquina carregada. Pela
+  pilha, foi na thread que mistura o áudio no modo sem tela, dentro do motor (o jogo não cria threads). Não se repetiu em
+  32 rodadas do mesmo teste. A causa não foi achada.
 
 ## Próximos passos
 
 1. Jogar no celular: FPS por perfil, toque nos aplicativos, grau e viagem.
-2. Clientes e equipe no elevador; mais de uma pessoa por cargo.
+2. Mais de uma pessoa por cargo.
 3. Filial viva quando o jogador chega no meio do dia.
 4. Mais interiores visitáveis na cidade, no molde de `InteriorRival`.
 5. Refazer as malhas leves dos prédios.

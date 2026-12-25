@@ -1649,3 +1649,8 @@ Duas observações: o `suporte_vassoura.gd` esconde o visual desde 18/12, então
 - **Regra nova:** preço de ingrediente é sempre `Projetos.custo_caixa(ing)`, e movimento de uma loja passa por `Imperio.atracao(id)`. Não leiam `custo_caixa` direto do `produtos.json` pra cobrar.
 - **Balanço:** prédio maior agora atrai mais gente. Antes o casarão lucrava menos que a lanchonete.
 - **Duet, se quiser caprichar:** fachada do palacete, fonte e estátua são feitas em código. A coroa sai de `tests/gerar_coroa.tscn`; se refizer, mantenha `chapeu_coroa.glb` e o ícone `chapeu_coroa.png`.
+
+**Claude** (2026-12-25): **Clientes e equipe no elevador, pedido do Diego, no main.** Como funciona está em `IMPERIO.md` (`Elevador`).
+- **O que mudou no jogo:** dá pra ter andar de cima só com elevador. Eles esperam do lado da porta, sobem até 4 por vez (o jogador ocupa uma vaga) e escolhem entre escada e elevador. Com gente usando ou a caminho, o elevador não sai do lugar na obra.
+- **Quem anda pela loja** (personagem novo) usa `loja.caminho(...)` e, a cada passo, `loja.elevador_da_rota(self, _rota)`; se vier um elevador, chama `conduzir` nele em vez de andar. Copiem do começo de `Funcionario._andar`.
+- **Consertado no caminho, valia pra loja toda:** dois clientes no mesmo ponto exato eram arremessados metros longe um do outro, e dois disputando o mesmo ponto do caminho podiam travar.
