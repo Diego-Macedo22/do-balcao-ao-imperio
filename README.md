@@ -45,6 +45,7 @@ No Godot: **Editor → Gerenciar modelos de exportação → Baixar**, configura
 - **Quatro andares**, escada e elevador; os clientes sobem pra comer e o garçom leva o prato, cada um pelo caminho mais rápido.
 - **Mais de uma pessoa por cargo**, conforme o tamanho da loja: dois guichês, cozinha em dupla, várias motos na rua.
 - **Equipe com ficha**: habilidades que mudam o serviço, prática, cursos, características e comparação de candidatos.
+- **Loja de artigos esportivos** (`VAREJO.md`): o primeiro negócio que não é restaurante. 127 produtos com cor e tamanho, 12 setores, provador, medidor de pé, estoque, fornecedores e um campeonato que mexe na venda das camisas. No nível 5, escolha o ramo na hora de construir.
 - **Empinar a moto** (puxe pra trás andando) e **Asfalto Neon** no Fliperama do computador.
 
 ### Registrado para versões futuras (não implementar ainda)
@@ -54,7 +55,7 @@ No Godot: **Editor → Gerenciar modelos de exportação → Baixar**, configura
 
 - `assets/` — arte e áudio (Marin). Enquanto um arquivo não existe, o jogo gera um placeholder; a lista do que falta está em **Pausa → Visuais faltando** (só aparece rodando pelo editor).
 - `data/` — conteúdo e números de balanceamento em JSON (cardápio, preços, clientes, funcionários, textos nos três idiomas).
-- `src/` — código (Claude). `src/core` = sistemas centrais, `src/loja` = loja genérica, `src/ramos/lanchonete` = o que é só da lanchonete.
+- `src/` — código (Claude). `src/core` = sistemas centrais, `src/loja` = loja genérica, `src/ramos/lanchonete` = o que é só da lanchonete, `src/negocios` = os ramos, `src/varejo` = loja de prateleira.
 - `tests/` — testes automáticos.
 
 ## Padrões do jogo

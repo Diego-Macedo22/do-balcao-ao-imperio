@@ -1,7 +1,7 @@
 # Loja de artigos esportivos — contrato dos modelos
 
 O ramo `esportes` é o primeiro **varejo** do jogo (motor em `src/varejo/`, dados em `data/varejo/esportes.json`).
-Este arquivo diz o que cada modelo 3D precisa cumprir pra encaixar sozinho na prateleira, no cabide e na mão.
+Como a loja funciona e como fazer outro ramo: `VAREJO.md`. Este arquivo diz o que cada modelo 3D precisa cumprir pra encaixar sozinho na prateleira, no cabide e na mão.
 Vale tudo do `DIRECAO_ARTE.md` e do `CONTRATO.md`; aqui só o que é próprio do ramo.
 
 ## Regras de todos

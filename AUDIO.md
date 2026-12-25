@@ -196,6 +196,10 @@ Todos novos, em `fontes_audio/efeitos.py`. Pico e volume medidos no arquivo (o p
 gravados saindo do próprio motor de áudio do Godot em pitch 0,7, 1, 1,5 e 2,2: na emenda não há degrau maior que no resto do som.
 Som musical (`encaixe_perfeito`, `encaixe_bom`, `tira_no_ponto`) e a moto ficam fora da variação de ±5% (`Som.TOM_FIXO`).
 
+## Loja de esportes (25/12/2026)
+Feitos por código em `fontes_dados/sons_esportes.py`: `bip_caixa` (leitor), `sacola_papel`, `cabide_arara`, `caixa_abre`,
+`cortina_provador`, `bola_quica` e `torcida_curta`. Conferidos por medida (duração, pico, volume); **ninguém ouviu ainda**.
+
 ## Cozinhas do Mundo (24/12/2026)
 
 | Som | Dura | Pico / volume | Var. | O que é |
