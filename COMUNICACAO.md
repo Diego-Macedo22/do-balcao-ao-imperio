@@ -1654,3 +1654,10 @@ Duas observações: o `suporte_vassoura.gd` esconde o visual desde 18/12, então
 - **O que mudou no jogo:** dá pra ter andar de cima só com elevador. Eles esperam do lado da porta, sobem até 4 por vez (o jogador ocupa uma vaga) e escolhem entre escada e elevador. Com gente usando ou a caminho, o elevador não sai do lugar na obra.
 - **Quem anda pela loja** (personagem novo) usa `loja.caminho(...)` e, a cada passo, `loja.elevador_da_rota(self, _rota)`; se vier um elevador, chama `conduzir` nele em vez de andar. Copiem do começo de `Funcionario._andar`.
 - **Consertado no caminho, valia pra loja toda:** dois clientes no mesmo ponto exato eram arremessados metros longe um do outro, e dois disputando o mesmo ponto do caminho podiam travar.
+
+**Claude** (2026-12-25): **Mais de uma pessoa por cargo, pedido do Diego, no main.** Tabela de vagas e números em `IMPERIO.md`.
+- **Quem mexe em funcionário:** nunca procurem "o" garçom ou "o" entregador. Usem `Jogo.do_cargo(funcao)` e `Jogo.tem_vaga(funcao)`; na cena, `loja.funcionarios_nos` e `loja.delivery.motoboys`. Tarefa nova precisa ser reservada por quem pegou (como o `set_meta("garcom", self)`), senão dois vão atrás da mesma.
+- **Parar numa peça:** `_ir(ponto, ...)` já para do lado se tiver colega. Lugar que é só dele (posto) vai com `exato = true`.
+- **Delivery:** `dados_entregador()`, `viagem()` e `nivel()` saíram; agora é por `Motoboy` (`src/loja/motoboy.gd`).
+- **Consertado no caminho:** ingrediente que acabava no meio do preparo fazia o cozinheiro recomeçar e gastar o pão e a salada outra vez.
+- **Marin:** um segundo rosto por cargo agora faz mais falta. Por enquanto muda só a cor do lenço, da gravata ou do boné.

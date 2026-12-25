@@ -43,6 +43,7 @@ No Godot: **Editor → Gerenciar modelos de exportação → Baixar**, configura
 
 - **Império** (`IMPERIO.md`): comprar terreno no computador ou na placa da rua, erguer filiais e viajar entre elas; gerente que toca a unidade com as ordens que você deixou; Banco Ameixa com empréstimo, financiamento, aplicação e extrato; projetos da empresa (central de compras, propaganda, academia, sociedade com o rival, sede); níveis até o 15, com o que cada um libera em **Minha Rede → Caminho**. **Demo: o império** no menu pula direto pra lá.
 - **Quatro andares**, escada e elevador; os clientes sobem pra comer e o garçom leva o prato, cada um pelo caminho mais rápido.
+- **Mais de uma pessoa por cargo**, conforme o tamanho da loja: dois guichês, cozinha em dupla, várias motos na rua.
 - **Equipe com ficha**: habilidades que mudam o serviço, prática, cursos, características e comparação de candidatos.
 - **Empinar a moto** (puxe pra trás andando) e **Asfalto Neon** no Fliperama do computador.
 

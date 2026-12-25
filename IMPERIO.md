@@ -100,6 +100,23 @@ Banco.virar_dia`. Sinais: `Eventos.imperio_mudou`, `Eventos.unidade_mudou(id)`.
   gorjeta, desperdício e paciência do cliente. Sobem com a prática ou com curso (a pessoa fica fora 1 ou 3 dias e continua
   recebendo). 12 características, sem pares contraditórios. Três candidatos lado a lado, que mudam por dia. O gerente
   também trabalha na loja aberta: repõe as estações, acalma cliente e apressa a equipe.
+- **Mais de um por cargo:** as vagas crescem com a loja (`config.json` → `vagas_cargo`, `Jogo.tem_vaga`,
+  `Imperio.tem_vaga` nas transferências):
+
+  | Cargo | Loja inicial | 1ª ampliação | 2ª ampliação |
+  |---|---|---|---|
+  | Cozinheiro | 2 | 3 | 4 |
+  | Atendente | 1 | 2 | 2 |
+  | Garçom | 2 | 3 | 4 |
+  | Zelador | 1 | 2 | 2 |
+  | Entregador | 1 | 2 | 3 |
+  | Gerente | 1 | 1 | 1 |
+
+  Cada um pega o seu pedido, prato, sujeira ou entrega. `Funcionario.posto_ao_lado` dá um posto pra cada colega e
+  `_lugar_livre_em` para um passo pro lado quando a peça já tem alguém. Dois atendentes abrem o segundo guichê, na frente
+  do caixa (`Loja.guiches`). Cada entregador é um `Motoboy` com a moto dele, e com mais motos chegam mais pedidos. Na
+  filial simulada, a cozinha e o salão já somavam todo mundo; agora os zeladores também.
+  Medido com gente igual e 6 pedidos: cozinha de 222 s para 111 s, garçons de 46 s para 21 s, fila do balcão de 13 s para 9 s.
 - **Navegador** (`src/ui/app_navegador.gd`): guia de restaurantes, notícias e rede do bairro com os dados do jogo; a
   pesquisa acha ingrediente, receita e lote e abre o app certo.
 - **Moto** (`src/loja/grau_moto.gd`, `src/jogador/maos_guidao.gd`): puxar pra trás andando empina; soltar desce, passar do
@@ -145,6 +162,7 @@ mãos, nem em celular: **nada aqui está validado por uma pessoa**.
 | Palacete | Implementado | `teste_imperio` | sim, por fora e no térreo |
 | Fonte, estátua e coroa | Implementado | `teste_imperio` (existem e destravam) | sim |
 | Equipe: ficha, habilidades, cursos, características, candidatos | Implementado | `teste_equipe` | sim |
+| Mais de uma pessoa por cargo | Implementado | `teste_colegas` | cozinha, balcão, motos e telas |
 | 2º, 3º e 4º andar, escada, elevador, câmeras | Implementado | `teste_andares` | sim |
 | Clientes e garçom no andar de cima | Implementado | `teste_andar_clientes` | só os clientes |
 | Clientes e equipe no elevador | Implementado | `teste_elevador_gente` | só os clientes e o jogador |
@@ -167,6 +185,7 @@ mãos, nem em celular: **nada aqui está validado por uma pessoa**.
 | `teste_andares` | 39/39 |
 | `teste_andar_clientes` | 40/40 |
 | `teste_elevador_gente` | 71/71 (ver "Queda do motor" abaixo) |
+| `teste_colegas` | 77/77 |
 | `teste_equipe` | 70/70 |
 | `teste_navegador` | 64/64 |
 | `teste_grau` / `teste_asfalto` | 24/24 / 25/25 |
@@ -188,7 +207,12 @@ Prints: `tests/prints_imperio.tscn -- <pasta> apps|mundo|filial|andares|niveis`,
 - **Elevador:** clientes, garçom e gerente usam. Atendente, cozinheiro e zelador trabalham só no térreo (a sujeira só
   aparece lá), então não têm por que subir. Só o garçom tem teste; o gerente anda com o mesmo código. Garçom no 3º andar
   e bebida no andar de cima também não têm teste.
-- **Um funcionário por cargo** em cada unidade; mesma cara pra quem tem o mesmo cargo e sexo (só há um modelo de cada).
+- **Mesma cara pra quem tem o mesmo cargo e sexo** (só há um modelo de cada). O que muda é a cor do boné, do lenço ou da
+  gravata, e o nome em cima da cabeça.
+- **Colegas se atravessam andando.** Parados, cada um tem o seu lugar; no caminho, a equipe passa por dentro uma da outra,
+  como já acontecia entre cargos diferentes.
+- **Vagas por cargo e pedidos de delivery a mais** foram escolhidos por conta e teste automático. Falta alguém jogar e dizer
+  se a folha de pagamento compensa.
 - **Grau no toque:** não tem botão de freio separado. A sensação precisa ser provada num aparelho.
 - **Bigode por dentro:** falta provar com a câmera de cima e com o dia acabando lá dentro.
 - **Malhas leves da cidade** quase não simplificam mais. O próximo ganho de triângulos depende de refazer essas malhas.
@@ -196,6 +220,9 @@ Prints: `tests/prints_imperio.tscn -- <pasta> apps|mundo|filial|andares|niveis`,
 - **Celular:** os aplicativos novos não foram conferidos em tela pequena de verdade.
 - **`_teste_clientes_nao_se_atravessam`** falhava de vez em quando desde antes (0,3% ou mais de sobreposição). Quem sai agora
   abre pra direita ao cruzar com quem chega, e os encontrões caíram de 8 a 10 por rodada para 3 ou 4. Ainda fica perto do limite.
+- **`_teste_pizza`** ("põe molho_tomate") falhou uma vez na suíte e derrubou mais 4 checagens que dependem dela. Passou 5 em 5
+  isolado e na suíte seguinte. Causa provável, não reproduzida: a animação da massa dura 1,06 s e o teste espera 1,2 s com o
+  tempo 4× acelerado, então um quadro travado de uns 35 ms já basta.
 - **`_teste_entrega`** ("caixa caiu na calçada") falhou uma vez: a caixa parou em z = 6,6 e o mínimo é 7,2. O lançamento é
   sorteado. Em 24 rodadas no código de antes e 24 no novo não se repetiu, e as distâncias foram parecidas.
 - **`_teste_andar2`** ("o jogador sobe a escada andando") falhou nas duas rodadas com a suíte em 4 fatias, uma delas no código
@@ -207,7 +234,6 @@ Prints: `tests/prints_imperio.tscn -- <pasta> apps|mundo|filial|andares|niveis`,
 ## Próximos passos
 
 1. Jogar no celular: FPS por perfil, toque nos aplicativos, grau e viagem.
-2. Mais de uma pessoa por cargo.
-3. Filial viva quando o jogador chega no meio do dia.
-4. Mais interiores visitáveis na cidade, no molde de `InteriorRival`.
-5. Refazer as malhas leves dos prédios.
+2. Filial viva quando o jogador chega no meio do dia.
+3. Mais interiores visitáveis na cidade, no molde de `InteriorRival`.
+4. Refazer as malhas leves dos prédios.
