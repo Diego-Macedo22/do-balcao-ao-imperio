@@ -9,6 +9,9 @@ var _total := 0
 func _ready() -> void:
 	# um save por processo: duas suítes rodando juntas não podem sobrescrever o save uma da outra
 	Jogo.caminho_save = "user://save_teste_%d.json" % OS.get_process_id()
+	Dados.arquivo_opcoes = "user://opcoes_teste_%d.cfg" % OS.get_process_id()  # sempre em português e com as opções de fábrica
+	Dados.definir_idioma("pt", false)
+	Acesso.ler()
 	# os testes antigos são do cliente em pé (paga no balcão); a mesa tem o teste dela (_teste_mesa)
 	Dados.config["comer_na_mesa"] = false
 	Dados.config["tutorial"] = false  # o tutorial tem o teste dele (_teste_tutorial_e_demo)
@@ -86,7 +89,8 @@ func _ready() -> void:
 		_teste_andar2,
 		_teste_moto, _teste_perspectiva, _teste_balao,
 		_teste_som,
-		_teste_balcao_de_cima, _teste_acessorios, _teste_obra_aberta, _teste_limpeza_muda]
+		_teste_balcao_de_cima, _teste_acessorios, _teste_obra_aberta, _teste_limpeza_muda,
+		_teste_idiomas, _teste_idioma_na_tela, _teste_acessibilidade, _teste_ajuda_e_opcoes, _teste_telas_letra_grande]
 	# `-- _teste_camera` roda só esse
 	var so := Array(OS.get_cmdline_user_args()).filter(func(a): return str(a).begins_with("_teste"))
 	for i in testes.size():
@@ -100,6 +104,7 @@ func _ready() -> void:
 	print("\nVisuais faltando (%d):\n  %s" % [faltando.size(), "\n  ".join(faltando)])
 	print("\n%d/%d testes passaram" % [_total - _falhas, _total])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Dados.arquivo_opcoes))
 	get_tree().quit(1 if _falhas > 0 else 0)
 
 
@@ -3050,6 +3055,11 @@ func _teste_dicas_gatilhos() -> void:
 	for id in ["moto", "pilotar", "delivery"]:
 		checar(d._quando(id) in [true, false] and (d._alvo(id) == null or d._alvo(id) is Vector3), "%s: confere sem erro" % id)
 		falta.erase(id)
+	conferir.call("charme", func(): Jogo.liberados.append("queijo"), func(): Jogo.encomendas.append({"id": "vaso", "t": 0.0}))
+	Jogo.encomendas.clear()
+	for id in ["lixo", "forno", "mesa"]:
+		Jogo.dicas_vistas[id] = true
+	conferir.call("ajuda", func(): pass, func(): TelaAjuda.abertas += 1, false)
 	falta.erase("estacao")  # no teste das dicas
 	falta.erase("sujeira")
 	checar(falta.is_empty(), "todas conferidas %s" % [falta.keys()])
@@ -5668,5 +5678,280 @@ func _teste_limpeza_muda() -> void:
 	loja.jogador.global_position = s.global_position + Vector3(0, 0.05, -1.0)
 	s.interagir(loja.jogador)
 	checar(loja.jogador.segura("vassoura"), "e a vassoura continua funcionando lá")
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+# --- Idiomas, acessibilidade e ajuda ------------------------------------------------------------------
+
+func _teste_idiomas() -> void:
+	print("Português, inglês e espanhol")
+	var pt: Dictionary = Dados._ler("res://data/textos_ptbr.json")
+	checar(Dados.idioma == "pt" and Dados.IDIOMA_PADRAO == "pt", "começa em português")
+	var marcas := RegEx.create_from_string("\\{\\w+\\}")
+	for id in ["en", "es"]:
+		var outro: Dictionary = Dados._ler("res://data/textos_%s.json" % id)
+		var ruins := pt.keys().filter(func(k):
+			if not outro.has(k) or (str(outro[k]).strip_edges() == "") != (str(pt[k]).strip_edges() == ""):
+				return true
+			var a := marcas.search_all(str(pt[k])).map(func(m): return m.get_string())
+			var b := marcas.search_all(str(outro[k])).map(func(m): return m.get_string())
+			a.sort()
+			b.sort()
+			return a != b or str(pt[k]).begins_with("!") != str(outro[k]).begins_with("!"))
+		checar(ruins.is_empty() and outro.size() == pt.size(), "%s: %d textos, todos com os mesmos marcadores %s" % [id, outro.size(), ruins.slice(0, 5)])
+		var iguais := pt.keys().filter(func(k): return str(pt[k]).length() > 24 and pt[k] == outro[k])
+		checar(iguais.size() < 12, "%s: quase nada igual ao português (%s)" % [id, iguais])
+	var avisos := [0]
+	var conta := func(): avisos[0] += 1
+	Dados.idioma_mudou.connect(conta)
+	var fala_pt := str(Dados.clientes["falas_pedido"][0])
+	var cor_pt := str(Dados.acabamentos["familias"].values()[0].values()[0]["nome"])
+	Dados.definir_idioma("en")
+	checar(avisos[0] == 1 and Dados.t("pausa_titulo") == "Paused" and Dados.nome_ingrediente("queijo") == "Cheese", "inglês na hora")
+	checar(str(Dados.clientes["falas_pedido"][0]) != fala_pt, "clientes falam inglês")
+	checar(Dados.reais(1234.5) == "1,234.50", "dinheiro no jeito do inglês (%s)" % Dados.reais(1234.5))
+	Dados.idioma = "pt"  # como se o jogo abrisse de novo
+	Dados.carregar()
+	checar(Dados.idioma == "en" and Dados.t("pausa_titulo") == "Paused", "a escolha fica guardada pra próxima vez")
+	Dados.definir_idioma("es")
+	checar(Dados.t("pausa_titulo") == "Pausa" and Dados.nome_ingrediente("queijo") == "Queso" and Dados.reais(1234.5) == "1.234,50", "espanhol")
+	Dados.textos.erase("menu_novo")
+	checar(Dados.t("menu_novo") == "menu_novo", "chave que não existe mostra o nome dela")
+	Dados.definir_idioma("klingon")
+	checar(Dados.idioma == "pt" and str(Dados.clientes["falas_pedido"][0]) == fala_pt
+		and str(Dados.acabamentos["familias"].values()[0].values()[0]["nome"]) == cor_pt, "idioma estranho cai no português, com tudo de volta")
+	Dados.idioma_mudou.disconnect(conta)
+
+
+## Textos que só existem em português (nenhum texto do idioma `id` é igual): na tela, são sinal de tradução esquecida.
+func _so_portugues(id: String) -> Dictionary:
+	var pt: Dictionary = Dados._ler("res://data/textos_ptbr.json")
+	var outro: Dictionary = Dados._ler("res://data/textos_%s.json" % id)
+	var fora := {}
+	for k in pt:
+		fora[str(pt[k]).trim_prefix("!")] = k
+	for k in outro:
+		fora.erase(str(outro[k]).trim_prefix("!"))
+	return fora
+
+
+func _em_portugues(no: Node, pt: Dictionary, achados: Array) -> void:
+	if (no is Label or no is Button or no is Label3D or no is RichTextLabel) and (not no is CanvasItem or no.is_visible_in_tree()):
+		for parte in str(no.text).split("\n"):
+			if pt.has(parte.strip_edges()):
+				achados.append("%s (%s)" % [parte, pt[parte.strip_edges()]])
+	for f in no.get_children():
+		_em_portugues(f, pt, achados)
+
+
+func _teste_idioma_na_tela() -> void:
+	print("Trocar de idioma com a loja aberta: nada fica em português")
+	var loja := _nova_loja()
+	await _esperar(0.3)
+	loja._proximo_cliente = 9999.0
+	ModoTeste.equipar(loja)
+	ModoTeste.encher()
+	var c := ModoTeste.pedir(loja, "x_salada")
+	var fala_antes := c.pedido.fala
+	c.interagir(loja.jogador)
+	await _esperar(3.5)  # a vinheta de "loja aberta" passa: ela dura menos do que trocar de idioma
+	for id in ["en", "es"]:
+		var pt := _so_portugues(id)
+		Dados.definir_idioma(id, false)
+		await _esperar(0.6)
+		var achados := []
+		_em_portugues(loja, pt, achados)
+		checar(achados.is_empty(), "%s: HUD e loja %s" % [id, achados.slice(0, 8)])
+		checar(c.pedido.fala != fala_antes and c.pedido.fala != "", "%s: o cliente que já estava lá também (%s)" % [id, c.pedido.fala])
+		var telas := {"pausa": loja.abrir_pausa, "receitas": loja.abrir_receitas, "ajuda": loja.abrir_ajuda, "bancada": loja.abrir_montagem.bind(loja.bancada),
+			"mapa": func(): loja.delivery.abrir_mapa()}
+		for aba in ["estoque", "melhorias", "moveis", "reforma", "equipe", "cardapio", "passaporte", "banco", "navegador"]:
+			telas["computador: " + aba] = loja.abrir_computador.bind(aba)
+		for t in telas:
+			(telas[t] as Callable).call()
+			await _esperar(0.12)
+			achados = []
+			if loja._tela_aberta != null:
+				_em_portugues(loja._tela_aberta, pt, achados)
+			checar(loja._tela_aberta != null and achados.is_empty(), "%s: %s %s" % [id, t, achados.slice(0, 8)])
+			loja.fechar_tela()
+			get_tree().paused = false
+	Dados.definir_idioma("pt", false)
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+func _teste_acessibilidade() -> void:
+	print("Opções de acessibilidade: cada uma muda alguma coisa e fica guardada")
+	var loja := _nova_loja()
+	await _esperar(0.3)
+	var l := Tema.rotulo("letra", 20)
+	loja.ui.add_child(l)
+	Acesso.definir("texto", 2)
+	checar(l.get_theme_font_size("font_size") == 26 and Tema.tamanho(20) == 26, "texto muito grande: 20 vira 26, até no que já estava na tela")
+	var tinta := Tema.TEXTO
+	Acesso.definir("contraste", true)
+	checar(_contraste(Tema.TEXTO, Tema.FUNDO) > 12.0 and _contraste(Tema.TEXTO, Tema.FUNDO) > _contraste(tinta, Tema.PALETA["FUNDO"]), "alto contraste: letra e fundo bem mais longe (%.1f:1)" % _contraste(Tema.TEXTO, Tema.FUNDO))
+	checar(l.get_theme_color("font_color").is_equal_approx(Tema.TEXTO), "e a letra que já estava na tela troca de cor")
+	checar(_contraste(Color.WHITE, Tema.DESTAQUE) >= 4.5, "botão laranja com letra branca legível (%.1f:1)" % _contraste(Color.WHITE, Tema.DESTAQUE))
+	var verde := Mira.COR_PERFEITO
+	Acesso.definir("cores", true)
+	checar(Mira.COR_PERFEITO != verde and Mira.COR_PERFEITO.b > Mira.COR_PERFEITO.g, "cores para daltônicos: o bom fica azul")
+	checar(Dados.t("mini_fritar_dica").contains("azul") and not Dados.t("mini_fritar_dica").to_lower().contains("verde"), "e a instrução diz azul (%s)" % Dados.t("mini_fritar_dica"))
+	checar(Dados.t("mini_verde") == "Cheiro-verde por cima" and Dados.t("receita_caldo_verde").contains("verde"), "comida continua com o nome dela")
+	checar(Dados.t("obra_dica_mover_sel").contains("Azul") and Dados.t("obra_dica_mover_sel").contains("laranja"), "obra: azul cabe, laranja não")
+	checar(loja.construcao._mat_ok.albedo_color.b > 0.8 and loja.construcao._mat_ok.albedo_color.g < 0.8, "e a peça na mão fica mesmo dessa cor")
+	var anel := MiniJogo.anel(0.1, 0.01, Color.WHITE, 2)
+	loja.add_child(anel)
+	MiniJogo.pintar(anel, Mira.COR_PERFEITO)
+	checar(anel.get_node_or_null("Sinal") != null and anel.get_node("Sinal").visible, "no ponto, o anel ganha um ✔")
+	MiniJogo.pintar(anel, Mira.COR_LONGE)
+	checar(not anel.get_node("Sinal").visible, "fora do ponto, o ✔ some")
+	Visuais.tocar("apito_pronto")
+	checar(LegendaSom._aqui._linhas.is_empty(), "legendas desligadas: nada escrito")
+	Acesso.definir("legendas", true)
+	await _esperar(0.3)  # o mesmo som duas vezes seguidas é engolido
+	Visuais.tocar("apito_pronto")
+	Visuais.tocar("moto_chegando")
+	checar(LegendaSom._aqui._linhas.has("apito") and LegendaSom._aqui._linhas.has("moto"), "legendas ligadas: apito e moto aparecem escritos %s" % [LegendaSom._aqui._linhas.keys()])
+	var sem_texto := LegendaSom.SONS.values().filter(func(k): return not Dados.textos.has("legenda_" + str(k)))
+	checar(sem_texto.is_empty(), "todo som com legenda tem texto %s" % [sem_texto])
+	await _esperar(LegendaSom.DURA + 0.4)
+	checar(LegendaSom._aqui._linhas.is_empty(), "e a legenda some sozinha")
+	Jogo.controles_toque = 1
+	var ct: ControlesToque = null
+	for n in loja.find_children("*", "Control", true, false):
+		if n is ControlesToque:
+			ct = n
+	var antes: Rect2 = ct._rect_soltar()
+	Acesso.definir("botoes", 1)
+	checar(is_equal_approx(ct._rect_soltar().size.x, antes.size.x * 1.2), "botões de toque 20% maiores")
+	Jogo.controles_toque = 0
+	Acesso.definir("calma", true)
+	Acesso.definir("olhar", 9.0)
+	checar(is_equal_approx(Acesso.olhar, Acesso.OLHAR.y), "velocidade da câmera não passa do limite")
+	Acesso._valores = Acesso.PADRAO.duplicate()  # como se o jogo abrisse de novo
+	Acesso.ler()
+	checar(Acesso.escala_texto == 1.3 and Acesso.contraste and Acesso.cores and Acesso.calma and Acesso.legendas and Acesso.escala_botoes == 1.2, "tudo fica guardado")
+	Dados.definir_idioma("es")
+	Acesso.ler()
+	checar(Acesso.contraste, "trocar o idioma não apaga as opções (mesmo arquivo)")
+	Dados.definir_idioma("pt")
+	Acesso.restaurar()
+	checar(Acesso._valores == Acesso.PADRAO and Mira.COR_PERFEITO == verde and Tema.TEXTO == tinta and l.get_theme_font_size("font_size") == 20, "voltar ao padrão desfaz tudo")
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+## Contraste entre duas cores, na conta da WCAG (4,5:1 é o mínimo pra texto).
+func _contraste(a: Color, b: Color) -> float:
+	var la := a.srgb_to_linear().get_luminance() + 0.05
+	var lb := b.srgb_to_linear().get_luminance() + 0.05
+	return maxf(la, lb) / minf(la, lb)
+
+
+func _teste_ajuda_e_opcoes() -> void:
+	print("Como jogar (H) e a tela de idioma e acessibilidade")
+	var loja := _nova_loja()
+	await _esperar(0.3)
+	loja._proximo_cliente = 9999.0
+	for a in TelaAjuda.ASSUNTOS:
+		var falta: Array = ["", "_oque", "_onde", "_como", "_certo"].filter(func(s): return not Dados.textos.has("ajuda_%s%s" % [a[0], s]))
+		checar(falta.is_empty() and Visuais.icone(a[1]) != null, "ajuda: %s completo %s" % [a[0], falta])
+	var h := InputEventAction.new()
+	h.action = "ajuda"
+	h.pressed = true
+	Input.parse_input_event(h)
+	await _esperar(0.3)
+	checar(loja._tela_aberta is TelaAjuda and get_tree().paused, "a tecla de ajuda abre Como jogar e para o jogo")
+	var tela := loja._tela_aberta as TelaAjuda
+	tela._mostrar("limpeza")
+	var mostre := tela.find_child("MeMostre", true, false) as Button
+	checar(mostre != null, "limpeza tem o botão Me mostre")
+	mostre.pressed.emit()
+	await _esperar(0.6)
+	checar(not loja.tem_tela_aberta() and not get_tree().paused and loja.dicas.atual == "guia" and loja.dicas._seta.visible, "Me mostre fecha a tela e acende a seta")
+	var alvo: Node3D = Dicas.lugar_de(loja, "limpeza")
+	loja.jogador.global_position = alvo.global_position + Vector3(0.6, 0, 0.6)
+	await _esperar(1.6)
+	checar(loja.dicas.atual == "" and not Jogo.dicas_vistas.has("guia"), "chegou lá: a seta apaga")
+	Jogo.dicas_vistas = {"sujeira": true}
+	loja.abrir_ajuda(true)
+	await _esperar(0.1)
+	(loja._tela_aberta.find_child("ReverDicas", true, false) as Button).pressed.emit()
+	checar(Jogo.dicas_vistas.is_empty(), "rever dicas: todas voltam a aparecer")
+	(loja._tela_aberta as TelaAjuda)._on_fechar()
+	await _esperar(0.3)
+	checar(loja._tela_aberta is TelaPausa and get_tree().paused, "voltar leva pra pausa")
+	(loja._tela_aberta.find_child("Opcoes", true, false) as Button).pressed.emit()
+	await _esperar(0.3)
+	var op := loja._tela_aberta as TelaOpcoes
+	checar(op != null, "a pausa abre Idioma e acessibilidade")
+	(op.find_child("Idioma_en", true, false) as Button).pressed.emit()
+	await _esperar(0.2)
+	checar(Dados.idioma == "en" and op.titulo.text == Dados.t("opcoes_titulo") and (op.find_child("Idioma_en", true, false) as Button).text.begins_with("✓"), "o botão troca o idioma e a própria tela na hora")
+	for k in ["contraste", "cores", "calma", "legendas"]:
+		(op.find_child("Op_" + k, true, false) as Button).pressed.emit()
+		await _esperar(0.1)
+		checar(Acesso.valor(k) == true and (op.find_child("Op_" + k, true, false) as Button).text.begins_with("✓"), "%s liga pelo botão e mostra ✓" % k)
+	(op.find_child("Op_texto_2", true, false) as Button).pressed.emit()
+	await _esperar(0.1)
+	(op.find_child("Op_olhar", true, false) as HSlider).value = 1.5
+	checar(Acesso.escala_texto == 1.3 and is_equal_approx(Acesso.olhar, 1.5), "tamanho do texto e velocidade da câmera")
+	(op.find_child("Padrao", true, false) as Button).pressed.emit()
+	await _esperar(0.1)
+	checar(Acesso._valores == Acesso.PADRAO, "voltar ao padrão")
+	op._on_fechar()
+	await _esperar(0.3)
+	checar(loja._tela_aberta is TelaPausa, "e volta pra pausa")
+	loja.fechar_tela()
+	Dados.definir_idioma("pt")
+	loja.queue_free()
+	await _esperar(0.1)
+	# do menu do começo, sem loja
+	var camada := CanvasLayer.new()
+	add_child(camada)
+	var solta := TelaOpcoes.new()
+	var fechou := [false]
+	solta.fechou.connect(func(): fechou[0] = true)
+	camada.add_child(solta)
+	await _esperar(0.3)
+	(solta.find_child("Voltar", true, false) as Button).pressed.emit()
+	await _esperar(0.5)
+	checar(fechou[0] and not is_instance_valid(solta), "no menu do começo ela abre e fecha sozinha")
+	camada.queue_free()
+
+
+## Letra muito grande, nos três idiomas e em três formatos de tela: as janelas continuam dentro.
+func _teste_telas_letra_grande() -> void:
+	print("Letra muito grande cabe em celular, monitor e tablet, nos três idiomas")
+	var antes := get_tree().root.size
+	var loja := _nova_loja()
+	await _esperar(0.3)
+	Acesso.definir("texto", 2, false)
+	for tam in [Vector2i(1600, 720), Vector2i(1280, 720), Vector2i(1024, 768)]:
+		get_tree().root.size = tam
+		await _esperar(0.05)
+		for id in Dados.IDIOMAS:
+			Dados.definir_idioma(id, false)
+			var telas := {"pausa": loja.abrir_pausa, "ajuda": loja.abrir_ajuda, "opções": func():
+				var t := TelaOpcoes.new()
+				t.loja = loja
+				loja.abrir_tela(t)}
+			var fora := []
+			for t in telas:
+				(telas[t] as Callable).call()
+				await _esperar(0.45)
+				var r: Rect2 = (loja._tela_aberta as TelaBase).painel.get_global_rect()
+				var v := get_viewport().get_visible_rect().size
+				if r.position.x < -1.0 or r.position.y < -1.0 or r.end.x > v.x + 1.0 or r.end.y > v.y + 1.0:
+					fora.append("%s %s" % [t, r])
+				loja.fechar_tela()
+				get_tree().paused = false
+			checar(fora.is_empty(), "%s em %d×%d %s" % [id, tam.x, tam.y, fora])
+	Acesso.definir("texto", 0, false)
+	Dados.definir_idioma("pt", false)
+	get_tree().root.size = antes
 	loja.queue_free()
 	await _esperar(0.1)

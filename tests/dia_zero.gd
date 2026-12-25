@@ -28,6 +28,9 @@ func _ready() -> void:
 		else:
 			pasta = a
 	Jogo.caminho_save = "user://save_dia0_%d.json" % OS.get_process_id()
+	Dados.arquivo_opcoes = "user://opcoes_teste_%d.cfg" % OS.get_process_id()  # sempre em português e com as opções de fábrica
+	Dados.definir_idioma("pt", false)
+	Acesso.ler()
 	Jogo.controles_toque = 1
 	Dados.config["cidade"] = {"ligada": false}
 	Graficos.definir("desempenho", false)
