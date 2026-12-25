@@ -544,14 +544,20 @@ func _a_partir_da_parede() -> Dictionary:
 	var w := _parede_solta()
 	if w == null:
 		return {}
-	var t := Paredes.trecho(w)
-	for ponta in [t["b"], t["a"]]:
-		for lado in [2.0, -2.0]:
-			var a := Paredes.ponto(t, ponta)
-			var b := a + (Vector3(0, 0, lado) if t["em_x"] else Vector3(lado, 0, 0))
-			var ts := obra._linha(a, b)
-			if not ts.is_empty() and ts.all(func(q): return q["estado"] == "nova" and obra.motivo_do_trecho(q) == ""):
-				return {"molde": "parede", "pontos": [a, b]}
+	# a última parede pode estar cercada (o cômodo da aula anterior num canto): serve qualquer outra que tenha espaço
+	for comp in [2.0, 1.0]:
+		for i in range(obra.loja.pecas.size() - 1, -1, -1):
+			var o: ObjetoLoja = obra.loja.pecas[i]
+			if not Paredes.eh(o) or o.id_peca != "parede" or absf(o.position.y - obra.altura()) >= 0.3:
+				continue
+			var t := Paredes.trecho(o)
+			for ponta in [t["b"], t["a"]]:
+				for lado in [comp, -comp]:
+					var a := Paredes.ponto(t, ponta)
+					var b := a + (Vector3(0, 0, lado) if t["em_x"] else Vector3(lado, 0, 0))
+					var ts := obra._linha(a, b)
+					if not ts.is_empty() and ts.all(func(q): return q["estado"] == "nova" and obra.motivo_do_trecho(q) == ""):
+						return {"molde": "parede", "pontos": [a, b]}
 	return {"pontos": [w.global_position]}
 
 

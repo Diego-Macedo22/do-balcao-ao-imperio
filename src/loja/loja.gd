@@ -143,10 +143,22 @@ func _ready() -> void:
 		dia_zero.iniciar(self)
 	else:
 		_comecar_tutorial()
+	get_tree().create_timer(2.5).timeout.connect(avisar_comodo_fechado)
 	if DisplayServer.get_name() != "headless":
 		add_child(Aquecedor.new().iniciar(self))
 	if ModoTeste.ligado():
 		add_child(ModoTeste.new().iniciar(self))
+
+
+var _avisou_comodo := -100000  # ms
+
+
+## Cômodo sem porta (feito numa versão antiga, ou a porta foi vendida): os clientes não entram, e sem o aviso ninguém sabe por quê.
+func avisar_comodo_fechado() -> void:
+	var agora := Time.get_ticks_msec()
+	if modo_obra == null and agora - _avisou_comodo > 20000 and not Comodos.fechados(self).is_empty():
+		_avisou_comodo = agora
+		Eventos.avisar(Dados.t("aviso_comodo_fechado"), "ruim")
 
 
 func _comecar_tutorial() -> void:

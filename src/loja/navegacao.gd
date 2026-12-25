@@ -186,3 +186,35 @@ func _celula(p: Vector2) -> Vector2i:
 
 func _centro(c: Vector2i) -> Vector2:
 	return area.position + (Vector2(c) + Vector2(0.5, 0.5)) * tamanho
+
+
+## Grupos de células livres aonde não se chega de nenhuma das `entradas`: [[ponto, ponto...], ...].
+func ilhas(entradas: Array) -> Array:
+	var visto := {}
+	for e: Vector3 in entradas:
+		var c := _mais_perto_livre(_celula(Vector2(e.x, e.z)))
+		if c != Vector2i(-1, -1):
+			_espalhar(c, visto)
+	var r: Array = []
+	for x in _astar.region.size.x:
+		for y in _astar.region.size.y:
+			var c := Vector2i(x, y)
+			if not _astar.is_point_solid(c) and not visto.has(c):
+				r.append(_espalhar(c, visto).map(func(q): return Vector3(_centro(q).x, 0, _centro(q).y)))
+	return r
+
+
+## Tudo que se alcança andando a partir de `de`, somado em `visto`.
+func _espalhar(de: Vector2i, visto: Dictionary) -> Array:
+	var grupo: Array = []
+	var fila: Array = [de]
+	visto[de] = true
+	while not fila.is_empty():
+		var c: Vector2i = fila.pop_back()
+		grupo.append(c)
+		for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var v: Vector2i = c + d
+			if _astar.is_in_boundsv(v) and not _astar.is_point_solid(v) and not visto.has(v):
+				visto[v] = true
+				fila.append(v)
+	return grupo

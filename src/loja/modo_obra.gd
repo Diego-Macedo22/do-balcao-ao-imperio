@@ -106,6 +106,7 @@ func abrir(p_loja: Loja) -> void:
 	loja.construcao.sem_jogador = true
 	loja.jogador.bloqueado = true
 	loja.hud.visible = false
+	Graficos.soltar_ritmo(true)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_mat_ok = _material(Color(0.2, 0.55, 1.0, 0.4) if Acesso.cores else Color(0.4, 1.0, 0.5, 0.35))
 	_mat_ruim = _material(Color(1.0, 0.45, 0.0, 0.45) if Acesso.cores else Color(1.0, 0.3, 0.3, 0.45))
@@ -130,9 +131,37 @@ func abrir(p_loja: Loja) -> void:
 	Visuais.tocar("pop_ui", -4.0)
 	tutorial = TutorialObra.new().montar(self)
 	add_child(tutorial)
+	_mostrar_comodo_fechado()
+
+
+## Abriu a obra com um cômodo sem porta: a vista vai até ele e diz o que falta.
+func _mostrar_comodo_fechado() -> void:
+	var fechados := Comodos.fechados(loja)
+	if fechados.is_empty() or (tutorial != null and tutorial.aula != ""):
+		return
+	var c: Dictionary = fechados[0]
+	if int(c["andar"]) != andar:
+		andar = int(c["andar"])
+		_aplicar_andar()
+	alvo = Vector3(c["centro"].x, altura(), c["centro"].z)
+	distancia = clampf(sqrt(float(c["m2"])) * 3.5, 9.0, distancia)
+	_atualizar_camera()
+	_dizer(Dados.t("obra_comodo_fechado"), "erro", 9.0)
+	_piscar_botao("F_porta")
+
+
+func _notification(o_que: int) -> void:
+	if o_que == NOTIFICATION_APPLICATION_FOCUS_OUT or o_que == NOTIFICATION_APPLICATION_PAUSED:
+		_toques.clear()  # saiu do jogo com o dedo na tela: ninguém avisa que ele levantou
+		_toques_antes.clear()
+
+
+func _exit_tree() -> void:
+	Graficos.soltar_ritmo(false)
 
 
 func fechar() -> void:
+	set_process(false)  # o último quadro dela baixava as paredes de novo, e a loja ficava com elas cortadas
 	_soltar_selecao(true)
 	plano.limpar()
 	for tw: Tween in _subindo:
@@ -150,6 +179,8 @@ func fechar() -> void:
 	_ui.queue_free()
 	queue_free()
 	loja.modo_obra = null
+	if loja.is_inside_tree():
+		loja.avisar_comodo_fechado()
 	if loja.is_inside_tree() and Jogo.fase != "balanco" and float(loja.fluxo.get("nota", 0)) != _nota_antes:
 		loja.avaliar_fluxo(true)  # a nota do caminho da cozinha sai uma vez, no fim, e só se a obra mexeu nela
 
@@ -210,6 +241,8 @@ var _conferir := 0.0
 
 ## Repintar troca o visual da parede: de tempos em tempos abaixa as que voltaram inteiras.
 func _process(delta: float) -> void:
+	if _toques.size() >= 2:
+		_pincar()
 	_andar_no_teclado(delta)
 	if _dica_em > 0.0:
 		_dica_em -= delta
@@ -305,19 +338,20 @@ func _unhandled_input(e: InputEvent) -> void:
 			_toques[t.index] = t.position
 			if _toques.size() == 1:
 				_comecar(t.position)
+			else:
+				_comecar_pinca()
 		else:
 			if _toques.size() == 1 and _toques.has(t.index):
 				_terminar(t.position)
 			_toques.erase(t.index)
+			_comecar_pinca()
 		get_viewport().set_input_as_handled()
 	elif e is InputEventScreenDrag:
 		var d := e as InputEventScreenDrag
 		if not _toques.has(d.index):
 			return
-		if _toques.size() >= 2:
-			_gesto_dois(d.index, d.position)
-		else:
-			_toques[d.index] = d.position
+		_toques[d.index] = d.position
+		if _toques.size() == 1:
 			_mover(d.position, d.relative)
 		get_viewport().set_input_as_handled()
 	elif e is InputEventMouseButton:
@@ -405,22 +439,68 @@ func _girar_vista(a: float) -> void:
 	aconteceu.emit("giro")
 
 
-## Dois dedos: a distância entre eles é a pinça (zoom), o ângulo gira a vista, o meio arrasta.
-func _gesto_dois(indice: int, pos: Vector2) -> void:
+## Dois dedos: abrir aproxima, fechar afasta, girar os dedos gira a loja, andar com os dois arrasta. O pedaço de chão que
+## estava embaixo de cada dedo continua embaixo dele; é daí que saem o zoom, o giro e o arraste, os três juntos.
+## Roda uma vez por quadro, com os dois dedos já no lugar novo (o celular manda vários toques por quadro).
+func _pincar() -> void:
 	var ids := _toques.keys()
-	var outro: int = ids[0] if ids[0] != indice else ids[1]
-	var a0: Vector2 = _toques[indice]
-	var b: Vector2 = _toques[outro]
-	var d0 := a0.distance_to(b)
-	var d1 := pos.distance_to(b)
-	if d0 > 1.0 and d1 > 1.0:
-		distancia *= d0 / d1
-	var ang := (a0 - b).angle_to(pos - b)
-	giro -= ang
-	_arrastar_vista(((pos + b) - (a0 + b)) / 2.0)
-	_toques[indice] = pos
-	_cancelar_arraste()
-	aconteceu.emit("giro" if absf(ang) > 0.01 else "zoom")
+	var antes := _toques_antes
+	if ids.size() < 2 or not antes.has(ids[0]) or not antes.has(ids[1]):
+		_comecar_pinca()
+		return
+	var a1: Vector2 = _toques[ids[0]]
+	var b1: Vector2 = _toques[ids[1]]
+	if a1 == antes[ids[0]] and b1 == antes[ids[1]]:
+		return
+	var a := _chao(antes[ids[0]])
+	var b := _chao(antes[ids[1]])
+	var na := _chao(a1)
+	var nb := _chao(b1)
+	_toques_antes = _toques.duplicate()
+	if Vector3.INF in [a, b, na, nb] or a1.distance_to(b1) < 20.0:
+		return
+	var era := Vector2(b.x - a.x, b.z - a.z)
+	var ficou := Vector2(nb.x - na.x, nb.z - na.z)
+	if era.length() < 0.01 or ficou.length() < 0.01:
+		return
+	var de := distancia
+	distancia = clampf(distancia * clampf(era.length() / ficou.length(), 0.5, 2.0), ZOOM_MIN, ZOOM_MAX)
+	# quem só quer aproximar sempre torce um pouco os dedos: a loja só gira depois de uma torcida de verdade
+	var torceu := era.angle_to(ficou)
+	_torcida += torceu
+	if not _girando and absf(_torcida) > TORCIDA:
+		_girando = true
+		torceu = 0.0
+	if _girando:
+		giro += torceu
+	_atualizar_camera()
+	_segurar_chao((a + b) / 2.0, (_chao(a1) + _chao(b1)) / 2.0)
+	if _girando and absf(torceu) > 0.001:
+		aconteceu.emit("giro")
+	elif not is_equal_approx(de, distancia):
+		aconteceu.emit("zoom")
+
+
+const TORCIDA := 0.22  # rad
+var _toques_antes := {}  # onde os dedos estavam no quadro passado
+var _torcida := 0.0
+var _girando := false
+
+
+## Encostou ou tirou um dedo: a pinça recomeça dali, sem pulo.
+func _comecar_pinca() -> void:
+	_toques_antes = _toques.duplicate()
+	_torcida = 0.0
+	_girando = false
+	if _toques.size() >= 2:
+		_cancelar_arraste()
+
+
+## Anda com a vista até o ponto `p` do chão aparecer onde agora aparece `q`.
+func _segurar_chao(p: Vector3, q: Vector3) -> void:
+	if p.is_finite() and q.is_finite():
+		alvo += Vector3(p.x - q.x, 0, p.z - q.z).limit_length(8.0)
+		_atualizar_camera()
 
 
 func _cancelar_arraste() -> void:
@@ -531,7 +611,7 @@ func _mover(tela: Vector2, rel: Vector2) -> void:
 			if _inicio_chao != Vector3.INF and chao != Vector3.INF:
 				_previa_retangulo(_ret_piso(_inicio_chao, chao))
 				return
-	_arrastar_vista(rel)
+	_segurar_chao(_chao(tela - rel), chao)
 	aconteceu.emit("vista")
 
 

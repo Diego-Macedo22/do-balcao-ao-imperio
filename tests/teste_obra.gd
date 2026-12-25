@@ -11,7 +11,7 @@ var m: ModoObra
 func _ready() -> void:
 	Jogo.caminho_save = "user://teste_obra_%d.json" % OS.get_process_id()
 	var testes: Array[Callable] = [_grade, _comodos, _perto_de_parede, _juncoes, _ninguem_atravessa, _quinas, _invalidos, _gestos_de_parede, _portas_por, _portas_mover,
-		_portas_trocar, _portas_tirar, _portas_todas, _porta_abre, _porta_na_mao, _parede_escolhida, _tinta_e_porta, _desfazer, _loja_aberta, _salvar, _save_antigo, _loja_cresce,
+		_portas_trocar, _portas_tirar, _portas_todas, _porta_abre, _porta_na_mao, _parede_escolhida, _tinta_e_porta, _desfazer, _refazer_resto, _sem_porta, _pinca, _loja_aberta, _salvar, _save_antigo, _loja_cresce,
 		_andar_de_cima, _aulas_todas, _aulas_erro, _aulas_contexto, _aulas_save, _toque_e_pc]
 	var so := Array(OS.get_cmdline_user_args()).filter(func(a): return str(a).begins_with("_"))
 	for t in testes:
@@ -291,7 +291,9 @@ func _gestos_de_parede() -> void:
 	m._comecar(Vector2(300, 300))
 	m._mover(Vector2(330, 300), Vector2(30, 0))
 	m._toques[1] = Vector2(500, 300)
-	m._gesto_dois(1, Vector2(520, 300))
+	m._comecar_pinca()
+	m._toques[1] = Vector2(520, 300)
+	m._pincar()
 	m._toques = {}
 	checar(m.plano.pronto and m.plano.medidas().is_equal_approx(Vector2(4, 4)), "pinça no meio: o plano continua")
 	m.confirmar()
@@ -607,6 +609,171 @@ func _desfazer() -> void:
 	m.refazer()
 	checar(loja.pecas.size() == n + 1 and Jogo.dinheiro < din, "refeita: o móvel volta e é pago de novo")
 	checar(m._ui.find_child("Refazer", true, false) == m._bt_refazer, "o botão fica na tela, embaixo do Desfazer")
+
+
+## Refazer das outras ferramentas, pelos mesmos caminhos do dedo: tinta, piso e móvel vendido.
+func _refazer_resto() -> void:
+	await com_comodo()
+	var cores: Array = Dados.construcao["reforma"]["pinturas"].keys()
+	var pisos: Array = Dados.construcao["reforma"]["pisos"].keys()
+	var foto := func(): return [str(HistoricoObra.foto(loja)["copias"]), str(HistoricoObra.foto(loja)["pisos"]), Jogo.dinheiro]
+	var ida_e_volta := func(nome: String, faz: Callable):
+		var antes: Array = foto.call()
+		faz.call()
+		var depois: Array = foto.call()
+		m.desfazer()
+		var voltou: bool = foto.call() == antes
+		m.refazer()
+		var refeito: bool = foto.call() == depois
+		m.desfazer()
+		m.refazer()
+		checar(antes != depois and voltou and refeito and foto.call() == depois, "%s: desfaz, refaz, desfaz e refaz" % nome)
+	m.escolher("tinta")
+	m.tinta = str(cores[2])
+	m.lado_todo = false
+	var parede: ObjetoLoja = paredes().filter(func(o): return is_equal_approx(o.position.z, 4.0))[0]
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var lugar := parede.position
+	var na_parede := tela(parede.global_position + Vector3(0, 0.5, 0.08))
+	ida_e_volta.call("tinta numa parede", func(): m._pintar_no(na_parede))
+	var agora: Array = paredes().filter(func(o): return o.position.is_equal_approx(lugar))
+	checar(agora.size() == 1 and str(cores[2]) in Paredes.tintas(agora[0]).values(), "a parede da loja está com a cor refeita, uma só")
+	m.tinta = str(cores[3])
+	m.lado_todo = true
+	await get_tree().physics_frame
+	ida_e_volta.call("tinta na fileira toda", func(): m._pintar_no(na_parede))
+	m.escolher("piso")
+	m.piso = str(pisos[1])
+	ida_e_volta.call("piso", func(): m._assentar_piso(m._ret_piso(v(-3, 1.5), v(-1, 3))))
+	m.escolher("mover")
+	m.comprar("planta_vaso")
+	m.confirmar()
+	var vaso: ObjetoLoja = loja.pecas.filter(func(o): return o.id_peca == "planta_vaso")[-1]
+	var onde := vaso.position
+	var n := loja.pecas.size()
+	ida_e_volta.call("móvel vendido", func():
+		m._selecionar(vaso, false)
+		m._vender_selecao())
+	checar(loja.pecas.size() == n - 1, "refeito: o móvel está vendido de novo")
+	m.desfazer()
+	checar(loja.pecas.size() == n and loja.pecas.any(func(o): return o.id_peca == "planta_vaso" and o.position.is_equal_approx(onde)), "desfeito: volta pro mesmo lugar")
+
+
+## Save de uma versão antiga com o cômodo todo fechado: avisa na loja e mostra qual é na Obra.
+func _sem_porta() -> void:
+	var avisos: Array = []
+	var ouvir := func(texto, _tipo): avisos.append(texto)
+	Eventos.aviso.connect(ouvir)
+	await abrir()
+	checar(Comodos.fechados(loja).is_empty(), "loja de fábrica: nenhum cômodo fechado")
+	m.fechar()
+	checar(not Dados.t("aviso_comodo_fechado") in avisos, "e nenhum aviso")
+	var baixas := func(): return loja.pecas.filter(func(o): return ModoObra._eh_parede(o) and o.visual != null and o.visual.scale.y < 0.7).size()
+	loja.abrir_obra()
+	m = loja.modo_obra
+	await get_tree().process_frame
+	var na_obra: int = baixas.call()
+	m.fechar()
+	if m.is_processing():  # o quadro que ainda passa por ela antes de sair da árvore
+		m._process(1.0)
+	checar(na_obra > 5 and baixas.call() == 0, "saiu da Obra: as %d paredes voltam à altura toda" % na_obra)
+	loja.abrir_obra()
+	m = loja.modo_obra
+	m._construir(m._perimetro(v(-3.5, 1), v(0.5, 4)), true)
+	var f := Comodos.fechados(loja)
+	checar(f.size() == 1 and f[0]["andar"] == 0 and (f[0]["centro"] as Vector3).distance_to(v(-1.5, 2.5)) < 0.6, "cômodo sem porta: achou, no lugar certo")
+	Jogo.salvar()
+	_soltar()
+	avisos.clear()
+	Jogo.carregar()
+	loja = Loja.new()
+	add_child(loja)
+	await get_tree().create_timer(2.8).timeout
+	checar(avisos.count(Dados.t("aviso_comodo_fechado")) == 1, "abriu o save: a loja avisa, uma vez")
+	loja.abrir_obra()
+	m = loja.modo_obra
+	checar(m._info.text == Dados.t("obra_comodo_fechado") and Vector2(m.alvo.x + 1.5, m.alvo.z - 2.5).length() < 0.6, "a Obra abre em cima dele e diz o que falta")
+	m.comecar_porta("porta_madeira", v(-1.5, 4))
+	m.confirmar()
+	checar(Comodos.fechados(loja).is_empty(), "com a porta, não é mais fechado")
+	avisos.clear()
+	m.fechar()
+	checar(avisos.is_empty(), "e sai da Obra sem aviso")
+	loja.abrir_obra()
+	m = loja.modo_obra
+	m._construir(m._perimetro(v(1.5, 1), v(2.5, 2)), true)
+	checar(Comodos.fechados(loja).is_empty(), "vão de 1 m entre paredes (coluna) não conta")
+	Eventos.aviso.disconnect(ouvir)
+
+
+## Os dois dedos com os eventos de verdade: o chão embaixo de cada dedo tem que ficar embaixo dele.
+func _pinca() -> void:
+	await abrir()
+	for caso in [["abrir os dedos", Vector2(560, 360), Vector2(720, 360), Vector2(440, 330), Vector2(840, 390)],
+			["fechar os dedos", Vector2(480, 320), Vector2(800, 400), Vector2(550, 338), Vector2(730, 383)],
+			["torcer no sentido do relógio", Vector2(500, 360), Vector2(780, 360), Vector2(560, 260), Vector2(720, 470)],
+			["torcer ao contrário", Vector2(500, 360), Vector2(780, 360), Vector2(560, 470), Vector2(720, 260)],
+			["arrastar com os dois", Vector2(500, 360), Vector2(780, 360), Vector2(620, 430), Vector2(900, 430)]]:
+		for vista in [m.INCLINADA, m.DE_CIMA]:
+			m.inclinacao = deg_to_rad(vista)
+			m.giro = 0.5
+			m.distancia = 16.0
+			m.alvo = v(0, 2)
+			m._atualizar_camera()
+			for i in 2:
+				toque(i, caso[1 + i], true)
+			var d0: float = m.distancia
+			var g0: float = m.giro
+			var chao := [Vector3.ZERO, Vector3.ZERO]
+			for k in 21:  # vinte quadros, um dedo por evento
+				for i in 2:
+					puxa(i, (caso[1 + i] as Vector2).lerp(caso[3 + i], k / 20.0))
+				m._pincar()
+				if k == 6:  # a torcida já passou da folga
+					chao = [m._chao(m._toques[0]), m._chao(m._toques[1])]
+			var a: Vector3 = m._chao(caso[3])
+			var b: Vector3 = m._chao(caso[4])
+			var fugiu: float = ((a + b - chao[0] - chao[1]) / 2.0).length() if (caso[0] as String).ends_with("os dedos") else maxf((a - chao[0]).length(), (b - chao[1]).length())
+			checar(fugiu < 0.02, "%s (vista de %d graus): o chão não foge dos dedos (%.3f m)" % [caso[0], vista, fugiu])
+			match caso[0]:
+				"abrir os dedos": checar(m.distancia < d0 * 0.55 and is_equal_approx(m.giro, g0), "abrir aproxima, sem girar")
+				"fechar os dedos": checar(m.distancia > d0 * 1.6 and is_equal_approx(m.giro, g0), "fechar afasta, sem girar")
+				"arrastar com os dois": checar(absf(m.distancia - d0) < 1.5 and is_equal_approx(m.giro, g0), "arrastar só arrasta")
+				_: checar(absf(m.giro - g0) > 0.4, "torcer gira a vista")
+			for i in 2:
+				toque(i, caso[3 + i], false)
+	# um dedo: o chão também fica embaixo dele, e o primeiro dedo que sobra da pinça não dá pulo
+	m.escolher("mover")
+	toque(0, Vector2(300, 500), true)
+	puxa(0, Vector2(330, 500))
+	var ponto := m._chao(Vector2(330, 500))
+	for k in 10:
+		puxa(0, Vector2(330 + 20 * k, 500 - 12 * k))
+	checar((m._chao(Vector2(510, 392)) - ponto).length() < 0.02, "arrastar com um dedo: o chão vem junto")
+	toque(1, Vector2(800, 400), true)
+	var antes := m.cam.global_transform
+	m._pincar()
+	toque(1, Vector2(800, 400), false)
+	m._process(0.016)
+	checar(m.cam.global_transform.is_equal_approx(antes), "encostar e tirar o segundo dedo não mexe na vista")
+	toque(0, Vector2(510, 392), false)
+
+
+func toque(i: int, p: Vector2, desceu: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = i
+	e.position = p
+	e.pressed = desceu
+	m._unhandled_input(e)
+
+
+func puxa(i: int, p: Vector2) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = i
+	e.position = p
+	e.relative = p - (m._toques[i] as Vector2)
+	m._unhandled_input(e)
 
 
 func _loja_aberta() -> void:

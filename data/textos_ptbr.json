@@ -2786,5 +2786,7 @@
   "venda_aula": "Material da aula não se vende. Tire no modo Obra.",
   "obra_refazer": "Refazer",
   "obra_refeito": "Refeito.",
-  "obra_nada_refazer": "Nada pra refazer"
+  "obra_nada_refazer": "Nada pra refazer",
+  "aviso_comodo_fechado": "Tem um cômodo sem porta: ninguém entra nele. Abra a Obra e ponha uma porta.",
+  "obra_comodo_fechado": "Este cômodo está sem porta: ninguém entra. Toque em Portas e ponha uma na parede dele."
 }

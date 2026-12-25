@@ -3341,5 +3341,7 @@
   "venda_aula": "Lesson material cannot be sold. Remove it in Build mode.",
   "obra_refazer": "Redo",
   "obra_refeito": "Redone.",
-  "obra_nada_refazer": "Nothing to redo"
+  "obra_nada_refazer": "Nothing to redo",
+  "aviso_comodo_fechado": "One of your rooms has no door, so nobody can get in. Open Build and add one.",
+  "obra_comodo_fechado": "This room has no door, so nobody can get in. Tap Doors and add one to its wall."
 }

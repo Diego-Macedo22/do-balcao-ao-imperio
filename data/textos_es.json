@@ -3341,5 +3341,7 @@
   "venda_aula": "El material de la clase no se vende. Quítalo en el modo Obra.",
   "obra_refazer": "Rehacer",
   "obra_refeito": "Rehecho.",
-  "obra_nada_refazer": "Nada que rehacer"
+  "obra_nada_refazer": "Nada que rehacer",
+  "aviso_comodo_fechado": "Hay un cuarto sin puerta: nadie puede entrar. Abre la Obra y ponle una.",
+  "obra_comodo_fechado": "Este cuarto no tiene puerta: nadie puede entrar. Toca Puertas y ponle una en su pared."
 }

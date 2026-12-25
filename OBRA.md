@@ -19,7 +19,7 @@ O jogador monta e edita a loja do jeito que quiser. Esta é a lista das mecânic
 
 ## Modo Obra visto de cima (dez/2026, estilo The Sims FreePlay)
 Botão **Obra** (a qualquer hora: com a loja aberta, os clientes seguem a vida e o que está em uso não sai do lugar, ver `src/loja/regras_obra.gd`) → câmera de cima, sem teto, paredes baixas, grade de 0,5 m.
-Um dedo arrasta a vista/peça, pinça = zoom, dois dedos giram (PC: roda, botão direito, Q/E, R gira a peça).
+Um dedo arrasta a vista/peça, pinça = zoom, dois dedos giram: o chão que estava embaixo de cada dedo continua embaixo dele, e a vista só gira depois de uma torcida de uns 12° (quem só quer aproximar sempre torce um pouco). (PC: roda, botão direito, Q/E, R gira a peça).
 O botão **Câmera** (ou **C**) alterna a vista inclinada e a de cima.
 Ferramentas: Mover, Comprar (catálogo), Parede (arrasta, R$ 60/m), Cômodo (retângulo, liberado na 1ª missão), Portas,
 Demolir, Tinta (cada lado da parede com sua cor, ou a parede toda), Piso (retângulo, R$/m²) e Missões da **Dona Neide**.
@@ -74,9 +74,13 @@ demolição). O progresso vai no save: `Jogo.aulas_obra`. Texto com tecla tem a 
 Guarda a lista de peças antes e depois de cada mudança e devolve só a diferença. Com a loja aberta, recusa se alguém estiver no lugar.
 Refazer é o passo contrário, guardado na hora de desfazer: cobra de novo, e qualquer mudança nova apaga o que havia pra refazer.
 
+### Cômodo sem porta (`src/loja/comodos.gd`)
+Olha só as paredes: o que não se alcança da entrada (ou da escada, nos andares de cima) e tem 1,5 m² ou mais é cômodo fechado. A loja avisa ao abrir o save e
+ao sair da Obra, e a Obra já abre com a vista em cima dele.
+
 ### Testes
 `tests/teste_obra.tscn` faz os gestos de verdade (dedo desce, arrasta, solta): cômodos de sete tamanhos, os quatro jeitos de arrastar, junções, quinas,
-perto da parede da cozinha e de fora, portas, desfazer, loja aberta, save novo e antigo, 2º andar e as doze aulas, cada uma
+perto da parede da cozinha e de fora, portas, desfazer e refazer (parede, porta, tinta, piso, compra e venda), pinça, cômodo sem porta, loja aberta, save novo e antigo, 2º andar e as doze aulas, cada uma
 completada só imitando a mão. Um pedaço: `-- _comodos _juncoes`.
 
 ### Cores e materiais dos móveis (24/12)
