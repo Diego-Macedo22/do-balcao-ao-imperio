@@ -709,6 +709,8 @@ func _motivo_nao_vender(p: ObjetoLoja) -> String:
 func _remover(p: ObjetoLoja) -> void:
 	for o in [p] + _em_cima(p):
 		loja.pecas.erase(o)
+		if o is Expositor:
+			Mercadoria.esvaziar(o.get_meta("dados"))
 		(loja.layout["pecas"] as Array).erase(o.get_meta("dados", {}))
 		o.queue_free()
 

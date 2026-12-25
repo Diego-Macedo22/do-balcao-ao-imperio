@@ -92,7 +92,7 @@ func _detalhe() -> void:
 	rol.add_child(g)
 	var tem := false
 	for id: String in Mercadoria.produtos():
-		if not Mercadoria.aceita(e, id):
+		if not Mercadoria.aceita(e, id, vaga):
 			continue
 		for c in (Mercadoria.produto(id)["cores"] as Array).size():
 			var n := Mercadoria.na_reserva(id, c)

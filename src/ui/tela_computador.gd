@@ -80,6 +80,11 @@ func _mostrar_aba(aba: String) -> void:
 		"jogos": AppJogos.montar(self, _area)
 		"navegador": AppNavegador.montar(self, _area)
 		"equipe": AppEquipe.montar(self, _area)
+		"mercadoria": AppMercadoria.montar(self, _area)
+		"setores": AppMercadoria.montar_setores(self, _area)
+		"fornecedores": AppFornecedores.montar(self, _area)
+		"vendas": AppVendas.montar(self, _area)
+		"campeonato": AppCampeonato.montar(self, _area)
 
 
 func _rolavel(pai: Control) -> VBoxContainer:
@@ -103,7 +108,7 @@ func _comprar_ingrediente(ing: String) -> void:
 		Jogo.comprar_caixa(ing)
 
 
-const GRUPOS_MOVEIS := ["cozinha", "salao", "decoracao", "obra"]
+const GRUPOS_MOVEIS := ["cozinha", "varejo", "salao", "decoracao", "obra"]
 const CARD_MELHORIA := Vector2(196, 228)
 
 
@@ -301,7 +306,7 @@ func _montar_moveis() -> void:
 	filtros.add_theme_constant_override("separation", 8)
 	esquerda.add_child(filtros)
 	_botoes_grupo.clear()
-	for g in ["tudo"] + GRUPOS_MOVEIS:
+	for g in ["tudo"] + GRUPOS_MOVEIS.filter(func(x): return not (Negocio.atual().dados.get("fora_grupos", []) as Array).has(x)):
 		var b := Tema.botao(Dados.t("pc_grupo_" + g), _filtrar.bind(g), Vector2(170 if g == "decoracao" else 136, 54))
 		b.name = "Grupo_" + g
 		Tema.letra(b, 20)
@@ -361,7 +366,7 @@ func _montar_moveis() -> void:
 ## Ids à venda do grupo ("tudo" = todos), do mais barato ao mais caro.
 static func pecas_do_grupo(grupo: String) -> Array:
 	var pecas: Dictionary = Dados.construcao.get("pecas", {})
-	var ids: Array = pecas.keys().filter(func(i): return pecas[i].has("preco") \
+	var ids: Array = pecas.keys().filter(func(i): return pecas[i].has("preco") and Negocio.atual().peca_serve(i) \
 		and (grupo == "tudo" or str(pecas[i].get("grupo", "salao")) == grupo))
 	ids.sort_custom(func(a, b):
 		var pa := float(pecas[a]["preco"])
@@ -523,7 +528,7 @@ func _montar_reforma() -> void:
 			b_amp.disabled = true
 		_area.add_child(b_amp)
 	# obra: empurrar a parede da cozinha inteira (módulo a módulo é no modo construção, aba Obra)
-	var titulo_o := Tema.rotulo(Dados.t("pc_obra_titulo"), 24, Tema.TEXTO)
+	var titulo_o := Tema.rotulo(Dados.t("pc_obra_titulo" if not Negocio.atual().eh_varejo() else "pc_obra_titulo_varejo"), 24, Tema.TEXTO)
 	titulo_o.add_theme_font_override("font", Tema.fonte(true))
 	_area.add_child(titulo_o)
 	var obra: Dictionary = Dados.construcao.get("obra", {})
@@ -533,7 +538,7 @@ func _montar_reforma() -> void:
 	linha_o.add_theme_constant_override("separation", 10)
 	for par in [["pc_cozinha_maior", passo, "CozinhaMaior"], ["pc_cozinha_menor", -passo, "CozinhaMenor"]]:
 		var dz: float = par[1]
-		var b := Tema.botao(Dados.t(par[0], {"p": preco_o}), func():
+		var b := Tema.botao(Dados.t(str(par[0]) + ("_varejo" if Negocio.atual().eh_varejo() else ""), {"p": preco_o}), func():
 			if loja.mover_parede_cozinha(dz):
 				Eventos.avisar(Dados.t("aviso_parede_movida"), "bom")
 				_mostrar_aba("reforma"), Vector2(300, 56))
@@ -723,8 +728,12 @@ const PASTA_PC := "res://assets/ui/pc/%s.png"
 ## Aplicativos: abas que cada um abre (as funções antigas do computador), cor da identidade e glifo.
 const APPS := {
 	"moveis": {"abas": ["moveis", "reforma"], "cor": Color("#E07A5F"), "glifo": "sofa"},
-	"feira": {"abas": ["estoque", "melhorias"], "cor": Color("#5FA05A"), "glifo": "cesta"},
-	"cardapio": {"abas": ["cardapio", "passaporte"], "cor": Color("#B5475A"), "glifo": "livro"},
+	"feira": {"abas": ["estoque", "melhorias"], "cor": Color("#5FA05A"), "glifo": "cesta", "motor": "restaurante"},
+	"cardapio": {"abas": ["cardapio", "passaporte"], "cor": Color("#B5475A"), "glifo": "livro", "motor": "restaurante"},
+	"mercadoria": {"abas": ["mercadoria", "setores"], "cor": Color("#2F7FD6"), "glifo": "cesta", "motor": "varejo"},
+	"fornecedores": {"abas": ["fornecedores"], "cor": Color("#D9822B"), "glifo": "casa", "motor": "varejo"},
+	"vendas": {"abas": ["vendas"], "cor": Color("#3E8A5E"), "glifo": "rede", "motor": "varejo"},
+	"campeonato": {"abas": ["campeonato"], "cor": Color("#C99A1C"), "glifo": "moeda", "motor": "varejo"},
 	"equipe": {"abas": ["equipe"], "cor": Color("#3D8FC4"), "glifo": "gente"},
 	"rede": {"abas": ["rede", "projetos", "caminho"], "cor": Color("#B5532E"), "glifo": "rede"},
 	"imoveis": {"abas": ["imoveis"], "cor": Color("#2E8B80"), "glifo": "casa"},
@@ -732,7 +741,18 @@ const APPS := {
 	"jogos": {"abas": ["jogos"], "cor": Color("#2B2F5B"), "glifo": "controle"},
 	"navegador": {"abas": ["navegador"], "cor": Color("#F2A541"), "glifo": "globo"},
 }
-const ORDEM_APPS := ["rede", "imoveis", "banco", "equipe", "feira", "moveis", "cardapio", "navegador", "jogos"]
+const ORDEM_APPS := ["rede", "imoveis", "banco", "equipe", "feira", "mercadoria", "fornecedores", "vendas", "campeonato", "moveis", "cardapio", "navegador", "jogos"]
+
+
+## Os da empresa toda (rede, banco, equipe...) aparecem sempre. Os de um tipo de negócio, só onde servem: cozinha, na loja que
+## cozinha; mercadoria, em qualquer computador da empresa que já tem uma loja de prateleira (dá pra administrar de longe).
+static func apps() -> Array:
+	return ORDEM_APPS.filter(func(id):
+		match str(APPS[id].get("motor", "")):
+			"varejo": return Negocio.atual().eh_varejo() or not AppVarejo.lojas().is_empty()
+			"restaurante": return not Negocio.atual().eh_varejo()
+		return true)
+
 
 var app_aberto := ""
 var _monitor: Control
@@ -810,12 +830,12 @@ func _montar_desktop() -> void:
 	_tela_pc.add_child(papel)
 	var icones := GridContainer.new()
 	icones.name = "Icones"
-	icones.columns = 2
+	icones.columns = 2 if apps().size() <= 10 else 3
 	icones.position = Vector2(28, 24)
 	icones.add_theme_constant_override("h_separation", 14)
 	icones.add_theme_constant_override("v_separation", 14)
 	_tela_pc.add_child(icones)
-	for id in ORDEM_APPS:
+	for id in apps():
 		icones.add_child(_icone_app(id))
 	_barra_tarefas()
 	var vidro := _VidroCRT.new()
@@ -875,7 +895,7 @@ func _barra_tarefas() -> void:
 	Tema.letra(desligar, 20)
 	Tema.pintar_botao(desligar, Tema.ALERTA.darkened(0.1))
 	h.add_child(desligar)
-	for id in ORDEM_APPS:
+	for id in apps():
 		var b := Button.new()
 		b.name = "Tarefa_" + id
 		b.custom_minimum_size = Vector2(54, 50)
@@ -1095,6 +1115,8 @@ static var _icones_feitos := {}
 static func icone_app(id: String) -> Texture2D:
 	if ResourceLoader.exists(PASTA_PC % ("app_" + id)):
 		return load(PASTA_PC % ("app_" + id))
+	if ResourceLoader.exists("res://assets/ui/icones/app_%s.png" % id):
+		return load("res://assets/ui/icones/app_%s.png" % id)
 	if _icones_feitos.has(id):
 		return _icones_feitos[id]
 	var n := 96

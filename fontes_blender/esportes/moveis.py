@@ -197,8 +197,8 @@ def expositor_ganchos(m):
     for s in (-1, 1):
         cx(m, "metal", (s * .665 - .018, s * .665 + .018), (.03, 1.5), (-.150, -.116), ch=.005)
         cx(m, "metal", (s * .665 - .024, s * .665 + .024), (0, .035), (-.150, .150), ch=.007)
-    cx(m, "madeira", (-.70, .70), (.035, .150), (-.150, .130), ch=.010)
-    velocidade(m, -.66, .10, .055, .130, .1306)
+    cx(m, "madeira", (-.70, .70), (.035, .150), (-.150, .020), ch=.010)  # recuado: o cachecol e a nadadeira passam na frente
+    velocidade(m, -.66, .10, .055, .130, .0206)
     placa(m, "pintura", ret((-.70, .70), (1.415, 1.5), .03, 2), -.150, -.080, ch=.005)
     raio(m, .36, 1.428, 1.488, .07, -.0794, "detalhe")
     for y in (.34, .76, 1.18):  # furinhos do painel
@@ -394,17 +394,19 @@ def estante_estoque(m):
 def balcao_esportes(m):
     m.prisma("tampo", contorno(2.1, .8, .07, 4), .040, (0, .660, 0), ch=.010, seg=2, veio="x")
     cx(m, "estrutura", (-.98, .98), (0, .075), (-.30, .310), ch=0, fora=("y-", "y+"))
-    # frente curva nas pontas, de ripas, com a faixa da marca de ponta a ponta
-    m.prisma("madeira", contorno(2.02, .70, (.10, .02, .02, .10), 4), .585, (0, .075, .0), ch=.006, seg=1, veio="x", fora=("y+",))
+    # frente curva nas pontas, com a faixa da marca; por trás é oco de verdade
+    m.prisma("madeira", [(x, z + .285) for x, z in contorno(2.02, .13, (.06, .01, .01, .06), 3)], .585, (0, .075, 0), ch=0, veio="x", fora=("y+",))
+    for a, b in ((-1.01, -.98), (.98, 1.01), (.31, .335)):
+        cx(m, "madeira", (a, b), (.075, .660), (-.350, .225), ch=.005 if abs(a) > .5 else 0)
+    cx(m, "madeira", (-.98, .98), (.075, .105), (-.345, .225), ch=0)
     for y in (.22, .505):
         cx(m, "metal", (-.905, .905), (y - .005, y + .005), (.345, .3535), ch=0)
     velocidade(m, -.88, .22, .235, .490, .3508, fino=.06)
     # lado de quem atende: vão com prateleira e duas gavetas
-    cx(m, "estrutura", (-.95, .30), (.11, .625), (-.3525, -.3505), ch=0)
-    cx(m, "madeira", (-.95, .30), (.35, .375), (-.366, -.350), ch=.004)
+    cx(m, "madeira", (-.98, .31), (.36, .382), (-.335, .220), ch=.004)
     for y in ((.11, .355), (.375, .625)):
-        cx(m, "madeira", (.34, .95), y, (-.366, -.349), ch=.006)
-        cx(m, "metal", (.54, .75), (y[1] - .060, y[1] - .042), (-.384, -.366), ch=.004)
+        cx(m, "madeira", (.34, .975), y, (-.362, -.335), ch=.006)
+        cx(m, "metal", (.55, .76), (y[1] - .060, y[1] - .042), (-.380, -.362), ch=.004)
     # bola em relevo na ponta da faixa
     m.torno("detalhe", [(.088, 0), (.080, .012), (.050, .020), (0, .023)], (-.72, .3625, .350), lados=16, eixo="z", lim=60)
     for k in range(5):
@@ -485,25 +487,25 @@ def provador(m):
     def pano(u, v):
         k = v ** .7
         x = -.500 + u * (.60 + .035 * (1 - k))
-        return x, .075 + 1.690 * v, .487 + (.030 - .012 * k) * np.sin(u * 5.5 * 2 * np.pi)
-    m.grade("detalhe", pano, 22, 1, esp=.006, lim=80)
-    m.grade("pintura", lambda u, v: np.array(pano(u, .030 + .10 * v)) + [0, 0, .0022], 22, 1, lim=80, faz_sombra=False)
+        return x, .075 + 1.690 * v, .487 + (.030 - .012 * k) * np.sin(u * 4.5 * 2 * np.pi)
+    m.grade("detalhe", lambda u, v: pano(u, .12 + .88 * v), 18, 1, esp=.006, lim=80)
+    m.grade("pintura", lambda u, v: pano(u, .12 * v), 18, 1, esp=.006, lim=80)  # barra
     # dentro: espelho, banquinho, gancho e tapete
     chapa(m, "visor", ret((-.24, .24), (.55, 1.62), .03, 2), -.5080)
     cx(m, "madeira", (.20, .515), (.300, .335), (-.515, -.20), ch=.008)
     cano(m, "metal", [(.515, 1.50, 0), (.460, 1.495, 0), (.450, 1.53, 0)], .009, 5)
-    m.prisma("atlas", contorno(.80, .80, .05, 2), .008, (0, 0, -.02), ch=0, cor="#8C95A3", fora=("y-",))
+    m.prisma("atlas", contorno(.80, .80, .05, 1), .008, (0, 0, -.02), ch=0, cor="#8C95A3", fora=("y-",))
 
 
 @movel(350)
 def medidor_pe(m):
-    m.prisma("metal", contorno(.42, .50, .045, 3), .018, (0, 0, 0), ch=.005, seg=1)
+    m.prisma("metal", contorno(.42, .50, .045, 2), .018, (0, 0, 0), ch=.005, seg=1)
     chapa_y = lambda comp, P, y=.0186, **kw: m.malha(comp, [(x, y, z) for x, z in P], [tuple(range(len(P)))], faz_sombra=False, **kw)
     # os dois pés desenhados (um pro medir, outro pra apoiar)
     for s in (-1, 1):
         pe = [(.035, .150), (.048, .060), (.056, -.050), (.050, -.110), (.020, -.150), (-.020, -.145), (-.044, -.110), (-.046, -.050), (-.036, .060), (-.034, .150), (-.018, .178), (.018, .178)]
         P = [(s * (.095 - x * 1.12), z * 1.02) for x, z in pe]
-        chapa_y("pintura" if s < 0 else "detalhe", P if s > 0 else P[::-1])
+        chapa_y("pintura" if s < 0 else "detalhe", P if s < 0 else P[::-1])
         a = np.radians(np.linspace(-15, 195, 5))  # calcanheira
         S = []
         for t in a:
@@ -650,7 +652,7 @@ def placa_setor(m):
     for l in (1, -1):
         chapa(m, "pintura", ret((-.35, .35), (1.0, 1.5), .03, 2), l * .1426, l)
         raio(m, -.10, .16, .84, .030, l * .0306, "pintura", l, incl=.08)
-    placa(m, "madeira", [(-.12, .05), (.12, .05), (.12, .96), (-.12, .96)], -.030, .030, ch=.010, fora=("y-", "y+"))
+    cx(m, "madeira", (-.12, .12), (.05, .96), (-.030, .030), ch=.010)
     m.prisma("metal", contorno(.52, .30, .05, 1), .055, (0, 0, 0), ch=.010, seg=1)
     placa(m, "pintura", [(-.20, 1.545), (.16, 1.545), (.245, 1.70), (-.115, 1.70)], -.018, .018, ch=.005)
 
@@ -670,9 +672,9 @@ def vitrine_trofeus(m):
     cx(m, "estrutura", (-.46, .46), (0, .05), (-.17, .17), ch=0, fora=("y-", "y+"))
     cx(m, "madeira", (-.50, .50), (.045, .40), (-.20, .20), ch=.012, fora=("y-",))
     velocidade(m, -.46, .08, .10, .345, .2006, fino=.04)
-    cx(m, "madeira", (-.485, .485), (.40, 1.24), (-.20, -.178), ch=0, fora=("y-", "y+"))
+    cx(m, "madeira", (-.485, .485), (.40, 1.21), (-.196, -.178), ch=0, fora=("y-", "y+"))
     for s in (-1, 1):
-        cx(m, "madeira", sorted((s * .465, s * .50)), (.39, 1.24), (-.20, .185), ch=.006)
+        cx(m, "madeira", sorted((s * .465, s * .497)), (.39, 1.21), (-.196, .185), ch=.006)
     placa(m, "pintura", ret((-.50, .50), (1.20, 1.30), .025, 1), -.20, .20, ch=.006)
     raio(m, .18, 1.215, 1.285, .06, .2006, "detalhe")
     cx(m, "vidro", (-.462, .462), (.808, .818), (-.176, .165), ch=0, faz_sombra=False)
@@ -863,13 +865,13 @@ def carrinho_reposicao(m):
             m.malha("detalhe", [(l * (x + (y - .02) * .4 + k * larg), y, zf(y)) for y, k in ((.02, 0), (.02, 1), (.125, 1), (.125, 0))], [(0, 1, 2, 3)], faz_sombra=False)
     # carga: caixa de tênis, duas camisetas dobradas e uma caixa em pé
     ini = len(m.pecas)
-    m.caixa("detalhe", (.170, .120, .235), (-.095, .110, .0), ch=.005, seg=1, rot=(0, 4, 0))
-    m.caixa("atlas", (.182, .034, .246), (-.095, .184, .0), ch=.005, seg=1, rot=(0, 4, 0), cor=MOSTARDA)
+    m.caixa("detalhe", (.150, .120, .215), (-.090, .110, .0), ch=.005, seg=1, rot=(0, 4, 0))
+    m.caixa("atlas", (.162, .034, .226), (-.090, .184, .0), ch=.005, seg=1, rot=(0, 4, 0), cor=MOSTARDA)
     for y, c, cor, g in ((.120, "atlas", "#5FA08A", -5), (.158, "atlas", "#D9614A", 6), (.196, "atlas", CREME, -3)):
         R = giro(0, g, 0)
         S = [[np.array([.092, y, .0]) + R @ np.array([x, k, z]) for x, z in contorno(.165 - 2 * e, .225 - 2 * e, .024, 2)] for e, k in ((.008, -.018), (0, -.008), (0, .010), (.010, .019))]
         m.loft(c, S, cor=cor, lim=60)
-    m.torno("detalhe", [(.026, .2146), (.040, .2180), (.046, .2152)], (.092, 0, -.055), lados=10, lim=70)
+    m.torno("detalhe", [(.026, .2152), (.040, .2195), (.048, .2152)], (.092, 0, -.055), lados=10, lim=70)
 
 
 if __name__ == "__main__":

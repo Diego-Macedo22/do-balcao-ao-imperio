@@ -53,7 +53,7 @@ func _ready() -> void:
 	_dinheiro = _linha_icone(_topo_grade, "moeda", 28)
 	_estrelas = Tema.estrelas(0.0, 28)
 	coluna.add_child(_estrelas)
-	_meta = _linha_icone(coluna, "acao_servir", 22)
+	_meta = _linha_icone(coluna, str(Negocio.atual().dados.get("icone", "acao_servir")), 22)
 	_linha_meta = _meta.get_parent()
 	# nível: "Nível N" e a barrinha de XP até o próximo
 	_caixa_xp = HBoxContainer.new()

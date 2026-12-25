@@ -289,6 +289,13 @@ PERFIS = {  # setores: o que procura. gosto: 1 quer barato, 3 quer o melhor. pre
     "galera": {"peso": 3, "setores": {"skate": 6, "quadra": 4, "moda": 3}, "gosto": 1.8, "preco": 1.0, "ajuda": 0.3, "itens": 1.4, "paciencia": 40},
 }
 
+# manequim: o que veste em cima e embaixo (calça comprida, kimono e maiô não caem bem nele)
+for _t in T:
+    if _t.startswith(("camisa_", "regata_")) or _t in ("camiseta_treino", "jaqueta_corta_vento", "agasalho"):
+        T[_t]["parte"] = "cima"
+    elif _t in ("calcao", "short_corrida", "bermuda_basquete", "bermuda_ciclismo"):
+        T[_t]["parte"] = "baixo"
+
 doc = {
     "_doc": "Gerado por fontes_dados/esportes.py (mexa lá). Loja de artigos esportivos: tipos (forma, onde se expõe, tamanhos), produtos, "
             "marcas, times, setores, fornecedores e perfis de freguês. Tudo inventado. Lido por Mercadoria, Fregues e Campeonato.",
@@ -298,7 +305,7 @@ doc = {
     "tipos": T, "produtos": P, "times": TIMES, "fornecedores": FORNECEDORES, "perfis": PERFIS,
     "numeros": {
         "_doc": "ritmo: segundos entre fregueses na loja aberta. converte: chance base de levar o que serviu. liquida: desconto da banca de ofertas.",
-        "ritmo": 11.0, "max_clientes": 12, "liquida": 0.3, "estoque_base": 40, "por_estante": 90, "elasticidade": 1.7, "margem_min": 0.6, "margem_max": 1.6,
+        "ritmo": 11.0, "max_clientes": 12, "demanda": 0.65, "liquida": 0.3, "estoque_base": 40, "por_estante": 90, "elasticidade": 1.7, "margem_min": 0.6, "margem_max": 1.6,
         "atende_base": 7, "atende_por_nota": 0.20, "caixa_base": 16, "caixa_por_nota": 0.45, "repoe_base": 14, "repoe_por_nota": 0.5,
         "guarda_base": 20, "guarda_por_nota": 0.7},
 }

@@ -198,6 +198,7 @@ func _save() -> void:
 	print("Salvar e carregar")
 	Jogo.novo_jogo("mina")
 	var rng := RandomNumberGenerator.new()
+	rng.seed = 3  # sorteado, às vezes já nascia no teto do curso
 	var c := Jogo.gerar_candidato(rng, "gerente")
 	Jogo.contratar(c)
 	Carreira.fez(c, "repor")

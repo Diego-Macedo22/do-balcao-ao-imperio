@@ -7,6 +7,7 @@ const COR := Color("#2E8B80")
 
 static var prazo := 30
 static var porte := "lanchonete"
+static var ramo := Negocio.PADRAO  # que tipo de negócio vai no terreno
 static var _confirmar_venda := ""
 
 
@@ -86,7 +87,19 @@ static func _compra(v: VBoxContainer, id: String, preco: float, refazer: Callabl
 static func _obra_nova(v: VBoxContainer, id: String, refazer: Callable) -> void:
 	v.add_child(AppKit.rot(Dados.t("imovel_construir"), 22, COR))
 	var portes: Dictionary = Imperio.cfg()["portes"]
-	AppKit.escolha(v, portes.keys().map(func(p): return [p, Dados.t("porte_" + p)]), porte, COR, func(p):
+	var ramos := AppKit.linha(v, 8)
+	ramos.name = "Ramos"
+	for r: String in Negocio.todos():
+		var b := AppKit.botao(ramos, Dados.t("ramo_" + r), func():
+			ramo = r
+			porte = str(Negocio.de(r).portes()[0])
+			refazer.call(), Negocio.de(r).cor().lightened(0.25) if r == ramo else Tema.CREME, Vector2(230, 60), 18)
+		b.name = "Ramo_" + r
+		Tema.por_icone(b, "ramo_" + r, 44)
+	if not Negocio.de(ramo).portes().has(porte):
+		porte = str(Negocio.de(ramo).portes()[0])
+	v.add_child(AppKit.paragrafo(Dados.t("ramo_%s_desc" % ramo), 16, Tema.fraco(0.8)))
+	AppKit.escolha(v, Negocio.de(ramo).portes().map(func(p): return [p, Dados.t("porte_" + str(p))]), porte, COR, func(p):
 		porte = p
 		refazer.call(), 130)
 	var p: Dictionary = portes[porte]

@@ -953,10 +953,17 @@ func opcoes_da_instancia(cat: Dictionary, dados_peca: Dictionary, id := "") -> D
 		# parede de fora: o lado da rua é fachada (tijolinho e pastilha), a não ser que o jogador pinte
 		if id in CASCA:
 			var rua := "tras" if id in ["parede_fundo", "parede_esquerda"] else "frente"
+			var neg := Negocio.atual().dados
+			if id.begins_with("parede_frente") and neg.has("vitrine") and not dados_peca.has("tinta_frente") and not dados_peca.has("tinta_tras") \
+					and Visuais.existe("construcao", str(neg["vitrine"])):
+				o["ladrilho"] = str(neg["vitrine"])  # frente de vidro: os dois lados no mesmo módulo
+				o.erase("ladrilho_tras")
+				return o
 			if not dados_peca.has("tinta_" + rua):
+				var fora := str(neg.get("fachada", "parede_fachada"))
 				var dentro := str(o["ladrilho"]) if rua == "tras" else str(o.get("ladrilho_tras", o["ladrilho"]))
-				o["ladrilho"] = dentro if rua == "tras" else "parede_fachada"
-				o["ladrilho_tras"] = "parede_fachada" if rua == "tras" else dentro
+				o["ladrilho"] = dentro if rua == "tras" else fora
+				o["ladrilho_tras"] = fora if rua == "tras" else dentro
 	return o
 
 

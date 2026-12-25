@@ -163,7 +163,7 @@ static func sugestao(dias: float, verba: float, barato := 0.35) -> Dictionary:
 		var grade := Mercadoria.tamanhos(id)
 		var minimo := grade.size() if grade.size() > 1 else (1 if float(p["custo"]) > 150.0 else 3)
 		if barato > 0.5 and float(p["custo"]) < 60.0:
-			minimo *= 2
+			minimo *= 3 if str(Mercadoria.tipo(id).get("categoria", "")) == "roupas" else 2
 		var quer := maxi(ceili(sai * dias), minimo)
 		if tem >= quer or (tem > 0 and Mercadoria.encalhado(id)):
 			continue

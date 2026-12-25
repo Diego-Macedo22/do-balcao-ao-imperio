@@ -23,17 +23,18 @@ func _quadros(n: int) -> void:
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size() > 1 and args[0] == "prints":
+	if args.size() > 1 and args[0] in ["prints", "telas"]:
 		_pasta = args[1]
 		DirAccess.make_dir_recursive_absolute(_pasta)
+		RenderingServer.render_loop_enabled = false
 	Jogo.caminho_save = "user://teste_varejo_%d.json" % OS.get_process_id()
 	Dados.config["tutorial"] = false
 	Dados.config["cartao_receita_nova"] = false
-	Dados.config["cidade"] = {"ligada": _pasta != "", "perto": 170.0}
+	Dados.config["cidade"] = {"ligada": false, "perto": 170.0}
 	Dados.config["chance_sujeira_por_cliente"] = 0.0
-	var testes: Array[Callable] = [_dados, _construir, _primeira_compra, _expor, _vender_na_mao, _jogador_atende, _fornecedor, _equipe_toca, _dois_no_caixa, _fecha_no_meio, _filial, _rede, _campeonato, _save]
+	var testes: Array[Callable] = [_dados, _construir, _primeira_compra, _expor, _vender_na_mao, _jogador_atende, _fornecedor, _equipe_toca, _dois_no_caixa, _fecha_no_meio, _computador, _filial, _rede, _campeonato, _save]
 	if _pasta != "":
-		testes = [_prints]
+		testes.assign([_prints if args[0] == "prints" else _telas])
 	elif args.size() > 0:
 		testes = testes.filter(func(t): return args.has(t.get_method()))
 	for t in testes:
@@ -67,7 +68,7 @@ func _empresa(porte := "esp_bairro", nivel := 9) -> String:
 
 func _abrir(porte := "esp_bairro", nivel := 9, cargos: Array = []) -> void:
 	var id := _empresa(porte, nivel)
-	checar(Imperio.trocar(id), "o jogador vai pra loja de esportes") if false else Imperio.trocar(id)
+	Imperio.trocar(id)
 	Jogo.dinheiro = 4000.0
 	for c in cargos:
 		Jogo.funcionarios.append(_pessoa(c))
@@ -365,15 +366,16 @@ func _equipe_toca() -> void:
 	checar(loja.funcionarios_nos.size() == 11 and loja.funcionarios_nos.all(func(x): return x is EquipeVarejo), "11 pessoas em campo")
 	loja.jogador.global_position = Vector3(0, 0.05, 14)
 	Jogo.fase = "aberta"
-	Fornecedores.pedir("meio_campo", {})
+	for e: Dictionary in Mercadoria.expositores():  # a loja vendeu bem de manhã: metade das prateleiras no chão
+		if not Mercadoria.so_amostra(e) and Mercadoria.expositores().find(e) % 2 == 0:
+			for v: Dictionary in Mercadoria.vagas(e):
+				for t: String in (v.get("n", {}) as Dictionary).keys():
+					Mercadoria.por(Mercadoria.chave(str(v["p"]), int(v["c"]), t), int(v["n"][t]))
+				v["n"] = {}
 	var antes := _unidades()
 	var atendeu := {}
 	var perto := 0
 	var quadros := 0
-	loja._proximo_cliente = 0.0 if "_proximo_cliente" in loja else 0.0
-	var feitos0 := {}
-	for x: EquipeVarejo in loja.funcionarios_nos:
-		feitos0[x] = int((x.dados.get("feitos", {}) as Dictionary).values().reduce(func(a, b): return a + b, 0)) if x.dados.get("feitos") is Dictionary else 0
 	for seg in 100:
 		if seg % 6 == 0 and loja.clientes.size() < 9:
 			loja._novo_cliente()
@@ -399,7 +401,6 @@ func _equipe_toca() -> void:
 func _dois_no_caixa() -> void:
 	await _abrir("esp_avenida", 9, ["caixa", "caixa"])
 	Jogo.fase = "aberta"
-	Jogo.layout["pecas"].append({"id": "balcao_esportes", "pos": [0, 0, 0], "giro": 0}) if false else null
 	var caixas := loja.caixas_abertos().filter(func(x): return not x is CaixaExpresso)
 	print("    caixas: ", caixas.size())
 	await _rodar(6.0)
@@ -423,6 +424,74 @@ func _fecha_no_meio() -> void:
 		na_mao += int(Mercadoria.estado()["na_mao"][k])
 	loja.guardar_soltos()
 	checar(_unidades() == antes - int(Mercadoria.hoje()["itens"]) and Mercadoria.estado()["na_mao"].is_empty(), "tinha %d na mão dos fregueses: tudo voltou" % na_mao)
+
+
+func _bt(raiz: Node, nome: String) -> Button:
+	return raiz.find_child(nome, true, false) as Button
+
+
+## Os aplicativos: catálogo, setores, compra pechinchada, vendas e liga; da loja e de longe, pelo computador da matriz.
+func _computador() -> void:
+	await _abrir()
+	var aqui := Imperio.atual()
+	Jogo.dinheiro = 9000.0
+	loja.abrir_computador("mercadoria")
+	await _quadros(4)
+	var pc := loja._tela_aberta as TelaComputador
+	checar(TelaComputador.apps().has("mercadoria") and not TelaComputador.apps().has("cardapio"), "na loja de esportes: apps de mercadoria, sem cardápio")
+	checar(pc.find_child("Ficha", true, false) != null and pc.find_children("Produto_*", "Button", true, false).size() == Mercadoria.produtos().size(), "o catálogo mostra os %d produtos liberados" % Mercadoria.produtos().size())
+	var id := AppMercadoria.produto
+	var antes := Mercadoria.preco(id)
+	_bt(pc, "Mais").pressed.emit()
+	await _quadros(3)
+	checar(Mercadoria.preco(id) > antes, "muda o preço pelo catálogo")
+	pc._mostrar_aba("setores")
+	await _quadros(3)
+	var n := Mercadoria.produtos().size()
+	_bt(pc, "Abrir_academia").pressed.emit()
+	await _quadros(3)
+	checar(Mercadoria.setor_aberto("academia") and Mercadoria.produtos().size() > n and Jogo.dinheiro < 9000.0, "abre o setor de academia (%d → %d produtos)" % [n, Mercadoria.produtos().size()])
+	pc._mostrar_aba("fornecedores")
+	await _quadros(3)
+	_bt(pc, "Sugestao").pressed.emit()
+	await _quadros(3)
+	_bt(pc, "Pechincha_3").pressed.emit()
+	await _quadros(3)
+	var caixa := Jogo.dinheiro
+	checar(not _bt(pc, "Pedir").disabled, "o carrinho sugerido dá pra pedir")
+	_bt(pc, "Pedir").pressed.emit()
+	await _quadros(3)
+	checar(Jogo.dinheiro < caixa and not (Mercadoria.estado()["pedidos"] as Array).is_empty(), "pedido feito")
+	for a in ["vendas", "campeonato", "moveis", "equipe", "rede", "imoveis"]:
+		pc._mostrar_aba(a)
+		await _quadros(3)
+	checar(is_instance_valid(pc), "os outros aplicativos abrem")
+	checar(TelaComputador.pecas_do_grupo("tudo").has("gondola") and not TelaComputador.pecas_do_grupo("tudo").has("chapa"), "o catálogo de móveis vende gôndola e não vende chapa")
+	loja.fechar_tela()
+	loja.queue_free()
+	loja = null
+	await _quadros(3)
+	Jogo.fase = "fechada"
+	checar(Imperio.trocar(Imperio.MATRIZ), "volta pra matriz")
+	checar(not TelaComputador.pecas_do_grupo("tudo").has("gondola") and TelaComputador.apps().has("mercadoria") and TelaComputador.apps().has("cardapio"), "na matriz: cardápio e, de longe, a mercadoria")
+	var l := Negocio.nova_loja()
+	add_child(l)
+	await _quadros(4)
+	var de_la := float(Imperio.campo(aqui, "dinheiro"))
+	var de_ca := Jogo.dinheiro
+	AppVarejo.unidade = ""
+	l.abrir_computador("fornecedores")
+	await _quadros(4)
+	pc = l._tela_aberta as TelaComputador
+	_bt(pc, "Sugestao").pressed.emit()
+	await _quadros(3)
+	var b := _bt(pc, "Pedir")
+	if b != null and not b.disabled:
+		b.pressed.emit()
+	await _quadros(3)
+	checar(Jogo.ramo == Negocio.PADRAO and absf(Jogo.dinheiro - de_ca) < 0.01, "administrar de longe não mexe no caixa daqui")
+	checar(float(Imperio.campo(aqui, "dinheiro")) <= de_la, "quem paga é a loja de lá (R$ %.0f → %.0f)" % [de_la, Imperio.campo(aqui, "dinheiro")])
+	l.queue_free()
 
 
 ## A filial de esportes trabalha sozinha com o gerente, e o restaurante continua valendo.
@@ -518,7 +587,9 @@ func _save() -> void:
 # --- Fotos ----------------------------------------------------------------------------------------
 
 func _foto(nome: String) -> void:
-	await RenderingServer.frame_post_draw
+	for i in 3:
+		await get_tree().process_frame
+		RenderingServer.force_draw()
 	get_viewport().get_texture().get_image().save_png(_pasta + "/" + nome + ".png")
 
 
@@ -555,3 +626,88 @@ func _prints() -> void:
 	cam.look_at(Vector3(c.x, 0, c.y))
 	await _quadros(4)
 	await _foto("cima")
+
+
+## `-- telas <pasta>`: fotos das telas da loja (catálogo, compras, vendas, liga, atendimento, caixa, balanço, obra).
+func _telas() -> void:
+	await _abrir("esp_avenida", 11, ["vendedor", "caixa"])
+	Jogo.dinheiro = 9000.0
+	for s: String in ["quadra", "academia", "natacao"]:
+		Mercadoria.abrir_setor(s)
+	get_viewport().disable_3d = true  # sem desenhar a loja, dá pra deixar o render ligado e as fotos dos produtos saem
+	RenderingServer.render_loop_enabled = true
+	Mercadoria.estado()["verba_inicial"] = 9000.0
+	(Negocio.atual() as NegocioVarejo).preparar_unidade()
+	for d in 6:
+		var k := 0
+		for id: String in Mercadoria.produtos():
+			k += 1
+			for n in (k * 7 + d) % 5 if k % 3 != 0 and k % 50 < 30 else 0:
+				Mercadoria.registrar_venda(id, Mercadoria.preco(id))
+		if d < 5:
+			Mercadoria.virar_dia()
+			Jogo.dia += 1
+			Campeonato.atualizar()
+	Mercadoria.hoje()["clientes"] = 21
+	Mercadoria.registrar_falta(Mercadoria.produtos()[2])
+	Jogo.fase = "aberta"
+	if not OS.get_cmdline_user_args().has("salao"):
+		loja.abrir_computador()
+		await _quadros(40)
+		await _foto("pc_area")
+		var pc := loja._tela_aberta as TelaComputador
+		for a in ["mercadoria", "setores", "fornecedores", "vendas", "campeonato", "moveis", "equipe", "reforma"]:
+			pc._mostrar_aba(a)
+			await _quadros(40)
+			if a == "fornecedores":
+				_bt(pc, "Sugestao").pressed.emit()
+				await _quadros(40)
+			await _foto("pc_" + a)
+		loja.fechar_tela()
+		await _quadros(3)
+	var j := loja.jogador
+	for p in loja.pecas:
+		if p is Expositor and p.id_peca in ["parede_calcados", "gondola"]:
+			(p as Expositor).interagir(j)
+			await _quadros(40)
+			await _foto("expositor_" + str(p.id_peca))
+			loja.fechar_tela()
+			await _quadros(2)
+	var c := _freguês({"itens": 1, "verba": 5000.0, "ajuda": true})
+	c.op = Mercadoria.opcoes().filter(func(o): return str(Mercadoria.tipo(o["p"]).get("prova", "")) == "banco")[0]
+	c.tam = "40"
+	c.numero = 8
+	c._rota.clear()
+	c.estado = "chamando"
+	c.interagir(j)
+	await _quadros(40)
+	await _foto("atende")
+	loja.fechar_tela()
+	await _quadros(2)
+	c.estado = "caixa"
+	c.reservado = false
+	c._rota.clear()
+	c.interagir(j)
+	await _quadros(40)
+	await _foto("caixa")
+	loja.fechar_tela()
+	await _quadros(2)
+	loja.abrir_tela(TelaBalanco.new())
+	await _quadros(40)
+	await _foto("balanco")
+	loja.fechar_tela()
+	var v := VBoxContainer.new()
+	var cl := CanvasLayer.new()
+	cl.layer = 50
+	var fundo := PanelContainer.new()
+	cl.add_child(fundo)
+	fundo.custom_minimum_size = Vector2(1240, 700)
+	fundo.add_child(v)
+	add_child(cl)
+	var lote: String = Imperio.terrenos().keys()[1]
+	Imperio.meus_terrenos()[lote] = {"dia": Jogo.dia, "preco": 1000.0}
+	PainelImovel.ramo = "esportes"
+	PainelImovel.montar(v, lote, loja, func(): pass)
+	await _quadros(40)
+	await _foto("obra")
+	cl.queue_free()

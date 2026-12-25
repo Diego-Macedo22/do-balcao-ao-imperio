@@ -19,7 +19,8 @@ def ruido(r, h, w, tam):
     return x / x.std()
 
 
-def textura():
+def textura(y0=.98, y1=1.86, rod=.40, junta=2.30, furos=(2.48, 2.82, 2.12, .58)):
+    """Concreto com a faixa de velocidade entre as alturas y0 e y1 (m) e rodapé de altura rod."""
     W, H, K = 512, 1536, 2
     r = np.random.default_rng(12)
     w, h = W * K, H * K
@@ -31,10 +32,10 @@ def textura():
     perto = lambda v, l: np.exp(-(v / l) ** 2)
     linha = lambda v, l: (np.abs(v) < l)[..., None]
     # placas: junta deitada a 2,30 m e em pé na emenda dos módulos, com os furos da forma
-    for d in (alt - 2.30, np.where(alt > .42, np.minimum(x, 1 - x), 9)):
+    for d in (alt - junta, np.where(alt > rod + .02, np.minimum(x, 1 - x), 9)):
         cor *= (1 - .30 * perto(d, .0045) + .07 * perto(d - .010, .004))[..., None]
     for fx in (.18, .82):
-        for fy in (2.48, 2.82, 2.12, .58):
+        for fy in furos:
             d = np.hypot(x - fx, alt - fy)
             cor *= (1 - .32 * (d < .013) - .10 * perto(d - .016, .005))[..., None]
 
@@ -42,7 +43,6 @@ def textura():
         nonlocal cor
         cor = cor * (1 - mascara[..., None]) + rgb(c) * (1 + .010 * ruido(r, h, w, 60)[..., None]) * mascara[..., None]
     # faixa de velocidade: barras inclinadas a 45 graus, com passo de 1 m (o corte de um módulo continua no outro)
-    y0, y1 = .98, 1.86
     dentro = np.clip((alt - y0) * w, 0, 1) * np.clip((y1 - alt) * w, 0, 1)
     u = (x - (alt - y0)) % 1.0
     barra = lambda a, b: np.clip(np.minimum((u - a) % 1.0, (b - u) % 1.0) * w * .7, 0, 1) * (((u - a) % 1.0) < (b - a)) * dentro
@@ -50,36 +50,17 @@ def textura():
     pinta(barra(.62, .80), AMARELO)
     pinta(barra(.86, .92), AZUL)
     # frisos de metal, com luz em cima e sombra na parede
-    for yc, l in ((y0 - .035, .016), (y1 + .035, .016), (.42, .020)):
+    for yc, l in ((y0 - .035, .016), (y1 + .035, .016), (rod + .02, .020)):
         d = alt - yc
         t = np.clip(d / l, -1, 1)
         metal = rgb("#B4BCC3") * (1 + .20 * np.sin(t * 2.2) + .22 * perto(t - .45, .22))[..., None]
         cor *= (1 - .30 * perto(np.minimum(d + l, 0), .022) * (d < -l))[..., None]
         cor = np.where(linha(d, l), metal, cor)
     # rodapé grafite, com sulco e pingo de luz na quina
-    rod = rgb(RODAPE) * (1 + .05 * ruido(r, h, w, 24) * .5 + .04 * ruido(r, h, w, 3) * .5 - .35 * perto(alt - .20, .005) + .15 * perto(alt - .192, .004))[..., None]
-    cor = np.where((alt < .40)[..., None], rod, cor)
+    grafite = rgb(RODAPE) * (1 + .05 * ruido(r, h, w, 24) * .5 + .04 * ruido(r, h, w, 3) * .5 - .35 * perto(alt - .20, .005) + .15 * perto(alt - .192, .004))[..., None]
+    cor = np.where((alt < rod)[..., None], grafite, cor)
     cor *= (1 - .30 * np.exp(-alt / .10))[..., None] * (1 - .10 * np.exp(-(3 - alt) / .12))[..., None]
     return Image.fromarray(np.clip(cor, 0, 255).astype("uint8")).resize((W, H), Image.LANCZOS)
-
-
-def fachada():
-    """Troca só a imagem e os nomes dentro do .glb da fachada da lanchonete: malha, pivô e UV ficam idênticos."""
-    g, dados = le_glb(OBRA / "parede_fachada.glb")
-    v = g["bufferViews"][g["images"][0]["bufferView"]]
-    assert v["byteOffset"] + v["byteLength"] <= len(dados) and v is g["bufferViews"][-1]
-    f = io.BytesIO()
-    textura().save(f, "PNG", optimize=True)
-    dados = dados[:v["byteOffset"]] + f.getvalue()
-    v["byteLength"] = len(f.getvalue())
-    dados += b"\0" * (-len(dados) % 4)
-    g["buffers"][0]["byteLength"] = len(dados)
-    g["images"][0]["name"] = g["materials"][0]["name"] = "parede_fachada_esportes"
-    g["nodes"][0]["name"] = "parede_fachada_esportes"
-    j = json.dumps(g, separators=(",", ":")).encode()
-    j += b" " * (-len(j) % 4)
-    (OBRA / "parede_fachada_esportes.glb").write_bytes(struct.pack("<III", 0x46546C67, 2, 28 + len(j) + len(dados)) + struct.pack("<II", len(j), 0x4E4F534A) + j + struct.pack("<II", len(dados), 0x004E4942) + dados)
-    print("parede_fachada_esportes: ok,", len(dados) // 1024, "KB")
 
 
 def le_glb(arq):
@@ -89,6 +70,42 @@ def le_glb(arq):
     return json.loads(b[20:20 + n]), b[28 + n:]
 
 
+def troca_imagem(origem, nome, img, cores=None, bruto=None):
+    """Copia uma peça da construção trocando só a imagem e os nomes: malha, pivô e UV ficam idênticos.
+    cores: cor das partes sem textura."""
+    g, dados = le_glb(OBRA / f"{origem}.glb")
+    v = g["bufferViews"][g["images"][0]["bufferView"]]
+    assert v is g["bufferViews"][-1]
+    f = io.BytesIO()
+    img.save(f, "PNG", optimize=True)
+    dados = dados[:v["byteOffset"]] + f.getvalue()
+    v["byteLength"] = len(f.getvalue())
+    dados += b"\0" * (-len(dados) % 4)
+    g["buffers"][0]["byteLength"] = len(dados)
+    imagem = g["images"][0]["name"] = nome.replace("_porta", "")
+    for m in g["materials"]:
+        if "baseColorTexture" in m["pbrMetallicRoughness"]:
+            m["name"] = imagem
+            m["pbrMetallicRoughness"]["roughnessFactor"] = bruto or m["pbrMetallicRoughness"]["roughnessFactor"]
+        elif cores:
+            m["pbrMetallicRoughness"]["baseColorFactor"] = [*linear(cores).tolist(), 1]
+    for n in g["nodes"]:
+        n["name"] = n["name"].replace(origem, nome) if len(g["nodes"]) > 1 else nome
+    grava(OBRA / f"{nome}.glb", g, dados)
+    print(f"{nome}: ok, {len(dados) // 1024} KB")
+
+
+def grava(arq, g, dados):
+    j = json.dumps(g, separators=(",", ":")).encode()
+    j += b" " * (-len(j) % 4)
+    arq.write_bytes(struct.pack("<III", 0x46546C67, 2, 28 + len(j) + len(dados)) + struct.pack("<II", len(j), 0x4E4F534A) + j + struct.pack("<II", len(dados), 0x004E4942) + dados)
+
+
+def fachada():
+    troca_imagem("parede_fachada", "parede_fachada_esportes", textura())
+
+
+# --- prédio da cidade ----------------------------------------------------------------------------
 def enfeite(m, id, cores, esc, pos, gira):
     """Um produto da loja em tamanho de letreiro, com as cores já fixas (o prédio não é tingido pelo jogo)."""
     g, d = le_glb(RAIZ / PASTA / f"{id}.glb")
@@ -110,7 +127,6 @@ def enfeite(m, id, cores, esc, pos, gira):
     move(m, ini, pos, gira, esc)
 
 
-# --- prédio da cidade ----------------------------------------------------------------------------
 def predio():
     m = Modelo("predio_esportes", "assets/modelos/loja/esportes/predio_esportes.glb", sombra=.45, alcance=.7)
     A = lambda t, base, cor, ch=.03, **kw: m.caixa("atlas", t, base=base, ch=ch, seg=1, cor=cor, **kw)

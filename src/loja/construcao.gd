@@ -221,6 +221,8 @@ func vender(j: Jogador, valor: float) -> bool:
 		return false
 	if objeto != null:
 		loja.pecas.erase(objeto)
+		if objeto is Expositor:  # a mercadoria não vai junto
+			Mercadoria.esvaziar(objeto.get_meta("dados"))
 		loja.layout["pecas"].erase(objeto.get_meta("dados", {}))
 		objeto.queue_free()
 	else:

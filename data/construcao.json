@@ -43,12 +43,20 @@
       "rosa_pastel": {
         "preco": 180,
         "charme": 10
+      },
+      "esportes": {
+        "preco": 180,
+        "charme": 8
       }
     },
     "pisos": {
       "madeira_clara": {
         "preco": 200,
         "charme": 0
+      },
+      "esportes": {
+        "preco": 260,
+        "charme": 8
       },
       "madeira_escura": {
         "preco": 220,

@@ -55,6 +55,9 @@ func montar() -> void:
 		conteudo.add_child(Tema.rotulo(Dados.t("balanco_sujeira", {"n": sujeira_deixada}), 22, Tema.ALERTA))
 	if float(_balanco["caixa_final"]) < 0.0:
 		conteudo.add_child(Tema.rotulo(Dados.t("balanco_divida"), 22, Tema.ALERTA))
+	if Negocio.atual().eh_varejo():
+		_resumo_varejo()
+		return
 	_rot_preco = Tema.rotulo("", 24, Tema.DESTAQUE)
 	conteudo.add_child(_rot_preco)
 	var slider := HSlider.new()
@@ -70,6 +73,25 @@ func montar() -> void:
 	var h := linha()
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_child(Tema.botao(Dados.t("balanco_proximo"), _on_proximo, Vector2(300, 72)))
+	_coluna_clientes()
+
+
+## Loja de prateleira: o preço é por produto (computador), então aqui vai o que a mercadoria rendeu.
+func _resumo_varejo() -> void:
+	var h := Mercadoria.hoje()
+	var valor := float(h["valor"])
+	conteudo.add_child(Tema.rotulo(Dados.t("balanco_varejo", {"n": int(h["itens"]), "m": Dados.reais(valor - float(h["cmv"])), "p": roundi((1.0 - float(h["cmv"]) / maxf(valor, 0.01)) * 100.0) if valor > 0.0 else 0}), 24, Tema.DESTAQUE))
+	var top: Array = Mercadoria.estado()["vendas"].keys().filter(func(k): return int(Mercadoria.estado()["vendas"][k].get("hoje", 0)) > 0)
+	top.sort_custom(func(a, b): return int(Mercadoria.estado()["vendas"][a]["hoje"]) > int(Mercadoria.estado()["vendas"][b]["hoje"]))
+	if not top.is_empty():
+		conteudo.add_child(Tema.rotulo(Dados.t("balanco_varejo_top", {"lista": ", ".join(top.slice(0, 3).map(func(k): return Mercadoria.nome(k)))}), 19))
+	if int(h["perdas"]) > 0:
+		conteudo.add_child(Tema.rotulo(Dados.t("balanco_varejo_faltou", {"n": int(h["perdas"])}), 19, Tema.ALERTA))
+	if top.is_empty():
+		conteudo.add_child(Tema.rotulo(Dados.t("balanco_varejo_dica"), 17, Tema.fraco(0.7)))
+	var b := linha()
+	b.alignment = BoxContainer.ALIGNMENT_CENTER
+	b.add_child(Tema.botao(Dados.t("balanco_proximo"), _on_proximo, Vector2(300, 72)))
 	_coluna_clientes()
 
 
@@ -102,7 +124,7 @@ func _coluna_clientes() -> void:
 		lista.add_child(Tema.rotulo(Dados.t("balanco_sem_clientes"), 18, Tema.fraco(0.7)))
 	for c in clientes:
 		var gorjeta := float(c.get("gorjeta", 0.0))
-		var linha_c := Tema.rotulo("%s · %s  %s%s" % [str(c["nome"]), Dados.t("receita_" + str(c["receita"])),
+		var linha_c := Tema.rotulo("%s · %s  %s%s" % [str(c["nome"]), str(c["texto"]) if c.has("texto") else Dados.t("receita_" + str(c["receita"])),
 			Pedido.estrelas(float(c["nota"])), ("  +R$ " + Dados.reais(gorjeta)) if gorjeta > 0.0 else ""], 17)
 		linha_c.autowrap_mode = TextServer.AUTOWRAP_OFF
 		lista.add_child(linha_c)

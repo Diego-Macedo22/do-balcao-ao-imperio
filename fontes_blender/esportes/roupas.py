@@ -331,8 +331,8 @@ def v_gola(fundo, larg=G, pot=1.0, topo=-.004):
     return lambda x: topo - (fundo + topo) * (1 - (min(x / larg, 1)) ** pot)
 
 
-LARG = reta((-.46, .172), (-.30, .166), (-.17, .170), (-.10, .163), (-.045, .140), (0, .138))
-FUNDO = lambda y, s: float(np.interp(y, (-.46, -.30, -.14, 0), (.066, .064, .069, .062) if s > 0 else (.062, .058, .066, .060)))
+LARG = reta((-.46, .183), (-.30, .169), (-.17, .170), (-.10, .163), (-.045, .140), (0, .138))
+FUNDO = lambda y, s: float(np.interp(y, (-.46, -.36, -.30, -.14, 0), (.086, .078, .069, .069, .062) if s > 0 else (.084, .075, .063, .066, .060)))
 YS = (-.46, -.32, -.18, -.105, -.045, 0)
 
 
@@ -448,7 +448,7 @@ REGATA_YS = (-.46, -.33, -.205, -.165, -.115, -.05, 0)
 def regata_basquete():
     m = Peca("regata_basquete")
     g = .062
-    larg = reta((-.46, .180), (-.30, .174), (-.205, .172), (-.165, .143), (-.115, .122), (-.05, .116), (0, .112))
+    larg = reta((-.46, .186), (-.30, .175), (-.205, .172), (-.165, .143), (-.115, .122), (-.05, .116), (0, .112))
     xs = (0, .022, .042, .055, g, .100, .146, .18)
     t = Tronco(larg, FUNDO, v_gola(.112, g, 2.6), v_gola(.062, g, 2.6), REGATA_YS, xs, p=3.6, lateral=.030, pivo=-.205, g=g, cava=-.205, onda=.005)
     nc = 2 * (len(xs) - 1)
@@ -465,8 +465,8 @@ def regata_corrida():
     """Mais justa e cavada que a de basquete; barra em diagonal na segunda cor."""
     m = Peca("regata_corrida")
     g = .056
-    larg = reta((-.44, .166), (-.30, .156), (-.215, .160), (-.165, .118), (-.115, .096), (-.05, .092), (0, .090))
-    xs = (0, .022, .042, g, .088, .124, .166)
+    larg = reta((-.44, .182), (-.30, .164), (-.215, .160), (-.165, .118), (-.115, .096), (-.05, .092), (0, .090))
+    xs = (0, .022, .042, g, .088, .128, .182)
     t = Tronco(larg, FUNDO, v_gola(.092, g, 2.2), v_gola(.040, g, 2.2), (-.44, -.215, -.165, -.115, -.05, 0), xs, p=3.4, lateral=.028, pivo=-.215, g=g, cava=-.215)
     d = np.array([-.42, .91, 0])
     c = [np.array([0, y, 0]) for y in (-.340, -.300, -.276)]
@@ -503,7 +503,7 @@ def ziper(m, y0, y1, puxador=True, larg=.010):
 
 def camisa_ciclismo():
     m = Peca("camisa_ciclismo")
-    larg = reta((-.44, .156), (-.32, .156), (-.17, .162), (-.10, .156), (-.045, .138), (0, .136))
+    larg = reta((-.44, .180), (-.32, .162), (-.17, .162), (-.10, .156), (-.045, .138), (0, .136))
     t = Tronco(larg, FUNDO, v_gola(.030, pot=2), v_gola(.012, pot=2), (-.44, -.415, -.31, -.18, -.105, -.045, 0), (0, .038, G, .105, .16), onda=.002)
     justa = [(p, a * .90, b * .90) for p, a, b in CURTA[:-1]] + [((.219, -.172, 0), .046, .044)]
     d = [np.array([s * .45, .89, 0]) for s in (1, -1)]
@@ -529,7 +529,7 @@ def capuz(m, r=1.0, comp="pintura", tom=.94):
 
 def jaqueta_corta_vento():
     m = Peca("jaqueta_corta_vento")
-    larg = reta((-.46, .160), (-.43, .172), (-.30, .176), (-.17, .176), (-.10, .166), (-.045, .142), (0, .140))
+    larg = reta((-.46, .181), (-.43, .184), (-.30, .178), (-.17, .176), (-.10, .166), (-.045, .142), (0, .140))
     fundo = lambda y, s: FUNDO(y, s) + .006
     t = Tronco(larg, fundo, v_gola(.030, pot=2), v_gola(.012, pot=2), (-.46, -.43, -.18, -.105, -.045, 0), (0, .038, G, .115, .176), onda=.002)
     corte = [((0, y, 0), (0, 1, 0), lambda c, n: c[1] > -.32) for y in (-.215, -.232)]
@@ -547,7 +547,7 @@ def jaqueta_corta_vento():
 
 def agasalho():
     m = Peca("agasalho")
-    larg = reta((-.46, .158), (-.425, .164), (-.40, .180), (-.30, .182), (-.17, .180), (-.10, .168), (-.045, .142), (0, .140))
+    larg = reta((-.46, .180), (-.425, .182), (-.40, .189), (-.30, .184), (-.17, .180), (-.10, .168), (-.045, .142), (0, .140))
     fundo = lambda y, s: FUNDO(y, s) + (.008 if y > -.42 else 0)
     t = Tronco(larg, fundo, v_gola(.040, pot=1.6), v_gola(.012, pot=2), (-.46, -.422, -.395, -.18, -.105, -.045, 0), (0, .038, G, .115, .182), onda=0)
     gorda = [(p, a * 1.06, b * 1.06) for p, a, b in LONGA[:3]] + [((.208, -.352, .014), .047, .049), ((.210, -.398, .016), .035, .037)]
@@ -605,6 +605,8 @@ def pernas(m, quadril, coxas, tag=PINT, sobe=None, forro=None, p=2.5, pinta=None
     for s in (1, -1):
         linhas = []
         for y, W, F, B in quadril:
+            if y > -.118:  # aqui ainda pega a barra da camisa: não pode ser mais largo que ela
+                W, F, B = min(W, .168), min(F, .073), min(B, .072)
             l = [(W * pw(np.sin(a)), y, (F if a <= np.pi / 2 else B) * pw(np.cos(a))) for a in np.radians(ANG)]
             linhas.append(l + [(0, y, -B + (F + B) * k / (ni + 1)) for k in range(1, ni + 1)])
         for y, cx, a_, b_ in coxas:

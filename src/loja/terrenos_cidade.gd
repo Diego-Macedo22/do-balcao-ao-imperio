@@ -96,13 +96,29 @@ func _predio(lote: Node3D, id: String) -> void:
 	var u := Imperio.unidade(id)
 	var porte := str(u.get("porte", "lanchonete"))
 	var larg: float = {"lanchonete": 9.4, "restaurante": 11.4, "casarao": 14.0, "palacete": 14.0}.get(porte, 9.4)
+	var neg := Imperio.negocio(id)
+	if neg.eh_varejo():
+		larg = 9.4 + 2.2 * neg.portes().find(porte)
 	var andares := 2 if Obra.liberado_em(Imperio.campo(id, "obra"), "andar2") else 1
 	if Obra.liberado_em(Imperio.campo(id, "obra"), "andar3"):
 		andares = 4 if Obra.liberado_em(Imperio.campo(id, "obra"), "andar4") else 3
 	var cor := Color("#F0E2C8")
 	var tinta := str((Imperio.campo(id, "layout") as Dictionary).get("pintura", ""))
 	cor = {"menta": Color("#BFE3CC"), "pessego": Color("#F7CBAA"), "ceu": Color("#BCDDF0"), "lilas": Color("#D6C8EC"), "rosa_pastel": Color("#F5C9D2")}.get(tinta, cor)
+	var modelo := str(neg.dados.get("predio", ""))
+	if modelo != "" and Visuais.existe("loja", modelo, neg.ramo):  # o ramo tem prédio próprio
+		var pr := Visuais._instanciar(Visuais.caminho("loja", modelo, neg.ramo))
+		pr.scale = Vector3(larg / 11.0, 1.0 + 0.45 * (andares - 1), 1.0)
+		lote.add_child(pr)
+		for mi in pr.find_children("*", "GeometryInstance3D", true, false):
+			(mi as GeometryInstance3D).visibility_range_end = VISTA_PREDIO
+		_corpo_e_nome(lote, id, larg, andares, Vector3(0, 2.86 * pr.scale.y, 7.36))
+		return
 	lote.add_child(_malha("predio_%s_%d_%s" % [porte, andares, tinta], _malha_predio.bind(larg, andares, cor, porte == "palacete"), VISTA_PREDIO))
+	_corpo_e_nome(lote, id, larg, andares, LETREIRO_NOBRE if porte == "palacete" else Vector3(0, 2.86, 7.36))
+
+
+func _corpo_e_nome(lote: Node3D, id: String, larg: float, andares: int, onde: Vector3) -> void:
 	var corpo := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var f := BoxShape3D.new()
@@ -111,7 +127,7 @@ func _predio(lote: Node3D, id: String) -> void:
 	cs.position = Vector3(0, 1.6 * andares, 1.0)
 	corpo.add_child(cs)
 	lote.add_child(corpo)
-	var nome := _letra(lote, Imperio.nome(id), 0.62, LETREIRO_NOBRE if porte == "palacete" else Vector3(0, 2.86, 7.36), Color("#FFF4E0"))
+	var nome := _letra(lote, Imperio.nome(id), 0.62, onde, Color("#FFF4E0"))
 	nome.visibility_range_end = 160.0
 	_porta(lote, id, Vector3(0, 0, 7.1))
 

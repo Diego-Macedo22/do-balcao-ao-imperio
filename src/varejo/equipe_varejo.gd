@@ -15,6 +15,7 @@ var _movel: Expositor = null
 var _carga := 0
 var _cx_id := ""  # caixa de fornecedor nos braços
 var _passeio := 0.0
+var _procura := 0.0  # sem serviço, olha em volta 3 vezes por segundo, não a cada quadro
 
 
 func preparar(p_loja: Node, p_dados: Dictionary) -> void:
@@ -25,6 +26,7 @@ func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 
 func _process(delta: float) -> void:
 	_passeio -= delta
+	_procura -= delta
 	super(delta)
 
 
@@ -87,6 +89,9 @@ func _aberta() -> bool:
 
 
 func _procurar_trabalho() -> void:
+	if _procura > 0.0:
+		return
+	_procura = _rng.randf_range(0.25, 0.4)
 	var ok := false
 	match funcao():
 		"vendedor", "especialista":

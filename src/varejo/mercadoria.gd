@@ -178,6 +178,7 @@ static func por(k: String, n := 1) -> void:
 	r[k] = int(r.get(k, 0)) + n
 	if int(r[k]) <= 0:
 		r.erase(k)
+	_soma_de = null
 
 
 static func tirar(k: String, n := 1) -> bool:
@@ -189,11 +190,23 @@ static func tirar(k: String, n := 1) -> bool:
 
 ## Quanto tem no estoque de um produto (de uma cor, se disser qual).
 static func na_reserva(id: String, c := -1) -> int:
-	var n := 0
-	for k: String in estado()["reserva"]:
-		if k.begins_with(id + "|" if c < 0 else "%s|%d|" % [id, c]):
-			n += int(estado()["reserva"][k])
-	return n
+	var r: Dictionary = estado()["reserva"]
+	if not is_same(r, _soma_de) or r.size() != _soma_n:  # soma uma vez só por mudança: a equipe pergunta isso o tempo todo
+		_soma_de = r
+		_soma_n = r.size()
+		_soma = {}
+		for k: String in r:
+			var ate := k.rfind("|")
+			var com_cor := k.left(ate)
+			var so_id := com_cor.left(com_cor.rfind("|"))
+			_soma[com_cor] = int(_soma.get(com_cor, 0)) + int(r[k])
+			_soma[so_id] = int(_soma.get(so_id, 0)) + int(r[k])
+	return int(_soma.get(id if c < 0 else "%s|%d" % [id, c], 0))
+
+
+static var _soma: Dictionary = {}  # "id" e "id|cor" -> unidades no estoque
+static var _soma_de: Variant = null
+static var _soma_n := -1
 
 
 static func exposto(id: String) -> int:
@@ -285,8 +298,12 @@ static func so_amostra(e: Dictionary) -> bool:
 	return bool(expo_de(e).get("amostra", false))
 
 
-static func aceita(e: Dictionary, id: String) -> bool:
+static func aceita(e: Dictionary, id: String, i := -1) -> bool:
 	var t := tipo(id)
+	if i >= 0:  # manequim: camisa em cima, calção embaixo
+		var pt: Array = expo_de(e).get("vagas", [])[i] if i < (expo_de(e).get("vagas", []) as Array).size() else []
+		if pt.size() > 4 and str(t.get("parte", "")) != str(pt[4]):
+			return false
 	var quer: Array = expo_de(e).get("aceita", [])
 	return quer.has(str(t.get("onde", ""))) or (quer.has("dobrado") and bool(t.get("dobrado", false)))
 
@@ -335,7 +352,7 @@ static func repor_vaga(e: Dictionary, i: int, maximo := 99) -> int:
 ## Põe um produto na vaga (o que estava volta pro estoque). `id` "" esvazia.
 static func arrumar_vaga(e: Dictionary, i: int, id: String, c := 0) -> void:
 	esvaziar_vaga(e, i)
-	if id != "" and aceita(e, id):
+	if id != "" and aceita(e, id, i):
 		vagas(e)[i] = {"p": id, "c": c, "n": {}}
 		repor_vaga(e, i)
 
@@ -362,36 +379,42 @@ static func organizar(trocar := false) -> int:
 			if v.has("p"):
 				vistos["%s|%d" % [v["p"], int(v["c"])]] = int(vistos.get("%s|%d" % [v["p"], int(v["c"])], 0)) + 1
 	var mudou := 0
+	# uma vaga de cada móvel por vez (manequim primeiro): com pouco estoque, todo móvel mostra alguma coisa
+	var ordem: Array = []
 	for e: Dictionary in expositores():
-		var do_movel := _setor_do_movel(e)
+		var passo := 0.0 if n_vagas(e) <= 2 else 1.0
 		for i in n_vagas(e):
-			var v: Dictionary = vagas(e)[i]
-			if v.has("p") and (a_venda(e, v) or not trocar or na_reserva(str(v["p"]), int(v["c"])) > 0):
+			ordem.append([passo + float(i) / n_vagas(e), ordem.size(), e, i])
+	ordem.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
+	for x in ordem:
+		var e: Dictionary = x[2]
+		var i: int = x[3]
+		var do_movel := _setor_do_movel(e)
+		var v: Dictionary = vagas(e)[i]
+		if v.has("p") and (a_venda(e, v) or not trocar or na_reserva(str(v["p"]), int(v["c"])) > 0):
+			continue
+		var melhor: Array = []
+		var nota := 0.0
+		for id: String in produtos():
+			if not aceita(e, id, i):
 				continue
-			var melhor: Array = []
-			var nota := 0.0
-			for id: String in produtos():
-				if not aceita(e, id):
+			for c in (produto(id)["cores"] as Array).size():
+				var tem := na_reserva(id, c)
+				if tem <= 0:
 					continue
-				for c in (produto(id)["cores"] as Array).size():
-					var tem := na_reserva(id, c)
-					if tem <= 0:
-						continue
-					var ja := int(vistos.get("%s|%d" % [id, c], 0))
-					var n := float(produto(id).get("peso", 1)) * (1.0 + float(vendas_por_dia(id))) * minf(tem / 3.0, 1.0) / pow(1.0 + 4.0 * ja, 1.5) \
-						* (1.0 if c == 0 else 0.8) * (1.6 if str(produto(id)["setor"]) == do_movel else 1.0)
-					if ja > 0 and tem < 2 * cabe_na_vaga(e, id):
-						n *= 0.1
-					if n > nota:
-						nota = n
-						melhor = [id, c]
-			if melhor.is_empty():
-				continue
-			arrumar_vaga(e, i, melhor[0], melhor[1])
-			vistos["%s|%d" % melhor] = int(vistos.get("%s|%d" % melhor, 0)) + 1
-			if do_movel == "":
-				do_movel = str(produto(melhor[0])["setor"])
-			mudou += 1
+				var ja := int(vistos.get("%s|%d" % [id, c], 0))
+				var n := float(produto(id).get("peso", 1)) * (1.0 + float(vendas_por_dia(id))) * minf(tem / 3.0, 1.0) / pow(1.0 + 4.0 * ja, 1.5) \
+					* (1.0 if c == 0 else 0.8) * (1.6 if str(produto(id)["setor"]) == do_movel else 1.0)
+				if ja > 0 and tem < 2 * cabe_na_vaga(e, id):
+					n *= 0.1
+				if n > nota:
+					nota = n
+					melhor = [id, c]
+		if melhor.is_empty():
+			continue
+		arrumar_vaga(e, i, melhor[0], melhor[1])
+		vistos["%s|%d" % melhor] = int(vistos.get("%s|%d" % melhor, 0)) + 1
+		mudou += 1
 	return mudou
 
 
@@ -521,6 +544,9 @@ static func vendas_por_dia(id: String) -> float:
 ## Fecha o dia: a venda de hoje entra na média da semana e a falta vai sendo esquecida. Devolve o resumo do dia.
 static func virar_dia() -> Dictionary:
 	var h := hoje().duplicate(true)
+	for id: String in produtos():  # o que nunca vendeu também conta os dias: é assim que se descobre o encalhado
+		if total(id) > 0 and not estado()["vendas"].has(id):
+			estado()["vendas"][id] = {"n": 0, "valor": 0.0, "cmv": 0.0, "dias": []}
 	for id: String in estado()["vendas"]:
 		var v: Dictionary = estado()["vendas"][id]
 		var dias: Array = v.get("dias", [])

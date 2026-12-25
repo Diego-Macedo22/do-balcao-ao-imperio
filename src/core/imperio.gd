@@ -298,7 +298,7 @@ static func _estado_novo(p: Dictionary, quantas: int, ramo := Negocio.PADRAO) ->
 		if not Dados.peca(str(x["id"])).is_empty():
 			(layout["pecas"] as Array).append((x as Dictionary).duplicate(true))
 	var tintas: Array = cfg().get("pinturas", []).filter(func(t): return Dados.construcao["reforma"]["pinturas"].has(t))
-	if not tintas.is_empty():
+	if not tintas.is_empty() and not Negocio.de(ramo).eh_varejo():  # loja de prateleira tem a cara do ramo dela
 		layout["pintura"] = tintas[quantas % tintas.size()]
 	# a Dona Neide já sabe fazer tudo que aprendeu na matriz; os andares, cada prédio tem os seus
 	var obra: Dictionary = (campo(MATRIZ, "obra") as Dictionary).duplicate(true)

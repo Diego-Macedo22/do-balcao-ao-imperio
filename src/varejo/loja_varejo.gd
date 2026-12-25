@@ -41,6 +41,7 @@ func _nova_peca(script: String) -> ObjetoLoja:
 		"medidor_pe": return MedidorPe.new()
 		"placa_setor": return PlacaSetor.new()
 		"placar": return PlacarLoja.new()
+		"letreiro": return LetreiroLoja.new()
 	return super(script)
 
 

@@ -82,7 +82,7 @@ for i, (tam, preco, k) in {
     movel(i, tam, preco, cx, interagivel=False, **{**k})
     P[i]["grupo"] = "decoracao"
 P["placar_eletronico"].update(interagivel=True, rotulo="obj_placar")
-P["letreiro_esportes"] = {"categoria": "loja", "tamanho": [5.0, .8, .15], "cor": "#2F6FD6", "rotulo": "letreiro_esportes", "interagivel": False, "bloqueia": False}
+P["letreiro_esportes"] = {"categoria": "loja", "tamanho": [5.0, .8, .15], "cor": "#2F6FD6", "script": "letreiro", "interagivel": False, "bloqueia": False}
 
 
 # --- Plantas -------------------------------------------------------------------------------------
@@ -141,7 +141,7 @@ plantas = [planta(x[0], x[1], z[0], o) for (x, z), o in zip(LOTES, (P0, P1, P2))
 layout = {
     "_doc": "Loja de esportes (fontes_dados/esportes_loja.py). plantas: a loja já montada em cada tamanho; as filiais grandes nascem com a delas.",
     "lote": {"x": LOTES[0][0], "z": LOTES[0][1]}, "rua": {"x": [-10.0, 10.0], "z": [7.2, 13.0], "nascer": [0, 0, 11.0]},
-    "pintura": "ceu", "piso": "madeira_clara", "versao": 1, "pecas": plantas[0],
+    "pintura": "esportes", "piso": "esportes", "versao": 1, "pecas": plantas[0],
     "ampliacoes": [{"lote": {"x": x, "z": z}, **e} for (x, z), e in zip(LOTES, ({}, {"preco": 2200, "nivel": 6}, {"preco": 4800, "nivel": 8}))],
     "plantas": plantas,
 }

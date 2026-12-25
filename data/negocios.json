@@ -1,14 +1,15 @@
 {
   "_doc": "Os ramos da empresa (src/negocios/). Cada unidade tem um `ramo`. motor = quem faz a loja funcionar: 'restaurante' (cozinha, pratos) ou 'varejo' (prateleira, estoque por tamanho, caixa). Ramo novo de varejo (roupas, brinquedos, pet...) = uma entrada aqui, data/varejo/<ramo>.json, data/layouts/<ramo>.json e os modelos em assets/modelos/{produtos,loja}/<ramo>/. cargos na ordem em que aparecem; essenciais = o que o gerente contrata sozinho, em ordem; grupos = grupos de móveis à venda; abas = aplicativos do computador que são só deste ramo; portes = tamanhos de prédio, do menor pro maior (data/imperio.json).",
   "lanchonete": {
-    "motor": "restaurante", "cor": "#FF7A3D", "nivel": 1,
+    "motor": "restaurante", "cor": "#FF7A3D", "nivel": 1, "icone": "acao_servir",
     "cargos": ["cozinheiro", "atendente", "garcom", "zelador", "entregador", "gerente"],
     "essenciais": ["cozinheiro", "atendente", "zelador"],
     "portes": ["lanchonete", "restaurante", "casarao", "palacete"],
     "fora_grupos": ["varejo"]
   },
   "esportes": {
-    "motor": "varejo", "cor": "#2F7FD6", "nivel": 5,
+    "motor": "varejo", "cor": "#2F7FD6", "nivel": 5, "icone": "ramo_esportes",
+    "fachada": "parede_fachada_esportes", "vitrine": "parede_vitrine_esportes", "predio": "predio_esportes",
     "cargos": ["vendedor", "especialista", "caixa", "repositor", "estoquista", "zelador", "supervisor", "gerente"],
     "essenciais": ["vendedor", "caixa", "repositor", "zelador"],
     "portes": ["esp_bairro", "esp_avenida", "esp_mega", "esp_arena"],
