@@ -90,6 +90,18 @@ Números em `data/imperio.json` (sistemas, bairros, portes, simulação, banco) 
   porta, entrar um de cada vez, ficar numa das 4 vagas e sair antes de quem entra. Dentro da cabine ninguém tem colisão,
   pra não trancar o jogador. `RegrasObra` não deixa tirar o elevador em uso nem a última descida de quem está em cima.
 
+- **Ramos:** cada unidade tem um `ramo` e quem responde pelo que muda é o `Negocio` dele. Ver `VAREJO.md`.
+- **`Operacao`** (`src/funcionario/operacao.gd`): as contas de gente e equipamento, iguais pra todo ramo.
+  - **Vagas:** o limite de um cargo é o da tabela por tamanho (`config.json`, `vagas_cargo`) mais o que o layout tem além da
+    loja de fábrica: chapa, segundo fogão, estação do chef, par de fritadeiras, caixa, balcão, oito lugares, andar em uso,
+    estante, móvel de exposição. A área segura o exagero, e o painel diz o que abriria mais uma vaga.
+  - **Várias peças iguais** (`PostosTrabalho`): cada um escolhe a sua pela distância, pelo que já está nela e pelo posto fixo,
+    e reserva. Vendida ou quebrada no meio, ele escolhe outra.
+  - **Turno** (`turno` na ficha: dia, manhã, tarde): fora dele a pessoa sai pela porta; meio turno paga 55% e cansa metade. Um
+    de manhã e um de tarde dividem a mesma vaga.
+  - **Quadro por cargo**: ocupação, cobertura, sobra ou falta de gente e de equipamento, com a dica do que fazer.
+  - A filial simulada usa a mesma conta: sem fogo pra todos, os que sobram rendem 35%; geladeira a mais guarda mais.
+
 Dependências: `Imperio` usa `Carreira` (notas e XP da equipe), `Obra`, `Dados`, `Cidade`; `Banco` e `Imperio` se chamam nos
 dois sentidos (financiar terreno, cobrar parcela). A virada do dia é uma só: `Jogo.fechar_dia → Imperio.virar_dia →
 Banco.virar_dia`. Sinais: `Eventos.imperio_mudou`, `Eventos.unidade_mudou(id)`.
@@ -163,6 +175,8 @@ mãos, nem em celular: **nada aqui está validado por uma pessoa**.
 | Fonte, estátua e coroa | Implementado | `teste_imperio` (existem e destravam) | sim |
 | Equipe: ficha, habilidades, cursos, características, candidatos | Implementado | `teste_equipe` | sim |
 | Mais de uma pessoa por cargo | Implementado | `teste_colegas` | cozinha, balcão, motos e telas |
+| Vagas pelo equipamento, turnos, posto fixo, troca de cargo, painel Operação | Implementado | `teste_operacao` | as telas |
+| Loja de artigos esportivos (`VAREJO.md`) | Implementado | `teste_varejo` | sim |
 | 2º, 3º e 4º andar, escada, elevador, câmeras | Implementado | `teste_andares` | sim |
 | Clientes e garçom no andar de cima | Implementado | `teste_andar_clientes` | só os clientes |
 | Clientes e equipe no elevador | Implementado | `teste_elevador_gente` | só os clientes e o jogador |

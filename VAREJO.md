@@ -47,6 +47,10 @@ compra, e dá pra pechinchar uma vez por dia. O pedido chega em caixa na calçad
 **Preço:** por produto, no móvel ou no computador. Caro espanta, barato gira; a margem do calçado é menor que a do acessório.
 Encalhou? Ponha em oferta.
 
+**Equipe:** até 8 vendedores, 4 especialistas, um operador por caixa montado, 6 repositores, 4 estoquistas, 3 zeladores, 2
+supervisores e um gerente, conforme área, móveis, estantes e caixas. Dois nunca atendem o mesmo freguês nem repõem o mesmo
+móvel. Turnos, posto fixo e comparação são os mesmos do restaurante.
+
 ## Um ramo novo de prateleira (roupa, brinquedo, pet, eletrônico...)
 
 1. `data/negocios.json`: uma entrada com `"motor": "varejo"`, cor, nível, cargos, portes, fachada e prédio.

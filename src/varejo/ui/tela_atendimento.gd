@@ -89,7 +89,7 @@ func _chutar(n: int) -> void:
 	if n == int(cliente.tam):
 		ajuda += 0.3
 		Eventos.avisar(Dados.t("vat_acertou", {"n": n}), "bom")
-		Visuais.tocar("acerto" if Visuais.existe("sfx", "acerto") else "pop_ui", -3.0)
+		Visuais.tocar("encaixe_bom", -3.0)
 		cliente.devolver_coracoes(4.0)
 	else:
 		ajuda -= 0.15
@@ -160,7 +160,7 @@ func _argumento(assunto: String) -> void:
 	ajuda += 0.45 if certo else 0.1
 	cliente.falar(Dados.t("vat_gostou" if certo else "vat_tanto_faz"), 3.0, "feliz" if certo else "")
 	Eventos.avisar(Dados.t("vat_gostou" if certo else "vat_tanto_faz"), "bom" if certo else "")
-	Visuais.tocar("acerto" if certo and Visuais.existe("sfx", "acerto") else "pop_ui", -3.0)
+	Visuais.tocar("encaixe_bom" if certo else "pop_ui", -3.0)
 	refazer()
 
 

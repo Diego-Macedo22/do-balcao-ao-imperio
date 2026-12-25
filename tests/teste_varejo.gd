@@ -32,7 +32,7 @@ func _ready() -> void:
 	Dados.config["cartao_receita_nova"] = false
 	Dados.config["cidade"] = {"ligada": false, "perto": 170.0}
 	Dados.config["chance_sujeira_por_cliente"] = 0.0
-	var testes: Array[Callable] = [_dados, _construir, _primeira_compra, _expor, _vender_na_mao, _jogador_atende, _fornecedor, _equipe_toca, _dois_no_caixa, _fecha_no_meio, _computador, _filial, _rede, _campeonato, _save]
+	var testes: Array[Callable] = [_dados, _construir, _primeira_compra, _expor, _vender_na_mao, _jogador_atende, _fornecedor, _equipe_toca, _moveis_do_ramo, _dicas, _dois_no_caixa, _fecha_no_meio, _computador, _filial, _rede, _campeonato, _save]
 	if _pasta != "":
 		testes.assign([_prints if args[0] == "prints" else _telas])
 	elif args.size() > 0:
@@ -396,6 +396,60 @@ func _equipe_toca() -> void:
 	print("    estados: ", atendeu)
 	var nota: float = float(Jogo.registro.get("nota_soma", 0.0))
 	print("    perdidos ", Jogo.registro.get("perdidos"), " reputação ", Jogo.reputacao, " nota ", nota)
+
+
+## Todo móvel do ramo tem nome, modelo e monta na loja.
+func _moveis_do_ramo() -> void:
+	await _abrir()
+	var ruins: Array = []
+	var n := 0
+	for id: String in TelaComputador.pecas_do_grupo("tudo"):
+		if not (Dados.peca(id).get("ramos", []) as Array).has("esportes"):
+			continue
+		n += 1
+		var o := loja.colocar_peca({"id": id, "pos": [0, 0, 20], "giro": 0})
+		if o == null or o.visual == null or o.visual.name == "Placeholder" or Dados.t("peca_" + id) == "peca_" + id:
+			ruins.append(id)
+	checar(n >= 28 and ruins.is_empty(), "%d móveis do ramo montam com modelo e nome %s" % [n, ruins])
+
+
+## As dicas da primeira visita: aparecem na hora certa, apontam o lugar e percebem quando foi feito.
+func _dicas() -> void:
+	await _abrir()
+	var d := loja.dicas
+	d.set_process(false)
+	for q in Dicas.LISTA:
+		d._quando(q[0])  # nenhuma dá erro nesta loja
+	checar(Dicas.SO_COZINHA.all(func(id): return not d._quando(id)), "dica de cozinha não aparece aqui")
+	Jogo.fase = "aberta"
+	loja._proximo_cliente = 999.0
+	var c := _freguês({"itens": 1, "verba": 5000.0, "ajuda": true})
+	c.set_process(false)
+	c.op = Mercadoria.opcoes()[0]
+	var confere := func(id: String, armar: Callable, fazer: Callable):
+		armar.call()
+		var veio: bool = d._quando(id)
+		if veio:
+			d._abrir(id, "novo")
+		var aponta: bool = d._alvo(id) is Vector3
+		var antes: bool = d._feito(id)
+		fazer.call()
+		checar(veio and aponta and not antes and d._feito(id), "%s: aparece, aponta e percebe (%s %s %s %s)" % [id, veio, aponta, antes, d._feito(id)])
+		d.atual = ""
+	confere.call("v_chamou", func(): c.estado = "chamando", func(): c.estado = "olhando")
+	confere.call("v_buscar", func():
+		c.estado = "buscando"
+		c.responsavel = "jogador", func(): c.estado = "olhando")
+	confere.call("v_caixa", func(): c.estado = "caixa", func(): c.estado = "saindo")
+	confere.call("v_repor", func():
+		var e := Mercadoria.expositores().filter(func(x): return not Mercadoria.so_amostra(x) and Mercadoria.n_vagas(x) > 4)[0] as Dictionary
+		for v: Dictionary in Mercadoria.vagas(e):
+			for t: String in (v.get("n", {}) as Dictionary).keys():
+				Mercadoria.por(Mercadoria.chave(str(v["p"]), int(v["c"]), t), int(v["n"][t]))
+			v["n"] = {}, func(): Mercadoria.repor_tudo())
+	confere.call("v_comprar", func(): Mercadoria.estado()["reserva"].clear(), func(): Mercadoria.estado()["pedidos"].append({"forn": "meio_campo", "itens": {}, "dia": 99}))
+	Jogo.fase = "fechada"
+	confere.call("v_setor", func(): Jogo.dinheiro = 5000.0, func(): Mercadoria.abrir_setor("academia"))
 
 
 func _dois_no_caixa() -> void:

@@ -1976,7 +1976,7 @@ func _teste_catalogo() -> void:
 	var duet := 0
 	var n := 0
 	for id in pecas:
-		if not pecas[id].has("preco"):
+		if not pecas[id].has("preco") or not Negocio.atual().peca_serve(id):  # as da loja de esportes: teste_varejo
 			continue
 		n += 1
 		if not pecas[id].get("visual_proprio", false) \
@@ -2989,7 +2989,8 @@ func _teste_dicas_gatilhos() -> void:
 	var mao := func(o): j.segurando = o
 	var falta := {}
 	for q in Dicas.LISTA:
-		falta[q[0]] = true
+		if not str(q[0]).begins_with("v_"):  # as da loja de prateleira: teste_varejo
+			falta[q[0]] = true
 	# [id, prepara, faz, a seta tem que existir?]
 	var conferir := func(id: String, preparar: Callable, fazer: Callable, seta := true):
 		falta.erase(id)
@@ -5487,7 +5488,8 @@ func _teste_balcao_de_cima() -> void:
 		await _esperar(0.7 if v != "primeira" else 0.15)
 		checar(j.alvo == c and j.acao_atual == Dados.t("acao_anotar"), "%s: do lado de dentro, a ação é anotar (%s)" % [v, j.acao_atual])
 	var marca: Atendimento = loja.get_node("MarcaAtendimento")
-	checar(marca._marca.visible and marca._marca.global_position.y > 2.0, "o cliente escolhido fica marcado em cima da cabeça")
+	# criança é mais baixa: a marca desce junto com ela
+	checar(marca._marca.visible and marca._marca.global_position.y > c.global_position.y + 2.0 - c._abaixo, "o cliente escolhido fica marcado em cima da cabeça (%.2f, %.2f mais baixo)" % [marca._marca.global_position.y, c._abaixo])
 	# de costas, longe do balcão ou com caixa na mão: não atende
 	j.rotation.y = 0.0
 	await _esperar(0.1)
