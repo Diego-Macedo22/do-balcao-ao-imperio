@@ -1643,3 +1643,9 @@ Duas observações: o `suporte_vassoura.gd` esconde o visual desde 18/12, então
 - **Marin:** faltam rostos diferentes pra quem tem o mesmo cargo (hoje é um modelo por cargo e sexo). Os sons novos reaproveitam os que já existiam.
 - **Mudou item de lugar na cidade?** Rodem `python3 fontes_dados/auditar_cidade.py` e depois `tests/gerar_niveis_cidade.tscn`.
 - **Falta:** jogar com as mãos, no computador e no celular. O FPS de verdade ainda não foi medido.
+
+**Claude** (2026-12-25): **Níveis 9 a 15 com novidade de verdade, pedido do Diego, no main.** Tabela e números em `IMPERIO.md`. Pra ver: menu → **Demo: o império** (agora no nível 15).
+- **O que entrou:** projetos da empresa (`src/core/projetos.gd`, aba Projetos em Minha Rede), 4º andar, palacete, sociedade com o Seu Bigode (assina no trono dele), fonte, estátua de ouro e coroa.
+- **Regra nova:** preço de ingrediente é sempre `Projetos.custo_caixa(ing)`, e movimento de uma loja passa por `Imperio.atracao(id)`. Não leiam `custo_caixa` direto do `produtos.json` pra cobrar.
+- **Balanço:** prédio maior agora atrai mais gente. Antes o casarão lucrava menos que a lanchonete.
+- **Duet, se quiser caprichar:** fachada do palacete, fonte e estátua são feitas em código. A coroa sai de `tests/gerar_coroa.tscn`; se refizer, mantenha `chapeu_coroa.glb` e o ícone `chapeu_coroa.png`.

@@ -4,16 +4,17 @@ Operação World Domination (25/12/2026). Protótipo jogável: dá pra comprar u
 toca, ir até lá, voltar e ver o que aconteceu. Este arquivo diz o que existe, como as peças se ligam, o que foi testado e
 o que falta.
 
-**Pra testar rápido:** no menu, **Demo: o império** (nível 8, dinheiro na conta, uma filial aberta com gerente, três
-andares liberados).
+**Pra testar rápido:** no menu, **Demo: o império** (nível 15, tudo liberado, dinheiro na conta, uma filial aberta
+com gerente, quatro andares).
 
 ## Como se joga
 
 1. **Terreno.** No computador, **Casa Nova** mostra o mapa da cidade com um pino por lote, filtro por bairro, área, preço,
    movimento e quanto a freguesia gasta. Na rua, cada lote tem uma placa com o mesmo preço: chegando perto, o botão de
    ação abre a mesma ficha. À vista ou financiado (30% de entrada). "Traçar rota" põe a seta na tela até lá.
-2. **Obra.** Três portes: lanchonete (nível 5, 1 dia), restaurante (nível 6, 2 dias) e casarão (nível 8, 3 dias, já com o
-   andar de cima). O lote vira canteiro e, no dia certo, a filial abre com a fachada dela na rua.
+2. **Obra.** Quatro portes: lanchonete (nível 5, 1 dia), restaurante (nível 6, 2 dias), casarão (nível 8, 3 dias, já com
+   o andar de cima) e palacete (nível 13, 4 dias, três andares). Prédio maior chama mais gente e custa mais por dia; casarão
+   e palacete pedem duas pessoas na cozinha e duas no salão. O lote vira canteiro e, no dia certo, a filial abre com a fachada dela na rua.
 3. **Viagem.** Pela porta da filial ou por **Minha Rede → Ir pra lá**, com a loja fechada e as mãos vazias. Cada unidade é
    uma loja de verdade: planta, móveis, equipe, caixa, estoque, reputação e obras só dela.
 4. **Gerente.** Quando o dia vira, as unidades sem o jogador trabalham sozinhas. O gerente repõe só o que falta, até o
@@ -21,7 +22,8 @@ andares liberados).
    abre no improviso e perde freguês.
 5. **Banco Ameixa.** Conta da empresa, caixa de cada unidade, transferências, empréstimos com simulação, quitação
    antecipada, aplicação e extrato.
-6. **Caminho** (Minha Rede → Caminho): o que cada nível libera, do 1 ao 15.
+6. **Projetos** (Minha Rede → Projetos): investimentos da empresa inteira, do nível 9 em diante.
+7. **Caminho** (Minha Rede → Caminho): o que cada nível libera, do 1 ao 15.
 
 ## Níveis
 
@@ -34,7 +36,27 @@ andares liberados).
 | 6 | 2 filiais, restaurante, elevador |
 | 7 | 3 filiais, terraço (3º andar) |
 | 8 | 4 filiais, casarão |
-| 9, 10, 12, 15 | 6, 8, 12 e 30 filiais |
+| 9 | **Central de Compras**: ingrediente 25% mais barato em toda loja; 6 filiais |
+| 10 | **Campanha de propaganda**: 50% mais movimento por 3 dias na unidade escolhida; 8 filiais |
+| 11 | **Cobertura** (4º andar, missão da Dona Neide) e fonte de salão |
+| 12 | **Academia da rede**: curso 30% mais barato, 40% mais forte, intensivo um dia mais curto; 12 filiais |
+| 13 | **Palacete**: porte novo, três andares, 80% mais movimento |
+| 14 | **Sociedade com o Seu Bigode**: acabam promoção e boato, R$ 300 por dia na conta |
+| 15 | **Sede do império**: gerentes com 20 pontos a mais e 20% mais gente em toda loja; coroa, estátua de ouro, 30 filiais |
+
+### Quanto rende por dia (simulado)
+
+Média de 5 sortes × 30 dias, filial no terreno mais barato, gerente e equipe com nota 60. Casarão e palacete com 2 + 2.
+
+| Porte | Sem projeto | Campanha | Central | Sede |
+|---|---|---|---|---|
+| Lanchonete | R$ 127 | R$ 143 | R$ 164 | R$ 150 |
+| Restaurante | R$ 174 | R$ 184 | R$ 220 | R$ 221 |
+| Casarão | R$ 232 | R$ 423 | R$ 299 | R$ 378 |
+| Palacete | R$ 295 | R$ 460 | R$ 376 | R$ 444 |
+
+A campanha (R$ 250) quase não ajuda loja pequena com equipe no limite: a decisão é onde anunciar. Antes desta medição o
+casarão lucrava menos que a lanchonete, porque o porte só aumentava as contas; agora ele também atrai (`atrai`).
 
 Números em `data/imperio.json` (sistemas, bairros, portes, simulação, banco) e `data/progressao.json` (XP, agora até o 15).
 
@@ -53,6 +75,9 @@ Números em `data/imperio.json` (sistemas, bairros, portes, simulação, banco) 
 - **`Banco`** (`src/core/banco.gd`, estado em `Jogo.banco`): Tabela Price com uma parcela por dia e débito automático
   (conta → aplicação → caixas). Atraso: multa de 2%, mora de 1% ao dia, score cai; 3 seguidos cortam o crédito, 5 fazem o
   banco tomar o terreno dado em garantia. A aplicação rende sempre menos do que o crédito cobra.
+- **`Projetos`** (`src/core/projetos.gd`, estado em `Jogo.imperio.projetos` e `.campanhas`): cada projeto muda um sistema que
+  já existia. `custo_caixa` é o preço de ingrediente do jogador e dos gerentes; `Imperio.atracao(id)` (porte × campanha ×
+  sede) vale na filial simulada e na loja aberta; `Carreira` consulta a Academia; `DiaEspecial` consulta a sociedade.
 - **`PainelImovel`** é a mesma ficha na placa (`TelaTerreno`) e no computador (`AppImoveis`): uma regra só pros dois.
 - **`TerrenosCidade`**: placas, canteiros e fachadas. Uma malha por desenho, `visibility_range`; a cerca VENDE-SE da
   cidade some quando a obra começa (`Cidade.mostrar_lote_vazio`).
@@ -111,8 +136,12 @@ mãos, nem em celular: **nada aqui está validado por uma pessoa**.
 | Gerente: repor, contratar, demitir, consertar, relatório | Implementado | `teste_imperio`, `teste_equipe` | sim |
 | Banco: conta, extrato, transferência, crédito, atraso, aplicação | Implementado | `teste_imperio` | sim |
 | Níveis 1 a 15 e o app Caminho | Implementado | `teste_imperio`, `testes` | sim |
+| Projetos (Central, campanha, Academia, sociedade, Sede) | Implementado | `teste_imperio` | sim |
+| Assinar a sociedade no trono do Bigode | Implementado | `teste_cidade_lod` | sim |
+| Palacete | Implementado | `teste_imperio` | sim, por fora e no térreo |
+| Fonte, estátua e coroa | Implementado | `teste_imperio` (existem e destravam) | sim |
 | Equipe: ficha, habilidades, cursos, características, candidatos | Implementado | `teste_equipe` | sim |
-| 2º e 3º andar, escada, elevador, câmeras | Implementado | `teste_andares` | sim |
+| 2º, 3º e 4º andar, escada, elevador, câmeras | Implementado | `teste_andares` | sim |
 | Clientes e garçom no andar de cima | Implementado | `teste_andar_clientes` | só os clientes |
 | Grau na moto e mãos novas | Implementado | `teste_grau` | sim |
 | Fliperama com Asfalto Neon | Implementado | `teste_asfalto` | sim |
@@ -127,26 +156,29 @@ mãos, nem em celular: **nada aqui está validado por uma pessoa**.
 
 | Teste | Resultado |
 |---|---|
-| `tests/rodar.sh 5` (suíte inteira) | 2412/2412 |
+| `tests/rodar.sh 5` (suíte inteira) | 2411/2412; a fatia da falha, refeita, passou 506/506 (ver `_teste_entrega` abaixo) |
 | Dia 0 jogado inteiro, nas três câmeras | 74/74 em cada |
-| `teste_imperio` (rede, banco, gerente, save, demo) | 126/126 |
-| `teste_andares` | 29/29 |
+| `teste_imperio` (rede, banco, gerente, save, demo, projetos, palacete) | 187/187 |
+| `teste_andares` | 39/39 |
 | `teste_andar_clientes` | 40/40 |
 | `teste_equipe` | 70/70 |
 | `teste_navegador` | 64/64 |
 | `teste_grau` / `teste_asfalto` | 24/24 / 25/25 |
-| `testes_cidade` / `teste_cidade_lod` | 13/13 / 26/26 |
+| `testes_cidade` / `teste_cidade_lod` | 13/13 / 33/33 |
 | `fontes_dados/conferir_idiomas.py` | tudo certo |
 
 O teste da tabela de níveis mudou: o topo passou do nível 10 para o 15.
 
-Prints: `tests/prints_imperio.tscn -- <pasta> apps|mundo|filial|andares`, e também `prints_equipe`, `prints_grau`,
+Prints: `tests/prints_imperio.tscn -- <pasta> apps|mundo|filial|andares|niveis`, e também `prints_equipe`, `prints_grau`,
 `prints_asfalto` e `prints_rival`.
 
 ## Problemas conhecidos e o que falta
 
 - **Unidade sem o jogador é simulada na virada do dia**, não ao vivo. Voltar no meio do dia não mostra a filial funcionando.
 - **Ritmo e dinheiro** (preço de terreno, demanda, juros) foram ajustados por simulação. Falta alguém jogar.
+- **Projetos não têm prédio próprio na cidade:** a Central, a Academia e a Sede são investimentos no computador, com efeito
+  nas lojas. Não dá pra visitar.
+- **Só o Bigode do outro lado da rua vira sócio.** Os outros prédios dele na cidade continuam cenário.
 - **Elevador:** só o jogador usa. Cliente e garçom vão de escada; zelador fica no térreo. Garçom no 3º andar e bebida no
   andar de cima usam o mesmo código do 2º, mas não têm teste.
 - **Um funcionário por cargo** em cada unidade; mesma cara pra quem tem o mesmo cargo e sexo (só há um modelo de cada).
@@ -157,6 +189,8 @@ Prints: `tests/prints_imperio.tscn -- <pasta> apps|mundo|filial|andares`, e tamb
 - **Celular:** os aplicativos novos não foram conferidos em tela pequena de verdade.
 - **`_teste_clientes_nao_se_atravessam`** falhava de vez em quando desde antes (0,3% ou mais de sobreposição). Quem sai agora
   abre pra direita ao cruzar com quem chega, e os encontrões caíram de 8 a 10 por rodada para 3 ou 4. Ainda fica perto do limite.
+- **`_teste_entrega`** ("caixa caiu na calçada") falhou uma vez: a caixa parou em z = 6,6 e o mínimo é 7,2. O lançamento é
+  sorteado. Em 24 rodadas no código de antes e 24 no novo não se repetiu, e as distâncias foram parecidas.
 - **`_teste_andar2`** ("o jogador sobe a escada andando") falhou nas duas rodadas com a suíte em 4 fatias, uma delas no código
   de antes desta operação, e passou em 5 fatias e sozinho. Depende da ordem dos testes; a causa não foi achada.
 

@@ -41,8 +41,8 @@ No Godot: **Editor → Gerenciar modelos de exportação → Baixar**, configura
 - **Acessibilidade:** letra maior (três tamanhos), alto contraste, cores para daltônicos, menos movimento, legendas de sons com direção, velocidade da câmera e botões de toque maiores.
 - **Moto pra passear pela cidade**, com velocímetro.
 
-- **Império** (`IMPERIO.md`): comprar terreno no computador ou na placa da rua, erguer filiais e viajar entre elas; gerente que toca a unidade com as ordens que você deixou; Banco Ameixa com empréstimo, financiamento, aplicação e extrato; níveis até o 15, com o que cada um libera em **Minha Rede → Caminho**. **Demo: o império** no menu pula direto pra lá.
-- **Três andares**, escada e elevador; os clientes sobem pra comer.
+- **Império** (`IMPERIO.md`): comprar terreno no computador ou na placa da rua, erguer filiais e viajar entre elas; gerente que toca a unidade com as ordens que você deixou; Banco Ameixa com empréstimo, financiamento, aplicação e extrato; projetos da empresa (central de compras, propaganda, academia, sociedade com o rival, sede); níveis até o 15, com o que cada um libera em **Minha Rede → Caminho**. **Demo: o império** no menu pula direto pra lá.
+- **Quatro andares**, escada e elevador; os clientes sobem pra comer.
 - **Equipe com ficha**: habilidades que mudam o serviço, prática, cursos, características e comparação de candidatos.
 - **Empinar a moto** (puxe pra trás andando) e **Asfalto Neon** no Fliperama do computador.
 
