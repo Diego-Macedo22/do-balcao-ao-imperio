@@ -649,6 +649,7 @@ func _montar_laje(n: int) -> void:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = COR_LAJE
 	mat.roughness = 0.95
+	var malhas := {}  # material -> SurfaceTool
 	var vao := _celulas_vao(n)
 	var esp := 0.18
 	var y := ALTURA_ANDAR * n - esp / 2.0
@@ -661,12 +662,12 @@ func _montar_laje(n: int) -> void:
 			var ini := i
 			while i < int(r.size.x) and not vao.has(Vector2i(i, k)):
 				i += 1
-			_bloco_laje(corpo, Vector3(i - ini, esp, 1.0), Vector3(r.position.x + (ini + i) / 2.0, y, r.position.y + k + 0.5), mat)
+			_bloco_laje(corpo, malhas, Vector3(i - ini, esp, 1.0), Vector3(r.position.x + (ini + i) / 2.0, y, r.position.y + k + 0.5), mat)
 	var b := 0.45  # borda por cima das paredes de fora
-	_bloco_laje(corpo, Vector3(r.size.x + 2 * b, esp, b), Vector3(r.get_center().x, y, r.position.y - b / 2.0), mat)
-	_bloco_laje(corpo, Vector3(r.size.x + 2 * b, esp, b), Vector3(r.get_center().x, y, r.end.y + b / 2.0), mat)
-	_bloco_laje(corpo, Vector3(b, esp, r.size.y), Vector3(r.position.x - b / 2.0, y, r.get_center().y), mat)
-	_bloco_laje(corpo, Vector3(b, esp, r.size.y), Vector3(r.end.x + b / 2.0, y, r.get_center().y), mat)
+	_bloco_laje(corpo, malhas, Vector3(r.size.x + 2 * b, esp, b), Vector3(r.get_center().x, y, r.position.y - b / 2.0), mat)
+	_bloco_laje(corpo, malhas, Vector3(r.size.x + 2 * b, esp, b), Vector3(r.get_center().x, y, r.end.y + b / 2.0), mat)
+	_bloco_laje(corpo, malhas, Vector3(b, esp, r.size.y), Vector3(r.position.x - b / 2.0, y, r.get_center().y), mat)
+	_bloco_laje(corpo, malhas, Vector3(b, esp, r.size.y), Vector3(r.end.x + b / 2.0, y, r.get_center().y), mat)
 	# guarda-corpo (mureta de 1 m) em volta de tudo
 	var mureta := StandardMaterial3D.new()
 	mureta.albedo_color = Color("#F3EBDD")
@@ -675,28 +676,39 @@ func _montar_laje(n: int) -> void:
 	if n > 1:  # colunas segurando a laje de cima, na linha da mureta de baixo
 		for i in 4:
 			for z in [e.position.y, e.end.y]:
-				_bloco_laje(corpo, Vector3(0.28, ALTURA_ANDAR - esp, 0.28), Vector3(e.position.x + e.size.x * i / 3.0, y - ALTURA_ANDAR / 2.0, z), mureta)
-	_bloco_laje(corpo, Vector3(e.size.x, 1.0, 0.12), Vector3(e.get_center().x, ym, e.position.y), mureta)
-	_bloco_laje(corpo, Vector3(e.size.x, 1.0, 0.12), Vector3(e.get_center().x, ym, e.end.y), mureta)
-	_bloco_laje(corpo, Vector3(0.12, 1.0, e.size.y), Vector3(e.position.x, ym, e.get_center().y), mureta)
-	_bloco_laje(corpo, Vector3(0.12, 1.0, e.size.y), Vector3(e.end.x, ym, e.get_center().y), mureta)
+				_bloco_laje(corpo, malhas, Vector3(0.28, ALTURA_ANDAR - esp, 0.28), Vector3(e.position.x + e.size.x * i / 3.0, y - ALTURA_ANDAR / 2.0, z), mureta)
+	_bloco_laje(corpo, malhas, Vector3(e.size.x, 1.0, 0.12), Vector3(e.get_center().x, ym, e.position.y), mureta)
+	_bloco_laje(corpo, malhas, Vector3(e.size.x, 1.0, 0.12), Vector3(e.get_center().x, ym, e.end.y), mureta)
+	_bloco_laje(corpo, malhas, Vector3(0.12, 1.0, e.size.y), Vector3(e.position.x, ym, e.get_center().y), mureta)
+	_bloco_laje(corpo, malhas, Vector3(0.12, 1.0, e.size.y), Vector3(e.end.x, ym, e.get_center().y), mureta)
+	_fechar_laje(corpo, malhas)
 
 
-func _bloco_laje(corpo: StaticBody3D, t: Vector3, pos: Vector3, mat: Material) -> void:
+func _bloco_laje(corpo: StaticBody3D, malhas: Dictionary, t: Vector3, pos: Vector3, mat: Material) -> void:
 	var f := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
 	bs.size = t
 	f.shape = bs
 	f.position = pos
 	corpo.add_child(f)
-	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = t
-	mi.mesh = bm
-	mi.material_override = mat
-	mi.position = pos
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
-	corpo.add_child(mi)
+	var st: SurfaceTool = malhas.get(mat)
+	if st == null:
+		st = SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		malhas[mat] = st
+	st.append_from(bm, 0, Transform3D(Basis.IDENTITY, pos))
+
+
+## Os blocos do andar viram uma malha por cor: eram uns 25 desenhos por laje.
+func _fechar_laje(corpo: StaticBody3D, malhas: Dictionary) -> void:
+	for mat: Material in malhas:
+		var mi := MeshInstance3D.new()
+		mi.mesh = (malhas[mat] as SurfaceTool).commit()
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+		corpo.add_child(mi)
 
 
 ## Refaz teto/laje (escada nova ou mudada de lugar, 2º andar liberado).

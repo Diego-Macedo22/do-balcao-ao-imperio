@@ -2,6 +2,7 @@ extends Node
 ## Mede draw calls e triângulos numa loja cheia (7 clientes, decoração, reforma), nos 3 perfis de gráficos.
 ## xvfb-run godot --rendering-method gl_compatibility res://tests/medir_desempenho.tscn
 ## Com `-- cheia` a cozinha leva também as seis estações das Cozinhas do Mundo (o pior caso).
+## Com `-- esportes <porte>` mede a loja de artigos esportivos com 7 fregueses e 8 funcionários; `celular` = só o perfil Desempenho.
 ## (FPS no xvfb não vale; o que importa aqui são draw calls e triângulos, iguais no celular.)
 
 const DECOR := ["planta_vaso", "planta_grande", "luminaria_chao", "quadro_hamburguer", "quadro_fritas",
@@ -14,18 +15,32 @@ func _ready() -> void:
 	Dados.config["tutorial"] = false
 	Jogo.novo_jogo("mina")
 	Jogo.aplicar_demo()
-	var loja := Loja.new()
+	var args := OS.get_cmdline_user_args()
+	var esportes := "esportes" in args
+	if esportes:
+		Dados.config["cidade"] = {"ligada": false, "perto": 170.0}
+		Jogo.nivel = 12
+		Jogo.dinheiro = 50000.0
+		var lote: String = Imperio.terrenos().keys()[0]
+		Imperio.meus_terrenos()[lote] = {"dia": 1, "preco": 1000.0, "obra": {"porte": args[args.find("esportes") + 1], "comecou": 1, "pronto": 1}}
+		Imperio.inaugurar(lote)
+		Jogo.mercadoria["verba_inicial"] = 9000.0
+		Imperio.trocar(lote)
+		for c in ["vendedor", "vendedor", "especialista", "caixa", "repositor", "estoquista", "supervisor", "gerente"]:
+			Jogo.funcionarios.append(Jogo.gerar_candidato(RandomNumberGenerator.new(), c))
+	var loja: Loja = Negocio.nova_loja()
 	add_child(loja)
 	await get_tree().create_timer(0.4).timeout
 	var x := -4.5
-	for id in DECOR:
+	for id in DECOR if not esportes else []:
 		if not Dados.peca(id).is_empty():
 			loja.colocar_peca({"id": id, "pos": [x, 0, 6.2]})
 			x += 0.8
 	if "cheia" in OS.get_cmdline_user_args():
 		ModoTeste.equipar(loja)
-	loja.reformar("pintura", "menta")
-	loja.reformar("piso", "terracota")
+	if not esportes:
+		loja.reformar("pintura", "menta")
+		loja.reformar("piso", "terracota")
 	loja.porta.interagir(loja.jogador)
 	for i in 7:
 		loja._novo_cliente()
@@ -35,7 +50,12 @@ func _ready() -> void:
 	var j := loja.jogador
 	var vistas := {"balcao": [Vector3(-1.5, 0.05, -1.0), PI], "salao": [Vector3(4.5, 0.05, 6.0), deg_to_rad(35.0)],
 		"cozinha": [Vector3(-1.5, 0.05, -1.5), 0.0]}
-	for perfil in ["ultra", "normal", "desempenho"]:
+	if esportes:
+		var l := loja.retangulo_lote()
+		var c := l.get_center()
+		vistas = {"balcao": [loja.jogador.global_position, loja.jogador.rotation.y], "entrada": [Vector3(c.x, 0.05, l.end.y - 1.2), 0.0],
+			"canto": [Vector3(l.position.x + 1.2, 0.05, l.end.y - 1.2), deg_to_rad(-40.0)], "calcada": [Vector3(c.x, 0.05, l.end.y + 4.0), 0.0]}
+	for perfil in ["desempenho"] if "celular" in args else ["ultra", "normal", "desempenho"]:
 		Graficos.definir(perfil, false)
 		for v in vistas:
 			j.global_position = vistas[v][0]
