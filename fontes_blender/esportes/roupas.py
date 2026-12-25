@@ -480,17 +480,23 @@ def regata_corrida():
 
 
 def top_fitness():
+    """Top de treino: decote redondo, alça fina que abre pras costas, recortes na segunda cor e elástico largo."""
     m = Peca("top_fitness")
-    g = .046
-    larg = reta((-.265, .153), (-.225, .156), (-.165, .160), (-.13, .110), (-.09, .078), (-.04, .070), (0, .068))
-    fundo = lambda y, s: float(np.interp(y, (-.265, -.225, -.16, -.10, 0), (.062, .064, .080, .070, .055) if s > 0 else (.060, .060, .060, .056, .05)))
-    t = Tronco(larg, fundo, v_gola(.100, g, 2.4), v_gola(.120, g, 2.4), (-.265, -.225, -.195, -.165, -.13, -.09, -.04, 0), (0, .018, .034, g, .070, .112, .160),
-               p=3.0, lateral=.026, pivo=-.165, g=g, cava=-.165, onda=0, ombro=.05)
-    volta, nf = monta(t, m, lambda i, j, s: DET if j == 0 else PINT)
-    gola(m, volta, nf, .012)
-    vies(m, t, .010)
-    for x in (-.0005,):  # costura do meio, que separa o busto
-        fita(m, "detalhe", [(x, -.112), (x, -.165), (x, -.222)], .006, gordo=False, alt=.002, borda=.002)
+    g = .050
+    larg = reta((-.262, .146), (-.232, .143), (-.200, .150), (-.168, .152), (-.145, .128), (-.118, .100), (-.088, .083), (-.050, .076), (0, .074))
+    fundo = lambda y, s: float(np.interp(y, (-.262, -.232, -.200, -.165, -.130, -.090, 0), (.060, .060, .073, .084, .078, .060, .050) if s > 0 else (.058, .057, .060, .062, .060, .056, .050)))
+    t = Tronco(larg, fundo, v_gola(.128, g, 2.0), v_gola(.088, g, 2.2), (-.262, -.232, -.200, -.168, -.138, -.095, 0),
+               (0, .018, .036, g, .088, .124, .152), p=2.6, lateral=.028, pivo=-.168, g=g, cava=-.168, onda=0, ombro=.045)
+    d = [np.array([s * .82, -.57, 0]) for s in (1, -1)]  # recorte lateral, do elástico até a cava
+    a0 = [np.array([s * .096, -.205, 0]) for s in (1, -1)]
+    cort = [(a0[k], d[k], lambda c, n, s=s: c[0] * s > .02 and -.231 < c[1] < -.138) for k, s in enumerate((1, -1))]
+    def cor(q, n, tag):
+        fora = any((q - a0[k]) @ d[k] > 0 and q[0] * s > .02 for k, s in enumerate((1, -1)))
+        return DET if tag == PINT and fora and -.232 < q[1] < -.138 else tag
+    volta, nf = monta(t, m, lambda i, j, s: DET if j == 0 else PINT, cortes=cort, pinta=cor)
+    gola(m, volta, nf, .009, alt=.004)
+    vies(m, t, .009, alt=.004)
+    fita(m, "atlas", [(x, -.247) for x in (-.034, -.012, .012, .034)], .010, cor=CREME, gordo=False, alt=.002, borda=.001)  # etiqueta do elástico
     m.exportar()
 
 

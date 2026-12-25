@@ -1,6 +1,6 @@
 """Bolas da loja de artigos esportivos. Cada gomo é uma peça: a normal quebra na divisa e a costura aparece sem textura.
 Uso: python fontes_blender/esportes/bolas.py [ids...]"""
-from acessorios import produto, rodar, np, fita, bolha, CLARO, ESCURO
+from acessorios import produto, rodar, np, giro, fita, bolha, CLARO, ESCURO
 OURO = (1 + 5 ** .5) / 2
 FUNDO = .982  # a divisa dos gomos fica um pouco mais funda que o meio
 
@@ -154,16 +154,43 @@ def bola_volei(m):
     redondo(m)
 
 
-@produto((.16, .16, .27), 500, alcance=.1)
+@produto((.27, .16, .16), 650, alcance=.06, sombra=.15)
 def bola_futebol_americano(m):
-    pf = lambda z: (.08 * (1 - z ** 2) ** .78 * (1 - .06 * z ** 4), .135 * z)
-    marca = [-1, -.975, -.85, -.72, -.60, -.3, 0, .3, .60, .72, .85, .975, 1]
-    for comp, i, j in (("pintura", 0, 3), ("detalhe", 3, 4), ("pintura", 4, 8), ("detalhe", 8, 9), ("pintura", 9, 12)):
-        m.torno(comp, [pf(z) for z in marca[i:j + 1]], (0, .08, 0), 12, "z", lim=60)
-    topo = lambda z: .08 + pf(z / .135)[0]
-    fita(m, "atlas", [(0, topo(z) + .001, z) for z in (-.052, -.026, 0, .026, .052)], .009, .006, cor=CLARO)
-    for z in np.linspace(-.042, .042, 6):  # cadarço
-        fita(m, "atlas", [(-.021, topo(z) - .003, z), (-.010, topo(z) + .003, z), (.010, topo(z) + .003, z), (.021, topo(z) - .003, z)], .007, .005, (0, 0, 1), cor=CLARO)
+    """Deitada de lado, com o cadarço meio virado pra quem olha: quatro gomos, costura entre eles e as duas faixas."""
+    R, L, VIRA = .08, .135, 38
+    raio = lambda x: R * max(1 - abs(x / L) ** 2.15, 0) ** .72
+    marca = [-1, -.94, -.76, -.70, -.50, -.18, .18, .50, .70, .76, .94, 1]
+    sulco = 3.0  # graus de cada lado da costura
+    voltas = sorted(a % 360 for k in range(4) for a in (k * 90 - sulco, k * 90 + sulco, k * 90 + 26, k * 90 + 45, k * 90 + 64))
+    P = lambda x, a, e=0: np.array([x * L, 0, 0]) + np.array([0, np.cos(np.radians(a)), np.sin(np.radians(a))]) * (raio(x * L) + e)
+    n = len(voltas)
+    F = {"pintura": [], "detalhe": [], "atlas": []}
+    for i in range(len(marca) - 1):
+        faixa = abs(marca[i] + marca[i + 1]) / 2
+        for k in range(n):
+            a, b = voltas[k], voltas[(k + 1) % n]
+            costura_ = min(a % 90, 90 - a % 90) < 4 and min(b % 90, 90 - b % 90) < 4
+            comp = "detalhe" if .70 < faixa < .76 else "atlas" if costura_ else "pintura"
+            q = [P(marca[i], a), P(marca[i], b), P(marca[i + 1], b), P(marca[i + 1], a)]
+            q = q[1:] if i == 0 else q[:3] if i == len(marca) - 2 else q
+            F[comp].append(q)
+    for comp, Q in F.items():
+        V, T = [], []
+        for q in Q:
+            T.append(tuple(range(len(V), len(V) + len(q)))); V += q
+        V = np.array(V)
+        _, uni_, inv = np.unique(V.round(6), axis=0, return_index=True, return_inverse=True)
+        m.malha(comp, V[uni_], [tuple(inv.ravel()[list(t)]) for t in T], lim=60, cor="#5E3A26" if comp == "atlas" else None)
+    topo = lambda x, e: P(x / L, 45, e)
+    lado = np.array([0, -np.sin(np.radians(45)), np.cos(np.radians(45))])
+    fora = np.array([0, np.cos(np.radians(45)), np.sin(np.radians(45))])
+    fita(m, "atlas", [topo(x, .0015) for x in (-.050, -.025, 0, .025, .050)], .008, .005, lado, cor=CLARO)
+    for x in np.linspace(-.042, .042, 6):  # cadarço
+        fita(m, "atlas", [topo(x, -.001) + lado * -.019, topo(x, .004) + lado * -.009, topo(x, .004) + lado * .009, topo(x, -.001) + lado * .019], .006, .004, (1, 0, 0), cor=CLARO)
+    g = giro(-(45 - VIRA), 0, 0)
+    for p in m.pecas:
+        p["P"] = p["P"] @ g.T + [0, R, 0]
+    redondo(m, (L * 1.25, R, R), .8)
 
 
 @produto((.075, .24, .075), 500, alcance=.06)

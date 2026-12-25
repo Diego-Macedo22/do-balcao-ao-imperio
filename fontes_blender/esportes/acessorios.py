@@ -397,7 +397,7 @@ def protetor_bucal(m):
     recorte(m, "atlas", ret(.030, .010, .003, 0, -.150), .012, .014, .003, cor=GRAFITE)  # trava
 
 
-@produto((.16, .42, None), gancho=True)
+@produto((.17, .37, None), 520, gancho=True)
 def cachecol_torcida(m):
     m.tubo("atlas", [(-.03, -.016, 0), (-.012, -.008, 0), (0, -.006, 0), (.012, -.008, 0), (.03, -.016, 0)], .006, 5, cor=GRAFITE)
     onda = lambda x, y, s: .004 * np.sin(x * 70 + s) + .003 * np.sin(y * 30 + s)

@@ -460,21 +460,25 @@ def prancha_natacao(m):
     m.caixa("atlas", (.16, .008, .040), base=(0, 0, 0), ch=.003, seg=1, cor=GRAFITE)
 
 
-@produto((.26, .46, None), gancho=True)
+@produto((.25, .37, .058), 720, gancho=True)
 def nadadeira(m):
-    cartela(m, .11, .06, z=-.012)
+    """Par pendurado pelo calcanhar: sapata de borracha com o pé vazado em cima e pá curta com trilhos e canais."""
+    cartela(m, .10, .05, z=-.012)
     ini = len(m.pecas)
-    recorte(m, "pintura", [(-.036, -.14), (.036, -.14), (.050, -.25), (.062, -.445), (.030, -.46), (0, -.446), (-.030, -.46), (-.062, -.445), (-.050, -.25)], .009, -.006, .003)
-    for s in (-1, 1):  # nervuras da pá
-        fita(m, "detalhe", [(s * .037, -.14, .004), (s * .048, -.26, .003), (s * .059, -.446, .001)], [.012, .011, .008], .018)
-    m.malha("detalhe", [(-.010, -.20, .0038), (-.003, -.41, .0038), (.003, -.41, .0038), (.010, -.20, .0038)], [(0, 1, 2, 3)])
-    saco(m, "pintura", [(-.212, .058, .010, 2.6, 0, .0), (-.180, .080, .036, 2.6, 0, .006), (-.120, .084, .052, 2.6, 0, .012), (-.040, .066, .042, 2.6, 0, .004)], 10, (False, False))
-    saco(m, "detalhe", [(-.054, .072, .048, 2.6, 0, .005), (-.033, .070, .046, 2.6, 0, .004)], 10, (False, False))
-    m.malha("atlas", [(x, -.037, z + .004) for x, z in elipse(.068, .044, 10, 2.6)], [tuple(range(10))[::-1]], cor=BORRACHA)
-    for p in m.pecas[-3:]:  # boca cortada em bisel: calcanhar aberto
-        P = p["P"]
-        P[:, 1] -= np.clip((P[:, 1] + .13) / .08, 0, 1) * (P[:, 2] + .018) * 1.1
-    move(m, ini, (.065, 0, 0))
+    # pá: alarga pra baixo e termina em onda, com a barriga levemente curvada
+    pa = [(.034, -.150), (.040, -.180), (.049, -.225), (.056, -.275), (.060, -.325)]
+    fim = [(.060, -.352), (.040, -.366), (.018, -.360), (0, -.350), (-.018, -.360), (-.040, -.366), (-.060, -.352)]
+    recorte(m, "pintura", pa + fim + [(-x, y) for x, y in pa[::-1]], .010, -.006, .003)
+    for s in (-1, 1):  # trilhos grossos dos lados
+        fita(m, "detalhe", [(s * .036, -.140, .006), (s * .047, -.215, .005), (s * .061, -.350, .001)], [.013, .012, .008], .022)
+        fita(m, "detalhe", [(s * .013, -.185, .004), (s * .024, -.330, .003)], [.007, .004], .010)  # canais
+    # sapata: bico, peito do pé e calcanhar, com a boca escura inclinada
+    saco(m, "detalhe", [(-.205, .040, .014, 2.6, 0, .002), (-.188, .064, .030, 2.6, 0, .006), (-.150, .078, .048, 2.6, 0, .012), (-.108, .078, .054, 2.6, 0, .013), (-.066, .068, .050, 2.6, 0, .009), (-.036, .058, .042, 2.6, 0, .005)], 9, (True, False))
+    saco(m, "pintura", [(-.050, .067, .050, 2.6, 0, .007), (-.034, .064, .047, 2.6, 0, .005)], 9, (False, False))  # aba da boca
+    m.malha("atlas", [(x, -.038, z + .005) for x, z in elipse(.056, .038, 9, 2.6)], [tuple(range(9))[::-1]], cor=ESCURO)
+    for y in (-.142, -.114):  # frisos do peito do pé
+        fita(m, "pintura", [(-.024, y + .004, .036), (0, y, .0405), (.024, y + .004, .036)], .007, .004, (0, 1, 0))
+    move(m, ini, (.064, 0, 0))
     copia(m, ini, espelho=True)
 
 
@@ -526,8 +530,9 @@ def saco_pancada(m):
 
 
 # --- trilha e acampamento ----------------------------------------------------------------------
-@produto((.32, .52, .24), 1400, alcance=.08)
+@produto((.245, .365, .20), 1400, alcance=.08)
 def mochila_trilha(m):
+    """Cargueira de ataque: cabe em pé na prateleira da gôndola (.38 de vão)."""
     e = 3.0
     saco(m, "pintura", [(.075, .205, .120, e), (.09, .232, .140, e), (.18, .240, .150, e), (.32, .236, .142, e), (.40, .222, .132, e), (.425, .200, .118, e)], 14)
     saco(m, "detalhe", [(.402, .236, .150, e, 0, .004), (.414, .250, .164, e, 0, .006), (.450, .240, .158, e, 0, .006), (.478, .200, .126, 2.8, 0, .002), (.488, .13, .08, 2.6)], 14)  # tampa
