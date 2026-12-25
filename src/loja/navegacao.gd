@@ -171,13 +171,36 @@ func ponto_livre_perto(p: Vector3) -> Vector3:
 func _mais_perto_livre(c: Vector2i) -> Vector2i:
 	if _astar.is_in_boundsv(c) and not _astar.is_point_solid(c):
 		return c
-	for r in range(1, 6):
-		for dx in range(-r, r + 1):
-			for dy in range(-r, r + 1):
-				var v := c + Vector2i(dx, dy)
-				if _astar.is_in_boundsv(v) and not _astar.is_point_solid(v):
-					return v
+	for v in _em_volta():
+		if _astar.is_in_boundsv(c + v) and not _astar.is_point_solid(c + v):
+			return c + v
 	return Vector2i(-1, -1)
+
+
+static var _volta: Array[Vector2i] = []
+
+
+## As células em volta, da mais perto pra mais longe em linha reta (num quadrado, o canto fica 40% mais longe que o lado).
+static func _em_volta() -> Array[Vector2i]:
+	if _volta.is_empty():
+		for dx in range(-5, 6):
+			for dy in range(-5, 6):
+				_volta.append(Vector2i(dx, dy))
+		_volta.sort_custom(func(a, b): return a.length_squared() < b.length_squared() if a.length_squared() != b.length_squared() else a < b)
+	return _volta
+
+
+## Como `ponto_livre_perto`, mas só vale chão aonde se chega andando a partir de `de`: do lado de uma cadeira encostada na
+## parede pode sobrar um vão que não leva a lugar nenhum.
+func ponto_alcancavel_perto(de: Vector3, p: Vector3) -> Vector3:
+	var a := _mais_perto_livre(_celula(Vector2(de.x, de.z)))
+	var c := _celula(Vector2(p.x, p.z))
+	if a != Vector2i(-1, -1):
+		for v in _em_volta():
+			var q := c + v
+			if _astar.is_in_boundsv(q) and not _astar.is_point_solid(q) and (q == a or not _astar.get_id_path(a, q).is_empty()):
+				return Vector3(_centro(q).x, 0, _centro(q).y)
+	return ponto_livre_perto(p)
 
 
 func _celula(p: Vector2) -> Vector2i:

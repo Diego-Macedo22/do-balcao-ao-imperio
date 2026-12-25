@@ -46,6 +46,9 @@ var velocidade_atual := Vector3.ZERO  # pros outros clientes saberem pra onde es
 ## Mesa: {obj (cadeira/booth), k, mesa, pos (lugar global), altura} reservado pela loja ({} = em pé).
 var assento: Dictionary = {}
 var sentado := false
+var _indo_sentar := false  # o caminho dele termina na cadeira reservada
+var _sem_avancar := 0.0  # segundos andando sem sair do lugar
+var _de_onde := Vector3.INF
 var crianca := false
 var _abaixo := 0.0  # quanto o cliente é mais baixo que um adulto (balão e cartões descem junto)
 var prato: PratoNaMesa = null
@@ -54,6 +57,7 @@ var _altura_corpo := 0.0  # sentado com animação: o corpo sobe até o banco
 const DE_PE_ATRAS := 0.42  # sem animação de sentar: fica em pé atrás da cadeira
 
 const RAIO_PESSOAL := 0.38  # metade da distância mínima entre dois clientes
+const SEM_AVANCAR := 4.0
 const GIRO := 7.0  # quão rápido vira (maior = mais rápido); suave, sem estalo
 
 
@@ -146,6 +150,7 @@ func _criar_label(altura: float, tamanho_fonte: int) -> Label3D:
 func ir_para(destino: Vector3) -> void:
 	if not _rota.is_empty() and _rota[-1].is_equal_approx(destino):
 		return  # já está indo pra lá
+	_indo_sentar = false
 	_rota.clear()
 	_rota.append_array(loja.caminho(global_position, destino))
 
@@ -161,6 +166,18 @@ func recalcular_rota() -> void:
 
 func chegou() -> bool:
 	return _rota.is_empty()
+
+
+## O jogador entrou e ele já estava aqui dentro: aparece no lugar pra onde ia, e já esperou um pouco.
+func ja_estava(rng: RandomNumberGenerator) -> void:
+	_passou_porta = true
+	if not assento.is_empty() and estado == "esperando" and not sentado:
+		global_position = _no_chao(assento["pos"])
+		_sentar()
+	elif not _rota.is_empty():
+		global_position = _rota[-1]
+		_rota.clear()
+	paciencia = paciencia_max * rng.randf_range(0.65, 0.95)
 
 
 func _process(delta: float) -> void:
@@ -194,7 +211,10 @@ func ir_sentar() -> void:
 		return
 	var alvo: Vector3 = assento["pos"]
 	if loja.nav != null:
-		alvo = loja.ponto_livre_perto(alvo)  # o lugar é dentro da cadeira: chega na célula livre do lado
+		# o lugar é dentro da cadeira: chega no chão livre mais perto dela. Em outro andar, quem liga é a escada
+		alvo = loja.nav_de(alvo).ponto_alcancavel_perto(global_position, alvo) if loja.andar_de(alvo.y) == loja.andar_de(global_position.y) else loja.ponto_livre_perto(alvo)
+		alvo.y = loja.chao_em(assento["pos"])
+	_indo_sentar = true
 	if not _rota.is_empty() and _rota[-1].is_equal_approx(_no_chao(alvo)):
 		return
 	_rota.clear()
@@ -214,7 +234,7 @@ func _perto_do_lugar() -> bool:
 	if absf(p.y - global_position.y) > 0.6:
 		return false  # ainda não chegou no andar
 	var d := Vector2(p.x - global_position.x, p.z - global_position.z).length()
-	return d < 0.6 or (_rota.is_empty() and d < 1.4)
+	return d < 0.6 or (_rota.is_empty() and _indo_sentar)  # andou até onde dava: a cadeira espremida puxa ele de qualquer jeito
 
 
 func _olhar_mesa() -> float:
@@ -227,6 +247,7 @@ func _olhar_mesa() -> float:
 
 func _sentar() -> void:
 	sentado = true
+	_indo_sentar = false
 	Visuais.tocar_em("cadeira_arrastando", global_position, -4.0)
 	_rota.clear()
 	_andando = false
@@ -320,6 +341,7 @@ func _andar(delta: float) -> void:
 		_sentar()
 		return
 	if _rota.is_empty():
+		_sem_avancar = 0.0
 		_corpo.position.y = _altura_corpo
 		if sentado:
 			velocidade_atual = Vector3.ZERO
@@ -338,6 +360,7 @@ func _andar(delta: float) -> void:
 		var andou := elevador.conduzir(self, _rota, passo)
 		velocidade_atual = (global_position - antes) / maxf(delta, 0.0001) if andou else Vector3.ZERO
 		_tempo_travado = 0.0
+		_sem_avancar = 0.0
 		if andou != _andando:
 			_andando = andou
 			Visuais.animar(_corpo, "andando" if andou else "parado")
@@ -354,6 +377,11 @@ func _andar(delta: float) -> void:
 			queue_free()
 		return
 	var dir := d.normalized()
+	if _preso(delta):
+		global_position += dir * passo + Vector3.UP * (alvo.y - global_position.y) / d.length() * passo
+		rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), minf(1.0, delta * GIRO))
+		velocidade_atual = (global_position - antes) / maxf(delta, 0.0001)
+		return
 	var fator := _fator_fila(dir)
 	# dois no mesmo ponto de passagem travam um no outro: quem já enxerga o ponto seguinte vai direto pra ele
 	if fator < 0.5 and _rota.size() > 1 and not na_escada and d.length() < 0.8 and absf(_rota[1].y - alvo.y) < 0.01 \
@@ -379,6 +407,21 @@ func _andar(delta: float) -> void:
 	if not _animado:
 		_passo += delta * 10.0
 		_corpo.position.y = absf(sin(_passo)) * 0.05
+
+
+## Anda, anda e não sai do lugar (móvel fechou a passagem, um trancou o outro num canto)? Depois de um tempo se espreme e
+## passa: freguês preso não deixa a loja fechar.
+func _preso(delta: float) -> bool:
+	if global_position.distance_to(_de_onde) > 0.35:
+		if _sem_avancar >= SEM_AVANCAR and global_position.distance_to(_de_onde) < 1.2:
+			return true  # já está se espremendo: vai até o outro lado
+		_de_onde = global_position
+		_sem_avancar = 0.0
+	var antes := _sem_avancar
+	_sem_avancar += delta
+	if antes < 1.0 and _sem_avancar >= 1.0 and _tempo_travado <= 0.0:
+		recalcular_rota()  # empurrado pra trás de uma quina, o caminho antigo não serve mais: escolhe outro daqui
+	return _sem_avancar >= SEM_AVANCAR
 
 
 ## Pra onde olha quando está parado.
@@ -483,7 +526,7 @@ func _atualizar_paciencia(delta: float) -> void:
 	ritmo *= float(fixo.get("ritmo_paciencia", 1.0))
 	# varanda (missão da obra): na mesa do pátio, com toldo, o cliente espera mais tranquilo
 	if not assento.is_empty() and assento.get("mesa") is Node3D and Obra.liberado("varanda") \
-			and loja.has_method("no_patio") and loja.no_patio((assento["mesa"] as Node3D).global_position):
+			and loja.has_method("no_patio") and loja.no_patio(Vector2(assento["mesa"].global_position.x, assento["mesa"].global_position.z)):
 		ritmo *= float(Dados.construcao.get("obra", {}).get("varanda_ritmo", 0.8))
 	# no tutorial, enquanto o jogador está dentro da bancada (ou lendo o livro), o cliente espera sem perder paciência
 	if loja.get("tutorial") != null and is_instance_valid(loja.tutorial) and loja.has_method("montagem_aberta") \
@@ -719,6 +762,7 @@ func sair(chave_fala: String = "") -> void:
 		_andando = false
 		Visuais.animar(_corpo, "bravo", "andando")
 	estado = "saindo"
+	_indo_sentar = false
 	if sentado:
 		_levantar()
 	_rota.clear()
