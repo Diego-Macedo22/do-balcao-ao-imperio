@@ -131,9 +131,14 @@
       "tamanho": [
         0.6,
         0.78,
-        0.7
+        0.64
       ],
       "script": "caixa",
+      "grupo": "salao",
+      "movel": true,
+      "em_cima": true,
+      "preco": 380,
+      "caixa": "m",
       "rotulo": "obj_caixa",
       "bloqueia": false,
       "papel": "caixa",

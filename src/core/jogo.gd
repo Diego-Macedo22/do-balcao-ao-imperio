@@ -36,6 +36,7 @@ var tutorial_feito := false  # passou (ou pulou) o tutorial da primeira partida
 var demo := false  # partida de demonstração: começa com dinheiro e nível pra testar tudo
 var fixos: Dictionary = {}  # cliente fixo -> {visitas, dia (última vinda), ultima_nota}
 var fase: String = "fechada"  # fechada, aberta, fechando, balanco
+var fracao_dia := 0.0  # quanto do dia aberto já passou (0 a 1): quem é de meio turno chega e sai por aqui
 var registro: Dictionary = {}  # contabilidade do dia em andamento
 var receitas_vistas: Array = []  # receitas que já chegaram com o cartão "Receita nova!"
 var contadores: Dictionary = {}  # perfeitos, pizzas, louça lavada... (conquistas)
@@ -194,6 +195,7 @@ func layout_ampliado(amp: int, de_ramo := "") -> Dictionary:
 
 
 func iniciar_dia() -> void:
+	fracao_dia = 0.0
 	registro = {
 		"vendas": 0.0, "gorjetas": 0.0, "compras": 0.0,
 		"atendidos": 0, "perdidos": 0, "notas": [], "xp": 0,
@@ -304,9 +306,9 @@ func devolver_caixa_a_reserva(ingrediente: String) -> void:
 	Eventos.estoque_mudou.emit()
 
 
-## Unidades que cabem na cuba de cada ingrediente (as refrigeradas guardam mais).
+## Unidades que cabem na cuba de cada ingrediente (as refrigeradas guardam mais, e cada geladeira ou congelador a mais também).
 func capacidade_estacao() -> int:
-	return int(round(float(Dados.ramo(ramo).get("capacidade_estacao", 20)) * float(efeito("capacidade_mult", 1.0))))
+	return int(round(float(Dados.ramo(ramo).get("capacidade_estacao", 20)) * float(efeito("capacidade_mult", 1.0)) * Operacao.mult_estoque(layout)))
 
 
 func repor_estacao(ingrediente: String) -> void:
@@ -456,14 +458,23 @@ static func limite_cargo(funcao_id: String, ampliacao: int) -> int:
 	return int(v[clampi(ampliacao, 0, v.size() - 1)])
 
 
-## Ainda cabe alguém desse cargo na loja de agora?
+## Ainda cabe alguém desse cargo na loja de agora? (nem que seja só de manhã ou só de tarde)
 func tem_vaga(funcao_id: String) -> bool:
-	return Negocio.atual().cargos().has(funcao_id) and do_cargo(funcao_id).size() < Negocio.atual().limite_cargo(funcao_id, layout)
+	return turno_com_vaga(funcao_id) != ""
+
+
+## O turno em que ainda cabe alguém: "dia" se couber o dia todo; "" = nenhum.
+func turno_com_vaga(funcao_id: String) -> String:
+	var n := Negocio.atual()
+	return Operacao.turno_livre(do_cargo(funcao_id), n.limite_cargo(funcao_id, layout)) if n.cargos().has(funcao_id) else ""
 
 
 func contratar(candidato: Dictionary) -> void:
 	Carreira.garantir(candidato)
 	Carreira.anotar(candidato, "contratado")
+	var turno := turno_com_vaga(str(candidato.get("funcao", "")))
+	if turno in Operacao.METADES:  # só sobrou meio turno: entra nele
+		candidato["turno"] = turno
 	funcionarios.append(candidato)
 	Eventos.funcionario_contratado.emit(candidato)
 
@@ -724,6 +735,21 @@ func ingredientes_em_uso() -> Array:
 	return lista
 
 
+## Troca alguém de cargo, se lá couber: na loja, quem fazia uma coisa sai de cena e volta com a farda nova.
+func remanejar(d: Dictionary, cargo: String) -> bool:
+	if str(d.get("funcao", "")) == cargo or Carreira.em_treino(d) or not funcionarios.any(func(f): return is_same(f, d)):
+		return false
+	var turno := turno_com_vaga(cargo)
+	if turno == "" or nivel < int(Dados.cfg("nivel_funcao", {}).get(cargo, 1)):
+		return false
+	Eventos.funcionario_saiu.emit(d)
+	if turno != "dia" and Operacao.turno(d) != turno:
+		d["turno"] = turno
+	Carreira.mudar_cargo(d, cargo)
+	Eventos.funcionario_contratado.emit(d)
+	return true
+
+
 func receita_disponivel(id_receita: String) -> bool:
 	var em_uso := ingredientes_em_uso()
 	for ing in Dados.ramo(ramo).get("cardapio", {}).get(id_receita, {}).get("ingredientes", []):
@@ -754,7 +780,7 @@ func xp_do_fechamento() -> int:
 func calcular_balanco() -> Dictionary:
 	var salarios := 0.0
 	for f in funcionarios:
-		salarios += float(f.get("salario", 0))
+		salarios += Carreira.salario_do_dia(f)
 	var fixo := Imperio.custo_fixo(Imperio.atual())  # a filial é própria: manutenção no lugar do aluguel
 	var aluguel := float(fixo["lugar"])
 	var luz := float(fixo["luz"])

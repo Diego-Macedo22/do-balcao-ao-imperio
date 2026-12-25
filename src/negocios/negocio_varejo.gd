@@ -28,7 +28,7 @@ func limite_cargo(cargo: String, layout: Dictionary) -> int:
 	var n := {"caixa": 0, "expo": 0, "guarda": 0}
 	for e in layout.get("pecas", []):
 		var p := Dados.peca(str(e.get("id", "")))
-		if str(p.get("papel", "")) == "caixa":
+		if str(p.get("papel", "")) == "caixa" and str(p.get("script", "")) != "caixa_expresso":
 			n["caixa"] += 1
 		if p.has("expo"):
 			n["expo"] += 1
@@ -41,7 +41,7 @@ func limite_cargo(cargo: String, layout: Dictionary) -> int:
 	match cargo:
 		"vendedor": return clampi(floori(area / 45.0), 2, 8)
 		"especialista": return clampi(floori(area / 70.0), 1, 4)
-		"caixa": return maxi(int(n["caixa"]), 1) * 2 if area > 120.0 else maxi(int(n["caixa"]), 1)
+		"caixa": return maxi(int(n["caixa"]), 1)  # um por caixa montado; de manhã e de tarde podem ser pessoas diferentes
 		"repositor": return clampi(1 + int(n["expo"]) / 7, 1, 6)
 		"estoquista": return clampi(1 + int(n["guarda"]) / 3, 1, 4)
 		"zelador": return clampi(roundi(area / 110.0), 1, 3)

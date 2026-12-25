@@ -159,7 +159,8 @@ static func humor(d: Dictionary, letra := 16) -> Control:
 
 
 static func cargo_e_nivel(d: Dictionary) -> String:
-	return "%s · ★%d" % [Dados.t("funcao_" + str(d.get("funcao", ""))), Carreira.nivel(d)]
+	return "%s · ★%d" % [Dados.t("funcao_" + str(d.get("funcao", ""))), Carreira.nivel(d)] \
+		+ (" · " + Dados.t("oper_turno_" + Operacao.turno(d)) if Operacao.turno(d) != "dia" else "")
 
 
 ## Botão com moldura da raridade: a carta inteira é o clique.
@@ -196,7 +197,7 @@ static func deitada(d: Dictionary, foto: FotoFuncionario, tam: Vector2, ao_abrir
 	esq.add_child(retrato(d, foto, Vector2(136, tam.y - 88)))
 	var rar := linha(Dados.t("raridade_" + Carreira.RARIDADES[Carreira.raridade(d)]), 17, cor(d).darkened(0.25), true)
 	esq.add_child(rar)
-	esq.add_child(linha(Dados.t("equipe_salario", {"v": "%.0f" % float(d.get("salario", 0))}), 17, Color.TRANSPARENT, true))
+	esq.add_child(linha(Dados.t("equipe_salario", {"v": "%.0f" % Carreira.salario_do_dia(d)}), 17, Color.TRANSPARENT, true))
 	var v := _coluna(5)
 	h.add_child(v)
 	v.add_child(linha(str(d.get("nome", "")), 24))

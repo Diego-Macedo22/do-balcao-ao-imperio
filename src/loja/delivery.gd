@@ -38,9 +38,9 @@ func ativo() -> bool:
 	return not disponiveis().is_empty()
 
 
-## Os entregadores da equipe que não estão em curso.
+## Os entregadores da equipe que estão na loja (nem em curso, nem fora do turno).
 func disponiveis() -> Array:
-	return Jogo.funcionarios.filter(func(f): return str(f.get("funcao", "")) == "entregador" and not Carreira.em_treino(f))
+	return Jogo.funcionarios.filter(func(f): return str(f.get("funcao", "")) == "entregador" and not Carreira.fora(f))
 
 
 ## Quem pode sair agora com um lanche (o mais perto da porta), ou null.
@@ -109,7 +109,7 @@ func _process(delta: float) -> void:
 	for m: Motoboy in motoboys.duplicate():
 		if not m.viagem.is_empty():
 			_andar(m, delta)
-		elif m.fora != Carreira.em_treino(m.dados):  # foi pro curso ou voltou
+		elif m.fora != Carreira.fora(m.dados):  # foi pro curso ou voltou, começou ou acabou o turno
 			m.atualizar_presenca()
 	var quantos := disponiveis().size()
 	if quantos == 0:

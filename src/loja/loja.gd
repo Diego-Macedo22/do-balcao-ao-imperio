@@ -1453,9 +1453,34 @@ func _posicionar_funcionario(f: Node3D) -> void:
 	f.rotation.y = chapa.rotation.y  # olhando pra chapa (frente do personagem = -Z)
 
 
+## Com mais de uma peça do mesmo papel, a principal pode ser vendida: outra assume o lugar dela.
+func _rever_principais() -> void:
+	for papel: String in ["chapa", "fogao", "bancada", "fritadeira", "caixa", "balcao", "lixeira", "pia", "estufa", "forno_pizza", "bancada_pizza"]:
+		var tem: Variant = get(papel)
+		if is_instance_valid(tem) and not (tem as Node).is_queued_for_deletion():
+			continue
+		var outra := pecas.filter(func(o): return is_instance_valid(o) and not o.is_queued_for_deletion() and str(Dados.peca(o.id_peca).get("papel", "")) == papel)
+		set(papel, outra[0] if not outra.is_empty() else null)
+	for o in pecas:
+		if is_instance_valid(o) and not o.is_queued_for_deletion() and o is EstacaoChef:
+			var tem: Variant = estacoes.get(o.id_peca)
+			if not is_instance_valid(tem) or (tem as Node).is_queued_for_deletion():
+				estacoes[o.id_peca] = o
+
+
+## A peça é a única que faz o serviço dela? (não dá pra vender; com outra igual em uso, dá)
+func essencial(o: ObjetoLoja) -> bool:
+	if not o in [balcao, chapa, caixa, porta, suporte_vassoura, bancada, lixeira, fritadeira]:
+		return false
+	var papel := str(Dados.peca(o.id_peca).get("papel", ""))
+	return not papel in ["chapa", "bancada", "lixeira", "fritadeira", "caixa"] or not pecas.any(func(x): return x != o and is_instance_valid(x) \
+		and not x.is_queued_for_deletion() and str(Dados.peca(x.id_peca).get("papel", "")) == papel)
+
+
 ## Um móvel mudou de lugar: refaz caminhos e filas, todo mundo recalcula a rota, e salva.
 func layout_mudou() -> void:
 	Jogo.layout = layout
+	_rever_principais()
 	var assinatura := str(andares()) + str((passagens(1) + passagens(2) + passagens(3)).map(func(e): return [e.position, snappedf(e.rotation.y, 0.01)]))
 	if assinatura != _assinatura_escadas:
 		_assinatura_escadas = assinatura
@@ -1490,6 +1515,7 @@ func _funcionario_se_ajeita(f: Node3D) -> void:
 	if f.global_position.y < 0.3 and not nav.livre(f.global_position) and _tem_movel_em(f.global_position):
 		var p := nav.ponto_livre_perto(f.global_position)
 		f.global_position = Vector3(p.x, f.global_position.y, p.z)
+	(f as Funcionario).rever_caminho()  # cozinhando: escolhe de novo o equipamento, se mudaram
 	var rota: Array = f.get("_rota")
 	if not rota.is_empty():
 		var destino: Vector3 = rota[-1]
@@ -1772,6 +1798,7 @@ func _atualizar_luz() -> void:
 func _process(delta: float) -> void:
 	_atualizar_teto()
 	_atualizar_luz()
+	Jogo.fracao_dia = fracao_do_dia()
 	match Jogo.fase:
 		"aberta":
 			tempo_dia += delta
@@ -1975,20 +2002,31 @@ func quantidade_sujeira() -> int:
 	return n
 
 
-## Onde se faz pedido: na frente do balcão e, com dois atendentes no serviço, também na frente do caixa.
+## Onde se faz pedido: na frente do balcão e, com mais atendentes no serviço, um guichê pra cada um: na frente do caixa,
+## dos outros caixas e dos outros módulos de balcão que a loja tiver.
 func guiches() -> Array[Vector3]:
 	var g: Array[Vector3] = [ponto_pedido]
 	var quantos := 0
 	for f in funcionarios_nos:
-		if is_instance_valid(f) and str(f.dados.get("funcao", "")) == "atendente" and not Carreira.em_treino(f.dados):
+		if is_instance_valid(f) and str(f.dados.get("funcao", "")) == "atendente" and not Carreira.fora(f.dados):
 			quantos += 1
 	if quantos < 2:
 		return g
 	var lado := frente_balcao.cross(Vector3.UP)
-	for p: Vector3 in [caixa_frente, ponto_pedido + lado * 1.1, ponto_pedido - lado * 1.1]:
-		if p.distance_to(ponto_pedido) >= 0.9 and (nav == null or nav.livre(p)):
-			g.append(p)
+	var pontos: Array[Vector3] = [caixa_frente]
+	for o in pecas:
+		if is_instance_valid(o) and not o.is_queued_for_deletion() and o != caixa and o is CaixaRegistradora:
+			pontos.append(ponto_da_peca(o, "ponto_cliente"))
+	pontos.append_array([ponto_pedido + lado * 1.1, ponto_pedido - lado * 1.1])
+	for o in pecas:
+		if is_instance_valid(o) and not o.is_queued_for_deletion() and o != balcao and str(Dados.peca((o as ObjetoLoja).id_peca).get("papel", "")) == "balcao":
+			pontos.append(ponto_da_peca(o, "ponto_pedido"))
+	for p in pontos:
+		if g.size() >= quantos:
 			break
+		p.y = 0.0
+		if g.all(func(q): return p.distance_to(q) >= 0.9) and (nav == null or nav.livre(p)):
+			g.append(p)
 	return g
 
 
@@ -2045,7 +2083,7 @@ func maquina_do_sabor(sabor: String) -> MaquinaBebida:
 ## Tem alguém dessa função na equipe?
 func tem_funcao(funcao: String) -> bool:
 	for f in funcionarios_nos:
-		if is_instance_valid(f) and str(f.dados.get("funcao", "")) == funcao and not Carreira.em_treino(f.dados):
+		if is_instance_valid(f) and str(f.dados.get("funcao", "")) == funcao and not Carreira.fora(f.dados):
 			return true
 	return false
 

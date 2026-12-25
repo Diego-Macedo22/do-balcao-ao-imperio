@@ -392,15 +392,16 @@ static func gerente(id: String) -> Dictionary:
 
 
 ## Ainda cabe alguém desse cargo nessa unidade? (o tamanho do prédio é que manda)
-static func tem_vaga(id: String, cargo: String) -> bool:
+static func tem_vaga(id: String, cargo: String, turno := "") -> bool:
 	var l: Variant = campo(id, "layout")
-	return negocio(id).cargos().has(cargo) and do_cargo(id, cargo).size() < negocio(id).limite_cargo(cargo, l if l is Dictionary else {})
+	return negocio(id).cargos().has(cargo) and Operacao.turno_livre(do_cargo(id, cargo), negocio(id).limite_cargo(cargo, l if l is Dictionary else {})) in ([turno, "dia"] if turno != "" else Operacao.TURNOS)
 
 
 ## Muda alguém de unidade (só de manhã, como a troca), se lá couber mais um do cargo.
 static func transferir_funcionario(f: Dictionary, de: String, para: String) -> bool:
-	if Jogo.fase != "fechada" or not equipe(de).has(f) or not unidades().has(para) or not tem_vaga(para, str(f.get("funcao", ""))):
+	if Jogo.fase != "fechada" or not equipe(de).has(f) or not unidades().has(para) or not tem_vaga(para, str(f.get("funcao", "")), Operacao.turno(f)):
 		return false
+	f.erase("posto")  # o móvel dele ficou na outra
 	equipe(de).erase(f)
 	equipe(para).append(f)
 	Eventos.imperio_mudou.emit()
@@ -505,11 +506,12 @@ static func _gastar_porcao(ing: String) -> void:
 	Jogo.estoque_estacao[ing] = int(Jogo.estoque_estacao[ing]) - 1
 
 
-static func _capacidade(lista: Array, base: float, por_nota: float) -> float:
+## O que a lista dá conta num dia. `metade`: só naquele turno, no ritmo do dia inteiro; sem ela, meio turno vale meio dia.
+static func _capacidade(lista: Array, base: float, por_nota: float, metade := "") -> float:
 	var s := 0.0
 	for f in lista:
-		if not Carreira.em_treino(f):
-			s += (base + por_nota * Carreira.nota(f)) * (0.75 + 0.25 * clampf(Carreira.felicidade(f) / 70.0, 0.0, 1.2))
+		if not Carreira.em_treino(f) and (metade == "" or Operacao.na_metade(f, metade)):
+			s += (0.5 if metade == "" and Operacao.turno(f) != "dia" else 1.0) * (base + por_nota * Carreira.nota(f)) * (0.75 + 0.25 * clampf(Carreira.felicidade(f) / 70.0, 0.0, 1.2))
 	return s
 
 
@@ -566,9 +568,9 @@ static func _dia_de_loja(id: String, u: Dictionary, r: Dictionary, rng: RandomNu
 	var no_salao := neg.cargos_do_salao()
 	var tarefas := ceili(float(r["clientes"]) / maxf(Jogo.funcionarios.filter(func(f): return no_salao.has(str(f["funcao"]))).size(), 1.0))
 	for f: Dictionary in Jogo.funcionarios:
-		r["salarios"] += float(f.get("salario", 0))
+		r["salarios"] += Carreira.salario_do_dia(f)
 		if not Carreira.em_treino(f):
-			Carreira.trabalhar(f, tarefas if no_salao.has(str(f["funcao"])) else 8 + int(r["clientes"]) / 4, rng)
+			Carreira.trabalhar(f, roundi((tarefas if no_salao.has(str(f["funcao"])) else 8 + int(r["clientes"]) / 4) * (1.0 if Operacao.turno(f) == "dia" else 0.5)), rng)
 	Carreira.fim_do_dia(Jogo.funcionarios, 1.5 + lid / 60.0)
 	Jogo.dinheiro -= float(r["salarios"]) + float(r["fixo"])
 	r["lucro"] = neg.lucro(r)
@@ -660,7 +662,7 @@ static func _repor(receitas: Array, clientes: int, ordens: Dictionary, r: Dictio
 				_fato(r, "rel_esqueceu", "ruim", {"ing": Dados.nome_ingrediente(ing)})
 			continue
 		var custo := Projetos.custo_caixa(ing, 10.0) * desconto
-		while _porcoes(ing) < float(usa[ing]) * _sim("dias_de_estoque", 1.6) and gasto + custo <= limite and Jogo.dinheiro >= custo:
+		while _porcoes(ing) < float(usa[ing]) * _sim("dias_de_estoque", 1.6) * Operacao.mult_estoque(Jogo.layout) and gasto + custo <= limite and Jogo.dinheiro >= custo:
 			Jogo.dinheiro -= custo
 			gasto += custo
 			caixas += 1

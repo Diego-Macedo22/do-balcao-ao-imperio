@@ -229,7 +229,7 @@ static func chance_economia(d: Dictionary) -> float:
 static func mult_lideranca(lista: Array) -> float:
 	var m := 1.0
 	for f in lista:
-		if str(f.get("funcao", "")) == "gerente" and not em_treino(f):
+		if str(f.get("funcao", "")) == "gerente" and not fora(f):
 			m = minf(m, 1.0 - atributo(f, "lideranca") * _c("lideranca_por_ponto", 0.0018))
 	return m
 
@@ -277,6 +277,11 @@ static func traits_juntos(d: Dictionary) -> Dictionary:
 
 static func em_treino(d: Dictionary) -> bool:
 	return int((d.get("treino", {}) as Dictionary).get("falta", 0)) > 0
+
+
+## Não está na loja agora: em curso, ou fora do turno dele.
+static func fora(d: Dictionary) -> bool:
+	return em_treino(d) or not Operacao.no_turno(d, Jogo.fracao_dia)
 
 
 static func custo_curso(d: Dictionary, curso: String) -> float:
@@ -358,6 +363,16 @@ static func anotar(d: Dictionary, tipo: String, extra := {}) -> void:
 	d["historico"] = h.slice(-int(_c("historico_max", 24.0)))
 
 
+## Muda de cargo: o que já sabia continua valendo, o que o cargo novo pede e ele nunca fez começa pelo nível dele.
+static func mudar_cargo(d: Dictionary, cargo: String) -> void:
+	d["funcao"] = cargo
+	d.erase("posto")
+	garantir(d)
+	d["producao"] = []  # produção do outro cargo não se compara
+	d["tarefas_hoje"] = 0
+	anotar(d, "cargo_" + cargo)
+
+
 static func progresso(d: Dictionary) -> float:
 	if nivel(d) >= nivel_max():
 		return 1.0
@@ -416,6 +431,16 @@ static func salario_mercado(d: Dictionary) -> float:
 		* (1.0 + _c("salario_por_nivel", 0.05) * (nivel(d) - 1))
 
 
+## O que ele recebe por dia: o salário combinado é o do dia inteiro; meio turno recebe a parte dele.
+static func salario_do_dia(d: Dictionary) -> float:
+	return roundf(float(d.get("salario", 0)) * Operacao.parte_do_dia(d)) if Operacao.turno(d) != "dia" else float(d.get("salario", 0))
+
+
+## Tarefas por dia que não cansam (meio turno, metade).
+static func tarefas_confortaveis(d: Dictionary) -> float:
+	return roundf(_c("tarefas_confortaveis", 25.0) * Operacao.parte_do_dia(d))
+
+
 ## O que ele pede pra vir trabalhar: o de mercado, e mais pra quem é muito bom.
 static func salario_pedido(d: Dictionary) -> float:
 	return ceilf(salario_mercado(d) * (1.0 + maxf(nota(d) - _c("atributo_neutro", 40.0), 0.0) * _c("salario_por_ponto", 0.006)))
@@ -430,7 +455,7 @@ static func custo_contratacao(d: Dictionary) -> float:
 static func variacao_do_dia(d: Dictionary, charme_estrelas: float) -> float:
 	var v := _c("base_dia", 2.0) + charme_estrelas * _c("por_estrela_charme", 1.0)
 	var carga := int(d.get("tarefas_hoje", 0))
-	var limite := int(_c("tarefas_confortaveis", 25.0))
+	var limite := int(tarefas_confortaveis(d))
 	if carga > limite:
 		v -= minf((carga - limite) * _c("por_tarefa_a_mais", 0.5), _c("max_sobrecarga", 15.0))
 	elif carga < limite / 2:
@@ -453,6 +478,10 @@ static func fim_do_dia(lista: Array, charme_estrelas: float) -> void:
 		var depois := clampf(antes + v, 0.0, 100.0)
 		d["felicidade"] = depois
 		d["tarefas_ontem"] = int(d.get("tarefas_hoje", 0))
+		if not em_treino(d):  # a média do painel de operação
+			var p: Array = d.get("producao", [])
+			p.append(int(d["tarefas_ontem"]))
+			d["producao"] = p.slice(-7)
 		d["tarefas_hoje"] = 0
 		d.erase("aumento_hoje")
 		if depois < _c("triste_abaixo", 35.0) and antes >= _c("triste_abaixo", 35.0):

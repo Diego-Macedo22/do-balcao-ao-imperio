@@ -692,7 +692,7 @@ func _vender_selecao() -> void:
 func _motivo_nao_vender(p: ObjetoLoja) -> String:
 	if not _sel_apoiados.is_empty():
 		return "venda_tem_coisa_em_cima"
-	if p in [loja.balcao, loja.chapa, loja.caixa, loja.porta, loja.suporte_vassoura, loja.bancada, loja.lixeira, loja.fritadeira]:
+	if loja.essencial(p):
 		return "venda_essencial"
 	if p.id_peca == "janela_entrega":
 		return "venda_essencial"

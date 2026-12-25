@@ -400,15 +400,41 @@ func _equipe_toca() -> void:
 
 func _dois_no_caixa() -> void:
 	await _abrir("esp_avenida", 9, ["caixa", "caixa"])
+	var n := Negocio.atual()
+	checar(TelaComputador.pecas_do_grupo("tudo").has("caixa_registradora") and TelaComputador.pecas_do_grupo("tudo").has("balcao_esportes"), "dá pra comprar outro caixa e outro balcão")
+	checar(n.limite_cargo("caixa", Jogo.layout) == 1, "com um caixa, uma vaga")
+	var b := loja.pecas.filter(func(o): return o.id_peca == "balcao_esportes")[0] as ObjetoLoja
+	var de := b.global_transform.translated_local(Vector3(2.6, 0, 0))
+	if not loja.retangulo_lote().grow(-1.0).has_point(Vector2(de.origin.x, de.origin.z)):
+		de = b.global_transform.translated_local(Vector3(-2.6, 0, 0))
+	for x in [["balcao_esportes", 0.0], ["caixa_registradora", b.tamanho.y]]:
+		var ficha := {"id": x[0], "pos": [de.origin.x, x[1], de.origin.z], "giro": rad_to_deg(b.rotation.y)}
+		Jogo.layout["pecas"].append(ficha)
+		loja.colocar_peca(ficha)
+	await _quadros(5)
+	checar(n.limite_cargo("caixa", Jogo.layout) == 2, "o segundo caixa abre a segunda vaga")
 	Jogo.fase = "aberta"
-	var caixas := loja.caixas_abertos().filter(func(x): return not x is CaixaExpresso)
-	print("    caixas: ", caixas.size())
 	await _rodar(6.0)
 	var donos := {}
 	for x: EquipeVarejo in loja.funcionarios_nos:
 		if x.meu_caixa != null:
 			donos[x.meu_caixa] = int(donos.get(x.meu_caixa, 0)) + 1
-	checar(donos.values().all(func(n): return n == 1) and donos.size() == mini(caixas.size(), 2), "cada operador no seu caixa")
+	checar(donos.size() == 2 and donos.values().all(func(q): return q == 1), "cada operador no seu caixa (%s)" % str(donos.values()))
+	# um posto fixo manda: quem é do segundo caixa sai do primeiro
+	var a := loja.funcionarios_nos[0] as EquipeVarejo
+	var outro := (loja.funcionarios_nos[1] as EquipeVarejo).meu_caixa
+	Operacao.fixar_posto(a.dados, outro.get_meta("dados"))
+	for x: EquipeVarejo in loja.funcionarios_nos:
+		x.meu_caixa = null
+	await _rodar(4.0)
+	checar(a.meu_caixa == outro, "caixa fixo: vai pro dele")
+	# acabou a manhã: ele sai pela porta, e à tarde o caixa é do colega
+	Operacao.mudar_turno(a.dados, "manha")
+	checar(Carreira.salario_do_dia(a.dados) < float(a.dados["salario"]), "meio turno recebe menos")
+	loja.tempo_dia = float(Dados.cfg("duracao_dia_segundos", 240)) * 0.75
+	await _rodar(16.0)
+	checar(a.em_curso and not a.visible, "fora do turno, não está na loja")
+	checar(loja.funcionarios_nos[1].meu_caixa != null, "o colega continua cobrando")
 
 
 ## Fechar o jogo (ou viajar) com gente de sacola na mão não some com mercadoria.

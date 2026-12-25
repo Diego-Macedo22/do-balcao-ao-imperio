@@ -82,6 +82,16 @@ func limite_cargo(cargo: String, layout: Dictionary) -> int:
 	return int(v[clampi(int(layout.get("ampliacao", 0)), 0, v.size() - 1)])
 
 
+## Por que não cabe mais gente desse cargo, ou o que abriria vaga ("mais uma chapa abre vaga de cozinheiro").
+func motivo_limite(cargo: String, _layout: Dictionary) -> String:
+	return Dados.t("vaga_abre_" + cargo)
+
+
+## Quantas pessoas do cargo os móveis da loja põem pra trabalhar ao mesmo tempo (-1: o cargo não depende de móvel).
+func postos_de(cargo: String, layout: Dictionary) -> int:
+	return limite_cargo(cargo, layout) if cargo == "caixa" else -1
+
+
 ## Quem o gerente contrata sozinho: {cargo: quantos}. `por_cargo` vem do porte do prédio.
 func equipe_minima(por_cargo: int) -> Dictionary:
 	var r := {}

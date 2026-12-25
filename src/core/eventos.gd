@@ -12,6 +12,7 @@ signal estoque_mudou()
 signal reputacao_mudou(valor: float)
 signal funcionario_contratado(dados: Dictionary)
 signal funcionario_saiu(dados: Dictionary)  # demitido ou transferido pra outra unidade
+signal equipe_mudou(dados: Dictionary)  # turno ou posto de alguém da equipe
 
 
 func avisar(texto: String, tipo: String = "info") -> void:

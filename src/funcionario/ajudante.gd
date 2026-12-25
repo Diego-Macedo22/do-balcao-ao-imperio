@@ -62,6 +62,10 @@ func _parar_tudo() -> void:
 	_largar_tudo()
 
 
+func _chegar_da_rua() -> void:
+	global_position = _no_chao(loja.porta_entrada)  # a rotina leva ele pro posto
+
+
 func funcao() -> String:
 	return str(dados.get("funcao", ""))
 
@@ -721,12 +725,14 @@ func posto() -> Vector3:
 			var atras := _no_chao(loja.ponto_pedido - loja.frente_balcao * 1.5)
 			if loja.caixa != null and is_instance_valid(loja.caixa):
 				var no_caixa := _no_chao(loja.caixa.global_position - loja.frente_balcao * 0.75)
-				if vez() == 1 and loja.nav != null:  # um no caixa, o outro no balcão: um pra cada guichê
+				var g: Array[Vector3] = loja.guiches()
+				var meu := _meu_guiche(g)
+				if meu != 1 and g.size() > 1 and loja.nav != null:  # um no caixa, os outros no balcão: um pra cada guichê
 					for longe in [1.5, 1.75, 2.0]:
-						var p := _no_chao(loja.ponto_pedido - loja.frente_balcao * longe)
+						var p := _no_chao(g[meu] - loja.frente_balcao * longe)
 						if loja.nav.livre(p) and p.distance_to(no_caixa) > PASSO_LADO:
 							return p
-				return posto_ao_lado(no_caixa, lado)
+				return no_caixa if meu == 1 or g.size() == 1 and vez() == 0 else posto_ao_lado(no_caixa, lado)
 			return posto_ao_lado(atras, lado)
 		"garcom":
 			var j := loja.janela_entrega() as ObjetoLoja
@@ -738,6 +744,28 @@ func posto() -> Vector3:
 			if loja.suporte_vassoura != null and is_instance_valid(loja.suporte_vassoura):
 				return posto_ao_lado(_no_chao(loja.ponto_da_peca(loja.suporte_vassoura, "ponto_uso")), loja.suporte_vassoura.global_basis.x)
 	return posto_ao_lado(_no_chao(loja.ponto_pedido + loja.frente_balcao * 2.5), lado)
+
+
+## Qual guichê é o dele: quem tem posto fixo fica no mais perto do móvel; os outros, na ordem (o primeiro no caixa).
+func _meu_guiche(g: Array[Vector3]) -> int:
+	var livres: Array = range(g.size())
+	if livres.size() > 1:  # o do caixa é o segundo da lista e o primeiro a ter gente
+		livres = [1, 0] + livres.slice(2)
+	var equipe: Array = loja.funcionarios_nos.filter(func(f): return is_instance_valid(f) and str(f.dados.get("funcao", "")) == "atendente" and not Carreira.fora(f.dados))
+	var fixos: Array = equipe.filter(func(f): return f.meu_posto() != null)
+	for f in fixos + equipe.filter(func(x): return not fixos.has(x)):
+		if livres.is_empty():
+			break
+		var i: int = livres[0]
+		if fixos.has(f):
+			var onde: Vector3 = f.meu_posto().global_position
+			for k in livres:
+				if g[k].distance_to(onde) < g[i].distance_to(onde) - 0.01:
+					i = k
+		if f == self:
+			return i
+		livres.erase(i)
+	return 1 if g.size() > 1 else 0
 
 
 ## Ponto na frente da peça, do lado do salão (onde ficam os clientes).

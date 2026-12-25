@@ -4,7 +4,7 @@ extends RefCounted
 ## especialização, desempenho, histórico, aumento e demissão) e o recrutamento com 3 candidatos lado a lado.
 ## As regras estão em Carreira; as peças da carta, em CartaFuncionario.
 
-static var aba := "time"  # "time" ou "vagas"
+static var aba := "time"  # "time", "vagas" ou "operacao"
 static var aberto := ""  # id de quem está com a ficha aberta
 static var cargo := ""  # cargo escolhido no recrutamento
 static var curso_de := ""  # habilidade com a escolha de curso aberta na ficha
@@ -36,6 +36,8 @@ static func montar(pc: TelaComputador, area: VBoxContainer) -> void:
 	_abas(pc, area)
 	if aba == "vagas" and Jogo.dia >= dia_libera:
 		_vagas(pc, area, foto)
+	elif aba == "operacao":
+		PainelOperacao.montar(pc, area, foto)
 	else:
 		_time(pc, area, foto)
 
@@ -56,6 +58,7 @@ static func abrir_ficha(pc: TelaComputador, id: String) -> void:
 	aberto = id
 	curso_de = ""
 	demitindo = false
+	PainelOperacao.remanejando = false
 	_refazer(pc)
 
 
@@ -69,7 +72,7 @@ static func abrir_vagas(pc: TelaComputador, funcao: String) -> void:
 static func _abas(pc: TelaComputador, area: VBoxContainer) -> void:
 	var h := CartaFuncionario._fileira(8)
 	area.add_child(h)
-	for a in ["time", "vagas"]:
+	for a in ["time", "vagas", "operacao"]:
 		var b := Tema.botao(Dados.t("equipe_aba_" + a), func():
 			aba = a
 			_refazer(pc), Vector2(200, 46))
@@ -90,7 +93,7 @@ static func _abas(pc: TelaComputador, area: VBoxContainer) -> void:
 		return
 	var folha := 0.0
 	for f in Jogo.funcionarios:
-		folha += float(f.get("salario", 0))
+		folha += Carreira.salario_do_dia(f)
 	var l := CartaFuncionario.linha(Dados.t("equipe_folha", {"n": Jogo.funcionarios.size(), "v": "%.0f" % folha}), 20, Tema.fraco(0.85))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	h.add_child(l)
@@ -121,27 +124,27 @@ static func _rolar(pai: Control, colunas := 3) -> GridContainer:
 static func _time(pc: TelaComputador, area: VBoxContainer, foto: FotoFuncionario) -> void:
 	var g := _rolar(area)
 	var tam := Vector2(LARGURA / 3.0 - 12.0, 262)
-	for funcao in Jogo.FUNCOES:  # os do mesmo cargo juntos
+	for funcao in Negocio.atual().cargos():  # os do mesmo cargo juntos
 		for f in Jogo.do_cargo(funcao):
 			g.add_child(CartaFuncionario.deitada(f, foto, tam, abrir_ficha.bind(pc, str(f["id"]))))
-	for funcao in Jogo.FUNCOES:  # primeiro os cargos sem ninguém; depois onde cabe mais um
+	for funcao in Negocio.atual().cargos():  # primeiro os cargos sem ninguém; depois onde cabe mais um
 		if not Jogo.tem_funcionario(funcao):
 			g.add_child(CartaFuncionario.vaga(funcao, tam, _trava(funcao), abrir_vagas.bind(pc, funcao)))
-	for funcao in Jogo.FUNCOES:
+	for funcao in Negocio.atual().cargos():
 		if Jogo.tem_funcionario(funcao) and Jogo.tem_vaga(funcao):
 			g.add_child(CartaFuncionario.vaga(funcao, tam, _trava(funcao), abrir_vagas.bind(pc, funcao), _ocupadas(funcao)))
 
 
 ## "2 de 3": quantos tem e quantos cabem.
 static func _ocupadas(funcao: String) -> String:
-	return Dados.t("equipe_ocupadas", {"a": Jogo.do_cargo(funcao).size(), "b": Jogo.limite_cargo(funcao, int(Jogo.layout.get("ampliacao", 0)))})
+	return Dados.t("equipe_ocupadas", {"a": Operacao.ocupacao(Jogo.do_cargo(funcao)), "b": Negocio.atual().limite_cargo(funcao, Jogo.layout)})
 
 
 # --- Recrutamento ---------------------------------------------------------------------
 
 static func _vagas(pc: TelaComputador, area: VBoxContainer, foto: FotoFuncionario) -> void:
 	if cargo == "" or _trava(cargo) != "":
-		for f in Jogo.FUNCOES:  # começa por uma vaga aberta
+		for f in Negocio.atual().cargos():  # começa por uma vaga aberta
 			if _trava(f) == "" and not Jogo.tem_funcionario(f):
 				cargo = f
 				break
@@ -149,7 +152,7 @@ static func _vagas(pc: TelaComputador, area: VBoxContainer, foto: FotoFuncionari
 		cargo = "zelador"
 	var h := CartaFuncionario._fileira(6)
 	area.add_child(h)
-	for f in Jogo.FUNCOES:
+	for f in Negocio.atual().cargos():
 		var trava := _trava(f)
 		var b := Tema.botao("%s · %s" % [Dados.t("funcao_" + f), _ocupadas(f)] if trava == "" else trava, abrir_vagas.bind(pc, f), Vector2(150, 42))
 		b.name = "Cargo_" + f
@@ -165,10 +168,10 @@ static func _vagas(pc: TelaComputador, area: VBoxContainer, foto: FotoFuncionari
 	var cheio := not Jogo.tem_vaga(cargo)
 	var aviso := Dados.t("pc_dica_" + cargo)
 	if cheio:
-		var amplia := int(Jogo.layout.get("ampliacao", 0)) + 1
-		var mais := Jogo.limite_cargo(cargo, amplia) > Jogo.limite_cargo(cargo, amplia - 1)
-		aviso = Dados.t("equipe_cargo_cheio" if mais else "equipe_cargo_max",
-			{"cargo": Dados.t("funcao_" + cargo), "nomes": ", ".join(Jogo.do_cargo(cargo).map(func(f): return str(f.get("nome", ""))))})
+		aviso = Dados.t("equipe_cargo_max", {"cargo": Dados.t("funcao_" + cargo), "nomes": ", ".join(Jogo.do_cargo(cargo).map(func(f): return str(f.get("nome", ""))))}) \
+			+ " " + Negocio.atual().motivo_limite(cargo, Jogo.layout)
+	elif Jogo.turno_com_vaga(cargo) != "dia":
+		aviso = Dados.t("oper_vaga_meio", {"turno": Dados.t("oper_turno_" + Jogo.turno_com_vaga(cargo)).to_lower()})
 	elif Jogo.tem_funcionario(cargo):
 		aviso = Dados.t("equipe_mais_" + cargo)
 	area.add_child(CartaFuncionario.linha(aviso, 17, Tema.DESTAQUE if cheio else Tema.fraco(0.85)))
@@ -252,6 +255,7 @@ static func _ficha(pc: TelaComputador, area: VBoxContainer, foto: FotoFuncionari
 	elif curso_de != "":
 		_ficha_curso(pc, meio, d)
 	else:
+		PainelOperacao.na_ficha(pc, meio, d)
 		_ficha_especial(pc, meio, d)
 	var dir := CartaFuncionario._coluna(10)
 	dir.custom_minimum_size.x = 400
@@ -277,7 +281,7 @@ static func _ficha_esquerda(pc: TelaComputador, pai: Control, foto: FotoFunciona
 	var linha := CartaFuncionario._fileira(6)
 	v.add_child(linha)
 	linha.add_child(CartaFuncionario.humor(d, 16))
-	var sal := CartaFuncionario.linha(Dados.t("equipe_salario", {"v": "%.0f" % float(d.get("salario", 0))}), 19)
+	var sal := CartaFuncionario.linha(Dados.t("equipe_salario", {"v": "%.0f" % Carreira.salario_do_dia(d)}), 19)
 	sal.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 	sal.size_flags_horizontal = Control.SIZE_SHRINK_END
 	linha.add_child(sal)
@@ -304,6 +308,8 @@ static func _ficha_esquerda(pc: TelaComputador, pai: Control, foto: FotoFunciona
 static func _estado(d: Dictionary) -> String:
 	if Carreira.em_treino(d):
 		return Dados.t("equipe_estado_curso", {"hab": Dados.t("atr_" + str(d["treino"]["atributo"])), "n": int(d["treino"]["falta"])})
+	if Jogo.fase == "aberta" and Carreira.fora(d):
+		return Dados.t("oper_fora_do_turno", {"turno": Dados.t("oper_turno_" + Operacao.turno(d)).to_lower()})
 	if float(d.get("salario", 0)) < Carreira.salario_mercado(d) - 0.5:
 		return Dados.t("equipe_estado_mal_pago", {"v": "%.0f" % Carreira.salario_mercado(d)})
 	return Dados.t("equipe_estado_trabalhando" if Jogo.fase in ["aberta", "fechando"] else "equipe_estado_descanso")

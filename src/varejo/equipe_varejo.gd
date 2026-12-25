@@ -238,7 +238,7 @@ func _cuidar_do_caixa(andando: bool) -> void:
 		estado = "livre"
 	if meu_caixa == null:
 		for cx: CaixaRegistradora in loja.caixas_abertos():
-			if cx is CaixaExpresso or loja.operador_de(cx) != null:
+			if cx is CaixaExpresso or loja.operador_de(cx) != null or not _pode_nesse_caixa(cx):
 				continue
 			if funcao() == "caixa" or loja.fila_de(cx).size() >= (1 if funcao() == "supervisor" else 2):
 				meu_caixa = cx
@@ -275,6 +275,15 @@ func _cuidar_do_caixa(andando: bool) -> void:
 		_solta_cliente()
 		pago.pagar(Carreira.atributo(dados, "atendimento") / 100.0)
 		Carreira.fez(dados, "cobrar")
+
+
+## Quem tem caixa fixo (Vagas & Cia) só abre o dele; os outros não tomam o de um colega que está na loja.
+func _pode_nesse_caixa(cx: CaixaRegistradora) -> bool:
+	var meu := Operacao.posto_de(dados, Jogo.layout)
+	if not meu.is_empty():
+		return is_same(cx.get_meta("dados", null), meu)
+	return not loja.funcionarios_nos.any(func(f): return f != self and is_instance_valid(f) and not Carreira.fora(f.dados) \
+		and is_same(cx.get_meta("dados", null), Operacao.posto_de(f.dados, Jogo.layout)) and cx.has_meta("dados"))
 
 
 func _atras_do_caixa() -> Vector3:
