@@ -103,6 +103,12 @@ func _process(delta: float) -> void:
 
 ## O que cada cargo faz a cada quadro.
 func _rotina(andando: bool) -> void:
+	if estado in ["indo_anotar", "anotando"]:  # o próprio atendente, ou quem cobre o balcão
+		_anotar(andando)
+		return
+	if estado in ["recolhendo", "buscando", "servindo", "pegando_extra", "levando"]:
+		_servir_mesa(andando)
+		return
 	match funcao():
 		"atendente": _atender()
 		"garcom": _servir_mesa(andando)
@@ -119,33 +125,85 @@ func _tempo_de(chave: String, padrao: float) -> float:
 # --- Atendente ------------------------------------------------------------------
 
 func _atender() -> void:
-	match estado:
-		"livre":
-			_rotulo.text = _titulo()
-			if not _rota.is_empty():
-				return
-			if global_position.distance_to(posto()) > 0.3:
-				_ir(posto(), Callable(), true)
-				return
-			var c: Cliente = loja.cliente_aguardando_anotacao(global_position)
-			if c != null:
-				cliente = c
-				cliente.reservado = true
-				estado = "anotando"
-				_tempo = _tempo_de("tempo_anotar", 1.2)
-				_olhar(c.global_position)
-		"anotando":
-			_rotulo.text = _titulo() + "\n✎"
-			if not _cliente_valido(["balcao"]):
-				_largar_tudo()
-			elif _tempo <= 0.0:
-				cliente.reservado = false
-				loja.anotar_pedido(cliente, "atendente")
-				# simpatia no balcão: quem foi bem atendido espera mais tranquilo
-				cliente.paciencia = minf(cliente.paciencia + cliente.paciencia_max * 0.003 * maxf(Carreira.atributo(dados, "atendimento") - 40.0, 0.0), cliente.paciencia_max)
-				Carreira.fez(dados, "anotar")
-				cliente = null
-				estado = "livre"
+	_rotulo.text = _titulo()
+	if not _rota.is_empty():
+		return
+	var c: Cliente = loja.cliente_aguardando_anotacao(global_position)
+	if c == null and _cobrir_entrega():
+		return
+	if global_position.distance_to(posto()) > 0.3:
+		_ir(posto(), Callable(), true)
+		return
+	if c != null:
+		_comecar_a_anotar(c)
+
+
+func _comecar_a_anotar(c: Cliente) -> void:
+	cliente = c
+	cliente.reservado = true
+	estado = "anotando"
+	_tempo = _tempo_de("tempo_anotar", 1.2)
+	_olhar(c.global_position)
+
+
+func _anotar(andando: bool) -> void:
+	_rotulo.text = _titulo() + "\n✎"
+	if not _cliente_valido(["balcao"]):
+		_largar_tudo()
+	elif estado == "indo_anotar":
+		if cliente.reservado or cliente.pedido.responsavel != "":  # o jogador chegou antes
+			cliente = null
+			estado = "livre"
+		elif not andando:
+			_comecar_a_anotar(cliente)
+	elif _tempo <= 0.0:
+		cliente.reservado = false
+		loja.anotar_pedido(cliente, "atendente")
+		# simpatia no balcão: quem foi bem atendido espera mais tranquilo
+		cliente.paciencia = minf(cliente.paciencia + cliente.paciencia_max * 0.003 * maxf(Carreira.atributo(dados, "atendimento") - 40.0, 0.0), cliente.paciencia_max)
+		Carreira.fez(dados, "anotar")
+		cliente = null
+		estado = "livre"
+
+
+# --- Um cobre o outro ---------------------------------------------------------------
+# Sem atendente, garçom ou gerente anotam; sem garçom, atendente ou gerente levam o prato. É o que a conta da filial sempre
+# considerou (NegocioRestaurante.capacidade_do_dia soma os dois). O jogador tem a preferência: só vão depois de um tempo sem ninguém ir.
+
+var _viu: Array = [null, null]  # [freguês no balcão, prato na janela] que ele está vendo parado
+var _viu_t: Array = [0.0, 0.0]
+
+
+func _ninguem_foi(k: int, alvo: Node) -> bool:
+	if not is_instance_valid(_viu[k]) or _viu[k] != alvo:
+		_viu[k] = alvo
+		_viu_t[k] = 0.0
+	_viu_t[k] += get_process_delta_time()
+	var perto: bool = loja.jogador != null and loja.retangulo_lote().has_point(Vector2(loja.jogador.global_position.x, loja.jogador.global_position.z))
+	return _viu_t[k] >= float(Dados.cfg("cobrir_colega_segundos", 12.0)) * (1.0 if perto else 0.15)
+
+
+func _cobrir_balcao() -> bool:
+	if loja.tem_funcao("atendente"):
+		return false
+	var c: Cliente = loja.cliente_aguardando_anotacao(global_position)
+	if c == null or not _ninguem_foi(0, c) or loja.funcionarios_nos.any(func(f): return is_instance_valid(f) and f != self and f.estado == "indo_anotar" and f.cliente == c):
+		return false
+	cliente = c
+	estado = "indo_anotar"
+	var de: Vector3 = (global_position - c.global_position) * Vector3(1, 0, 1)
+	_ir(loja.ponto_livre_perto(c.global_position + (de.normalized() if de.length() > 0.01 else Vector3.BACK) * 0.9), Callable())
+	return true
+
+
+func _cobrir_entrega() -> bool:
+	if loja.tem_funcao("garcom"):
+		return false
+	var l := _proximo_lanche_pronto()
+	if l == null or not _ninguem_foi(1, l):
+		return false
+	_buscar_na_janela(l)
+	return true
 
 
 # --- Garçom -----------------------------------------------------------------------
@@ -158,11 +216,9 @@ func _servir_mesa(andando: bool) -> void:
 				return
 			var l := _proximo_lanche_pronto()
 			if l != null:
-				_pronto_alvo = l
-				l.set_meta("garcom", self)
-				estado = "buscando"
-				_ir(_lado_salao(loja.janela_entrega(), 0.75) if loja.janela_entrega() != null else l.global_position,
-					_pegar_da_janela)
+				_buscar_na_janela(l)
+			elif _cobrir_balcao():
+				return
 			elif loja.louca_suja_perto(global_position, self) != null:
 				# sem lanche pra levar: recolhe a louça suja das mesas (um clique e vai lavada)
 				_louca = loja.louca_suja_perto(global_position, self)
@@ -202,6 +258,13 @@ func _servir_mesa(andando: bool) -> void:
 			_rotulo.text = _titulo() + "\n#%d" % int(_lanche.get("numero", 0))
 			if not _cliente_valido(["esperando"]):
 				_largar_tudo()
+
+
+func _buscar_na_janela(l: LanchePronto) -> void:
+	_pronto_alvo = l
+	l.set_meta("garcom", self)
+	estado = "buscando"
+	_ir(_lado_salao(loja.janela_entrega(), 0.75) if loja.janela_entrega() != null else l.global_position, _pegar_da_janela)
 
 
 ## Lanche na janela de cliente que ainda espera, que nenhum garçom pegou.
@@ -587,7 +650,7 @@ func _gerenciar(andando: bool) -> void:
 			_ronda -= get_process_delta_time()
 			if andando:
 				return
-			if _ir_repor() or _ir_acalmar():
+			if _ir_repor() or _ir_acalmar() or _cobrir_balcao() or (not loja.tem_funcao("atendente") and _cobrir_entrega()):
 				return
 			if _ronda <= 0.0 and (Jogo.fase == "aberta" or Jogo.fase == "fechando"):
 				_ronda = _rng.randf_range(5.0, 9.0)

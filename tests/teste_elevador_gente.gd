@@ -86,6 +86,7 @@ func _um_cliente() -> void:
 
 func _garcom() -> void:
 	Jogo.fase = "aberta"
+	loja._proximo_cliente = 9999.0  # só os fregueses do teste: o garçom também anota pedido de quem chega
 	var c := _cliente(7)
 	c.pedido.bebida = ""
 	c.pedido.extra = ""

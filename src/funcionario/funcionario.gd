@@ -355,12 +355,7 @@ func _process(delta: float) -> void:
 				# pedido que o atendente anotou e ninguém está fazendo: pega direto
 				var anotado := _proximo_pedido()
 				if anotado != null:
-					cliente = anotado
-					cliente.pedido.responsavel = "funcionario"
-					loja.tickets.erase(cliente.pedido)
-					Eventos.pedidos_mudaram.emit()
-					_rota.clear()
-					_ao_chegar = Callable()
+					_pegar_pedido(anotado)
 					_tentar_cozinhar()
 					return
 				# com atendente na equipe, quem anota é ele
@@ -386,6 +381,7 @@ func _process(delta: float) -> void:
 			if not _cliente_valido(["esperando"]):
 				_largar()
 			elif _tempo <= 0.0:
+				_trocar_de_pedido()
 				_tentar_cozinhar()
 		"preparando":
 			_rotulo.text = _titulo() + ("\n!" if _faltou != "" else "\n♪" if Carreira.traits(dados).has("cantor") else "\n#%d" % cliente.numero if is_instance_valid(cliente) else "")
@@ -528,19 +524,48 @@ func _ponto_fogo(st: ObjetoLoja) -> Vector3:
 
 
 ## Pedido anotado que ninguém está fazendo: quem tem uma estação do chef como posto pega primeiro os pratos dela.
+## Primeiro os que têm tudo na estação: um pedido sem ingrediente não segura a fila inteira.
 func _proximo_pedido() -> Cliente:
+	var com_tudo := _pedido_pra_mim(func(p: Pedido): return sabe_fazer(p) and _falta_no_prato(p) == "")
+	return com_tudo if com_tudo != null else _pedido_pra_mim(sabe_fazer)
+
+
+func _pedido_pra_mim(serve: Callable) -> Cliente:
 	var meu := meu_posto()
 	if meu is BancadaPizza or meu is FornoPizza:
-		var de_pizza: Cliente = loja.pedido_sem_cozinheiro(func(p: Pedido): return PizzaVisual.eh_receita(p.receita) and sabe_fazer(p))
+		var de_pizza: Cliente = loja.pedido_sem_cozinheiro(func(p: Pedido): return PizzaVisual.eh_receita(p.receita) and serve.call(p))
 		if de_pizza != null:
 			return de_pizza
 	var est := meu as EstacaoChef
 	if est != null:
 		var dela: Cliente = loja.pedido_sem_cozinheiro(func(p: Pedido):
-			return PratosChef.eh_receita(p.receita) and PratosChef.estacao_da_receita(p.receita) == est.id_peca and sabe_fazer(p))
+			return PratosChef.eh_receita(p.receita) and PratosChef.estacao_da_receita(p.receita) == est.id_peca and serve.call(p))
 		if dela != null:
 			return dela
-	return loja.pedido_sem_cozinheiro(sabe_fazer)
+	return loja.pedido_sem_cozinheiro(serve)
+
+
+## Parado esperando ingrediente, com outro pedido que dá pra fazer agora: devolve este pra fila (o freguês continua
+## esperando, e o jogador pode assumir) e pega o outro.
+func _trocar_de_pedido() -> void:
+	if _falta_no_prato(cliente.pedido) == "":
+		return
+	var outro := _pedido_pra_mim(func(p: Pedido): return sabe_fazer(p) and _falta_no_prato(p) == "")
+	if outro == null:
+		return
+	cliente.pedido.responsavel = "atendente"
+	loja.tickets.append(cliente.pedido)
+	_largar()
+	_pegar_pedido(outro)
+
+
+func _pegar_pedido(c: Cliente) -> void:
+	cliente = c
+	cliente.pedido.responsavel = "funcionario"
+	loja.tickets.erase(cliente.pedido)
+	Eventos.pedidos_mudaram.emit()
+	_rota.clear()
+	_ao_chegar = Callable()
 
 
 ## A loja mudou de arrumação com ele andando pra um equipamento: decide de novo pra onde vai.
@@ -674,7 +699,7 @@ func _soltar_estacao() -> void:
 
 ## Falta alguma coisa pra esse pedido? "" = tem tudo.
 func _falta_no_prato(pedido: Pedido) -> String:
-	var conta := Pedido.contar(pedido.esperado(Dados.ramo(Jogo.ramo)))
+	var conta := Pedido.contar(pedido.esperado(Dados.ramo(Jogo.ramo)) + (["batata"] if pedido.fritas and not PratosChef.eh_receita(pedido.receita) and not PizzaVisual.eh_receita(pedido.receita) else []))
 	for ing in conta:
 		if not Jogo.tem_na_estacao(ing, int(conta[ing])):
 			return ing

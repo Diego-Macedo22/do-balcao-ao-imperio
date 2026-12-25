@@ -138,6 +138,7 @@ func _garcom(loja: Loja, cadeira: ObjetoLoja, escada: ObjetoLoja) -> void:
 	loja.pratos_na_mesa.clear()
 	loja.dinheiros.clear()
 	Jogo.fase = "aberta"
+	loja._proximo_cliente = 9999.0  # só os fregueses do teste: o garçom também anota pedido de quem chega
 	Dados.config["tempo_comer_segundos"] = 1.0
 	checar(RegrasObra.motivo_uso(loja, escada) == "", "ninguém em cima: a escada pode sair")
 	var c := _cliente(loja, 7)
