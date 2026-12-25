@@ -117,9 +117,11 @@ static func a_mais(layout: Dictionary, ramo := "") -> Dictionary:
 
 
 ## Frentes de fogo a mais: cada chapa, fogão ou fritadeira além da primeira e cada estação do chef ocupa mais um cozinheiro.
+## Bancada de pizza também, até duas por forno (cabem duas pizzas em cada).
 ## O primeiro fogão não conta: divide o cozinheiro com a chapa.
 static func frentes_a_mais(mais: Dictionary) -> int:
-	return int(mais.get("chapa", 0)) + maxi(int(mais.get("fogao", 0)) - 1, 0) + int(mais.get("fritadeira", 0)) / 2 + int(mais.get("estacoes", 0))
+	return int(mais.get("chapa", 0)) + maxi(int(mais.get("fogao", 0)) - 1, 0) + int(mais.get("fritadeira", 0)) / 2 + int(mais.get("estacoes", 0)) \
+		+ mini(int(mais.get("bancada_pizza", 0)), int(mais.get("forno_pizza", 0)) * 2)
 
 
 ## Estoque que cabe com as geladeiras e congeladores a mais (até três contam).
@@ -130,7 +132,7 @@ static func mult_estoque(layout: Dictionary) -> float:
 # --- Posto fixo --------------------------------------------------------------------------------------
 
 ## Móveis em que esse cargo pode ter lugar fixo.
-const POSTOS := {"cozinheiro": ["chapa", "fogao", "fritadeira", "estacao_chef", "estacao_doces", "estacao_discos", "estacao_frituras",
+const POSTOS := {"cozinheiro": ["chapa", "fogao", "fritadeira", "bancada_pizza", "forno_pizza", "estacao_chef", "estacao_doces", "estacao_discos", "estacao_frituras",
 	"estacao_sushi", "estacao_massas", "estacao_wok"], "atendente": ["caixa", "balcao"], "caixa": ["caixa"]}
 
 

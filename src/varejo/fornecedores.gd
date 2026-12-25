@@ -161,13 +161,14 @@ static func sugestao(dias: float, verba: float, barato := 0.35) -> Dictionary:
 		var sai := Mercadoria.vendas_por_dia(id) + 0.5 * int(Mercadoria.estado()["faltas"].get(id, 0))
 		var tem := Mercadoria.total(id) + Mercadoria.a_caminho(id)
 		var grade := Mercadoria.tamanhos(id)
-		var minimo := grade.size() if grade.size() > 1 else (1 if float(p["custo"]) > 150.0 else 3)
-		if barato > 0.5 and float(p["custo"]) < 60.0:
+		var minimo := grade.size() if grade.size() > 1 else (1 if float(p["custo"]) > 180.0 else 3)
+		if barato > 0.5 and float(p["custo"]) < 75.0:
 			minimo *= 3 if str(Mercadoria.tipo(id).get("categoria", "")) == "roupas" else 2
 		var quer := maxi(ceili(sai * dias), minimo)
 		if tem >= quer or (tem > 0 and Mercadoria.encalhado(id)):
 			continue
-		fila.append([(float(p.get("peso", 1)) * (0.3 + sai) + 0.6) / (1.0 + tem) / pow(float(p["custo"]), barato), id, quer - tem])
+		var lote := Mercadoria.lote(id)
+		fila.append([(float(p.get("peso", 1)) * (0.3 + sai) + 0.6) / (1.0 + tem) / pow(float(p["custo"]), barato), id, ceili((quer - tem) / float(lote)) * lote])
 	fila.sort_custom(func(a, b): return a[0] > b[0])
 	var espaco := Mercadoria.capacidade() - Mercadoria.ocupado() - _vindo()
 	var r := {}
@@ -180,6 +181,7 @@ static func sugestao(dias: float, verba: float, barato := 0.35) -> Dictionary:
 		var frete := 0.0 if r.has(forn) else float(de(forn).get("frete", 0))
 		var n := mini(int(f[2]), int((verba - gasto - frete) / preco(forn, id)))
 		n = mini(n, espaco / maxi(int(Mercadoria.tipo(id).get("vol", 1)), 1))
+		n -= n % Mercadoria.lote(id)  # só lote fechado
 		if n <= 0:
 			continue
 		if not r.has(forn):

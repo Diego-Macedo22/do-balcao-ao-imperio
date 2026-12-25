@@ -26,7 +26,7 @@ func _ready() -> void:
 	Dados.config["cartao_receita_nova"] = false
 	Dados.config["cidade"] = {"ligada": false, "perto": 170.0}
 	Dados.config["chance_sujeira_por_cliente"] = 0.0
-	var testes: Array[Callable] = [_limites, _tres_chapas, _vazao, _vendeu_no_meio, _principal_vendida, _demitido_solta, _posto_fixo, _fritadeiras,
+	var testes: Array[Callable] = [_limites, _tres_chapas, _pizza_da_equipe, _pizza_disputa, _pizza_imprevistos, _vazao, _vendeu_no_meio, _principal_vendida, _demitido_solta, _posto_fixo, _fritadeiras,
 		_tres_guiches, _turnos_regras, _turnos_na_loja, _meia_vaga, _remanejar, _painel, _simulacao, _varejo, _save]
 	if _pasta != "":
 		testes = [_painel]
@@ -112,6 +112,132 @@ func _tres_chapas() -> void:
 	checar(Jogo.funcionarios.all(func(f): return int(f.get("tarefas_hoje", 0)) >= 1), "os três cozinham")
 	await _quadros(30)
 	checar(loja.funcionarios_nos.all(func(f): return f.postos.is_empty()), "acabou: ninguém segura posto")
+
+
+## Loja de pizza: uma bancada e um forno (cabem duas), `gente` na cozinha.
+func _pizzaria(gente: int, bancadas := 1) -> void:
+	_cozinha(gente, 1)
+	for i in bancadas:
+		loja.layout["pecas"].append({"id": "bancada_massa", "pos": [3.4 + 1.6 * i, 0, -2.6]})
+		loja.colocar_peca(loja.layout["pecas"][-1])
+	loja.layout["pecas"].append({"id": "forno_cupula", "pos": [6.0, 0, -5.4]})
+	loja.colocar_peca(loja.layout["pecas"][-1])
+	loja.layout_mudou()
+	for ing in ["massa", "molho_tomate", "calabresa", "cebola"]:
+		Jogo.estoque_estacao[ing] = 30
+
+
+func _pede_pizza(n: int, receita := "pizza_calabresa", pedacos := 6) -> Cliente:
+	var c := _cliente(n)
+	c.pedido.receita = receita
+	c.pedido.pedacos = pedacos
+	return c
+
+
+## O cozinheiro faz pizza do começo ao fim, na bancada e no forno de verdade.
+func _pizza_da_equipe() -> void:
+	_pizzaria(1)
+	await _quadros(3)
+	var f := loja.funcionarios_nos[0] as Funcionario
+	Jogo.funcionarios[0]["atributos"]["precisao"] = 100.0
+	var massa := int(Jogo.estoque_estacao["massa"])
+	var c := _pede_pizza(1)
+	checar(f.sabe_fazer(c.pedido), "com forno e bancada, ele aceita pizza")
+	var viu := {"mao": false, "forno": false, "jogador": true}
+	var t := await _ate(func():
+		viu["mao"] = viu["mao"] or (f._pizza != null and not f._pizza.na_mao.is_empty())
+		if not loja.forno_pizza.pizzas.is_empty():
+			viu["forno"] = true
+			viu["jogador"] = viu["jogador"] and loja.forno_pizza.mais_urgente().is_empty()
+		return loja.lanches_prontos.size() == 1, 120.0)
+	checar(loja.lanches_prontos.size() == 1, "a pizza sai na janela (%.0f s)" % t)
+	if loja.lanches_prontos.size() == 1:
+		var l: Dictionary = loja.lanches_prontos[0].lanche
+		checar(l["prato"] == "pizza" and l["ponto"] == "pronto" and l["oregano"], "assada no ponto, com orégano")
+		checar(CortePizza.contar(l["cortes"]) == 6, "cortada nos 6 pedaços que pediram")
+		var nota: Dictionary = c.pedido.avaliar(l, Dados.ramo(Jogo.ramo))
+		checar(float(nota["nota"]) >= 4.0, "o freguês gosta (%.1f)" % nota["nota"])
+	checar(viu["mao"] and viu["forno"] and viu["jogador"], "leva na pá, assa no forno e o jogador não pega a dele")
+	checar(int(Jogo.estoque_estacao["massa"]) == massa - 1, "gasta uma massa só")
+	await _quadros(20)
+	checar(f.postos.is_empty() and loja.bancada_pizza.cozinheiro == null and loja.bancada_pizza.pizza.is_empty(), "acabou: bancada e forno livres")
+
+
+## Dois cozinheiros, uma bancada: um monta enquanto a do outro assa. E o que acontece quando dá errado.
+func _pizza_disputa() -> void:
+	_pizzaria(2)
+	await _quadros(3)
+	for i in 4:
+		_pede_pizza(i + 1, "pizza_mussarela" if i % 2 == 0 else "pizza_calabresa", 0)
+	var v := {"dois": false, "forno": 0}
+	var t := await _ate(func():
+		v["forno"] = maxi(v["forno"], loja.forno_pizza.pizzas.size())
+		v["dois"] = v["dois"] or (is_instance_valid(loja.bancada_pizza.cozinheiro) and not loja.forno_pizza.pizzas.is_empty())
+		return loja.lanches_prontos.size() == 4, 260.0)
+	checar(loja.lanches_prontos.size() == 4, "4 pizzas com dois cozinheiros (%.0f s)" % t)
+	checar(v["dois"] and v["forno"] <= 2, "um monta enquanto a outra assa (no forno: %d)" % v["forno"])
+
+
+func _pizza_imprevistos() -> void:
+	_pizzaria(1)
+	await _quadros(3)
+	var f := loja.funcionarios_nos[0] as Funcionario
+	# o freguês desiste com a pizza na bancada
+	var c := _pede_pizza(1)
+	await _ate(func(): return loja.bancada_pizza.pizza.get("coberturas", []).size() >= 2, 40.0)
+	c.estado = "saindo"
+	loja.esperando.erase(c)
+	await _quadros(150)
+	checar(loja.bancada_pizza.pizza.is_empty() and loja.bancada_pizza.cozinheiro == null and f._pizza == null, "desistiram: a bancada fica limpa e livre")
+	# desiste com ela no forno: a próxima igual aproveita
+	c = _pede_pizza(2)
+	await _ate(func(): return not loja.forno_pizza.pizzas.is_empty(), 60.0)
+	var massa := int(Jogo.estoque_estacao["massa"])
+	c.estado = "saindo"
+	loja.esperando.erase(c)
+	await _quadros(5)
+	checar(loja.forno_pizza.pizzas.size() == 1 and loja.forno_pizza.pizzas[0].get("sobra", false), "no forno ela fica assando")
+	_pede_pizza(3)
+	await _ate(func(): return loja.lanches_prontos.size() == 1, 60.0)
+	checar(loja.lanches_prontos.size() == 1 and int(Jogo.estoque_estacao["massa"]) == massa, "e serve pro próximo que pedir igual")
+	# largada e ninguém quis: ele tira do forno e joga fora
+	c = _pede_pizza(4)
+	await _ate(func(): return not loja.forno_pizza.pizzas.is_empty(), 60.0)
+	c.estado = "saindo"
+	loja.esperando.erase(c)
+	await _ate(func(): return loja.forno_pizza.pizzas.is_empty() and f._segurando == "", 60.0)
+	checar(loja.forno_pizza.pizzas.is_empty(), "sem pedido, ele tira a sobra do forno")
+	# queimou: joga fora e faz outra
+	c = _pede_pizza(5)
+	await _ate(func(): return not loja.forno_pizza.pizzas.is_empty(), 60.0)
+	if not loja.forno_pizza.pizzas.is_empty():
+		loja.forno_pizza.pizzas[0]["t"] = 40.0
+	await _ate(func(): return loja.lanches_prontos.size() == 2, 100.0)
+	checar(loja.lanches_prontos.size() == 2 and loja.lanches_prontos[1].lanche["ponto"] == "pronto", "queimou: joga fora e faz outra")
+	# venderam o forno com a pizza dentro
+	c = _pede_pizza(6)
+	await _ate(func(): return not loja.forno_pizza.pizzas.is_empty(), 60.0)
+	_tirar(loja.forno_pizza)
+	await _quadros(60)
+	checar(is_instance_valid(f) and f.estado in ["preparando", "sem_estoque"], "venderam o forno no meio: ele espera, sem travar")
+	loja.layout["pecas"].append({"id": "forno_cupula", "pos": [6.0, 0, -5.4]})
+	loja.colocar_peca(loja.layout["pecas"][-1])
+	loja.layout_mudou()
+	await _ate(func(): return loja.lanches_prontos.size() == 3, 100.0)
+	checar(loja.lanches_prontos.size() == 3, "chegou outro forno: a pizza sai")
+	# vaga e posto fixo
+	var n := Negocio.atual()
+	var antes := n.limite_cargo("cozinheiro", Jogo.layout_ampliado(1))
+	var l := Jogo.layout_ampliado(1)
+	l["pecas"].append({"id": "bancada_massa", "pos": [0, 0, 0]})
+	checar(n.limite_cargo("cozinheiro", l) == antes, "bancada sem forno não abre vaga")
+	l["pecas"].append({"id": "forno_cupula", "pos": [2, 0, 0]})
+	checar(n.limite_cargo("cozinheiro", l) == antes + 1, "bancada com forno abre vaga de cozinheiro")
+	Operacao.fixar_posto(f.dados, loja.bancada_pizza.get_meta("dados"))
+	_cliente(7)
+	var p := _pede_pizza(8)
+	await _ate(func(): return f.cliente != null, 10.0)
+	checar(f.cliente == p, "posto fixo na bancada de pizza: pega a pizza primeiro")
 
 
 func _vazao() -> void:

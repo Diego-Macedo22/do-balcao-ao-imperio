@@ -2591,7 +2591,7 @@
   "oper_num_salario": "Salário por dia",
   "oper_num_custo": "Custo por tarefa",
   "vaga_espaco": "Não cabe mais gente nesta área: amplie o terreno ou monte outro andar.",
-  "vaga_abre_cozinheiro": "Mais uma chapa, um segundo fogão ou uma estação do chef abre vaga.",
+  "vaga_abre_cozinheiro": "Mais uma chapa, um segundo fogão, uma bancada de pizza com forno ou uma estação do chef abre vaga.",
   "vaga_abre_atendente": "Mais um caixa ou dois módulos de balcão abrem vaga.",
   "vaga_abre_garcom": "Mais oito lugares de sentar ou mais um andar em uso abre vaga.",
   "vaga_abre_zelador": "Ampliar a loja ou usar mais um andar abre vaga.",
@@ -2626,5 +2626,7 @@
   "rel_imprevisto_freezer_ruim_varejo": "O leitor de código de barras pifou e a fila desistiu.",
   "rel_imprevisto_chuva_bom_varejo": "Choveu forte. Puxei as ofertas pra porta e salvou o dia.",
   "rede_estoque_pecas": "{n} na loja + {r} no estoque",
-  "rede_cmv": "Custo do que vendeu"
+  "rede_cmv": "Custo do que vendeu",
+  "aviso_funcionario_queimou_pizza": "{nome} esqueceu a pizza no forno e jogou fora.",
+  "vfor_lote": "lote de {n}: R$ {l} (R$ {c} cada) · vende a R$ {v}"
 }

@@ -89,7 +89,7 @@ static func escolher(f: Dictionary, opcoes: Array, rng: RandomNumberGenerator) -
 ## Já com o tamanho certo na mão: a chance de levar. `ajuda`: 0 (ninguém atendeu) a 1 (vendedor excelente).
 static func chance(f: Dictionary, id: String, ajuda: float) -> float:
 	var r := Mercadoria.preco(id) / maxf(Mercadoria.preco_sugerido(id), 0.01)
-	var c := 0.68 + 0.24 * ajuda + 0.05 * (float(Mercadoria.produto(id).get("qual", 1)) - 1.0)
+	var c := Mercadoria.num("converte", 0.42) + Mercadoria.num("converte_ajuda", 0.3) * ajuda + 0.05 * (float(Mercadoria.produto(id).get("qual", 1)) - 1.0)
 	c *= clampf(1.0 - (r - 1.0) * float(f["preco"]) * 0.9, 0.15, 1.25)
 	if Mercadoria.preco(id) > float(f["verba"]):
 		c *= 0.5

@@ -162,6 +162,11 @@ static func custo(id: String) -> float:
 	return float((estado()["custo"] as Dictionary).get(id, produto(id).get("custo", 0)))
 
 
+## De quantos em quantos o fornecedor vende (5 camisas, 4 pares; bicicleta, uma).
+static func lote(id: String) -> int:
+	return maxi(int(produto(id).get("lote", 1)), 1)
+
+
 ## Quanto sobra de cada venda, de 0 a 1.
 static func margem(id: String) -> float:
 	return 1.0 - custo(id) / maxf(preco(id), 0.01)

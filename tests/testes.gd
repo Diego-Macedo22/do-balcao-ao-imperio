@@ -3690,7 +3690,8 @@ func _teste_pizza() -> void:
 			com_fritas += 1
 	checar(com_fritas == 0, "pedido de pizza não vem com fritas nem salgado")
 	var f := Funcionario.new()
-	checar(not f.sabe_fazer(p), "o cozinheiro deixa a pizza pro jogador")
+	f.loja = loja
+	checar(f.sabe_fazer(p), "o cozinheiro também sabe fazer pizza")
 	f.free()
 	Engine.time_scale = 1.0
 	Jogo.demo = false

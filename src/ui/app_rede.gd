@@ -165,7 +165,7 @@ static func _ordens(v: VBoxContainer, u: Dictionary, id: String, refazer: Callab
 			refazer.call(), Tema.SUCESSO.darkened(0.1) if ligado else Tema.CREME, Vector2(180, 44), 16)
 		b.name = "Ordem_" + k
 	c.add_child(AppKit.rot(Dados.t("ordem_limite"), 17, Tema.fraco(0.8)))
-	AppKit.escolha(c, [80, 160, 300, 600].map(func(q): return [float(q), "R$ %d" % roundi(Imperio.negocio(id).limite_de_compra({"limite": q}))]), float(ordens.get("limite", 160.0)), COR, func(q):
+	AppKit.escolha(c, [80, 160, 300, 600].map(func(q): return [float(q), "R$ %d" % roundi(Imperio.negocio(id).limite_de_compra({"limite": q}, int((Imperio.campo(id, "layout") as Dictionary).get("ampliacao", 0))))]), float(ordens.get("limite", 160.0)), COR, func(q):
 		ordens["limite"] = q
 		Jogo.salvar()
 		refazer.call(), 96)

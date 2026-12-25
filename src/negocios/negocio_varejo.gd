@@ -219,14 +219,9 @@ func servir_dia(ctx: Dictionary) -> void:
 		comprar_sozinho(ctx["ordens"], r, ctx["adm"], rng)
 
 
-## Mercadoria custa mais que ingrediente: a mesma ordem vale um tanto maior aqui (a tela mostra o valor certo).
-func limite_de_compra(ordens: Dictionary) -> float:
-	return float(ordens.get("limite", 160.0)) * 5.0
-
-
 ## O gerente compra o que falta pra uns dias, dentro do limite da ordem. Bom de administração erra menos e pechincha.
 func comprar_sozinho(ordens: Dictionary, r: Dictionary, adm: float, rng: RandomNumberGenerator) -> void:
-	var verba := minf(limite_de_compra(ordens), Jogo.dinheiro - 150.0)
+	var verba := minf(limite_de_compra(ordens, int(Jogo.layout.get("ampliacao", 0))), Jogo.dinheiro - 150.0)
 	if verba < 60.0:
 		if Mercadoria.ocupado() < 20:
 			Imperio._fato(r, "rel_sem_verba_estoque", "ruim")

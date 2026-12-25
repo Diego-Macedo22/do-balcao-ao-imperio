@@ -21,6 +21,7 @@ const ESCALA_MIRA := 2.0  # a pizza é grande: folga em dobro
 const MIRAVEIS := ["molho_tomate", "queijo"]
 var proximo_desvio := Vector2.INF
 var ultima_mira := ""
+var cozinheiro: Funcionario = null  # contratado montando ou cortando aqui
 
 
 func preparar() -> void:
@@ -34,6 +35,8 @@ func preparar() -> void:
 # --- Interação --------------------------------------------------------------------------
 
 func acao(j: Jogador) -> String:
+	if is_instance_valid(cozinheiro) and not j.segura("caixa"):
+		return Dados.t("acao_chef_ocupado", {"nome": cozinheiro.nome()})
 	if j.segura("caixa"):
 		var ing := j.caixa_para()
 		if ing == "":
@@ -59,6 +62,8 @@ func interagir(j: Jogador) -> void:
 			j.usar_caixa(ing)
 			Jogo.repor_estacao(ing)
 			Visuais.tocar("repor")
+	elif is_instance_valid(cozinheiro):
+		return
 	elif j.segura("pizza"):
 		if pizza.is_empty():
 			receber(j.esvaziar_mao())
@@ -71,6 +76,14 @@ func interagir(j: Jogador) -> void:
 
 
 # --- Regras (tela, jogador e testes) -----------------------------------------------------
+
+## O contratado pode usar agora? Não com a pizza de outro em cima, nem com o jogador montando.
+func livre_pra(f: Funcionario) -> bool:
+	if cozinheiro == f:
+		return true
+	var tela: Variant = loja._tela_aberta
+	return pizza.is_empty() and not animando and not is_instance_valid(cozinheiro) and not (tela is TelaPizza and (tela as TelaPizza).bancada == self)
+
 
 func crua() -> bool:
 	return not pizza.is_empty() and str(pizza.get("ponto", "cru")) == "cru" and float(pizza.get("forno_t", 0.0)) <= 0.0
@@ -225,11 +238,22 @@ func receber(item: Dictionary) -> void:
 	Visuais.tocar("prato_colocado", -4.0)
 
 
-func descartar() -> void:
+func descartar(com_bebida := true) -> void:
 	pizza = {}
 	animando = false
 	_redesenhar()
-	por_bebida("")
+	if com_bebida:
+		por_bebida("")
+
+
+## O cozinheiro largou a pizza no meio: vai fora (depois da animação que estiver no ar) e a bancada fica livre.
+func largada() -> void:
+	cozinheiro = null
+	var era := pizza
+	while animando:
+		await get_tree().process_frame
+	if is_same(era, pizza) and not is_instance_valid(cozinheiro):
+		descartar(false)
 
 
 func por_bebida(sabor: String) -> void:

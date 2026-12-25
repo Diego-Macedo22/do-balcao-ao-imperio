@@ -15,7 +15,8 @@ const FURO := AABB(Vector3(-0.31, 0.95, 0.1), Vector3(0.62, 0.43, 0.54))  # a c�
 const CAVIDADE := Vector3(0.42, 0.38, 0.5)  # raios da cúpula de dentro (modelo cru)
 const COR_FOGO := Color("#FF8A3D")
 
-## Uma entrada por pizza: {lugar, pizza (dict), t (segundos), no, estagio, etiqueta, fumaca, entrando}
+## Uma entrada por pizza: {lugar, pizza (dict), t (segundos), no, estagio, etiqueta, fumaca, entrando, dono}
+## dono: o cozinheiro que está cuidando dela (o jogador não mexe); sobra: largada por um cozinheiro.
 var pizzas: Array = []
 var _fogo: OmniLight3D
 var _brasas: CPUParticles3D
@@ -192,7 +193,7 @@ func lugar_livre() -> int:
 func mais_urgente() -> Dictionary:
 	var melhor: Dictionary = {}
 	for e in pizzas:
-		if e["entrando"]:
+		if e["entrando"] or is_instance_valid(e.get("dono")):
 			continue
 		var p := ponto(e)
 		if p == "pronto" and (melhor.is_empty() or float(e["t"]) > float(melhor["t"])):
@@ -200,7 +201,7 @@ func mais_urgente() -> Dictionary:
 	if not melhor.is_empty():
 		return melhor
 	for e in pizzas:
-		if not e["entrando"] and ponto(e) == "queimado":
+		if not e["entrando"] and not is_instance_valid(e.get("dono")) and ponto(e) == "queimado":
 			return e
 	return {}
 
@@ -261,7 +262,7 @@ func colocar(item: Dictionary) -> bool:
 	var dentro := _pos_lugar(lugar)
 	var fora := Vector3(dentro.x, CHAO, BOCA_Z + 0.3)
 	no.position = fora
-	var pa := _pa()
+	var pa := FornoPizza.pa()
 	pa.position = fora
 	add_child(pa)
 	var tw := create_tween()
@@ -307,12 +308,12 @@ func _pos_lugar(lugar: int) -> Vector3:
 	return Vector3(_x_lugar(lugar), CHAO, FUNDO_Z)
 
 
-func _pa() -> Node3D:
+static func pa() -> Node3D:
 	var raiz := Node3D.new()
-	var pa := Visuais.modelo("loja", "pa_pizza", PizzaVisual.RAMO, Vector3(0.34, 0.035, 0.75), {"cor": Color("#C89B62")})
-	pa.scale = Vector3.ONE * ESCALA
-	pa.position = Vector3(0, -0.01, 0.23 * ESCALA)  # o apoio da pizza (Empty) no centro do nó
-	raiz.add_child(pa)
+	var m := Visuais.modelo("loja", "pa_pizza", PizzaVisual.RAMO, Vector3(0.34, 0.035, 0.75), {"cor": Color("#C89B62")})
+	m.scale = Vector3.ONE * ESCALA
+	m.position = Vector3(0, -0.01, 0.23 * ESCALA)  # o apoio da pizza (Empty) no centro do nó
+	raiz.add_child(m)
 	return raiz
 
 

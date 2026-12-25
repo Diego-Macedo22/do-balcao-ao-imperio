@@ -32,12 +32,13 @@
 			"pecas": [{"id": "geladeira", "pos": [4.6, 0, -1.0], "giro": -90}, {"id": "planta_vaso", "pos": [-4.9, 0, 6.4]}, {"id": "planta_vaso", "pos": [4.9, 0, 6.4]}]},
 		"casarao": {"nivel": 8, "atrai": 1.55, "equipe": 2, "ampliacao": 2, "preco": 7200, "dias": 3, "lugares": 64, "manutencao": 58, "luz": 30, "andar2": true,
 			"pecas": [{"id": "planta_grande", "pos": [-6.9, 0, 6.4]}, {"id": "planta_grande", "pos": [6.9, 0, 6.4]}]},
-		"palacete": {"nivel": 13, "ampliacao": 2, "preco": 13000, "dias": 4, "lugares": 80, "manutencao": 78, "luz": 40, "andar2": true, "andar3": true, "atrai": 1.8, "equipe": 2,
-			"pecas": [{"id": "planta_grande", "pos": [-6.9, 0, 6.4]}, {"id": "planta_grande", "pos": [6.9, 0, 6.4]}, {"id": "fonte_salao", "pos": [-4.6, 0, 3.4]}]},
-		"esp_bairro": {"ramo": "esportes", "nivel": 5, "ampliacao": 0, "preco": 3800, "capital": 900, "estoque": 4400, "dias": 1, "lugares": 40, "manutencao": 40, "luz": 18, "pecas": []},
-		"esp_avenida": {"ramo": "esportes", "nivel": 7, "ampliacao": 1, "preco": 7800, "capital": 1300, "estoque": 7500, "dias": 2, "lugares": 70, "manutencao": 75, "luz": 32, "atrai": 1.25, "pecas": []},
-		"esp_mega": {"ramo": "esportes", "nivel": 9, "ampliacao": 2, "preco": 14500, "capital": 2000, "estoque": 12500, "dias": 3, "lugares": 110, "manutencao": 125, "luz": 55, "andar2": true, "atrai": 1.65, "equipe": 2, "pecas": []},
-		"esp_arena": {"ramo": "esportes", "nivel": 13, "ampliacao": 2, "preco": 24000, "capital": 3000, "estoque": 18000, "dias": 4, "lugares": 150, "manutencao": 170, "luz": 80, "andar2": true, "andar3": true, "atrai": 2.0, "equipe": 3, "pecas": []}
+		"palacete": {"nivel": 13, "ampliacao": 2, "preco": 13000, "dias": 4, "lugares": 80, "manutencao": 78, "luz": 40, "andar2": true, "andar3": true, "atrai": 1.8, "equipe": 3,
+			"pecas": [{"id": "planta_grande", "pos": [-6.9, 0, 6.4]}, {"id": "planta_grande", "pos": [6.9, 0, 6.4]}, {"id": "fonte_salao", "pos": [-4.6, 0, 3.4]},
+				{"id": "chapa", "pos": [-5.3, 0, -5.6]}, {"id": "bancada_montagem", "pos": [-6.62, 0, -5.6]}]},
+		"esp_bairro": {"ramo": "esportes", "nivel": 5, "ampliacao": 0, "preco": 6400, "capital": 900, "estoque": 5200, "dias": 1, "lugares": 40, "manutencao": 52, "luz": 26, "pecas": []},
+		"esp_avenida": {"ramo": "esportes", "nivel": 7, "ampliacao": 1, "preco": 12800, "capital": 1300, "estoque": 8800, "dias": 2, "lugares": 70, "manutencao": 150, "luz": 52, "atrai": 1.2, "pecas": []},
+		"esp_mega": {"ramo": "esportes", "nivel": 9, "ampliacao": 2, "preco": 22000, "capital": 2000, "estoque": 14500, "dias": 3, "lugares": 110, "manutencao": 250, "luz": 100, "andar2": true, "atrai": 1.4, "equipe": 2, "pecas": []},
+		"esp_arena": {"ramo": "esportes", "nivel": 13, "ampliacao": 2, "preco": 33000, "capital": 3000, "estoque": 20500, "dias": 4, "lugares": 150, "manutencao": 310, "luz": 160, "andar2": true, "andar3": true, "atrai": 1.55, "equipe": 3, "pecas": []}
 	},
 	"pinturas": ["menta", "creme_cozy", "ceu", "pessego"],
 	"simulacao": {

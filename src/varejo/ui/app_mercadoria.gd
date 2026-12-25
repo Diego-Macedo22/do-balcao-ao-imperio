@@ -141,10 +141,10 @@ static func _ficha(pc: TelaComputador, pai: Control, id: String) -> void:
 			b.pressed.connect(func(): AppVarejo.dentro(antes))
 	var forn := Fornecedores.melhor_fornecedor(id)
 	if forn != "":
-		AppKit.botao(c, Dados.t("vfic_comprar", {"forn": Fornecedores.de(forn)["nome"], "v": Dados.reais(Fornecedores.preco(forn, id))}), func():
+		AppKit.botao(c, Dados.t("vfic_comprar", {"forn": Fornecedores.de(forn)["nome"], "v": Dados.reais(Fornecedores.preco(forn, id) * Mercadoria.lote(id)), "n": Mercadoria.lote(id)}), func():
 			AppFornecedores.forn = forn
 			AppFornecedores.setor = str(p["setor"])
-			AppFornecedores.por_no_carrinho(forn, id, 6 if float(p["custo"]) < 200.0 else 1)
+			AppFornecedores.por_no_carrinho(forn, id, Mercadoria.lote(id))
 			pc._mostrar_aba("fornecedores"), Tema.SUCESSO, Vector2(0, 52), 18).name = "Comprar"
 
 

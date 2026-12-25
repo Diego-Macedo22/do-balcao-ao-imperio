@@ -650,7 +650,7 @@ static func consumo_previsto(receitas: Array, clientes: int) -> Dictionary:
 
 static func _repor(receitas: Array, clientes: int, ordens: Dictionary, r: Dictionary, adm: float, rng: RandomNumberGenerator) -> void:
 	var usa := consumo_previsto(receitas, maxi(clientes, 6))
-	var limite := float(ordens["limite"])
+	var limite := Negocio.atual().limite_de_compra(ordens, int(Jogo.layout.get("ampliacao", 0)))
 	var desconto := 1.0 - _sim("desconto_max", 0.1) * adm / 100.0
 	var caixas := 0
 	var gasto := 0.0

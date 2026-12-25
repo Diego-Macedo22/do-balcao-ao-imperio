@@ -181,7 +181,8 @@ func _ordens() -> void:
 	_dias(6)
 	checar(Imperio.equipe(id).size() > 1, "o gerente contrata quem falta (%d na equipe)" % Imperio.equipe(id).size())
 	var gastos := (Imperio.unidade(id)["relatorios"] as Array).map(func(r): return float(r.get("compras", 0)))
-	checar(gastos.max() <= 160.0 + 0.01, "e respeita o limite de compras (%s)" % str(gastos))
+	var teto := Imperio.negocio(id).limite_de_compra({"limite": 160.0}, 0)
+	checar(gastos.max() <= teto + 0.01 and Imperio.negocio(id).limite_de_compra({"limite": 160.0}, 2) > teto * 2.0, "e respeita o limite de compras (%s)" % str(gastos))
 	checar(gastos.max() > 0.0, "comprando de verdade quando precisa")
 	var u := Imperio.unidade(id)
 	u["ordens"]["repor"] = false
@@ -283,11 +284,11 @@ func _palacete() -> void:
 	var anunciado := _movimento(lote, time.call(2, 60.0))
 	checar(anunciado > dois, "com a campanha vem mais gente (%.0f → %.0f)" % [dois, anunciado])
 	(Imperio.estado()["campanhas"] as Dictionary).erase(lote)
-	var fraco := _movimento(lote, time.call(1, 35.0))
+	var fraco := _movimento(lote, time.call(2, 35.0))
 	Projetos.feitos()["diretoria"] = 1
 	for p: Array in [["lanchonete", "restaurante"], ["restaurante", "casarao"], ["casarao", "palacete"]]:
 		checar(float(Imperio.porte(p[0]).get("atrai", 1.0)) < float(Imperio.porte(p[1]).get("atrai", 1.0)), "%s chama mais gente que %s" % [p[1], p[0]])
-	var guiado := _movimento(lote, time.call(1, 35.0))
+	var guiado := _movimento(lote, time.call(2, 35.0))
 	checar(guiado > fraco, "com a sede, o mesmo gerente fraco rende mais (%.1f → %.1f)" % [fraco, guiado])
 
 

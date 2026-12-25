@@ -38,7 +38,8 @@ var _cortar := -1.0  # segundos cortando a batata na bancada (>= 0: cortando)
 var _palitos := false  # batata cortada, indo pra fritadeira
 var _pronto := false  # lanche montado, indo pra janela
 var _chef: EstacaoChef = null  # prato do chef: a estação onde ele está fazendo
-var _prato: Dictionary = {}  # prato do chef pronto, indo pra janela
+var _prato: Dictionary = {}  # prato do chef ou pizza pronta, indo pra janela
+var _pizza: Pizzaiolo = null  # fazendo uma pizza (bancada de massa e forno a lenha)
 var _rota: Array[Vector3] = []
 var _parado_no_elevador := false  # com rota, mas esperando a cabine ou dentro dela: não mexe as pernas
 var em_curso := false  # fora da loja: em treinamento ou fora do turno
@@ -394,7 +395,7 @@ func _process(delta: float) -> void:
 
 
 func _parado_fazendo() -> bool:
-	return _montar >= 0.0 or estado == "anotando"
+	return _montar >= 0.0 or estado == "anotando" or (_pizza != null and is_instance_valid(_pizza.bancada) and _pizza.bancada.cozinheiro == self)
 
 
 func _cliente_valido(estados: Array) -> bool:
@@ -522,7 +523,12 @@ func _ponto_fogo(st: ObjetoLoja) -> Vector3:
 
 ## Pedido anotado que ninguém está fazendo: quem tem uma estação do chef como posto pega primeiro os pratos dela.
 func _proximo_pedido() -> Cliente:
-	var est := meu_posto() as EstacaoChef
+	var meu := meu_posto()
+	if meu is BancadaPizza or meu is FornoPizza:
+		var de_pizza: Cliente = loja.pedido_sem_cozinheiro(func(p: Pedido): return PizzaVisual.eh_receita(p.receita) and sabe_fazer(p))
+		if de_pizza != null:
+			return de_pizza
+	var est := meu as EstacaoChef
 	if est != null:
 		var dela: Cliente = loja.pedido_sem_cozinheiro(func(p: Pedido):
 			return PratosChef.eh_receita(p.receita) and PratosChef.estacao_da_receita(p.receita) == est.id_peca and sabe_fazer(p))
@@ -623,7 +629,7 @@ func _carne_urgente() -> Dictionary:
 ## Dá pra fazer esse pedido com o que a loja tem? (frango/linguiça pedem fogão; peixe, fritadeira)
 func sabe_fazer(pedido: Pedido) -> bool:
 	if PizzaVisual.eh_receita(pedido.receita):
-		return false  # pizza (forno e pá) é do jogador por enquanto
+		return Pizzaiolo.tem_onde(loja)
 	if PratosChef.eh_receita(pedido.receita):
 		var est := _estacao_livre(pedido.receita)
 		return aprendeu(pedido.receita) and est != null and est.falta(pedido.receita) == ""
@@ -655,6 +661,9 @@ func _soltar_estacao() -> void:
 			_chef.descartar()
 	_chef = null
 	_prato = {}
+	if _pizza != null:
+		_pizza.soltar()
+		_pizza = null
 
 
 ## Falta alguma coisa pra esse pedido? "" = tem tudo.
@@ -741,6 +750,13 @@ func _cuidar_sobras() -> bool:
 	if fr != null:
 		_ir(_ponto_de(fr), _tirar_do_cesto.bind(fr))
 		return true
+	var pz := Pizzaiolo.sobra_pronta(loja)
+	if not pz.is_empty():
+		_ir(_ponto_de(pz["forno"]), func():
+			if PostosTrabalho.serve(pz["forno"]) and pz["forno"].pizzas.has(pz["entrada"]):
+				pz["forno"].tirar(pz["entrada"])
+				_segurando = "carne")
+		return true
 	return false
 
 
@@ -766,6 +782,17 @@ func _desistir_do_pedido() -> void:
 
 
 func _tentar_cozinhar() -> void:
+	if PizzaVisual.eh_receita(cliente.pedido.receita):
+		var acabou := _falta_no_prato(cliente.pedido)
+		if acabou != "" or not Pizzaiolo.tem_onde(loja):
+			if acabou != "" and estado != "sem_estoque":
+				Eventos.avisar(Dados.t("aviso_funcionario_sem_estoque", {"nome": nome(), "ing": Dados.nome_ingrediente(acabou).to_lower()}), "ruim")
+			estado = "sem_estoque"
+			_tempo = 1.0
+			return
+		estado = "preparando"
+		_pizza = Pizzaiolo.new(self)
+		return
 	if PratosChef.eh_receita(cliente.pedido.receita):
 		var falta_ing := _falta_no_prato(cliente.pedido)
 		var est := _estacao_livre(cliente.pedido.receita)
@@ -850,6 +877,9 @@ func _esperar_ingrediente(ing: String) -> void:
 
 ## Decide o próximo passo do preparo e vai até a estação (a ação acontece ao chegar).
 func _preparar(delta: float) -> void:
+	if _pizza != null:
+		_pizza.passo(delta)
+		return
 	if _chef != null or not _prato.is_empty():
 		_preparar_chef(delta)
 		return
@@ -1080,7 +1110,7 @@ func _chegou(alvo: Vector3) -> void:
 func _estacao_perto(p: Vector3) -> Node3D:
 	var melhor: Node3D = null
 	var menor := 1.6
-	for o in postos.values() + _fogos() + _fritadeiras() + PostosTrabalho.de(loja, "bancada") + [loja.lixeira, loja.janela_entrega()] + loja.estacoes.values():
+	for o in postos.values() + _fogos() + _fritadeiras() + PostosTrabalho.de(loja, "bancada") + PostosTrabalho.de(loja, "bancada_pizza") + PostosTrabalho.de(loja, "forno_pizza") + [loja.lixeira, loja.janela_entrega()] + loja.estacoes.values():
 		if is_instance_valid(o):
 			var dd := Vector2(o.global_position.x - p.x, o.global_position.z - p.z).length()
 			if dd < menor:

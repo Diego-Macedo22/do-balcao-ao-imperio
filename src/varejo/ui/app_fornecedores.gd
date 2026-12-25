@@ -124,7 +124,9 @@ static func _linha_produto(pc: TelaComputador, pai: Control, id: String) -> void
 	var n := AppKit.paragrafo(Mercadoria.nome(id), 17, Tema.DESTAQUE)
 	n.max_lines_visible = 1
 	d.add_child(n)
-	d.add_child(AppKit.rot(Dados.t("vfor_preco", {"c": Dados.reais(Fornecedores.preco(forn, id)), "v": Dados.reais(Mercadoria.preco(id))}), 15))
+	var lote := Mercadoria.lote(id)
+	var custa := Fornecedores.preco(forn, id)
+	d.add_child(AppKit.rot(Dados.t("vfor_lote" if lote > 1 else "vfor_preco", {"n": lote, "l": Dados.reais(custa * lote), "c": Dados.reais(custa), "v": Dados.reais(Mercadoria.preco(id))}), 15))
 	var hs := AppKit.linha(d, 6)
 	hs.add_child(AppKit.rot(Dados.t("vfor_tenho", {"n": Mercadoria.total(id), "g": "%.1f" % Mercadoria.vendas_por_dia(id)}), 14, Tema.fraco(0.8)))
 	var s := AppVarejo.situacao(id)
@@ -132,7 +134,8 @@ static func _linha_produto(pc: TelaComputador, pai: Control, id: String) -> void
 		AppVarejo.selo(hs, s[0], s[1], 12)
 	var hb := AppKit.linha(d, 6)
 	var tem := no_carrinho(forn, id)
-	for q in ([1, 2, 4] if float(Mercadoria.produto(id)["custo"]) > 200.0 else [3, 6, 12]):
+	for vezes in [1, 2, 3]:
+		var q: int = lote * vezes
 		AppKit.botao(hb, "+%d" % q, AppVarejo.fazer(pc, "fornecedores", func(): por_no_carrinho(forn, id, q)), Tema.CREME, Vector2(56, 40), 17).name = "Mais_%s_%d" % [id, q]
 	if tem > 0:
 		hb.add_child(AppKit.rot("🛒 %d" % tem, 18, AppKit.VERDE))

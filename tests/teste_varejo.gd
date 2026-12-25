@@ -32,7 +32,7 @@ func _ready() -> void:
 	Dados.config["cartao_receita_nova"] = false
 	Dados.config["cidade"] = {"ligada": false, "perto": 170.0}
 	Dados.config["chance_sujeira_por_cliente"] = 0.0
-	var testes: Array[Callable] = [_dados, _construir, _primeira_compra, _expor, _vender_na_mao, _jogador_atende, _fornecedor, _equipe_toca, _moveis_do_ramo, _dicas, _dois_no_caixa, _fecha_no_meio, _computador, _filial, _rede, _campeonato, _save]
+	var testes: Array[Callable] = [_dados, _construir, _primeira_compra, _expor, _vender_na_mao, _jogador_atende, _fornecedor, _equipe_toca, _moveis_do_ramo, _dicas, _dois_no_caixa, _fecha_no_meio, _computador, _filial, _rede, _balanco, _campeonato, _save]
 	if _pasta != "":
 		testes.assign([_prints if args[0] == "prints" else _telas])
 	elif args.size() > 0:
@@ -358,6 +358,16 @@ func _fornecedor() -> void:
 	(loja.estantes()[0] as EstanteEstoque).interagir(loja.jogador)
 	checar(Mercadoria.total(prod) >= 12 and loja.jogador.mao_vazia(), "e guarda no estoque")
 	checar(Fornecedores.sugestao(3.0, 800.0).size() > 0, "a sugestão de compra acha o que falta")
+	var fechado := true
+	var sug := Fornecedores.sugestao(3.0, 3000.0)
+	for de: String in sug:
+		var por_produto := {}
+		for k: String in sug[de]:
+			var id := str(Mercadoria.abrir(k)[0])
+			por_produto[id] = int(por_produto.get(id, 0)) + int(sug[de][k])
+		for id: String in por_produto:
+			fechado = fechado and int(por_produto[id]) % Mercadoria.lote(id) == 0
+	checar(fechado, "e só pede lote fechado")
 
 
 ## A equipe inteira tocando a loja sozinha por um dia, com duas pessoas em cada cargo do salão.
@@ -631,6 +641,27 @@ func _rede() -> void:
 		checar(loja.moveis_de_expor().size() > 5, "%s abre com %d móveis de expor" % [Imperio.unidade(id)["porte"], loja.moveis_de_expor().size()])
 		loja.free()
 		loja = null
+
+
+## O dinheiro da loja: etiqueta de verdade, atacado caro, lote fechado, e o lucro de um dia no mesmo nível do restaurante.
+func _balanco() -> void:
+	_abrir()
+	var ruins := []
+	for id: String in Mercadoria.dados()["produtos"]:
+		var p := Mercadoria.produto(id)
+		var sobra := 1.0 - float(p["custo"]) / float(p["preco"])
+		if sobra < 0.25 or sobra > 0.45 or (Mercadoria.lote(id) > 1 and float(p["custo"]) * Mercadoria.lote(id) > 1000.0):
+			ruins.append(id)
+	checar(ruins.is_empty(), "o lojista fica com 25 a 45%% da etiqueta e nenhum lote passa de R$ 1000 %s" % [ruins])
+	checar(Mercadoria.lote("camisa_timao") == 5 and float(Mercadoria.produto("camisa_timao")["custo"]) < 150.0, "camisa de time vem em lote de 5")
+	loja.queue_free()
+	loja = null
+	await _quadros(2)
+	var lucro := {}
+	for porte in ["lanchonete", "esp_bairro"]:
+		lucro[porte] = MedirBalanco.medir(porte, 12, 2)["lucro"]
+	checar(lucro["lanchonete"] > 60.0 and lucro["esp_bairro"] > 60.0, "as duas menores dão lucro com a equipe mínima (R$ %.0f e R$ %.0f por dia)" % [lucro["lanchonete"], lucro["esp_bairro"]])
+	checar(lucro["esp_bairro"] < lucro["lanchonete"] * 2.5 + 60.0, "e a de esportes não dispara na frente")
 
 
 func _campeonato() -> void:

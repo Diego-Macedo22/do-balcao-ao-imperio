@@ -3146,7 +3146,7 @@
   "oper_num_salario": "Sueldo por día",
   "oper_num_custo": "Costo por tarea",
   "vaga_espaco": "No cabe más gente en esta área: amplía el terreno o monta otro piso.",
-  "vaga_abre_cozinheiro": "Otra plancha, una segunda cocina o una estación del chef abre una vacante.",
+  "vaga_abre_cozinheiro": "Una plancha más, una segunda cocina, una mesa de pizza con horno o una estación del chef abre una vacante.",
   "vaga_abre_atendente": "Otra caja o dos módulos de mostrador abren una vacante.",
   "vaga_abre_garcom": "Ocho asientos más u otro piso en uso abre una vacante.",
   "vaga_abre_zelador": "Ampliar el local o usar otro piso abre una vacante.",
@@ -3181,5 +3181,7 @@
   "rel_imprevisto_freezer_ruim_varejo": "El lector de códigos falló y la fila se cansó.",
   "rel_imprevisto_chuva_bom_varejo": "Llovió fuerte. Llevé las ofertas a la puerta y salvó el día.",
   "rede_estoque_pecas": "{n} en la tienda + {r} en el depósito",
-  "rede_cmv": "Costo de lo vendido"
+  "rede_cmv": "Costo de lo vendido",
+  "aviso_funcionario_queimou_pizza": "{nome} olvidó la pizza en el horno y la tiró.",
+  "vfor_lote": "lote de {n}: R$ {l} (R$ {c} c/u) · se vende a R$ {v}"
 }

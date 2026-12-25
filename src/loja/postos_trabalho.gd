@@ -4,7 +4,7 @@ extends RefCounted
 ## lugar nenhum: o posto de cada um está em Funcionario.postos e vale enquanto ele trabalha ali. Quem é demitido, sai no
 ## fim do turno ou perde o móvel (vendido, na mão de quem arruma a loja) deixa de contar na mesma hora.
 
-const TIPOS := ["chapa", "fogao", "fritadeira", "bancada"]
+const TIPOS := ["chapa", "fogao", "fritadeira", "bancada", "bancada_pizza", "forno_pizza"]
 
 
 ## Está no chão da loja, dá pra usar? (vendida ou levantada pra mudar de lugar, não)
@@ -30,6 +30,10 @@ static func pessoas(o: ObjetoLoja) -> int:
 		return maxi((o as Fritadeira).cestos.size(), 1)
 	if o is Chapa:  # a grande tem 6 lugares e comporta três
 		return maxi(int(Operacao.cfg("pessoas_chapa", 2)) * (o as Chapa).lugares() / Chapa.LUGARES, 1)
+	if o is BancadaPizza:
+		return 1
+	if o is FornoPizza:
+		return (o as FornoPizza).lugares()
 	return int(Operacao.cfg("pessoas_bancada", 2))
 
 
@@ -44,12 +48,16 @@ static func lugares_livres(o: ObjetoLoja) -> int:
 		return (o as Fritadeira).cestos.size() - _ocupados(o)
 	if o is Chapa:
 		return (o as Chapa).lugares() - _ocupados(o)
+	if o is FornoPizza:
+		return (o as FornoPizza).lugares() - _ocupados(o)
 	return 1
 
 
 static func _ocupados(o: ObjetoLoja) -> int:
 	if o is Fritadeira:
 		return (o as Fritadeira).cestos.filter(func(c): return bool(c.get("fritando", false))).size()
+	if o is FornoPizza:
+		return (o as FornoPizza).pizzas.size()
 	return (o as Chapa).carnes.size() if o is Chapa else 0
 
 

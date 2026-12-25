@@ -296,6 +296,15 @@ for _t in T:
     elif _t in ("calcao", "short_corrida", "bermuda_basquete", "bermuda_ciclismo"):
         T[_t]["parte"] = "baixo"
 
+# --- Quanto custa no atacado e em lote de quantos -----------------------------------------------------
+# Artigo esportivo é caro também pra quem vende: o lojista fica com 28 a 42% da etiqueta (as marcas caras deixam menos).
+# O fornecedor vende lote fechado: 5 camisas, 4 pares, 6 peças de gancho. Peça cara vem de uma em uma.
+FATIAS = [(40, 0.58), (100, 0.62), (200, 0.66), (400, 0.69), (10 ** 9, 0.72)]
+LOTES = {"calcado": 4, "cabide": 5, "gancho": 6, "mesa": 4, "bola": 3, "peso": 3, "vidro": 2, "raquete": 2, "grande": 2, "bike": 1}
+for _p in P.values():
+    _p["custo"] = round(_p["preco"] * next(f for ate, f in FATIAS if _p["preco"] < ate))
+    _p["lote"] = 1 if _p["custo"] >= 250 else LOTES[T[_p["tipo"]]["onde"]]
+
 doc = {
     "_doc": "Gerado por fontes_dados/esportes.py (mexa lá). Loja de artigos esportivos: tipos (forma, onde se expõe, tamanhos), produtos, "
             "marcas, times, setores, fornecedores e perfis de freguês. Tudo inventado. Lido por Mercadoria, Fregues e Campeonato.",
@@ -304,8 +313,8 @@ doc = {
     "setores": {k: {"nivel": v[0], "preco": v[1], "cor": v[2]} for k, v in SETORES.items()},
     "tipos": T, "produtos": P, "times": TIMES, "fornecedores": FORNECEDORES, "perfis": PERFIS,
     "numeros": {
-        "_doc": "ritmo: segundos entre fregueses na loja aberta. converte: chance base de levar o que serviu. liquida: desconto da banca de ofertas.",
-        "ritmo": 11.0, "max_clientes": 12, "demanda": 0.65, "liquida": 0.3, "estoque_base": 40, "por_estante": 90, "elasticidade": 1.7, "margem_min": 0.6, "margem_max": 1.6,
+        "_doc": "ritmo: segundos entre fregueses na loja aberta. converte: chance de levar o que serviu sem ninguém atender; converte_ajuda: o que um vendedor excelente soma. liquida: desconto da banca de ofertas.",
+        "ritmo": 15.0, "max_clientes": 12, "demanda": 0.6, "liquida": 0.3, "estoque_base": 40, "por_estante": 90, "elasticidade": 2.2, "converte": 0.42, "converte_ajuda": 0.3, "margem_min": 0.6, "margem_max": 1.6,
         "atende_base": 7, "atende_por_nota": 0.20, "caixa_base": 16, "caixa_por_nota": 0.45, "repoe_base": 14, "repoe_por_nota": 0.5,
         "guarda_base": 20, "guarda_por_nota": 0.7},
 }

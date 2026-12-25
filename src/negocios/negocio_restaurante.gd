@@ -53,7 +53,8 @@ func postos_de(cargo: String, layout: Dictionary) -> int:
 	var n := Operacao.contar(layout)
 	match cargo:
 		"cozinheiro":
-			return int(n.get("chapa", 0)) * int(Operacao.cfg("pessoas_chapa", 2)) + int(n.get("fogao", 0)) + int(n["estacoes"])
+			return int(n.get("chapa", 0)) * int(Operacao.cfg("pessoas_chapa", 2)) + int(n.get("fogao", 0)) + int(n["estacoes"]) \
+				+ mini(int(n.get("bancada_pizza", 0)), int(n.get("forno_pizza", 0)) * 2)
 		"atendente":
 			return int(n.get("caixa", 0)) + int(n.get("balcao", 0)) / 2
 	return -1

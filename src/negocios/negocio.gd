@@ -131,6 +131,8 @@ func custo_vendido() -> float:
 	return 0.0
 
 
-## Quanto o gerente pode gastar por dia repondo, na ordem "limite".
-func limite_de_compra(ordens: Dictionary) -> float:
-	return float(ordens.get("limite", 160.0))
+## Quanto o gerente pode gastar por dia repondo, na ordem "limite". Casa maior serve mais gente e a mesma ordem compra mais:
+## `por_tamanho` do ramo é [vezes na loja pequena, quanto soma por ampliação].
+func limite_de_compra(ordens: Dictionary, ampliacao: int) -> float:
+	var t: Array = dados.get("compra_por_tamanho", [1.0, 1.0])
+	return float(ordens.get("limite", 160.0)) * (float(t[0]) + float(t[1]) * ampliacao)

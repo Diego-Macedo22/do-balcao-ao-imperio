@@ -3146,7 +3146,7 @@
   "oper_num_salario": "Daily pay",
   "oper_num_custo": "Cost per task",
   "vaga_espaco": "There is no room for more people here: expand the lot or set up another floor.",
-  "vaga_abre_cozinheiro": "Another griddle, a second stove or a chef station opens a spot.",
+  "vaga_abre_cozinheiro": "One more griddle, a second stove, a pizza counter with an oven or a chef station opens a spot.",
   "vaga_abre_atendente": "Another cash register or two counter modules open a spot.",
   "vaga_abre_garcom": "Eight more seats or another floor in use opens a spot.",
   "vaga_abre_zelador": "Expanding the store or using another floor opens a spot.",
@@ -3181,5 +3181,7 @@
   "rel_imprevisto_freezer_ruim_varejo": "The barcode reader broke and the line gave up.",
   "rel_imprevisto_chuva_bom_varejo": "Heavy rain. I moved the deals to the door and it saved the day.",
   "rede_estoque_pecas": "{n} on display + {r} in stock",
-  "rede_cmv": "Cost of goods sold"
+  "rede_cmv": "Cost of goods sold",
+  "aviso_funcionario_queimou_pizza": "{nome} forgot the pizza in the oven and threw it away.",
+  "vfor_lote": "lot of {n}: R$ {l} (R$ {c} each) · sells at R$ {v}"
 }
