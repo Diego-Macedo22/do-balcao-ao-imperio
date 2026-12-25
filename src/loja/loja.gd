@@ -565,8 +565,8 @@ func _montar_teto() -> void:
 ## Forro de placas 1 × 1 m (modelo `forro` da Marin) num MultiMesh: 144 placas, 1 draw call.
 # --- 2º andar (pedido do Diego, 20/12) -------------------------------------------------
 ## Liberado pela missão "Laje" da Dona Neide: o teto vira chão (laje andável a ALTURA_ANDAR), com
-## guarda-corpo na beirada e o vão aberto em cima de cada escada. Cliente sobe pela escada e come lá em cima
-## (`caminho` junta os andares); de elevador, só o jogador.
+## guarda-corpo na beirada e o vão aberto em cima de cada escada. Cliente e equipe sobem de escada ou de elevador
+## (`caminho` junta os andares e escolhe o que cansa e demora menos).
 
 const ALTURA_ANDAR := 3.18
 const COR_LAJE := Color("#CFC4B4")
@@ -1080,6 +1080,7 @@ func reconstruir_navegacao() -> void:
 	var rua: Dictionary = layout.get("rua", {"x": [-10, 10], "z": [7.2, 13], "nascer": [0, 0, 11]})
 	var r_lote := retangulo_lote()
 	nav = montar_nav()
+	_elevadores.assign(pecas.filter(func(o): return is_instance_valid(o) and not o.is_queued_for_deletion() and o is Elevador))
 	_navs_cima.clear()
 	for i in andares():
 		_navs_cima.append(_montar_nav_de_cima(i + 1))
@@ -1187,14 +1188,72 @@ func _perto_da_fila(c: Vector3, inicio: Vector3, largura: float) -> bool:
 	return (rel - frente_balcao * ao_longo).length() < largura
 
 
-## O caminho andando, com a altura em cada ponto. Em andares diferentes, junta: até a escada, a rampa dela, e o
-## resto no outro andar (uma escada por andar).
+## Metros que um lance de escada parece ter: subir cansa, descer nem tanto.
+const PESO_SUBIR := 1.6
+const PESO_DESCER := 1.2
+const PASSO_MEDIO := 1.6  # m/s: troca os segundos do elevador por metros
+
+var _elevadores: Array[Elevador] = []  # os da loja agora (reconstruir_navegacao)
+
+
+## O elevador que cuida deste trecho da rota de `q`, ou null (segue a pé).
+func elevador_da_rota(q: Node3D, rota: Array[Vector3]) -> Elevador:
+	for e in _elevadores:
+		if is_instance_valid(e) and e.is_inside_tree() and e.atende(q, rota):
+			return e
+	return null
+
+
+## O elevador em cuja cabine está `p`, ou null.
+func _elevador_em(p: Vector3) -> Elevador:
+	for e in _elevadores:
+		if is_instance_valid(e) and e.is_inside_tree() and e.dentro(p):
+			return e
+	return null
+
+
+## O elevador que leva do andar `a` ao `b` mais rápido pra quem está em `p`, ou null. `aperta`: vale até com móvel na porta.
+func _elevador_entre(a: int, b: int, p: Vector3, fora: ObjetoLoja = null, aperta := false) -> Elevador:
+	var melhor: Elevador = null
+	var menor := INF
+	for e in _elevadores:
+		if not is_instance_valid(e) or e == fora or not e.is_inside_tree() or maxi(a, b) >= e.paradas or e.has_meta("em_obra") \
+				or (construcao != null and construcao.objeto == e):
+			continue
+		var d := Vector2(e.position.x - p.x, e.position.z - p.z).length() + e.demora(a, b) * PASSO_MEDIO
+		if not e.porta_livre(a) or not e.porta_livre(b):
+			if not aperta:
+				continue
+			d += 1000.0
+		if d < menor:
+			menor = d
+			melhor = e
+	return melhor
+
+
+## Dá pra ir a pé, de escada ou de elevador, entre os andares `a` e `b`? `fora`: sem contar esta peça.
+func andares_ligados(a: int, b: int, fora: ObjetoLoja = null) -> bool:
+	if _elevador_entre(a, b, Vector3.ZERO, fora) != null:
+		return true
+	for n in range(mini(a, b) + 1, maxi(a, b) + 1):
+		if _escada_pro_andar(n, Vector3.ZERO, fora) == null:
+			return false
+	return true
+
+
+## O caminho andando, com a altura em cada ponto. Em andares diferentes, vai de escada (uma por andar) ou de elevador, o
+## que custar menos pra quem está ali.
 func caminho(de: Vector3, ate: Vector3) -> Array[Vector3]:
 	if nav == null:
 		return [ate]
 	var c: Array[Vector3] = []
 	var alvo := andar_de(ate.y)
 	var aqui := de
+	var cabine := _elevador_em(de)
+	if cabine != null:  # já está nele: desce onde quer
+		c.append_array([cabine.ponto_cabine(alvo), cabine.ponto_frente(alvo)])
+		c.append_array(_no_andar(alvo, c[-1], ate))
+		return c
 	var na_escada := _escada_embaixo_dos_pes(de)
 	if na_escada != null:  # no meio da subida: termina a rampa pro lado que interessa
 		var sobe := alvo > andar_de(na_escada.position.y)
@@ -1202,11 +1261,51 @@ func caminho(de: Vector3, ate: Vector3) -> Array[Vector3]:
 		c.append_array(pontos.slice(2))
 		aqui = c[-1]
 	var andar := andar_de(aqui.y)
+	if andar != alvo:
+		var a_pe := _pela_escada(andar, aqui, alvo, ate, false)
+		var e := _elevador_entre(andar, alvo, aqui)
+		if a_pe.is_empty() and e == null:  # só sobrou passagem com móvel na frente: se espreme
+			a_pe = _pela_escada(andar, aqui, alvo, ate, true)
+			if a_pe.is_empty():
+				e = _elevador_entre(andar, alvo, aqui, null, true)
+		if e != null:
+			var de_elevador := _no_andar(andar, aqui, e.ponto_frente(andar))
+			var custo := _esforco(aqui, de_elevador) + e.demora(andar, alvo) * PASSO_MEDIO
+			de_elevador.append_array([e.ponto_cabine(andar), e.ponto_cabine(alvo), e.ponto_frente(alvo)])
+			var resto := _no_andar(alvo, e.ponto_frente(alvo), ate)
+			custo += _esforco(e.ponto_frente(alvo), resto)
+			de_elevador.append_array(resto)
+			if a_pe.is_empty() or custo < _esforco(aqui, a_pe):
+				c.append_array(de_elevador)
+				return c
+		if a_pe.is_empty():  # não tem passagem nenhuma: a obra não deixa acontecer com gente em cima (RegrasObra)
+			c.append(ate)
+			return c
+		c.append_array(a_pe)
+		return c
+	c.append_array(_no_andar(andar, aqui, ate))
+	return c
+
+
+## Metros de um caminho a partir de `de`, com o peso de subir e descer escada.
+func _esforco(de: Vector3, pontos: Array[Vector3]) -> float:
+	var total := 0.0
+	var antes := de
+	for p in pontos:
+		var sobe := p.y - antes.y
+		total += antes.distance_to(p) * (PESO_SUBIR if sobe > 0.1 else (PESO_DESCER if sobe < -0.1 else 1.0))
+		antes = p
+	return total
+
+
+## O caminho só de escada, um lance por andar. [] = falta escada em algum andar.
+func _pela_escada(andar: int, aqui: Vector3, alvo: int, ate: Vector3, aperta: bool) -> Array[Vector3]:
+	var c: Array[Vector3] = []
 	while andar != alvo:
 		var sobe := alvo > andar
-		var esc := _escada_pro_andar(andar + 1 if sobe else andar, aqui, null, true)
-		if esc == null:  # não tem escada nenhuma: a obra não deixa acontecer com gente em cima (RegrasObra)
-			c.append(ate)
+		var esc := _escada_pro_andar(andar + 1 if sobe else andar, aqui, null, aperta)
+		if esc == null:
+			c.clear()
 			return c
 		var pontos := pontos_da_escada(esc, sobe)
 		c.append_array(_no_andar(andar, aqui, pontos[0]))
@@ -1269,14 +1368,9 @@ func _escada_pro_andar(n: int, p: Vector3, fora: ObjetoLoja = null, aperta := fa
 	return melhor
 
 
-## Tem escada em todos os andares entre um ponto e o outro?
+## Dá pra ir do andar de um ponto ao do outro?
 func liga_andares(a: Vector3, b: Vector3) -> bool:
-	var de := mini(andar_de(a.y), andar_de(b.y))
-	var ate := maxi(andar_de(a.y), andar_de(b.y))
-	for n in range(de + 1, ate + 1):
-		if _escada_pro_andar(n, a) == null:
-			return false
-	return true
+	return andares_ligados(andar_de(a.y), andar_de(b.y))
 
 
 ## O lugar livre mais perto de `p`, no chão do andar dele.
@@ -1287,8 +1381,12 @@ func ponto_livre_perto(p: Vector3) -> Vector3:
 
 ## Dá pra ir a pé da porta até `p` lá em cima?
 func _chega_la_em_cima(p: Vector3) -> bool:
+	var andar := andar_de(p.y)
+	var el := _elevador_entre(0, andar, porta_entrada)
+	if andar > 0 and el != null and nav.ligado(porta_entrada, el.ponto_frente(0)) and nav_de(p).ligado(el.ponto_frente(andar), p):
+		return true
 	var aqui := porta_entrada
-	for n in range(1, andar_de(p.y) + 1):
+	for n in range(1, andar + 1):
 		var e := _escada_pro_andar(n, aqui)
 		if e == null:
 			return false
@@ -2129,7 +2227,7 @@ func _chave_assento(obj: ObjetoLoja, k: int) -> String:
 const CHANCE_ANDAR_CIMA := 0.3
 
 ## Reserva o lugar livre (com mesa e espaço pro prato) mais perto do balcão. false = não tem: espera em pé.
-## Lá em cima só com escada: quando o térreo enche, ou de vez em quando por gosto.
+## Lá em cima só com escada ou elevador: quando o térreo enche, ou de vez em quando por gosto.
 func reservar_assento(c: Cliente) -> bool:
 	if not c.assento.is_empty():
 		return true
@@ -2259,7 +2357,7 @@ func louca_suja_perto(p: Vector3, quem: Node = null) -> PratoNaMesa:
 		if not is_instance_valid(pr) or not (pr as PratoNaMesa).sujo:
 			continue
 		if quem != null and not liga_andares(p, (pr as Node3D).global_position):
-			continue  # sem escada até lá, quem recolhe é o jogador
+			continue  # sem passagem até lá, quem recolhe é o jogador
 		if pr.has_meta("garcom") and is_instance_valid(pr.get_meta("garcom")) and pr.get_meta("garcom") != quem:
 			continue
 		var d := (pr as Node3D).global_position.distance_to(p)

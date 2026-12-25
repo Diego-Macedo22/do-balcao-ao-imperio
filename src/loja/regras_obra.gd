@@ -16,7 +16,10 @@ static func loja_viva(loja: Loja) -> bool:
 static func motivo_uso(loja: Loja, o: ObjetoLoja) -> String:
 	if o == null or not is_instance_valid(o):
 		return ""
-	if o is Escada and prende_gente(loja, o):
+	if o is Elevador and ((o as Elevador).em_uso() or (loja.clientes + loja.funcionarios_nos).any(func(q):
+			return is_instance_valid(q) and q._rota.any(func(p): return (o as Elevador).no_poco(p)))):  # já vem vindo
+		return "obra_uso_elevador"
+	if (o is Escada or o is Elevador) and prende_gente(loja, o):
 		return "obra_uso_escada"
 	if not loja_viva(loja):
 		return ""
@@ -43,10 +46,9 @@ static func motivo_uso(loja: Loja, o: ObjetoLoja) -> String:
 	return ""
 
 
-## Tirar esta escada deixaria alguém preso? (gente nela, ou lá em cima e sem outra escada pra descer)
+## Tirar esta escada (ou elevador) deixaria alguém preso? (gente nela, ou lá em cima e sem outra passagem pra descer)
 static func prende_gente(loja: Loja, e: ObjetoLoja) -> bool:
 	var chega := loja.andar_de(e.position.y) + 1
-	var tem_outra := loja._escada_pro_andar(chega, e.position, e) != null
 	var gente: Array = loja.clientes + loja.funcionarios_nos + [loja.jogador]
 	for q in gente:
 		if not is_instance_valid(q):
@@ -55,19 +57,18 @@ static func prende_gente(loja: Loja, e: ObjetoLoja) -> bool:
 		var l := e.to_local(p)
 		if absf(l.x) < e.tamanho.x / 2.0 and absf(l.z) < e.tamanho.z / 2.0 and l.y > 0.02 and l.y < e.tamanho.y - 0.02:
 			return true
-		if tem_outra:
+		# o andar mais alto em que está ou aonde ainda vai
+		var andar := loja.andar_de(p.y)
+		if not q is Jogador:
+			if q is Cliente:
+				andar = maxi(andar, int(q.assento.get("andar", 0)))
+			for r: Vector3 in q._rota:
+				andar = maxi(andar, loja.andar_de(r.y))
+		if andar < chega or loja.andares_ligados(0, andar, e):
 			continue
-		if q is Jogador:  # quem joga também desce de elevador
-			if loja.andar_de(p.y) >= chega and not loja.pecas.any(func(o): return is_instance_valid(o) and o is Elevador):
-				return true
-			continue
-		if loja.andar_de(p.y) >= chega:
-			return true
-		# ainda embaixo, mas já vai subir
-		if q is Cliente and int(q.assento.get("andar", 0)) >= chega:
-			return true
-		if q._rota.any(func(r): return loja.andar_de(r.y) >= chega):
-			return true
+		if q is Jogador and loja.pecas.any(func(o): return is_instance_valid(o) and o != e and o is Elevador):
+			continue  # quem joga se vira até com um móvel na porta do elevador
+		return true
 	return false
 
 

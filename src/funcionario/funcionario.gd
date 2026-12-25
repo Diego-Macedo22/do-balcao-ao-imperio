@@ -39,6 +39,7 @@ var _pronto := false  # lanche montado, indo pra janela
 var _chef: EstacaoChef = null  # prato do chef: a estação onde ele está fazendo
 var _prato: Dictionary = {}  # prato do chef pronto, indo pra janela
 var _rota: Array[Vector3] = []
+var _parado_no_elevador := false  # com rota, mas esperando a cabine ou dentro dela: não mexe as pernas
 var em_curso := false  # fora da loja, em treinamento
 var _ao_chegar: Callable
 var _espera := 0.0  # distraído
@@ -212,7 +213,7 @@ func _process(delta: float) -> void:
 	var andando := not _rota.is_empty()
 	if andando:
 		_andar(delta)
-	var anim := "andando" if andando else ("pegando" if estado in ["preparando", "anotando"] and _parado_fazendo() else "parado")
+	var anim := "andando" if _com_passo() else ("pegando" if estado in ["preparando", "anotando"] and _parado_fazendo() else "parado")
 	Visuais.animar(_corpo, anim)
 	match estado:
 		"livre":
@@ -770,7 +771,7 @@ func _no_chao(p: Vector3) -> Vector3:
 func _ir(alvo: Vector3, ao_chegar: Callable) -> void:
 	_ao_chegar = ao_chegar
 	if not loja.liga_andares(global_position, alvo):
-		alvo.y = global_position.y  # sem escada até lá: resolve do andar dele
+		alvo.y = global_position.y  # sem passagem até lá: resolve do andar dele
 	if global_position.distance_to(alvo) < 0.15:
 		_rota.clear()
 		_chegou(alvo)
@@ -780,8 +781,18 @@ func _ir(alvo: Vector3, ao_chegar: Callable) -> void:
 		_rota.append(alvo)
 
 
+## Está mexendo as pernas agora?
+func _com_passo() -> bool:
+	return not _rota.is_empty() and not _parado_no_elevador
+
+
 func _andar(delta: float) -> void:
 	var vel := VELOCIDADE / _mult_tempo()
+	var elevador: Elevador = loja.elevador_da_rota(self, _rota)
+	_parado_no_elevador = elevador != null
+	if elevador != null:
+		_parado_no_elevador = not elevador.conduzir(self, _rota, vel * delta)
+		return
 	var alvo: Vector3 = _rota[0]
 	var dif := alvo - global_position
 	var passo := vel * delta

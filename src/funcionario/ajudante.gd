@@ -80,7 +80,7 @@ func _process(delta: float) -> void:
 	if andando:
 		_andar(delta)
 	# os braços quem anima é a pose (ferramenta na mão); o corpo só anda ou fica parado
-	Visuais.animar(_corpo, "andando" if andando else "parado")
+	Visuais.animar(_corpo, "andando" if _com_passo() else "parado")
 	_animar_bracos()
 	if estado == "dormindo":
 		_rotulo.text = _titulo() + "\nZzz"
@@ -865,7 +865,7 @@ func _animar_bracos() -> void:
 			(_maos[lado] as Node3D).scale = Vector3(minha.x / g.x, minha.y / g.y, minha.z / g.z)
 	var t := _t_anim
 	# braço sem ferramenta: solto do lado do corpo, balançando ao andar
-	var andando := not _rota.is_empty()
+	var andando := _com_passo()
 	var balanco := sin(t * 8.0) * 0.4 if andando else sin(t * 1.6) * 0.03
 	_pose.segurar("direito", Vector3(-0.22, -1.0, -balanco), 1.0)
 	_pose.segurar("esquerdo", Vector3(0.22, -1.0, balanco), 1.0)

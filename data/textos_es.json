@@ -2512,5 +2512,6 @@
  "rival_fala_socio_3": "Me lavé las manos antes de freír. ¿Ves lo que me hiciste?",
  "nav_man_rival_socio": "{nome} ahora es socia de Duet",
  "nav_txt_rival_socio": "El barrio todavía no lo cree. Don Bigode dice que la idea fue suya.",
- "caminho_topo": "La cima del imperio"
+ "caminho_topo": "La cima del imperio",
+ "obra_uso_elevador": "{nome}: hay gente usándolo. Espera a que se desocupe"
 }

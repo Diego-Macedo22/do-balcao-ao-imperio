@@ -95,7 +95,7 @@ func caminho(de: Vector3, ate: Vector3) -> Array[Vector3]:
 	var i := 0
 	while i < pontos.size():
 		var j := pontos.size() - 1
-		while j > i and not _visivel(atual, pontos[j]):
+		while j > i and not visivel(atual, pontos[j]):
 			j -= 1
 		res.append(pontos[j])
 		atual = pontos[j]
@@ -131,7 +131,8 @@ func celulas_livres_em(r: Rect2) -> Array[Vector3]:
 	return res
 
 
-func _visivel(a: Vector3, b: Vector3) -> bool:
+## Dá pra ir de `a` até `b` em linha reta, sem encostar em nada?
+func visivel(a: Vector3, b: Vector3) -> bool:
 	var d := Vector2(b.x - a.x, b.z - a.z)
 	var passos := maxi(1, ceili(d.length() / (tamanho * 0.25)))
 	for k in range(1, passos + 1):

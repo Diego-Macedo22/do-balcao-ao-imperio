@@ -331,10 +331,19 @@ func _andar(delta: float) -> void:
 		_mover_com_cuidado(_separacao() * delta * 2.0)
 		velocidade_atual = (global_position - antes) / maxf(delta, 0.0001)
 		return
+	var passo := float(dados_tipo.get("velocidade", 1.6)) * delta
+	var elevador: Elevador = loja.elevador_da_rota(self, _rota)
+	if elevador != null:  # chama, espera, entra e sai; a cabine é que leva
+		var andou := elevador.conduzir(self, _rota, passo)
+		velocidade_atual = (global_position - antes) / maxf(delta, 0.0001) if andou else Vector3.ZERO
+		_tempo_travado = 0.0
+		if andou != _andando:
+			_andando = andou
+			Visuais.animar(_corpo, "andando" if andou else "parado")
+		return
 	var alvo: Vector3 = _rota[0]
 	var d := alvo - global_position
 	d.y = 0.0
-	var passo := float(dados_tipo.get("velocidade", 1.6)) * delta
 	var na_escada := absf(alvo.y - global_position.y) > 0.01  # a altura vem do caminho: só muda na rampa
 	if d.length() <= passo:
 		global_position = alvo
@@ -345,6 +354,11 @@ func _andar(delta: float) -> void:
 		return
 	var dir := d.normalized()
 	var fator := _fator_fila(dir)
+	# dois no mesmo ponto de passagem travam um no outro: quem já enxerga o ponto seguinte vai direto pra ele
+	if fator < 0.5 and _rota.size() > 1 and not na_escada and d.length() < 0.8 and absf(_rota[1].y - alvo.y) < 0.01 \
+			and loja.nav_de(global_position).visivel(global_position, _rota[1]):
+		_rota.pop_front()
+		return
 	# esperou demais atrás de alguém parado (que não é fila de verdade)? contorna pelo lado
 	_tempo_travado = _tempo_travado + delta if fator < 0.3 else 0.0
 	if _tempo_travado > 1.2 and not na_escada:
@@ -383,8 +397,10 @@ func _separacao() -> Vector3:
 		var minimo := RAIO_PESSOAL * 2.0
 		if dist < minimo:
 			if dist < 0.01:
-				dv = Vector3(randf() - 0.5, 0, randf() - 0.5)
-				dist = 0.01
+				dv = Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)  # no mesmo ponto: cada um pra um lado qualquer
+				dist = 1.0
+				empurra += dv
+				continue
 			empurra += dv / dist * (minimo - dist) / minimo
 	return empurra
 
