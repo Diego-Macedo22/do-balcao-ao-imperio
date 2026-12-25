@@ -3338,5 +3338,8 @@
   "aula_cancelar_cancelar_x": "Cancelar devuelve el mueble a su lugar.",
   "aula_cancelar_ok": "Nada cambia sin confirmar.",
   "aula_pular": "Saltar",
-  "venda_aula": "El material de la clase no se vende. Quítalo en el modo Obra."
+  "venda_aula": "El material de la clase no se vende. Quítalo en el modo Obra.",
+  "obra_refazer": "Rehacer",
+  "obra_refeito": "Rehecho.",
+  "obra_nada_refazer": "Nada que rehacer"
 }

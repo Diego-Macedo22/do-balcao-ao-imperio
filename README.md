@@ -82,7 +82,7 @@ godot --headless res://tests/dia_zero.tscn   # joga o Dia 0 inteiro (`-- cima` o
 godot --headless res://tests/testes_cidade.tscn  # prédios no chão, colisores justos, calçadas (~70 s, fora do rodar.sh)
 godot --headless res://tests/teste_imperio.tscn  # rede, terrenos, banco, gerente (e teste_andares, teste_andar_clientes,
                                              # teste_equipe, teste_grau, teste_asfalto, teste_navegador, teste_cidade_lod)
-godot --headless --fixed-fps 60 res://tests/teste_obra.tscn  # modo Obra com os gestos: paredes, portas, desfazer, save e as 12 aulas
+godot --headless --fixed-fps 60 res://tests/teste_obra.tscn  # modo Obra com os gestos: paredes, portas, desfazer e refazer, save e as 12 aulas
 godot -- --cozinha-teste                     # joga com a cozinha de teste (só na versão de depuração)
 ```
 **Cozinha de teste** (`src/core/modo_teste.gd`): tudo liberado, estoque cheio e todos os equipamentos. **F7/F8** escolhe o prato, **F9** traz um cliente pedindo ele, **F10** repõe o estoque, **F11** põe os equipamentos que faltam. Não existe no jogo exportado.

@@ -63,7 +63,7 @@ ICONES = {
     "cubas_p": u(S + "cuba1", (0, 0, 14)), "cubas_m": u(S + "cuba2", (0, 0, 14)), "cubas_refrigerada": u(S + "cuba3", (0, 0, 14)),
     # modo Obra
     "obra_porta": [("construcao/porta_madeira_moldura.glb", (0, 0, 0), (0, 0, 24), 1), ("construcao/porta_madeira_folha.glb", (-.38, -.17, 0), (0, 0, -32), 1)],
-    **{"obra_" + n: [(S + "obra_" + n, (0, 0, 0), (0, 0, g), 1)] for n, g in (("mover", 14), ("parede", 30), ("comodo", 0), ("apagar", 14), ("tinta", 14), ("piso", 0), ("desfazer", 14), ("aulas", 14))},
+    **{"obra_" + n: [(S + "obra_" + n, (0, 0, 0), (0, 0, g), 1)] for n, g in (("mover", 14), ("parede", 30), ("comodo", 0), ("apagar", 14), ("tinta", 14), ("piso", 0), ("desfazer", 14), ("refazer", -14), ("aulas", 14))},
     # sinais
     "livro_receitas": [(S + "livro_receitas", (0, 0, 0), (-18, 0, 32), 1)],
     **{n: [(S + n, (0, 0, 0), (0, 0, 14), 1)] for n in ("certo", "fechar", "seta_esq", "seta_dir", "estrela", "estrela_vazia", "moeda", "relogio",
@@ -250,6 +250,9 @@ def sinal(nome):
     if nome == "obra_desfazer":
         arc = [(.10 + .62 * math.cos(a), -.16 + .62 * math.sin(a)) for a in np.linspace(math.radians(-110), math.radians(90), 34)] + [(-.42, .46)]
         return [chapa2d(traco(arc, .27), "petroleo", .3), chapa2d(arred([(-1.0, .46), (-.32, 1.0), (-.32, -.08)], .08), "petroleo", .37)]
+    if nome == "obra_refazer":  # o desfazer no espelho
+        arc = [(-.10 - .62 * math.cos(a), -.16 + .62 * math.sin(a)) for a in np.linspace(math.radians(-110), math.radians(90), 34)] + [(.42, .46)]
+        return [chapa2d(traco(arc[::-1], .27), "petroleo", .3), chapa2d(arred([(.32, -.08), (.32, 1.0), (1.0, .46)], .08), "petroleo", .37)]
     if nome == "obra_aulas":  # capacete de obra
         cap = [(math.cos(t) * .84, -.18 + .86 * math.sin(t)) for t in np.linspace(0, math.pi, 26)]
         return [chapa2d(arred(cap, .04), "mostarda", .5), chapa2d(q4(-1.06, -.44, 1.06, -.12, .15), "mostarda", .72),

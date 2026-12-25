@@ -73,6 +73,7 @@ var _bt_trocar: Button
 var _bt_vender: Button
 var _bt_girar: Button
 var _bt_desfazer: Button
+var _bt_refazer: Button
 var _bt_ajuda: Button
 var _bt_giro: Button
 var _selo: PanelContainer  # a faixa de cima (cor do estado)
@@ -219,6 +220,7 @@ func _process(delta: float) -> void:
 		return
 	_conferir = 0.25
 	_olhar_loja()
+	_bt_refazer.disabled = not pode_refazer()
 	if loja.teto != _teto_visto:
 		_aplicar_andar()
 	_baixar_todas()
@@ -348,7 +350,13 @@ func _unhandled_input(e: InputEvent) -> void:
 			_passar(mm.position)
 	elif e is InputEventKey and e.pressed and not e.echo:
 		if (e as InputEventKey).keycode == KEY_Z and (e as InputEventKey).is_command_or_control_pressed():
-			desfazer()
+			if (e as InputEventKey).shift_pressed:
+				refazer()
+			else:
+				desfazer()
+			return
+		if (e as InputEventKey).keycode == KEY_Y and (e as InputEventKey).is_command_or_control_pressed():
+			refazer()
 			return
 		match (e as InputEventKey).keycode:
 			KEY_Q: _girar_vista(-PI / 4.0)
@@ -1391,6 +1399,28 @@ func desfazer() -> void:
 	aconteceu.emit("desfez")
 
 
+## Pela metade (plano ou compra sem confirmar) não refaz: a prévia do jogador não some por engano.
+func pode_refazer() -> bool:
+	return historico.tem_desfeito() and not plano.existe() and not (_sel != null and _sel_nova)
+
+
+## Faz de novo o que acabou de ser desfeito.
+func refazer() -> void:
+	if plano.existe() or (_sel != null and _sel_nova):
+		_tremer()
+		return
+	_soltar_selecao(false)
+	var motivo := historico.refazer(loja)
+	if motivo != "":
+		_dizer(Dados.t(motivo), "erro", 3.0)
+		return
+	_baixar_todas()
+	_aplicar_andar()
+	Visuais.tocar("obra_confirma")
+	_dizer(Dados.t("obra_refeito"), "feito")
+	aconteceu.emit("refez")
+
+
 # --- Tinta e piso -------------------------------------------------------------------------
 
 func _pintar_no(tela: Vector2) -> void:
@@ -1572,6 +1602,10 @@ func _montar_ui() -> void:
 	_bt_desfazer.name = "Desfazer"
 	_bt_desfazer.tooltip_text = Dados.t("obra_desfazer")
 	lateral.add_child(_bt_desfazer)
+	_bt_refazer = Tema.botao_icone("obra_refazer", refazer)
+	_bt_refazer.name = "Refazer"
+	_bt_refazer.tooltip_text = Dados.t("obra_refazer")
+	lateral.add_child(_bt_refazer)
 	_bt_ajuda = Tema.botao_icone("obra_aulas", func(): tutorial.abrir_lista())
 	_bt_ajuda.name = "Aulas"
 	_bt_ajuda.tooltip_text = Dados.t("aula_titulo")

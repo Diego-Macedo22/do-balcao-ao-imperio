@@ -556,6 +556,47 @@ func _desfazer() -> void:
 	checar(contou == 14 and int(Jogo.contadores.get("paredes_feitas", 0)) == 0, "a contagem da missão também volta")
 	m.desfazer()
 	checar(m.estado == "erro" and retrato() == fotos[0], "sem nada pra desfazer: só avisa")
+	for i in range(1, fotos.size()):
+		m.refazer()
+		ok = ok and retrato() == fotos[i] and is_equal_approx(Jogo.dinheiro, dinheiro[i])
+		if not ok:
+			print("   parou ao refazer o passo ", i, " ", Jogo.dinheiro, " era ", dinheiro[i])
+			break
+	checar(ok and int(Jogo.contadores.get("paredes_feitas", 0)) == contou, "refeitas uma a uma: paredes, dinheiro e contagem iguais")
+	m.refazer()
+	checar(m.estado == "erro" and retrato() == fotos[-1], "sem nada pra refazer: só avisa")
+	for i in passos.size():
+		m.desfazer()
+	checar(retrato() == fotos[0] and is_equal_approx(Jogo.dinheiro, dinheiro[0]), "e desfaz tudo outra vez")
+	# sem dinheiro, com prévia na tela, e mudança nova
+	Jogo.dinheiro = 10.0
+	m.refazer()
+	checar(m.estado == "erro" and retrato() == fotos[0] and Jogo.dinheiro == 10.0 and m.historico.tem_desfeito(), "refazer sem dinheiro: avisa, não muda nada e dá pra tentar depois")
+	Jogo.dinheiro = dinheiro[0]
+	m.escolher("parede")
+	arrastar(v(1.5, 1), v(3.5, 1))
+	m.refazer()
+	checar(m.plano.existe() and not m.pode_refazer() and retrato() == fotos[0], "com um plano na tela, refazer espera")
+	m.cancelar()
+	checar(m.pode_refazer(), "cancelar a prévia não perde o refazer")
+	arrastar(v(1.5, 1), v(3.5, 1))
+	m.confirmar()
+	checar(not m.pode_refazer(), "mudança nova: o que tinha pra refazer some")
+	var e := InputEventKey.new()
+	e.keycode = KEY_Z
+	e.ctrl_pressed = true
+	e.pressed = true
+	var com_nova := retrato()
+	m._unhandled_input(e)
+	var sem_nova := retrato()
+	e.shift_pressed = true
+	m._unhandled_input(e)
+	var de_novo := retrato()
+	m.desfazer()
+	e.shift_pressed = false
+	e.keycode = KEY_Y
+	m._unhandled_input(e)
+	checar(sem_nova == fotos[0] and de_novo == com_nova and retrato() == com_nova, "Ctrl+Z, Ctrl+Shift+Z e Ctrl+Y")
 	# móvel comprado, movido e vendido
 	var n := loja.pecas.size()
 	var din := Jogo.dinheiro
@@ -563,6 +604,9 @@ func _desfazer() -> void:
 	m.confirmar()
 	m.desfazer()
 	checar(loja.pecas.size() == n and is_equal_approx(Jogo.dinheiro, din), "compra desfeita devolve tudo")
+	m.refazer()
+	checar(loja.pecas.size() == n + 1 and Jogo.dinheiro < din, "refeita: o móvel volta e é pago de novo")
+	checar(m._ui.find_child("Refazer", true, false) == m._bt_refazer, "o botão fica na tela, embaixo do Desfazer")
 
 
 func _loja_aberta() -> void:
@@ -578,7 +622,24 @@ func _loja_aberta() -> void:
 	checar(paredes().size() == n, "e não sobra pedaço dela")
 	arrastar(v(r.position.x, 2), v(r.position.x + 2, 2))
 	checar(m.plano.motivo == "", "uma que deixa passar, pode (%s)" % m._info.text)
-	m.cancelar()
+	m.confirmar()
+	var com := retrato()
+	m.desfazer()
+	var sem := retrato()
+	var din := Jogo.dinheiro
+	var c := Cliente.new()  # parou bem onde a parede estava
+	c.set_process(false)
+	c.set_physics_process(false)
+	loja.add_child(c)
+	c.global_position = v(r.end.x - 1, 2)  # o segundo arraste puxou a ponta esquerda: a parede ficou na direita
+	loja.clientes.append(c)
+	m.refazer()
+	checar(m.estado == "erro" and retrato() == sem and Jogo.dinheiro == din and m.pode_refazer(), "cliente no lugar: não refaz, não cobra e avisa (%s)" % m._info.text)
+	c.global_position = v(0, 5)
+	m.refazer()
+	checar(com != sem and retrato() == com, "saiu da frente: refaz")
+	loja.clientes.erase(c)
+	c.free()
 	Jogo.fase = "fechada"
 
 

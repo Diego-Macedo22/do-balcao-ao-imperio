@@ -12,7 +12,7 @@ O jogador monta e edita a loja do jeito que quiser. Esta é a lista das mecânic
 | Pintura e piso | The Sims (pintar parede/cômodo), House Flipper (rolo e azulejo) | PC → Reforma: pintura e piso da loja toda | ✅ (por cômodo: depois) |
 | Decoração que vale onde fica | The Sims (ambiente do cômodo) | Charme da loja + enfeite perto da mesa/balcão vale mais (cantinho completo) | ✅ |
 | Limpeza como parte da obra | House Flipper | Dia 0 com a loja abandonada (pó, teias, mofo) | ✅ |
-| Desfazer | The Sims | Botão Desfazer (Ctrl+Z) no modo Obra: até 30 mudanças de parede, porta e móvel, com o dinheiro | ✅ (refazer: não) |
+| Desfazer e refazer | The Sims | Botões Desfazer (Ctrl+Z) e Refazer (Ctrl+Y) no modo Obra: até 30 mudanças de parede, porta e móvel, com o dinheiro | ✅ |
 | Conta-gotas (copiar o móvel) | The Sims | — | depois |
 | Pintura por parede/cômodo | The Sims, House Flipper | — | depois |
 | Segundo andar e área externa | The Sims, Restaurant Tycoon 2 | — | depois |
@@ -70,8 +70,9 @@ num lugar que serve naquela loja, e o passo só anda com a ação de verdade (si
 Dá pra pular, desligar e rever no botão do capacete ou em **Como jogar → Obra**. O material da aula é grátis uma vez (e por isso não rende na
 demolição). O progresso vai no save: `Jogo.aulas_obra`. Texto com tecla tem a versão `_toque` pro celular (`ModoObra._dica`).
 
-### Desfazer (`src/loja/historico_obra.gd`)
+### Desfazer e refazer (`src/loja/historico_obra.gd`)
 Guarda a lista de peças antes e depois de cada mudança e devolve só a diferença. Com a loja aberta, recusa se alguém estiver no lugar.
+Refazer é o passo contrário, guardado na hora de desfazer: cobra de novo, e qualquer mudança nova apaga o que havia pra refazer.
 
 ### Testes
 `tests/teste_obra.tscn` faz os gestos de verdade (dedo desce, arrasta, solta): cômodos de sete tamanhos, os quatro jeitos de arrastar, junções, quinas,

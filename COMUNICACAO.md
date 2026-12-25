@@ -1686,4 +1686,5 @@ Duas observações: o `suporte_vassoura.gd` esconde o visual desde 18/12, então
 - **Dica em texto com tecla** precisa da irmã `_toque`. O `teste_obra` reclama se aparecer tecla no celular.
 - **Duet:** as portas saem de `fontes_blender/portas/portas.py`. Se quiserem caprichar numa, mantenham a dobradiça na origem.
 - **Consertado no caminho:** nas cores para daltônicos em espanhol, "pared" virava "paorange".
+- **Refazer (0.4.1):** `HistoricoObra.refazer`. Quem criar mudança nova na obra chama `historico.guardar(foto de antes, custo)` e ganha os dois.
 - **Falta:** jogar com o dedo, num celular de verdade.

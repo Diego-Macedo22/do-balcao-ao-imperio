@@ -1,13 +1,15 @@
 class_name HistoricoObra
 extends RefCounted
-## Desfazer do modo Obra. Antes de cada mudança tira uma foto do layout (quais peças, onde, de que cor); desfazer volta a
+## Desfazer e refazer do modo Obra. Antes de cada mudança tira uma foto do layout (quais peças, onde, de que cor); desfazer volta a
 ## loja pra foto e acerta o dinheiro e as contagens. As peças do layout são as mesmas entradas do save, então o que elas
 ## guardam (mercadoria do expositor) não é copiado: não dá pra duplicar nada desfazendo.
+## Refazer é o mesmo caminho ao contrário: desfazer guarda a foto de como estava. Mudança nova apaga o que havia pra refazer.
 
 const MAXIMO := 30
 const CHAVES := ["pos", "giro", "comp", "tinta_frente", "tinta_tras"]
 
 var _passos: Array = []
+var _desfeitos: Array = []  # o que dá pra refazer, o último desfeito no fim
 
 
 static func foto(loja: Loja) -> Dictionary:
@@ -27,21 +29,38 @@ func guardar(antes: Dictionary, custo: float, contas := {}) -> void:
 	_passos.append({"foto": antes, "custo": custo, "contas": contas})
 	if _passos.size() > MAXIMO:
 		_passos.pop_front()
+	_desfeitos.clear()
 
 
 func tem() -> bool:
 	return not _passos.is_empty()
 
 
+func tem_desfeito() -> bool:
+	return not _desfeitos.is_empty()
+
+
 func limpar() -> void:
 	_passos.clear()
+	_desfeitos.clear()
 
 
 ## Volta a última mudança. "" = desfez; senão, a chave do motivo (e nada muda).
 func desfazer(loja: Loja) -> String:
-	if _passos.is_empty():
-		return "obra_nada_desfazer"
-	var p: Dictionary = _passos[-1]
+	return "obra_nada_desfazer" if _passos.is_empty() else _trocar(loja, _passos, _desfeitos, "obra_desfaz_dinheiro")
+
+
+## Faz de novo a última mudança desfeita: paga (ou recebe) outra vez.
+func refazer(loja: Loja) -> String:
+	return "obra_nada_refazer" if _desfeitos.is_empty() else _trocar(loja, _desfeitos, _passos, "obra_sem_dinheiro")
+
+
+## Leva a loja pra foto do último passo de `de` e deixa em `para` o passo contrário.
+func _trocar(loja: Loja, de: Array, para: Array, sem_dinheiro: String) -> String:
+	var p: Dictionary = de[-1]
+	var contrario := {"foto": HistoricoObra.foto(loja), "custo": -float(p["custo"]), "contas": {}}
+	for k in p["contas"]:
+		contrario["contas"][k] = -int(p["contas"][k])
 	var pecas: Array = loja.layout["pecas"]
 	var antes: Array = p["foto"]["pecas"]
 	var sai := []  # objetos que não estavam lá
@@ -69,8 +88,9 @@ func desfazer(loja: Loja) -> String:
 	if _atrapalha(loja, entra, volta, sai):
 		return "obra_desfaz_ocupado"
 	if float(p["custo"]) < 0.0 and Jogo.dinheiro < -float(p["custo"]):
-		return "obra_desfaz_dinheiro"
-	_passos.pop_back()
+		return sem_dinheiro
+	de.pop_back()
+	para.append(contrario)
 	for o: ObjetoLoja in sai:
 		if o is Expositor:
 			Mercadoria.esvaziar(o.get_meta("dados"))

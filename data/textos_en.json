@@ -3338,5 +3338,8 @@
   "aula_cancelar_cancelar_x": "Cancel puts it back where it was.",
   "aula_cancelar_ok": "Nothing changes until you confirm.",
   "aula_pular": "Skip",
-  "venda_aula": "Lesson material cannot be sold. Remove it in Build mode."
+  "venda_aula": "Lesson material cannot be sold. Remove it in Build mode.",
+  "obra_refazer": "Redo",
+  "obra_refeito": "Redone.",
+  "obra_nada_refazer": "Nothing to redo"
 }

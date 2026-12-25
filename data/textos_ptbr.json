@@ -2783,5 +2783,8 @@
   "aula_cancelar_cancelar_x": "Cancelar devolve o móvel pro lugar de antes.",
   "aula_cancelar_ok": "Nada se perde sem confirmar.",
   "aula_pular": "Pular",
-  "venda_aula": "Material da aula não se vende. Tire no modo Obra."
+  "venda_aula": "Material da aula não se vende. Tire no modo Obra.",
+  "obra_refazer": "Refazer",
+  "obra_refeito": "Refeito.",
+  "obra_nada_refazer": "Nada pra refazer"
 }
