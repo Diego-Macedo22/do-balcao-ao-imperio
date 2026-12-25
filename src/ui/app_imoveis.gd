@@ -3,7 +3,7 @@ extends RefCounted
 ## Casa Nova Imóveis: a cidade vista de cima com um pino em cada lote, a lista filtrada por bairro e a ficha do
 ## escolhido (PainelImovel, a mesma da placa no terreno).
 
-const MAPA := Vector2(620, 560)
+const MAPA := Vector2(560, 506)
 
 static var filtro := "todos"
 static var escolhido := ""
@@ -54,7 +54,8 @@ static func montar(pc: TelaComputador, area: VBoxContainer) -> void:
 static func _mapa(loja: Loja, ids: Array, refazer: Callable) -> Control:
 	var c := Control.new()
 	c.name = "Mapa"
-	c.custom_minimum_size = MAPA
+	var tam := MAPA * (1.0 if Acesso.escala_texto <= 1.0 else 0.9)  # letra maior: a ficha do lado precisa do lugar
+	c.custom_minimum_size = tam
 	c.clip_contents = true
 	c.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var fundo := ColorRect.new()
@@ -64,7 +65,7 @@ static func _mapa(loja: Loja, ids: Array, refazer: Callable) -> Control:
 	c.add_child(fundo)
 	if loja == null or loja.cidade == null:
 		return c
-	var foto := TelaMapa.fotografar(loja, MAPA)
+	var foto := TelaMapa.fotografar(loja, tam)
 	c.add_child(foto)
 	var img := TextureRect.new()
 	img.texture = foto.get_texture()
@@ -78,13 +79,13 @@ static func _mapa(loja: Loja, ids: Array, refazer: Callable) -> Control:
 	pinos.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.add_child(pinos)
 	pinos.draw.connect(func():
-		var eu := TelaMapa.ponto_no_mapa(loja.jogador.global_position, MAPA)
+		var eu := TelaMapa.ponto_no_mapa(loja.jogador.global_position, tam)
 		pinos.draw_circle(eu, 9, Color.WHITE)
 		pinos.draw_circle(eu, 6, Color("#3D8FC4")))
 	for i in ids:
 		if not marcas.has(i):
 			continue
-		var p := TelaMapa.ponto_no_mapa(marcas[i]["pos"], MAPA)
+		var p := TelaMapa.ponto_no_mapa(marcas[i]["pos"], tam)
 		var b := Button.new()
 		b.name = "Pino_" + i
 		b.flat = true

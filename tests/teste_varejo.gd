@@ -32,7 +32,7 @@ func _ready() -> void:
 	Dados.config["cartao_receita_nova"] = false
 	Dados.config["cidade"] = {"ligada": false, "perto": 170.0}
 	Dados.config["chance_sujeira_por_cliente"] = 0.0
-	var testes: Array[Callable] = [_dados, _construir, _primeira_compra, _expor, _vender_na_mao, _jogador_atende, _fornecedor, _equipe_toca, _moveis_do_ramo, _dicas, _dois_no_caixa, _fecha_no_meio, _computador, _filial, _rede, _balanco, _campeonato, _save]
+	var testes: Array[Callable] = [_dados, _construir, _primeira_compra, _expor, _vender_na_mao, _jogador_atende, _fornecedor, _equipe_toca, _moveis_do_ramo, _malha_leve, _dicas, _dois_no_caixa, _fecha_no_meio, _computador, _telas_cabem, _filial, _rede, _balanco, _campeonato, _save]
 	if _pasta != "":
 		testes.assign([_prints if args[0] == "prints" else _telas])
 	elif args.size() > 0:
@@ -424,6 +424,82 @@ func _moveis_do_ramo() -> void:
 
 
 ## As dicas da primeira visita: aparecem na hora certa, apontam o lugar e percebem quando foi feito.
+## Móvel com seis materiais vira um ou dois desenhos, e continua dando pra pintar parte por parte.
+func _malha_leve() -> void:
+	await _abrir("esp_avenida", 11, ["vendedor", "gerente"])
+	var g := loja.pecas.filter(func(p): return str(p.id_peca) == "gondola")[0] as ObjetoLoja
+	var mi := g.visual.find_child("Mesh", true, false) as MeshInstance3D
+	var inteira := MalhaLeve.inteira(mi)
+	checar(inteira.get_surface_count() >= 4 and mi.mesh.get_surface_count() <= 2, "gôndola: %d materiais, %d desenhos" % [inteira.get_surface_count(), mi.mesh.get_surface_count()])
+	var tri := func(m: Mesh) -> int:
+		var n := 0
+		for s in m.get_surface_count():
+			n += (m as ArrayMesh).surface_get_array_index_len(s)
+		return n
+	checar(tri.call(inteira) == tri.call(mi.mesh) and inteira.get_aabb().is_equal_approx(mi.mesh.get_aabb()), "sem perder nenhum triângulo")
+	var outra := loja.pecas.filter(func(p): return str(p.id_peca) == "gondola")[-1] as ObjetoLoja
+	checar(outra != g and (outra.visual.find_child("Mesh", true, false) as MeshInstance3D).mesh == mi.mesh, "peça igual usa a mesma malha")
+	var partes := Acabamentos.componentes(g.visual)
+	checar(partes.has("pintura") and partes.has("metal"), "a obra ainda vê as partes: %s" % [partes])
+	var antes := mi.mesh
+	loja.acabar(g, "pintura", "tinta/" + str(Acabamentos.familia("tinta").keys()[0]))
+	checar(mi.mesh != antes and mi.mesh.get_surface_count() <= 2, "pintou uma parte: outra malha, igualmente leve")
+	loja.acabar(g, "pintura", "")
+	checar(mi.mesh == antes, "voltou pra cor de fábrica: a mesma de antes")
+	var f := loja.funcionarios_nos[0] as Node3D
+	var malhas := f.find_child("Skeleton3D", true, false).find_children("*", "MeshInstance3D", true, false)
+	checar(malhas.size() <= 4, "funcionário vestido: %d malhas no corpo" % malhas.size())
+
+
+## Nenhum aplicativo do computador pode empurrar a janela pra fora do monitor: três idiomas, letra normal e muito grande.
+func _telas_cabem() -> void:
+	await _abrir("esp_avenida", 11, ["vendedor", "caixa"])
+	Jogo.dinheiro = 9000.0
+	for s: String in Mercadoria.dados()["setores"]:
+		Mercadoria.abrir_setor(s) if Mercadoria.motivo_setor(s) == "" else null
+	Mercadoria.estado()["verba_inicial"] = 9000.0
+	(Negocio.atual() as NegocioVarejo).preparar_unidade()
+	Campeonato.atualizar()
+	for i in 3:
+		Jogo.dia += 1
+		Campeonato.atualizar()
+	for idioma: String in Dados.IDIOMAS:
+		Dados.definir_idioma(idioma, false)
+		for letra in [0, 2]:
+			Acesso.definir("texto", letra, false)
+			loja.abrir_computador()
+			var pc := loja._tela_aberta as TelaComputador
+			var vazou := []
+			for app: String in TelaComputador.apps():
+				for aba: String in TelaComputador.APPS[app]["abas"]:
+					for parte: String in ["time", "vagas", "operacao"] if aba == "equipe" else [""]:
+						if parte != "":
+							AppEquipe.aba = parte
+						pc._mostrar_aba(aba)
+						await _quadros(3)
+						if pc._janela.size.x > pc._janela.custom_minimum_size.x + 1.0 or pc._janela.size.y > pc._janela.custom_minimum_size.y + 1.0:
+							vazou.append("%s%s +%s %s" % [aba, parte, pc._janela.size - pc._janela.custom_minimum_size, _culpado(pc._area)])
+			checar(vazou.is_empty(), "%s, letra %d: %s" % [idioma, letra, "todas as abas cabem" if vazou.is_empty() else "\n      ".join(vazou)])
+			AppEquipe.aba = "time"
+			loja.fechar_tela()
+			await _quadros(2)
+	Acesso.definir("texto", 0, false)
+	Dados.definir_idioma("pt", false)
+
+
+## Quem pede a largura toda: desce pelo filho mais largo até a peça que não encolhe.
+func _culpado(c: Control) -> String:
+	var r := ""
+	while c != null:
+		r += "/%s(%d)" % [c.get("text") if c is Label or c is Button else c.name, c.get_combined_minimum_size().x]
+		var maior: Control = null
+		for f in c.get_children():
+			if f is Control and (f as Control).visible and (maior == null or (f as Control).get_combined_minimum_size().x > maior.get_combined_minimum_size().x):
+				maior = f
+		c = maior
+	return r
+
+
 func _dicas() -> void:
 	await _abrir()
 	var d := loja.dicas
@@ -739,8 +815,14 @@ func _prints() -> void:
 	await _foto("cima")
 
 
-## `-- telas <pasta>`: fotos das telas da loja (catálogo, compras, vendas, liga, atendimento, caixa, balanço, obra).
+## `-- telas <pasta> [en|es] [grande]`: fotos das telas da loja (catálogo, compras, vendas, liga, atendimento, caixa,
+## balanço, obra), no idioma e com a letra pedidos. Com `--resolution 1600x720` sai na proporção do celular.
 func _telas() -> void:
+	for a in OS.get_cmdline_user_args():
+		if Dados.IDIOMAS.has(a):
+			Dados.definir_idioma(a, false)
+		elif a == "grande":
+			Acesso.definir("texto", 2, false)
 	await _abrir("esp_avenida", 11, ["vendedor", "caixa"])
 	Jogo.dinheiro = 9000.0
 	for s: String in ["quadra", "academia", "natacao"]:
@@ -774,6 +856,13 @@ func _telas() -> void:
 				_bt(pc, "Sugestao").pressed.emit()
 				await _quadros(40)
 			await _foto("pc_" + a)
+			if a == "equipe":
+				for parte in ["vagas", "operacao"]:
+					AppEquipe.aba = parte
+					pc._mostrar_aba(a)
+					await _quadros(40)
+					await _foto("pc_equipe_" + parte)
+				AppEquipe.aba = "time"
 		loja.fechar_tela()
 		await _quadros(3)
 	var j := loja.jogador
@@ -795,6 +884,8 @@ func _telas() -> void:
 	await _foto("atende")
 	loja.fechar_tela()
 	await _quadros(2)
+	for id: String in Mercadoria.produtos().slice(0, 3):
+		c.sacola.append({"p": id, "k": Mercadoria.chave(id, 0, Mercadoria.tamanhos(id).keys()[0]), "preco": Mercadoria.preco(id)})
 	c.estado = "caixa"
 	c.reservado = false
 	c._rota.clear()

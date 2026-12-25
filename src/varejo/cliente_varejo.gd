@@ -268,7 +268,7 @@ func pagar(capricho := 0.5) -> void:
 	Jogo.contar("vendas_varejo", sacola.size())
 	Mercadoria.hoje()["clientes"] = int(Mercadoria.hoje()["clientes"]) + 1
 	(Jogo.registro.get("clientes", []) as Array).append({"nome": "#%d %s" % [numero, nome_perfil()], "nota": snappedf(nota, 0.1), "gorjeta": 0.0,
-		"texto": Dados.t("vj_itens", {"n": sacola.size(), "v": Dados.reais(valor)})})
+		"texto": Dados.t("vj_itens" if sacola.size() != 1 else "vj_item", {"n": sacola.size(), "v": Dados.reais(valor)})})
 	Cara.zangar(_corpo, false)
 	if nota >= 4.0:
 		Efeitos.coracoes(loja, global_position + Vector3.UP * 2.1)
@@ -360,7 +360,7 @@ func _atualizar_textos(delta: float) -> void:
 		match estado:
 			"chamando": _balao.text = "👋 " + Mercadoria.nome_tipo(op["p"]) + (" · " + (tam if _sabe_o_pe() else "?") if tam != "U" else "")
 			"buscando": _balao.text = "… %s %s" % [Mercadoria.nome(op["p"]), Mercadoria.texto_tam(tam)]
-			"caixa": _balao.text = Dados.t("vj_itens", {"n": sacola.size(), "v": Dados.reais(total())})
+			"caixa": _balao.text = Dados.t("vj_itens" if sacola.size() != 1 else "vj_item", {"n": sacola.size(), "v": Dados.reais(total())})
 			_: _balao.text = ""
 	_anel.visible = estado in ["chamando", "buscando", "fila_caixa", "caixa"]
 	if _anel.visible:

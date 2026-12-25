@@ -2549,7 +2549,7 @@
   "equipe_mais_estoquista": "Boxes come in from the sidewalk twice as fast.",
   "equipe_mais_supervisor": "Each supervisor looks after part of the floor.",
   "atr_vendas": "Sales",
-  "atr_produto": "Product knowledge",
+  "atr_produto": "Products",
   "atr_comunicacao": "Communication",
   "vtime_camisa": "{time} jersey",
   "letreiro_esportes": "EMPIRE SPORTS",
@@ -3040,7 +3040,7 @@
   "vfor_pechinchar": "Haggle:",
   "vfor_topou": "Deal: {n}% off!",
   "vfor_recusou": "No can do, boss. Full price.",
-  "vfor_preco": "costs R$ {c} · you sell at R$ {v}",
+  "vfor_preco": "costs R$ {c} · you sell at R$ {v}",
   "vfor_tenho": "have {n} · sells {g}/day",
   "vfor_total": "{n} items · R$ {s} + freight R$ {f} = R$ {v}",
   "vfor_pedir": "Place the order",
@@ -3183,5 +3183,6 @@
   "rede_estoque_pecas": "{n} on display + {r} in stock",
   "rede_cmv": "Cost of goods sold",
   "aviso_funcionario_queimou_pizza": "{nome} forgot the pizza in the oven and threw it away.",
-  "vfor_lote": "lot of {n}: R$ {l} (R$ {c} each) · sells at R$ {v}"
+  "vfor_lote": "lot of {n}: R$ {l} (R$ {c} each) · sells at R$ {v}",
+  "vj_item": "1 item · R$ {v}"
 }

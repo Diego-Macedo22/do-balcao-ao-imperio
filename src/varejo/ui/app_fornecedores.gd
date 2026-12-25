@@ -126,8 +126,10 @@ static func _linha_produto(pc: TelaComputador, pai: Control, id: String) -> void
 	d.add_child(n)
 	var lote := Mercadoria.lote(id)
 	var custa := Fornecedores.preco(forn, id)
-	d.add_child(AppKit.rot(Dados.t("vfor_lote" if lote > 1 else "vfor_preco", {"n": lote, "l": Dados.reais(custa * lote), "c": Dados.reais(custa), "v": Dados.reais(Mercadoria.preco(id))}), 15))
-	var hs := AppKit.linha(d, 6)
+	d.add_child(AppKit.paragrafo(Dados.t("vfor_lote" if lote > 1 else "vfor_preco", {"n": lote, "l": Dados.reais(custa * lote), "c": Dados.reais(custa), "v": Dados.reais(Mercadoria.preco(id))}), 15))
+	var hs := HFlowContainer.new()
+	hs.add_theme_constant_override("h_separation", 6)
+	d.add_child(hs)
 	hs.add_child(AppKit.rot(Dados.t("vfor_tenho", {"n": Mercadoria.total(id), "g": "%.1f" % Mercadoria.vendas_por_dia(id)}), 14, Tema.fraco(0.8)))
 	var s := AppVarejo.situacao(id)
 	if not s.is_empty():

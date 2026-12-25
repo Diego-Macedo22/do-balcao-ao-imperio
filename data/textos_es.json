@@ -1067,7 +1067,7 @@
  "app_moveis_slogan": "muebles y decoración para tu local",
  "app_feira": "Mercado Express",
  "app_feira_slogan": "ingredientes fresquitos en tu puerta",
- "app_equipe": "Empleos & Cía.",
+ "app_equipe": "Empleos",
  "app_equipe_slogan": "contrata y cuida a tu equipo",
  "app_banco": "Banco Ciruela",
  "app_banco_slogan": "tu dinero sin complicaciones",
@@ -2549,7 +2549,7 @@
   "equipe_mais_estoquista": "Las cajas de la acera entran el doble de rápido.",
   "equipe_mais_supervisor": "Cada supervisor cuida una parte de la sala.",
   "atr_vendas": "Ventas",
-  "atr_produto": "Conocimiento del producto",
+  "atr_produto": "Producto",
   "atr_comunicacao": "Comunicación",
   "vtime_camisa": "Camiseta {time}",
   "letreiro_esportes": "IMPERIO DEPORTES",
@@ -3040,7 +3040,7 @@
   "vfor_pechinchar": "Regatear:",
   "vfor_topou": "¡Hecho: {n}% de descuento!",
   "vfor_recusou": "Así no se puede, jefe. Precio completo.",
-  "vfor_preco": "cuesta R$ {c} · vendes a R$ {v}",
+  "vfor_preco": "cuesta R$ {c} · vendes a R$ {v}",
   "vfor_tenho": "hay {n} · salen {g}/día",
   "vfor_total": "{n} piezas · R$ {s} + flete R$ {f} = R$ {v}",
   "vfor_pedir": "Hacer el pedido",
@@ -3183,5 +3183,6 @@
   "rede_estoque_pecas": "{n} en la tienda + {r} en el depósito",
   "rede_cmv": "Costo de lo vendido",
   "aviso_funcionario_queimou_pizza": "{nome} olvidó la pizza en el horno y la tiró.",
-  "vfor_lote": "lote de {n}: R$ {l} (R$ {c} c/u) · se vende a R$ {v}"
+  "vfor_lote": "lote de {n}: R$ {l} (R$ {c} c/u) · se vende a R$ {v}",
+  "vj_item": "1 pieza · R$ {v}"
 }

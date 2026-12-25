@@ -49,7 +49,10 @@ static func _conta(corpo: Control, refazer: Callable) -> void:
 		c.get_parent().name = "Caixa_" + id
 		var tem := float(Imperio.campo(id, "dinheiro"))
 		AppKit.par(c, Imperio.nome(id), AppKit.dinheiro(tem), AppKit.cor_do_valor(tem), 21)
-		var h := AppKit.linha(c, 6)
+		var h := HFlowContainer.new()
+		h.add_theme_constant_override("h_separation", 6)
+		h.add_theme_constant_override("v_separation", 6)
+		c.add_child(h)
 		for par in [[1.0, "banco_por_na_conta", tem], [-1.0, "banco_tirar_da_conta", Banco.conta()]]:
 			h.add_child(AppKit.rot(Dados.t(par[1]), 16, Tema.fraco(0.75)))
 			for q in [100.0, 500.0, -1.0]:

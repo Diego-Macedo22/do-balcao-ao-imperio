@@ -97,7 +97,7 @@ static func barras(d: Dictionary, letra := 16, comparar := {}) -> VBoxContainer:
 static func barra(id: String, valor: float, letra := 16, melhor := -1.0) -> Control:
 	var h := _fileira(8)
 	var nome := linha(Dados.t("atr_" + id), letra)
-	nome.custom_minimum_size.x = letra * 7.0
+	nome.custom_minimum_size.x = Tema.tamanho(letra) * 7.0
 	nome.size_flags_horizontal = Control.SIZE_FILL
 	h.add_child(nome)
 	var b := trilho(valor / 100.0, COR_ATRIBUTO.get(id, Tema.DESTAQUE), letra * 0.75)
@@ -194,7 +194,7 @@ static func deitada(d: Dictionary, foto: FotoFuncionario, tam: Vector2, ao_abrir
 	var esq := _coluna(5)
 	esq.size_flags_horizontal = Control.SIZE_FILL
 	h.add_child(esq)
-	esq.add_child(retrato(d, foto, Vector2(136, tam.y - 88)))
+	esq.add_child(retrato(d, foto, Vector2(136, 174)))
 	var rar := linha(Dados.t("raridade_" + Carreira.RARIDADES[Carreira.raridade(d)]), 17, cor(d).darkened(0.25), true)
 	esq.add_child(rar)
 	esq.add_child(linha(Dados.t("equipe_salario", {"v": "%.0f" % Carreira.salario_do_dia(d)}), 17, Color.TRANSPARENT, true))

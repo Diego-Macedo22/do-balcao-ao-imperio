@@ -51,7 +51,7 @@ static func _catalogo(pc: TelaComputador, area: VBoxContainer) -> void:
 	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var rol := AppKit.rolagem(h)
 	var g := GridContainer.new()
-	g.columns = 4
+	g.columns = 4 if Acesso.escala_texto <= 1.0 else 3  # letra maior: a ficha do lado precisa do lugar
 	g.add_theme_constant_override("h_separation", 8)
 	g.add_theme_constant_override("v_separation", 8)
 	rol.add_child(g)

@@ -36,10 +36,8 @@ func _pedir() -> void:
 	if _palco == null or not is_instance_valid(_palco):
 		_palco = Vitrine.new(Vector2i(224, 224))
 		_palco.name = "FotosDeProduto"
+		_palco.ready.connect(_palco.fotografar.bind([]))  # até ele entrar na cena os pedidos esperam na fila, em ordem
 		get_tree().root.add_child.call_deferred(_palco)
-		await get_tree().process_frame
-	if not is_inside_tree():
-		return
 	if not _palco.foto_pronta.is_connected(_chegou):
 		_palco.foto_pronta.connect(_chegou)
 	_palco.fotografar([chave])

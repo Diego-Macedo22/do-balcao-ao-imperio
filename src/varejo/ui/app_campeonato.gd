@@ -32,9 +32,8 @@ static func montar(pc: TelaComputador, area: VBoxContainer) -> void:
 		var l := AppKit.linha(c, 6)
 		for lado in 2:
 			var id := str(j[lado * 2])
-			var n := AppKit.rot(str(Campeonato.time(id)["nome"]), 15)
-			n.custom_minimum_size.x = 145
-			n.clip_text = true
+			var n := AppKit.paragrafo(str(Campeonato.time(id)["nome"]), 15)  # nome comprido quebra em duas linhas
+			n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if lado == 0 else HORIZONTAL_ALIGNMENT_LEFT
 			if lado == 0:
 				l.add_child(n)

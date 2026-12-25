@@ -1994,7 +1994,7 @@
   "equipe_mais_estoquista": "As caixas da calçada entram duas vezes mais rápido.",
   "equipe_mais_supervisor": "Cada supervisor cuida de um pedaço do salão.",
   "atr_vendas": "Vendas",
-  "atr_produto": "Conhecimento do produto",
+  "atr_produto": "Produto",
   "atr_comunicacao": "Comunicação",
   "vtime_camisa": "Camisa {time}",
   "letreiro_esportes": "IMPÉRIO ESPORTES",
@@ -2485,7 +2485,7 @@
   "vfor_pechinchar": "Pechinchar:",
   "vfor_topou": "Fechado: {n}% de desconto!",
   "vfor_recusou": "Aí não dá, chefe. Preço cheio.",
-  "vfor_preco": "custa R$ {c} · você vende a R$ {v}",
+  "vfor_preco": "custa R$ {c} · você vende a R$ {v}",
   "vfor_tenho": "tem {n} · sai {g}/dia",
   "vfor_total": "{n} peças · R$ {s} + frete R$ {f} = R$ {v}",
   "vfor_pedir": "Fazer o pedido",
@@ -2628,5 +2628,6 @@
   "rede_estoque_pecas": "{n} na loja + {r} no estoque",
   "rede_cmv": "Custo do que vendeu",
   "aviso_funcionario_queimou_pizza": "{nome} esqueceu a pizza no forno e jogou fora.",
-  "vfor_lote": "lote de {n}: R$ {l} (R$ {c} cada) · vende a R$ {v}"
+  "vfor_lote": "lote de {n}: R$ {l} (R$ {c} cada) · vende a R$ {v}",
+  "vj_item": "1 peça · R$ {v}"
 }

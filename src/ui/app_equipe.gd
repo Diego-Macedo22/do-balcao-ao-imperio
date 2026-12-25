@@ -123,7 +123,7 @@ static func _rolar(pai: Control, colunas := 3) -> GridContainer:
 
 static func _time(pc: TelaComputador, area: VBoxContainer, foto: FotoFuncionario) -> void:
 	var g := _rolar(area)
-	var tam := Vector2(LARGURA / 3.0 - 12.0, 262)
+	var tam := Vector2(LARGURA / 3.0 - 12.0, 262.0 * Acesso.escala_texto)
 	for funcao in Negocio.atual().cargos():  # os do mesmo cargo juntos
 		for f in Jogo.do_cargo(funcao):
 			g.add_child(CartaFuncionario.deitada(f, foto, tam, abrir_ficha.bind(pc, str(f["id"]))))
@@ -150,13 +150,14 @@ static func _vagas(pc: TelaComputador, area: VBoxContainer, foto: FotoFuncionari
 				break
 	if cargo == "":
 		cargo = "zelador"
-	var h := CartaFuncionario._fileira(6)
+	var h := HFlowContainer.new()  # com oito cargos (ou letra grande) os que não cabem descem pra outra fileira
+	h.add_theme_constant_override("h_separation", 6)
+	h.add_theme_constant_override("v_separation", 6)
 	area.add_child(h)
 	for f in Negocio.atual().cargos():
 		var trava := _trava(f)
 		var b := Tema.botao("%s · %s" % [Dados.t("funcao_" + f), _ocupadas(f)] if trava == "" else trava, abrir_vagas.bind(pc, f), Vector2(150, 42))
 		b.name = "Cargo_" + f
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.disabled = trava != ""
 		b.tooltip_text = "%s: %s" % [Dados.t("funcao_" + f), Dados.t("pc_dica_" + f)]
 		Tema.letra(b, 16)
