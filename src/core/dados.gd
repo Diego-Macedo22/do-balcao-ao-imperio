@@ -1,5 +1,21 @@
 extends Node
-## Carrega os arquivos de data/*.json (conteúdo do jogo) e oferece os textos traduzidos.
+## Carrega os arquivos de data/*.json (conteúdo do jogo) e oferece os textos no idioma escolhido.
+##
+## Idiomas: o português (data/textos_ptbr.json) é a referência. Cada outro idioma tem dois arquivos:
+## - data/textos_<id>.json: as mesmas chaves do português. Chave que faltar aparece em português, nunca vazia;
+## - data/conteudo_<id>.json: o que tem texto fora dali (falas dos clientes, cores e materiais, ruas do delivery).
+## Texto novo: ponha nos três arquivos e rode fontes_dados/conferir_idiomas.py. Quem guarda texto num nó que
+## fica na tela (HUD, etiqueta 3D) escuta `idioma_mudou` e escreve de novo.
+
+signal idioma_mudou
+
+const IDIOMAS := {"pt": "Português (Brasil)", "en": "English", "es": "Español"}  # cada um no próprio nome
+const IDIOMA_PADRAO := "pt"
+
+static var arquivo_opcoes := "user://opcoes.cfg"  # idioma e acessibilidade (Acesso); os testes trocam
+
+var idioma := IDIOMA_PADRAO
+var trocar_verde := false  # cores para daltônicos: o "bom" vira azul na tela, e as instruções dizem azul (Acesso)
 
 var config: Dictionary = {}
 var ramos: Dictionary = {}
@@ -33,6 +49,79 @@ func carregar() -> void:
 	progressao = _ler("res://data/progressao.json")
 	mundo = _ler("res://data/pratos_mundo.json")
 	_juntar_mundo()
+	var cfg := ConfigFile.new()
+	cfg.load(arquivo_opcoes)
+	definir_idioma(str(cfg.get_value("geral", "idioma", IDIOMA_PADRAO)), false)
+
+
+# --- Idioma -----------------------------------------------------------------------------------------
+
+## Troca o idioma na hora (quem está na tela escuta `idioma_mudou`) e guarda a escolha no aparelho.
+func definir_idioma(id: String, salvar := true) -> void:
+	if not IDIOMAS.has(id):
+		id = IDIOMA_PADRAO
+	idioma = id
+	textos = _ler("res://data/textos_ptbr.json")
+	var outro := {}
+	if id != IDIOMA_PADRAO:
+		textos.merge(_ler("res://data/textos_%s.json" % id), true)
+		outro = _ler("res://data/conteudo_%s.json" % id)
+	_traduzir_conteudo(outro)
+	if salvar:
+		var cfg := ConfigFile.new()
+		cfg.load(arquivo_opcoes)
+		cfg.set_value("geral", "idioma", id)
+		cfg.save(arquivo_opcoes)
+	idioma_mudou.emit()
+
+
+## Falas, nomes de cor e ruas: volta pro português do arquivo e põe a tradução por cima ({} = fica o português).
+func _traduzir_conteudo(novo: Dictionary) -> void:
+	var cli := _ler("res://data/clientes.json")
+	for k: String in cli:
+		if k.begins_with("falas_"):
+			clientes[k] = (novo.get("clientes", {}) as Dictionary).get(k, cli[k])
+	var originais := {}
+	for f in _ler("res://data/clientes_fixos.json").get("fixos", []):
+		originais[f["id"]] = f
+	for f in clientes_fixos.get("fixos", []):
+		var t: Dictionary = (novo.get("clientes_fixos", {}) as Dictionary).get(f["id"], {})
+		for k in ["falas", "modificacao_fixa"]:
+			f[k] = t.get(k, originais[f["id"]][k])
+	var aca := _ler("res://data/acabamentos.json")
+	for fam in acabamentos.get("familias", {}):
+		var t: Dictionary = (novo.get("familias", {}) as Dictionary).get(fam, {})
+		for cor in acabamentos["familias"][fam]:
+			if acabamentos["familias"][fam][cor] is Dictionary:
+				acabamentos["familias"][fam][cor]["nome"] = t.get(cor, aca["familias"][fam][cor]["nome"])
+	for c in acabamentos.get("componentes", {}):
+		if acabamentos["componentes"][c] is Dictionary and acabamentos["componentes"][c].has("nome"):
+			acabamentos["componentes"][c]["nome"] = (novo.get("componentes", {}) as Dictionary).get(c, aca["componentes"][c]["nome"])
+	if config.has("delivery"):
+		config["delivery"]["ruas"] = novo.get("ruas", _ler("res://data/config.json")["delivery"]["ruas"])
+
+
+## Instrução que manda esperar o "verde" diz a cor que está mesmo na tela. Cheiro-verde e caldo verde são comida.
+const INSTRUCOES := ["mini_", "chef_", "tut_", "dica_", "ajuda_", "receitas_pass", "obra_dica", "corte_"]
+
+
+func _cor_na_tela(chave: String, texto: String) -> String:
+	if not INSTRUCOES.any(func(p): return chave.begins_with(p)):
+		return texto
+	if chave.begins_with("obra_dica"):  # na obra, o "não cabe" vermelho vira laranja
+		for par in [["vermelho", "laranja"], ["red", "orange"], ["rojo", "naranja"]]:
+			texto = texto.replace(par[0], par[1])
+	var troca: Array = {"en": ["green", "blue"]}.get(idioma, ["verde", "azul"])
+	var r := RegEx.create_from_string("(?i)(?<![\\w-])%s(?![\\w-])" % troca[0])
+	var saida := ""
+	var de := 0
+	for m in r.search_all(texto):
+		var nova: String = troca[1]
+		if m.get_string()[0] != m.get_string()[0].to_lower():
+			nova = nova.capitalize()
+		saida += texto.substr(de, m.get_start() - de) + nova
+		de = m.get_end()
+	return saida + texto.substr(de)
 
 
 ## Põe os pratos do mundo no cardápio, nos produtos, na progressão e no estoque: daqui pra frente são pratos como os outros.
@@ -79,9 +168,11 @@ func _ler(caminho: String) -> Dictionary:
 	return conteudo
 
 
-## Texto da tela pela chave do textos_ptbr.json. Se faltar, mostra a própria chave.
+## Texto da tela pela chave, no idioma escolhido. Se faltar, sai em português; se nem lá tiver, a própria chave.
 func t(chave: String, args: Dictionary = {}) -> String:
 	var texto := str(textos.get(chave, chave))
+	if trocar_verde:
+		texto = _cor_na_tela(chave, texto)
 	if args.is_empty():
 		return texto
 	return texto.format(args)
@@ -105,13 +196,20 @@ func nome_receita(id: String) -> String:
 	return t("receita_" + id)
 
 
-## 1234.5 -> "1.234,50" (dinheiro no formato brasileiro)
+## 1234.5 -> "1.234,50"; em inglês, "1,234.50". A moeda continua o real.
 func reais(valor: float) -> String:
+	var milhar := "," if idioma == "en" else "."
 	var negativo := valor < 0.0
 	var centavos := int(round(absf(valor) * 100.0))
 	var inteiro := str(centavos / 100)
 	var com_pontos := ""
 	while inteiro.length() > 3:
-		com_pontos = "." + inteiro.right(3) + com_pontos
+		com_pontos = milhar + inteiro.right(3) + com_pontos
 		inteiro = inteiro.left(inteiro.length() - 3)
-	return ("-" if negativo else "") + inteiro + com_pontos + ",%02d" % (centavos % 100)
+	return ("-" if negativo else "") + inteiro + com_pontos + ("." if idioma == "en" else ",") + "%02d" % (centavos % 100)
+
+
+## 3.5 -> "3,5" (em inglês, "3.5").
+func decimal(valor: float, casas := 1) -> String:
+	var s := "%.*f" % [casas, valor]
+	return s if idioma == "en" else s.replace(".", ",")

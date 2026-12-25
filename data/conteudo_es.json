@@ -1,0 +1,287 @@
+{
+ "clientes": {
+  "falas_descricao": [
+   "¡Quiero ese que lleva {ings}!",
+   "Dame el que trae {ings}, ¿sabes cuál?",
+   "El de {ings}... ¡ese mismo!",
+   "¡Que no falte {ing1}, eh! Es para: {item}.",
+   "¿Sabes cuál es el de {ings}? ¡Pues ese quiero!"
+  ],
+  "falas_charme": [
+   "¡Qué lugar tan lindo!",
+   "¡Me encanta la decoración!",
+   "¡Qué rico huele aquí adentro!",
+   "¡Qué acogedor es esto!",
+   "Voy a tomar una foto, ¿puedo?"
+  ],
+  "falas_pedido": [
+   "¡Dame {item}, por favor!",
+   "Voy a querer {item}.",
+   "¡{item}, y con mucho cariño, jefe!",
+   "Mmm... {item}. Eso. {item}.",
+   "Me muero de hambre. ¡{item}, rapidito!",
+   "Mi abuela recomienda esto: {item}. A ver si tiene razón."
+  ],
+  "falas_modificacao": [
+   "¡Sin {ing}!",
+   "Ah, y sin {ing}, ¿sí?",
+   "Pero sin nada de {ing}, por favor.",
+   "Si trae {ing}, lloro."
+  ],
+  "falas_pedacos": [
+   "¡Cortada en {n}, por favor!",
+   "¡En {n} porciones!",
+   "¿Me la cortas en {n}?"
+  ],
+  "falas_fritas": [
+   "¡Y unas papas!",
+   "Con papas fritas, por favor.",
+   "¡Y no escatimes con las papas!"
+  ],
+  "falas_bebida": [
+   "¡Y {bebida}!",
+   "Para tomar, {bebida}.",
+   "¡Con {bebida}, que vengo con sed!"
+  ],
+  "falas_extra": [
+   "¡Y {extra} también!",
+   "Agrégame {extra}.",
+   "Ah, ¡y {extra}, por favor!"
+  ],
+  "falas_combo": [
+   "¡Dame el combo {item}, con {bebida}!",
+   "¡Quiero el combo {item}! De tomar, {bebida}.",
+   "¡Combo {item} completo, con {bebida}, por favor!"
+  ],
+  "falas_feliz": [
+   "¡Perfecto!",
+   "¡Esto sí es comida!",
+   "¡Mañana vuelvo!",
+   "¡Se lo voy a contar a todo el mundo!"
+  ],
+  "falas_ok": [
+   "Está bien...",
+   "Pasable.",
+   "Mmm, casi."
+  ],
+  "falas_bravo": [
+   "¡Esto no es lo que pedí!",
+   "¡¿Pero qué es esto?!",
+   "¡No vuelvo a pisar este lugar!"
+  ],
+  "falas_desistiu": [
+   "¡Me cansé de esperar!",
+   "¡Me voy con la competencia!",
+   "¡Tengo hambre, no tiempo!"
+  ],
+  "falas_calote": [
+   "Olvidé la billetera... ¡chao!"
+  ]
+ },
+ "clientes_fixos": {
+  "bia": {
+   "modificacao_fixa": "con crema batida",
+   "falas": {
+    "chegou": [
+     "¡Holi! ¡Malteada con crema batida para recargar energías!"
+    ],
+    "esperando": [
+     "Mientras espero, le tomo una foto al look de hoy."
+    ],
+    "recebeu": [
+     "¡Perfecto! Esto merece foto para el feed."
+    ],
+    "demorou": [
+     "Mi crema batida se va a derretir de tanto esperar..."
+    ],
+    "voltou": [
+     "Ayer quedó buenísima. ¡Otra igual!"
+    ]
+   }
+  },
+  "enzo": {
+   "modificacao_fixa": "sin azúcar",
+   "falas": {
+    "chegou": [
+     "¡Hola! Un café sin azúcar, por favor. Voy a estudiar aquí."
+    ],
+    "esperando": [
+     "Sin prisa, estoy repasando la materia."
+    ],
+    "recebeu": [
+     "¡Gracias! Café perfecto para concentrarme."
+    ],
+    "demorou": [
+     "El examen es mañana y el café todavía no llega..."
+    ],
+    "voltou": [
+     "Ayer el café me salvó el estudio. ¡Hoy otra vez!"
+    ]
+   }
+  },
+  "bruno": {
+   "modificacao_fixa": "con papas fritas",
+   "falas": {
+    "chegou": [
+     "¡Qué tal, jefe! ¡Un combo rápido, que voy tarde!"
+    ],
+    "esperando": [
+     "¡Vamos, vamos, que el reloj corre!"
+    ],
+    "recebeu": [
+     "¡Gracias! Rápido y rico, como me gusta."
+    ],
+    "demorou": [
+     "Uy, así no se puede, perdí mi cita..."
+    ],
+    "voltou": [
+     "Ayer salió rapidito. ¿Hoy al mismo ritmo?"
+    ]
+   }
+  },
+  "gabi": {
+   "modificacao_fixa": "sin cebolla",
+   "falas": {
+    "chegou": [
+     "Ensalada especial, sin cebolla. Y con esmero, por favor."
+    ],
+    "esperando": [
+     "Espero que venga exactamente como la pedí."
+    ],
+    "recebeu": [
+     "Perfecto. Exactamente como me gusta."
+    ],
+    "demorou": [
+     "Tanta demora no va con el precio."
+    ],
+    "voltou": [
+     "Ayer estuvo impecable. Espero lo mismo hoy."
+    ]
+   }
+  },
+  "cabo_nunes": {
+   "modificacao_fixa": "sin tomate",
+   "falas": {
+    "chegou": [
+     "Buenas tardes. Un plato del día, sin tomate, si es tan amable."
+    ],
+    "esperando": [
+     "Vigilo el movimiento mientras espero."
+    ],
+    "recebeu": [
+     "Eso es. Sazón de casa, como me gusta."
+    ],
+    "demorou": [
+     "Mi turno empieza en un ratito, muchachos."
+    ],
+    "voltou": [
+     "Ayer salió perfecto. ¿Hoy igual de bueno?"
+    ]
+   }
+  },
+  "seu_otavio": {
+   "modificacao_fixa": "con azúcar",
+   "falas": {
+    "chegou": [
+     "Buenas tardes. Un café con azúcar, como los de antes."
+    ],
+    "esperando": [
+     "Sin prisa. Peores tormentas esperé en el mar."
+    ],
+    "recebeu": [
+     "Esto sí es café. Me recuerda los viejos tiempos."
+    ],
+    "demorou": [
+     "Hasta el mar se calmó y mi café no llega..."
+    ],
+    "voltou": [
+     "Ayer el café estaba perfecto. ¿Hoy repetimos?"
+    ]
+   }
+  }
+ },
+ "familias": {
+  "madeira": {
+   "mel": "Miel",
+   "pinho": "Pino claro",
+   "carvalho": "Roble",
+   "tacos": "Parqué",
+   "cerejeira": "Cerezo",
+   "nogueira": "Nogal",
+   "ebano": "Ébano",
+   "patina": "Pátina blanca"
+  },
+  "metal": {
+   "inox": "Acero cepillado",
+   "cromado": "Cromado",
+   "latao": "Latón",
+   "cobre": "Cobre",
+   "bronze": "Bronce",
+   "grafite": "Grafito",
+   "preto_fosco": "Negro mate"
+  },
+  "tinta": {
+   "creme": "Crema",
+   "branco": "Blanco",
+   "salvia": "Salvia",
+   "menta": "Menta",
+   "petroleo": "Petróleo",
+   "marinho": "Azul marino",
+   "ceu": "Azul cielo",
+   "tomate": "Tomate",
+   "vinho": "Vino",
+   "mostarda": "Mostaza",
+   "rosa": "Rosa viejo",
+   "lavanda": "Lavanda",
+   "terracota": "Terracota",
+   "grafite": "Grafito"
+  },
+  "estofado": {
+   "couro_tomate": "Cuero tomate",
+   "couro_caramelo": "Cuero caramelo",
+   "couro_petroleo": "Cuero petróleo",
+   "couro_preto": "Cuero negro",
+   "couro_creme": "Cuero crema",
+   "linho_cru": "Lino crudo",
+   "linho_salvia": "Lino salvia",
+   "linho_mostarda": "Lino mostaza",
+   "linho_rosa": "Lino rosa",
+   "linho_marinho": "Lino marino"
+  },
+  "pedra": {
+   "marmore": "Mármol blanco",
+   "marmore_verde": "Mármol verde",
+   "granilite": "Terrazo",
+   "granilite_rosa": "Terrazo rosa",
+   "cimento": "Cemento",
+   "azulejo_branco": "Azulejo blanco",
+   "azulejo_salvia": "Azulejo salvia"
+  }
+ },
+ "componentes": {
+  "tampo": "Superficie",
+  "assento": "Asiento",
+  "encosto": "Respaldo",
+  "pintura": "Pintura",
+  "detalhe": "Detalle",
+  "madeira": "Madera",
+  "estrutura": "Estructura",
+  "pes": "Patas",
+  "metal": "Metal",
+  "puxador": "Tirador"
+ },
+ "ruas": [
+  "Calle de las Acacias",
+  "Av. Costanera",
+  "Calle del Sol",
+  "Pasaje de la Paz",
+  "Calle de los Lapachos",
+  "Calle Cocotal",
+  "Av. Central",
+  "Calle de las Gaviotas",
+  "Calle Bella Vista",
+  "Calle del Mercado",
+  "Calle de las Palmeras",
+  "Calle Siete de Septiembre"
+ ]
+}

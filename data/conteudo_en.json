@@ -1,0 +1,287 @@
+{
+ "clientes": {
+  "falas_descricao": [
+   "I want the one with {ings}!",
+   "Gimme the one that has {ings}, you know it?",
+   "The one with {ings}... yeah, that one!",
+   "Go big on the {ing1}, okay? It's the {item}.",
+   "You know the one with {ings}? That's for me!"
+  ],
+  "falas_charme": [
+   "What a gorgeous place!",
+   "Love the decor!",
+   "It smells so good in here!",
+   "Well, isn't this cozy!",
+   "I'm taking a picture, is that okay?"
+  ],
+  "falas_pedido": [
+   "Can I get the {item}, please?",
+   "I'll have the {item}.",
+   "One {item}, boss, and make it a good one!",
+   "Hmm... {item}. Yep. The {item}.",
+   "I'm starving. {item}, quick!",
+   "My grandma says the {item} here is good. Prove it."
+  ],
+  "falas_modificacao": [
+   "No {ing}!",
+   "Oh, and no {ing}, okay?",
+   "But hold the {ing}, please.",
+   "If I see any {ing}, I'll cry."
+  ],
+  "falas_pedacos": [
+   "Cut in {n}, please!",
+   "In {n} slices!",
+   "Can you cut it in {n} for me?"
+  ],
+  "falas_fritas": [
+   "And some fries!",
+   "With fries, please.",
+   "Don't skimp on the fries!"
+  ],
+  "falas_bebida": [
+   "And {bebida}!",
+   "To drink, {bebida}.",
+   "With ice-cold {bebida}!"
+  ],
+  "falas_extra": [
+   "And {extra} too!",
+   "Throw in {extra}.",
+   "Oh, and {extra}, please!"
+  ],
+  "falas_combo": [
+   "Gimme the {item} combo, with {bebida}!",
+   "I want the {item} combo! To drink, {bebida}.",
+   "Full {item} combo, with {bebida}, please!"
+  ],
+  "falas_feliz": [
+   "Perfect!",
+   "Now that's what I call food!",
+   "I'll be back tomorrow!",
+   "I'm telling everybody about this!"
+  ],
+  "falas_ok": [
+   "It's okay...",
+   "It'll do.",
+   "Hmm, almost."
+  ],
+  "falas_bravo": [
+   "This isn't what I ordered!",
+   "What even is this?!",
+   "I'm never setting foot in here again!"
+  ],
+  "falas_desistiu": [
+   "I'm done waiting!",
+   "I'm off to the competition!",
+   "I've got an appetite, not all day!"
+  ],
+  "falas_calote": [
+   "Forgot my wallet... bye!"
+  ]
+ },
+ "clientes_fixos": {
+  "bia": {
+   "modificacao_fixa": "with whipped cream",
+   "falas": {
+    "chegou": [
+     "Hiii! A milkshake with whipped cream to recharge my batteries!"
+    ],
+    "esperando": [
+     "While I wait, I'll snap a pic of today's outfit."
+    ],
+    "recebeu": [
+     "Perfect! This one's going on my feed."
+    ],
+    "demorou": [
+     "My whipped cream is melting just from the wait..."
+    ],
+    "voltou": [
+     "Yesterday's was amazing. Same again!"
+    ]
+   }
+  },
+  "enzo": {
+   "modificacao_fixa": "no sugar",
+   "falas": {
+    "chegou": [
+     "Hi! A coffee, no sugar, please. I'm going to study here."
+    ],
+    "esperando": [
+     "No rush, I'm going over my notes."
+    ],
+    "recebeu": [
+     "Thanks! Just the coffee I need to focus."
+    ],
+    "demorou": [
+     "My exam's tomorrow and still no coffee..."
+    ],
+    "voltou": [
+     "Yesterday's coffee saved my study session. Hit me again!"
+    ]
+   }
+  },
+  "bruno": {
+   "modificacao_fixa": "with fries",
+   "falas": {
+    "chegou": [
+     "Hey, boss! Quick combo, I'm running late!"
+    ],
+    "esperando": [
+     "Come on, come on, the clock's ticking!"
+    ],
+    "recebeu": [
+     "Thanks! Fast and tasty, just how I like it."
+    ],
+    "demorou": [
+     "Aw, man, I missed my appointment..."
+    ],
+    "voltou": [
+     "You were super quick yesterday. Same speed today?"
+    ]
+   }
+  },
+  "gabi": {
+   "modificacao_fixa": "no onion",
+   "falas": {
+    "chegou": [
+     "Special salad, no onion. And do it right, please."
+    ],
+    "esperando": [
+     "I expect it to come exactly as I ordered."
+    ],
+    "recebeu": [
+     "Perfect. Exactly how I like it."
+    ],
+    "demorou": [
+     "A wait like this doesn't match the price."
+    ],
+    "voltou": [
+     "Yesterday was flawless. I expect the same today."
+    ]
+   }
+  },
+  "cabo_nunes": {
+   "modificacao_fixa": "no tomato",
+   "falas": {
+    "chegou": [
+     "Good afternoon. A prato feito, no tomato, if you'd be so kind."
+    ],
+    "esperando": [
+     "Just keeping an eye on things while I wait."
+    ],
+    "recebeu": [
+     "That's it. Tastes like home, just how I like it."
+    ],
+    "demorou": [
+     "My shift starts again any minute now, folks."
+    ],
+    "voltou": [
+     "You nailed it yesterday. Do it again today?"
+    ]
+   }
+  },
+  "seu_otavio": {
+   "modificacao_fixa": "with sugar",
+   "falas": {
+    "chegou": [
+     "Good afternoon, my young friend. A coffee with sugar, like in the old days."
+    ],
+    "esperando": [
+     "No hurry. I've waited out worse storms at sea."
+    ],
+    "recebeu": [
+     "Now that's coffee. Takes me back to the good old days."
+    ],
+    "demorou": [
+     "Even the sea has calmed down, and still no coffee..."
+    ],
+    "voltou": [
+     "Yesterday's coffee was perfect. Same again today?"
+    ]
+   }
+  }
+ },
+ "familias": {
+  "madeira": {
+   "mel": "Honey",
+   "pinho": "Light pine",
+   "carvalho": "Oak",
+   "tacos": "Parquet",
+   "cerejeira": "Cherry",
+   "nogueira": "Walnut",
+   "ebano": "Ebony",
+   "patina": "White patina"
+  },
+  "metal": {
+   "inox": "Brushed steel",
+   "cromado": "Chrome",
+   "latao": "Brass",
+   "cobre": "Copper",
+   "bronze": "Bronze",
+   "grafite": "Graphite",
+   "preto_fosco": "Matte black"
+  },
+  "tinta": {
+   "creme": "Cream",
+   "branco": "White",
+   "salvia": "Sage",
+   "menta": "Mint",
+   "petroleo": "Teal",
+   "marinho": "Navy blue",
+   "ceu": "Sky blue",
+   "tomate": "Tomato",
+   "vinho": "Wine",
+   "mostarda": "Mustard",
+   "rosa": "Dusty rose",
+   "lavanda": "Lavender",
+   "terracota": "Terracotta",
+   "grafite": "Graphite"
+  },
+  "estofado": {
+   "couro_tomate": "Tomato leather",
+   "couro_caramelo": "Caramel leather",
+   "couro_petroleo": "Teal leather",
+   "couro_preto": "Black leather",
+   "couro_creme": "Cream leather",
+   "linho_cru": "Natural linen",
+   "linho_salvia": "Sage linen",
+   "linho_mostarda": "Mustard linen",
+   "linho_rosa": "Pink linen",
+   "linho_marinho": "Navy linen"
+  },
+  "pedra": {
+   "marmore": "White marble",
+   "marmore_verde": "Green marble",
+   "granilite": "Terrazzo",
+   "granilite_rosa": "Pink terrazzo",
+   "cimento": "Concrete",
+   "azulejo_branco": "White tile",
+   "azulejo_salvia": "Sage tile"
+  }
+ },
+ "componentes": {
+  "tampo": "Top",
+  "assento": "Seat",
+  "encosto": "Backrest",
+  "pintura": "Paint",
+  "detalhe": "Trim",
+  "madeira": "Wood",
+  "estrutura": "Frame",
+  "pes": "Legs",
+  "metal": "Metal",
+  "puxador": "Handle"
+ },
+ "ruas": [
+  "Acacia Street",
+  "Seaside Ave.",
+  "Sun Street",
+  "Peace Lane",
+  "Ipê Street",
+  "Palm Grove Street",
+  "Central Ave.",
+  "Seagull Street",
+  "Bella Vista Street",
+  "Market Street",
+  "Palm Tree Street",
+  "September 7th Street"
+ ]
+}
