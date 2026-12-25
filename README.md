@@ -83,6 +83,8 @@ godot --headless res://tests/testes_cidade.tscn  # prédios no chão, colisores 
 godot --headless res://tests/teste_imperio.tscn  # rede, terrenos, banco, gerente (e teste_andares, teste_andar_clientes,
                                              # teste_equipe, teste_grau, teste_asfalto, teste_navegador, teste_cidade_lod)
 godot --headless --fixed-fps 60 res://tests/teste_obra.tscn  # modo Obra com os gestos: paredes, portas, desfazer e refazer, save e as 12 aulas
+godot --headless --fixed-fps 60 res://tests/teste_filial_viva.tscn  # chegar e sair no meio do dia (`-- equipe` roda só uma parte)
+godot --headless --fixed-fps 26 res://tests/teste_clientes_presos.tscn  # todo freguês servido senta, come e vai embora, com qualquer arrumação
 godot --headless res://tests/teste_ritmo.tscn    # o que foi guardado ou adiantado pra não travar continua certo
 godot -- --cozinha-teste                     # joga com a cozinha de teste (só na versão de depuração)
 ```

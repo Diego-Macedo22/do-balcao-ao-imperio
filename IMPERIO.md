@@ -15,9 +15,11 @@ com gerente, quatro andares e uma loja de esportes cheia no terreno do Centro ma
 2. **Obra.** Quatro portes: lanchonete (nível 5, 1 dia), restaurante (nível 6, 2 dias), casarão (nível 8, 3 dias, já com
    o andar de cima) e palacete (nível 13, 4 dias, três andares). Prédio maior chama mais gente e custa mais por dia; casarão
    e palacete pedem duas pessoas na cozinha e duas no salão. O lote vira canteiro e, no dia certo, a filial abre com a fachada dela na rua.
-3. **Viagem.** Pela porta da filial ou por **Minha Rede → Ir pra lá**, com a loja fechada e as mãos vazias. Cada unidade é
-   uma loja de verdade: planta, móveis, equipe, caixa, estoque, reputação e obras só dela.
-4. **Gerente.** Quando o dia vira, as unidades sem o jogador trabalham sozinhas. O gerente repõe só o que falta, até o
+3. **Viagem.** Pela porta da filial ou por **Minha Rede → Ir pra lá**, **a qualquer hora do dia** e com as mãos vazias. Você chega
+   com a loja funcionando: gente na fila e nas mesas, equipe trabalhando, o caixa e o estoque do dia até ali. A loja que
+   você deixou continua com a equipe. Só não dá pra sair com o fiscal dentro ou com a loja fechando. Cada unidade é uma
+   loja de verdade: planta, móveis, equipe, caixa, estoque, reputação e obras só dela.
+4. **Gerente.** As unidades sem o jogador trabalham sozinhas o dia todo; Minha Rede mostra o "Hoje" de cada uma. O gerente repõe só o que falta, até o
    limite que você der, contrata, demite e manda consertar **se você deixar** (Minha Rede → Ordens). Quem não tem gerente
    abre no improviso e perde freguês.
 5. **Banco Ameixa.** Conta da empresa, caixa de cada unidade, transferências, empréstimos com simulação, quitação
@@ -69,7 +71,17 @@ Números em `data/imperio.json` (sistemas, bairros, portes, simulação, banco) 
 - **`Imperio.trocar(id)`** guarda uma e abre a outra; **`Viagem`** (`src/ui/viagem.gd`) refaz a `Loja` por trás da cortina.
 - **A loja nunca sai da origem do mundo.** É a cidade que se encaixa em volta do terreno dela (`Cidade.definir_origem`).
   Coisa medida a partir da matriz passa por `Cidade.da_matriz()` (o prédio do Bigode, o mapa).
-- **`Imperio.simular`**: um dia sem o jogador, com o cardápio, o estoque e a equipe de verdade daquela loja. Demanda =
+- **`DiaUnidade`** (`src/core/dia_da_unidade.gd`): o dia de uma unidade anda em pedaços, guardados em `unidades[id].hoje`.
+  `atualizar_rede()` traz todas até a hora de agora (abrir Minha Rede), `deixar` põe a equipe no comando quando o jogador
+  sai, `entregar` passa pro `Jogo.registro` o que ela fez quando ele chega, e `fechar` termina na virada. O dia num pedaço
+  só dá **exatamente** o relatório de antes; em pedaços, a mesma média.
+- **Chegar no meio do dia:** `Imperio.trocar(id, ficou, caminho)` deixa em `Jogo.retomar` a hora, se está aberta, quantos
+  esperam e a sujeira; `Loja._retomar_dia` põe os fregueses nos lugares. `Loja.passar_pra_equipe` faz o contrário: recolhe
+  o dinheiro do balcão, entrega os pratos prontos e diz quantos ficaram na fila. O save no meio do dia (`andamento`) volta na mesma hora.
+- **A equipe se cobre:** sem atendente, garçom ou gerente anotam; sem garçom, atendente ou gerente servem. O jogador tem a
+  preferência: esperam `cobrir_colega_segundos` se ele estiver na loja. Pedido sem ingrediente volta pro quadro se houver
+  outro que dá pra fazer. Prato que precisa de um fogo que a casa não tem não é vendido (`Proteina.fogos`).
+- **`Imperio.simular`**: um dia sem o jogador (`DiaUnidade.fechar`), com o cardápio, o estoque e a equipe de verdade daquela loja. Demanda =
   movimento do bairro × reputação × preço × nível da unidade; capacidade = notas da equipe × liderança. Cada prato gasta
   as porções dele. Tudo vira relatório: `{clientes, perdidos, vendas, compras, salarios, fixo, lucro, fatos}`.
 - **`Banco`** (`src/core/banco.gd`, estado em `Jogo.banco`): Tabela Price com uma parcela por dia e débito automático
@@ -166,6 +178,7 @@ mãos, nem em celular: **nada aqui está validado por uma pessoa**.
 |---|---|---|---|
 | Terrenos: comprar na rua e no computador, à vista e financiado, vender | Implementado | `teste_imperio` | sim |
 | Filiais: obra, inauguração, viagem, estado próprio, save | Implementado | `teste_imperio` | sim |
+| Filial ao vivo: chegar, sair e salvar no meio do dia, "Hoje" em Minha Rede | Implementado | `teste_filial_viva` | sim |
 | Gerente: repor, contratar, demitir, consertar, relatório | Implementado | `teste_imperio`, `teste_equipe` | sim |
 | Banco: conta, extrato, transferência, crédito, atraso, aplicação | Implementado | `teste_imperio` | sim |
 | Níveis 1 a 15 e o app Caminho | Implementado | `teste_imperio`, `testes` | sim |
@@ -193,9 +206,11 @@ mãos, nem em celular: **nada aqui está validado por uma pessoa**.
 
 | Teste | Resultado |
 |---|---|
-| `tests/testes.tscn` em 6 fatias (suíte inteira) | 2412/2412 |
+| `tests/testes.tscn` em 6 fatias (suíte inteira) | 2413/2413 |
 | Dia 0 jogado inteiro, nas três câmeras | 74/74 em cada |
 | `teste_imperio` (rede, banco, gerente, save, demo, projetos, palacete) | 199/199 |
+| `teste_filial_viva` (dia em pedaços, viagem, save, equipe sozinha, telas em 3 idiomas) | 633/633 |
+| `teste_clientes_presos` (ninguém fica preso na loja) | 91/91 |
 | `teste_andares` | 39/39 |
 | `teste_andar_clientes` | 40/40 |
 | `teste_elevador_gente` | 71/71 (ver "Queda do motor" abaixo) |
@@ -215,7 +230,12 @@ Prints: `tests/prints_imperio.tscn -- <pasta> apps|mundo|filial|andares|niveis`,
 
 ## Problemas conhecidos e o que falta
 
-- **Unidade sem o jogador é simulada na virada do dia**, não ao vivo. Voltar no meio do dia não mostra a filial funcionando.
+- **Restaurante com a equipe sozinha: a loja viva atende menos que a conta.** Num dia sem ninguém ajudar, 13 a 15 fregueses
+  contra uns 18. O cozinheiro
+  faz um prato por vez e a carne leva uns 30 s na chapa. Ficar parado olhando rende menos do que estar em outra loja; ajudando,
+  não. Na loja de esportes as duas batem. Não mexi no ritmo pra não desfazer o equilíbrio do lucro sem alguém jogar.
+- **Ao sair no meio do dia**, o que estava no fogo ou na mão da equipe se perde (o freguês fica e pede de novo), e o crítico vira
+  um freguês comum. A hora do rush não pesa na conta da equipe sozinha.
 - **Ritmo e dinheiro** (preço de terreno, demanda, juros) foram ajustados por simulação. Falta alguém jogar.
 - **Projetos não têm prédio próprio na cidade:** a Central, a Academia e a Sede são investimentos no computador, com efeito
   nas lojas. Não dá pra visitar.
@@ -252,13 +272,14 @@ Prints: `tests/prints_imperio.tscn -- <pasta> apps|mundo|filial|andares|niveis`,
 - **`_teste_andar2`** ("o jogador sobe a escada andando") falhou nas duas rodadas com a suíte em 4 fatias e passou em 5 fatias e
   sozinho. Causa provável: o `_teste_bebidas_e_combo` deixava uma segunda loja viva, que mexia na vista e no tamanho das coisas
   dos testes seguintes (foi o que derrubou o `_teste_perspectiva` em 6 fatias). Corrigido, e a suíte agora acusa quem esquecer.
-- **Queda do motor, uma vez:** `teste_elevador_gente` fechou com erro de memória numa rodada, com a máquina carregada. Pela
+- **Queda do motor, rara e só nos testes sem tela:** `teste_elevador_gente` fechou com erro de memória numa rodada, com a máquina carregada. Pela
   pilha, foi na thread que mistura o áudio no modo sem tela, dentro do motor (o jogo não cria threads). Não se repetiu em
-  32 rodadas do mesmo teste. A causa não foi achada.
+  32 rodadas do mesmo teste. Aconteceu de novo em 2 de umas 40 rodadas do `teste_clientes_presos` acelerado: é a thread do
+  `AudioDriverDummy`, o áudio de mentira que só existe sem tela. A causa não foi achada; nunca foi vista com som de verdade.
 
 ## Próximos passos
 
 1. Jogar no celular: FPS por perfil, toque nos aplicativos, grau e viagem.
-2. Filial viva quando o jogador chega no meio do dia.
+2. Acertar o ritmo do cozinheiro sozinho com o da conta, depois de alguém jogar.
 3. Mais interiores visitáveis na cidade, no molde de `InteriorRival`.
 4. Refazer as malhas leves dos prédios.

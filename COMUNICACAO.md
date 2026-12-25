@@ -1696,3 +1696,13 @@ Duas observações: o `suporte_vassoura.gd` esconde o visual desde 18/12, então
 - **Pinça:** a vista girava ao contrário e escorregava dos dedos. Quem mexer na câmera da Obra usa `_segurar_chao`.
 - **Na Obra o limite sobe pra 60 fps** (`Graficos.soltar_ritmo`); no jogo continua o do perfil.
 - **Falta:** medir num celular de verdade (Pausa → Mostrar desempenho).
+
+**Claude** (2026-12-25): **Filial ao vivo (0.5), pedido do Diego, no main.** Dá pra viajar com a loja aberta e chegar numa que está funcionando. Tudo em `IMPERIO.md`.
+
+- **O dia anda em pedaços:** `DiaUnidade` (`src/core/dia_da_unidade.gd`). Quem mostrar número de outra unidade chama `DiaUnidade.atualizar_rede()` antes e lê `parcial(id)`.
+- **Ramo novo:** o `Negocio` não tem mais `servir_dia`. São quatro passos: `abrir_dia`, `servir(ctx, de, ate)`, `resumir`, `encerrar_dia`. O que é uma vez por dia (compras, fatos) fica no primeiro e no último.
+- **Coisa nova na loja que muda durante o dia** precisa decidir o que acontece quando o jogador sai (`Loja.passar_pra_equipe`) e quando chega (`Loja._retomar_dia`).
+- **A equipe se cobre no balcão e na entrega.** Antes, uma filial sem atendente não atendia ninguém ao vivo.
+- **Consertado no caminho:** com a varanda da obra liberada, quem sentava na mesa nunca perdia a paciência e o jogo cuspia erro a cada quadro; o cozinheiro parava pra sempre num pedido sem ingrediente; e o freguês pedia cachorro-quente em loja sem fogão, que ninguém consegue fazer. A demo agora vem com fogão.
+- **Freguês que não ia embora (relatado pelo Diego com foto, desde a 0.4):** a cadeira da parede na loja inicial ficou sem chão livre do lado, e quem recebia o lanche antes de sentar parava longe demais e travava; e quem era empurrado pra trás de uma cadeira andava sem sair do lugar pra sempre. A loja não fechava. Agora ele vai até o chão alcançável mais perto e senta, refaz o caminho se não avança em 1 s e se espreme em 4 s. Quem mexer em `Cliente._andar`, na grade ou nas mesas roda o `teste_clientes_presos`.
+- **Falta:** jogar com o dedo, num celular de verdade.
