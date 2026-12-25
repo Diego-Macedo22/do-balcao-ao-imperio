@@ -405,7 +405,7 @@ func _proxima_vinheta() -> void:
 
 func _on_fase(fase: String) -> void:
 	match fase:
-		"aberta":
+		"aberta" when Jogo.fracao_dia <= 0.0:  # chegou no meio do dia: já estava aberta
 			vinheta("abrir", Dados.t("hud_dia", {"dia": Jogo.dia}), Dados.t("vinheta_abrir_sub"), Tema.LANCHONETE_VERMELHO)
 		"fechando":
 			vinheta("fechar", Dados.t("vinheta_fechar"), Dados.t("vinheta_fechar_sub"), Color("#8A5A9E"))

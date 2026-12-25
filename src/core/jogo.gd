@@ -39,6 +39,9 @@ var fixos: Dictionary = {}  # cliente fixo -> {visitas, dia (última vinda), ult
 var fase: String = "fechada"  # fechada, aberta, fechando, balanco
 var fracao_dia := 0.0  # quanto do dia aberto já passou (0 a 1): quem é de meio turno chega e sai por aqui
 var registro: Dictionary = {}  # contabilidade do dia em andamento
+## A próxima loja montada entra com o dia andando (chegou numa filial, ou carregou um jogo salvo no meio do dia):
+## {fracao, aberta, fila (fregueses que já estavam lá), sujeira}. {} = começa de manhã.
+var retomar: Dictionary = {}
 var receitas_vistas: Array = []  # receitas que já chegaram com o cartão "Receita nova!"
 var contadores: Dictionary = {}  # perfeitos, pizzas, louça lavada... (conquistas)
 var obra: Dictionary = {}  # missões da mestre de obras: {"feitas": [...], "liberados": [...]} (Obra)
@@ -199,14 +202,19 @@ func layout_ampliado(amp: int, de_ramo := "") -> Dictionary:
 
 func iniciar_dia() -> void:
 	fracao_dia = 0.0
-	registro = {
+	retomar = {}
+	registro = registro_novo()
+	mudar_fase("fechada")
+
+
+func registro_novo() -> Dictionary:
+	return {
 		"vendas": 0.0, "gorjetas": 0.0, "compras": 0.0,
 		"atendidos": 0, "perdidos": 0, "notas": [], "xp": 0,
 		"reputacao_inicio": reputacao,
 		"clientes": [],  # [{nome, receita, nota, gorjeta, etapas}] pro resumo do dia
 		"queimados": 0,
 	}
-	mudar_fase("fechada")
 
 
 func mudar_fase(nova: String) -> void:
@@ -896,8 +904,16 @@ func para_dict() -> Dictionary:
 		"receitas_vistas": receitas_vistas, "contadores": contadores, "conquistas": conquistas,
 		"precortado": precortado, "chapeu": chapeu,
 		"evento_dia": evento_dia, "rival": rival, "especial": especial, "extrato": extrato,
-		"vagas": vagas, "imperio": imperio, "banco": banco, "mercadoria": mercadoria,
+		"vagas": vagas, "imperio": imperio, "banco": banco, "mercadoria": mercadoria, "andamento": _andamento(),
 	}
+
+
+## O dia no meio, pra continuar da mesma hora: as filiais já trabalharam até ela e o dinheiro de hoje já está no caixa.
+func _andamento() -> Dictionary:
+	if dia <= 0 or not tutorial_feito:
+		return {}
+	return {"fracao": float(retomar.get("fracao", fracao_dia)), "registro": registro,
+		"aberta": bool(retomar.get("aberta", fase != "fechada"))}
 
 
 func de_dict(d: Dictionary) -> void:
@@ -949,6 +965,11 @@ func de_dict(d: Dictionary) -> void:
 	Cidade.definir_origem(str(Imperio.unidade(Imperio.atual()).get("terreno", "loja")))
 	EspecialDaCasa.aplicar()
 	iniciar_dia()
+	var andou: Dictionary = d.get("andamento", {})
+	registro.merge(andou.get("registro", {}), true)
+	fracao_dia = float(andou.get("fracao", 0.0))
+	if fracao_dia > 0.0:
+		retomar = {"fracao": fracao_dia, "aberta": bool(andou.get("aberta", false)), "fila": 0, "sujeira": 0}
 
 
 func salvar() -> void:

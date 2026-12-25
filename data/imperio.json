@@ -42,13 +42,14 @@
 	},
 	"pinturas": ["menta", "creme_cozy", "ceu", "pessego"],
 	"simulacao": {
-		"_doc": "Um dia da filial sem o jogador (Imperio.simular).",
+		"_doc": "Um dia da filial sem o jogador (DiaUnidade). viagem: parte do dia que se gasta indo pelo computador; fila_na_chegada: quem está esperando quando se entra com a loja aberta.",
 		"demanda": 21, "por_nivel": 0.06, "variacao": 0.15,
 		"cozinheiro_base": 9, "cozinheiro_por_nota": 0.26, "salao_base": 10, "salao_por_nota": 0.26, "gerente_atende": 7,
 		"sem_gerente": 0.5, "eficiencia_min": 0.72, "eficiencia_lideranca": 0.4,
 		"desperdicio_max": 0.09, "desgaste": [3.0, 7.0], "condicao_ruim": 45, "conserto": 60, "conserto_ganha": 35,
 		"dias_de_estoque": 1.6, "desconto_max": 0.1, "chance_esquecer": 0.3, "chance_imprevisto": 0.22,
-		"xp_por_cliente": 6, "xp_nivel": [0, 60, 160, 320, 560, 900], "guardar_relatorios": 10
+		"xp_por_cliente": 6, "xp_nivel": [0, 60, 160, 320, 560, 900], "guardar_relatorios": 10,
+		"viagem": 0.028, "fila_na_chegada": 4
 	},
 	"unidade_capital": 400,
 	"banco": {

@@ -139,7 +139,7 @@ func _porta(lote: Node3D, id: String, onde: Vector3) -> void:
 	lote.add_child(p)
 	p.caixa(Vector3(2.4, 2.4, 0.6), Vector3(0, 1.2, 0))
 	p.texto = Dados.t("acao_entrar_unidade", {"nome": Imperio.nome(id)})
-	p.ao_tocar = func(_j: Jogador): Viagem.ir(loja, id)
+	p.ao_tocar = func(_j: Jogador): Viagem.ir(loja, id, true)
 
 
 # --- Malhas (cada desenho uma vez só) -------------------------------------------------------------

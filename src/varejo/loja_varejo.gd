@@ -151,6 +151,26 @@ func _novo_cliente() -> void:
 	c.paciencia = c.paciencia_max
 
 
+## Quem já estava na loja: cada um na frente do que veio ver.
+func _encher(n: int) -> void:
+	await get_tree().physics_frame
+	if not is_inside_tree() or Jogo.fase != "aberta":
+		return
+	for k in mini(n, max_clientes()):
+		_novo_cliente()
+		var c: ClienteVarejo = clientes[-1]
+		c.proximo()
+		c.ja_estava(_rng)
+
+
+## Quem está com a sacola ou esperando ajuda fica com a equipe; a mercadoria volta pro lugar em guardar_soltos.
+func passar_pra_equipe() -> Dictionary:
+	if Jogo.fase != "aberta":
+		return {"sujeira": sujeiras.size()}
+	recolher_dinheiro_restante()
+	return {"pendentes": clientes.filter(func(c): return is_instance_valid(c) and c.estado != "saindo").size(), "sujeira": sujeiras.size()}
+
+
 func cliente_saiu(c: Cliente) -> void:
 	sair_da_fila(c as ClienteVarejo)
 	super(c)

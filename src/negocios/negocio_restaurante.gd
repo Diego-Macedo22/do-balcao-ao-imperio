@@ -61,10 +61,10 @@ func postos_de(cargo: String, layout: Dictionary) -> int:
 
 
 ## O que a cozinha e o salão dão conta em cada metade do dia (de quem trabalha nela), já com o equipamento: ninguém cozinha
-## sem fogo, e com chapa sobrando cada um espera menos. {faz, serve, cabe, descoberto, sem_fogo}
+## sem fogo, e com chapa sobrando cada um espera menos. {faz, serve, cabe, metades (cabe de manhã e de tarde), descoberto, sem_fogo}
 func capacidade_do_dia(cozinha: Array, salao: Array, gerente: Dictionary, layout: Dictionary) -> Dictionary:
 	var frentes := super.limite_cargo("cozinheiro", layout) + Operacao.frentes_a_mais(Operacao.a_mais(layout, ramo))
-	var r := {"faz": 0.0, "serve": 0.0, "cabe": 0.0, "descoberto": "", "sem_fogo": false}
+	var r := {"faz": 0.0, "serve": 0.0, "cabe": 0.0, "descoberto": "", "sem_fogo": false, "metades": []}
 	for metade: String in Operacao.METADES:
 		var turma := cozinha.filter(func(f): return Operacao.na_metade(f, metade) and not Carreira.em_treino(f))
 		turma.sort_custom(func(a, b): return Carreira.nota(a) > Carreira.nota(b))  # sem fogo pra todos, os melhores ficam nele
@@ -81,29 +81,39 @@ func capacidade_do_dia(cozinha: Array, salao: Array, gerente: Dictionary, layout
 		r["faz"] += faz / 2.0
 		r["serve"] += serve / 2.0
 		r["cabe"] += minf(faz, serve) / 2.0
+		(r["metades"] as Array).append(minf(faz, serve))
 		if not cozinha.is_empty() and gente == 0:
 			r["descoberto"] = metade
 	return r
 
 
-func servir_dia(ctx: Dictionary) -> void:
-	var u: Dictionary = ctx["u"]
+func _cozinha() -> Array:
+	return Jogo.funcionarios.filter(func(f): return str(f["funcao"]) == "cozinheiro")
+
+
+func _salao() -> Array:
+	return Jogo.funcionarios.filter(func(f): return str(f["funcao"]) in ["atendente", "garcom"])
+
+
+## Fregueses que a casa aguenta no dia todo: a equipe, até os lugares do prédio e as cadeiras que puseram a mais.
+func _cabe(ctx: Dictionary, conta: Dictionary) -> float:
+	var lugares := float(Imperio.porte(str(ctx["u"]["porte"])).get("lugares", 30)) \
+		+ Operacao.cfg("fregueses_por_lugar", 1.5) * int(Operacao.a_mais(Jogo.layout, ramo).get("lugares", 0))
+	return minf(float(conta["cabe"]) * float(ctx["plano"]["efic"]), lugares)
+
+
+func abrir_dia(ctx: Dictionary) -> void:
 	var r: Dictionary = ctx["r"]
-	var rng: RandomNumberGenerator = ctx["rng"]
 	var g: Dictionary = ctx["gerente"]
-	var receitas := Imperio._receitas_da_casa()
-	var cozinha := Jogo.funcionarios.filter(func(f): return str(f["funcao"]) == "cozinheiro")
-	var salao := Jogo.funcionarios.filter(func(f): return str(f["funcao"]) in ["atendente", "garcom"])
+	var cozinha := _cozinha()
 	# --- quanta gente vem e quanta a casa aguenta
 	var demanda := Imperio.demanda_do_dia(ctx)
 	var efic := Imperio.eficiencia_do_dia(ctx)
-	var conta := capacidade_do_dia(cozinha, salao, g, Jogo.layout)
+	(ctx["plano"] as Dictionary).merge({"demanda": demanda, "efic": efic, "sem_estoque": 0, "fila": 0}, true)
+	var conta := capacidade_do_dia(cozinha, _salao(), g, Jogo.layout)
 	var faz: float = conta["faz"]
 	var serve: float = conta["serve"]
-	# lugares do prédio e as cadeiras que puseram a mais
-	var lugares := float(Imperio.porte(str(u["porte"])).get("lugares", 30)) \
-		+ Operacao.cfg("fregueses_por_lugar", 1.5) * int(Operacao.a_mais(Jogo.layout, ramo).get("lugares", 0))
-	var cabe := int(minf(float(conta["cabe"]) * efic, lugares))
+	var cabe := int(_cabe(ctx, conta))
 	if cozinha.is_empty():
 		Imperio._fato(r, "rel_sem_cozinheiro", "ruim")
 	elif conta["descoberto"] != "" and demanda > cabe:
@@ -116,22 +126,41 @@ func servir_dia(ctx: Dictionary) -> void:
 		Imperio._fato(r, "rel_falta_cozinha", "ruim")
 	# --- compras: o gerente olha o que se gasta num dia e completa só o que falta
 	if not g.is_empty() and bool(ctx["ordens"]["repor"]):
-		Imperio._repor(receitas, mini(cabe, int(demanda)), ctx["ordens"], r, ctx["adm"], rng)
-	# --- o serviço: cada cliente pede um prato de verdade, com o estoque de verdade
+		Imperio._repor(Imperio._receitas_da_casa(), mini(cabe, int(demanda)), ctx["ordens"], r, ctx["adm"], ctx["rng"])
+
+
+## Cada cliente pede um prato de verdade, com o estoque de verdade.
+func servir(ctx: Dictionary, de: float, ate: float) -> void:
+	var u: Dictionary = ctx["u"]
+	var r: Dictionary = ctx["r"]
+	var plano: Dictionary = ctx["plano"]
+	var rng: RandomNumberGenerator = ctx["rng"]
+	var receitas := Imperio._receitas_da_casa()
+	var cozinha := _cozinha()
+	var salao := _salao()
+	var conta := capacidade_do_dia(cozinha, salao, ctx["gerente"], Jogo.layout)
+	var no_dia := _cabe(ctx, conta)
+	var cabe := int(no_dia * _parte(conta["metades"], ate)) - int(no_dia * _parte(conta["metades"], de))
+	if cabe > 0:
+		cabe += int(ctx.get("pendentes", 0))  # quem já estava na loja não disputa lugar
+	var vem := _quantos(ctx, float(plano["demanda"]), de, ate)
 	var capricho := 0.0
 	for f in cozinha + salao:
 		capricho += Carreira.nota(f) / maxf(cozinha.size() + salao.size(), 1)
 	var cardapio: Dictionary = Dados.ramo(ramo).get("cardapio", {})
+	var clientes := 0
+	var perdidos := 0
+	var vendas := 0.0
+	var gorjetas := 0.0
 	var soma_notas := 0.0
-	var sem_estoque := 0
-	for n in int(demanda):
+	for n in vem:
 		if n >= cabe:
-			r["perdidos"] += 1
+			perdidos += 1
 			continue
 		var da_pra := receitas.filter(func(x): return Imperio._tem_tudo(cardapio[x]["ingredientes"]))
 		if da_pra.is_empty():
-			sem_estoque += 1
-			r["perdidos"] += 1
+			plano["sem_estoque"] = int(plano["sem_estoque"]) + 1
+			perdidos += 1
 			continue
 		var prato := Imperio._sortear_prato(da_pra, cardapio, rng)
 		for ing in cardapio[prato]["ingredientes"]:
@@ -143,19 +172,34 @@ func servir_dia(ctx: Dictionary) -> void:
 		if rng.randf() < 0.35:
 			paga += 6.0
 		var nota := clampf(2.2 + capricho / 100.0 * 2.6 + float(u.get("condicao", 100.0)) / 100.0 * 0.6 + rng.randf_range(-0.7, 0.5), 0.5, 5.0)
-		r["clientes"] += 1
-		r["vendas"] += paga * float((ctx["lugar"] as Dictionary).get("renda", 1.0))
+		clientes += 1
+		vendas += paga * float((ctx["lugar"] as Dictionary).get("renda", 1.0))
 		if nota >= 4.0:
-			r["gorjetas"] += paga * rng.randf_range(0.05, 0.15)
+			gorjetas += paga * rng.randf_range(0.05, 0.15)
 		soma_notas += nota
 		Jogo.reputacao = clampf(Jogo.reputacao * 0.985 + nota * 0.015, 0.0, 5.0)
-	if sem_estoque > 0:
-		Imperio._fato(r, "rel_faltou_estoque", "ruim", {"n": sem_estoque})
-	if int(demanda) - cabe > 3 and not cozinha.is_empty():
-		Imperio._fato(r, "rel_fila", "ruim", {"n": int(demanda) - cabe})
-	Jogo.reputacao = clampf(Jogo.reputacao - int(r["perdidos"]) * 0.012, 0.3, 5.0)
-	r["vendas"] = snappedf(r["vendas"], 0.5)
-	r["gorjetas"] = snappedf(r["gorjetas"], 0.5)
-	r["nota"] = soma_notas / maxi(r["clientes"], 1)
-	Jogo.dinheiro += float(r["vendas"]) + float(r["gorjetas"])
-	Imperio._desperdicio(r, ctx["org"], g.is_empty())
+	plano["fila"] = int(plano["fila"]) + maxi(vem - cabe, 0)
+	Jogo.reputacao = clampf(Jogo.reputacao - perdidos * 0.012, 0.3, 5.0)
+	vendas = snappedf(vendas, 0.5)
+	gorjetas = snappedf(gorjetas, 0.5)
+	r["clientes"] = int(r["clientes"]) + clientes
+	r["perdidos"] = int(r["perdidos"]) + perdidos
+	r["vendas"] = float(r["vendas"]) + vendas
+	r["gorjetas"] = float(r["gorjetas"]) + gorjetas
+	r["soma_notas"] = float(r["soma_notas"]) + soma_notas
+	Jogo.dinheiro += vendas + gorjetas
+
+
+func resumir(ctx: Dictionary) -> void:
+	var plano: Dictionary = ctx["plano"]
+	if int(plano["sem_estoque"]) > 0:
+		Imperio._fato(ctx["r"], "rel_faltou_estoque", "ruim", {"n": int(plano["sem_estoque"])})
+	if int(plano["fila"]) > 3 and not _cozinha().is_empty():
+		Imperio._fato(ctx["r"], "rel_fila", "ruim", {"n": int(plano["fila"])})
+	plano["sem_estoque"] = 0
+	plano["fila"] = 0
+
+
+func encerrar_dia(ctx: Dictionary) -> void:
+	super(ctx)
+	Imperio._desperdicio(ctx["r"], ctx["org"], (ctx["gerente"] as Dictionary).is_empty())

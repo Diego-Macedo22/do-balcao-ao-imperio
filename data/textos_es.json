@@ -2139,7 +2139,7 @@
  "acao_entrar_unidade": "Entrar: {nome}",
  "troca_motivo_aqui": "Ya estás aquí.",
  "troca_motivo_dia0": "Primero termina el día de práctica.",
- "troca_motivo_aberta": "Cierra el local y atiende a quien quede antes de salir.",
+ "troca_motivo_aberta": "La tienda ya cerró: atiende a quien quedó y termina el día aquí.",
  "troca_motivo_mao": "Guarda lo que tienes en la mano antes de ir.",
  "viagem_indo": "Yendo a",
  "viagem_nova": "Estantes llenas y puerta nueva. ¡Arma el equipo antes de irte!",
@@ -3343,5 +3343,13 @@
   "obra_refeito": "Rehecho.",
   "obra_nada_refazer": "Nada que rehacer",
   "aviso_comodo_fechado": "Hay un cuarto sin puerta: nadie puede entrar. Abre la Obra y ponle una.",
-  "obra_comodo_fechado": "Este cuarto no tiene puerta: nadie puede entrar. Toca Puertas y ponle una en su pared."
+  "obra_comodo_fechado": "Este cuarto no tiene puerta: nadie puede entrar. Toca Puertas y ponle una en su pared.",
+  "troca_motivo_fiscal": "El inspector está en la tienda. Espera a que termine.",
+  "viagem_hoje": "Hoy hasta ahora: {c} clientes, R$ {v}",
+  "viagem_fechada": "Tienda cerrada: no hay nadie del equipo ahora. Sube la puerta para abrir.",
+  "viagem_fica": "{nome} se queda a cargo: {loja}",
+  "viagem_fica_equipe": "El equipo sigue sin gerente: {loja}",
+  "viagem_ninguem": "Sin equipo, nadie atiende mientras no estás: {loja}",
+  "rede_hoje": "Hoy",
+  "rede_hoje_ate": "Hoy hasta ahora"
 }

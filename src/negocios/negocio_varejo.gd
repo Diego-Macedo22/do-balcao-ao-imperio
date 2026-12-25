@@ -89,21 +89,29 @@ func preparar_unidade() -> void:
 	Mercadoria.repor_tudo()
 
 
-func servir_dia(ctx: Dictionary) -> void:
-	var u: Dictionary = ctx["u"]
+func _de(cargos: Array) -> Array:
+	return Jogo.funcionarios.filter(func(f): return cargos.has(str(f["funcao"])))
+
+
+## O que a lista dá conta de `de` até `ate`, somando o ritmo da manhã e o da tarde.
+static func _rende(lista: Array, base: float, por_nota: float, de: float, ate: float) -> float:
+	var s := 0.0
+	for k in 2:
+		var parte := minf(ate, 0.5 * (k + 1)) - maxf(de, 0.5 * k)
+		if parte > 0.0:
+			s += parte * Imperio._capacidade(lista, base, por_nota, Operacao.METADES[k])
+	return s
+
+
+func abrir_dia(ctx: Dictionary) -> void:
 	var r: Dictionary = ctx["r"]
-	var rng: RandomNumberGenerator = ctx["rng"]
 	var g: Dictionary = ctx["gerente"]
 	preparar_unidade()
 	Campeonato.atualizar()
-	var de := func(cargo: Array): return Jogo.funcionarios.filter(func(f): return cargo.has(str(f["funcao"])))
-	var vende: Array = de.call(["vendedor", "especialista"])
-	var no_caixa: Array = de.call(["caixa", "supervisor"])
-	var repoe: Array = de.call(["repositor"])
-	var guarda: Array = de.call(["estoquista"])
+	var repoe := _de(["repositor"])
 	# --- de manhã: chega o pedido, alguém guarda, alguém arruma
 	Fornecedores.chegar()
-	var braco := Imperio._capacidade(guarda + repoe, Mercadoria.num("guarda_base", 20), Mercadoria.num("guarda_por_nota", 0.7)) + (12.0 if not g.is_empty() else 0.0)
+	var braco := Imperio._capacidade(_de(["estoquista"]) + repoe, Mercadoria.num("guarda_base", 20), Mercadoria.num("guarda_por_nota", 0.7)) + (12.0 if not g.is_empty() else 0.0)
 	var presas := 0
 	for cx: Dictionary in (Mercadoria.estado()["caixas"] as Array).duplicate():
 		if braco <= 0.0:
@@ -116,27 +124,44 @@ func servir_dia(ctx: Dictionary) -> void:
 	var efic := Imperio.eficiencia_do_dia(ctx)
 	if not g.is_empty() or not repoe.is_empty():
 		Mercadoria.organizar(true)
-	var passos := (Imperio._capacidade(repoe, Mercadoria.num("repoe_base", 14), Mercadoria.num("repoe_por_nota", 0.5)) + (10.0 if not g.is_empty() else 0.0)) * efic
+	# o fôlego do dia pra encher prateleira: a loja abre arrumada (é o que chama gente) e o que sobra repõe durante o serviço
+	var passos := (_rende(repoe, Mercadoria.num("repoe_base", 14), Mercadoria.num("repoe_por_nota", 0.5), float(ctx["h"]["ate"]), 1.0) \
+		+ (10.0 * (1.0 - float(ctx["h"]["ate"])) if not g.is_empty() else 0.0)) * efic
 	passos -= Mercadoria.repor_tudo(int(passos))
-	# --- quem vem e quanta gente a equipe dá conta
-	var demanda := Imperio.demanda_do_dia(ctx) * Mercadoria.num("demanda", 0.65) * Fregues.movimento()
-	var atende := (Imperio._capacidade(vende, Mercadoria.num("atende_base", 7), Mercadoria.num("atende_por_nota", 0.2)) + (5.0 if not g.is_empty() else 0.0)) * efic
-	var cobra := (Imperio._capacidade(no_caixa, Mercadoria.num("caixa_base", 16), Mercadoria.num("caixa_por_nota", 0.45)) + (Imperio._sim("gerente_atende", 7) if not g.is_empty() else 0.0)) * efic
-	cobra = minf(cobra, float(Imperio.porte(str(u["porte"])).get("lugares", 40)))
+	if _de(["vendedor", "especialista"]).is_empty():
+		Imperio._fato(r, "rel_sem_vendedor", "ruim")
+	if _de(["caixa", "supervisor"]).is_empty() and g.is_empty():
+		Imperio._fato(r, "rel_sem_caixa", "ruim")
+	(ctx["plano"] as Dictionary).merge({"efic": efic, "demanda": Imperio.demanda_do_dia(ctx) * Mercadoria.num("demanda", 0.65) * Fregues.movimento(),
+		"sem_ajuda": 0, "faltas": 0, "fila": 0, "passos": passos, "sobra": [0.0, 0.0]}, true)
+
+
+func servir(ctx: Dictionary, de: float, ate: float) -> void:
+	var u: Dictionary = ctx["u"]
+	var r: Dictionary = ctx["r"]
+	var plano: Dictionary = ctx["plano"]
+	var rng: RandomNumberGenerator = ctx["rng"]
+	var tem_gerente := not (ctx["gerente"] as Dictionary).is_empty()
+	var vende := _de(["vendedor", "especialista"])
+	var efic := float(plano["efic"])
+	var tempo := ate - de
+	# --- quem vem e quanta gente a equipe dá conta. O que não chegou a dar um atendimento inteiro passa pro pedaço seguinte
+	var sobra: Array = plano["sobra"]
+	var passos := float(plano["passos"])
+	var atende := (_rende(vende, Mercadoria.num("atende_base", 7), Mercadoria.num("atende_por_nota", 0.2), de, ate) + (5.0 * tempo if tem_gerente else 0.0)) * efic + float(sobra[0])
+	var cobra := (_rende(_de(["caixa", "supervisor"]), Mercadoria.num("caixa_base", 16), Mercadoria.num("caixa_por_nota", 0.45), de, ate) + (Imperio._sim("gerente_atende", 7) * tempo if tem_gerente else 0.0)) * efic
+	cobra = minf(cobra, float(Imperio.porte(str(u["porte"])).get("lugares", 40)) * tempo) + float(sobra[1])
 	var oficio := 0.0
 	for f in vende:
 		oficio += Carreira.nota(f) / 100.0 / vende.size()
-	if vende.is_empty():
-		Imperio._fato(r, "rel_sem_vendedor", "ruim")
-	if no_caixa.is_empty() and g.is_empty():
-		Imperio._fato(r, "rel_sem_caixa", "ruim")
-	r["cmv"] = 0.0
-	r["itens"] = 0
+	var clientes := 0
+	var perdidos := 0
+	var vendas := 0.0
 	var soma_notas := 0.0
 	var sem_ajuda := 0
 	var faltas := 0
 	var fila := 0
-	for n in int(demanda):
+	for n in _quantos(ctx, float(plano["demanda"]), de, ate):
 		var f := Fregues.sortear(rng)
 		var ajuda := 0.0
 		if bool(f["ajuda"]):
@@ -176,11 +201,11 @@ func servir_dia(ctx: Dictionary) -> void:
 				Mercadoria.registrar_falta(quis)
 				faltas += 1
 		if sacola.is_empty():
-			r["perdidos"] += 1
+			perdidos += 1
 			continue
 		if cobra < 1.0:  # largou a sacola na fila
 			fila += 1
-			r["perdidos"] += 1
+			perdidos += 1
 			for x: Array in sacola:
 				Mercadoria.por(x[1])
 			continue
@@ -189,34 +214,49 @@ func servir_dia(ctx: Dictionary) -> void:
 			var id: String = x[0]
 			var valor := Mercadoria.preco(id) * (0.5 + 0.5 * float((ctx["lugar"] as Dictionary).get("renda", 1.0)))
 			Mercadoria.registrar_venda(id, valor)
-			r["vendas"] += valor
-			r["cmv"] += Mercadoria.custo(id)
-			r["itens"] += 1
-		r["clientes"] += 1
+			vendas += valor
+		clientes += 1
 		var nota := clampf(3.0 + (oficio * 1.6 if ajuda > 0.0 else 0.35) + float(u.get("condicao", 100.0)) / 100.0 * 0.7 + rng.randf_range(-0.8, 0.5), 0.5, 5.0)
 		soma_notas += nota
 		Jogo.reputacao = clampf(Jogo.reputacao * 0.985 + nota * 0.015, 0.0, 5.0)
 		if passos >= 1.0 and n % 4 == 3:
 			passos -= Mercadoria.repor_tudo(mini(int(passos), 6))
-	if faltas > 2:
-		Imperio._fato(r, "rel_faltou_tamanho", "ruim", {"n": faltas})
-	if sem_ajuda > 2:
-		Imperio._fato(r, "rel_falta_vendedor", "ruim", {"n": sem_ajuda})
-	if fila > 1:
-		Imperio._fato(r, "rel_fila_caixa", "ruim", {"n": fila})
 	Jogo.reputacao = clampf(Jogo.reputacao - fila * 0.02 - faltas * 0.006, 0.3, 5.0)
-	r["vendas"] = snappedf(r["vendas"], 0.01)
-	r["cmv"] = snappedf(r["cmv"], 0.01)
-	r["nota"] = soma_notas / maxi(r["clientes"], 1)
-	Jogo.dinheiro += float(r["vendas"])
+	vendas = snappedf(vendas, 0.01)
+	r["clientes"] = int(r["clientes"]) + clientes
+	r["perdidos"] = int(r["perdidos"]) + perdidos
+	r["vendas"] = float(r["vendas"]) + vendas
+	r["soma_notas"] = float(r["soma_notas"]) + soma_notas
+	plano["sem_ajuda"] = int(plano["sem_ajuda"]) + sem_ajuda
+	plano["faltas"] = int(plano["faltas"]) + faltas
+	plano["fila"] = int(plano["fila"]) + fila
+	plano["passos"] = passos
+	plano["sobra"] = [atende, cobra].map(func(x): return clampf(x, 0.0, 1.0))
+	Mercadoria.hoje()["clientes"] = int(Mercadoria.hoje()["clientes"]) + clientes
+	Jogo.dinheiro += vendas
+
+
+func resumir(ctx: Dictionary) -> void:
+	var plano: Dictionary = ctx["plano"]
+	for x in [["faltas", 2, "rel_faltou_tamanho"], ["sem_ajuda", 2, "rel_falta_vendedor"], ["fila", 1, "rel_fila_caixa"]]:
+		if int(plano[x[0]]) > int(x[1]):
+			Imperio._fato(ctx["r"], x[2], "ruim", {"n": int(plano[x[0]])})
+		plano[x[0]] = 0
+
+
+func encerrar_dia(ctx: Dictionary) -> void:
+	super(ctx)
+	var r: Dictionary = ctx["r"]
+	var h := Mercadoria.hoje()  # tudo que saiu hoje, com o jogador ou sem ele
+	r["cmv"] = snappedf(float(h["cmv"]), 0.01)
+	r["itens"] = int(h["itens"])
+	r["setor"] = h["setor"].duplicate()
 	var top := Mercadoria.mais_vendidos(1)
 	r["top"] = top[0] if not top.is_empty() else ""
-	Mercadoria.hoje()["clientes"] = r["clientes"]
-	r["setor"] = Mercadoria.hoje()["setor"].duplicate()
 	Mercadoria.virar_dia()
 	# --- fim do dia: o gerente olha o que falta e faz o pedido
-	if not g.is_empty() and bool(ctx["ordens"]["repor"]):
-		comprar_sozinho(ctx["ordens"], r, ctx["adm"], rng)
+	if not (ctx["gerente"] as Dictionary).is_empty() and bool(ctx["ordens"]["repor"]):
+		comprar_sozinho(ctx["ordens"], r, ctx["adm"], ctx["rng"])
 
 
 ## O gerente compra o que falta pra uns dias, dentro do limite da ordem. Bom de administração erra menos e pechincha.

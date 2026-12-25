@@ -110,15 +110,48 @@ func estado_inicial(_porte: Dictionary) -> Dictionary:
 	return {}
 
 
-## O dia de trabalho sem o jogador, com os campos da unidade no Jogo. `ctx`: {id, u, r, rng, gerente, ordens, lid, adm,
-## org, lugar}. Preenche r (clientes, perdidos, vendas, gorjetas, compras, nota, fatos) e põe o dinheiro no caixa.
-func servir_dia(_ctx: Dictionary) -> void:
+# O dia sem o jogador (DiaUnidade chama, com os campos da unidade no Jogo). `ctx`: {id, u, r, plano, rng, gerente, ordens,
+# lid, adm, org, lugar}. O que se decide uma vez por dia vai pro `plano`; o que acontece vai pro `r`.
+
+## De manhã: quanta gente vem, como a equipe está hoje, as compras.
+func abrir_dia(_ctx: Dictionary) -> void:
 	pass
+
+
+## O serviço de `de` até `ate` (frações do dia). Soma em r (clientes, perdidos, vendas, gorjetas, soma_notas) e no caixa.
+## ctx["pendentes"]: quem já estava na loja; ctx["guardar"]: quantos dos últimos deixar esperando (devolve em "guardou").
+func servir(_ctx: Dictionary, _de: float, _ate: float) -> void:
+	pass
+
+
+## O que deu errado até aqui vira linhas do relatório (uma vez só).
+func resumir(_ctx: Dictionary) -> void:
+	pass
+
+
+## De noite: o que estraga, o pedido de amanhã.
+func encerrar_dia(ctx: Dictionary) -> void:
+	resumir(ctx)
+
+
+## Quantos fregueses entram de `de` até `ate`, contando os pendentes e tirando os que ficam pro jogador.
+func _quantos(ctx: Dictionary, demanda: float, de: float, ate: float) -> int:
+	var n := int(demanda * ate) - int(demanda * de) + int(ctx.get("pendentes", 0))
+	ctx["guardou"] = mini(int(ctx.get("guardar", 0)), n)
+	return n - int(ctx["guardou"])
+
+
+## Quanto do dia de trabalho cabe até `t`, se a manhã rende `metades[0]` e a tarde `metades[1]`.
+static func _parte(metades: Array, t: float) -> float:
+	var soma := float(metades[0]) + float(metades[1])
+	if soma <= 0.0:
+		return 0.0
+	return float(metades[0]) * t * 2.0 / soma if t <= 0.5 else (float(metades[0]) + float(metades[1]) * (t - 0.5) * 2.0) / soma
 
 
 ## O resultado do dia de um relatório.
 func lucro(r: Dictionary) -> float:
-	return float(r["vendas"]) + float(r["gorjetas"]) - float(r["compras"]) - float(r["salarios"]) - float(r["fixo"]) - float(r.get("conserto", 0.0)) - float(r.get("recrutou", 0.0))
+	return float(r["vendas"]) + float(r["gorjetas"]) + float(r.get("moveis", 0.0)) - float(r["compras"]) - float(r["salarios"]) - float(r["fixo"]) - float(r.get("conserto", 0.0)) - float(r.get("recrutou", 0.0))
 
 
 ## Cargos que atendem freguês (dividem o cansaço do dia pelo movimento).

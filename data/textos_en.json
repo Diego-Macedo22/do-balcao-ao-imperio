@@ -2139,7 +2139,7 @@
  "acao_entrar_unidade": "Enter: {nome}",
  "troca_motivo_aqui": "You're already here.",
  "troca_motivo_dia0": "Finish the training day first.",
- "troca_motivo_aberta": "Close up and serve whoever's left before leaving.",
+ "troca_motivo_aberta": "The shop has closed: serve whoever is left and finish the day here.",
  "troca_motivo_mao": "Put away what you're holding first.",
  "viagem_indo": "Heading to",
  "viagem_nova": "Full shelves and a brand new door. Set up a team before you leave!",
@@ -3343,5 +3343,13 @@
   "obra_refeito": "Redone.",
   "obra_nada_refazer": "Nothing to redo",
   "aviso_comodo_fechado": "One of your rooms has no door, so nobody can get in. Open Build and add one.",
-  "obra_comodo_fechado": "This room has no door, so nobody can get in. Tap Doors and add one to its wall."
+  "obra_comodo_fechado": "This room has no door, so nobody can get in. Tap Doors and add one to its wall.",
+  "troca_motivo_fiscal": "The inspector is in the shop. Wait until they finish.",
+  "viagem_hoje": "Today so far: {c} customers, R$ {v}",
+  "viagem_fechada": "Shop closed: nobody from the team is here right now. Raise the door to open.",
+  "viagem_fica": "{nome} stays in charge: {loja}",
+  "viagem_fica_equipe": "The team carries on without a manager: {loja}",
+  "viagem_ninguem": "With no team, nobody serves while you are away: {loja}",
+  "rede_hoje": "Today",
+  "rede_hoje_ate": "Today so far"
 }

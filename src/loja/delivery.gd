@@ -134,6 +134,16 @@ func ocioso() -> bool:
 	return motoboys.all(func(m): return m.viagem.is_empty()) and na_cozinha().is_empty()
 
 
+## O jogador vai pra outra unidade: quem está na rua entrega e volta; devolve quantos pedidos ficaram na cozinha.
+func encerrar_viagens() -> int:
+	for m: Motoboy in motoboys:
+		if not m.viagem.is_empty():
+			if not m.viagem.has("pagamento"):
+				_chegou(m, m.viagem)
+			_voltou(m, m.viagem)
+	return na_cozinha().size()
+
+
 ## Dia novo: a lista do dia anterior some (o dia só fecha com tudo entregue).
 func novo_dia() -> void:
 	pedidos = pedidos.filter(func(e): return e["estado"] != "feito")

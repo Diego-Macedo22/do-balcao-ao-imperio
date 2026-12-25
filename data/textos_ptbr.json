@@ -1584,7 +1584,7 @@
   "acao_entrar_unidade": "Entrar: {nome}",
   "troca_motivo_aqui": "Você já está aqui.",
   "troca_motivo_dia0": "Primeiro termine o dia do treino.",
-  "troca_motivo_aberta": "Feche a loja e atenda quem ficou antes de sair.",
+  "troca_motivo_aberta": "A loja já fechou: atenda quem ficou e termine o dia aqui.",
   "troca_motivo_mao": "Guarde o que está na mão antes de ir.",
   "viagem_indo": "Indo para",
   "viagem_nova": "Prateleiras cheias e porta nova. Arrume a equipe antes de sair!",
@@ -2788,5 +2788,13 @@
   "obra_refeito": "Refeito.",
   "obra_nada_refazer": "Nada pra refazer",
   "aviso_comodo_fechado": "Tem um cômodo sem porta: ninguém entra nele. Abra a Obra e ponha uma porta.",
-  "obra_comodo_fechado": "Este cômodo está sem porta: ninguém entra. Toque em Portas e ponha uma na parede dele."
+  "obra_comodo_fechado": "Este cômodo está sem porta: ninguém entra. Toque em Portas e ponha uma na parede dele.",
+  "troca_motivo_fiscal": "O fiscal está na loja. Espere ele terminar.",
+  "viagem_hoje": "Hoje até agora: {c} clientes, R$ {v}",
+  "viagem_fechada": "Loja fechada: não tem ninguém da equipe aqui agora. Levante a porta pra abrir.",
+  "viagem_fica": "{nome} fica tomando conta: {loja}",
+  "viagem_fica_equipe": "A equipe continua sem gerente: {loja}",
+  "viagem_ninguem": "Sem equipe, ninguém atende enquanto você está fora: {loja}",
+  "rede_hoje": "Hoje",
+  "rede_hoje_ate": "Hoje até agora"
 }

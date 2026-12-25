@@ -28,6 +28,15 @@ static func eh(ing: String) -> bool:
 	return ONDE.has(ing)
 
 
+## Onde os ingredientes desse prato vão ao fogo ("chapa", "fogao", "fritadeira"). Loja sem um deles não vende o prato.
+static func fogos(ingredientes: Array) -> Array:
+	var r: Array = []
+	for ing in ingredientes:
+		if ONDE.has(ing) and not r.has(ONDE[ing]):
+			r.append(ONDE[ing])
+	return r
+
+
 static func onde(ing: String) -> String:
 	return str(ONDE.get(ing, ""))
 

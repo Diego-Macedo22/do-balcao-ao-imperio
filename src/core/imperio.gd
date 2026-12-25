@@ -1,7 +1,7 @@
 class_name Imperio
 extends RefCounted
 ## A rede de estabelecimentos. O jogador está sempre em UMA unidade: os campos de `CAMPOS` no Jogo são os dela. As
-## outras ficam guardadas em Jogo.imperio e trabalham sozinhas quando o dia vira, tocadas pelo gerente.
+## outras ficam guardadas em Jogo.imperio e trabalham sozinhas, tocadas pelo gerente (DiaUnidade).
 ##
 ## - Terreno: um marcador `terrenoNN` da cidade 2. Compra-se no computador (AppImoveis) ou na placa do lote
 ##   (TerrenosCidade); os dois chamam `comprar_terreno`.
@@ -9,10 +9,11 @@ extends RefCounted
 ##   reputação e obra só dela.
 ## - `trocar`: guarda a unidade de agora e abre a outra. A loja continua na origem do mundo; é a cidade que se
 ##   encaixa em volta do terreno dela (Cidade.definir_origem).
-## - `simular`: um dia sem o jogador. Atende com o estoque, o cardápio e a equipe de verdade daquela loja; o gerente
+## - `simular`: um dia sem o jogador; `trocar` no meio do dia usa a mesma conta até a hora da chegada (DiaUnidade). Atende com o estoque, o cardápio e a equipe de verdade daquela loja; o gerente
 ##   repõe, conserta, contrata e resolve (ou não) conforme as habilidades e as ordens. Tudo vira um relatório.
 ## Números em data/imperio.json. Estado:
 ##   {atual, unidades: {id: {nome, ramo, terreno, porte, dia, xp, condicao, ordens, relatorios, estado}}, terrenos: {id: {dia, preco, obra}}}
+##   e, com o dia andando, unidades[id].hoje: o que a equipe já fez sem o jogador.
 ## Cada unidade tem um `ramo`. O que um ramo faz diferente do outro (cargos, loja, dia sem o jogador) está em Negocio.
 
 const MATRIZ := "matriz"
@@ -326,27 +327,51 @@ static func motivo_trocar(id: String) -> String:
 		return Dados.t("troca_motivo_aqui")
 	if Jogo.dia == 0:
 		return Dados.t("troca_motivo_dia0")
-	if Jogo.fase != "fechada":
+	if Jogo.fase == "fechando" or Jogo.fase == "balanco":
 		return Dados.t("troca_motivo_aberta")
 	return ""
 
 
 ## Guarda a unidade de agora e põe a outra no Jogo. Quem está na tela escuta Eventos.unidade_mudou e monta a loja dela.
-static func trocar(id: String) -> bool:
+## No meio do dia a que fica pra trás segue com a equipe, e a de lá é posta em dia até a hora da chegada (DiaUnidade).
+## `ficou`: o que a loja viva deixa pra equipe (Loja.passar_pra_equipe). `caminho`: quanto do dia a viagem gasta.
+static func trocar(id: String, ficou := {}, caminho := 0.0) -> bool:
 	var motivo := motivo_trocar(id)
 	if motivo != "":
 		Eventos.avisar(motivo, "ruim")
 		return false
+	var hora := Jogo.fracao_dia
+	DiaUnidade.deixar(atual(), hora, int(ficou.get("pendentes", 0)), int(ficou.get("sujeira", 0)))
 	unidade(atual())["estado"] = _tirar()
+	var na_fila := 0
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	if hora > 0.0:
+		hora = minf(hora + caminho, 1.0)
+		na_fila = DiaUnidade.avancar(id, hora, rng, int(_sim("fila_na_chegada", 4)) if DiaUnidade.tem_gente(id, hora) else 0)
+	var h := DiaUnidade.hoje(id)
 	estado()["atual"] = id
 	_por(unidade(id)["estado"])
 	unidade(id)["estado"] = {}
 	if Jogo.registro.is_empty():
-		Jogo.iniciar_dia()
+		Jogo.registro = Jogo.registro_novo()
+		Jogo.registro["reputacao_inicio"] = float(h["rep"])
+	DiaUnidade.entregar(id, rng)
+	Jogo.fracao_dia = hora
+	Jogo.retomar = {}
+	if hora > 0.0:
+		var sujou := int(h["sujeira"]) if not _tem_zelador() else 0
+		Jogo.retomar = {"fracao": hora, "aberta": DiaUnidade.tem_gente(id, hora), "fila": na_fila, "sujeira": maxi(sujou, 0 if _tem_zelador() else roundi(hora * 4.0))}
+		h["sujeira"] = 0
+	Jogo.mudar_fase("fechada")  # a loja abre a porta quando fica pronta (Loja.retomar_dia)
 	Cidade.definir_origem(str(unidade(id)["terreno"]))
 	Jogo.salvar()
 	Eventos.unidade_mudou.emit(id)
 	return true
+
+
+static func _tem_zelador() -> bool:
+	return Jogo.funcionarios.any(func(f): return str(f["funcao"]) == "zelador" and not Carreira.em_treino(f))
 
 
 static func _tirar() -> Dictionary:
@@ -397,9 +422,9 @@ static func tem_vaga(id: String, cargo: String, turno := "") -> bool:
 	return negocio(id).cargos().has(cargo) and Operacao.turno_livre(do_cargo(id, cargo), negocio(id).limite_cargo(cargo, l if l is Dictionary else {})) in ([turno, "dia"] if turno != "" else Operacao.TURNOS)
 
 
-## Muda alguém de unidade (só de manhã, como a troca), se lá couber mais um do cargo.
+## Muda alguém de unidade (só de manhã, antes de abrir), se lá couber mais um do cargo.
 static func transferir_funcionario(f: Dictionary, de: String, para: String) -> bool:
-	if Jogo.fase != "fechada" or not equipe(de).has(f) or not unidades().has(para) or not tem_vaga(para, str(f.get("funcao", "")), Operacao.turno(f)):
+	if Jogo.fase != "fechada" or Jogo.fracao_dia > 0.0 or not equipe(de).has(f) or not unidades().has(para) or not tem_vaga(para, str(f.get("funcao", "")), Operacao.turno(f)):
 		return false
 	f.erase("posto")  # o móvel dele ficou na outra
 	equipe(de).erase(f)
@@ -449,10 +474,12 @@ static func virar_dia(balanco: Dictionary, rng: RandomNumberGenerator) -> void:
 	var novos: Array = []
 	var aqui := unidade(atual())
 	aqui["xp"] = int(aqui.get("xp", 0)) + int(balanco.get("atendidos", 0))
-	_guardar_relatorio(aqui, {"dia": Jogo.dia, "jogador": true, "clientes": int(balanco.get("atendidos", 0)), "perdidos": int(balanco.get("perdidos", 0)),
+	var meu := {"dia": Jogo.dia, "jogador": true, "clientes": int(balanco.get("atendidos", 0)), "perdidos": int(balanco.get("perdidos", 0)),
 		"vendas": float(balanco.get("vendas", 0)), "gorjetas": float(balanco.get("gorjetas", 0)), "compras": float(balanco.get("compras", 0)),
 		"salarios": float(balanco.get("salarios", 0)), "fixo": float(balanco.get("aluguel", 0)) + float(balanco.get("luz", 0)),
-		"lucro": float(balanco.get("lucro", 0)), "nota": Jogo.reputacao, "fatos": []})
+		"lucro": float(balanco.get("lucro", 0)), "nota": Jogo.reputacao, "fatos": []}
+	DiaUnidade.fechar_aqui(atual(), meu)
+	_guardar_relatorio(aqui, meu)
 	for id: String in unidades():
 		if id == atual():
 			continue
@@ -484,15 +511,19 @@ static func _guardar_relatorio(u: Dictionary, r: Dictionary) -> void:
 ## Receitas que a unidade consegue fazer (chamar por `_dentro`): cubas, estações montadas e o que o cozinheiro sabe.
 static func _receitas_da_casa() -> Array:
 	var papeis := {}
-	for p in Jogo.layout.get("pecas", []):
+	var planta: Dictionary = Jogo.layout if not Jogo.layout.is_empty() else Dados.layout_inicial(Jogo.ramo)  # ninguém entrou ainda: a de fábrica
+	for p in planta.get("pecas", []):
 		papeis[str(Dados.peca(str(p["id"])).get("papel", ""))] = true
 	var pizza := papeis.has("forno_pizza") and papeis.has("bancada_pizza")
+	var cardapio: Dictionary = Dados.ramo(Jogo.ramo).get("cardapio", {})
 	return Jogo.receitas_disponiveis().filter(func(r):
 		if not Cardapio.ativo(r):
 			return false
 		if PratosChef.eh_receita(r):
 			return Jogo.tem_peca(PratosChef.estacao_da_receita(r)) and Funcionario.aprendeu(r)
-		return pizza or not PizzaVisual.eh_receita(r))
+		if PizzaVisual.eh_receita(r):
+			return pizza
+		return Proteina.fogos(cardapio[r]["ingredientes"]).all(func(t): return papeis.has(t)))
 
 
 static func _porcoes(ing: String) -> int:
@@ -515,80 +546,13 @@ static func _capacidade(lista: Array, base: float, por_nota: float, metade := ""
 	return s
 
 
+## O dia inteiro (ou o que falta dele) da unidade, com as contas. Quem faz é DiaUnidade.
 static func simular(id: String, rng: RandomNumberGenerator) -> Dictionary:
-	var u := unidade(id)
-	var e: Dictionary = u["estado"]
-	var de_manha: Dictionary = e.get("registro", {})  # o que o jogador comprou lá hoje, antes de sair
-	var r := {"dia": Jogo.dia, "jogador": false, "clientes": 0, "perdidos": 0, "vendas": 0.0, "gorjetas": 0.0, "compras": float(de_manha.get("compras", 0.0)),
-		"salarios": 0.0, "fixo": 0.0, "lucro": 0.0, "nota": 0.0, "fatos": [], "desperdicio": 0.0}
-	var xp_ganho := [0]
-	_dentro(e, func(): xp_ganho[0] = _dia_de_loja(id, u, r, rng))
-	e["registro"] = {}
-	Jogo.ganhar_xp(xp_ganho[0])
-	return r
+	return DiaUnidade.fechar(id, rng)
 
 
 static func _fato(r: Dictionary, chave: String, tom := "info", args := {}) -> void:
 	(r["fatos"] as Array).append({"chave": chave, "args": args, "tom": tom})
-
-
-## O dia inteiro, com os campos da unidade no lugar dos do Jogo. Devolve o XP que a empresa ganha.
-static func _dia_de_loja(id: String, u: Dictionary, r: Dictionary, rng: RandomNumberGenerator) -> int:
-	var ordens: Dictionary = ORDENS.duplicate()
-	ordens.merge(u.get("ordens", {}), true)
-	var g := gerente_em(Jogo.funcionarios)
-	var sede := Projetos.bonus_gerente()
-	var lid := minf(Carreira.atributo(g, "lideranca") + sede, 100.0) if not g.is_empty() else 0.0
-	var adm := minf(Carreira.atributo(g, "administracao") + sede, 100.0) if not g.is_empty() else 0.0
-	var org := minf(Carreira.atributo(g, "organizacao") + sede, 100.0) if not g.is_empty() else 0.0
-	var lugar := terreno(str(u["terreno"]))
-	var fixo := custo_fixo(id)
-	r["fixo"] = float(fixo["lugar"]) + float(fixo["luz"])
-	# caixas que ainda estavam na calçada entram pro estoque
-	for ing in Jogo.ingredientes_entrega:
-		Jogo.estoque_reserva[ing] = int(Jogo.estoque_reserva.get(ing, 0)) + 1
-	Jogo.ingredientes_entrega = []
-	if g.is_empty():
-		_fato(r, "rel_sem_gerente", "ruim")
-	else:
-		_gerente_cuida_da_equipe(ordens, r, adm, rng, int(porte(str(u["porte"])).get("equipe", 1)))
-	var neg := Negocio.atual()
-	var zelo := Jogo.funcionarios.filter(func(f): return str(f["funcao"]) == "zelador")
-	neg.servir_dia({"id": id, "u": u, "r": r, "rng": rng, "gerente": g, "ordens": ordens, "lid": lid, "adm": adm, "org": org, "lugar": lugar})
-	# --- desgaste do prédio e conserto
-	var desgaste: Array = cfg().get("simulacao", {}).get("desgaste", [3.0, 7.0])
-	var gasta := rng.randf_range(float(desgaste[0]), float(desgaste[1])) * (1.0 - 0.3 * org / 100.0)
-	for f in zelo:  # cada zelador cuida do que o outro não alcançou
-		if not Carreira.em_treino(f):
-			gasta *= 1.0 - 0.6 * Carreira.nota(f) / 100.0
-	u["condicao"] = clampf(float(u.get("condicao", 100.0)) - gasta, 0.0, 100.0)
-	if not g.is_empty() and bool(ordens["consertar"]) and float(u["condicao"]) < 60.0 and Jogo.dinheiro > _sim("conserto", 60) * 1.5:
-		consertar(u, r)
-	# --- contas e equipe
-	var no_salao := neg.cargos_do_salao()
-	var tarefas := ceili(float(r["clientes"]) / maxf(Jogo.funcionarios.filter(func(f): return no_salao.has(str(f["funcao"]))).size(), 1.0))
-	for f: Dictionary in Jogo.funcionarios:
-		r["salarios"] += Carreira.salario_do_dia(f)
-		if not Carreira.em_treino(f):
-			Carreira.trabalhar(f, roundi((tarefas if no_salao.has(str(f["funcao"])) else 8 + int(r["clientes"]) / 4) * (1.0 if Operacao.turno(f) == "dia" else 0.5)), rng)
-	Carreira.fim_do_dia(Jogo.funcionarios, 1.5 + lid / 60.0)
-	Jogo.dinheiro -= float(r["salarios"]) + float(r["fixo"])
-	r["lucro"] = neg.lucro(r)
-	if Jogo.dinheiro < 0.0:
-		_fato(r, "rel_no_vermelho", "ruim", {"v": Dados.reais(-Jogo.dinheiro)})
-	elif bool(ordens["remeter"]):
-		var sobra := Jogo.dinheiro - float(Banco.cfg().get("piso_padrao", 400))
-		if sobra > 1.0:
-			Jogo.dinheiro -= sobra
-			Banco.lancar("repasse", sobra, nome(id))
-			_fato(r, "rel_remeteu", "bom", {"v": Dados.reais(sobra)})
-	var antes := nivel_unidade(id)
-	u["xp"] = int(u.get("xp", 0)) + int(r["clientes"])
-	if nivel_unidade(id) > antes:
-		_fato(r, "rel_subiu", "bom", {"n": nivel_unidade(id)})
-	if (r["fatos"] as Array).is_empty():
-		_fato(r, "rel_tranquilo")
-	return int(r["clientes"]) * int(_sim("xp_por_cliente", 6))
 
 
 ## Quanta gente aparece na unidade hoje: ponto, reputação, preço, prédio, campanha e nível da casa.

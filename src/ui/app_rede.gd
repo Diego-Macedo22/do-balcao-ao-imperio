@@ -12,6 +12,7 @@ static var _renomeando := false
 
 static func montar_rede(pc: TelaComputador, area: VBoxContainer) -> void:
 	var refazer := func(): pc._mostrar_aba("rede")
+	DiaUnidade.atualizar_rede()
 	if not Imperio.unidades().has(escolhida):
 		escolhida = Imperio.atual()
 	var corpo := AppKit.linha(area, 14)
@@ -56,6 +57,9 @@ static func _cartao_unidade(pai: Control, id: String, refazer: Callable) -> void
 	else:
 		var g := Imperio.gerente(id)
 		c.add_child(AppKit.rot(Dados.t("rede_sem_gerente") if g.is_empty() else Dados.t("rede_gerente", {"nome": g["nome"]}), 16, AppKit.VERMELHO if g.is_empty() else Tema.fraco(0.75)))
+	if Jogo.fracao_dia > 0.0:
+		var hoje := DiaUnidade.parcial(id)
+		AppKit.par(c, Dados.t("rede_hoje"), "%d · %s" % [hoje["clientes"], AppKit.dinheiro(hoje["vendas"])], AppKit.VERDE if hoje["clientes"] > 0 else Tema.TEXTO, 17)
 	if not r.is_empty():
 		AppKit.par(c, Dados.t("rede_ontem"), AppKit.dinheiro(float(r["lucro"])), AppKit.cor_do_valor(float(r["lucro"])), 17)
 	AppKit.par(c, Dados.t("rede_caixa"), AppKit.dinheiro(float(Imperio.campo(id, "dinheiro"))), Tema.TEXTO, 17)
@@ -97,6 +101,8 @@ static func _detalhe(v: VBoxContainer, id: String, pc: TelaComputador, refazer: 
 		if id != Imperio.atual() and pc.loja != null:
 			var ir := AppKit.botao(h, Dados.t("rede_visitar"), func(): Viagem.ir(pc.loja, id), Tema.SUCESSO.darkened(0.15), Vector2(170, 46))
 			ir.name = "Visitar"
+	if Jogo.fracao_dia > 0.0:
+		_hoje(v, id)
 	# o dinheiro do último dia
 	var rs: Array = u.get("relatorios", [])
 	var dois := AppKit.linha(v, 12)
@@ -145,6 +151,19 @@ static func _detalhe(v: VBoxContainer, id: String, pc: TelaComputador, refazer: 
 		_ordens(v, u, id, refazer)
 	_dinheiro(v, id, refazer)
 	_equipe(v, id, refazer)
+
+
+## O dia que está correndo: o que já entrou e o que está dando errado agora.
+static func _hoje(v: VBoxContainer, id: String) -> void:
+	var h := DiaUnidade.parcial(id)
+	var c := AppKit.cartao(v)
+	c.get_parent().name = "Hoje"
+	c.add_child(AppKit.rot(Dados.t("rede_hoje_ate"), 20, COR))
+	AppKit.par(c, Dados.t("rede_clientes"), str(h["clientes"]) + ("" if h["perdidos"] == 0 else "  (%s)" % Dados.t("rede_perdidos", {"n": h["perdidos"]})), Tema.TEXTO, 17)
+	AppKit.par(c, Dados.t("rede_receita"), AppKit.dinheiro(h["vendas"]), AppKit.VERDE, 17)
+	for f: Dictionary in h["fatos"]:
+		if str(f.get("tom", "")) == "ruim":
+			c.add_child(AppKit.paragrafo("• " + Dados.t(str(f["chave"]), f.get("args", {})), 17, AppKit.VERMELHO))
 
 
 static func _ordens(v: VBoxContainer, u: Dictionary, id: String, refazer: Callable) -> void:

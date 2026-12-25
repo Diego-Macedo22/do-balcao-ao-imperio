@@ -137,6 +137,7 @@ func _ready() -> void:
 	Eventos.funcionario_contratado.connect(_on_contratado)
 	Dados.idioma_mudou.connect(_no_idioma)
 	_preparar_dia()
+	_retomar_dia()
 	if Jogo.dia == 0:
 		dia_zero = DiaZero.new()
 		add_child(dia_zero)
@@ -1812,6 +1813,113 @@ func abrir_loja() -> void:
 	Jogo.mudar_fase("aberta")
 
 
+# --- Chegar e sair no meio do dia -------------------------------------------------------------------
+
+## A loja foi montada com o dia andando (Jogo.retomar): acerta o relógio e, se tem equipe, a encontra aberta e com gente.
+func _retomar_dia() -> void:
+	var r := Jogo.retomar
+	Jogo.retomar = {}
+	if r.is_empty():
+		return
+	tempo_dia = float(r["fracao"]) * float(Dados.cfg("duracao_dia_segundos", 240))
+	Jogo.fracao_dia = fracao_do_dia()
+	if float(Jogo.evento_dia.get("fiscal", 2.0)) <= Jogo.fracao_dia and not Jogo.evento_dia.get("fiscal_veio", false):
+		Jogo.evento_dia["fiscal"] = Jogo.fracao_dia + 0.1  # a hora dele passou na outra loja: dá tempo de respirar
+	for n in int(r.get("sujeira", 0)):
+		criar_sujeira()
+	for f: Funcionario in funcionarios_nos:  # quem não é deste turno não estava aqui
+		f._ver_treino()
+	if not bool(r["aberta"]):
+		return
+	porta.abrir()
+	_proximo_cliente = _rng.randf_range(3.0, 7.0)
+	_proxima_sujeira = float(Dados.cfg("intervalo_sujeira_segundos", 25))
+	Jogo.mudar_fase("aberta")
+	_encher.call_deferred(int(r.get("fila", 0)))
+
+
+## Quem já estava na loja quando o jogador entrou: `n` esperando (de verdade: a conta da equipe não os atendeu) e, nas mesas,
+## quem já foi servido e pagou.
+func _encher(n: int) -> void:
+	await get_tree().physics_frame  # os móveis já estão no lugar e a equipe também
+	if not is_inside_tree() or Jogo.fase != "aberta":
+		return
+	n = mini(n, max_clientes())
+	var anota := tem_funcao("cozinheiro") and (tem_funcao("garcom") or tem_funcao("atendente"))
+	for k in n:
+		_novo_cliente()
+		var c: Cliente = clientes[-1]
+		if anota and k < n / 2:
+			anotar_pedido(c, "atendente")
+	for c: Cliente in clientes:
+		c.ja_estava(_rng)
+	if n == 0 or not anota:
+		return
+	for k in mini(2, max_clientes() - clientes.size()):
+		_comendo_ja(k)
+
+
+## Um freguês no meio da refeição: a comida dele já está na conta do dia, então vai embora sem deixar dinheiro.
+func _comendo_ja(k: int) -> void:
+	_numero_cliente += 1
+	var p := Pedido.gerar(Dados.ramo(Jogo.ramo), _rng, Dados.clientes, false, receitas_possiveis(), [], [])
+	var c := Cliente.new()
+	c.name = "Cliente%d" % _numero_cliente
+	add_child(c)
+	c.preparar(self, _numero_cliente, "normal", p, _rng)
+	c.global_position = nascer
+	if not reservar_assento(c):
+		c.queue_free()
+		return
+	clientes.append(c)
+	c.estado = "esperando"
+	c.ja_estava(_rng)
+	var lanche := {"tipo": "lanche", "ingredientes": p.esperado(Dados.ramo(Jogo.ramo)), "pontos_carne": ["ponto"], "fritas": "", "numero": c.numero}
+	var prato := str(Dados.ramo(Jogo.ramo).get("cardapio", {}).get(p.receita, {}).get("prato", ""))
+	if prato != "":
+		lanche["prato"] = prato
+	if c.comecar_a_comer(lanche):
+		c._comendo_t = float(Dados.cfg("tempo_comer_segundos", 14.0)) * (0.2 + 0.35 * k)
+	else:
+		c.sair()
+
+
+## O jogador vai pra outra unidade com a loja aberta: o que já foi servido se paga, as entregas chegam, e quem ainda espera
+## fica com a equipe. Devolve {pendentes, sujeira} pro Imperio.trocar.
+func passar_pra_equipe() -> Dictionary:
+	if Jogo.fase != "aberta":
+		return {"sujeira": sujeiras.size()}
+	for l in lanches_prontos.duplicate():  # prato pronto na janela: entregue
+		if is_instance_valid(l):
+			for c: Cliente in esperando.duplicate():
+				if c.numero == int(l.lanche.get("numero", 0)):
+					lanche_pronto_retirado(l)
+					c.receber_lanche(l.lanche, float(l.lanche.get("gorjeta_mult", 1.0)))
+					break
+	var pendentes := delivery.encerrar_viagens() if delivery != null else 0
+	var valor := 0.0
+	var gorjeta := 0.0
+	for c: Cliente in clientes:
+		if not is_instance_valid(c) or c.estado == "saindo":
+			continue
+		if c.estado != "comendo":
+			pendentes += 1
+		elif c.pagamento.get("paga", false):
+			valor += float(c.pagamento.get("valor", 0.0))
+			gorjeta += float(c.pagamento.get("gorjeta", 0.0))
+	recolher_dinheiro_restante()
+	if valor + gorjeta > 0.0:
+		guardar_dinheiro(valor, gorjeta)
+	return {"pendentes": pendentes, "sujeira": sujeiras.size()}
+
+
+## Por que não dá pra sair desta loja agora ("" = dá).
+func motivo_sair() -> String:
+	if not jogador.mao_vazia():
+		return Dados.t("troca_motivo_mao")
+	return Dados.t("troca_motivo_fiscal") if is_instance_valid(fiscal) else ""
+
+
 ## Hora do relógio da loja (8.0 abre ... 20.0 fecha), contínua.
 func hora_atual() -> float:
 	var abre := float(Dados.cfg("hora_abre", 8))
@@ -2698,10 +2806,14 @@ func receitas_possiveis() -> Array:
 ## Tudo o que dá pra fazer, mesmo o que está fora do cardápio.
 func receitas_da_loja() -> Array:
 	var pizza := tem_pizzaria()
+	var cardapio: Dictionary = Dados.ramo(Jogo.ramo).get("cardapio", {})
 	return Jogo.receitas_disponiveis().filter(func(r):
 		if PratosChef.eh_receita(r):
 			return is_instance_valid(estacoes.get(PratosChef.estacao_da_receita(r))) and (PratosChef.tipo_da_receita(r) != "asinhas_molho" or is_instance_valid(fritadeira))
-		return pizza or not PizzaVisual.eh_receita(r))
+		if PizzaVisual.eh_receita(r):
+			return pizza
+		# sem fogão, ninguém frita a salsicha do cachorro-quente: o freguês não pede o que a casa não tem como fazer
+		return Proteina.fogos(cardapio[r]["ingredientes"]).all(func(t): return not PostosTrabalho.com_papel(self, t).is_empty()))
 
 
 func abrir_computador(aba: String = "") -> void:
