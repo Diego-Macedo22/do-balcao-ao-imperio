@@ -81,3 +81,10 @@ código de uma loja cheia custa de 2,3 a 3,3 ms por quadro neste computador, sem
 
 `godot --headless --fixed-fps 60 res://tests/teste_varejo.tscn` roda tudo; `-- _computador _save` roda só esses;
 `-- prints <pasta> [porte]` e `-- telas <pasta> [salao]` tiram fotos.
+
+## Conhecido e pendente
+
+- Ninguém jogou com as mãos nem num celular; preço, movimento e lucro foram ajustados por simulação.
+- Os 7 sons novos (cabide, cortina, bipe do caixa e outros) não foram ouvidos por ninguém.
+- Modelos abaixo do ideal: top fitness, bola de futebol americano e nadadeira. A mochila de trilha passa da altura da
+  prateleira da gôndola, e nadadeira e cachecol são mais compridos que a fileira de ganchos.

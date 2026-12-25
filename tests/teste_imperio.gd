@@ -350,6 +350,10 @@ func _dia_na_filial() -> void:
 	checar(int(de_la["clientes"]) > 5 and absf(float(Imperio.campo(Imperio.MATRIZ, "dinheiro")) - antes - float(de_la["lucro"])) < 1.0, "a matriz trabalhou com o gerente dela (%d clientes, R$ %.0f)" % [de_la["clientes"], de_la["lucro"]])
 	checar(Imperio.fatos().size() > 0, "a virada do dia conta as notícias da rede")
 	Jogo.aplicar_demo(true)
+	var lojas: Array = Imperio.unidades().keys().filter(func(u): return Imperio.negocio(u).eh_varejo())
+	checar(lojas.size() == 1 and int(Imperio.unidade(lojas[0])["relatorios"][-1]["clientes"]) > 3, "a demo já tem uma loja de esportes vendendo")
+	checar(Imperio.trocar(lojas[0]) and Mercadoria.expositores().any(func(e): return Mercadoria.vagas(e).any(func(v): return v.has("p"))), "dá pra ir pra ela, e as prateleiras têm mercadoria")
+	Imperio.trocar(Imperio.MATRIZ)
 	checar(Imperio.unidades().size() >= 1 and Banco.conta() >= 14000.0, "a demo do império monta")
 	checar(Projetos.ORDEM.all(func(p): return Projetos.motivo(p, Imperio.MATRIZ) == ""), "e nela dá pra experimentar todos os projetos")
 

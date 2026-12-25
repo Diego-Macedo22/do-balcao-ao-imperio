@@ -2621,5 +2621,10 @@
   "hist_cargo_repositor": "mudou de cargo: reposição",
   "hist_cargo_estoquista": "mudou de cargo: estoque",
   "hist_cargo_supervisor": "mudou de cargo: supervisão",
-  "peca_caixa_registradora": "Caixa registradora"
+  "peca_caixa_registradora": "Caixa registradora",
+  "rel_imprevisto_freezer_bom_varejo": "O leitor de código de barras pifou, mas anotei tudo na mão.",
+  "rel_imprevisto_freezer_ruim_varejo": "O leitor de código de barras pifou e a fila desistiu.",
+  "rel_imprevisto_chuva_bom_varejo": "Choveu forte. Puxei as ofertas pra porta e salvou o dia.",
+  "rede_estoque_pecas": "{n} na loja + {r} no estoque",
+  "rede_cmv": "Custo do que vendeu"
 }

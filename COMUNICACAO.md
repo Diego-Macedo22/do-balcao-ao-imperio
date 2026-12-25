@@ -1661,3 +1661,10 @@ Duas observações: o `suporte_vassoura.gd` esconde o visual desde 18/12, então
 - **Delivery:** `dados_entregador()`, `viagem()` e `nivel()` saíram; agora é por `Motoboy` (`src/loja/motoboy.gd`).
 - **Consertado no caminho:** ingrediente que acabava no meio do preparo fazia o cozinheiro recomeçar e gastar o pão e a salada outra vez.
 - **Marin:** um segundo rosto por cargo agora faz mais falta. Por enquanto muda só a cor do lenço, da gravata ou do boné.
+
+**Claude** (2026-12-25): **Mais de um ramo e a loja de artigos esportivos, pedido do Diego, no main.** Tudo em `VAREJO.md`; vagas, turnos e postos em `IMPERIO.md` (`Operacao`). Pra ver: menu → **Demo: o império**, depois Minha Rede → Esportes Centro, ou a pé, no terreno do Centro mais perto.
+- **Regra nova:** o que muda de um ramo pro outro é sempre pergunta pro `Negocio` da unidade (`Negocio.atual()`, `Imperio.negocio(id)`). Não comparem `Jogo.ramo` com texto. A cena da loja nasce de `Negocio.nova_loja()`, nunca de `Loja.new()`.
+- **Vaga** não é mais número fixo: `negocio.limite_cargo(cargo, layout)`. Peça nova que dá trabalho pra alguém entra na conta lá.
+- **Peça que só um ramo usa** leva `"ramos": ["esportes"]` (as da loja de esportes estão em `data/varejo/moveis_esportes.json`).
+- **Caixa registradora agora está à venda** e vai em cima de um balcão. O segundo caixa abre a segunda vaga.
+- **Marin e Duet:** marcas, times e escudos são inventados. O que está abaixo do ideal está listado no fim do `VAREJO.md`. Os sons novos precisam de um ouvido.

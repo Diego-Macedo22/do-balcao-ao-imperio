@@ -3176,5 +3176,10 @@
   "hist_cargo_repositor": "cambió de cargo: reposición",
   "hist_cargo_estoquista": "cambió de cargo: depósito",
   "hist_cargo_supervisor": "cambió de cargo: supervisión",
-  "peca_caixa_registradora": "Caja registradora"
+  "peca_caixa_registradora": "Caja registradora",
+  "rel_imprevisto_freezer_bom_varejo": "El lector de códigos falló, pero anoté todo a mano.",
+  "rel_imprevisto_freezer_ruim_varejo": "El lector de códigos falló y la fila se cansó.",
+  "rel_imprevisto_chuva_bom_varejo": "Llovió fuerte. Llevé las ofertas a la puerta y salvó el día.",
+  "rede_estoque_pecas": "{n} en la tienda + {r} en el depósito",
+  "rede_cmv": "Costo de lo vendido"
 }

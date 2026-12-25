@@ -167,6 +167,7 @@ func aplicar_demo(da_rede := false) -> void:
 		tutorial_feito = true
 		dia = int(cfg.get("dia", 5))
 		Imperio.montar_demo(str(cfg.get("terreno", "terreno05")))
+		Imperio.montar_demo(str(cfg.get("terreno_esportes", "terreno00")), "esp_avenida")
 	salvar()
 
 

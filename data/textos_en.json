@@ -3176,5 +3176,10 @@
   "hist_cargo_repositor": "changed job: restocking",
   "hist_cargo_estoquista": "changed job: stockroom",
   "hist_cargo_supervisor": "changed job: supervision",
-  "peca_caixa_registradora": "Cash register"
+  "peca_caixa_registradora": "Cash register",
+  "rel_imprevisto_freezer_bom_varejo": "The barcode reader broke, but I wrote everything down by hand.",
+  "rel_imprevisto_freezer_ruim_varejo": "The barcode reader broke and the line gave up.",
+  "rel_imprevisto_chuva_bom_varejo": "Heavy rain. I moved the deals to the door and it saved the day.",
+  "rede_estoque_pecas": "{n} on display + {r} in stock",
+  "rede_cmv": "Cost of goods sold"
 }

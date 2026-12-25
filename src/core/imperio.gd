@@ -715,7 +715,10 @@ static func _imprevisto(u: Dictionary, r: Dictionary, lid: float, rng: RandomNum
 		return 1.0
 	var qual: String = ["freezer", "briga", "excursao", "chuva"][rng.randi() % 4]
 	var resolveu := rng.randf() < 0.25 + lid / 130.0
-	_fato(r, "rel_imprevisto_%s_%s" % [qual, "bom" if resolveu else "ruim"], "bom" if resolveu else "ruim")
+	var chave := "rel_imprevisto_%s_%s" % [qual, "bom" if resolveu else "ruim"]
+	if Negocio.atual().eh_varejo() and Dados.textos.has(chave + "_varejo"):  # loja de prateleira não tem freezer nem sopa
+		chave += "_varejo"
+	_fato(r, chave, "bom" if resolveu else "ruim")
 	if qual == "freezer" and not resolveu:
 		u["condicao"] = maxf(float(u.get("condicao", 100.0)) - 12.0, 0.0)
 	if qual == "excursao":
@@ -758,16 +761,21 @@ static func _gerente_cuida_da_equipe(ordens: Dictionary, r: Dictionary, adm: flo
 
 # --- Demo -----------------------------------------------------------------------------------------
 
-## Uma filial já aberta, com gerente, cozinheiro e garçom, e um dia de trabalho no relatório.
+## Uma filial já aberta, com gerente e a equipe mínima do ramo, mercadoria e um dia de trabalho no relatório.
 static func montar_demo(id: String, id_porte := "lanchonete") -> void:
 	if terreno(id).is_empty() or situacao(id) != "livre":
 		return
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 11
+	rng.seed = 11 + meus_terrenos().size()
 	meus_terrenos()[id] = {"dia": Jogo.dia, "preco": float(terreno(id)["preco"]), "obra": {"porte": id_porte, "comecou": Jogo.dia, "pronto": Jogo.dia}}
 	inaugurar(id)
 	for cargo: String in ["gerente"] + (negocio(id).equipe_minima(1).keys() if negocio(id).eh_varejo() else ["cozinheiro", "garcom"]):
 		(campo(id, "funcionarios") as Array).append(Jogo.gerar_candidato(rng, cargo))
+	if negocio(id).eh_varejo():  # todos os setores abertos e as prateleiras cheias
+		_dentro(estado_de(id), func():
+			Mercadoria.estado()["setores"] = (Mercadoria.dados()["setores"] as Dictionary).keys()
+			Mercadoria.estado()["verba_inicial"] = float(Mercadoria.estado().get("verba_inicial", 0.0)) * 1.6
+			(negocio(id) as NegocioVarejo).preparar_unidade())
 	_guardar_relatorio(unidade(id), simular(id, rng))
 	if Jogo.rival.is_empty():  # o vizinho já abriu: dá pra propor a sociedade
 		Jogo.rival = {"aberto": 2, "vitorias": 0, "jogada": "promocao"}

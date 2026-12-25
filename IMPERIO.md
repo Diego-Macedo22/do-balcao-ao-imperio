@@ -5,7 +5,7 @@ toca, ir até lá, voltar e ver o que aconteceu. Este arquivo diz o que existe, 
 o que falta.
 
 **Pra testar rápido:** no menu, **Demo: o império** (nível 15, tudo liberado, dinheiro na conta, uma filial aberta
-com gerente, quatro andares).
+com gerente, quatro andares e uma loja de esportes cheia no terreno do Centro mais perto da matriz).
 
 ## Como se joga
 
@@ -195,12 +195,14 @@ mãos, nem em celular: **nada aqui está validado por uma pessoa**.
 |---|---|
 | `tests/rodar.sh 5` (suíte inteira) | 2412/2412 |
 | Dia 0 jogado inteiro, nas três câmeras | 74/74 em cada |
-| `teste_imperio` (rede, banco, gerente, save, demo, projetos, palacete) | 187/187 |
+| `teste_imperio` (rede, banco, gerente, save, demo, projetos, palacete) | 199/199 |
 | `teste_andares` | 39/39 |
 | `teste_andar_clientes` | 40/40 |
 | `teste_elevador_gente` | 71/71 (ver "Queda do motor" abaixo) |
 | `teste_colegas` | 77/77 |
 | `teste_equipe` | 70/70 |
+| `teste_operacao` (vagas, postos, turnos, troca de cargo, painel) | 119/119 |
+| `teste_varejo` (loja de esportes inteira) | 105/105 |
 | `teste_navegador` | 64/64 |
 | `teste_grau` / `teste_asfalto` | 24/24 / 25/25 |
 | `testes_cidade` / `teste_cidade_lod` | 13/13 / 33/33 |
@@ -227,6 +229,11 @@ Prints: `tests/prints_imperio.tscn -- <pasta> apps|mundo|filial|andares|niveis`,
   como já acontecia entre cargos diferentes.
 - **Vagas por cargo e pedidos de delivery a mais** foram escolhidos por conta e teste automático. Falta alguém jogar e dizer
   se a folha de pagamento compensa.
+- **Pizza continua só do jogador:** forno e bancada de massa a mais não abrem vaga nem entram na divisão de trabalho.
+- **Posto fixo** existe pra cozinheiro, atendente e operador de caixa. Os outros cargos escolhem sozinhos.
+- **Fim de turno:** quem sai tem até 25 s pra terminar o que está fazendo; depois larga o pedido, que volta pro quadro.
+- **Filial de esportes simulada** conta meio turno como meio dia, mas não percebe um turno descoberto como a do restaurante.
+- **Loja de esportes rende mais que restaurante** na simulação, com a mesma equipe. Falta alguém jogar pra dizer se passou do ponto.
 - **Grau no toque:** não tem botão de freio separado. A sensação precisa ser provada num aparelho.
 - **Bigode por dentro:** falta provar com a câmera de cima e com o dia acabando lá dentro.
 - **Malhas leves da cidade** quase não simplificam mais. O próximo ganho de triângulos depende de refazer essas malhas.

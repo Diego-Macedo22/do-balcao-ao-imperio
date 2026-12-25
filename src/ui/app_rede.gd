@@ -108,7 +108,7 @@ static func _detalhe(v: VBoxContainer, id: String, pc: TelaComputador, refazer: 
 		contas.add_child(AppKit.rot(Dados.t("rede_dia", {"n": int(r["dia"])}), 20, COR))
 		AppKit.par(contas, Dados.t("rede_clientes"), str(int(r["clientes"])) + ("" if int(r.get("perdidos", 0)) == 0 else "  (%s)" % Dados.t("rede_perdidos", {"n": int(r["perdidos"])})), Tema.TEXTO, 17)
 		AppKit.par(contas, Dados.t("rede_receita"), AppKit.dinheiro(float(r["vendas"]) + float(r.get("gorjetas", 0))), AppKit.VERDE, 17)
-		for k in ["compras", "salarios", "fixo"]:
+		for k in ["cmv" if r.has("cmv") else "compras", "salarios", "fixo"]:  # a loja de prateleira desconta o que saiu
 			AppKit.par(contas, Dados.t("rede_" + k), AppKit.dinheiro(-float(r.get(k, 0))), AppKit.VERMELHO, 17)
 		AppKit.par(contas, Dados.t("rede_lucro"), AppKit.dinheiro(float(r["lucro"])), AppKit.cor_do_valor(float(r["lucro"])), 21)
 	var graf := AppKit.cartao(dois)
@@ -119,7 +119,19 @@ static func _detalhe(v: VBoxContainer, id: String, pc: TelaComputador, refazer: 
 		est.x += int(q)
 	for q in (Imperio.campo(id, "estoque_reserva") as Dictionary).values():
 		est.y += int(q)
-	AppKit.par(graf, Dados.t("rede_estoque"), Dados.t("rede_estoque_v", {"p": est.x, "c": est.y}), Tema.TEXTO, 16)
+	if Imperio.negocio(id).eh_varejo():
+		var contar := func():
+			var n := 0
+			for e: Dictionary in Mercadoria.expositores():
+				for vaga: Dictionary in Mercadoria.vagas(e):
+					n += Mercadoria.na_vaga(vaga)
+			AppKit.par(graf, Dados.t("rede_estoque"), Dados.t("rede_estoque_pecas", {"n": n, "r": Mercadoria.ocupado()}), Tema.TEXTO, 16)
+		if id == Imperio.atual():
+			contar.call()
+		else:
+			Imperio._dentro(Imperio.estado_de(id), contar)
+	else:
+		AppKit.par(graf, Dados.t("rede_estoque"), Dados.t("rede_estoque_v", {"p": est.x, "c": est.y}), Tema.TEXTO, 16)
 	AppKit.par(graf, Dados.t("rede_nota"), "%.1f / 5" % float(Imperio.campo(id, "reputacao")), Tema.TEXTO, 16)
 	# o que o gerente contou
 	if not rs.is_empty() and not (rs[-1].get("fatos", []) as Array).is_empty():
