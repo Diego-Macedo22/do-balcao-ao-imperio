@@ -73,12 +73,12 @@ static func montar(pc: TelaComputador, area: VBoxContainer) -> void:
 			var b := Tema.botao(Dados.t("estoque_todos" if c == "todos" else "cozinha_" + c), func():
 				filtro = c
 				pc._mostrar_aba("estoque"), Vector2(118, 46))
-			b.add_theme_font_size_override("font_size", 18)
+			Tema.letra(b, 18)
 			Tema.pintar_botao(b, Tema.DESTAQUE.darkened(0.1) if c == filtro else Tema.CREME)
 			topo.add_child(b)
 	var repor := Tema.botao("", func(): _repor(pc), Vector2(0, 50))
 	repor.name = "Repor"
-	repor.add_theme_font_size_override("font_size", 20)
+	Tema.letra(repor, 20)
 	area.add_child(repor)
 	var grade := AppCardapio._grade(area, 4)
 	# quem está acabando vem primeiro
@@ -117,7 +117,7 @@ static func _card(pc: TelaComputador, ing: String) -> Control:
 	pc._linhas[ing] = tem
 	var b := Tema.botao(Dados.t("pc_comprar", {"custo": "%.0f" % custo(ing)}), func(): pc._comprar_ingrediente(ing), Vector2(0, 46))
 	b.name = "Comprar"
-	b.add_theme_font_size_override("font_size", 18)
+	Tema.letra(b, 18)
 	v.add_child(b)
 	return p
 
@@ -141,7 +141,7 @@ static func atualizar(pc: TelaComputador, area: VBoxContainer) -> void:
 			texto += "  " + Dados.t("estoque_vem", {"n": vem})
 		if l.text != texto:
 			l.text = texto
-			l.add_theme_color_override("font_color", Tema.ALERTA if esta_acabando(ing) else Color(Tema.TEXTO, 0.75))
+			l.add_theme_color_override("font_color", Tema.ALERTA if esta_acabando(ing) else Tema.fraco(0.75))
 	var b := area.get_node_or_null("Repor") as Button
 	if b == null:
 		return

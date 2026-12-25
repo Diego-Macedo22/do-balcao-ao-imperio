@@ -14,7 +14,7 @@ var ativo := false:
 			_soltar_tudo()
 var texto_acao := ""
 var pode_soltar := false
-var texto_soltar := "Soltar"
+var texto_soltar := ""
 var pode_mover := false
 var pode_vender := false
 
@@ -47,15 +47,21 @@ func _ready() -> void:
 
 
 func _centro_acao() -> Vector2:
-	return Vector2(size.x - 170, size.y - 170)
+	return size - Vector2(170, 170)  # maior, ele cresce no lugar: pra cima cobriria as comandas
+
+
+## Botão de baixo à direita: `r` é a distância do canto, e tudo cresce junto com a opção "Botões de toque".
+func _maior(r: Rect2) -> Rect2:
+	var f := Acesso.escala_botoes
+	return Rect2(size - r.position * f, r.size * f)
 
 
 func _rect_soltar() -> Rect2:
-	return Rect2(size.x - 420, size.y - 130, 150, 90)
+	return _maior(Rect2(420, 130, 150, 90))
 
 
 func _rect_mover() -> Rect2:
-	return Rect2(size.x - 420, size.y - 240, 150, 90)
+	return _maior(Rect2(420, 240, 150, 90))
 
 
 func _rect_pausa() -> Rect2:
@@ -84,7 +90,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var p: Vector2 = event.position
 		if event.pressed:
-			if p.distance_to(_centro_acao()) < 120.0:
+			if p.distance_to(_centro_acao()) < 120.0 * Acesso.escala_botoes:
 				_brilho_acao = 0.15
 				loja.jogador.interagir()
 			elif pode_soltar and _rect_soltar().has_point(p):
@@ -136,7 +142,7 @@ func _process(delta: float) -> void:
 	if _brilho_acao > 0.0:
 		_brilho_acao -= delta
 	# redesenha só quando muda (o toque já pede o dele): eram 60 desenhos por segundo da mesma imagem
-	var agora := [texto_acao, texto_soltar, pode_soltar, pode_mover, pode_vender, _brilho_acao > 0.0, size]
+	var agora := [Dados.idioma, Acesso.escala_botoes, Acesso.escala_texto, Acesso.contraste, texto_acao, texto_soltar, pode_soltar, pode_mover, pode_vender, _brilho_acao > 0.0, size]
 	if agora != _desenhado:
 		_desenhado = agora
 		queue_redraw()
@@ -149,19 +155,20 @@ func _draw() -> void:
 	pino = centro + (pino - centro).limit_length(RAIO_JOY)
 	draw_circle(centro, RAIO_JOY, Color(Tema.FUNDO, 0.35))
 	draw_arc(centro, RAIO_JOY, 0, TAU, 48, Color(Tema.TEXTO, 0.4), 3.0)
-	draw_circle(pino, 46, Color(Tema.TEXTO, 0.55))
+	draw_circle(pino, 46, Tema.fraco(0.55))
 	# botão de ação
 	var c := _centro_acao()
 	var tem_acao := texto_acao != ""
 	var cor := Tema.DESTAQUE if tem_acao else Color(Tema.SUPERFICIE, 0.6)
 	if _brilho_acao > 0.0:
 		cor = cor.lightened(0.35)
-	draw_circle(c, 110, Color(cor, 0.92))
-	draw_arc(c, 110, 0, TAU, 48, Color(Tema.TEXTO, 0.6), 4.0)
+	var raio := 110.0 * Acesso.escala_botoes
+	draw_circle(c, raio, Color(cor, 0.92))
+	draw_arc(c, raio, 0, TAU, 48, Tema.fraco(0.6), 4.0)
 	if tem_acao:
-		_texto_centralizado(texto_acao, c, 200.0, Tema.FUNDO)
+		_texto_centralizado(texto_acao, c, raio * 1.8, Tema.FUNDO)
 	else:
-		draw_circle(c, 12.0, Color(Tema.TEXTO, 0.5), true, -1.0, true)
+		draw_circle(c, 12.0, Tema.fraco(0.5), true, -1.0, true)
 	# soltar
 	if pode_soltar:
 		var r := _rect_soltar()
@@ -188,8 +195,8 @@ func _botao(r: Rect2) -> void:
 
 
 func _texto_centralizado(texto: String, centro: Vector2, largura: float, cor: Color) -> void:
-	var tamanho := 26
-	while tamanho > 14 and _fonte.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho).x > largura:
+	var tamanho := Tema.tamanho(roundi(26 * Acesso.escala_botoes))
+	while tamanho > 18 and _fonte.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho).x > largura:
 		tamanho -= 2
 	var medida := _fonte.get_multiline_string_size(texto, HORIZONTAL_ALIGNMENT_CENTER, largura, tamanho)
 	draw_multiline_string(_fonte, centro - Vector2(largura / 2.0, medida.y / 2.0 - tamanho * 0.8), texto,

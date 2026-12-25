@@ -330,7 +330,7 @@ func _montar_alvos() -> void:
 	_recado.render_priority = 8
 	_recado.outline_render_priority = 7
 	_recado.pixel_size = 0.0011
-	_recado.font_size = 40
+	_recado.font_size = Tema.tamanho(40)
 	_recado.outline_size = 14
 	_recado.outline_modulate = Color("#4A3428")
 	_recado.visible = false
@@ -584,7 +584,7 @@ func _mostrar_mira(nota: String, onde: Vector3) -> void:
 	r.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	r.no_depth_test = true
 	r.pixel_size = 0.0012
-	r.font_size = 40
+	r.font_size = Tema.tamanho(40)
 	r.outline_size = 14
 	r.text = Dados.t("mira_" + nota)
 	if nota != "perfeito":
@@ -633,6 +633,8 @@ func _largar() -> void:
 
 
 func _tremer(no: Node3D) -> void:
+	if Acesso.calma:
+		return
 	var x := no.position.x
 	var tw := no.create_tween()
 	for k in 3:

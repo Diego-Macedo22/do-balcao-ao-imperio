@@ -13,6 +13,7 @@ config/icon="res://assets/ui/icone_jogo.png"
 [autoload]
 
 Dados="*res://src/core/dados.gd"
+Acesso="*res://src/core/acesso.gd"
 Graficos="*res://src/core/graficos.gd"
 Visuais="*res://src/core/visuais.gd"
 Eventos="*res://src/core/eventos.gd"

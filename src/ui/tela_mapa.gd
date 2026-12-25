@@ -63,7 +63,7 @@ func montar() -> void:
 			if g.name == "ChaoHorizonte":
 				continue
 			(g as VisualInstance3D).layers = 1 << (CAMADA_CEU - 1)
-	var legenda := Tema.rotulo(Dados.t("mapa_legenda"), 18, Color(Tema.TEXTO, 0.75))
+	var legenda := Tema.rotulo(Dados.t("mapa_legenda"), 18, Tema.fraco(0.75))
 	legenda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	conteudo.add_child(legenda)
 

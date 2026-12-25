@@ -105,7 +105,7 @@ func _ready() -> void:
 	_avisos.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_avisos)
 
-	_dica_teclado = Tema.rotulo("WASD andar · mouse olhar · E/clique agir · F mover móvel · V vender · O obra · C câmera · Q soltar · Esc pausa", 18, Color(Tema.TEXTO, 0.7))
+	_dica_teclado = Tema.rotulo(Dados.t("hud_teclas"), 18, Tema.fraco(0.7))
 	_ancorar(_dica_teclado, Control.PRESET_BOTTOM_LEFT, Rect2(48, -50, 900, 30))
 	_dica_teclado.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_dica_teclado.add_theme_constant_override("outline_size", 6)
@@ -136,7 +136,29 @@ func _ready() -> void:
 	Eventos.fase_mudou.connect(_on_fase)
 	Eventos.marco.connect(_on_marco)
 	Eventos.pedidos_mudaram.connect(_atualizar_tickets)
+	Dados.idioma_mudou.connect(_no_idioma)
+	Acesso.mudou.connect(func(k: String):
+		if k in ["texto", "contraste", "cores"]:
+			_atualizar_tickets())
 	mostrar_controles(true)
+
+
+## O que o HUD escreve uma vez só (o resto sai todo quadro, já no idioma novo).
+func _no_idioma() -> void:
+	_dica_teclado.text = Dados.t("hud_teclas")
+	_atualizar_tickets()
+	if _bt_camera != null:
+		_nome_camera.text = _texto_camera()
+
+
+## Onde começam os cartões da esquerda (tutorial e dicas): no toque, colados no quadro do dia, longe do joystick.
+func topo_dos_cartoes() -> float:
+	var q := get_node("Estado") as Control
+	return maxf(q.position.y + q.size.y + 14.0, 216.0 if Jogo.usar_toque() else 318.0)
+
+
+func _texto_camera() -> String:
+	return Dados.t("camera_" + loja.camera_jogo.modo) + ("" if Jogo.usar_toque() else " [C]")
 
 
 # --- Botão de câmera --------------------------------------------------------------------
@@ -172,7 +194,7 @@ func montar_camera() -> void:
 func _na_camera(modo: String) -> void:
 	Tema.por_icone(_bt_camera, "camera_" + modo)
 	_bt_primeira.visible = modo != CameraJogo.PRIMEIRA and _acao.visible
-	_nome_camera.text = Dados.t("camera_" + modo) + ("" if Jogo.usar_toque() else " [C]")
+	_nome_camera.text = _texto_camera()
 	_mira.visible = modo == CameraJogo.PRIMEIRA and _acao.visible
 	# de cima o jogador fica no meio da tela: o texto da ação desce pra não tapar
 	var y := 40.0 if modo == CameraJogo.PRIMEIRA else 130.0
@@ -266,7 +288,7 @@ func _process(_delta: float) -> void:
 		else Jogo.progresso_nivel()
 	_desempenho.visible = Jogo.mostrar_desempenho
 	if Jogo.mostrar_desempenho:
-		_desempenho.text = "%d fps\n%d triângulos\n%d draw calls" % [Engine.get_frames_per_second(),
+		_desempenho.text = Dados.t("hud_desempenho") % [Engine.get_frames_per_second(),
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)]
 	var j := loja.jogador
@@ -494,5 +516,5 @@ class Mira2D extends Control:
 		if _ativa:
 			draw_arc(c, 11.0, 0, TAU, 32, Tema.FUNDO, 7.0, true)
 			draw_arc(c, 11.0, 0, TAU, 32, Tema.DESTAQUE, 4.0, true)
-		draw_circle(c, 5.0, Color(Tema.TEXTO, 0.55), true, -1.0, true)
+		draw_circle(c, 5.0, Tema.fraco(0.55), true, -1.0, true)
 		draw_circle(c, 3.2, Tema.FUNDO, true, -1.0, true)

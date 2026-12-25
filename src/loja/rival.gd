@@ -103,6 +103,8 @@ func _letreiro(texto: String, fonte: int, cor: Color, contorno: Color) -> Label3
 
 
 func atualizar() -> void:
+	_nome.text = Dados.t("rival_nome").to_upper()
+	_ajustar_tamanho(_nome)
 	var j := DiaEspecial.jogada_rival()
 	_placa.text = Dados.t("rival_placa_" + j) if j != "" else ""
 	_ajustar_tamanho(_placa)

@@ -87,7 +87,7 @@ func mostrar(p_parte: String) -> void:
 func _grupo(nome: String, escolhas: Array) -> VBoxContainer:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 2)
-	var r := Tema.rotulo(nome, 18, Color(Tema.TEXTO, 0.8))
+	var r := Tema.rotulo(nome, 18, Tema.fraco(0.8))
 	r.autowrap_mode = TextServer.AUTOWRAP_OFF
 	v.add_child(r)
 	var h := HBoxContainer.new()

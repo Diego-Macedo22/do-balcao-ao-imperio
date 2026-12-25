@@ -58,7 +58,12 @@ func _ready() -> void:
 	_toldo.position.y = -alto - 60.0
 	Visuais.tocar("porta_enrolar")
 	var tw := create_tween()
-	tw.tween_property(_toldo, "position:y", 0.0, 0.7).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	if Acesso.calma:  # sem quique: escurece no lugar
+		_toldo.position.y = 0.0
+		_toldo.modulate.a = 0.0
+		tw.tween_property(_toldo, "modulate:a", 1.0, 0.4)
+	else:
+		tw.tween_property(_toldo, "position:y", 0.0, 0.7).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(0.15)
 	tw.tween_callback(_virar_dia)
 
@@ -147,7 +152,7 @@ func _mostrar_folha() -> void:
 	var dia := Tema.titulo(Dados.t("transicao_dia", {"dia": Jogo.dia}), 92, VERMELHO)
 	dia.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(dia)
-	var sub := Tema.rotulo(Dados.t("transicao_sub_%d" % (Jogo.dia % 4)), 24, Color(Tema.TEXTO, 0.8))
+	var sub := Tema.rotulo(Dados.t("transicao_sub_%d" % (Jogo.dia % 4)), 24, Tema.fraco(0.8))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
 	_lista = VBoxContainer.new()

@@ -29,7 +29,7 @@ func interagir(j: Jogador) -> void:
 		var pitch := clampf(atan2(dc.y, Vector2(dc.x, dc.z).length()), -1.35, 1.35)
 		j._pitch = pitch
 		tw.tween_property(cam, "rotation:x", pitch, TEMPO_ZOOM).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(cam, "fov", fov0 * 0.5, TEMPO_ZOOM).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_property(cam, "fov", fov0 * (1.0 if Acesso.calma else 0.5), TEMPO_ZOOM).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	tw.chain().tween_callback(func():
 		loja.abrir_computador()
 		cam.fov = fov0)

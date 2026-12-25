@@ -65,10 +65,10 @@ static func montar_cardapio(pc: TelaComputador, area: VBoxContainer) -> void:
 			filtro = c
 			pc._mostrar_aba("cardapio"), Vector2(118, 46))
 		b.name = "Cozinha_" + c
-		b.add_theme_font_size_override("font_size", 18)
+		Tema.letra(b, 18)
 		Tema.pintar_botao(b, Tema.DESTAQUE.darkened(0.1) if c == filtro else Tema.CREME)
 		topo.add_child(b)
-	var conta := Tema.rotulo("", 18, Color(Tema.TEXTO, 0.8))
+	var conta := Tema.rotulo("", 18, Tema.fraco(0.8))
 	conta.name = "Conta"
 	area.add_child(conta)
 	var grade := _grade(area, 6)
@@ -102,7 +102,7 @@ static func _card(id: String, possiveis: Array, conta: Label) -> Control:
 	v.add_child(_centro("R$ " + Dados.reais(Jogo.preco_receita(id)), 18, Tema.SUCESSO.darkened(0.35)))
 	v.add_child(_estrelas(Cardapio.estrelas(id)))
 	var falta := Cardapio.andamento(id)
-	v.add_child(_centro(Dados.t("maestria_falta", {"n": falta[0], "m": falta[1]}) if falta[1] > 0 else Dados.t("maestria_mestre"), 14, Color(Tema.TEXTO, 0.7)))
+	v.add_child(_centro(Dados.t("maestria_falta", {"n": falta[0], "m": falta[1]}) if falta[1] > 0 else Dados.t("maestria_mestre"), 14, Tema.fraco(0.7)))
 	var estado := _centro("", 16)
 	estado.name = "Estado"
 	v.add_child(estado)
@@ -140,7 +140,7 @@ static func montar_passaporte(pc: TelaComputador, area: VBoxContainer) -> void:
 		texto = Dados.t("tema_hoje", {"cozinha": Dados.t("cozinha_" + Cardapio.tema()), "n": int(Jogo.evento_dia.get("tema_servidos", 0)), "m": Cardapio.meta_tema()})
 	elif Jogo.tema_amanha != "":
 		texto = Dados.t("tema_marcado", {"cozinha": Dados.t("cozinha_" + Jogo.tema_amanha)})
-	var dica := Tema.rotulo(texto, 18, Color(Tema.TEXTO, 0.8))
+	var dica := Tema.rotulo(texto, 18, Tema.fraco(0.8))
 	dica.name = "TextoPassaporte"
 	area.add_child(dica)
 	var grade := _grade(area, 4)
@@ -175,8 +175,8 @@ static func _selo(coz: String, pc: TelaComputador) -> Control:
 	barra.visible = not tem
 	v.add_child(barra)
 	var feitos: Array = loja.receitas_da_loja().filter(func(i): return Cardapio.cozinha(i) == coz) if loja != null else []
-	v.add_child(Tema.rotulo(Dados.t("selo_tem") if tem else Dados.t("selo_andamento", {"n": n, "m": Cardapio.meta_selo()}), 15, Color(Tema.TEXTO, 0.75)))
-	v.add_child(Tema.rotulo(Dados.t("selo_pratos", {"n": feitos.size(), "m": Cardapio.pratos_da(coz).size()}), 15, Color(Tema.TEXTO, 0.75)))
+	v.add_child(Tema.rotulo(Dados.t("selo_tem") if tem else Dados.t("selo_andamento", {"n": n, "m": Cardapio.meta_selo()}), 15, Tema.fraco(0.75)))
+	v.add_child(Tema.rotulo(Dados.t("selo_pratos", {"n": feitos.size(), "m": Cardapio.pratos_da(coz).size()}), 15, Tema.fraco(0.75)))
 	if loja != null:
 		var motivo := Cardapio.motivo_tema(coz, loja)
 		var b := Tema.botao(Dados.t("tema_botao", {"v": "%.0f" % Cardapio.custo_tema()}) if motivo == "" else Dados.t(motivo, {"n": int(Cardapio.cfg("tema_pratos", 2))}), func():
@@ -185,7 +185,7 @@ static func _selo(coz: String, pc: TelaComputador) -> Control:
 				Visuais.tocar("comprou", -4.0)
 				pc._mostrar_aba("passaporte"), Vector2(0, 46))
 		b.name = "Tema"
-		b.add_theme_font_size_override("font_size", 15)
+		Tema.letra(b, 15)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.disabled = motivo != ""
 		if motivo == "":

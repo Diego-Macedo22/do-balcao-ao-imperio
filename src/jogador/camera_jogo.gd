@@ -232,7 +232,7 @@ func _process(delta: float) -> void:
 		cam.global_transform = alvo if _t >= 1.0 else _de.interpolate_with(alvo, s)
 		var fov := float(VISTAS[modo]["fov"])
 		if modo == INCLINADA:
-			fov = lerpf(fov, lerpf(ESTRADA["fov"], ESTRADA["fov_rapido"], _rapidez()), smoothstep(0.0, 1.0, _na_moto))
+			fov = lerpf(fov, lerpf(ESTRADA["fov"], ESTRADA["fov"] if Acesso.calma else ESTRADA["fov_rapido"], _rapidez()), smoothstep(0.0, 1.0, _na_moto))
 		_fov = lerpf(_fov, fov, 1.0 - exp(-4.0 * delta))
 		cam.fov = lerpf(_fov_de, _fov, s)
 		if _tranco > 0.0:

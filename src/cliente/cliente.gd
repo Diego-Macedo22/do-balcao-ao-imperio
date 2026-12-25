@@ -130,7 +130,7 @@ func _criar_label(altura: float, tamanho_fonte: int) -> Label3D:
 	var l := Label3D.new()
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.pixel_size = 0.004
-	l.font_size = tamanho_fonte
+	l.font_size = Tema.tamanho(tamanho_fonte)
 	l.outline_size = 12
 	l.width = 520
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -635,12 +635,12 @@ func _registrar_etapas(lanche: Dictionary, nota: float) -> void:
 	cartao.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	cartao.no_depth_test = true
 	cartao.pixel_size = 0.0022
-	cartao.font_size = 30
+	cartao.font_size = Tema.tamanho(30)
 	cartao.outline_size = 10
 	cartao.modulate = Color("#FFF8EE")
 	cartao.outline_modulate = Color("#4A3428")
 	cartao.text = Dados.t("nota_etapas", {"espera": Pedido.estrelas(et["espera"]), "ponto": Pedido.estrelas(et["ponto"]),
-		"montagem": Pedido.estrelas(et["montagem"])}) + ("\n+ R$ %.2f" % gorjeta if gorjeta > 0.0 else "")
+		"montagem": Pedido.estrelas(et["montagem"])}) + ("\n+ R$ " + Dados.reais(gorjeta) if gorjeta > 0.0 else "")
 	cartao.position = Vector3.UP * (2.5 - _abaixo)
 	add_child(cartao)
 	var tw := cartao.create_tween()

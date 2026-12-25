@@ -174,6 +174,7 @@ func _andar_caminhao(c: Dictionary, delta: float) -> void:
 	if not c["buzinou"] and no.position.x > X_ARREMESSO - 9.0:
 		c["buzinou"] = true
 		(no.get_node("Buzina") as AudioStreamPlayer3D).play()
+		LegendaSom.ouvir("buzina", no.global_position)
 	var ids: Array = c["ids"]
 	if c["jogadas"] < ids.size() and no.position.x > X_ARREMESSO + c["jogadas"] * 1.3:
 		_arremessar(str(ids[c["jogadas"]]), no)

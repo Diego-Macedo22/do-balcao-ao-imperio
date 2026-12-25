@@ -689,7 +689,7 @@ func _pintar(i: int) -> void:
 		"queimado":
 			_pintar_luz(c, Tema.ALERTA)
 		"ponto":
-			_pintar_luz(c, Tema.SUCESSO)
+			_pintar_luz(c, Mira.COR_PERFEITO if Acesso.cores else Tema.SUCESSO)
 		_:
 			_pintar_luz(c, LUZ_FRITANDO)
 

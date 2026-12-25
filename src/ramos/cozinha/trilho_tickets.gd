@@ -63,7 +63,7 @@ func pedidos() -> Array:
 
 func atualizar() -> void:
 	var lista := pedidos()
-	var chave := ",".join(lista.map(func(p): return "%d:%s" % [p.numero, p.receita]))
+	var chave := Dados.idioma + ",".join(lista.map(func(p): return "%d:%s" % [p.numero, p.receita]))
 	if chave == _desenhado:
 		return
 	_desenhado = chave

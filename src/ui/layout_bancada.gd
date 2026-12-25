@@ -50,7 +50,7 @@ static func explicar(chave: String) -> void:
 ## Botão grande de ação (dedo no celular: 78 px de altura).
 static func acao(texto: String, ao_apertar: Callable, cor := Color(), lado: VBoxContainer = null, icone := "") -> Button:
 	var b := Tema.botao(texto, ao_apertar, Vector2(LARGURA_LADO, 78))
-	b.add_theme_font_size_override("font_size", 22)
+	Tema.letra(b, 22)
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if cor != Color():
 		Tema.pintar_botao(b, cor)

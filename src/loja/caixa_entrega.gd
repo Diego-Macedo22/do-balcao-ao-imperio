@@ -39,6 +39,7 @@ func preparar(p_entregas: Entregas, p_id: String, tam: Vector3, letra: String) -
 	_etiqueta = Label3D.new()
 	var etiqueta := _etiqueta
 	etiqueta.text = entregas.nome_caixa(id)
+	Dados.idioma_mudou.connect(func(): etiqueta.text = entregas.nome_caixa(id))
 	etiqueta.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	etiqueta.top_level = true  # não gira junto com a caixa rolando
 	etiqueta.font_size = 40
@@ -71,6 +72,7 @@ func _bateu(_outro: Node) -> void:
 	_som.volume_db = linear_to_db(clampf(forca / 6.0, 0.25, 1.0)) + 2.0
 	_som.pitch_scale = randf_range(0.85, 1.15)
 	_som.play()
+	LegendaSom.ouvir("caixa_batendo", global_position)
 
 
 func acao(j: Jogador) -> String:

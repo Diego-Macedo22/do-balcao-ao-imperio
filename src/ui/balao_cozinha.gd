@@ -229,10 +229,10 @@ func _balao(r: Rect2, ponta: Vector2, k: float, a: float) -> void:
 
 func _unidade(u: Dictionary, c: Vector2, k: float, a: float) -> void:
 	var est := str(u["estado"])
-	var cor: Color = ESTADOS[est]
+	var cor: Color = Mira.COR_PERFEITO.darkened(0.12) if est == "pronto" and Acesso.cores else ESTADOS[est]
 	var r := 28.0 * k
 	var pulsa := 0.0
-	if est in ["virar", "pronto", "quase"]:
+	if est in ["virar", "pronto", "quase"] and not Acesso.calma:
 		pulsa = sin(Time.get_ticks_msec() / (110.0 if est == "quase" else 230.0)) * 0.5 + 0.5
 	draw_circle(c, r, Color("#EFE4D2", a), true, -1.0, true)
 	if pulsa > 0.0:
@@ -250,7 +250,7 @@ func _unidade(u: Dictionary, c: Vector2, k: float, a: float) -> void:
 	var id := "balao_" + est
 	if est == "quase" and u.get("virar", false):
 		id = "balao_virar_ja"
-	var tam := int(14.0 * k)
+	var tam := int(14.0 * k * minf(Acesso.escala_texto, 1.15))
 	var txt := Dados.t(id)
 	if u.has("texto"):
 		txt = str(u["texto"])

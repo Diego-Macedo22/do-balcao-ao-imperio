@@ -871,6 +871,7 @@ func tocar(id_som: String, volume_db: float = 0.0, tom := 1.0) -> void:
 	var id := str(APELIDOS_SOM.get(id_som, id_som))
 	var c := _escolher_som(id)
 	if c != "":
+		LegendaSom.ouvir(id)
 		_soar(_lugar_de_som(_sons) as AudioStreamPlayer, c, Som.canal_de(id), volume_db, tom * Som.tom(id))
 
 
@@ -879,6 +880,7 @@ func tocar_em(id_som: String, pos: Vector3, volume_db: float = 0.0, tom := 1.0) 
 	var id := str(APELIDOS_SOM.get(id_som, id_som))
 	var c := _escolher_som(id)
 	if c != "":
+		LegendaSom.ouvir(id, pos)
 		var p := _lugar_de_som(_sons_3d) as AudioStreamPlayer3D
 		p.global_position = pos
 		_soar(p, c, Som.canal_de(id), volume_db, tom * Som.tom(id))

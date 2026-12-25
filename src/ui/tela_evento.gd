@@ -8,7 +8,7 @@ var texto := ""
 
 func montar() -> void:
 	titulo.text = texto_titulo
-	titulo.add_theme_font_size_override("font_size", 40)
+	Tema.letra(titulo, 40)
 	painel.custom_minimum_size = Vector2(700, 0)
 	var l := Tema.rotulo(texto, 28)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

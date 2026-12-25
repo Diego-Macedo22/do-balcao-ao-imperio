@@ -42,7 +42,7 @@ func montar() -> void:
 	var a := int(_balanco["atendidos"])
 	var m := int(_balanco["meta"])
 	if _balanco["bateu_meta"]:
-		conteudo.add_child(Tema.rotulo(Dados.t("balanco_meta_ok", {"a": a, "m": m, "xp": int(Dados.progressao.get("xp_meta", 50))}), 22, Tema.SUCESSO))
+		conteudo.add_child(Tema.rotulo(Dados.t("balanco_meta_ok", {"a": a, "m": m, "xp": int(Dados.progressao.get("xp_meta", 50))}), 22, Tema.SUCESSO.darkened(0.35)))
 	else:
 		conteudo.add_child(Tema.rotulo(Dados.t("balanco_meta_nao", {"a": a, "m": m}), 22))
 	var xp_dia := int(_balanco["xp_clientes"]) + int(_balanco["xp_fechamento"])
@@ -65,7 +65,7 @@ func montar() -> void:
 	slider.custom_minimum_size = Vector2(600, 36)
 	slider.value_changed.connect(_on_preco)
 	conteudo.add_child(slider)
-	conteudo.add_child(Tema.rotulo(Dados.t("balanco_preco_dica"), 18, Color(Tema.TEXTO, 0.7)))
+	conteudo.add_child(Tema.rotulo(Dados.t("balanco_preco_dica"), 18, Tema.fraco(0.7)))
 	_on_preco(Jogo.preco_mult)
 	var h := linha()
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -95,10 +95,11 @@ func _coluna_clientes() -> void:
 	rolar.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	direita.add_child(rolar)
 	var lista := VBoxContainer.new()
+	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL  # sem isso, texto que quebra linha saía uma letra embaixo da outra
 	rolar.add_child(lista)
 	var clientes: Array = Jogo.registro.get("clientes", [])
 	if clientes.is_empty():
-		lista.add_child(Tema.rotulo(Dados.t("balanco_sem_clientes"), 18, Color(Tema.TEXTO, 0.7)))
+		lista.add_child(Tema.rotulo(Dados.t("balanco_sem_clientes"), 18, Tema.fraco(0.7)))
 	for c in clientes:
 		var gorjeta := float(c.get("gorjeta", 0.0))
 		var linha_c := Tema.rotulo("%s · %s  %s%s" % [str(c["nome"]), Dados.t("receita_" + str(c["receita"])),
@@ -120,9 +121,9 @@ func _item(grade: GridContainer, chave: String, valor, sinal: int, fonte: int = 
 		cor = Tema.ALERTA if v > 0.0 else Tema.TEXTO
 	elif sinal > 0:
 		texto = "+ " + texto
-		cor = Tema.SUCESSO if v > 0.0 else Tema.TEXTO
+		cor = Tema.SUCESSO.darkened(0.35) if v > 0.0 else Tema.TEXTO
 	else:
-		cor = Tema.SUCESSO if v >= 0.0 else Tema.ALERTA
+		cor = Tema.SUCESSO.darkened(0.35) if v >= 0.0 else Tema.ALERTA
 		texto = ("− " if v < 0.0 else "") + texto
 	var l := Tema.rotulo(texto, fonte, cor)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

@@ -44,10 +44,18 @@ var _mat_celula_ocupada: StandardMaterial3D
 
 
 func _ready() -> void:
-	_mat_ok = _material(Color(0.3, 1.0, 0.4, 0.58))
-	_mat_ruim = _material(Color(1.0, 0.22, 0.18, 0.58))
+	_mat_ok = _material(Color.WHITE)
+	_mat_ruim = _material(Color.WHITE)
+	_cores_do_encaixe()
+	Acesso.mudou.connect(func(_k): _cores_do_encaixe())
 	_mat_celula = _material(Color(1.0, 1.0, 1.0, 0.28))
 	_mat_celula_ocupada = _material(Color(0.25, 0.25, 0.3, 0.3))
+
+
+## Verde cabe, vermelho não (azul e laranja com as cores para daltônicos).
+func _cores_do_encaixe() -> void:
+	_mat_ok.albedo_color = Color(0.2, 0.55, 1.0, 0.58) if Acesso.cores else Color(0.3, 1.0, 0.4, 0.58)
+	_mat_ruim.albedo_color = Color(1.0, 0.45, 0.0, 0.58) if Acesso.cores else Color(1.0, 0.22, 0.18, 0.58)
 
 
 func carregando() -> bool:

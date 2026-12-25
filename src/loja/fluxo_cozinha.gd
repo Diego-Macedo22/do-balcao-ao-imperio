@@ -68,5 +68,5 @@ static func texto(av: Dictionary) -> String:
 	var pior: Array = av.get("pior", [])
 	if not pior.is_empty() and float(av["nota"]) < 4.5:
 		t += " · " + Dados.t("fluxo_dica", {"de": Dados.t("fluxo_de_" + str(pior[0])), "ate": Dados.t("fluxo_ate_" + str(pior[1])),
-			"m": ("%.1f" % float(pior[2])).replace(".", ",")})
+			"m": Dados.decimal(float(pior[2]))})
 	return t

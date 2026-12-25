@@ -69,7 +69,11 @@ func _mostrar_aba(aba: String) -> void:
 		"estoque": AppEstoque.montar(self, _area)
 		"moveis": _montar_moveis()
 		"melhorias": _montar_melhorias()
-		"reforma": _montar_reforma()
+		"reforma":  # não cabe inteira na janela: rola
+			var janela := _area
+			_area = _rolavel(janela)
+			_montar_reforma()
+			_area = janela
 		"cardapio": AppCardapio.montar_cardapio(self, _area)
 		"passaporte": AppCardapio.montar_passaporte(self, _area)
 		"banco": _montar_banco()
@@ -79,6 +83,18 @@ func _mostrar_aba(aba: String) -> void:
 			_area_equipe.add_theme_constant_override("separation", 10)
 			_area.add_child(_area_equipe)
 			_montar_equipe()
+
+
+func _rolavel(pai: Control) -> VBoxContainer:
+	var r := ScrollContainer.new()
+	r.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	r.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pai.add_child(r)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	r.add_child(v)
+	return v
 
 
 ## Feira Express: a caixa vem no caminhão e cai na calçada (sem loja, como nos testes, vai direto pro estoque).
@@ -107,7 +123,7 @@ func _montar_melhorias() -> void:
 	for g in ["ingredientes", "equipamentos"]:
 		var b := Tema.botao(Dados.t("pc_grupo_" + g), _grupo_melhorias.bind(g), Vector2(220, 54))
 		b.name = "Grupo_" + g
-		b.add_theme_font_size_override("font_size", 20)
+		Tema.letra(b, 20)
 		Tema.pintar_botao(b, Tema.DESTAQUE.darkened(0.1) if g == grupo_melhorias else Tema.CREME)
 		filtros.add_child(b)
 	var nivel := Tema.rotulo(Dados.t("balanco_nivel", {"n": Jogo.nivel, "xp": Jogo.xp,
@@ -221,7 +237,7 @@ func _card_melhoria(tipo: String, id: String) -> Control:
 		desc = pratos_do_ingrediente(id) if PratosMundo.ingrediente(id) != {} else Dados.t("pc_no_lanche", {"preco": Dados.reais(float(item.get("preco_no_lanche", 0)))})
 	else:
 		desc = Dados.t("eqd_" + id)
-	var l_desc := Tema.rotulo(desc, 15, Color(Tema.TEXTO, 0.7))
+	var l_desc := Tema.rotulo(desc, 15, Tema.fraco(0.7))
 	l_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l_desc.custom_minimum_size = Vector2(CARD_MELHORIA.x - 24, 0)
@@ -245,7 +261,7 @@ func _card_melhoria(tipo: String, id: String) -> Control:
 			var preco := Jogo.preco_progressao(tipo, id)
 			var b := Tema.botao(Dados.t("pc_liberar", {"preco": "%.0f" % preco}), _desbloquear.bind(tipo, id), Vector2(0, 50))
 			b.name = "Liberar"
-			b.add_theme_font_size_override("font_size", 18)
+			Tema.letra(b, 18)
 			Tema.pintar_botao(b, Tema.SUCESSO.darkened(0.15))
 			b.disabled = Jogo.dinheiro < preco
 			v.add_child(b)
@@ -254,7 +270,7 @@ func _card_melhoria(tipo: String, id: String) -> Control:
 				b.disabled = true
 				b.text = Dados.t("melhoria_precisa_estacao", {"estacao": Dados.t("peca_" + movel)})
 				b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				b.add_theme_font_size_override("font_size", 14)
+				Tema.letra(b, 14)
 	# entra com um pulinho elástico (DESIGN_COZY: 0,9 → 1,05 → 1)
 	card.pivot_offset = CARD_MELHORIA / 2.0
 	card.scale = Vector2(0.9, 0.9)
@@ -291,7 +307,7 @@ func _montar_moveis() -> void:
 	for g in ["tudo"] + GRUPOS_MOVEIS:
 		var b := Tema.botao(Dados.t("pc_grupo_" + g), _filtrar.bind(g), Vector2(170 if g == "decoracao" else 136, 54))
 		b.name = "Grupo_" + g
-		b.add_theme_font_size_override("font_size", 20)
+		Tema.letra(b, 20)
 		_com_icone(b, g, 36)
 		filtros.add_child(b)
 		_botoes_grupo[g] = b
@@ -329,7 +345,7 @@ func _montar_moveis() -> void:
 	_det_nome = Tema.titulo("", 26, Tema.TEXTO)
 	_det_nome.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	det.add_child(_det_nome)
-	_det_info = Tema.rotulo("", 18, Color(Tema.TEXTO, 0.75))
+	_det_info = Tema.rotulo("", 18, Tema.fraco(0.75))
 	_det_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	det.add_child(_det_info)
 	_det_comprar = Tema.botao("", func(): _encomendar(escolhido), Vector2(0, 64))
@@ -339,7 +355,7 @@ func _montar_moveis() -> void:
 	_rotulo_a_caminho = Tema.rotulo("", 18, Tema.DESTAQUE)
 	_rotulo_a_caminho.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	det.add_child(_rotulo_a_caminho)
-	var dica := Tema.rotulo(Dados.t("pc_moveis_dica"), 16, Color(Tema.TEXTO, 0.55))
+	var dica := Tema.rotulo(Dados.t("pc_moveis_dica"), 16, Tema.fraco(0.55))
 	dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	det.add_child(dica)
 	_filtrar(grupo_moveis)
@@ -450,7 +466,7 @@ func _escolher(id: String) -> void:
 	_det_nome.text = loja.construcao.nome_peca(id)
 	var tipo := Dados.t("pc_funciona") if cat.has("script") else Dados.t("pc_enfeite")
 	_det_info.text = "%s\n%s" % [Dados.t("pc_grupo_" + str(cat.get("grupo", "salao"))) + " · " + tipo,
-		Dados.t("pc_medidas", {"x": "%.1f" % float(t[0]), "z": "%.1f" % float(t[2]), "y": "%.1f" % float(t[1])})]
+		Dados.t("pc_medidas", {"x": Dados.decimal(float(t[0])), "z": Dados.decimal(float(t[2])), "y": Dados.decimal(float(t[1]))})]
 	var charme := Charme.da_peca(id)
 	if charme > 0.0:
 		_det_info.text += "\n" + Dados.t("pc_charme_peca", {"pontos": int(round(charme))})
@@ -494,7 +510,7 @@ func _montar_reforma() -> void:
 	_area.add_child(titulo_a)
 	var prox := loja.proxima_ampliacao()
 	if prox.is_empty():
-		_area.add_child(Tema.rotulo(Dados.t("pc_ampliacao_max"), 18, Color(Tema.TEXTO, 0.7)))
+		_area.add_child(Tema.rotulo(Dados.t("pc_ampliacao_max"), 18, Tema.fraco(0.7)))
 	else:
 		var lote: Dictionary = prox["lote"]
 		var largura := float(lote["x"][1]) - float(lote["x"][0])
@@ -543,7 +559,7 @@ func _montar_reforma() -> void:
 		var tabela: Dictionary = reforma.get("pinturas" if tipo == "pintura" else "pisos", {})
 		for id in tabela:
 			fileira.add_child(_card_reforma(tipo, str(id), tabela[id]))
-	var dica := Tema.rotulo(Dados.t("pc_reforma_dica"), 16, Color(Tema.TEXTO, 0.55))
+	var dica := Tema.rotulo(Dados.t("pc_reforma_dica"), 16, Tema.fraco(0.55))
 	dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_area.add_child(dica)
@@ -661,7 +677,7 @@ func _montar_equipe() -> void:
 		_linha_funcionario(f)
 	var dia_libera := 1 if Jogo.demo else int(Dados.cfg("dia_libera_contratacao", 2))
 	if Jogo.dia < dia_libera:
-		_area_equipe.add_child(Tema.rotulo(Dados.t("pc_contratacao_bloqueada", {"dia": dia_libera}), 22, Color(Tema.TEXTO, 0.6)))
+		_area_equipe.add_child(Tema.rotulo(Dados.t("pc_contratacao_bloqueada", {"dia": dia_libera}), 22, Tema.fraco(0.6)))
 		return
 	if _candidato.is_empty():
 		var grade := GridContainer.new()
@@ -684,7 +700,7 @@ func _montar_equipe() -> void:
 	_area_equipe.add_child(Tema.rotulo(Dados.t("pc_candidato_funcao", {"funcao": Dados.t("funcao_" + fc),
 		"nome": _candidato["nome"], "trait": Dados.t("trait_" + str(_candidato["trait"])),
 		"salario": "%.0f" % float(_candidato["salario"])}), 24, Tema.TEXTO))
-	_area_equipe.add_child(Tema.rotulo(Dados.t("pc_dica_" + fc), 18, Color(Tema.TEXTO, 0.7)))
+	_area_equipe.add_child(Tema.rotulo(Dados.t("pc_dica_" + fc), 18, Tema.fraco(0.7)))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 12)
 	h.add_child(Tema.botao(Dados.t("pc_contratar_botao"), _contratar, Vector2(240, 64)))
@@ -960,7 +976,7 @@ func _barra_tarefas() -> void:
 	barra.add_child(h)
 	var desligar := Tema.botao(Dados.t("pc_desligar"), fechar, Vector2(170, 48))
 	desligar.name = "Fechar"
-	desligar.add_theme_font_size_override("font_size", 20)
+	Tema.letra(desligar, 20)
 	Tema.pintar_botao(desligar, Tema.ALERTA.darkened(0.1))
 	h.add_child(desligar)
 	for id in ORDEM_APPS:
@@ -1100,7 +1116,7 @@ func _janela_do_app(id: String) -> void:
 		for aba in abas:
 			var b := Tema.botao(Dados.t("pc_aba_" + aba), _mostrar_aba.bind(aba), Vector2(170, 48))
 			b.name = "Aba_" + aba
-			b.add_theme_font_size_override("font_size", 20)
+			Tema.letra(b, 20)
 			_com_icone(b, aba, 36)
 			_abas_janela.add_child(b)
 			_botoes_aba[aba] = b
@@ -1293,7 +1309,7 @@ func _montar_banco() -> void:
 	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rolar.add_child(lista)
 	if Jogo.extrato.is_empty():
-		lista.add_child(_rot(Dados.t("banco_vazio"), 20, Color(Tema.TEXTO, 0.6)))
+		lista.add_child(_rot(Dados.t("banco_vazio"), 20, Tema.fraco(0.6)))
 	for i in range(Jogo.extrato.size() - 1, -1, -1):
 		var e: Dictionary = Jogo.extrato[i]
 		var h := HBoxContainer.new()
@@ -1315,7 +1331,7 @@ func _montar_banco() -> void:
 	var emprestimo := Tema.botao(Dados.t("banco_emprestimo"), func(): pass, Vector2(360, 60))
 	emprestimo.disabled = true
 	dir.add_child(emprestimo)
-	dir.add_child(_rot(Dados.t("banco_em_breve"), 16, Color(Tema.TEXTO, 0.6)))
+	dir.add_child(_rot(Dados.t("banco_em_breve"), 16, Tema.fraco(0.6)))
 
 
 func _montar_navegador() -> void:
@@ -1353,7 +1369,7 @@ func _montar_navegador() -> void:
 		var b := Tema.botao(Dados.t("nav_site_" + s), func(): Eventos.avisar(Dados.t("nav_em_breve"), "info"), Vector2(250, 90))
 		b.name = "Site_" + s
 		sites.add_child(b)
-	var aviso := _rot(Dados.t("nav_em_breve"), 18, Color(Tema.TEXTO, 0.6))
+	var aviso := _rot(Dados.t("nav_em_breve"), 18, Tema.fraco(0.6))
 	aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	centro.add_child(aviso)
 

@@ -130,9 +130,9 @@ static func placar_rival(media: float, atendidos: int) -> String:
 	if atendidos >= int(r.get("minimo_clientes", 6)) and media > dele:
 		Jogo.rival["vitorias"] = int(Jogo.rival.get("vitorias", 0)) + 1
 		Jogo.reputacao = minf(Jogo.reputacao + float(r.get("rep_vitoria", 0.05)), 5.0)
-		return Dados.t("rival_ganhou", {"sua": "%.1f" % media, "dele": "%.1f" % dele})
+		return Dados.t("rival_ganhou", {"sua": Dados.decimal(media), "dele": Dados.decimal(dele)})
 	Jogo.rival["vitorias"] = 0
-	return Dados.t("rival_perdeu", {"sua": "%.1f" % media, "dele": "%.1f" % dele})
+	return Dados.t("rival_perdeu", {"sua": Dados.decimal(media), "dele": Dados.decimal(dele)})
 
 
 ## Texto do começo do dia (popup), ou "" se o dia é comum.

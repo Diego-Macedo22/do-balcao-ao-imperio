@@ -159,7 +159,7 @@ func _montar_lista() -> void:
 		var quantos := pedidos.count(id)
 		var b := Tema.botao(Dados.nome_receita(id) + ("" if quantos == 0 else " (%d)" % quantos) + ("" if falta == "" else "\n" + falta),
 			_escolher.bind(id), Vector2(264, 84))
-		b.add_theme_font_size_override("font_size", 19 if falta == "" else 16)
+		Tema.letra(b, 19 if falta == "" else 16)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.focus_mode = Control.FOCUS_NONE

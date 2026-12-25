@@ -29,6 +29,7 @@ func preparar(p_loja: Node, p_lanche: Dictionary) -> void:
 	_rotulo.modulate = Color("#FFC94A")
 	_rotulo.position = Vector3(0, 0.32, 0)
 	_rotulo.text = Dados.t("lanche_pronto_rotulo", {"n": int(lanche.get("numero", 0))})
+	Dados.idioma_mudou.connect(func(): _rotulo.text = Dados.t("lanche_pronto_rotulo", {"n": int(lanche.get("numero", 0))}))
 	add_child(_rotulo)
 	# chega na janela com um pulinho
 	scale = Vector3.ONE * 0.6

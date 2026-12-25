@@ -11,8 +11,8 @@ const LARGURA := 292.0
 const LARGURA_FINA := 92.0
 const MARGEM := 12.0
 const CAMINHO := "user://interface.cfg"
-const COR_OK := Color("#7FA287")
-const COR_OURO := Color("#F2B33D")
+static var COR_OK := Color("#7FA287")
+static var COR_OURO := Color("#F2B33D")
 const PASSO_DO_FOGO := {"chapa": "acao_chapa", "fogao": "acao_fogao", "fritadeira": "acao_fritar"}
 
 static var _aberto := -1  # -1 = ainda não leu a preferência
@@ -237,6 +237,11 @@ static func paciencia_de(l: Loja, p: Pedido) -> float:
 	return -1.0
 
 
+static func usar_cores(daltonico: bool) -> void:
+	COR_OK = Color("#5B9BD5") if daltonico else Color("#7FA287")
+	COR_OURO = Color("#F0CF3A") if daltonico else Color("#F2B33D")
+
+
 static func cor_paciencia(f: float) -> Color:
 	return COR_OK if f > 0.5 else (COR_OURO if f > 0.22 else Tema.ALERTA)
 
@@ -350,7 +355,7 @@ func _desenhar(p: Pedido, total: int, ls: Array, et: Array, ac: Array, fg: Array
 	for i in range(ls.size() - 1, -1, -1):
 		pilha.add_child(_linha(ls[i], alt, largo))
 	if ls.is_empty() and largo:
-		var v := Tema.rotulo(Dados.t("receita_vazia"), 18, Color(Tema.TEXTO, 0.7))
+		var v := Tema.rotulo(Dados.t("receita_vazia"), 18, Tema.fraco(0.7))
 		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		pilha.add_child(v)
 	# acompanhamentos

@@ -42,9 +42,16 @@ func _ready() -> void:
 	_posicionar()
 	resized.connect(_posicionar)
 	# entra: cresce passando do ponto, balança e assenta
+	_faixa.modulate.a = 0.0
+	if Acesso.calma:  # só aparece e some
+		var c := create_tween()
+		c.tween_property(_faixa, "modulate:a", 1.0, 0.25)
+		c.tween_interval(TEMPO_NA_TELA + 0.4)
+		c.tween_property(_faixa, "modulate:a", 0.0, 0.25)
+		c.tween_callback(_acabar)
+		return
 	_faixa.scale = Vector2(0.3, 0.3)
 	_faixa.rotation = -0.12
-	_faixa.modulate.a = 0.0
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(_faixa, "modulate:a", 1.0, 0.12)
 	tw.tween_property(_faixa, "scale", Vector2(1.08, 1.08), 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -100,13 +107,12 @@ func _montar_faixa() -> Control:
 	icone.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	icone.texture = load(PASTA % id) if ResourceLoader.exists(PASTA % id) else Visuais.icone(ICONE_PADRAO.get(id, "estrela_xp"))
 	linha.add_child(icone)
-	if icone.texture != null:  # o ícone dá um pulinho contínuo
+	if icone.texture != null and not Acesso.calma:  # o ícone dá um pulinho contínuo
 		icone.pivot_offset = Vector2(59, 59)
 		var pulo := icone.create_tween().set_loops()
 		pulo.tween_property(icone, "rotation", 0.12, 0.35).set_trans(Tween.TRANS_SINE)
 		pulo.tween_property(icone, "rotation", -0.12, 0.35).set_trans(Tween.TRANS_SINE)
-	else:
-		icone.visible = false
+	icone.visible = icone.texture != null
 	var textos := VBoxContainer.new()
 	textos.alignment = BoxContainer.ALIGNMENT_CENTER
 	textos.add_theme_constant_override("separation", -6)

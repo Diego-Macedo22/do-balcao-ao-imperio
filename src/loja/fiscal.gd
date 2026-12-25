@@ -31,7 +31,7 @@ func comecar(p_loja: Loja) -> void:
 	_balao = Label3D.new()
 	_balao.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_balao.pixel_size = 0.004
-	_balao.font_size = 34
+	_balao.font_size = Tema.tamanho(34)
 	_balao.outline_size = 12
 	_balao.width = 520
 	_balao.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

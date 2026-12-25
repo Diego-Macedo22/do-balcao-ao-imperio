@@ -105,7 +105,7 @@ func _montar_fala(rng: RandomNumberGenerator, dados_clientes: Dictionary) -> Str
 		var fd: Array = dados_clientes.get("falas_descricao", [])
 		if not fd.is_empty():
 			var nomes := marcantes.slice(0, 2).map(func(i): return Dados.nome_ingrediente(i).to_lower())
-			texto = str(fd[rng.randi() % fd.size()]).format({"ings": " e ".join(nomes), "ing1": nomes[0],
+			texto = str(fd[rng.randi() % fd.size()]).format({"ings": Dados.t("lista_e").join(nomes), "ing1": nomes[0],
 				"item": Dados.nome_receita(receita)})
 	for ing in sem:
 		var mods: Array = dados_clientes.get("falas_modificacao", ["Sem {ing}!"])
@@ -153,7 +153,7 @@ func resumo() -> String:
 	if combo():
 		texto = Dados.t("pedido_combo") + " " + texto
 	for ing in sem:
-		texto += " s/ " + Dados.nome_ingrediente(ing).to_lower()
+		texto += " " + Dados.t("pedido_sem", {"ing": Dados.nome_ingrediente(ing).to_lower()})
 	if pedacos > 0:
 		texto += " " + Dados.t("pedido_pedacos", {"n": pedacos})
 	if fritas:

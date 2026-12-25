@@ -76,7 +76,7 @@ func montar() -> void:
 	detalhe.add_child(texto)
 	_nome = Tema.titulo("", 32)
 	texto.add_child(_nome)
-	_preco = Tema.rotulo("", 20, Color(Tema.TEXTO, 0.75))
+	_preco = Tema.rotulo("", 20, Tema.fraco(0.75))
 	texto.add_child(_preco)
 	_titulo_ordem = Tema.rotulo("", 20, Tema.DESTAQUE)
 	texto.add_child(_titulo_ordem)
@@ -133,7 +133,7 @@ func _preencher_lista() -> void:
 		var b := Tema.botao(Dados.t("receita_" + id) + ("" if tem else "  🔒"), _mostrar.bind(id), Vector2(310, 52))
 		b.name = "Receita_" + id
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.add_theme_font_size_override("font_size", 19)
+		Tema.letra(b, 19)
 		Tema.por_icone(b, "prato_" + id, 40)
 		if not tem:
 			b.modulate = Color(1, 1, 1, 0.55)

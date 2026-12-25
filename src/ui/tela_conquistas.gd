@@ -74,7 +74,7 @@ func _medalha(c: Dictionary) -> Control:
 	var txt := VBoxContainer.new()
 	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(txt)
-	var nome := Tema.rotulo(Dados.t("conquista_" + id), 22, Tema.TEXTO if ganhou else Color(Tema.TEXTO, 0.6))
+	var nome := Tema.rotulo(Dados.t("conquista_" + id), 22, Tema.TEXTO if ganhou else Tema.fraco(0.6))
 	txt.add_child(nome)
 	var meta := int(c["meta"])
 	var feito := mini(int(Jogo.contadores.get(str(c["contador"]), 0)), meta)
@@ -83,7 +83,7 @@ func _medalha(c: Dictionary) -> Control:
 		desc += "  ✔ " + Dados.t("conquista_dia", {"dia": int(Jogo.conquistas[id])})
 	elif meta > 1:
 		desc += "  (%d/%d)" % [feito, meta]
-	var d := Tema.rotulo(desc, 16, Color(Tema.TEXTO, 0.7))
+	var d := Tema.rotulo(desc, 16, Tema.fraco(0.7))
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	txt.add_child(d)
 	return h

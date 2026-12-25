@@ -18,7 +18,7 @@ func montar() -> void:
 	painel.custom_minimum_size = Vector2(820, 0)
 	titulo.text = Dados.t("venda_titulo", {"nome": construcao.nome_peca(construcao.id)})
 	var preco := construcao.preco_compra()
-	conteudo.add_child(Tema.rotulo(Dados.t("venda_pagou", {"valor": Dados.reais(preco)}), 22, Color(Tema.TEXTO, 0.7)))
+	conteudo.add_child(Tema.rotulo(Dados.t("venda_pagou", {"valor": Dados.reais(preco)}), 22, Tema.fraco(0.7)))
 	var rapida := Tema.botao(Dados.t("venda_rapida", {"valor": Dados.reais(Negociacao.valor_rapido(preco))}),
 		_vender_rapido, Vector2(560, 64))
 	rapida.name = "VendaRapida"
@@ -39,12 +39,12 @@ func _montar_negociacao() -> void:
 	if negociacao == null:
 		var ninguem := construcao.objeto != null and int(construcao.objeto.get_meta("comprador_desistiu", -1)) == Jogo.dia
 		if ninguem:
-			_area.add_child(Tema.rotulo(Dados.t("venda_ninguem_hoje"), 22, Color(Tema.TEXTO, 0.6)))
+			_area.add_child(Tema.rotulo(Dados.t("venda_ninguem_hoje"), 22, Tema.fraco(0.6)))
 			return
 		var chamar := Tema.botao(Dados.t("venda_chamar"), _chamar_comprador, Vector2(560, 64))
 		chamar.name = "ChamarComprador"
 		_area.add_child(chamar)
-		_area.add_child(Tema.rotulo(Dados.t("venda_dica"), 18, Color(Tema.TEXTO, 0.6)))
+		_area.add_child(Tema.rotulo(Dados.t("venda_dica"), 18, Tema.fraco(0.6)))
 		return
 	var n := negociacao
 	_area.add_child(Tema.rotulo(Dados.t("venda_comprador", {"nome": n.comprador,

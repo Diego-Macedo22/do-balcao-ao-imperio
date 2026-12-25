@@ -97,6 +97,7 @@ func mirar_de_cima(sim: bool) -> void:
 
 
 func olhar(delta_px: Vector2, sensibilidade: float) -> void:
+	sensibilidade *= Acesso.olhar
 	if moto != null and absf(delta_px.x) > 0.01:
 		_sem_olhar = 0.0
 	if de_cima():
@@ -148,8 +149,8 @@ func _camera_na_moto(delta: float) -> void:
 		olhar_moto.x = lerpf(olhar_moto.x, 0.0, 1.0 - exp(-2.2 * delta))
 	var v := clampf(absf(moto.velocidade) / 16.0, 0.0, 1.0)
 	var suave := 1.0 - exp(-5.0 * delta)
-	camera.rotation = Vector3(_pitch, olhar_moto.x, lerpf(camera.rotation.z, -moto.inclinacao * 0.3 * cos(olhar_moto.x), suave))
-	camera.fov = lerpf(camera.fov, FOV + 9.0 * v * v, 1.0 - exp(-2.5 * delta))
+	camera.rotation = Vector3(_pitch, olhar_moto.x, lerpf(camera.rotation.z, 0.0 if Acesso.calma else -moto.inclinacao * 0.3 * cos(olhar_moto.x), suave))
+	camera.fov = lerpf(camera.fov, FOV + (0.0 if Acesso.calma else 9.0 * v * v), 1.0 - exp(-2.5 * delta))
 	moto.mostrar_maos(not de_cima())
 
 
@@ -186,7 +187,8 @@ func _physics_process(delta: float) -> void:
 	var reto := Basis(Vector3.RIGHT, -camera.rotation.x)
 	mao.position = MAO_OLHOS.lerp(reto * MAO_DE_CIMA, Perspectiva.k)
 	mao.rotation.x = -camera.rotation.x * Perspectiva.k
-	mao.position.y += sin(_balanco) * 0.012 * dir2.length()
+	if not Acesso.calma:
+		mao.position.y += sin(_balanco) * 0.012 * dir2.length()
 	_atualizar_alvo()
 
 

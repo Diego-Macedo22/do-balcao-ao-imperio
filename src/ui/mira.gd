@@ -5,11 +5,18 @@ extends RefCounted
 ## carrega a sombra dela, com um contorno que vai de vermelho a amarelo e a verde conforme encaixa. Soltou no verde:
 ## "Encaixe perfeito!". Longe: cai torto e a estrela de montagem cai junto. Até 3 momentos por prato (config "mira").
 
-const COR_LONGE := Color("#F2603B")
-const COR_BOM := Color("#FFC93C")
-const COR_PERFEITO := Color("#5FD068")
+static var COR_LONGE := Color("#F2603B")
+static var COR_BOM := Color("#FFC93C")
+static var COR_PERFEITO := Color("#5FD068")
 const COR_SOMBRA := Color(0.12, 0.08, 0.05, 0.55)
 const GROSSURA := 0.009  # contorno da silhueta (m)
+
+
+## Cores para daltônicos: azul, amarelo e laranja-escuro se distinguem em todos os tipos (a paleta de Okabe e Ito).
+static func usar_cores(daltonico: bool) -> void:
+	COR_LONGE = Color("#D55E00") if daltonico else Color("#F2603B")
+	COR_BOM = Color("#F7E14A") if daltonico else Color("#FFC93C")
+	COR_PERFEITO = Color("#3D9BF0") if daltonico else Color("#5FD068")
 
 
 static func cfg(chave: String, padrao: float) -> float:

@@ -90,7 +90,7 @@ static func brilho(pai: Node, pos: Vector3) -> void:
 
 ## Pulinho de escala: cresce um pouco e volta, com mola (móvel recém-montado, pedido entregue).
 static func pulinho(no: Node3D, forca := 0.12) -> void:
-	if no == null or not is_instance_valid(no):
+	if no == null or not is_instance_valid(no) or Acesso.calma:
 		return
 	var base := no.scale
 	var tw := no.create_tween()
@@ -101,7 +101,7 @@ static func pulinho(no: Node3D, forca := 0.12) -> void:
 
 ## Confete 2D caindo pela tela inteira (meta batida, nível novo).
 static func confete_tela(camada: CanvasItem) -> void:
-	if camada == null or not is_instance_valid(camada):
+	if camada == null or not is_instance_valid(camada) or Acesso.calma:
 		return
 	var tela := camada.get_viewport_rect().size
 	var p := CPUParticles2D.new()

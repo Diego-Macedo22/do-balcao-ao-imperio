@@ -25,13 +25,13 @@ var _rodas: Array = []
 var _pos_antes := Vector3.ZERO
 var _alvo: StaticBody3D  # onde o jogador mira pra entregar o lanche
 var _viagem: Dictionary = {}  # a entrega na rua agora ({} = em casa)
-var _endereco_ruas: Array = []
+var _endereco_ruas: Array:  # no idioma de agora
+	get: return cfg().get("ruas", ["Rua das Acácias"])
 
 
 func _ready() -> void:
 	name = "Delivery"
 	_rng.randomize()
-	_endereco_ruas = cfg().get("ruas", ["Rua das Acácias"])
 	_proximo = float(cfg().get("primeiro", 20.0))
 	_montar()
 	_atualizar_presenca()

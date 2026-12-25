@@ -15,7 +15,7 @@ func _ready() -> void:
 
 # --- Menu inicial ---------------------------------------------------------------
 
-func _mostrar_menu() -> void:
+func _mostrar_menu(animar := true) -> void:
 	var camada := CanvasLayer.new()
 	add_child(camada)
 	_menu = Control.new()
@@ -75,13 +75,50 @@ func _mostrar_menu() -> void:
 		Graficos.definir(Graficos.proxima())
 		bt_graficos.text = Dados.t("pausa_graficos", {"qual": Graficos.nome()}))
 	botoes.append(bt_graficos)
+	var bt_opcoes := Tema.botao(Dados.t("pausa_opcoes"), _abrir_opcoes.bind(camada), Vector2(380, 72))
+	bt_opcoes.name = "Opcoes"
+	botoes.append(bt_opcoes)
 	var bt_sair := Tema.botao(Dados.t("menu_sair"), func(): get_tree().quit(), Vector2(180, 72))
 	bt_sair.name = "SairDoJogo"
 	Tema.pintar_botao(bt_sair, Tema.ALERTA.darkened(0.15))
 	botoes.append(bt_sair)
 	for b in botoes:
 		fileira.add_child(b)
-	_animar_menu(titulo, sub, botoes)
+	_menu.add_child(_idiomas_no_canto())
+	if animar and not Acesso.calma:
+		_animar_menu(titulo, sub, botoes)
+
+
+## Os três idiomas sempre à vista, embaixo: quem não lê português não precisa procurar.
+func _idiomas_no_canto() -> Control:
+	var h := HBoxContainer.new()
+	h.name = "Idiomas"
+	h.add_theme_constant_override("separation", 10)
+	for b in TelaOpcoes.botoes_idioma(Vector2(0, 56)):
+		b.pressed.connect(_refazer_menu, CONNECT_DEFERRED)
+		h.add_child(b)
+	h.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	h.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	h.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	h.offset_bottom = -18
+	return h
+
+
+func _refazer_menu() -> void:
+	if is_instance_valid(_menu):
+		_menu.get_parent().queue_free()
+	_mostrar_menu(false)
+
+
+func _abrir_opcoes(camada: CanvasLayer) -> void:
+	var t := TelaOpcoes.new()
+	t.fechou.connect(_refazer_menu, CONNECT_DEFERRED)
+	camada.add_child(t)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_menu) and _menu.is_inside_tree():
+		TelaBase.focar_primeiro(_menu, event)
 
 
 ## Título cai do alto e quica, depois fica balançando de leve; botões entram um de cada vez.

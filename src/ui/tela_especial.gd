@@ -14,13 +14,13 @@ func montar() -> void:
 	if not EspecialDaCasa.liberado():
 		conteudo.add_child(Tema.rotulo(Dados.t("especial_bloqueado", {"n": int(EspecialDaCasa.cfg().get("nivel", 3))}), 24))
 		return
-	conteudo.add_child(Tema.rotulo(Dados.t("especial_explica"), 20, Color(Tema.TEXTO, 0.8)))
+	conteudo.add_child(Tema.rotulo(Dados.t("especial_explica"), 20, Tema.fraco(0.8)))
 	_nome = LineEdit.new()
 	_nome.placeholder_text = Dados.t("especial_nome_padrao")
 	_nome.text = str(Jogo.especial.get("nome", ""))
 	_nome.max_length = int(EspecialDaCasa.cfg().get("max_nome", 24))
 	_nome.custom_minimum_size = Vector2(520, 60)
-	_nome.add_theme_font_size_override("font_size", 26)
+	Tema.letra(_nome, 26)
 	conteudo.add_child(_nome)
 	if not Jogo.especial.is_empty():
 		_escolhidos = (Jogo.especial["ingredientes"] as Array).filter(func(i): return not EspecialDaCasa.BASE.has(i))

@@ -79,6 +79,9 @@ func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 	_rotulo.outline_size = 12
 	_rotulo.position.y = 1.8
 	add_child(_rotulo)
+	Dados.idioma_mudou.connect(func():  # nome e função na língua nova; o que ele está fazendo (depois do \n) fica
+		var resto := _rotulo.text.split("\n", true, 1)
+		_rotulo.text = _titulo() + ("\n" + resto[1] if resto.size() > 1 else ""))
 
 
 var _corpo: Node3D

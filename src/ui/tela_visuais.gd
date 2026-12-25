@@ -8,7 +8,7 @@ func montar() -> void:
 	lista.sort()
 	titulo.text = Dados.t("visuais_titulo", {"n": lista.size()})
 	painel.custom_minimum_size = Vector2(900, 560)
-	conteudo.add_child(Tema.rotulo(Dados.t("visuais_dica"), 20, Color(Tema.TEXTO, 0.75)))
+	conteudo.add_child(Tema.rotulo(Dados.t("visuais_dica"), 20, Tema.fraco(0.75)))
 	var rolagem := ScrollContainer.new()
 	rolagem.custom_minimum_size = Vector2(860, 400)
 	rolagem.size_flags_vertical = Control.SIZE_EXPAND_FILL

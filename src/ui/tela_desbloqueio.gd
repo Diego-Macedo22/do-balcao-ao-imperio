@@ -15,7 +15,7 @@ var _raios: Control
 func montar() -> void:
 	var eh_ing := tipo == "ingrediente"
 	titulo.text = Dados.t("desbloqueio_titulo" if eh_ing else "desbloqueio_titulo_eq")
-	titulo.add_theme_font_size_override("font_size", 36)
+	Tema.letra(titulo, 36)
 	painel.custom_minimum_size = Vector2(680, 0)
 	painel.add_theme_stylebox_override("panel", Tema.botao_caixa(Tema.LANCHONETE_CREME, 28, false))
 	titulo.add_theme_color_override("font_color", Tema.LANCHONETE_VERMELHO)
@@ -67,7 +67,7 @@ func montar() -> void:
 			linhas.append(Dados.t("pc_sem_cuba"))
 	else:
 		linhas.append(Dados.t("eqd_" + id))
-	var info := Tema.rotulo("\n".join(linhas), 24, Color(Tema.TEXTO, 0.8))
+	var info := Tema.rotulo("\n".join(linhas), 24, Tema.fraco(0.8))
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	conteudo.add_child(info)

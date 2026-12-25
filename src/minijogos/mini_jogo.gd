@@ -229,7 +229,7 @@ static func letreiro(texto: String, tamanho := 40) -> Label3D:
 	r.render_priority = 9
 	r.outline_render_priority = 8
 	r.pixel_size = 0.0008
-	r.font_size = tamanho
+	r.font_size = Tema.tamanho(tamanho)
 	r.outline_size = 14
 	r.outline_modulate = Color("#4A3428")
 	r.text = texto
@@ -256,5 +256,16 @@ static func anel(raio: float, grossura: float, cor: Color, prioridade := 3) -> M
 	return a
 
 
+## No ponto, o anel também ganha um ✔: a hora certa se lê sem depender da cor.
 static func pintar(mi: MeshInstance3D, cor: Color) -> void:
+	if mi.mesh is TorusMesh:
+		var sinal := mi.get_node_or_null("Sinal") as Label3D
+		var no_ponto := Color(cor, 1.0).is_equal_approx(Mira.COR_PERFEITO)
+		if no_ponto and sinal == null:
+			sinal = letreiro("✔", 34)
+			sinal.name = "Sinal"
+			sinal.position = Vector3(0, 0, -(mi.mesh as TorusMesh).outer_radius)
+			mi.add_child(sinal)
+		if sinal != null:
+			sinal.visible = no_ponto
 	((mi.mesh as PrimitiveMesh).material as StandardMaterial3D).albedo_color = cor

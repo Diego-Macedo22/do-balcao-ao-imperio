@@ -75,9 +75,9 @@ func abrir(p_loja: Loja) -> void:
 	loja.jogador.bloqueado = true
 	loja.hud.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_mat_ok = _material(Color(0.4, 1.0, 0.5, 0.35))
-	_mat_ruim = _material(Color(1.0, 0.3, 0.3, 0.45))
-	_mat_previa = _material(Color(0.45, 0.85, 1.0, 0.5))
+	_mat_ok = _material(Color(0.2, 0.55, 1.0, 0.4) if Acesso.cores else Color(0.4, 1.0, 0.5, 0.35))
+	_mat_ruim = _material(Color(1.0, 0.45, 0.0, 0.45) if Acesso.cores else Color(1.0, 0.3, 0.3, 0.45))
+	_mat_previa = _material(Color(1.0, 1.0, 1.0, 0.55) if Acesso.cores else Color(0.45, 0.85, 1.0, 0.5))
 	cam = Camera3D.new()
 	cam.fov = 50
 	cam.far = 600
@@ -961,7 +961,7 @@ func _previa_retangulo(r: Rect2) -> void:
 	mi.material_override = _mat_previa
 	mi.position = Vector3(r.get_center().x, 0.03, r.get_center().y)
 	_previa.add_child(mi)
-	_info.text = Dados.t("obra_custo_piso", {"m2": "%.1f" % r.get_area(),
+	_info.text = Dados.t("obra_custo_piso", {"m2": Dados.decimal(r.get_area()),
 		"v": "%.0f" % (r.get_area() * float(cfg().get("preco_piso_m2", 8)))})
 
 
@@ -1004,14 +1004,18 @@ func _montar_ui() -> void:
 	topo.offset_top = 16
 	topo.add_theme_constant_override("separation", 12)
 	raiz.add_child(topo)
+	var escritos := VBoxContainer.new()  # a dica em cima e o aviso da loja aberta embaixo: lado a lado, a dica virava uma tripa
+	escritos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	escritos.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	topo.add_child(escritos)
 	var fundo_info := PanelContainer.new()
-	fundo_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	topo.add_child(fundo_info)
+	escritos.add_child(fundo_info)
 	_info = Tema.rotulo("", 22, Tema.TEXTO)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fundo_info.add_child(_info)
 	var fundo_loja := PanelContainer.new()
-	topo.add_child(fundo_loja)
+	fundo_loja.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	escritos.add_child(fundo_loja)
 	_aviso_loja = Tema.rotulo("", 20, Tema.DESTAQUE)
 	_aviso_loja.autowrap_mode = TextServer.AUTOWRAP_OFF
 	fundo_loja.add_child(_aviso_loja)
@@ -1028,6 +1032,9 @@ func _montar_ui() -> void:
 	var sair := Tema.botao(Dados.t("obra_sair"), fechar, Vector2(150, 64))
 	sair.name = "Sair"
 	topo.add_child(sair)
+	for b in topo.get_children():
+		if b is Button:
+			b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	# ações da peça escolhida (girar, vender, pronto), logo acima da barra
 	_acoes_sel = HBoxContainer.new()
 	_acoes_sel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -1227,7 +1234,7 @@ func _missoes() -> void:
 	var id := str(m["id"])
 	v.add_child(Tema.rotulo(Dados.t("obra_m_" + id + "_titulo") + "  ·  " + Dados.t("obra_libera",
 		{"funcao": Dados.t("obra_funcao_" + str(m.get("libera", "")))}), 22, Tema.TEXTO))
-	var fala := Tema.rotulo("“" + Dados.t("obra_m_" + id + "_fala") + "”", 18, Color(Tema.TEXTO, 0.75))
+	var fala := Tema.rotulo("“" + Dados.t("obra_m_" + id + "_fala") + "”", 18, Tema.fraco(0.75))
 	fala.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(fala)
 	if Obra.trancada(m):
@@ -1240,9 +1247,9 @@ func _missoes() -> void:
 		var p := Obra.progresso(loja, t)
 		var ok: bool = p[0] >= p[1]
 		linha.add_child(Tema.rotulo(("✔ " if ok else "• ") + Dados.t("obra_t_" + str(t["tipo"]), {"n": p[1]}) + "  %d/%d" % [p[0], p[1]],
-			20, Tema.SUCESSO if ok else Tema.TEXTO))
+			20, Tema.SUCESSO.darkened(0.35) if ok else Tema.TEXTO))
 	if bool(m.get("em_breve", false)):
-		v.add_child(Tema.rotulo(Dados.t("obra_em_breve"), 18, Color(Tema.TEXTO, 0.6)))
+		v.add_child(Tema.rotulo(Dados.t("obra_em_breve"), 18, Tema.fraco(0.6)))
 		return
 	var b := Tema.botao(Dados.t("obra_concluir", {"v": "%.0f" % float(m.get("recompensa", 0))}), func():
 		if Obra.concluir(loja, m):

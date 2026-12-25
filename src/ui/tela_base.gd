@@ -103,6 +103,9 @@ func _animar_entrada() -> void:
 	_fundo.modulate.a = 0.0
 	var tw := create_tween()
 	tw.tween_property(_fundo, "modulate:a", 1.0, 0.15)
+	if Acesso.calma:
+		painel.scale = Vector2.ONE
+		return
 	if painel.scale != Vector2.ONE:
 		return  # a tela já faz a entrada dela (evento, desbloqueio)
 	painel.scale = Vector2(0.9, 0.9)
@@ -138,10 +141,32 @@ func fechar() -> void:
 		bt_x.visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var tw := create_tween().set_parallel(true)
-	tw.tween_property(painel, "scale", Vector2(1.06, 1.06), 0.07)
-	tw.chain().tween_property(painel, "scale", Vector2(0.2, 0.2), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	if not Acesso.calma:
+		tw.tween_property(painel, "scale", Vector2(1.06, 1.06), 0.07)
+		tw.chain().tween_property(painel, "scale", Vector2(0.2, 0.2), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(painel, "modulate:a", 0.0, 0.18).set_delay(0.05)
 	tw.parallel().tween_property(_fundo, "modulate:a", 0.0, 0.18)
 	tw.chain().tween_callback(func():
-		if loja != null and loja._tela_aberta == self:
+		if loja == null:  # aberta no menu do começo
+			queue_free()
+		elif loja._tela_aberta == self:
 			loja.fechar_tela())
+
+
+## Teclado e controle: a primeira seta (ou Tab) põe o foco no primeiro botão; daí em diante o Godot leva.
+func _shortcut_input(event: InputEvent) -> void:
+	focar_primeiro(self, event)
+
+
+static func focar_primeiro(raiz: Control, event: InputEvent) -> void:
+	if raiz.get_viewport() == null or raiz.get_viewport().gui_get_focus_owner() != null:
+		return
+	if raiz is TelaBase and not (raiz as TelaBase).painel_visivel():
+		return  # nas bancadas as setas são do minijogo
+	for a in ["ui_down", "ui_up", "ui_left", "ui_right", "ui_focus_next", "ui_focus_prev"]:
+		if event.is_action_pressed(a):
+			for b in raiz.find_children("*", "Button", true, false):
+				if (b as Button).is_visible_in_tree() and not b.disabled and b.focus_mode == Control.FOCUS_ALL and b.name != "BotaoFechar":
+					b.grab_focus()
+					raiz.get_viewport().set_input_as_handled()
+					return
