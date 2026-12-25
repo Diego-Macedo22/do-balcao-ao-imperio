@@ -5,8 +5,12 @@ extends StaticBody3D
 ## Não entra na loja: na porta ela para. "Descer da moto" deixa ela onde estiver.
 ## Números em data/config.json → "moto".
 ##
-## Cada coisa no seu nó: a direção da moto é o giro do corpo do jogador; `_inclina` deita na curva; `_direcao` é o
-## guidão com a roda da frente; cada roda gira no próprio pivô; a câmera (olhos ou CameraJogo) só acompanha.
+## Dar grau: no gás, um puxão rápido pra trás levanta a frente; puxar sobe, empurrar desce, soltar cai. Puxar sem vir
+## do gás (ou devagar, ou com parede perto) continua sendo o freio; Espaço / gatilho esquerdo freia sempre. A conta e
+## o porquê estão no GrauMoto.
+##
+## Cada coisa no seu nó: a direção da moto é o giro do corpo do jogador; `_inclina` deita na curva; `_empina` levanta
+## a frente em volta do eixo da roda de trás; `_direcao` é o guidão com a roda da frente; cada roda gira no próprio pivô; a câmera (olhos ou CameraJogo) só acompanha.
 
 const PARADA := Vector3(-5.6, 0, 11.7)  # calçada, do outro lado da porta (a do entregador fica à direita)
 const RAIO_RODA := 0.2
@@ -15,9 +19,12 @@ const G := 9.8
 const NA_FRENTE := Vector3(0, 0, -0.35)  # da moto pro corpo do jogador: o banco fica embaixo dos olhos
 const OLHO := Vector3(0, 1.42, 0.02)  # olhos de quem está sentado: vê a rua por cima do guidão
 const BANCO := Vector3(0, 0.66, 0.17)  # onde o quadril apoia, no espaço da moto
+const NA_MANOPLA := Vector3(0, -0.014, -0.009)  # do punho ao meio da borracha
 const EIXO_GUIDAO := Vector3(0, 0, -0.42)
 const GUIDAO := ["guidao", "manopla_", "farol", "roda_frente", "paralama_frente"]  # o que vira junto
 const TEMPO_SUBIR := 0.5
+const APOIO := Vector3(0, 0.204, 0.49)  # eixo da roda de trás: o grau gira aqui, e o pneu continua encostado no chão
+const FREIO := "freio_moto"
 
 var loja: Node = null
 var piloto: Jogador = null
@@ -32,10 +39,16 @@ var _gas := 0.0
 var _parada_re := 0.0  # s segurando pra trás depois de parar: aí engata a ré
 var _visual: Node3D
 var _inclina: Node3D
+var _empina: Node3D
 var _direcao: Node3D
+var grau := GrauMoto.new()
+var tempo_recorde := 0.0  # s que o velocímetro ainda comemora o recorde novo
+var _quica := 0.0  # 0 a 1: a batida da roda da frente nos olhos
+var _no_ar := 0.0  # s sem encostar no chão
+var _roda_solta := 0.0  # m/s da roda da frente no ar
 var _rodas: Array = []
 var _punhos := {}  # "esquerdo"/"direito" -> Node3D no guidão
-var _maos: Node3D  # as mãos no guidão, só nos olhos
+var _maos: MaosGuidao  # as mãos no guidão, só nos olhos
 var _forma: CollisionShape3D
 var _corpo_no_piloto: CollisionShape3D  # o comprimento da moto na colisão enquanto anda
 var _sons := {}
@@ -62,7 +75,12 @@ func _ready() -> void:
 	var c := "res://assets/modelos/veiculos/moto.glb"
 	_visual = (load(c) as PackedScene).instantiate() if ResourceLoader.exists(c) \
 		else Visuais.placeholder(Vector3(0.63, 1.06, 1.48), {"cor": Color("#E4572E")})
-	_inclina.add_child(_visual)
+	_empina = Node3D.new()
+	_empina.name = "Empina"
+	_empina.position = APOIO
+	_inclina.add_child(_empina)
+	_empina.add_child(_visual)
+	_visual.position = -APOIO
 	_direcao = Node3D.new()
 	_direcao.name = "Guidao"
 	_direcao.position = EIXO_GUIDAO
@@ -74,8 +92,28 @@ func _ready() -> void:
 		p.position = Vector3(0.245 * (-1.0 if lado == "esquerdo" else 1.0), 1.02, -0.345) - EIXO_GUIDAO
 		_direcao.add_child(p)
 		_punhos[lado] = p
-	_montar_maos()
+	_maos = MaosGuidao.criar({"esquerdo": _punhos["esquerdo"].position + NA_MANOPLA, "direito": _punhos["direito"].position + NA_MANOPLA})
+	_direcao.add_child(_maos)
+	_maos.visible = false
+	_criar_freio()
+	grau.subiu.connect(_subiu_no_grau)
+	grau.perdeu.connect(_perdeu_o_grau)
+	grau.pousou.connect(_pousou_do_grau)
 	estacionar()
+
+
+## Freio de trás no teclado e no controle (no toque, puxar sem vir do gás já freia).
+static func _criar_freio() -> void:
+	if InputMap.has_action(FREIO):
+		return
+	InputMap.add_action(FREIO, 0.15)
+	var tecla := InputEventKey.new()
+	tecla.physical_keycode = KEY_SPACE
+	InputMap.action_add_event(FREIO, tecla)
+	var gatilho := InputEventJoypadMotion.new()
+	gatilho.axis = JOY_AXIS_TRIGGER_LEFT
+	gatilho.axis_value = 1.0
+	InputMap.action_add_event(FREIO, gatilho)
 
 
 ## 45 pecinhas viram 4 malhas: o corpo, o guidão e as duas rodas, que giram cada uma no seu eixo.
@@ -125,38 +163,6 @@ static func girar_roda(roda: Node3D, metros: float) -> void:
 	roda.rotation.x = wrapf(roda.rotation.x - metros / RAIO_RODA, -PI, PI)
 
 
-## Nos olhos o corpo não aparece (nada de barriga na frente da câmera): só as mãos fechadas no guidão.
-func _montar_maos() -> void:
-	_maos = Node3D.new()
-	_direcao.add_child(_maos)
-	var pele := Visuais.material(Color("#E2A27C"))
-	var manga := Visuais.material(Color("#F4C95D"))
-	for lado in _punhos:
-		var s := -1.0 if lado == "esquerdo" else 1.0
-		var punho := MeshInstance3D.new()
-		var m := CapsuleMesh.new()
-		m.radius = 0.052
-		m.height = 0.15
-		punho.mesh = m
-		punho.material_override = pele
-		punho.rotation.z = PI / 2.0
-		punho.position = _punhos[lado].position + Vector3(0, 0.012, 0.004)
-		_maos.add_child(punho)
-		var braco := MeshInstance3D.new()
-		var t := CylinderMesh.new()
-		t.top_radius = 0.046
-		t.bottom_radius = 0.07
-		t.height = 0.34
-		braco.mesh = t
-		braco.material_override = manga
-		_maos.add_child(braco)
-		var de: Vector3 = punho.position + Vector3(s * 0.005, 0.0, 0.04)
-		var ate := de + Vector3(s * 0.07, -0.06, 0.33)
-		braco.position = (de + ate) / 2.0
-		braco.quaternion = Quaternion(Vector3.UP, (de - ate).normalized())
-	_maos.visible = false
-
-
 ## Volta pra vaga (começo do dia).
 func estacionar() -> void:
 	if piloto != null:
@@ -173,6 +179,9 @@ func _zerar() -> void:
 	_vel_inclina = 0.0
 	_parada_re = 0.0
 	freando = false
+	grau.zerar()
+	_empina.rotation.x = 0.0
+	_quica = 0.0
 
 
 func acao(j: Jogador) -> String:
@@ -228,6 +237,8 @@ func subir(j: Jogador) -> void:
 			add_child(_sons[id])
 	Visuais.tocar("moto_ligar", -4.0)
 	Eventos.avisar(Dados.t("aviso_moto_subiu"))
+	if not Jogo.contadores.has("grau_recorde"):
+		Eventos.avisar(Dados.t("aviso_moto_grau_toque" if Jogo.usar_toque() else "aviso_moto_grau"))
 
 
 func descer() -> void:
@@ -294,7 +305,15 @@ func pilotar(j: Jogador, entrada: Vector2, delta: float) -> void:
 	if transicao < 1.0:
 		entrada = Vector2.ZERO
 	var v_max := float(c.get("velocidade_max", 16.0))
-	_acelerar(-entrada.y, v_max, c, delta)
+	var freio := 0.0 if j.bloqueado or transicao < 1.0 else Input.get_action_strength(FREIO)
+	_no_ar = 0.0 if j.is_on_floor() else _no_ar + delta  # um pulinho no meio-fio não conta
+	grau.passo(entrada, freio, velocidade, _no_ar < 0.2, _rua_livre, delta)
+	if grau.ativo:
+		_andar_no_grau(-entrada.y, freio, v_max, c, delta)
+	elif freio > 0.0:
+		_acelerar(-freio if absf(velocidade) > 0.05 else 0.0, v_max, c, delta)
+	else:
+		_acelerar(-entrada.y, v_max, c, delta)
 	_virar(entrada.x, v_max, c, delta)
 	j.rotate_y(-_giro * delta)
 	var frente := -j.global_transform.basis.z
@@ -308,6 +327,75 @@ func pilotar(j: Jogador, entrada: Vector2, delta: float) -> void:
 			velocidade = 0.0
 	j.velocity.x = frente.x * velocidade
 	j.velocity.z = frente.z * velocidade
+
+
+## No grau quem empurra é o motor: segura a velocidade puxando, ganha um pouco abaixando, perde soltando.
+func _andar_no_grau(quer: float, freio: float, v_max: float, c: Dictionary, delta: float) -> void:
+	_gas = move_toward(_gas, 0.0 if freio > 0.1 or grau.caindo else (0.35 if is_zero_approx(quer) else 0.75), 5.0 * delta)
+	_parada_re = 0.0
+	freando = freio > 0.1
+	if freando:
+		velocidade = move_toward(velocidade, 0.0, float(c.get("freio", 11.0)) * 0.7 * freio * delta)
+	elif grau.caindo:
+		velocidade = move_toward(velocidade, 0.0, 6.0 * delta)
+	elif quer > 0.1:
+		velocidade = minf(velocidade + float(c.get("aceleracao", 7.5)) * 0.35 * quer * delta, v_max)
+	else:
+		velocidade = move_toward(velocidade, 0.0, (0.35 if quer < -0.1 else 1.0) * delta)
+
+
+## Dá pra dar grau aqui? Com parede ou carro na distância de frear, o puxão é freio.
+func _rua_livre() -> bool:
+	var de := piloto.global_position + Vector3(0, 0.6, 0)
+	var ate := de - piloto.global_basis.z * (3.0 + velocidade * 0.35 + velocidade * velocidade / (2.0 * float(cfg().get("freio", 11.0))))
+	var q := PhysicsRayQueryParameters3D.create(de, ate, 1)
+	q.exclude = [piloto.get_rid()]
+	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
+func _subiu_no_grau() -> void:
+	_roda_solta = velocidade
+
+
+## Passou do ponto: susto, a frente desaba e a velocidade vai junto (ninguém cai da moto).
+func _perdeu_o_grau() -> void:
+	velocidade *= 0.7
+	Visuais.tocar_em("moto_freada", piloto.global_position, -4.0)
+	_tremer(0.5)
+
+
+func _pousou_do_grau(forca: float) -> void:
+	_quica = forca
+	Visuais.tocar_em("caixa_batendo", piloto.global_position, lerpf(-20.0, -5.0, forca), 0.75)
+	_tremer(forca * 0.6)
+	var antes := int(Jogo.contadores.get("grau_recorde", 0))
+	var agora := int(grau.tempo * 10.0)
+	if agora > antes and agora >= 10:
+		Jogo.contar("grau_recorde", agora - antes)
+		tempo_recorde = 2.5
+		if agora >= 20:
+			Visuais.tocar("brilho", -8.0)
+
+
+func _tremer(forca: float) -> void:
+	if not Acesso.calma and loja != null and loja.get("camera_jogo") != null:
+		loja.camera_jogo.tranco(forca)
+
+
+## Os olhos no grau: quem pilota joga o corpo pra trás, sobe um pouco e continua vendo a rua por cima do guidão.
+func olho_no_grau() -> Vector3:
+	var k := grau.angulo / GrauMoto.equilibrio()
+	return Vector3(0, 0.12 * k - (0.0 if Acesso.calma else 0.045 * _quica), 0.98 * k)
+
+
+## Quanto a vista empina junto (rad): só uma parte, pra rua não sumir.
+func vista_no_grau() -> float:
+	return grau.angulo * (0.10 if Acesso.calma else 0.17) - (0.0 if Acesso.calma else 0.035 * _quica)
+
+
+## O freio na mão: aí o Espaço não serve pra descer da moto.
+func freio_apertado() -> bool:
+	return Input.is_action_pressed(FREIO) and absf(velocidade) > 0.3
 
 
 ## Peso: o gás enche aos poucos, a forca cai perto da máxima, solto ela só rola e o motor segura.
@@ -347,8 +435,10 @@ func _virar(lado: float, v_max: float, c: Dictionary, delta: float) -> void:
 	var v := absf(velocidade)
 	var no_guidao := v * tan(deg_to_rad(float(c.get("guidao_max", 36.0)))) / ENTRE_EIXOS
 	var deitando := float(c.get("aderencia", 6.8)) / maxf(v, 0.5)
+	var no_ar := clampf(grau.angulo / 0.3, 0.0, 1.0)  # no grau só o corpo vira a moto
+	lado *= lerpf(1.0, 0.4, no_ar)
 	var alvo := lado * absf(lado) ** 0.3 * minf(no_guidao, deitando) * (signf(velocidade) if v > 0.05 else 0.0)
-	var peso := lerpf(0.10, float(c.get("inercia_curva", 0.34)), clampf(v / v_max, 0.0, 1.0))
+	var peso := lerpf(0.10, float(c.get("inercia_curva", 0.34)), clampf(v / v_max, 0.0, 1.0)) * (1.0 + 0.6 * no_ar)
 	_giro = lerpf(_giro, alvo, 1.0 - exp(-delta / peso))
 	if v < 0.05:
 		_giro = 0.0
@@ -372,9 +462,15 @@ func depois_de_andar(j: Jogador, delta: float) -> void:
 			Visuais.tocar_em("moto_freada", j.global_position, -2.0)
 			if loja != null and loja.get("camera_jogo") != null:
 				loja.camera_jogo.tranco(clampf(absf(velocidade) / 16.0, 0.2, 1.0))
+		if absf(velocidade) - absf(andou) > 2.0:
+			grau.derrubar()
 		velocidade = move_toward(velocidade, andou, 60.0 * delta)
-	for r in _rodas:
-		girar_roda(r, andou * delta)
+	_roda_solta = move_toward(_roda_solta, 0.0, 3.0 * delta) if grau.ativo else andou
+	for r: Node3D in _rodas:
+		girar_roda(r, (_roda_solta if r.get_parent() == _direcao else andou) * delta)
+	_quica = move_toward(_quica, 0.0, delta * 4.0)
+	tempo_recorde = maxf(0.0, tempo_recorde - delta)
+	_empina.rotation.x = grau.angulo
 	_inclina.rotation.z = -inclinacao
 	_direcao.rotation.y = -guidao
 	_barulho(delta)
@@ -401,7 +497,7 @@ func _barulho(delta: float) -> void:
 	var marcha := 0 if v < 0.34 else (1 if v < 0.67 else 2)
 	var na_marcha := (v - marcha * 0.335) / 0.335
 	lenta.pitch_scale = lerpf(lenta.pitch_scale, lerpf(0.95, 1.5, clampf(v * 5.0 + maxf(_gas, 0.0) * 0.4, 0.0, 1.0)), minf(1.0, delta * 6.0))
-	alta.pitch_scale = lerpf(alta.pitch_scale, 0.75 + 0.18 * marcha + 0.62 * na_marcha + 0.12 * maxf(_gas, 0.0), minf(1.0, delta * 7.0))
+	alta.pitch_scale = lerpf(alta.pitch_scale, 0.75 + 0.18 * marcha + 0.62 * na_marcha + 0.12 * maxf(_gas, 0.0) + 0.28 * grau.angulo, minf(1.0, delta * 7.0))
 	if freando and velocidade > 7.0 and _gas < -0.8:
 		Visuais.tocar("moto_freada", -9.0)
 
@@ -416,7 +512,7 @@ func sentar_corpo(corpo: Node3D) -> void:
 		return
 	pose.moto = self
 	pose.ligada = true
-	var no_banco := piloto.global_transform.affine_inverse() * _inclina.global_transform \
+	var no_banco := piloto.global_transform.affine_inverse() * _visual.global_transform \
 		* Transform3D(Basis(Vector3.UP, PI), BANCO - Vector3(0, PosePiloto.QUADRIL * escala, 0))
 	var chao := piloto.global_transform.affine_inverse() * _de_onde * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
 	var k := smoothstep(0.0, 1.0, transicao)
@@ -432,3 +528,5 @@ func punho(lado: String) -> Vector3:
 
 func mostrar_maos(sim: bool) -> void:
 	_maos.visible = sim and transicao >= 0.7
+	if _maos.visible:
+		_maos.apontar(piloto.camera, piloto)

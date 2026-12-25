@@ -46,6 +46,9 @@ var chapeu := ""  # chapéu escolhido no vestiário ("" = sem)
 var evento_dia: Dictionary = {}  # o que muda hoje (DiaEspecial): crítico, rush, chuva, festival, fiscal
 var rival: Dictionary = {}  # o rival do outro lado da rua ({} = ainda não abriu)
 var especial: Dictionary = {}  # especial da casa criado pelo jogador ({nome, ingredientes, preco})
+var vagas: Dictionary = {}  # candidatos à espera na Vagas & Cia (Carreira)
+var imperio: Dictionary = {}  # terrenos, filiais e o estado das unidades onde o jogador não está (Imperio)
+var banco: Dictionary = {}  # conta da empresa, empréstimos, score e aplicação (Banco)
 
 
 func _ready() -> void:
@@ -94,6 +97,10 @@ func novo_jogo(p_personagem: String, com_dia_zero := false) -> void:
 	evento_dia = {}
 	rival = {}
 	especial = {}
+	vagas = {}
+	imperio = {}
+	banco = {}
+	Cidade.definir_origem("loja")
 	EspecialDaCasa.aplicar()
 	if com_dia_zero:
 		preparar_dia_zero()
@@ -129,8 +136,11 @@ func concluir_dia_zero() -> void:
 
 ## Demo pra testar tudo (data/config.json → demo): dinheiro e nível pra liberar máquinas, móveis,
 ## reforma e clientes fixos logo no primeiro dia. O tutorial continua, ensinando o básico.
-func aplicar_demo() -> void:
-	var cfg: Dictionary = Dados.cfg("demo", {})
+## `da_rede`: a demo do império (config → demo_imperio): nível 8, conta cheia, três andares e uma filial com gerente.
+func aplicar_demo(da_rede := false) -> void:
+	var cfg: Dictionary = Dados.cfg("demo", {}).duplicate()
+	if da_rede:
+		cfg.merge(Dados.cfg("demo_imperio", {}), true)
 	demo = true
 	dinheiro = float(cfg.get("dinheiro", 3000))
 	xp = xp_do_nivel(int(cfg.get("nivel", 4)))
@@ -145,20 +155,33 @@ func aplicar_demo() -> void:
 	if not extras.is_empty():
 		layout = Dados.layout_inicial(ramo)
 		# a demo já vem com a loja ampliada: cozinha funda, com espaço pro forno de pizza e a bancada de massa
-		var amp := int(cfg.get("ampliacao", 0))
-		var lista: Array = layout.get("ampliacoes", [])
-		if amp > 0 and amp < lista.size():
-			var z0 := float(layout["lote"]["z"][0])
-			layout["lote"] = (lista[amp]["lote"] as Dictionary).duplicate(true)
-			layout["ampliacao"] = amp
-			var dz := float(layout["lote"]["z"][0]) - z0
-			for p in layout["pecas"]:
-				var pos: Array = p.get("pos", [0, 0, 0])
-				if float(pos[2]) < float(layout.get("z_cozinha", -1.8)) - 0.05 and not str(p["id"]).begins_with("parede_"):
-					pos[2] = float(pos[2]) + dz
+		layout = layout_ampliado(int(cfg.get("ampliacao", 0)))
 		for p in extras:
 			(layout["pecas"] as Array).append((p as Dictionary).duplicate(true))
+	if float(cfg.get("conta", 0)) > 0.0:
+		Banco.lancar("aporte", float(cfg["conta"]))
+	if da_rede:
+		tutorial_feito = true
+		dia = int(cfg.get("dia", 5))
+		Imperio.montar_demo(str(cfg.get("terreno", "terreno05")))
 	salvar()
+
+
+## A loja inicial do ramo já na ampliação `amp` (0 = a de sempre): lote maior, com a cozinha levada junto pro fundo.
+func layout_ampliado(amp: int) -> Dictionary:
+	var l := Dados.layout_inicial(ramo)
+	var lista: Array = l.get("ampliacoes", [])
+	if amp <= 0 or amp >= lista.size():
+		return l
+	var z0 := float(l["lote"]["z"][0])
+	l["lote"] = (lista[amp]["lote"] as Dictionary).duplicate(true)
+	l["ampliacao"] = amp
+	var dz := float(l["lote"]["z"][0]) - z0
+	for p in l["pecas"]:
+		var pos: Array = p.get("pos", [0, 0, 0])
+		if float(pos[2]) < float(l.get("z_cozinha", -1.8)) - 0.05 and not str(p["id"]).begins_with("parede_"):
+			pos[2] = float(pos[2]) + dz
+	return l
 
 
 func iniciar_dia() -> void:
@@ -346,15 +369,18 @@ func max_clientes() -> int:
 
 # --- Equipe -------------------------------------------------------------------
 
-const FUNCOES := ["cozinheiro", "atendente", "garcom", "zelador", "entregador"]
+const FUNCOES := ["cozinheiro", "atendente", "garcom", "zelador", "entregador", "gerente"]
 
 
 ## Sexo do modelo-base de cada função (a Marin fez a versão do outro sexo de cada um).
-const SEXO_BASE := {"cozinheiro": "f", "atendente": "f", "garcom": "m", "zelador": "m", "entregador": "m"}
+const SEXO_BASE := {"cozinheiro": "f", "atendente": "f", "garcom": "m", "zelador": "m", "entregador": "m", "gerente": "f"}
 
 
 ## Modelo do funcionário: o da função ou, se o sexo for o outro e o modelo existir, funcionario_<funcao>_<sexo>.
+## O gerente usa o corpo do atendente (a roupa dele quem põe é o Funcionario.montar_corpo).
 static func modelo_funcionario(funcao_id: String, sexo: String) -> String:
+	if funcao_id == "gerente":
+		funcao_id = "atendente"
 	var base := "funcionario_" + funcao_id
 	if sexo == "" or sexo == str(SEXO_BASE.get(funcao_id, sexo)):
 		return base
@@ -366,26 +392,40 @@ static func modelo_funcionario(funcao_id: String, sexo: String) -> String:
 static func sexos_da_funcao(funcao_id: String) -> Array:
 	var base := str(SEXO_BASE.get(funcao_id, "m"))
 	var outro := "f" if base == "m" else "m"
-	if modelo_funcionario(funcao_id, outro) != "funcionario_" + funcao_id:
+	if modelo_funcionario(funcao_id, outro) != modelo_funcionario(funcao_id, base):
 		return [base, outro]
 	return [base]
 
 
+## Um candidato: nível até perto do da loja, habilidades em volta do que se espera do nível, 1 ou 2 características,
+## salário pedido e custo pra contratar ("custo"; quem cobra é a tela). JSON puro.
 func gerar_candidato(rng: RandomNumberGenerator, funcao_id := "cozinheiro") -> Dictionary:
 	var sexos := sexos_da_funcao(funcao_id)
 	var sexo: String = sexos[rng.randi() % sexos.size()]
 	var nomes: Array = Dados.funcionarios.get("nomes_" + sexo, Dados.funcionarios.get("nomes", ["Fulano"]))
 	var traits: Array = Dados.funcionarios.get("traits", {}).keys()
 	var trait_id: String = traits[rng.randi() % traits.size()]
-	var funcao: Dictionary = Dados.funcionarios["funcoes"][funcao_id]
-	var mult := float(Dados.funcionarios["traits"][trait_id].get("salario_mult", 1.0))
-	return {
+	var c := {
+		"id": Carreira.novo_id(),
 		"nome": nomes[rng.randi() % nomes.size()],
 		"trait": trait_id,
+		"trait2": "",
 		"funcao": funcao_id,
 		"sexo": sexo,
-		"salario": roundf(float(funcao.get("salario_base", 30)) * mult),
+		"nivel": clampi(1 + int(rng.randf() * rng.randf() * nivel), 1, 5),
+		"xp": 0,
+		"atributos": {},
 	}
+	if rng.randf() < 0.55:
+		var outros := traits.filter(func(o): return Carreira.traits_combinam(trait_id, o))
+		if not outros.is_empty():
+			c["trait2"] = outros[rng.randi() % outros.size()]
+	Carreira.garantir(c)
+	for id in c["atributos"]:
+		c["atributos"][id] = clampf(roundf(float(c["atributos"][id]) + rng.randf_range(-13.0, 17.0)), 10.0, 85.0)
+	c["salario"] = Carreira.salario_pedido(c)
+	c["custo"] = Carreira.custo_contratacao(c)
+	return c
 
 
 ## Já tem alguém dessa função? (um de cada por enquanto)
@@ -394,8 +434,20 @@ func tem_funcionario(funcao_id: String) -> bool:
 
 
 func contratar(candidato: Dictionary) -> void:
+	Carreira.garantir(candidato)
+	Carreira.anotar(candidato, "contratado")
 	funcionarios.append(candidato)
 	Eventos.funcionario_contratado.emit(candidato)
+
+
+## Sai da equipe da loja atual (demissão ou transferência): quem está na cena vai embora pelo sinal.
+func demitir(d: Dictionary) -> void:
+	for i in funcionarios.size():
+		if is_same(funcionarios[i], d) or (str(d.get("id", "")) != "" and str(funcionarios[i].get("id", "")) == str(d["id"])):
+			var saiu: Dictionary = funcionarios[i]
+			funcionarios.remove_at(i)
+			Eventos.funcionario_saiu.emit(saiu)
+			return
 
 
 # --- Nível, XP e desbloqueios (data/progressao.json) -----------------------------
@@ -672,12 +724,12 @@ func xp_do_fechamento() -> int:
 # --- Fim do dia ---------------------------------------------------------------
 
 func calcular_balanco() -> Dictionary:
-	var r := Dados.ramo(ramo)
 	var salarios := 0.0
 	for f in funcionarios:
 		salarios += float(f.get("salario", 0))
-	var aluguel := float(r.get("aluguel_dia", 0))
-	var luz := float(r.get("luz_dia", 0))
+	var fixo := Imperio.custo_fixo(Imperio.atual())  # a filial é própria: manutenção no lugar do aluguel
+	var aluguel := float(fixo["lugar"])
+	var luz := float(fixo["luz"])
 	var contas := aluguel + luz + salarios
 	var moveis := float(registro.get("moveis", 0.0))  # móveis vendidos
 	var entradas := float(registro["vendas"]) + float(registro["gorjetas"]) + moveis
@@ -740,9 +792,10 @@ func fechar_dia(balanco: Dictionary) -> void:
 	for n in notas:
 		media += float(n) / notas.size()
 	var placar := DiaEspecial.placar_rival(media, notas.size())
-	dia += 1
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
+	Imperio.virar_dia(balanco, rng)  # as filiais trabalharam, as obras andaram e o banco cobrou
+	dia += 1
 	DiaEspecial.sortear(dia, rng, receitas_disponiveis().filter(Cardapio.ativo))
 	Cardapio.virou_o_dia()
 	if placar != "":
@@ -767,6 +820,7 @@ func para_dict() -> Dictionary:
 		"receitas_vistas": receitas_vistas, "contadores": contadores, "conquistas": conquistas,
 		"precortado": precortado, "chapeu": chapeu,
 		"evento_dia": evento_dia, "rival": rival, "especial": especial, "extrato": extrato,
+		"vagas": vagas, "imperio": imperio, "banco": banco,
 	}
 
 
@@ -811,6 +865,10 @@ func de_dict(d: Dictionary) -> void:
 	rival = d.get("rival", {})
 	especial = d.get("especial", {})
 	extrato = d.get("extrato", [])
+	vagas = d.get("vagas", {})
+	imperio = d.get("imperio", {})
+	banco = d.get("banco", {})
+	Cidade.definir_origem(str(Imperio.unidade(Imperio.atual()).get("terreno", "loja")))
 	EspecialDaCasa.aplicar()
 	iniciar_dia()
 

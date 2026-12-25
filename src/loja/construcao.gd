@@ -113,8 +113,8 @@ func atualizar(j: Jogador, delta: float, forcar := false) -> void:
 		return
 	transform_alvo = _pose_desejada(j)
 	transform_alvo.origin.y += loja.chao_em(j.global_position)  # no 2º andar a peça vai pra laje
-	if id == "escada":
-		transform_alvo = loja.encaixar_escada(transform_alvo)
+	if id == "escada" or id == "elevador":
+		transform_alvo = loja.encaixar_escada(transform_alvo, id)
 	_fantasma.global_transform = transform_alvo
 	_relogio += delta
 	var mudou := not transform_alvo.is_equal_approx(_ultimo_validado)
@@ -280,12 +280,15 @@ func validar(xf: Transform3D) -> String:
 	var no_alto := centro.y > 2.5
 	if no_alto and (not loja.tem_andar2() or not dentro_lote):
 		return "motivo_fora"
-	if id == "escada" and (no_alto or not dentro_lote):
+	if (id == "escada" and (not dentro_lote or loja.andar_de(centro.y) >= loja.andares())) or (id == "elevador" and (no_alto or not dentro_lote)):
 		return "motivo_escada_terreo"
 	if no_alto:
-		for e in loja.escadas():
+		for e in loja.passagens(loja.andar_de(centro.y)):
 			if e != objeto and _sobrepoe(centro, meia, giro, e.global_position, Vector2(e.tamanho.x, e.tamanho.z) / 2.0, e.rotation.y):
 				return "motivo_escada"
+	if id == "elevador":  # a porta dele precisa de 1 m livre na frente
+		centro += Vector3(sin(giro), 0, cos(giro)) * 0.5
+		meia.y += 0.5
 	# 2) em cima de outra peça, ou na frente da porta (tapete, quadro e luminária pendurada não ocupam
 	# o chão: passam por cima/atrás de tudo)
 	var ignorar: Array = [objeto] + apoiados

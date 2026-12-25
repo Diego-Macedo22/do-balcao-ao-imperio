@@ -16,7 +16,8 @@ const MODELOS := {
 	"atendente": ["avental_curto", Color("#FFF1D6"), Color("#D9512F")],
 	"cozinheiro": ["avental_longo", Color("#FBF6EC"), Color("#D8C6A6")],
 	"garcom": ["avental_longo", Color("#3A3134"), Color("#B9893C")],
-	"zelador": ["avental_curto", Color("#3F7583"), Color("#F2B33D")]}
+	"zelador": ["avental_curto", Color("#3F7583"), Color("#F2B33D")],
+	"gerente": ["avental_curto", Color("#2F3A56"), Color("#E0A93B")]}
 
 static var _malhas: Dictionary = {}
 static var _material: StandardMaterial3D
@@ -46,6 +47,24 @@ static func vestir(corpo: Node3D, id: String) -> void:
 	mi.transform = malha_corpo.transform
 	mi.skeleton = malha_corpo.skeleton
 	_prender_enfeites(corpo, sk)
+
+
+## Gerente: o corpo do atendente sem boné, avental azul-marinho de bainha dourada e gravata (o crachá já vem no corpo).
+static func vestir_gerente(corpo: Node3D) -> void:
+	var bone := corpo.find_child("bone", true, false) as Node3D
+	if bone != null:
+		bone.visible = false
+	var av := corpo.find_child("Avental", true, false) as MeshInstance3D
+	var esqueletos := corpo.find_children("*", "Skeleton3D", true, false)
+	if av == null or esqueletos.is_empty():
+		return
+	av.mesh = _malha("gerente", av.skin, esqueletos[0])
+	var gravata := MeshInstance3D.new()
+	var pano := PrismMesh.new()
+	pano.size = Vector3(0.085, 0.17, 0.025)
+	gravata.mesh = pano
+	gravata.material_override = Visuais.material(Color("#C8402F"))
+	Acessorios.pendurar(corpo, esqueletos[0], gravata, "torso", Transform3D(Basis.IDENTITY, Vector3(0, 0.51, 0.245)))
 
 
 static func _prender_enfeites(corpo: Node3D, sk: Skeleton3D) -> void:

@@ -3,6 +3,7 @@ extends Node
 ## - atlas: a textura de todos os modelos dos pedaços numa imagem só (Cidade.ATLAS);
 ## - leve: cada célula de 50 m numa malha só, com os modelos reduzidos, e cada pedaço de 200 m noutra,
 ##   com os modelos ainda mais simples (só aparece de longe);
+## - lods: os níveis de detalhe automáticos de cada modelo inteiro (só os índices: os vértices são os do .glb);
 ## - media: as lojas do rival e a casa do jogador com ~1/4 dos triângulos;
 ## - chao: o chão de cor lisa numa malha só por área (cor no vértice, 1 material);
 ## - contato: a sombra no pé de cada parede e tronco, uma malha por pedaço, com o material do chão (a cidade
@@ -42,6 +43,7 @@ func _ready() -> void:
 		longes[tipo] = _na_folha(_com_pe(tipo, _reduzida(tipo, cheias[tipo], true), cheias[tipo]), lugar[tipo])
 		print("leve %s %d -> %d -> %d" % [tipo, Cidade.triangulos(cheias[tipo]), Cidade.triangulos(leves[tipo]), Cidade.triangulos(longes[tipo])])
 	var r := Resource.new()
+	r.set_meta("lods", _lods(dados))
 	r.set_meta("leve", _celulas(dados["pedacos"], leves, longes))
 	r.set_meta("media", _medias())
 	r.set_meta("chao", _chao())
@@ -49,6 +51,38 @@ func _ready() -> void:
 	var erro := ResourceSaver.save(r, Cidade.NIVEIS, ResourceSaver.FLAG_COMPRESS)
 	print("niveis da cidade: ", error_string(erro), " ", FileAccess.get_file_as_bytes(Cidade.NIVEIS).size() / 1024, " KB")
 	get_tree().quit(0 if erro == OK else 1)
+
+
+## {modelo: {vertices, tris, lods: {erro em metros: índices}}} pra Cidade._com_niveis.
+func _lods(dados: Dictionary) -> Dictionary:
+	var r := {}
+	for tipo in dados["modelos"]:
+		var c := str(dados["modelos"][tipo])
+		var m := Cidade._malha(c) as ArrayMesh
+		if m == null or m.get_surface_count() != 1:
+			continue
+		var a := m.surface_get_arrays(0)
+		var im := ImporterMesh.new()
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a)
+		im.generate_lods(60.0, 60.0, [])
+		var niveis := {}
+		var conta := []
+		var total: int = a[Mesh.ARRAY_INDEX].size()
+		var antes := total
+		for l in im.get_surface_lod_count(0):
+			var idx := im.get_surface_lod_indices(0, l)
+			if idx.size() < 36 or idx.size() > antes * 0.8:
+				continue
+			antes = idx.size()
+			niveis[im.get_surface_lod_size(0, l)] = idx
+			conta.append("%d a %.2f m" % [idx.size() / 3, im.get_surface_lod_size(0, l)])
+		if im.get_surface_arrays(0)[Mesh.ARRAY_VERTEX].size() != a[Mesh.ARRAY_VERTEX].size():
+			push_error("generate_lods mexeu nos vértices de " + str(tipo))
+			continue
+		print("lods %s %d -> %s" % [tipo, total / 3, conta])
+		if not niveis.is_empty():
+			r[str(c.get_file().get_basename())] = {"vertices": a[Mesh.ARRAY_VERTEX].size(), "tris": total / 3, "lods": niveis}
+	return r
 
 
 # --- Atlas ---------------------------------------------------------------------------------
@@ -358,7 +392,7 @@ func _celulas(pedacos: Dictionary, leves: Dictionary, longes: Dictionary) -> Dic
 				(juntas[k] as SurfaceTool).append_from((longes if k is String else leves)[str(it["tipo"])], 0, xf)
 		r[id] = {}
 		for k in juntas:
-			r[id][k] = _malha_de((juntas[k] as SurfaceTool).commit_to_arrays(), Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+			r[id][k] = _malha_de((juntas[k] as SurfaceTool).commit_to_arrays(), Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES, true)
 		if juntas.has("tudo"):
 			total += Cidade.triangulos(r[id]["tudo"])
 	print("cidade leve inteira: %d triângulos" % total)
@@ -372,14 +406,28 @@ static func _nova() -> SurfaceTool:
 
 
 ## Malha só com posição, normal, UV e índices (as juntas vão comprimidas: 16 bits por eixo, 3 mm).
-static func _malha_de(a: Array, formato := 0) -> ArrayMesh:
+static func _malha_de(a: Array, formato := 0, com_lods := false) -> ArrayMesh:
 	var b := []
 	b.resize(Mesh.ARRAY_MAX)
 	for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_INDEX]:
 		b[k] = a[k]
 	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b, [], {}, formato)
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b, [], _automaticos(b) if com_lods else {}, formato)
 	return m
+
+
+## Níveis automáticos de uma malha junta: a célula e o pedaço também vão ficando mais simples com a distância.
+static func _automaticos(b: Array) -> Dictionary:
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, b)
+	im.generate_lods(60.0, 60.0, [])
+	var r := {}
+	if im.get_surface_arrays(0)[Mesh.ARRAY_VERTEX].size() != b[Mesh.ARRAY_VERTEX].size():
+		return r
+	for l in im.get_surface_lod_count(0):
+		if im.get_surface_lod_indices(0, l).size() >= b[Mesh.ARRAY_INDEX].size() / 8:
+			r[im.get_surface_lod_size(0, l) * Cidade.RIGOR] = im.get_surface_lod_indices(0, l)
+	return r
 
 
 ## Só os vértices que os índices usam.

@@ -13,6 +13,11 @@ static func liberado(funcao: String) -> bool:
 	return (Jogo.obra.get("liberados", []) as Array).has(funcao)
 
 
+## A mesma pergunta pra obra de outra unidade (Imperio.campo(id, "obra")).
+static func liberado_em(obra: Dictionary, funcao: String) -> bool:
+	return (obra.get("liberados", []) as Array).has(funcao)
+
+
 static func feitas() -> Array:
 	return Jogo.obra.get("feitas", [])
 

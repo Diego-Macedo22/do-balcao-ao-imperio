@@ -85,6 +85,8 @@ func _virar_dia() -> void:
 ## Nomes do que os níveis (de, ate] liberaram: ingredientes, melhorias e móveis.
 static func liberados_entre(de: int, ate: int) -> Array:
 	var r: Array = []
+	for n in range(de + 1, ate + 1):  # os sistemas primeiro: banco, filiais, gerente, andares...
+		r.append_array(AppRede.sistemas_do_nivel(n))
 	var prog: Dictionary = Dados.progressao
 	for id in prog.get("ingredientes", {}):
 		var n := int(prog["ingredientes"][id].get("nivel", 1))
@@ -155,6 +157,7 @@ func _mostrar_folha() -> void:
 	var sub := Tema.rotulo(Dados.t("transicao_sub_%d" % (Jogo.dia % 4)), 24, Tema.fraco(0.8))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
+	_noticias(v)
 	_lista = VBoxContainer.new()
 	_lista.add_theme_constant_override("separation", 8)
 	v.add_child(_lista)
@@ -182,6 +185,21 @@ func _mostrar_folha() -> void:
 	seq.tween_callback(func():
 		_pode_sair = true
 		create_tween().tween_property(_bt, "modulate:a", 1.0, 0.25))
+
+
+## O que a rede e o banco fizeram enquanto o jogador dormia (Imperio.fatos): até 5 linhas; o resto está em Minha Rede.
+func _noticias(v: VBoxContainer) -> void:
+	var fatos := Imperio.fatos().duplicate()
+	if fatos.is_empty():
+		return
+	var ruins := fatos.filter(func(f): return str(f.get("tom", "")) == "ruim")
+	var outros := fatos.filter(func(f): return str(f.get("tom", "")) != "ruim")
+	var c := AppKit.cartao(v, Color("#FFF8EC"), 12)
+	c.get_parent().name = "Noticias"
+	c.custom_minimum_size.x = 560
+	c.add_child(AppKit.rot(Dados.t("imperio_fatos_titulo"), 20, AppRede.COR))
+	for f in (outros.slice(0, 3) + ruins).slice(0, 5):
+		c.add_child(AppKit.paragrafo("• " + Dados.t(str(f["chave"]), f.get("args", {})), 17, {"ruim": AppKit.VERMELHO, "bom": AppKit.VERDE}.get(str(f.get("tom", "")), Tema.TEXTO)))
 
 
 ## Selinho de novidade: faixa verde com estrela, entra pulando.

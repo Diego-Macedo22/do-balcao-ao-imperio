@@ -2,7 +2,7 @@ class_name PosePiloto
 extends SkeletonModifier3D
 ## A pose de pilotar (modelos Kenney: braço e perna inteiros num osso só), por cima da animação: sentado no banco,
 ## pernas pra frente abraçando a moto, mãos nas manoplas (seguem o guidão), tronco que se joga um pouco na
-## aceleração e na curva, cabeça que olha pra onde a câmera olha e fica em pé quando a moto deita.
+## aceleração e na curva, pra trás com os braços esticados no grau, cabeça que olha pra onde a câmera olha e fica em pé quando a moto deita.
 
 const QUADRIL := 0.176  # altura do quadril no modelo em repouso
 const PERNA_FRENTE := 1.12  # rad: quase na horizontal, com o pé caindo pro assoalho
@@ -45,15 +45,17 @@ func _process_modification() -> void:
 	var gas := 0.0
 	var deita := 0.0
 	var olhar := 0.0
+	var grau := 0.0
 	if tem:
 		gas = clampf(moto._gas, -1.0, 1.0)
 		deita = moto.inclinacao
+		grau = moto.grau.angulo
 		olhar = clampf(moto.piloto.olhar_moto.x, -1.0, 1.0)
-	_tronco = lerpf(_tronco, 0.30 + 0.10 * maxf(gas, 0.0) - 0.16 * maxf(-gas, 0.0), 1.0 - exp(-5.0 * dt))
+	_tronco = lerpf(_tronco, 0.30 + 0.10 * maxf(gas, 0.0) - 0.16 * maxf(-gas, 0.0) - 0.60 * grau, 1.0 - exp(-5.0 * dt))
 	# espaço do modelo: +Z é a frente e +X a esquerda de quem está sentado; deitar pra direita = girar +Z
 	_por(sk, "root", Quaternion.IDENTITY, k)
 	_por(sk, "torso", Quaternion.from_euler(Vector3(_tronco, 0.0, deita * 0.18)), k)
-	_por(sk, "head", Quaternion.from_euler(Vector3(-_tronco * 0.8, olhar * 0.85, -deita * 0.65)), k)
+	_por(sk, "head", Quaternion.from_euler(Vector3(-_tronco * 0.8 + grau * 0.45, olhar * 0.85, -deita * 0.65)), k)
 	_por(sk, "leg-left", Quaternion.from_euler(Vector3(-PERNA_FRENTE, PERNA_ABRE, 0.0)), k)
 	_por(sk, "leg-right", Quaternion.from_euler(Vector3(-PERNA_FRENTE, -PERNA_ABRE, 0.0)), k)
 	if not tem:
@@ -69,7 +71,7 @@ func _process_modification() -> void:
 		var q := Quaternion(PoseBracos.EIXO[lado], dir)
 		sk.set_bone_pose_rotation(b, sk.get_bone_pose_rotation(b).slerp(q, k))
 		# braço de boneco é curtinho: estica só o que falta pra mão fechar na manopla (vale só neste quadro)
-		sk.set_bone_pose_scale(b, Vector3(lerpf(1.0, clampf(ombro.distance_to(alvo) / BRACO, 0.9, 1.35), k), 1, 1))
+		sk.set_bone_pose_scale(b, Vector3(lerpf(1.0, clampf(ombro.distance_to(alvo) / BRACO, 0.9, 1.35 + 0.4 * grau), k), 1, 1))
 
 
 func _por(sk: Skeleton3D, osso: String, q: Quaternion, k: float) -> void:

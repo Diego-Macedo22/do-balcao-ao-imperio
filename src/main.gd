@@ -70,6 +70,10 @@ func _mostrar_menu(animar := true) -> void:
 	bt_demo.name = "Demo"
 	Tema.pintar_botao(bt_demo, Tema.DESTAQUE)
 	botoes.append(bt_demo)
+	var bt_imperio := Tema.botao(Dados.t("menu_demo_imperio"), _escolher_personagem.bind(caixa, true, true), Vector2(300, 72))
+	bt_imperio.name = "DemoImperio"
+	Tema.pintar_botao(bt_imperio, AppRede.COR)
+	botoes.append(bt_imperio)
 	var bt_graficos := Tema.botao(Dados.t("pausa_graficos", {"qual": Graficos.nome()}), func(): pass, Vector2(250, 72))
 	bt_graficos.pressed.connect(func():
 		Graficos.definir(Graficos.proxima())
@@ -203,7 +207,7 @@ func _plaquinha(conteudo: Control) -> PanelContainer:
 	return p
 
 
-func _escolher_personagem(caixa: VBoxContainer, demo := false) -> void:
+func _escolher_personagem(caixa: VBoxContainer, demo := false, imperio := false) -> void:
 	for filho in caixa.get_children():
 		filho.queue_free()
 	var cartao := PanelContainer.new()  # painel do tema, por cima da ilustração
@@ -220,14 +224,14 @@ func _escolher_personagem(caixa: VBoxContainer, demo := false) -> void:
 	dentro.add_child(h)
 	# Mina e o protagonista masculino com o mesmo peso (direção do Diego)
 	for id in ["mina", "masculino"]:
-		h.add_child(Tema.botao(Dados.t("personagem_" + id), _intro.bind(caixa, id, demo), Vector2(290, 160)))
+		h.add_child(Tema.botao(Dados.t("personagem_" + id), _intro.bind(caixa, id, demo, imperio), Vector2(290, 160)))
 	dentro.add_child(_bt_voltar_menu())
 
 
-func _intro(caixa: VBoxContainer, personagem: String, demo := false) -> void:
+func _intro(caixa: VBoxContainer, personagem: String, demo := false, imperio := false) -> void:
 	Jogo.novo_jogo(personagem, not demo and bool(Dados.cfg("dia_zero", true)))
 	if demo:
-		Jogo.aplicar_demo()
+		Jogo.aplicar_demo(imperio)
 	for filho in caixa.get_children():
 		filho.queue_free()
 	var cartao := PanelContainer.new()
@@ -235,7 +239,7 @@ func _intro(caixa: VBoxContainer, personagem: String, demo := false) -> void:
 	var dentro := VBoxContainer.new()
 	dentro.add_theme_constant_override("separation", 18)
 	cartao.add_child(dentro)
-	var texto := Tema.rotulo(Dados.t("intro_demo" if demo else "intro"), 26)
+	var texto := Tema.rotulo(Dados.t("intro_demo_imperio" if imperio else ("intro_demo" if demo else "intro")), 26)
 	texto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	texto.custom_minimum_size.x = 620

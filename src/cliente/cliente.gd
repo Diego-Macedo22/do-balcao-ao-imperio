@@ -193,7 +193,7 @@ func ir_sentar() -> void:
 		return
 	var alvo: Vector3 = assento["pos"]
 	if loja.nav != null:
-		alvo = loja.nav.ponto_livre_perto(alvo)  # o lugar é dentro da cadeira: chega na célula livre do lado
+		alvo = loja.ponto_livre_perto(alvo)  # o lugar é dentro da cadeira: chega na célula livre do lado
 	if not _rota.is_empty() and _rota[-1].is_equal_approx(_no_chao(alvo)):
 		return
 	_rota.clear()
@@ -202,14 +202,16 @@ func ir_sentar() -> void:
 		_rota.append(_no_chao(alvo))
 
 
-static func _no_chao(p: Vector3) -> Vector3:
-	return Vector3(p.x, 0, p.z)
+func _no_chao(p: Vector3) -> Vector3:
+	return Vector3(p.x, loja.chao_em(p), p.z)
 
 
 func _perto_do_lugar() -> bool:
 	if assento.is_empty() or sentado:
 		return false
 	var p: Vector3 = assento["pos"]
+	if absf(p.y - global_position.y) > 0.6:
+		return false  # ainda não chegou no andar
 	var d := Vector2(p.x - global_position.x, p.z - global_position.z).length()
 	return d < 0.6 or (_rota.is_empty() and d < 1.4)
 
@@ -333,8 +335,9 @@ func _andar(delta: float) -> void:
 	var d := alvo - global_position
 	d.y = 0.0
 	var passo := float(dados_tipo.get("velocidade", 1.6)) * delta
+	var na_escada := absf(alvo.y - global_position.y) > 0.01  # a altura vem do caminho: só muda na rampa
 	if d.length() <= passo:
-		global_position = Vector3(alvo.x, global_position.y, alvo.z)
+		global_position = alvo
 		_rota.pop_front()
 		if _rota.is_empty() and estado == "saindo":
 			loja.cliente_saiu(self)
@@ -344,11 +347,14 @@ func _andar(delta: float) -> void:
 	var fator := _fator_fila(dir)
 	# esperou demais atrás de alguém parado (que não é fila de verdade)? contorna pelo lado
 	_tempo_travado = _tempo_travado + delta if fator < 0.3 else 0.0
-	if _tempo_travado > 1.2:
+	if _tempo_travado > 1.2 and not na_escada:
 		fator = 0.6
 		dir = (dir + dir.cross(Vector3.UP) * 0.8).normalized()
 	passo *= fator
-	_mover_com_cuidado(dir * passo + _separacao() * delta * 3.0)
+	if na_escada:  # o vão é bloqueado na grade: segue reto pela rampa, sem empurra-empurra
+		global_position += (dir + Vector3.UP * (alvo.y - global_position.y) / d.length()) * passo
+	else:
+		_mover_com_cuidado(dir * passo + _separacao() * delta * 3.0 + _dar_passagem(dir) * delta)
 	velocidade_atual = (global_position - antes) / maxf(delta, 0.0001)
 	# vira pra onde anda, suavemente
 	rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), minf(1.0, delta * GIRO))
@@ -370,6 +376,8 @@ func _separacao() -> Vector3:
 		if o == self or not is_instance_valid(o):
 			continue
 		var dv: Vector3 = global_position - (o as Node3D).global_position
+		if absf(dv.y) > 1.2:
+			continue  # em outro andar
 		dv.y = 0.0
 		var dist := dv.length()
 		var minimo := RAIO_PESSOAL * 2.0
@@ -381,6 +389,29 @@ func _separacao() -> Vector3:
 	return empurra
 
 
+## Vem alguém de frente (quem sai cruza com quem chega)? Cada um abre pra sua direita antes de encostar.
+func _dar_passagem(dir: Vector3) -> Vector3:
+	var lado := dir.cross(Vector3.UP)
+	var forca := 0.0
+	for o in loja.clientes:
+		if o == self or not is_instance_valid(o) or (o as Cliente).sentado:
+			continue
+		var rel: Vector3 = (o as Cliente).global_position - global_position
+		if absf(rel.y) > 1.2:
+			continue
+		rel.y = 0.0
+		var frente := rel.dot(dir)
+		if frente < 0.0 or frente > 2.2 or absf(rel.dot(lado)) > RAIO_PESSOAL * 2.0:
+			continue
+		var v: Vector3 = (o as Cliente).velocidade_atual
+		if v.length() > 0.2 and v.normalized().dot(dir) > -0.3:
+			continue  # vai pro mesmo lado: é fila, não cruzamento
+		if v.length() <= 0.2 and estado != "saindo":
+			continue  # parado na frente de quem chega: é a fila
+		forca = maxf(forca, 1.0 - frente / 3.0)
+	return lado * forca * 1.6
+
+
 ## Educação de fila: se tem alguém logo à frente, parado ou indo pro mesmo lado, espera.
 ## Se vem alguém de frente (sentido contrário), segue e a separação desvia os dois.
 func _fator_fila(dir: Vector3) -> float:
@@ -389,6 +420,8 @@ func _fator_fila(dir: Vector3) -> float:
 		if o == self or not is_instance_valid(o):
 			continue
 		var rel: Vector3 = (o as Cliente).global_position - global_position
+		if absf(rel.y) > 1.2:
+			continue
 		rel.y = 0.0
 		var dist := rel.length()
 		if dist > 0.9 or dist < 0.01:
@@ -407,12 +440,13 @@ func _mover_com_cuidado(mov: Vector3) -> void:
 	if mov.length_squared() < 0.0000001:
 		return
 	var novo := global_position + mov
-	if loja.nav == null or loja.nav.livre(novo) or not loja.nav.livre(global_position):
+	var grade: Navegacao = loja.nav_de(global_position) if loja.nav != null else null
+	if grade == null or grade.livre(novo) or not grade.livre(global_position):
 		global_position = novo
 		return
 	# tenta deslizar em um eixo só
 	for parcial in [Vector3(mov.x, 0, 0), Vector3(0, 0, mov.z)]:
-		if loja.nav.livre(global_position + parcial):
+		if grade.livre(global_position + parcial):
 			global_position += parcial
 			return
 
@@ -534,6 +568,8 @@ func _som_gole() -> void:
 # --- Interação com o jogador ---------------------------------------------------
 
 func acao(j: Jogador) -> String:
+	if absf(j.global_position.y - global_position.y) > 1.6:
+		return ""  # em outro andar
 	match estado:
 		"balcao":
 			if pedido.responsavel == "" and chegou() and not reservado:

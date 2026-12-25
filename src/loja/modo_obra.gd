@@ -97,7 +97,7 @@ func abrir(p_loja: Loja) -> void:
 
 func fechar() -> void:
 	_soltar_selecao(true)
-	andar = 1  # mostra tudo e devolve as colisões
+	andar = maxi(1, loja.andares())  # mostra tudo e devolve as colisões
 	_aplicar_andar()
 	_cortar_maquete(false)
 	loja.construcao.sem_jogador = false
@@ -165,7 +165,7 @@ func _process(delta: float) -> void:
 
 
 static func _eh_parede(o: ObjetoLoja) -> bool:
-	if o is Escada:
+	if o is Escada or o is Elevador:
 		return false
 	var cat := Dados.peca(o.id_peca)
 	return o.id_peca in Loja.CASCA or o.id_peca == "parede_frente_verga" \
@@ -523,8 +523,8 @@ func _arrastar_peca(ponto: Vector3) -> void:
 		loja.construcao.objeto = _sel
 		xf = loja.construcao._pose_obra(ponto, _sel.rotation.y)
 		xf.origin.y = altura()
-	elif _sel is Escada:
-		xf = loja.encaixar_escada(Transform3D(_sel.global_transform.basis, ponto))
+	elif _sel is Escada or _sel is Elevador:
+		xf = loja.encaixar_escada(Transform3D(_sel.global_transform.basis, ponto), _sel.id_peca)
 	else:
 		ponto.x = snappedf(ponto.x, PASSO)
 		ponto.z = snappedf(ponto.z, PASSO)
@@ -739,12 +739,12 @@ func comprar(id: String) -> bool:
 	if centro == Vector3.INF:
 		centro = alvo
 	centro = Vector3(snappedf(centro.x, PASSO), altura(), snappedf(centro.z, PASSO))
-	if id == "escada":
-		if andar != 0:
+	if id == "escada" or id == "elevador":
+		if andar >= loja.andares() or (id == "elevador" and andar != 0):
 			Jogo.receber(float(cat.get("preco", 0)), "compras")
 			Eventos.avisar(Dados.t("motivo_escada_terreo"))
 			return false
-		centro = loja.encaixar_escada(Transform3D(Basis(), centro)).origin
+		centro = loja.encaixar_escada(Transform3D(Basis(), centro), id).origin
 	var dados := {"id": id, "pos": [centro.x, centro.y, centro.z], "giro": 0.0}
 	(loja.layout["pecas"] as Array).append(dados)
 	var obj := loja.colocar_peca(dados)
@@ -1271,25 +1271,26 @@ func trocar_andar() -> void:
 	if not loja.tem_andar2():
 		return
 	_soltar_selecao(false)
-	andar = 1 - andar
+	andar = (andar + 1) % (loja.andares() + 1)
 	_aplicar_andar()
-	if andar == 1 and loja.escadas().is_empty():
+	if andar > 0 and loja.passagens(andar).is_empty():
 		Eventos.avisar(Dados.t("obra_andar2_sem_escada"))
 	if ferramenta == "piso" and andar != 0:
 		escolher("mover")
 
 
 func _aplicar_andar() -> void:
-	var cima := andar == 1
 	_teto_visto = loja.teto
 	if is_instance_valid(loja.teto):
-		loja.teto.visible = cima
-		var laje := loja.teto.get_node_or_null("Laje") as StaticBody3D
-		if laje != null:
-			laje.collision_layer = 1 if cima else 0
+		loja.teto.visible = andar > 0
+		for laje in loja.teto.get_children():
+			if laje.has_meta("andar"):  # só até o andar em obra
+				laje.visible = int(laje.get_meta("andar")) <= andar
+				(laje as StaticBody3D).collision_layer = 1 if laje.visible else 0
 	for o in loja.pecas:
 		if not is_instance_valid(o) or o.position.y < 2.5:
 			continue
+		var cima := loja.andar_de(o.position.y) <= andar
 		if not o.has_meta("obra_camada"):
 			o.set_meta("obra_camada", o.collision_layer)
 		o.visible = cima
@@ -1298,6 +1299,6 @@ func _aplicar_andar() -> void:
 			o.remove_meta("obra_camada")
 	alvo.y = altura()
 	if _bt_andar != null:
-		_bt_andar.text = Dados.t("obra_andar_baixo" if cima else "obra_andar_cima")
+		_bt_andar.text = Dados.t("obra_andar_baixo" if andar >= loja.andares() else "obra_andar_cima")
 	_desenhar_grade()
 	_atualizar_camera()

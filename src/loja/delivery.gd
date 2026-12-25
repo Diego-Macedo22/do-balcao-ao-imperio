@@ -36,6 +36,7 @@ func _ready() -> void:
 	_montar()
 	_atualizar_presenca()
 	Eventos.funcionario_contratado.connect(func(_c): _atualizar_presenca())
+	Eventos.funcionario_saiu.connect(func(_c): _atualizar_presenca())
 
 
 static func cfg() -> Dictionary:
@@ -43,7 +44,8 @@ static func cfg() -> Dictionary:
 
 
 func ativo() -> bool:
-	return Jogo.tem_funcionario("entregador")
+	var d := dados_entregador()
+	return not d.is_empty() and not Carreira.em_treino(d)
 
 
 func dados_entregador() -> Dictionary:
@@ -282,11 +284,14 @@ func sair(lanche: Dictionary) -> Dictionary:
 	melhor["estado"] = "rua"
 	loja.tickets.erase(melhor["pedido"])
 	Eventos.pedidos_mudaram.emit()
-	var r := sortear_resultado(str(melhor["endereco"]["faixa"]), nivel(), _rng)
+	var ent := dados_entregador()
+	# rápido e organizado atrasa menos (vale até 2 níveis de rua) e volta antes
+	var extra := int(clampf((Carreira.atributo(ent, "velocidade") + Carreira.atributo(ent, "organizacao") - 80.0) / 40.0, 0.0, 2.0))
+	var r := sortear_resultado(str(melhor["endereco"]["faixa"]), nivel() + extra, _rng)
 	melhor["resultado"] = r["resultado"]
 	var ida := float(melhor["previsto"]) / 2.0
 	melhor["ida"] = ida * float(r["mult"])
-	melhor["volta"] = ida
+	melhor["volta"] = ida * clampf(Carreira.mult_tempo(ent) * Carreira.trait_mult(ent, "tempo_mult"), 0.4, 1.4)
 	melhor["t"] = 0.0
 	melhor["saiu"] = loja.tempo_dia
 	_viagem = melhor
@@ -338,7 +343,7 @@ func _chegou(e: Dictionary) -> void:
 	var av: Dictionary = e["avaliacao"]
 	av["espera"] = espera
 	var antes := float(cfg().get("bonus_antes", 1.3)) if str(e["resultado"]) == "antes" else 1.0
-	var trait_mult := float(Dados.funcionarios.get("traits", {}).get(str(dados_entregador().get("trait", "")), {}).get("gorjeta_mult", 1.0))
+	var trait_mult := Carreira.trait_mult(dados_entregador(), "gorjeta_mult") * Carreira.mult_gorjeta(dados_entregador())
 	e["pagamento"] = Pedido.calcular_pagamento((e["pedido"] as Pedido).preco(e["lanche"], Dados.ramo(Jogo.ramo)),
 		float(av["nota"]), espera, antes * trait_mult * Jogo.efeito("gorjeta_mult", 1.0))
 	var nota := Pedido.nota_final(float(av["nota"]), espera)
@@ -359,6 +364,7 @@ func _voltou(e: Dictionary) -> void:
 	var d := dados_entregador()
 	var antes_nivel := nivel()
 	d["entregas"] = int(d.get("entregas", 0)) + 1
+	Carreira.fez(d, "entregar")
 	if nivel() > antes_nivel:
 		Eventos.avisar(Dados.t("aviso_entregador_nivel", {"nome": d.get("nome", ""), "n": nivel()}), "bom")
 	var pg: Dictionary = e["pagamento"]

@@ -6,9 +6,15 @@ extends RefCounted
 ## A felicidade (0 a 100) muda no fim do dia: cai com sobrecarga e salário abaixo do de mercado, sobe com
 ## loja bonita, folga de serviço e aumento. Feliz trabalha melhor; triste fica lento e cochila mais.
 ## Os dados ficam no próprio dicionário do funcionário em Jogo.funcionarios (vai junto no save).
-## Números em data/funcionarios.json → "carreira".
+## Além do nível, cada cargo tem 3 ou 4 habilidades de 0 a 100 ("atributos"): cada AÇÃO pratica as dela, e o
+## curso (treino: dinheiro e dias fora da loja) empurra uma escolhida, com teto mais baixo que o da prática.
+## Características (traits): 1 ou 2 por pessoa ("trait" e "trait2").
+## O dicionário é JSON puro (vai no save e viaja entre filiais): id, nome, funcao, sexo, trait, trait2, salario, nivel,
+## xp, felicidade, atributos, habilidades (especializações), treino, treinos, historico, notas, tarefas_*.
+## Números em data/funcionarios.json → "carreira", "atributos", "acoes" e "traits".
 
 const HABILIDADES := ["agil", "caprichoso", "incansavel"]
+const RARIDADES := ["novato", "promissor", "talento", "craque", "lenda"]
 
 
 static func cfg() -> Dictionary:
@@ -63,30 +69,283 @@ static func escolher(d: Dictionary, id: String) -> bool:
 	var hs: Array = habilidades(d).duplicate()
 	hs.append(id)
 	d["habilidades"] = hs
+	anotar(d, "especial", {"hab": id})
 	return true
 
 
-## Uma tarefa feita. Devolve true se subiu de nível (o aviso já sai daqui).
+## Uma ação feita (data/funcionarios.json → "acoes"): experiência geral e prática das habilidades ligadas a ela.
+static func fez(d: Dictionary, acao: String, aviso := true) -> bool:
+	if d.is_empty():
+		return false
+	var a: Dictionary = Dados.funcionarios.get("acoes", {}).get(acao, {})
+	for id in atributos_do_cargo(str(d.get("funcao", ""))):
+		if a.has(id):
+			praticar(d, id, float(a[id]))
+	return _somar_xp(d, int(a.get("xp", 1)), 1, aviso)
+
+
+## Uma tarefa feita sem dizer qual: pratica a habilidade principal do cargo. Devolve true se subiu de nível.
 static func ganhar(d: Dictionary, qtd := 1) -> bool:
 	if d.is_empty():
 		return false
-	d["tarefas_hoje"] = int(d.get("tarefas_hoje", 0)) + qtd
+	var principal: Array = atributos_do_cargo(str(d.get("funcao", ""))).keys()
+	if not principal.is_empty():
+		praticar(d, principal[0], qtd)
+	return _somar_xp(d, qtd, qtd, true)
+
+
+static func _somar_xp(d: Dictionary, qtd: int, tarefas: int, aviso: bool) -> bool:
+	d["tarefas_hoje"] = int(d.get("tarefas_hoje", 0)) + tarefas
+	d["tarefas_total"] = int(d.get("tarefas_total", 0)) + tarefas
 	var n := nivel(d)
 	if n >= nivel_max():
 		return false
-	var xp := int(d.get("xp", 0)) + qtd
+	# quem aprende rápido ganha mais; a fração fica guardada pra próxima
+	var ganho := qtd * trait_mult(d, "xp_mult") + float(d.get("xp_sobra", 0.0))
+	d["xp_sobra"] = ganho - floorf(ganho)
+	var xp := int(d.get("xp", 0)) + int(ganho)
 	var subiu := false
 	while n < nivel_max() and xp >= xp_para(n):
 		xp -= xp_para(n)
 		n += 1
 		subiu = true
+		d["nivel"] = n
+		anotar(d, "nivel", {"n": n})
 	d["xp"] = xp
 	d["nivel"] = n
-	if subiu:
+	if subiu and aviso:
 		var chave := "aviso_func_nivel_habilidade" if escolhas_pendentes(d) > 0 else "aviso_func_nivel"
 		Eventos.avisar(Dados.t(chave, {"nome": str(d.get("nome", "")), "n": n}), "bom")
 		Visuais.tocar("medalha")
 	return subiu
+
+
+# --- Habilidades de 0 a 100 -------------------------------------------------------
+
+## {habilidade: peso} do cargo, na ordem de importância.
+static func atributos_do_cargo(funcao: String) -> Dictionary:
+	return Dados.funcionarios.get("atributos", {}).get(funcao, {})
+
+
+## Completa a ficha de quem veio de save antigo (ou de um teste): id e habilidades derivadas do nível.
+static func garantir(d: Dictionary) -> void:
+	if str(d.get("id", "")) == "":
+		d["id"] = novo_id()
+	var a: Dictionary = d.get("atributos", {})
+	for id in atributos_do_cargo(str(d.get("funcao", ""))):
+		if not a.has(id):
+			a[id] = _c("atributo_base", 30.0) + _c("atributo_por_nivel", 5.0) * nivel(d)
+	d["atributos"] = a
+
+
+static func novo_id() -> String:
+	return "f%08x%06x" % [randi(), randi() & 0xFFFFFF]
+
+
+## Valor da habilidade (0 a 100), já com o que a característica soma; 0 se o cargo não tem.
+static func atributo(d: Dictionary, id: String) -> float:
+	if not atributos_do_cargo(str(d.get("funcao", ""))).has(id):
+		return 0.0
+	if not (d.get("atributos", {}) as Dictionary).has(id):
+		garantir(d)
+	var soma := 0.0
+	for tr in traits(d):
+		soma += float((trait_de(tr).get("atributos", {}) as Dictionary).get(id, 0.0))
+	return clampf(float(d["atributos"][id]) + soma, 0.0, 100.0)
+
+
+## Nota geral (0 a 100): média das habilidades pelo peso de cada uma no cargo.
+static func nota(d: Dictionary) -> float:
+	var pesos := atributos_do_cargo(str(d.get("funcao", "")))
+	var soma := 0.0
+	var total := 0.0
+	for id in pesos:
+		soma += atributo(d, id) * float(pesos[id])
+		total += float(pesos[id])
+	return soma / total if total > 0.0 else 0.0
+
+
+## Moldura da carta (índice em RARIDADES), pela nota geral.
+static func raridade(d: Dictionary) -> int:
+	var n := nota(d)
+	var r := 0
+	for limite in cfg().get("faixas_nota", [38, 50, 64, 80]):
+		if n >= float(limite):
+			r += 1
+	return r
+
+
+static func teto_pratica(d: Dictionary) -> float:
+	return minf(_c("teto_pratica", 52.0) + _c("teto_por_nivel", 5.0) * nivel(d), 100.0)
+
+
+## O curso só ensina até aqui: o resto vem do serviço (subindo de nível o teto sobe).
+static func teto_treino(d: Dictionary) -> float:
+	return minf(_c("teto_treino", 40.0) + _c("teto_por_nivel", 5.0) * nivel(d), 100.0)
+
+
+## Praticou `vezes`: quanto mais perto do teto do nível, mais devagar sobe.
+static func praticar(d: Dictionary, id: String, vezes := 1.0) -> void:
+	garantir(d)
+	if not d["atributos"].has(id):
+		return
+	var v := float(d["atributos"][id])
+	var teto := teto_pratica(d)
+	if v >= teto:
+		return
+	var ganho := _c("pratica", 0.35) * vezes * trait_mult(d, "xp_mult") * clampf((teto - v) / 30.0, 0.25, 1.0)
+	d["atributos"][id] = snappedf(minf(v + ganho, teto), 0.001)
+
+
+## 1 no neutro (40); cada ponto acima tira `por_ponto`, cada um abaixo soma.
+static func _fator(d: Dictionary, id: String, por_ponto: String, padrao: float) -> float:
+	if not atributos_do_cargo(str(d.get("funcao", ""))).has(id):
+		return 1.0
+	return 1.0 - (atributo(d, id) - _c("atributo_neutro", 40.0)) * _c(por_ponto, padrao)
+
+
+## Tempo do ofício (montar, cortar, anotar, varrer, repor...), além da velocidade geral.
+static func mult_oficio(d: Dictionary, id: String) -> float:
+	return maxf(_fator(d, id, "oficio_por_ponto", 0.006), 0.4)
+
+
+## Chance de errar numa tarefa: a mania dele, mais ou menos conforme a precisão (ou a organização, sem precisão no cargo).
+static func chance_erro(d: Dictionary, da_mania := -1.0) -> float:
+	var cargo := atributos_do_cargo(str(d.get("funcao", "")))
+	var id := "precisao" if cargo.has("precisao") else "organizacao"
+	var base := da_mania if da_mania >= 0.0 else trait_soma(d, "chance_erro")
+	if cargo.has(id):
+		base *= maxf(_fator(d, id, "erro_por_ponto", 0.01), 0.2)
+		base += maxf(_c("erro_abaixo_de", 30.0) - atributo(d, id), 0.0) * _c("erro_do_novato", 0.004)
+	return clampf(base * trait_mult(d, "erro_mult"), 0.0, 0.6)
+
+
+## Cozinheiro organizado aproveita melhor: chance de o ingrediente render mais um.
+static func chance_economia(d: Dictionary) -> float:
+	return clampf((atributo(d, "organizacao") - _c("atributo_neutro", 40.0)) * _c("economia_por_ponto", 0.003), 0.0, 0.25)
+
+
+## Ritmo que o gerente dá pra equipe toda (menor = mais rápido). Quem está em curso não manda.
+static func mult_lideranca(lista: Array) -> float:
+	var m := 1.0
+	for f in lista:
+		if str(f.get("funcao", "")) == "gerente" and not em_treino(f):
+			m = minf(m, 1.0 - atributo(f, "lideranca") * _c("lideranca_por_ponto", 0.0018))
+	return m
+
+
+# --- Características -----------------------------------------------------------------
+
+static func trait_de(id: String) -> Dictionary:
+	return (Dados.funcionarios.get("traits", {}) as Dictionary).get(id, {})
+
+
+static func traits(d: Dictionary) -> Array:
+	return [str(d.get("trait", "")), str(d.get("trait2", ""))].filter(func(x): return x != "")
+
+
+## Combinam? (perfeccionista distraído não existe)
+static func traits_combinam(a: String, b: String) -> bool:
+	return a != b and not (trait_de(a).get("contra", []) as Array).has(b) and not (trait_de(b).get("contra", []) as Array).has(a)
+
+
+static func trait_mult(d: Dictionary, chave: String) -> float:
+	var m := 1.0
+	for tr in traits(d):
+		m *= float(trait_de(tr).get(chave, 1.0))
+	return m
+
+
+static func trait_soma(d: Dictionary, chave: String) -> float:
+	var s := 0.0
+	for tr in traits(d):
+		s += float(trait_de(tr).get(chave, 0.0))
+	return s
+
+
+## As duas características juntas, no formato de uma (o que o funcionário na loja usa).
+static func traits_juntos(d: Dictionary) -> Dictionary:
+	var j := {}
+	for k in ["tempo_mult", "gorjeta_mult", "salario_mult", "tempo_pressao", "tempo_calmo"]:
+		j[k] = trait_mult(d, k)
+	for k in ["chance_erro", "chance_dormir"]:
+		j[k] = trait_soma(d, k)
+	return j
+
+
+# --- Curso (treinamento): dinheiro e dias fora da loja ----------------------------------
+
+static func em_treino(d: Dictionary) -> bool:
+	return int((d.get("treino", {}) as Dictionary).get("falta", 0)) > 0
+
+
+static func custo_curso(d: Dictionary, curso: String) -> float:
+	var c: Dictionary = (cfg().get("cursos", {}) as Dictionary).get(curso, {})
+	return roundf(float(c.get("custo", 60)) * (1.0 + _c("custo_curso_por_nivel", 0.15) * (nivel(d) - 1)))
+
+
+## Quantos pontos o curso ainda ensina nessa habilidade (0 = chegou no teto do curso pro nível dele).
+static func ganho_curso(d: Dictionary, id: String, curso: String) -> float:
+	garantir(d)
+	var c: Dictionary = (cfg().get("cursos", {}) as Dictionary).get(curso, {})
+	return clampf(teto_treino(d) - float(d["atributos"].get(id, 100.0)), 0.0, float(c.get("ganho", 5)))
+
+
+static func pode_treinar(d: Dictionary, id: String, curso: String) -> bool:
+	return not em_treino(d) and atributos_do_cargo(str(d.get("funcao", ""))).has(id) and ganho_curso(d, id, curso) >= 0.5
+
+
+## Matricula (o dinheiro sai antes, em quem chama). Enquanto durar, ele não trabalha e recebe o salário.
+static func treinar(d: Dictionary, id: String, curso: String) -> bool:
+	if not pode_treinar(d, id, curso):
+		return false
+	d["treino"] = {"atributo": id, "curso": curso, "falta": int(cfg()["cursos"][curso]["dias"])}
+	return true
+
+
+## Um dia passou: quem está em curso avança, e quem terminou volta sabendo mais. Guarda a nota do dia (evolução).
+static func virar_dia(lista: Array) -> void:
+	for d in lista:
+		if em_treino(d):
+			var tr: Dictionary = d["treino"]
+			tr["falta"] = int(tr["falta"]) - 1
+			if int(tr["falta"]) <= 0:
+				var id := str(tr["atributo"])
+				var mais := ganho_curso(d, id, str(tr["curso"]))
+				d["atributos"][id] = float(d["atributos"][id]) + mais
+				d["treinos"] = int(d.get("treinos", 0)) + 1
+				d["treino"] = {}
+				anotar(d, "treino", {"hab": id, "n": int(roundf(mais))})
+				Eventos.avisar(Dados.t("aviso_func_treinou", {"nome": str(d.get("nome", "")), "hab": Dados.t("atr_" + id), "n": int(roundf(mais))}), "bom")
+		var notas: Array = d.get("notas", [])
+		notas.append(snappedf(nota(d), 0.1))
+		d["notas"] = notas.slice(-14)
+
+
+## O serviço de um dia simulado numa filial: `tarefas` ações sorteadas da rotina do cargo, sem aviso na tela.
+## Depois disso quem simula chama fim_do_dia (humor, cursos e a virada).
+static func trabalhar(d: Dictionary, tarefas: int, rng: RandomNumberGenerator) -> void:
+	if d.is_empty() or em_treino(d):
+		return
+	var rotina: Dictionary = (Dados.funcionarios.get("rotina", {}) as Dictionary).get(str(d.get("funcao", "")), {})
+	for i in tarefas:
+		var sorte := rng.randf()
+		for acao in rotina:
+			sorte -= float(rotina[acao])
+			if sorte <= 0.0:
+				fez(d, acao, false)
+				break
+
+
+# --- Histórico ----------------------------------------------------------------------------
+
+## Uma linha da história dele: {dia, tipo, ...} (a tela escreve com hist_<tipo>).
+static func anotar(d: Dictionary, tipo: String, extra := {}) -> void:
+	var h: Array = d.get("historico", [])
+	var linha := {"dia": Jogo.dia, "tipo": tipo}
+	linha.merge(extra)
+	h.append(linha)
+	d["historico"] = h.slice(-int(_c("historico_max", 24.0)))
 
 
 static func progresso(d: Dictionary) -> float:
@@ -105,7 +364,7 @@ static func mult_tempo(d: Dictionary) -> float:
 		m *= _c("mult_triste", 1.2)
 	if tem_habilidade(d, "agil"):
 		m *= _c("mult_agil", 0.85)
-	return m
+	return m * maxf(_fator(d, "velocidade", "velocidade_por_ponto", 0.005), 0.5)
 
 
 ## Gorjeta extra de quem preparou ou levou o pedido: capricho e (no cozinheiro) lanche prata/ouro.
@@ -115,6 +374,10 @@ static func mult_gorjeta(d: Dictionary) -> float:
 		m *= _c("mult_caprichoso", 1.15)
 	if str(d.get("funcao", "")) == "cozinheiro":
 		m *= [1.0, _c("mult_prata", 1.15), _c("mult_ouro", 1.3)][qualidade(d)]
+	# bom de papo rende mais gorjeta; o cozinheiro, pelo capricho do preparo
+	for id in ["atendimento", "preparo"]:
+		if atributos_do_cargo(str(d.get("funcao", ""))).has(id):
+			m *= 1.0 + maxf(atributo(d, id) - _c("atributo_neutro", 40.0), -20.0) * _c("gorjeta_por_ponto", 0.003)
 	return m
 
 
@@ -138,10 +401,19 @@ static func mult_sono(d: Dictionary) -> float:
 
 static func salario_mercado(d: Dictionary) -> float:
 	var funcao: Dictionary = Dados.funcionarios.get("funcoes", {}).get(str(d.get("funcao", "")), {})
-	var trait_d: Dictionary = Dados.funcionarios.get("traits", {}).get(str(d.get("trait", "")), {})
 	# quem sobe de nível espera ganhar mais: +5% por nível
-	return float(funcao.get("salario_base", 30)) * float(trait_d.get("salario_mult", 1.0)) \
+	return float(funcao.get("salario_base", 30)) * trait_mult(d, "salario_mult") \
 		* (1.0 + _c("salario_por_nivel", 0.05) * (nivel(d) - 1))
+
+
+## O que ele pede pra vir trabalhar: o de mercado, e mais pra quem é muito bom.
+static func salario_pedido(d: Dictionary) -> float:
+	return ceilf(salario_mercado(d) * (1.0 + maxf(nota(d) - _c("atributo_neutro", 40.0), 0.0) * _c("salario_por_ponto", 0.006)))
+
+
+## Contratação: uns dias de salário adiantado e a agência, que cobra pela qualidade.
+static func custo_contratacao(d: Dictionary) -> float:
+	return roundf(float(d.get("salario", 30)) * _c("contratar_dias", 2.0) + maxf(nota(d) - 30.0, 0.0) * _c("contratar_por_ponto", 1.5))
 
 
 ## Quanto a felicidade muda no fim do dia (sem aplicar), pra mostrar e testar.
@@ -155,6 +427,7 @@ static func variacao_do_dia(d: Dictionary, charme_estrelas: float) -> float:
 		v += _c("folga", 3.0)
 	if float(d.get("salario", 0)) < salario_mercado(d) - 0.5:
 		v -= _c("salario_baixo", 6.0)
+	v += trait_soma(d, "humor_dia")
 	if tem_habilidade(d, "incansavel") and v < 0.0:
 		v *= 0.5
 	return v
@@ -163,12 +436,18 @@ static func variacao_do_dia(d: Dictionary, charme_estrelas: float) -> float:
 static func fim_do_dia(lista: Array, charme_estrelas: float) -> void:
 	for d in lista:
 		var antes := felicidade(d)
-		var depois := clampf(antes + variacao_do_dia(d, charme_estrelas), 0.0, 100.0)
+		var v := variacao_do_dia(d, charme_estrelas)
+		for colega in lista:  # colega sociável levanta o astral
+			if not is_same(colega, d) and not em_treino(colega):
+				v += trait_soma(colega, "humor_equipe")
+		var depois := clampf(antes + v, 0.0, 100.0)
 		d["felicidade"] = depois
+		d["tarefas_ontem"] = int(d.get("tarefas_hoje", 0))
 		d["tarefas_hoje"] = 0
 		d.erase("aumento_hoje")
 		if depois < _c("triste_abaixo", 35.0) and antes >= _c("triste_abaixo", 35.0):
 			Eventos.avisar(Dados.t("aviso_func_triste", {"nome": str(d.get("nome", ""))}), "ruim")
+	virar_dia(lista)
 
 
 ## Aumento de salário: uma vez por dia, sobe o salário e a felicidade.
@@ -184,6 +463,7 @@ static func dar_aumento(d: Dictionary) -> float:
 	d["salario"] = novo
 	d["felicidade"] = minf(felicidade(d) + _c("felicidade_aumento", 25.0), 100.0)
 	d["aumento_hoje"] = true
+	anotar(d, "aumento", {"n": int(novo)})
 	return mais
 
 
@@ -194,3 +474,29 @@ static func humor(d: Dictionary) -> String:
 	if f < _c("triste_abaixo", 35.0):
 		return "triste"
 	return "ok"
+
+
+# --- Vagas (candidatos à espera, em Jogo.vagas: {dia, listas: {cargo: [candidatos]}}) ----------------
+
+static func vagas(rng: RandomNumberGenerator, funcao: String) -> Array:
+	if int(Jogo.vagas.get("dia", -1)) != Jogo.dia or not (Jogo.vagas.get("listas", {}) as Dictionary).has(funcao):
+		renovar_vagas(rng, funcao)
+	return Jogo.vagas["listas"][funcao]
+
+
+static func renovar_vagas(rng: RandomNumberGenerator, funcao: String) -> void:
+	if int(Jogo.vagas.get("dia", -1)) != Jogo.dia:
+		Jogo.vagas = {"dia": Jogo.dia, "listas": {}}
+	var lista: Array = []
+	for i in int(_c("candidatos", 3.0)):
+		var c := {}
+		for tentativa in 8:  # sem dois com o mesmo nome (nem igual a quem já é da equipe)
+			c = Jogo.gerar_candidato(rng, funcao)
+			if (lista + Jogo.funcionarios).all(func(o): return str(o.get("nome", "")) != str(c["nome"])):
+				break
+		lista.append(c)
+	Jogo.vagas["listas"][funcao] = lista
+
+
+static func custo_renovar() -> float:
+	return _c("renovar_vagas", 30.0)

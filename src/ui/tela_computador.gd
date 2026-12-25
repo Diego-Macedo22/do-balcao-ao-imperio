@@ -11,10 +11,7 @@ const ICONE_ABA := {"tudo": "grupo_tudo", "cozinha": "grupo_cozinha", "salao": "
 const COLUNAS := 4
 const TAM_FOTO := Vector2(150, 118)
 
-var _rng := RandomNumberGenerator.new()
-var _candidato: Dictionary = {}
 var _linhas: Dictionary = {}
-var _area_equipe: VBoxContainer
 var _area: VBoxContainer
 var _aba := "estoque"
 var _rotulo_a_caminho: Label
@@ -35,7 +32,6 @@ var _det_caixa: Control
 
 func montar() -> void:
 	fechavel = false  # o "Desligar" da barra e o ✕ de cada janela fecham
-	_rng.randomize()
 	titulo.text = Dados.t("pc_titulo")
 	# fotógrafo de miniaturas: fora da tela, tira uma foto por vez
 	_fotografo = Vitrine.new(Vector2i(300, 236))
@@ -76,13 +72,13 @@ func _mostrar_aba(aba: String) -> void:
 			_area = janela
 		"cardapio": AppCardapio.montar_cardapio(self, _area)
 		"passaporte": AppCardapio.montar_passaporte(self, _area)
-		"banco": _montar_banco()
-		"navegador": _montar_navegador()
-		"equipe":
-			_area_equipe = VBoxContainer.new()
-			_area_equipe.add_theme_constant_override("separation", 10)
-			_area.add_child(_area_equipe)
-			_montar_equipe()
+		"banco", "credito", "investir", "extrato": AppBanco.montar(self, _area, aba)
+		"imoveis": AppImoveis.montar(self, _area)
+		"rede": AppRede.montar_rede(self, _area)
+		"caminho": AppRede.montar_caminho(self, _area)
+		"jogos": AppJogos.montar(self, _area)
+		"navegador": AppNavegador.montar(self, _area)
+		"equipe": AppEquipe.montar(self, _area)
 
 
 func _rolavel(pai: Control) -> VBoxContainer:
@@ -670,112 +666,6 @@ func _grade() -> GridContainer:
 	return grade
 
 
-func _montar_equipe() -> void:
-	for filho in _area_equipe.get_children():
-		filho.queue_free()
-	for f in Jogo.funcionarios:
-		_linha_funcionario(f)
-	var dia_libera := 1 if Jogo.demo else int(Dados.cfg("dia_libera_contratacao", 2))
-	if Jogo.dia < dia_libera:
-		_area_equipe.add_child(Tema.rotulo(Dados.t("pc_contratacao_bloqueada", {"dia": dia_libera}), 22, Tema.fraco(0.6)))
-		return
-	if _candidato.is_empty():
-		var grade := GridContainer.new()
-		grade.columns = 2
-		grade.add_theme_constant_override("h_separation", 12)
-		grade.add_theme_constant_override("v_separation", 8)
-		for fid in Jogo.FUNCOES:
-			if Jogo.tem_funcionario(fid):
-				continue
-			var b := Tema.botao(Dados.t("pc_contratar_funcao", {"funcao": Dados.t("funcao_" + fid)}), _novo_candidato.bind(fid), Vector2(300, 60))
-			b.tooltip_text = Dados.t("pc_dica_" + fid)
-			var nivel_f := int(Dados.cfg("nivel_funcao", {}).get(fid, 1))
-			if Jogo.nivel < nivel_f:
-				b.disabled = true
-				b.text = Dados.t("pc_funcao_nivel", {"funcao": Dados.t("funcao_" + fid), "n": nivel_f})
-			grade.add_child(b)
-		_area_equipe.add_child(grade)
-		return
-	var fc := str(_candidato.get("funcao", "cozinheiro"))
-	_area_equipe.add_child(Tema.rotulo(Dados.t("pc_candidato_funcao", {"funcao": Dados.t("funcao_" + fc),
-		"nome": _candidato["nome"], "trait": Dados.t("trait_" + str(_candidato["trait"])),
-		"salario": "%.0f" % float(_candidato["salario"])}), 24, Tema.TEXTO))
-	_area_equipe.add_child(Tema.rotulo(Dados.t("pc_dica_" + fc), 18, Tema.fraco(0.7)))
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 12)
-	h.add_child(Tema.botao(Dados.t("pc_contratar_botao"), _contratar, Vector2(240, 64)))
-	h.add_child(Tema.botao(Dados.t("pc_outro_candidato"), _novo_candidato.bind(fc), Vector2(280, 64)))
-	_area_equipe.add_child(h)
-
-
-## Uma linha da equipe: função, nome, mania, nível, humor e salário; barra de experiência;
-## aumento (1 por dia) e, quando sobe pro nível 3, 6 ou 9, a escolha da habilidade.
-func _linha_funcionario(f: Dictionary) -> void:
-	var entregador := str(f.get("funcao", "")) == "entregador"
-	var n := Delivery.nivel_de(int(f.get("entregas", 0))) if entregador else Carreira.nivel(f)
-	var hs := ", ".join(Carreira.habilidades(f).map(func(h): return Dados.t("hab_" + str(h))))
-	var texto := Dados.t("pc_funcionario_linha", {"funcao": Dados.t("funcao_" + str(f.get("funcao", "cozinheiro"))),
-		"nome": f["nome"], "trait": Dados.t("trait_" + str(f["trait"]))})
-	texto += "  ·  ★%d  ·  %s %d%%  ·  R$ %.0f" % [n, Dados.t("humor_" + Carreira.humor(f)), int(Carreira.felicidade(f)), float(f.get("salario", 0))]
-	if hs != "":
-		texto += "  ·  " + hs
-	if Carreira.qualidade(f) > 0:
-		texto += "  ·  " + Dados.t("qualidade_%d" % Carreira.qualidade(f))
-	var cor := Tema.ALERTA if Carreira.humor(f) == "triste" else Tema.TEXTO
-	_area_equipe.add_child(Tema.rotulo(texto, 20, cor))
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 10)
-	if not entregador:
-		var barra := ProgressBar.new()
-		barra.custom_minimum_size = Vector2(180, 18)
-		barra.show_percentage = false
-		barra.max_value = 1.0
-		barra.value = Carreira.progresso(f)
-		barra.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(barra)
-	var mais := roundf(maxf(float(f.get("salario", 0)) * float(Carreira.cfg().get("aumento", 0.15)), 1.0))
-	var b_aum := Tema.botao(Dados.t("pc_dar_aumento", {"v": "%.0f" % mais}), _dar_aumento.bind(f), Vector2(230, 44))
-	b_aum.disabled = not Carreira.pode_dar_aumento(f)
-	h.add_child(b_aum)
-	if not entregador and Carreira.escolhas_pendentes(f) > 0:
-		for hab in Carreira.opcoes(f):
-			var b := Tema.botao(Dados.t("hab_" + str(hab)), _escolher_habilidade.bind(f, str(hab)), Vector2(170, 44))
-			b.tooltip_text = Dados.t("hab_dica_" + str(hab))
-			h.add_child(b)
-	_area_equipe.add_child(h)
-
-
-func _dar_aumento(f: Dictionary) -> void:
-	if Carreira.dar_aumento(f) > 0.0:
-		Eventos.avisar(Dados.t("aviso_func_aumento", {"nome": str(f.get("nome", ""))}), "bom")
-		Jogo.salvar()
-	_montar_equipe()
-
-
-func _escolher_habilidade(f: Dictionary, hab: String) -> void:
-	if Carreira.escolher(f, hab):
-		Eventos.avisar(Dados.t("aviso_func_habilidade", {"nome": str(f.get("nome", "")), "hab": Dados.t("hab_" + hab)}), "bom")
-		Jogo.salvar()
-	_montar_equipe()
-
-
-func _novo_candidato(funcao_id := "cozinheiro") -> void:
-	_candidato = Jogo.gerar_candidato(_rng, funcao_id)
-	_montar_equipe()
-
-
-func _contratar() -> void:
-	var c := _candidato
-	Jogo.contratar(c)
-	_candidato = {}
-	var popup := TelaEvento.new()
-	popup.loja = loja
-	popup.texto_titulo = Dados.t("evento_contratou_titulo")
-	popup.texto = Dados.t("evento_contratou", {"nome": c["nome"]})
-	loja.abrir_tela(popup)
-	Visuais.tocar("contratou")
-
-
 func _process(_delta: float) -> void:
 	_atualizar_barra()
 	if _det_comprar != null and is_instance_valid(_det_comprar) and escolhido != "":
@@ -835,10 +725,13 @@ const APPS := {
 	"feira": {"abas": ["estoque", "melhorias"], "cor": Color("#5FA05A"), "glifo": "cesta"},
 	"cardapio": {"abas": ["cardapio", "passaporte"], "cor": Color("#B5475A"), "glifo": "livro"},
 	"equipe": {"abas": ["equipe"], "cor": Color("#3D8FC4"), "glifo": "gente"},
-	"banco": {"abas": ["banco"], "cor": Color("#7B4BB7"), "glifo": "moeda"},
+	"rede": {"abas": ["rede", "caminho"], "cor": Color("#B5532E"), "glifo": "rede"},
+	"imoveis": {"abas": ["imoveis"], "cor": Color("#2E8B80"), "glifo": "casa"},
+	"banco": {"abas": ["banco", "credito", "investir", "extrato"], "cor": Color("#7B4BB7"), "glifo": "moeda"},
+	"jogos": {"abas": ["jogos"], "cor": Color("#2B2F5B"), "glifo": "controle"},
 	"navegador": {"abas": ["navegador"], "cor": Color("#F2A541"), "glifo": "globo"},
 }
-const ORDEM_APPS := ["moveis", "feira", "cardapio", "equipe", "banco", "navegador"]
+const ORDEM_APPS := ["rede", "imoveis", "banco", "equipe", "feira", "moveis", "cardapio", "navegador", "jogos"]
 
 var app_aberto := ""
 var _monitor: Control
@@ -914,10 +807,12 @@ func _montar_desktop() -> void:
 	papel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	papel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tela_pc.add_child(papel)
-	var icones := VBoxContainer.new()
+	var icones := GridContainer.new()
 	icones.name = "Icones"
+	icones.columns = 2
 	icones.position = Vector2(28, 24)
-	icones.add_theme_constant_override("separation", 14)
+	icones.add_theme_constant_override("h_separation", 14)
+	icones.add_theme_constant_override("v_separation", 14)
 	_tela_pc.add_child(icones)
 	for id in ORDEM_APPS:
 		icones.add_child(_icone_app(id))
@@ -1114,7 +1009,7 @@ func _janela_do_app(id: String) -> void:
 	var abas: Array = APPS[id]["abas"]
 	if abas.size() > 1:
 		for aba in abas:
-			var b := Tema.botao(Dados.t("pc_aba_" + aba), _mostrar_aba.bind(aba), Vector2(170, 48))
+			var b := Tema.botao(Dados.t("pc_aba_" + aba), _mostrar_aba.bind(aba), Vector2(170 if abas.size() < 4 else 124, 48))
 			b.name = "Aba_" + aba
 			Tema.letra(b, 20)
 			_com_icone(b, aba, 36)
@@ -1251,6 +1146,27 @@ static func icone_app(id: String) -> Texture2D:
 				var dx2 := int(11.0 * sqrt(maxf(0.0, 1.0 - pow((y - 48.0) / 22.0, 2))))
 				img.fill_rect(Rect2i(48 - dx2 - 2, y, 3, 1), b)
 				img.fill_rect(Rect2i(48 + dx2, y, 3, 1), b)
+		"casa":
+			for y in range(22, 46):
+				img.fill_rect(Rect2i(48 - (y - 20), y, (y - 20) * 2, 1), b)
+			img.fill_rect(Rect2i(30, 46, 36, 28), b)
+			img.fill_rect(Rect2i(42, 54, 12, 20), cor.darkened(0.2))
+		"rede":
+			img.fill_rect(Rect2i(45, 34, 6, 16), b)
+			img.fill_rect(Rect2i(26, 48, 44, 6), b)
+			for px in [26, 45, 64]:
+				img.fill_rect(Rect2i(px, 50, 6, 10), b)
+			img.fill_rect(Rect2i(36, 18, 24, 20), b)
+			for px in [18, 39, 60]:
+				img.fill_rect(Rect2i(px, 58, 18, 16), b)
+		"controle":
+			_circulo(img, Vector2(32, 52), 16, b)
+			_circulo(img, Vector2(64, 52), 16, b)
+			img.fill_rect(Rect2i(30, 36, 36, 26), b)
+			img.fill_rect(Rect2i(24, 48, 16, 5), cor)
+			img.fill_rect(Rect2i(30, 42, 5, 17), cor)
+			_circulo(img, Vector2(62, 54), 4, Color("#FF4FA3"))
+			_circulo(img, Vector2(68, 46), 4, Color("#35E0E6"))
 	var tex := ImageTexture.create_from_image(img)
 	_icones_feitos[id] = tex
 	return tex
@@ -1272,107 +1188,6 @@ static func _cantos(img: Image, cor: Color, r: float) -> void:
 			var dy := maxf(maxf(r - y, y - (n - 1 - r)), 0.0)
 			if Vector2(dx, dy).length() <= r and img.get_pixel(x, y).a < 0.5:
 				img.set_pixel(x, y, cor.lightened(0.12 * (1.0 - float(y) / n)))
-
-
-# --- Banco e navegador ----------------------------------------------------------------------------
-
-func _montar_banco() -> void:
-	var roxo: Color = APPS["banco"]["cor"]
-	var topo := PanelContainer.new()
-	var ct := StyleBoxFlat.new()
-	ct.bg_color = roxo
-	ct.set_corner_radius_all(20)
-	ct.content_margin_left = 28
-	ct.content_margin_top = 18
-	ct.content_margin_bottom = 18
-	topo.add_theme_stylebox_override("panel", ct)
-	_area.add_child(topo)
-	var v := VBoxContainer.new()
-	topo.add_child(v)
-	v.add_child(_rot(Dados.t("banco_ola", {"nome": Dados.t("personagem_" + Jogo.personagem)}), 22, Color(1, 1, 1, 0.85)))
-	v.add_child(_rot(Dados.t("banco_saldo"), 20, Color(1, 1, 1, 0.75)))
-	var saldo := _rot("R$ " + Dados.reais(Jogo.dinheiro), 52, Color.WHITE)
-	saldo.name = "Saldo"
-	v.add_child(saldo)
-	var corpo := HBoxContainer.new()
-	corpo.add_theme_constant_override("separation", 18)
-	_area.add_child(corpo)
-	var esq := VBoxContainer.new()
-	esq.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	corpo.add_child(esq)
-	esq.add_child(_rot(Dados.t("banco_extrato"), 26, roxo))
-	var rolar := ScrollContainer.new()
-	rolar.custom_minimum_size = Vector2(0, 330)
-	rolar.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	esq.add_child(rolar)
-	var lista := VBoxContainer.new()
-	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rolar.add_child(lista)
-	if Jogo.extrato.is_empty():
-		lista.add_child(_rot(Dados.t("banco_vazio"), 20, Tema.fraco(0.6)))
-	for i in range(Jogo.extrato.size() - 1, -1, -1):
-		var e: Dictionary = Jogo.extrato[i]
-		var h := HBoxContainer.new()
-		var desc := _rot(Dados.t("hud_dia", {"dia": int(e.get("dia", 1))}) + " · " + Dados.t("banco_mov_" + str(e.get("tipo", "outro"))), 20)
-		desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(desc)
-		var valor := float(e.get("valor", 0.0))
-		h.add_child(_rot(("+ " if valor >= 0.0 else "− ") + "R$ " + Dados.reais(absf(valor)), 20,
-			Tema.SUCESSO.darkened(0.2) if valor >= 0.0 else Tema.ALERTA))
-		lista.add_child(h)
-	var dir := VBoxContainer.new()
-	dir.custom_minimum_size = Vector2(380, 0)
-	dir.add_theme_constant_override("separation", 10)
-	corpo.add_child(dir)
-	dir.add_child(_rot(Dados.t("banco_hoje"), 26, roxo))
-	var r := Jogo.registro
-	for k in ["vendas", "gorjetas", "compras", "melhorias"]:
-		dir.add_child(_rot(Dados.t("banco_mov_" + k) + ": R$ " + Dados.reais(float(r.get(k, 0.0))), 20))
-	var emprestimo := Tema.botao(Dados.t("banco_emprestimo"), func(): pass, Vector2(360, 60))
-	emprestimo.disabled = true
-	dir.add_child(emprestimo)
-	dir.add_child(_rot(Dados.t("banco_em_breve"), 16, Tema.fraco(0.6)))
-
-
-func _montar_navegador() -> void:
-	var barra := HBoxContainer.new()
-	barra.add_theme_constant_override("separation", 8)
-	_area.add_child(barra)
-	for s in ["seta_esq", "seta_dir", "girar"]:
-		var b := Tema.botao_icone(s, func(): pass, 48.0)
-		b.disabled = true
-		barra.add_child(b)
-	var endereco := LineEdit.new()
-	endereco.text = "janelinha://inicio"
-	endereco.editable = false
-	endereco.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	barra.add_child(endereco)
-	var centro := VBoxContainer.new()
-	centro.alignment = BoxContainer.ALIGNMENT_CENTER
-	centro.add_theme_constant_override("separation", 16)
-	centro.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_area.add_child(centro)
-	var logo := Tema.titulo(Dados.t("app_navegador"), 72, APPS["navegador"]["cor"])
-	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	centro.add_child(logo)
-	var busca := LineEdit.new()
-	busca.placeholder_text = Dados.t("nav_busca")
-	busca.custom_minimum_size = Vector2(700, 56)
-	busca.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	busca.editable = false
-	centro.add_child(busca)
-	var sites := HBoxContainer.new()
-	sites.alignment = BoxContainer.ALIGNMENT_CENTER
-	sites.add_theme_constant_override("separation", 18)
-	centro.add_child(sites)
-	for s in ["rede", "noticias", "guia"]:
-		var b := Tema.botao(Dados.t("nav_site_" + s), func(): Eventos.avisar(Dados.t("nav_em_breve"), "info"), Vector2(250, 90))
-		b.name = "Site_" + s
-		sites.add_child(b)
-	var aviso := _rot(Dados.t("nav_em_breve"), 18, Tema.fraco(0.6))
-	aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	centro.add_child(aviso)
-
 
 ## Papel de parede: o da Marin, ou um degradê pêssego→lilás com morrinhos e a marquinha da loja.
 class _PapelParede:

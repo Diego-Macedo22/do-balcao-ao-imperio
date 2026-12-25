@@ -1,5 +1,6 @@
 extends Node
-## Qualidade gráfica: "ultra", "normal" e "desempenho" (pra celular fraco).
+## Qualidade gráfica: "desempenho" (Baixa, pra celular fraco), "normal" (Média), "ultra" (Alta) e "maxima".
+## Os ids antigos ficaram por causa do save; o nome na tela vem de graficos_<id>.
 ## Fica salva em user://graficos.cfg. Primeira vez: celular começa no desempenho, computador no ultra.
 ##
 ## O que cada uma mexe:
@@ -8,36 +9,55 @@ extends Node
 ## - luzes das luminárias (só no ultra; nos outros a luz ambiente sobe e PocasDeLuz desenha o claro das lâmpadas);
 ## - brilho em volta do que é claro (glow): são várias passadas na tela inteira, fica fora do desempenho;
 ## - nível de detalhe das malhas (LOD) e quantidade de partículas;
+## - a cidade: até onde ela vem inteira ("cidade_detalhe"), casa por casa ("cidade_perto") e a miudeza
+##   (placa, banco, floreira: "cidade_miudo" metros de distância por metro de tamanho);
+## - nitidez da textura vista de lado (anisotropia);
 ## - física a 30 Hz no desempenho (metade do trabalho da CPU).
 ## Luzes, sombras e partículas são ajustadas sozinhas quando entram na árvore (node_added),
 ## então ninguém precisa lembrar de chamar nada ao criar um nó novo.
 ## Pra acender/apagar uma luz no jogo use `ligar_luz` (nunca `luz.visible`): senão a lâmpada acende por cima do
 ## perfil (era o que derrubava o FPS do celular ao apertar o interruptor) ou fica apagada pra sempre ao trocar de perfil.
 
-signal mudou(qualidade: String)
+## Em todos os perfis o DetalheAdaptativo mede o tempo de quadro e encolhe/estica as distâncias da cidade
+## ("adapta": de quanto a quanto): a máxima numa máquina fraca vira uma alta, em vez de engasgar.
 
-const QUALIDADES := ["desempenho", "normal", "ultra"]
+signal mudou(qualidade: String)
+signal detalhe_mudou(fator: float)  # o DetalheAdaptativo mexeu nas distâncias
+
+const QUALIDADES := ["desempenho", "normal", "ultra", "maxima"]
 const CAMINHO := "user://graficos.cfg"
 
 const PERFIS := {
+	"maxima": {
+		"escala_3d": 1.0, "msaa": Viewport.MSAA_8X, "fps": 60, "fisica": 60,
+		"sombra": true, "sombra_atlas": 4096, "sombra_alcance": 24.0,
+		"luzes": true, "brilho": true, "particulas": 1.0, "lod": 0.35, "ladrilho": 0.006, "ambiente": 1.0,
+		"cidade_perto": 520.0, "cidade_detalhe": 320.0, "cidade_miudo": 85.0, "anisotropia": Viewport.ANISOTROPY_16X, "adapta": [0.45, 1.25],
+	},
 	"ultra": {
 		"escala_3d": 1.0, "msaa": Viewport.MSAA_4X, "fps": 60, "fisica": 60,
 		"sombra": true, "sombra_atlas": 4096, "sombra_alcance": 18.0,
-		"luzes": true, "brilho": true, "particulas": 1.0, "lod": 0.5, "ladrilho": 0.008, "ambiente": 1.0, "cidade_perto": 420.0, "cidade_detalhe": 220.0,
+		"luzes": true, "brilho": true, "particulas": 1.0, "lod": 0.5, "ladrilho": 0.008, "ambiente": 1.0,
+		"cidade_perto": 420.0, "cidade_detalhe": 220.0, "cidade_miudo": 60.0, "anisotropia": Viewport.ANISOTROPY_8X, "adapta": [0.5, 1.2],
 	},
 	"normal": {
 		"escala_3d": 0.9, "msaa": Viewport.MSAA_2X, "fps": 60, "fisica": 60,
 		"sombra": true, "sombra_atlas": 2048, "sombra_alcance": 12.0,
-		"luzes": false, "brilho": true, "particulas": 0.6, "lod": 1.0, "ladrilho": 0.016, "ambiente": 1.3, "cidade_perto": 340.0, "cidade_detalhe": 160.0,
+		"luzes": false, "brilho": true, "particulas": 0.6, "lod": 1.0, "ladrilho": 0.016, "ambiente": 1.3,
+		"cidade_perto": 340.0, "cidade_detalhe": 160.0, "cidade_miudo": 40.0, "anisotropia": Viewport.ANISOTROPY_4X, "adapta": [0.55, 1.15],
 	},
 	"desempenho": {
 		"escala_3d": 0.75, "msaa": Viewport.MSAA_DISABLED, "fps": 30, "fisica": 30,
 		"sombra": false, "sombra_atlas": 1024, "sombra_alcance": 8.0,
-		"luzes": false, "brilho": false, "particulas": 0.35, "lod": 2.0, "ladrilho": 0.032, "ambiente": 1.3, "cidade_perto": 260.0, "cidade_detalhe": 110.0,
+		"luzes": false, "brilho": false, "particulas": 0.35, "lod": 2.0, "ladrilho": 0.032, "ambiente": 1.3,
+		"cidade_perto": 260.0, "cidade_detalhe": 110.0, "cidade_miudo": 24.0, "anisotropia": Viewport.ANISOTROPY_DISABLED, "adapta": [0.6, 1.0],
 	},
 }
 
 var qualidade := "ultra"
+var detalhe := DetalheAdaptativo.new()
+var pode_medir := Callable()  # quem está na tela (a Cidade) diz se o jogo está rolando
+var _relogio := 0  # µs do quadro anterior (0 = não estava medindo)
 
 
 func _ready() -> void:
@@ -49,7 +69,39 @@ func _ready() -> void:
 	if not PERFIS.has(qualidade):
 		qualidade = padrao()
 	get_tree().node_added.connect(_no_novo)
+	detalhe.ligado = DisplayServer.get_name() != "headless"
 	_aplicar_global()
+
+
+## O relógio de verdade (o delta do jogo muda com Engine.time_scale). Este nó para com o jogo pausado.
+func _process(_delta: float) -> void:
+	var agora := Time.get_ticks_usec()
+	if not _medindo():
+		_relogio = 0
+		detalhe.esquecer()
+		return
+	var antes := _relogio
+	_relogio = agora
+	if antes > 0 and detalhe.medir((agora - antes) / 1000000.0):
+		get_tree().root.scaling_3d_scale = float(perfil()["escala_3d"]) * detalhe.escala_3d()
+		detalhe_mudou.emit(detalhe.fator)
+
+
+## Só vale medir quando a cidade está na tela: nada de tela aberta (vitrine e minijogo desenham em SubViewport)
+## nem janela em segundo plano (o sistema segura os quadros).
+func _medindo() -> bool:
+	return detalhe.ligado and pode_medir.is_valid() and DisplayServer.window_is_focused() and bool(pode_medir.call())
+
+
+func _notification(oque: int) -> void:
+	if oque == NOTIFICATION_PAUSED or oque == NOTIFICATION_UNPAUSED:
+		_relogio = 0
+		detalhe.esquecer()
+
+
+## Distância da cidade no perfil de agora, já com o fator adaptativo: "cidade_detalhe", "cidade_perto" ou "cidade_miudo".
+func distancia_cidade(qual: String) -> float:
+	return float(perfil()[qual]) * detalhe.fator
 
 
 static func padrao() -> String:
@@ -74,7 +126,7 @@ func definir(q: String, salvar := true) -> void:
 	mudou.emit(q)
 
 
-## A próxima da lista (o botão do menu vai girando: desempenho -> normal -> ultra -> desempenho).
+## A próxima da lista (o botão do menu vai girando: baixa, média, alta, máxima, baixa...).
 func proxima() -> String:
 	return QUALIDADES[(QUALIDADES.find(qualidade) + 1) % QUALIDADES.size()]
 
@@ -123,8 +175,11 @@ func _aplicar_global() -> void:
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = float(p["escala_3d"])
 	vp.msaa_3d = p["msaa"]
+	vp.anisotropic_filtering_level = p["anisotropia"]
 	vp.mesh_lod_threshold = float(p["lod"])
 	Engine.max_fps = int(p["fps"])
+	var tela := DisplayServer.screen_get_refresh_rate()  # -1 quando o sistema não conta
+	detalhe.comecar(p["adapta"][0], p["adapta"][1], minf(float(p["fps"]), tela) if tela > 20.0 else float(p["fps"]))
 	Engine.physics_ticks_per_second = int(p["fisica"])
 	Engine.max_physics_steps_per_frame = 8 if int(p["fisica"]) >= 60 else 4
 	RenderingServer.directional_shadow_atlas_set_size(int(p["sombra_atlas"]), true)

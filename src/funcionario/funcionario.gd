@@ -39,6 +39,7 @@ var _pronto := false  # lanche montado, indo pra janela
 var _chef: EstacaoChef = null  # prato do chef: a estação onde ele está fazendo
 var _prato: Dictionary = {}  # prato do chef pronto, indo pra janela
 var _rota: Array[Vector3] = []
+var em_curso := false  # fora da loja, em treinamento
 var _ao_chegar: Callable
 var _espera := 0.0  # distraído
 # o que sobrou de pedidos abandonados (cliente foi embora): continua dele, entra no próximo pedido
@@ -49,7 +50,8 @@ var _sobras: Array = []
 func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 	loja = p_loja
 	dados = p_dados
-	trait_dados = Dados.funcionarios["traits"].get(str(dados["trait"]), {})
+	Carreira.garantir(dados)
+	trait_dados = Carreira.traits_juntos(dados)
 	funcao_dados = Dados.funcionarios["funcoes"].get(str(dados["funcao"]), {})
 	_rng.randomize()
 	collision_layer = 1 | 2
@@ -61,13 +63,9 @@ func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 	forma.shape = capsula
 	forma.position.y = 0.85
 	add_child(forma)
-	var corpo := Visuais.modelo("personagem", Jogo.modelo_funcionario(str(dados["funcao"]), str(dados.get("sexo", ""))), "", Vector3(0.6, 1.6, 0.6),
-		{"forma": "capsula", "cor": Color("#FFF1D6")})
+	var corpo := montar_corpo(dados)
 	add_child(corpo)
 	_corpo = corpo
-	_vestir_bone(corpo)
-	if str(dados["funcao"]) == "garcom":
-		_tirar_quepe(corpo)
 	if corpo.name == "Placeholder":
 		var chapeu := Visuais.placeholder(Vector3(0.4, 0.25, 0.4), {"cor": Color("#D64541")})
 		chapeu.position.y = 1.6
@@ -84,7 +82,54 @@ func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 		_rotulo.text = _titulo() + ("\n" + resto[1] if resto.size() > 1 else ""))
 
 
+	Eventos.funcionario_saiu.connect(_saiu_alguem)
+
+
 var _corpo: Node3D
+
+
+## O boneco vestido (boné da cor dele, farda do cargo). Também serve pro retrato da carta.
+static func montar_corpo(d: Dictionary) -> Node3D:
+	var corpo := Visuais.modelo("personagem", Jogo.modelo_funcionario(str(d["funcao"]), str(d.get("sexo", ""))), "", Vector3(0.6, 1.6, 0.6),
+		{"forma": "capsula", "cor": Color("#FFF1D6")})
+	match str(d["funcao"]):
+		"garcom": _tirar_quepe(corpo)
+		"gerente": Avental.vestir_gerente(corpo)
+		_: _vestir_bone(corpo, hash(str(d.get("id", d.get("nome", "")))))
+	return corpo
+
+
+## Demitido ou transferido: larga o que está fazendo e sai da loja.
+func _saiu_alguem(d: Dictionary) -> void:
+	if str(d.get("id", "")) != str(dados.get("id", "")):
+		return
+	_parar_tudo()
+	loja.funcionarios_nos.erase(self)
+	queue_free()
+
+
+## Para na hora, sem deixar cliente nem estação presos.
+func _parar_tudo() -> void:
+	if _cliente_valido(["esperando"]) and str(cliente.pedido.responsavel) == "funcionario":
+		cliente.pedido.responsavel = "atendente"  # o pedido volta pro quadro: outro cozinheiro ou o jogador faz
+		if not loja.tickets.has(cliente.pedido):
+			loja.tickets.append(cliente.pedido)
+		Eventos.pedidos_mudaram.emit()
+	_rota.clear()
+	_ao_chegar = Callable()
+	_largar()
+
+
+## Em curso ele não aparece na loja: some até voltar. true = está fora.
+func _ver_treino() -> bool:
+	var fora := Carreira.em_treino(dados)
+	if fora != em_curso:  # mudou agora
+		em_curso = fora
+		if fora:
+			_parar_tudo()
+		visible = not fora
+		collision_layer = 0 if fora else 1 | 2
+	return fora
 
 
 ## Cores do boné (atendente, zelador, entregador): cada funcionário sorteia uma e a aba pra frente ou pra trás.
@@ -99,7 +144,7 @@ const CORES_BONE: Array[Color] = [
 const TEXTURA_BONE_GARCOM := "res://assets/personagens/funcionario_garcom_bone_colormap.png"
 
 
-func _tirar_quepe(corpo: Node3D) -> void:
+static func _tirar_quepe(corpo: Node3D) -> void:
 	var cabeca := corpo.find_child("head-mesh", true, false) as MeshInstance3D
 	if cabeca == null or cabeca.mesh == null or not ResourceLoader.exists(TEXTURA_BONE_GARCOM):
 		return
@@ -112,15 +157,16 @@ func _tirar_quepe(corpo: Node3D) -> void:
 		cabeca.set_surface_override_material(i, novo)
 
 
-func _vestir_bone(corpo: Node3D) -> void:
+## `sorte` vem do id: a cor do boné é sempre a mesma, na loja e no retrato.
+static func _vestir_bone(corpo: Node3D, sorte: int) -> void:
 	var bone := corpo.find_child("bone", true, false) as MeshInstance3D
 	if bone == null:
 		return
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = CORES_BONE[_rng.randi() % CORES_BONE.size()]
+	mat.albedo_color = CORES_BONE[absi(sorte) % CORES_BONE.size()]
 	mat.roughness = 0.8
 	bone.material_override = mat
-	if _rng.randf() < 0.5:
+	if (absi(sorte) >> 5) % 2 == 0:
 		# aba pra trás: o boné volta pra posição antiga aprovada (o de frente fica mais pra frente)
 		bone.rotate_y(PI)
 		bone.position.y += 0.01
@@ -132,8 +178,22 @@ func nome() -> String:
 
 
 ## Tempo de tudo que ele faz: a mania (trait) vezes a carreira (nível, felicidade, ágil).
+## A liderança do gerente puxa todo mundo, e tem quem só rende na correria.
 func _mult_tempo() -> float:
-	return float(trait_dados.get("tempo_mult", 1.0)) * Carreira.mult_tempo(dados)
+	var m := float(trait_dados.get("tempo_mult", 1.0)) * Carreira.mult_tempo(dados)
+	if str(dados.get("funcao", "")) != "gerente":
+		m *= Carreira.mult_lideranca(Jogo.funcionarios)
+	var cheia: bool = loja != null and loja.esperando.size() + loja.fila_pedido.size() >= int(Carreira.cfg().get("pressao_clientes", 4))
+	return m * float(trait_dados.get("tempo_pressao" if cheia else "tempo_calmo", 1.0))
+
+
+## Tempo do ofício: o ritmo dele vezes a habilidade daquela tarefa.
+func _mult_oficio(habilidade: String) -> float:
+	return _mult_tempo() * Carreira.mult_oficio(dados, habilidade)
+
+
+func _erra(peso := 1.0) -> bool:
+	return _rng.randf() < Carreira.chance_erro(dados, float(trait_dados.get("chance_erro", 0.0))) * peso
 
 
 func _chance_dormir() -> float:
@@ -146,6 +206,8 @@ func _titulo() -> String:
 
 
 func _process(delta: float) -> void:
+	if _ver_treino():
+		return
 	_tempo -= delta
 	var andando := not _rota.is_empty()
 	if andando:
@@ -180,7 +242,7 @@ func _process(delta: float) -> void:
 					cliente = c
 					cliente.reservado = true
 					estado = "anotando"
-					_tempo = float(funcao_dados.get("tempo_anotar", 1.5))
+					_tempo = float(funcao_dados.get("tempo_anotar", 1.5)) * _mult_tempo()
 					_rota.clear()
 					_ao_chegar = Callable()
 				elif not andando:
@@ -199,7 +261,7 @@ func _process(delta: float) -> void:
 			elif _tempo <= 0.0:
 				_tentar_cozinhar()
 		"preparando":
-			_rotulo.text = _titulo() + ("\n♪" if str(dados["trait"]) == "cantor" else "\n#%d" % cliente.numero if is_instance_valid(cliente) else "")
+			_rotulo.text = _titulo() + ("\n♪" if Carreira.traits(dados).has("cantor") else "\n#%d" % cliente.numero if is_instance_valid(cliente) else "")
 			if not _cliente_valido(["esperando"]):
 				_desistir_do_pedido()
 			elif not andando:
@@ -387,7 +449,7 @@ func _preparar_chef(delta: float) -> void:
 		_ir(_ponto_de(janela) if janela != null else _ponto_de(loja.bancada), func():
 			if _cliente_valido(["esperando"]):
 				loja.deixar_lanche_pronto(_prato)
-				Carreira.ganhar(dados)
+				Carreira.fez(dados, "prato_chef")
 			_largar())
 		return
 	var receita: String = cliente.pedido.receita
@@ -402,7 +464,7 @@ func _preparar_chef(delta: float) -> void:
 				estado = "sem_estoque"
 				_tempo = 1.0
 				return
-			_montar = float(funcao_dados.get("tempo_passo_chef", 2.6)) * _mult_tempo() * float(loja.fluxo.get("mult", 1.0)))
+			_montar = float(funcao_dados.get("tempo_passo_chef", 2.6)) * _mult_oficio("preparo") * float(loja.fluxo.get("mult", 1.0)))
 		return
 	_montar -= delta
 	if _montar > 0.0:
@@ -411,7 +473,7 @@ func _preparar_chef(delta: float) -> void:
 	var passo := _chef.passo_atual()
 	Visuais.tocar(str(SOM_PASSO.get(passo, "colherada_prato")), -10.0)
 	Efeitos.rajada(_chef, _chef.to_global(EstacaoChef.BOCA + Vector3(0, 0.12, 0)), Color("#FFFFFF", 0.6), 10, 0.02, 0.4, 0.8, 0.5)
-	var erra := _rng.randf() < float(trait_dados.get("chance_erro", 0.0))
+	var erra := _erra()
 	if passo in ["fritar", "grelha"]:
 		_chef.preparo["pontos"].append("ponto")
 	elif passo == "crocante":
@@ -425,7 +487,7 @@ func _preparar_chef(delta: float) -> void:
 		for ing in falta:
 			for k in maxi(0, int(falta[ing])):
 				_chef.por(ing)
-	_chef.passar("torto" if erra else ("perfeito" if _rng.randf() < 0.04 * Carreira.nivel(dados) else "bom"))
+	_chef.passar("torto" if erra else ("perfeito" if _rng.randf() < 0.004 * Carreira.atributo(dados, "precisao") + 0.02 * (Carreira.nivel(dados) - 1) else "bom"))
 	if _chef.pode_servir():
 		_prato = _chef.servir()
 		_prato["numero"] = cliente.numero
@@ -535,6 +597,9 @@ func _tentar_cozinhar() -> void:
 	for ing in conta:
 		if not Proteina.eh(ing) and ing != "batata":
 			Jogo.usar_da_estacao(ing, int(conta[ing]))
+			if _rng.randf() < Carreira.chance_economia(dados):  # organizado: aproveita a ponta, rende mais um
+				Jogo.estoque_estacao[ing] = int(Jogo.estoque_estacao.get(ing, 0)) + 1
+				dados["economizou"] = int(dados.get("economizou", 0)) + 1
 	estado = "preparando"
 	_carnes.clear()
 	_pontos.clear()
@@ -583,7 +648,7 @@ func _preparar(delta: float) -> void:
 			continue
 		if not c.get("distraiu", false):
 			c["distraiu"] = true
-			if _rng.randf() < float(trait_dados.get("chance_erro", 0.0)):
+			if _erra():
 				_espera = _rng.randf_range(4.0, 9.0)
 				return
 		_ir(_ponto_fogo(st), _mexer_na_carne.bind(c))
@@ -628,7 +693,7 @@ func _preparar(delta: float) -> void:
 					return
 				_ir(_ponto_de(loja.bancada), func():
 					if _cortar < 0.0 and Jogo.usar_da_estacao("batata"):
-						_cortar = TEMPO_CORTAR * _mult_tempo()
+						_cortar = TEMPO_CORTAR * _mult_oficio("preparo")
 						Visuais.tocar("cortar"))
 				return
 			_cortar -= delta
@@ -651,7 +716,7 @@ func _preparar(delta: float) -> void:
 	if not _pronto:
 		if _montar < 0.0:
 			_ir(_ponto_de(loja.bancada), func():
-				_montar = float(funcao_dados.get("tempo_montar", 3.0)) * _mult_tempo() \
+				_montar = float(funcao_dados.get("tempo_montar", 3.0)) * _mult_oficio("preparo") \
 					* float(loja.fluxo.get("mult", 1.0)) \
 					* (1.8 if _cliente_valido(["esperando"]) and Pratos.eh_novo(cliente.pedido.receita) else 1.0))  # cozinha bem montada: monta mais rápido
 			return
@@ -665,14 +730,14 @@ func _preparar(delta: float) -> void:
 	_ir(destino, func():
 		if _cliente_valido(["esperando"]):
 			loja.deixar_lanche_pronto(_fazer_lanche())
-			Carreira.ganhar(dados)
+			Carreira.fez(dados, "lanche")
 			cliente.reservado = false
 		_largar())
 
 
 func _fazer_lanche() -> Dictionary:
 	var ingredientes: Array = cliente.pedido.esperado(Dados.ramo(Jogo.ramo))
-	if _rng.randf() < float(trait_dados.get("chance_erro", 0.0)) * 0.5 and ingredientes.size() > 2:
+	if _erra(0.5) and ingredientes.size() > 2:
 		ingredientes.remove_at(ingredientes.size() - 1)  # desastrado: esquece o último
 	var lanche := {"tipo": "lanche", "ingredientes": ingredientes, "pontos_carne": _pontos.duplicate(),
 		"fritas": _fritas, "numero": cliente.numero, "gorjeta_mult": float(trait_dados.get("gorjeta_mult", 1.0)) * Carreira.mult_gorjeta(dados)}
@@ -696,14 +761,17 @@ func _ponto_de(obj: ObjetoLoja) -> Vector3:
 	return _no_chao(obj.to_global(Vector3(0, 0, obj.tamanho.z / 2.0 + 0.45)))
 
 
-static func _no_chao(p: Vector3) -> Vector3:
-	return Vector3(p.x, 0.0, p.z)
+## O chão do andar onde `p` está.
+func _no_chao(p: Vector3) -> Vector3:
+	return Vector3(p.x, loja.chao_em(p), p.z)
 
 
 ## Vai até `alvo` e faz `ao_chegar` lá (se já está lá, faz agora).
 func _ir(alvo: Vector3, ao_chegar: Callable) -> void:
 	_ao_chegar = ao_chegar
-	if Vector2(alvo.x - global_position.x, alvo.z - global_position.z).length() < 0.15:
+	if not loja.liga_andares(global_position, alvo):
+		alvo.y = global_position.y  # sem escada até lá: resolve do andar dele
+	if global_position.distance_to(alvo) < 0.15:
 		_rota.clear()
 		_chegou(alvo)
 		return
@@ -715,10 +783,9 @@ func _ir(alvo: Vector3, ao_chegar: Callable) -> void:
 func _andar(delta: float) -> void:
 	var vel := VELOCIDADE / _mult_tempo()
 	var alvo: Vector3 = _rota[0]
-	alvo.y = global_position.y
 	var dif := alvo - global_position
 	var passo := vel * delta
-	if dif.length() > 0.01:
+	if Vector2(dif.x, dif.z).length() > 0.01:
 		var giro := atan2(-dif.x, -dif.z)
 		rotation.y = lerp_angle(rotation.y, giro, minf(1.0, delta * 12.0))
 	if dif.length() <= passo:

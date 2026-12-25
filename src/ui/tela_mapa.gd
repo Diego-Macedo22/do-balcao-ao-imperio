@@ -20,28 +20,8 @@ func montar() -> void:
 	caixa.custom_minimum_size = TAMANHO
 	caixa.clip_contents = true
 	conteudo.add_child(caixa)
-	_foto = SubViewport.new()
-	_foto.size = Vector2i(TAMANHO)
-	_foto.render_target_update_mode = SubViewport.UPDATE_ONCE
-	_foto.own_world_3d = false
-	var cam := Camera3D.new()
-	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.keep_aspect = Camera3D.KEEP_WIDTH
-	cam.size = METROS
-	cam.near = 1.0
-	cam.far = 900.0
-	cam.cull_mask = 0xFFFFF & ~(1 << (CAMADA_CEU - 1))
-	# sem a névoa da distância (a câmera fica a 450 m) e com o chão do horizonte em volta da cidade
-	if loja != null and loja.ceu != null and loja.ceu._ambiente != null:
-		var env := loja.ceu._ambiente.duplicate() as Environment
-		env.fog_enabled = false
-		env.background_mode = Environment.BG_COLOR
-		env.background_color = Color("#A9C982")
-		cam.environment = env
-	_foto.add_child(cam)
+	_foto = fotografar(loja, TAMANHO)
 	caixa.add_child(_foto)
-	cam.position = CENTRO + Vector3(0, 450, 0)
-	cam.rotation = Vector3(-PI / 2.0, 0, 0)  # de cima, com o norte (-Z) pra cima
 	var tela := TextureRect.new()
 	tela.texture = _foto.get_texture()
 	tela.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -58,20 +38,48 @@ func montar() -> void:
 	_desenho.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_desenho.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	caixa.add_child(_desenho)
-	if loja != null and loja.ceu != null:
-		for g in loja.ceu.find_children("*", "VisualInstance3D", true, false):
-			if g.name == "ChaoHorizonte":
-				continue
-			(g as VisualInstance3D).layers = 1 << (CAMADA_CEU - 1)
 	var legenda := Tema.rotulo(Dados.t("mapa_legenda"), 18, Tema.fraco(0.75))
 	legenda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	conteudo.add_child(legenda)
 
 
-## Metro do mundo (espaço da loja) -> pixel no mapa.
+## A cidade vista de cima, uma foto só. O norte é sempre o da matriz, mesmo com a cidade girada em volta de uma filial.
+static func fotografar(p_loja: Loja, tam: Vector2) -> SubViewport:
+	var foto := SubViewport.new()
+	foto.size = Vector2i(tam)
+	foto.render_target_update_mode = SubViewport.UPDATE_ONCE
+	foto.own_world_3d = false
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.keep_aspect = Camera3D.KEEP_WIDTH
+	cam.size = METROS
+	cam.near = 1.0
+	cam.far = 900.0
+	cam.cull_mask = 0xFFFFF & ~(1 << (CAMADA_CEU - 1))
+	if p_loja != null and p_loja.ceu != null:
+		# sem a névoa da distância (a câmera fica a 450 m) e com o chão do horizonte em volta da cidade
+		if p_loja.ceu._ambiente != null:
+			var env := p_loja.ceu._ambiente.duplicate() as Environment
+			env.fog_enabled = false
+			env.background_mode = Environment.BG_COLOR
+			env.background_color = Color("#A9C982")
+			cam.environment = env
+		for g in p_loja.ceu.find_children("*", "VisualInstance3D", true, false):
+			if g.name != "ChaoHorizonte":
+				(g as VisualInstance3D).layers = 1 << (CAMADA_CEU - 1)
+	foto.add_child(cam)
+	cam.transform = Cidade.da_matriz() * Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), CENTRO + Vector3(0, 450, 0))
+	return foto
+
+
+## Metro do mundo (espaço da loja) -> pixel num mapa de tamanho `tam`.
+static func ponto_no_mapa(p: Vector3, tam: Vector2) -> Vector2:
+	var q := Cidade.da_matriz().affine_inverse() * p
+	return tam / 2.0 + Vector2(q.x - CENTRO.x, q.z - CENTRO.z) * tam.x / METROS
+
+
 func no_mapa(p: Vector3) -> Vector2:
-	var escala := TAMANHO.x / METROS
-	return TAMANHO / 2.0 + Vector2(p.x - CENTRO.x, p.z - CENTRO.z) * escala
+	return ponto_no_mapa(p, TAMANHO)
 
 
 func _process(_delta: float) -> void:
@@ -90,6 +98,13 @@ class _Pinos:
 		if d != null:
 			for e in d.enderecos():
 				draw_circle(mapa.no_mapa(e["pos"]), 4.0, Color(cores.get(e["faixa"], Color.GRAY), 0.8))
+		for id: String in Imperio.unidades():  # as outras unidades da rede
+			var marca := str(Imperio.unidade(id)["terreno"])
+			if id != Imperio.atual() and mapa.loja != null and mapa.loja.cidade != null and mapa.loja.cidade.marcadores.has(marca):
+				var u := mapa.no_mapa(mapa.loja.cidade.marcadores[marca]["pos"])
+				draw_circle(u, 9.0, Color("#7B4BB7"))
+				draw_arc(u, 9.0, 0, TAU, 20, Color.WHITE, 2.0)
+				draw_string(fonte, u + Vector2(12, 6), Imperio.nome(id), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Tema.TEXTO)
 		var loja_px := mapa.no_mapa(Vector3(0, 0, 7))
 		draw_circle(loja_px, 12.0, Tema.DESTAQUE)
 		draw_arc(loja_px, 12.0, 0, TAU, 24, Color.WHITE, 3.0)

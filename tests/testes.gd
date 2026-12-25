@@ -2066,7 +2066,8 @@ func _teste_progressao() -> void:
 		so_basico = so_basico and disp.has(g.receita)
 	checar(so_basico, "cliente só pede o que a loja consegue fazer")
 	checar(Jogo.nivel_de_xp(299) == 1 and Jogo.nivel_de_xp(300) == 2 and Jogo.nivel_de_xp(15000) == 10
-		and Jogo.nivel_de_xp(999999) == 10, "tabela de níveis da Marin (300 = nível 2, 15000 = nível 10)")
+		and Jogo.nivel_de_xp(18999) == 10, "tabela de níveis da Marin (300 = nível 2, 15000 = nível 10)")
+	checar(Jogo.nivel_de_xp(19000) == 11 and Jogo.nivel_de_xp(999999) == 15, "níveis do império: do 11 ao 15")
 	Jogo.registrar_atendimento(4.0)
 	checar(Jogo.xp == 40, "cliente nota 4 dá 40 XP (%d)" % Jogo.xp)
 	checar(Jogo.situacao("ingrediente", "bacon") == "bloqueado", "bacon bloqueado no nível 1")

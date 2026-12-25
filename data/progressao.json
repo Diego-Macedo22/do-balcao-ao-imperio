@@ -13,7 +13,12 @@
     6000,
     8500,
     11500,
-    15000
+    15000,
+    19000,
+    24000,
+    30000,
+    37000,
+    45000
   ],
   "meta_atendidos": {
     "base": 6,
@@ -420,6 +425,7 @@
   },
   "moveis": {
     "maquina_cafe": 2,
+    "elevador": 6,
     "liquidificador": 3,
     "chapa_grande": 5,
     "fritadeira_dupla": 6,
@@ -617,6 +623,12 @@
       "contador": "temas",
       "meta": 1,
       "xp": 60
+    },
+    {
+      "id": "rei_do_grau",
+      "contador": "grau_recorde",
+      "meta": 80,
+      "xp": 40
     }
   ],
   "chapeus": [

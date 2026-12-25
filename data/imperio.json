@@ -1,0 +1,50 @@
+{
+	"_doc": "Filiais, terrenos, banco e desbloqueios de sistemas (src/core/imperio.gd e src/core/banco.gd). Dinheiro em R$, tempo em dias do jogo.",
+	"sistemas": {
+		"credito": 2, "treino": 3, "filiais": 5, "gerente": 5, "imobiliario": 5, "investir": 4, "elevador": 6, "andar3": 7
+	},
+	"_doc_max": "Quantas filiais cabem no império em cada nível (a matriz não conta).",
+	"max_filiais": {"5": 1, "6": 2, "7": 3, "8": 4, "9": 6, "10": 8, "12": 12, "15": 30},
+	"_doc_bairros": "fluxo = quanta gente passa; renda = quanto pagam (multiplica o preço); m2 = preço do metro.",
+	"bairros": {
+		"centro": {"fluxo": 1.25, "renda": 1.0, "m2": 11.0},
+		"centro_sul": {"fluxo": 1.15, "renda": 1.0, "m2": 10.0},
+		"orla_apartamentos": {"fluxo": 1.35, "renda": 1.15, "m2": 16.0},
+		"latino": {"fluxo": 1.0, "renda": 0.92, "m2": 6.5},
+		"eua": {"fluxo": 0.9, "renda": 1.05, "m2": 8.0},
+		"europeu": {"fluxo": 0.95, "renda": 1.2, "m2": 12.0},
+		"asiatico": {"fluxo": 1.05, "renda": 1.08, "m2": 9.5},
+		"misto": {"fluxo": 0.85, "renda": 0.95, "m2": 6.0}
+	},
+	"_doc_portes": "ampliacao = tamanho em data/layouts; lugares = teto de clientes por dia; manutencao e luz por dia.",
+	"portes": {
+		"lanchonete": {"nivel": 5, "ampliacao": 0, "preco": 1400, "dias": 1, "lugares": 26, "manutencao": 18, "luz": 10, "pecas": []},
+		"restaurante": {"nivel": 6, "ampliacao": 1, "preco": 3200, "dias": 2, "lugares": 42, "manutencao": 32, "luz": 18,
+			"pecas": [{"id": "geladeira", "pos": [4.6, 0, -1.0], "giro": -90}, {"id": "planta_vaso", "pos": [-4.9, 0, 6.4]}, {"id": "planta_vaso", "pos": [4.9, 0, 6.4]}]},
+		"casarao": {"nivel": 8, "ampliacao": 2, "preco": 7200, "dias": 3, "lugares": 64, "manutencao": 58, "luz": 30, "andar2": true,
+			"pecas": [{"id": "planta_grande", "pos": [-6.9, 0, 6.4]}, {"id": "planta_grande", "pos": [6.9, 0, 6.4]}]}
+	},
+	"pinturas": ["menta", "creme_cozy", "ceu", "pessego"],
+	"simulacao": {
+		"_doc": "Um dia da filial sem o jogador (Imperio.simular).",
+		"demanda": 21, "por_nivel": 0.06, "variacao": 0.15,
+		"cozinheiro_base": 9, "cozinheiro_por_nota": 0.26, "salao_base": 10, "salao_por_nota": 0.26, "gerente_atende": 7,
+		"sem_gerente": 0.5, "eficiencia_min": 0.72, "eficiencia_lideranca": 0.4,
+		"desperdicio_max": 0.09, "desgaste": [3.0, 7.0], "condicao_ruim": 45, "conserto": 60, "conserto_ganha": 35,
+		"dias_de_estoque": 1.6, "desconto_max": 0.1, "chance_esquecer": 0.3, "chance_imprevisto": 0.22,
+		"xp_por_cliente": 6, "xp_nivel": [0, 60, 160, 320, 560, 900], "guardar_relatorios": 10
+	},
+	"unidade_capital": 400,
+	"banco": {
+		"_doc": "Tabela Price com uma parcela por dia. taxa = juros ao dia antes do score. garantia: o banco pode tomar o terreno.",
+		"linhas": {
+			"giro": {"nivel": 2, "taxa": 0.028, "prazos": [5, 10, 15], "max": 2500, "minimo": 200},
+			"expansao": {"nivel": 4, "taxa": 0.02, "prazos": [10, 20, 30], "max": 9000, "minimo": 500},
+			"imobiliario": {"nivel": 5, "taxa": 0.012, "prazos": [15, 30, 45], "max": 40000, "minimo": 0, "entrada": 0.3, "garantia": true}
+		},
+		"score_inicial": 500, "score_em_dia": 6, "score_quitou": 20, "score_atraso": -45,
+		"multa": 0.02, "mora": 0.01, "atrasos_nome_sujo": 3, "atrasos_tomar": 5,
+		"limite_base": 400, "limite_por_nivel": 450, "limite_por_receita": 9.0,
+		"rendimento": 0.006, "extrato_max": 120, "piso_padrao": 400
+	}
+}

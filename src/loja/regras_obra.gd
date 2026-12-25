@@ -16,6 +16,8 @@ static func loja_viva(loja: Loja) -> bool:
 static func motivo_uso(loja: Loja, o: ObjetoLoja) -> String:
 	if o == null or not is_instance_valid(o):
 		return ""
+	if o is Escada and prende_gente(loja, o):
+		return "obra_uso_escada"
 	if not loja_viva(loja):
 		return ""
 	for c in loja.clientes:
@@ -39,6 +41,34 @@ static func motivo_uso(loja: Loja, o: ObjetoLoja) -> String:
 		if distancia(o, f.global_position) < PERTO_FUNCIONARIO or (not rota.is_empty() and distancia(o, rota[-1]) < PERTO_FUNCIONARIO):
 			return "obra_uso_funcionario"
 	return ""
+
+
+## Tirar esta escada deixaria alguém preso? (gente nela, ou lá em cima e sem outra escada pra descer)
+static func prende_gente(loja: Loja, e: ObjetoLoja) -> bool:
+	var chega := loja.andar_de(e.position.y) + 1
+	var tem_outra := loja._escada_pro_andar(chega, e.position, e) != null
+	var gente: Array = loja.clientes + loja.funcionarios_nos + [loja.jogador]
+	for q in gente:
+		if not is_instance_valid(q):
+			continue
+		var p: Vector3 = (q as Node3D).global_position
+		var l := e.to_local(p)
+		if absf(l.x) < e.tamanho.x / 2.0 and absf(l.z) < e.tamanho.z / 2.0 and l.y > 0.02 and l.y < e.tamanho.y - 0.02:
+			return true
+		if tem_outra:
+			continue
+		if q is Jogador:  # quem joga também desce de elevador
+			if loja.andar_de(p.y) >= chega and not loja.pecas.any(func(o): return is_instance_valid(o) and o is Elevador):
+				return true
+			continue
+		if loja.andar_de(p.y) >= chega:
+			return true
+		# ainda embaixo, mas já vai subir
+		if q is Cliente and int(q.assento.get("andar", 0)) >= chega:
+			return true
+		if q._rota.any(func(r): return loja.andar_de(r.y) >= chega):
+			return true
+	return false
 
 
 ## Tem coisa sendo feita dentro/em cima do equipamento? (só lê o estado de cada um)

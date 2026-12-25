@@ -41,6 +41,9 @@ static func sortear(n: int, rng: RandomNumberGenerator, possiveis: Array) -> voi
 			rv = {"aberto": n, "vitorias": 0}
 			ev["rival_abriu"] = true
 		var jogada: String = JOGADAS_RIVAL[rng.randi() % JOGADAS_RIVAL.size()] if not ev.has("rival_abriu") else "normal"
+		if str(rv.get("proxima", "")) in JOGADAS_RIVAL:
+			jogada = str(rv["proxima"])  # o que o jogador leu espiando o quadro do Bigode
+		rv.erase("proxima")
 		if int(rv.get("vitorias", 0)) >= int(r.get("vitorias_pra_fechar", 3)):
 			jogada = "fechado"  # apanhou 3 dias seguidos: fecha um dia "pra reforma"
 			rv["vitorias"] = 0
@@ -60,6 +63,36 @@ static func jogada_rival() -> String:
 	return str(Jogo.rival.get("jogada", "")) if rival_aberto() else ""
 
 
+# --- Espionagem (dentro da Bigode Lanches) ---------------------------------------------------------------------
+
+## Uma vez por dia dá pra ler o quadro de planos dele.
+static func pode_espiar() -> bool:
+	return rival_aberto() and int(Jogo.rival.get("espiou", 0)) != Jogo.dia
+
+
+## Lê a jogada de amanhã (fica marcada) e deixa a loja prevenida: amanhã a jogada dele só pega pela metade.
+static func espiar() -> String:
+	if not pode_espiar():
+		return ""
+	Jogo.rival["espiou"] = Jogo.dia
+	Jogo.rival["prevenido"] = Jogo.dia + 1
+	if not Jogo.rival.has("proxima"):
+		var vai_fechar := int(Jogo.rival.get("vitorias", 0)) + 1 >= int(cfg("rival").get("vitorias_pra_fechar", 3))
+		Jogo.rival["proxima"] = JOGADAS_RIVAL[randi() % JOGADAS_RIVAL.size()] if not vai_fechar else "normal"
+	return Dados.t("rival_espiou_" + str(Jogo.rival["proxima"]))
+
+
+static func prevenido() -> bool:
+	return rival_aberto() and int(Jogo.rival.get("prevenido", 0)) == Jogo.dia
+
+
+## O efeito `mult` da jogada do rival; prevenido, o que é ruim pra gente cai pela metade. `ruim_se_maior`: 1,2 é pior que 1?
+static func _efeito_rival(mult: float, ruim_se_maior: bool) -> float:
+	if prevenido() and (mult > 1.0) == ruim_se_maior:
+		return lerpf(1.0, mult, 0.5)
+	return mult
+
+
 ## Intervalo entre clientes × isto. `fracao`: quanto do dia já passou (0 a 1).
 static func mult_intervalo(fracao: float) -> float:
 	var m := 1.0
@@ -69,7 +102,7 @@ static func mult_intervalo(fracao: float) -> float:
 				m *= float(cfg("eventos").get("rush_intervalo", 0.5))
 		"chuva":
 			m *= float(cfg("eventos").get("chuva_intervalo", 1.3))
-	m *= float(cfg("rival").get("intervalo", {}).get(jogada_rival(), 1.0))
+	m *= _efeito_rival(float(cfg("rival").get("intervalo", {}).get(jogada_rival(), 1.0)), true)
 	m *= Cardapio.mult_intervalo()
 	return m
 
@@ -83,7 +116,7 @@ static func mult_paciencia() -> float:
 	var m := 1.0
 	if tipo() == "chuva":
 		m *= float(cfg("eventos").get("chuva_paciencia", 1.2))
-	m *= float(cfg("rival").get("paciencia", {}).get(jogada_rival(), 1.0))
+	m *= _efeito_rival(float(cfg("rival").get("paciencia", {}).get(jogada_rival(), 1.0)), false)
 	return m
 
 

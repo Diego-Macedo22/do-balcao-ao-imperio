@@ -14,6 +14,7 @@ const LIMITE_JOGADOR := 8  # camada de paredes só pro jogador (hoje nenhuma: o 
 ## Layout em uso: {"lote", "rua", "pecas": [{id, pos, rot}]} (vem do save ou de data/layouts).
 var layout: Dictionary = {}
 var nav: Navegacao
+var _navs_cima: Array[Navegacao] = []  # uma grade por andar de cima (2º, 3º)
 var pecas: Array[ObjetoLoja] = []
 var porta_entrada := Vector3.ZERO  # onde o cliente cruza a porta (Empty porta_entrada)
 var nascer := Vector3(0, 0, 11.0)  # onde o cliente aparece na calçada
@@ -42,6 +43,7 @@ var _rush_avisou := false
 var _fiscal_avisou := false
 var fluxo: Dictionary = {}  # nota do layout da cozinha (FluxoCozinha), refeita quando um móvel muda
 var rua: Array = []  # asfalto e meio-fio da loja: com a cidade, a rua de verdade é a dela
+var terrenos: TerrenosCidade  # placas de venda, obras e filiais nos lotes da cidade
 var cidade: Cidade  # a cidade 2 do Duet em volta (só quando os modelos existem e a config deixa)
 var fritadeira: Fritadeira
 var fogao: Fogao
@@ -495,6 +497,9 @@ func _montar_cidade() -> void:
 	for r in rua:
 		(r as ObjetoLoja).visual.visible = false  # o chão continua (o caminhão conta com ele)
 	ceu.aumentar(float(Dados.cfg("cidade", {}).get("ceu", 16.0)))
+	terrenos = TerrenosCidade.new()
+	add_child(terrenos)
+	terrenos.montar(self)
 
 
 ## Teto: laje por fora (com beiral), forro claro por dentro e luminárias acesas.
@@ -506,7 +511,8 @@ func _montar_teto() -> void:
 	var lote := retangulo_lote().grow(0.2)  # por fora das paredes
 	var centro := Vector3(lote.get_center().x, 0, lote.get_center().y)
 	if tem_andar2():
-		_montar_andar2()
+		for n in range(1, andares() + 1):
+			_montar_laje(n)
 	else:
 		var laje := ObjetoLoja.new()
 		laje.montar(self, "loja", "teto", Vector3(lote.size.x + 0.5, 0.18, lote.size.y + 0.5), {"cor": Color("#8E3B32")}, false)
@@ -559,8 +565,8 @@ func _montar_teto() -> void:
 ## Forro de placas 1 × 1 m (modelo `forro` da Marin) num MultiMesh: 144 placas, 1 draw call.
 # --- 2º andar (pedido do Diego, 20/12) -------------------------------------------------
 ## Liberado pela missão "Laje" da Dona Neide: o teto vira chão (laje andável a ALTURA_ANDAR), com
-## guarda-corpo na beirada e o vão aberto em cima de cada escada. Cliente ainda não sobe: por enquanto
-## o 2º andar é do jogador (terraço, decoração, depósito); mesas lá em cima ficam pra próxima fase.
+## guarda-corpo na beirada e o vão aberto em cima de cada escada. Cliente sobe pela escada e come lá em cima
+## (`caminho` junta os andares); de elevador, só o jogador.
 
 const ALTURA_ANDAR := 3.18
 const COR_LAJE := Color("#CFC4B4")
@@ -569,11 +575,11 @@ const COR_LAJE := Color("#CFC4B4")
 var _assinatura_escadas := ""
 
 
-## Escada sempre na grade de 1 m do lote (o vão da laje é feito de células de 1 m) e girada de 90 em 90.
-func encaixar_escada(xf: Transform3D) -> Transform3D:
+## Escada e elevador sempre na grade de 1 m do lote (o vão da laje é feito de células de 1 m) e girados de 90 em 90.
+func encaixar_escada(xf: Transform3D, id := "escada") -> Transform3D:
 	var r := retangulo_lote()
 	var giro := snappedf(xf.basis.get_euler().y, PI / 2.0)
-	var e: Dictionary = Dados.peca("escada")
+	var e: Dictionary = Dados.peca(id)
 	var t: Array = e.get("tamanho", [1, 3.18, 4])
 	var em_z := absf(sin(giro)) < 0.5
 	var sx: float = t[0] if em_z else t[2]
@@ -581,7 +587,7 @@ func encaixar_escada(xf: Transform3D) -> Transform3D:
 	var p := xf.origin
 	p.x = roundf(p.x - r.position.x - sx / 2.0) + r.position.x + sx / 2.0
 	p.z = roundf(p.z - r.position.y - sz / 2.0) + r.position.y + sz / 2.0
-	p.y = 0.0
+	p.y = 0.0 if id == "elevador" else ALTURA_ANDAR * andar_de(p.y)
 	return Transform3D(Basis(Vector3.UP, giro), p)
 
 
@@ -589,22 +595,37 @@ func tem_andar2() -> bool:
 	return Obra.liberado("andar2")
 
 
-## Altura do chão no andar onde está o ponto (térreo 0; 2º andar ALTURA_ANDAR).
+## Quantas lajes a loja tem em cima do térreo (0, 1 ou 2).
+func andares() -> int:
+	return 0 if not tem_andar2() else (2 if Obra.liberado("andar3") else 1)
+
+
+## Em que andar está quem tem os pés em `y` (0 = térreo).
+func andar_de(y: float) -> int:
+	return clampi(floori((y + 0.8) / ALTURA_ANDAR), 0, andares())
+
+
+## Altura do chão no andar onde está o ponto (térreo 0; 2º andar ALTURA_ANDAR...).
 func chao_em(p: Vector3) -> float:
-	return ALTURA_ANDAR if tem_andar2() and p.y > ALTURA_ANDAR - 0.8 else 0.0
+	return ALTURA_ANDAR * andar_de(p.y)
 
 
 func escadas() -> Array:
 	return pecas.filter(func(o): return is_instance_valid(o) and o is Escada)
 
 
-## Células de 1 m do lote (a partir do canto) que ficam embaixo de uma escada: viram o vão da laje.
-func _celulas_vao() -> Dictionary:
+## O que atravessa a laje `n`: as escadas do andar de baixo e os elevadores.
+func passagens(n := 1) -> Array:
+	return pecas.filter(func(o): return is_instance_valid(o) and not o.is_queued_for_deletion() and (o is Elevador or (o is Escada and andar_de(o.position.y) == n - 1)))
+
+
+## Células de 1 m do lote (a partir do canto) que ficam embaixo de uma escada ou elevador: viram o vão da laje `n`.
+func _celulas_vao(n := 1) -> Dictionary:
 	var r := retangulo_lote()
 	var vao := {}
 	if not tem_andar2():
 		return vao
-	for e in escadas():
+	for e in passagens(n):
 		var em_z := absf(sin(e.rotation.y)) < 0.5
 		var meia := Vector2(e.tamanho.x, e.tamanho.z) / 2.0 if em_z else Vector2(e.tamanho.z, e.tamanho.x) / 2.0
 		for i in int(r.size.x):
@@ -617,19 +638,20 @@ func _celulas_vao() -> Dictionary:
 
 ## Laje andável em faixas (uma por fileira de 1 m, quebrada no vão), mais a borda por cima das paredes
 ## de fora e o guarda-corpo em volta.
-func _montar_andar2() -> void:
+func _montar_laje(n: int) -> void:
 	var r := retangulo_lote()
 	var corpo := StaticBody3D.new()
-	corpo.name = "Laje"
+	corpo.name = "Laje" if n == 1 else "Laje%d" % n
+	corpo.set_meta("andar", n)
 	corpo.collision_layer = 1
 	corpo.collision_mask = 0
 	teto.add_child(corpo)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = COR_LAJE
 	mat.roughness = 0.95
-	var vao := _celulas_vao()
+	var vao := _celulas_vao(n)
 	var esp := 0.18
-	var y := ALTURA_ANDAR - esp / 2.0
+	var y := ALTURA_ANDAR * n - esp / 2.0
 	for k in int(r.size.y):
 		var i := 0
 		while i < int(r.size.x):
@@ -648,8 +670,12 @@ func _montar_andar2() -> void:
 	# guarda-corpo (mureta de 1 m) em volta de tudo
 	var mureta := StandardMaterial3D.new()
 	mureta.albedo_color = Color("#F3EBDD")
-	var ym := ALTURA_ANDAR + 0.5
+	var ym := ALTURA_ANDAR * n + 0.5
 	var e := r.grow(0.3)
+	if n > 1:  # colunas segurando a laje de cima, na linha da mureta de baixo
+		for i in 4:
+			for z in [e.position.y, e.end.y]:
+				_bloco_laje(corpo, Vector3(0.28, ALTURA_ANDAR - esp, 0.28), Vector3(e.position.x + e.size.x * i / 3.0, y - ALTURA_ANDAR / 2.0, z), mureta)
 	_bloco_laje(corpo, Vector3(e.size.x, 1.0, 0.12), Vector3(e.get_center().x, ym, e.position.y), mureta)
 	_bloco_laje(corpo, Vector3(e.size.x, 1.0, 0.12), Vector3(e.get_center().x, ym, e.end.y), mureta)
 	_bloco_laje(corpo, Vector3(0.12, 1.0, e.size.y), Vector3(e.position.x, ym, e.get_center().y), mureta)
@@ -675,6 +701,9 @@ func _bloco_laje(corpo: StaticBody3D, t: Vector3, pos: Vector3, mat: Material) -
 
 ## Refaz teto/laje (escada nova ou mudada de lugar, 2º andar liberado).
 func refazer_teto() -> void:
+	for o in pecas:
+		if is_instance_valid(o) and o is Elevador:
+			(o as Elevador).ajustar()
 	teto.queue_free()
 	_luzes_teto.clear()
 	_montar_teto()
@@ -715,6 +744,7 @@ func _atualizar_teto() -> void:
 		return
 	if modo_obra != null:
 		return  # o modo obra decide (térreo sem teto, 2º andar com a laje)
+	_mostrar_andares()
 	if camera_jogo != null and not camera_jogo.forro_visivel():
 		teto.visible = false
 		return
@@ -723,6 +753,40 @@ func _atualizar_teto() -> void:
 		return
 	var cam := get_viewport().get_camera_3d()
 	teto.visible = cam == null or cam.global_position.y < 2.9
+
+
+var _andar_visto := -1
+
+
+## Nas câmeras de cima só aparece até o andar em que o jogador está: a laje e os móveis de cima somem (a colisão fica).
+## Nos olhos aparece tudo.
+func _mostrar_andares() -> void:
+	if not tem_andar2():
+		return
+	var ate := _andar_a_vista()
+	for lista in [clientes, funcionarios_nos, pratos_na_mesa, dinheiros]:  # esses mudam de andar (ou nascem) a toda hora
+		for q in lista:
+			if is_instance_valid(q) and not (q is Funcionario and q.em_curso):
+				(q as Node3D).visible = andar_de((q as Node3D).global_position.y) <= ate
+	var chave := ate + 10 * (int(teto.get_instance_id()) % 100000) + 1000000 * pecas.size()
+	if chave == _andar_visto:
+		return
+	_andar_visto = chave
+	for laje in teto.get_children():
+		if laje.has_meta("andar"):
+			(laje as Node3D).visible = int(laje.get_meta("andar")) <= ate
+	for o in pecas:
+		if not is_instance_valid(o):
+			continue
+		if o is Elevador:
+			(o as Elevador).mostrar_ate(ate)
+		elif o.position.y > 2.5:
+			o.visible = andar_de(o.position.y) <= ate
+
+
+## O andar mais alto que aparece agora.
+func _andar_a_vista() -> int:
+	return andar_de(jogador.global_position.y) if camera_jogo != null and camera_jogo.mandando() else andares()
 
 
 func _peca_fixa(categoria: String, id: String, pos: Vector3, tam: Vector3, cor: Color, ladrilho := "") -> ObjetoLoja:
@@ -982,6 +1046,7 @@ func _nova_peca(script: String) -> ObjetoLoja:
 		"geladeira": return Geladeira.new()
 		"computador": return Computador.new()
 		"escada": return Escada.new()
+		"elevador": return Elevador.new()
 		"suporte_vassoura": return SuporteVassoura.new()
 		"bancada": return BancadaMontagem.new()
 		"lixeira": return Lixeira.new()
@@ -1014,6 +1079,9 @@ func reconstruir_navegacao() -> void:
 	var rua: Dictionary = layout.get("rua", {"x": [-10, 10], "z": [7.2, 13], "nascer": [0, 0, 11]})
 	var r_lote := retangulo_lote()
 	nav = montar_nav()
+	_navs_cima.clear()
+	for i in andares():
+		_navs_cima.append(_montar_nav_de_cima(i + 1))
 	var n: Array = rua.get("nascer", [0, 0, 11])
 	nascer = Vector3(n[0], 0, n[2])
 	porta_entrada = ponto_da_peca(porta, "porta_entrada") if porta != null else Vector3(0, 0, r_lote.end.y)
@@ -1058,6 +1126,27 @@ func montar_nav(trocada: ObjetoLoja = null, xf := Transform3D(), ignorar: Array 
 	return n
 
 
+## A grade de um andar de cima: a laje inteira, menos o vão das escadas e as peças de lá.
+func _montar_nav_de_cima(n: int) -> Navegacao:
+	var r := retangulo_lote()
+	var g := Navegacao.new(r, float(Dados.construcao.get("grade", 0.5)))
+	for o in passagens(n):
+		g.bloquear(o.global_position, o.tamanho, o.rotation.y, 0.1)
+	for o in pecas:
+		if is_instance_valid(o) and o.bloqueia and o.position.y > 2.5 and andar_de(o.position.y) == n:
+			g.bloquear(o.global_position, o.tamanho, o.rotation.y, float(Dados.peca(o.id_peca).get("folga_nav", Navegacao.FOLGA)))
+	return g
+
+
+## A grade do andar onde está o ponto.
+func nav_de(p: Vector3) -> Navegacao:
+	return _nav_do_andar(andar_de(p.y))
+
+
+func _nav_do_andar(n: int) -> Navegacao:
+	return nav if n <= 0 or n > _navs_cima.size() else _navs_cima[n - 1]
+
+
 ## Lugares pra esperar o lanche: células livres na frente do balcão, fora das duas filas,
 ## das mais perto do balcão pras mais longe, com 1 m entre um cliente e outro.
 func _calcular_espera(r_lote: Rect2) -> void:
@@ -1097,13 +1186,116 @@ func _perto_da_fila(c: Vector3, inicio: Vector3, largura: float) -> bool:
 	return (rel - frente_balcao * ao_longo).length() < largura
 
 
+## O caminho andando, com a altura em cada ponto. Em andares diferentes, junta: até a escada, a rampa dela, e o
+## resto no outro andar (uma escada por andar).
 func caminho(de: Vector3, ate: Vector3) -> Array[Vector3]:
 	if nav == null:
 		return [ate]
-	var c := nav.caminho(de, ate)
+	var c: Array[Vector3] = []
+	var alvo := andar_de(ate.y)
+	var aqui := de
+	var na_escada := _escada_embaixo_dos_pes(de)
+	if na_escada != null:  # no meio da subida: termina a rampa pro lado que interessa
+		var sobe := alvo > andar_de(na_escada.position.y)
+		var pontos := pontos_da_escada(na_escada, sobe)
+		c.append_array(pontos.slice(2))
+		aqui = c[-1]
+	var andar := andar_de(aqui.y)
+	while andar != alvo:
+		var sobe := alvo > andar
+		var esc := _escada_pro_andar(andar + 1 if sobe else andar, aqui, null, true)
+		if esc == null:  # não tem escada nenhuma: a obra não deixa acontecer com gente em cima (RegrasObra)
+			c.append(ate)
+			return c
+		var pontos := pontos_da_escada(esc, sobe)
+		c.append_array(_no_andar(andar, aqui, pontos[0]))
+		c.append_array(pontos.slice(1))
+		aqui = pontos[-1]
+		andar += 1 if sobe else -1
+	c.append_array(_no_andar(andar, aqui, ate))
+	return c
+
+
+func _no_andar(n: int, de: Vector3, ate: Vector3) -> Array[Vector3]:
+	var c := _nav_do_andar(n).caminho(de, ate)
 	if c.is_empty():
 		c.append(ate)  # sem caminho: vai em linha reta (não deveria acontecer; a construção valida)
+	for i in c.size():
+		c[i].y = ALTURA_ANDAR * n
 	return c
+
+
+## [chegada, começo da rampa, fim da rampa, saída]. Quem sobe vai por um lado e quem desce pelo outro.
+func pontos_da_escada(e: ObjetoLoja, subindo: bool) -> Array[Vector3]:
+	var x := e.tamanho.x * (0.22 if subindo else -0.22)
+	var z := e.tamanho.z / 2.0
+	var p: Array[Vector3] = [Vector3(x, 0, z + 0.3), Vector3(x, 0, z), Vector3(x, ALTURA_ANDAR, -z), Vector3(x, ALTURA_ANDAR, -z - 0.3)]
+	if not subindo:
+		p.reverse()
+	for i in p.size():
+		p[i] = e.to_global(p[i])
+	return p
+
+
+## A escada em que `p` está subindo ou descendo agora (fora do chão dos dois andares), ou null.
+func _escada_embaixo_dos_pes(p: Vector3) -> ObjetoLoja:
+	if absf(p.y - chao_em(p)) < 0.05:
+		return null
+	for e in escadas():
+		var l: Vector3 = e.to_local(p)
+		if absf(l.x) < e.tamanho.x / 2.0 + 0.1 and absf(l.z) < e.tamanho.z / 2.0 + 0.1 and l.y > 0.0 and l.y < ALTURA_ANDAR:
+			return e
+	return null
+
+
+## A escada que chega no andar `n` (dá pra pisar embaixo e em cima) mais perto de `p`, ou null. `aperta`: se só tem
+## escada com móvel na ponta, vale ela (se espreme, como no resto da loja).
+func _escada_pro_andar(n: int, p: Vector3, fora: ObjetoLoja = null, aperta := false) -> ObjetoLoja:
+	var melhor: ObjetoLoja = null
+	var menor := INF
+	for e in escadas():
+		if e == fora or andar_de(e.position.y) != n - 1 or e.has_meta("em_obra") or (construcao != null and construcao.objeto == e):
+			continue
+		var pontos := pontos_da_escada(e, true)
+		var d := Vector2(e.position.x - p.x, e.position.z - p.z).length()
+		if not _nav_do_andar(n - 1).livre(pontos[0]) or not _nav_do_andar(n).livre(pontos[3]):
+			if not aperta:
+				continue
+			d += 1000.0
+		if d < menor:
+			menor = d
+			melhor = e
+	return melhor
+
+
+## Tem escada em todos os andares entre um ponto e o outro?
+func liga_andares(a: Vector3, b: Vector3) -> bool:
+	var de := mini(andar_de(a.y), andar_de(b.y))
+	var ate := maxi(andar_de(a.y), andar_de(b.y))
+	for n in range(de + 1, ate + 1):
+		if _escada_pro_andar(n, a) == null:
+			return false
+	return true
+
+
+## O lugar livre mais perto de `p`, no chão do andar dele.
+func ponto_livre_perto(p: Vector3) -> Vector3:
+	var r := p if nav == null else nav_de(p).ponto_livre_perto(p)
+	return Vector3(r.x, chao_em(p), r.z)
+
+
+## Dá pra ir a pé da porta até `p` lá em cima?
+func _chega_la_em_cima(p: Vector3) -> bool:
+	var aqui := porta_entrada
+	for n in range(1, andar_de(p.y) + 1):
+		var e := _escada_pro_andar(n, aqui)
+		if e == null:
+			return false
+		var pontos := pontos_da_escada(e, true)
+		if not _nav_do_andar(n - 1).ligado(aqui, pontos[0]):
+			return false
+		aqui = pontos[3]
+	return nav_de(p).ligado(aqui, p)
 
 
 ## Ângulo (rotation.y) de quem olha de frente pro balcão, vindo do lado do cliente.
@@ -1140,7 +1332,7 @@ func _posicionar_funcionario(f: Node3D) -> void:
 ## Um móvel mudou de lugar: refaz caminhos e filas, todo mundo recalcula a rota, e salva.
 func layout_mudou() -> void:
 	Jogo.layout = layout
-	var assinatura := str(tem_andar2()) + str(escadas().map(func(e): return [e.position, snappedf(e.rotation.y, 0.01)]))
+	var assinatura := str(andares()) + str((passagens(1) + passagens(2)).map(func(e): return [e.position, snappedf(e.rotation.y, 0.01)]))
 	if assinatura != _assinatura_escadas:
 		_assinatura_escadas = assinatura
 		refazer_teto()  # escada nova/mudada: o vão da laje acompanha
@@ -1166,7 +1358,7 @@ func _funcionario_se_ajeita(f: Node3D) -> void:
 		return
 	if not is_instance_valid(f):
 		return
-	if not nav.livre(f.global_position) and _tem_movel_em(f.global_position):
+	if f.global_position.y < 0.3 and not nav.livre(f.global_position) and _tem_movel_em(f.global_position):
 		var p := nav.ponto_livre_perto(f.global_position)
 		f.global_position = Vector3(p.x, f.global_position.y, p.z)
 	var rota: Array = f.get("_rota")
@@ -1314,6 +1506,8 @@ func _montar_rival() -> void:
 		rival = Rival.new()
 		add_child(rival)
 		rival.montar()
+		if cidade != null:  # o Bigode fica em frente à MATRIZ; da filial ele é só mais um prédio no lugar dele
+			rival.transform = Cidade.da_matriz() * rival.transform
 	rival.atualizar()
 
 
@@ -1351,14 +1545,7 @@ func _preparar_dia() -> void:
 	for s in sujeiras:
 		s.queue_free()
 	sujeiras.clear()
-	for solto in get_tree().get_nodes_in_group(ItemSolto.GRUPO):  # de noite: comida largada vai pro lixo, caixa volta pro estoque
-		var it: Dictionary = (solto as ItemSolto).item
-		if str(it.get("tipo", "")) == "caixa":
-			for ing in [str(it["ingrediente"])] + (it.get("pilha", []) as Array):
-				Jogo.devolver_caixa_a_reserva(str(ing))
-		elif str(it.get("tipo", "")) == "bandeja":
-			ferramenta_devolvida("bandeja")  # de manhã ela está de volta na prateleira
-		solto.queue_free()
+	guardar_soltos()
 	for p in pratos_na_mesa:  # de noite a louça que sobrou é lavada
 		if is_instance_valid(p):
 			p.queue_free()
@@ -1367,6 +1554,18 @@ func _preparar_dia() -> void:
 	tempo_dia = 0.0
 	porta.fechar()
 	Eventos.pedidos_mudaram.emit()
+
+
+## De noite, ou saindo pra outra unidade: comida largada vai pro lixo, caixa volta pro estoque.
+func guardar_soltos() -> void:
+	for solto in get_tree().get_nodes_in_group(ItemSolto.GRUPO):
+		var it: Dictionary = (solto as ItemSolto).item
+		if str(it.get("tipo", "")) == "caixa":
+			for ing in [str(it["ingrediente"])] + (it.get("pilha", []) as Array):
+				Jogo.devolver_caixa_a_reserva(str(ing))
+		elif str(it.get("tipo", "")) == "bandeja":
+			ferramenta_devolvida("bandeja")  # de manhã ela está de volta na prateleira
+		solto.queue_free()
 
 
 ## Dia em que a filial do Bigode abre: ele mesmo vem até o seu balcão (de braços pra trás) e vai embora
@@ -1670,7 +1869,7 @@ func maquina_do_sabor(sabor: String) -> MaquinaBebida:
 ## Tem alguém dessa função na equipe?
 func tem_funcao(funcao: String) -> bool:
 	for f in funcionarios_nos:
-		if is_instance_valid(f) and str(f.dados.get("funcao", "")) == funcao:
+		if is_instance_valid(f) and str(f.dados.get("funcao", "")) == funcao and not Carreira.em_treino(f.dados):
 			return true
 	return false
 
@@ -1912,6 +2111,8 @@ func mesa_do_lugar(p: Vector3) -> ObjetoLoja:
 		if str(cat.get("papel", "")) == "balcao" or str(cat.get("grupo", "salao")) != "salao":
 			continue
 		var local: Vector3 = (o as ObjetoLoja).to_local(p)
+		if absf(local.y) > 1.5:
+			continue  # é de outro andar
 		var t: Vector3 = (o as ObjetoLoja).tamanho
 		var d := Vector2(maxf(absf(local.x) - t.x / 2.0, 0.0), maxf(absf(local.z) - t.z / 2.0, 0.0)).length()
 		if d < menor:
@@ -1924,7 +2125,10 @@ func _chave_assento(obj: ObjetoLoja, k: int) -> String:
 	return "%d:%d" % [obj.get_instance_id(), k]
 
 
+const CHANCE_ANDAR_CIMA := 0.3
+
 ## Reserva o lugar livre (com mesa e espaço pro prato) mais perto do balcão. false = não tem: espera em pé.
+## Lá em cima só com escada: quando o térreo enche, ou de vez em quando por gosto.
 func reservar_assento(c: Cliente) -> bool:
 	if not c.assento.is_empty():
 		return true
@@ -1932,8 +2136,11 @@ func reservar_assento(c: Cliente) -> bool:
 		return false
 	var opcoes: Array = []
 	for o in pecas:
-		if not is_instance_valid(o) or not o.visible or not Dados.peca(o.id_peca).has("assento") or o.position.y > 2.5:
-			continue  # 2º andar: por enquanto cliente não sobe a escada
+		if not is_instance_valid(o) or not Dados.peca(o.id_peca).has("assento"):
+			continue
+		var andar := andar_de(o.position.y)
+		if not o.visible and andar <= _andar_a_vista():
+			continue  # na mão do jogador (escondida por ser de um andar de cima não conta)
 		if o.has_meta("em_obra"):
 			continue  # o jogador está mudando essa cadeira de lugar agora
 		var lugares := lugares_de(o)
@@ -1946,12 +2153,18 @@ func reservar_assento(c: Cliente) -> bool:
 				continue
 			if not Superficie.lugar_perto(self, mesa, p, Vector2(Superficie.CELULA, Superficie.CELULA)).get("ok", false):
 				continue  # mesa sem espaço (louça suja, enfeite...)
-			opcoes.append({"obj": o, "k": k, "mesa": mesa, "pos": p,
+			if andar > 0 and not _chega_la_em_cima(p):
+				continue
+			opcoes.append({"obj": o, "k": k, "mesa": mesa, "pos": p, "andar": andar,
 				"altura": float(Dados.peca(o.id_peca)["assento"].get("altura", 0.45)),
 				"fundo": o.tamanho.z / 2.0 + o.to_local(p).z,  # do lugar até o encosto (a frente da cadeira é +Z)
-				"d": Vector2(p.x - ponto_pedido.x, p.z - ponto_pedido.z).length()})
+				"d": Vector2(p.x - ponto_pedido.x, p.z - ponto_pedido.z).length() + 8.0 * andar})
 	if opcoes.is_empty():
 		return false
+	var de_cima := opcoes.filter(func(op): return op["andar"] > 0)
+	if not de_cima.is_empty() and de_cima.size() < opcoes.size():
+		var sobe := _rng.randf() < CHANCE_ANDAR_CIMA
+		opcoes = de_cima if sobe else opcoes.filter(func(op): return op["andar"] == 0)
 	# mesa enfeitada atrai: cada 10% de gorjeta a mais "encurta" o caminho em 1 m
 	var orn := enfeites()
 	for op in opcoes:
@@ -2044,6 +2257,8 @@ func louca_suja_perto(p: Vector3, quem: Node = null) -> PratoNaMesa:
 	for pr in pratos_na_mesa:
 		if not is_instance_valid(pr) or not (pr as PratoNaMesa).sujo:
 			continue
+		if quem != null and not liga_andares(p, (pr as Node3D).global_position):
+			continue  # sem escada até lá, quem recolhe é o jogador
 		if pr.has_meta("garcom") and is_instance_valid(pr.get_meta("garcom")) and pr.get_meta("garcom") != quem:
 			continue
 		var d := (pr as Node3D).global_position.distance_to(p)

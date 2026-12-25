@@ -5,7 +5,9 @@ extends Funcionario
 ## - atendente: fica atrás do caixa, anota o pedido de quem chega no balcão e passa pro cozinheiro
 ##   (sem cozinheiro, o pedido vira ticket do jogador, igual a quando o jogador anota);
 ## - garçom: pega o lanche pronto na janela, serve a bebida pedida na máquina e leva pro cliente;
-## - zelador: varre a sujeira do salão (com a vassoura dele, a do suporte continua do jogador).
+## - zelador: varre a sujeira do salão (com a vassoura dele, a do suporte continua do jogador);
+## - gerente: leva da geladeira pra estação o que está acabando, acalma quem está perdendo a paciência, e só de
+##   estar na loja (fora de curso) deixa a equipe mais rápida (Carreira.mult_lideranca).
 
 var _lanche: Dictionary = {}  # garçom: o lanche na mão (com o número do pedido)
 var _pronto_alvo: LanchePronto = null
@@ -44,6 +46,22 @@ var _t_anim := 0.0
 var _escala_maos_ok := false
 
 
+var _tropeco := 0.0  # garçom que se atrapalhou: segundos andando devagar
+
+
+func _andar(delta: float) -> void:
+	_tropeco = maxf(_tropeco - delta, 0.0)
+	super(delta * (0.3 if _tropeco > 0.0 else 1.0))
+
+
+## Curso ou demissão: larga tudo e devolve o que estava carregando.
+func _parar_tudo() -> void:
+	_ao_chegar = Callable()
+	if not _lanche.is_empty() and _cliente_valido(["esperando"]):
+		loja.deixar_lanche_pronto(_lanche)
+	_largar_tudo()
+
+
 func funcao() -> String:
 	return str(dados.get("funcao", ""))
 
@@ -54,6 +72,8 @@ func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
+	if _ver_treino():
+		return
 	_tempo -= delta
 	_t_anim += delta
 	var andando := not _rota.is_empty()
@@ -78,10 +98,13 @@ func _process(delta: float) -> void:
 		"atendente": _atender()
 		"garcom": _servir_mesa(andando)
 		"zelador": _zelar(andando)
+		"gerente": _gerenciar(andando)
 
 
 func _tempo_de(chave: String, padrao: float) -> float:
-	return float(funcao_dados.get(chave, padrao)) * _mult_tempo()
+	# a habilidade daquela tarefa, além do ritmo dele; quem se atrapalha demora quase o dobro
+	var oficio := {"tempo_anotar": "organizacao", "tempo_varrer": "limpeza", "tempo_repor": "organizacao", "tempo_conversa": "atendimento"}
+	return float(funcao_dados.get(chave, padrao)) * _mult_oficio(str(oficio.get(chave, ""))) * (1.8 if _erra() else 1.0)
 
 
 # --- Atendente ------------------------------------------------------------------
@@ -109,7 +132,9 @@ func _atender() -> void:
 			elif _tempo <= 0.0:
 				cliente.reservado = false
 				loja.anotar_pedido(cliente, "atendente")
-				Carreira.ganhar(dados)
+				# simpatia no balcão: quem foi bem atendido espera mais tranquilo
+				cliente.paciencia = minf(cliente.paciencia + cliente.paciencia_max * 0.003 * maxf(Carreira.atributo(dados, "atendimento") - 40.0, 0.0), cliente.paciencia_max)
+				Carreira.fez(dados, "anotar")
 				cliente = null
 				estado = "livre"
 
@@ -134,10 +159,7 @@ func _servir_mesa(andando: bool) -> void:
 				_louca = loja.louca_suja_perto(global_position, self)
 				_louca.set_meta("garcom", self)
 				estado = "recolhendo"
-				var perto := _louca.global_position
-				if loja.nav != null:
-					perto = loja.nav.ponto_livre_perto(perto)
-				_ir(Funcionario._no_chao(perto), _recolher_louca)
+				_ir(loja.ponto_livre_perto(_louca.global_position), _recolher_louca)
 			elif global_position.distance_to(posto()) > 0.3:
 				_ir(posto(), Callable())
 		"recolhendo":
@@ -207,7 +229,7 @@ func _pegar_da_janela() -> void:
 	if cliente.pedido.bebida != "" and str(_lanche.get("bebida", "")) == "" and is_instance_valid(m):
 		estado = "servindo"
 		_bico = -1
-		_ir(Funcionario._no_chao(loja.ponto_da_peca(m, "ponto_uso")), Callable())
+		_ir(_no_chao(loja.ponto_da_peca(m, "ponto_uso")), Callable())
 	else:
 		_buscar_extra_ou_levar()
 
@@ -222,7 +244,7 @@ func _buscar_extra_ou_levar() -> void:
 		_levar_ao_cliente()
 		return
 	estado = "pegando_extra"
-	_ir(Funcionario._no_chao(est.ponto_uso()), _pegou_extra.bind(est))
+	_ir(_no_chao(est.ponto_uso()), _pegou_extra.bind(est))
 
 
 func _pegou_extra(est: VitrineExtras) -> void:
@@ -242,18 +264,20 @@ func _levar_ao_cliente() -> void:
 		_largar_tudo()
 		return
 	estado = "levando"
-	var c := cliente
-	var de := global_position - c.global_position
+	_tropeco = 1.6 if _erra() else 0.0  # atrapalhado: equilibra a bandeja antes de seguir
+	# ainda a caminho da mesa (ou subindo a escada): encontra ele no lugar
+	var onde: Vector3 = cliente.assento["pos"] if not cliente.assento.is_empty() and not cliente.sentado else cliente.global_position
+	var de := global_position - onde
 	de.y = 0
-	var alvo := c.global_position + (de.normalized() if de.length() > 0.01 else Vector3.BACK) * 0.8
-	_ir(Funcionario._no_chao(alvo), _entregar)
+	var alvo := onde + (de.normalized() if de.length() > 0.01 else Vector3.BACK) * 0.8
+	_ir(_no_chao(alvo), _entregar)
 
 
 func _recolher_louca() -> void:
 	if is_instance_valid(_louca) and loja.pratos_na_mesa.has(_louca):
 		_olhar(_louca.global_position)
 		_louca.recolher()
-		Carreira.ganhar(dados)
+		Carreira.fez(dados, "recolher")
 	_louca = null
 	estado = "livre"
 
@@ -261,8 +285,8 @@ func _recolher_louca() -> void:
 func _entregar() -> void:
 	if _cliente_valido(["esperando"]):
 		_olhar(cliente.global_position)
-		cliente.receber_lanche(_lanche, float(_lanche.get("gorjeta_mult", 1.0)) * Carreira.mult_gorjeta(dados))
-		Carreira.ganhar(dados)
+		cliente.receber_lanche(_lanche, float(_lanche.get("gorjeta_mult", 1.0)) * Carreira.mult_gorjeta(dados) * float(trait_dados.get("gorjeta_mult", 1.0)))
+		Carreira.fez(dados, "servir")
 	_lanche = {}
 	_mostrar_na_mao()
 	cliente = null
@@ -332,7 +356,7 @@ func _zelar(andando: bool) -> void:
 				estado = "indo_varrer"
 				var de := global_position - s.global_position
 				de.y = 0
-				_ir(Funcionario._no_chao(s.global_position + (de.normalized() if de.length() > 0.01 else Vector3.BACK) * 0.55),
+				_ir(_no_chao(s.global_position + (de.normalized() if de.length() > 0.01 else Vector3.BACK) * 0.55),
 					_comecar_a_varrer)
 			elif global_position.distance_to(posto()) > 0.3:
 				_ir(posto(), Callable())
@@ -347,14 +371,14 @@ func _zelar(andando: bool) -> void:
 				# zelador profissional: a pá recolhe (nada de sair voando); a mancha some no pano
 				var esfregou := estado == "esfregando"
 				loja.sujeira_limpa(_sujeira, self, "esfregada" if esfregou else "pa")
-				Carreira.ganhar(dados)
+				Carreira.fez(dados, "esfregar" if esfregou else "varrer")
 				_sujeira = null
 				estado = "livre"
 				_guardar_balde(-1.0)  # o balde vai embora; a placa fica até o chão secar
 				_ferramentas_de_sempre()
 				if esfregou and is_instance_valid(_placa):
 					estado = "secando"
-					_tempo = 3.0
+					_tempo = 3.0 * Carreira.mult_oficio(dados, "organizacao")
 		"secando":
 			# espera o chão secar do lado e depois vai buscar a placa
 			if _tempo <= 0.0:
@@ -365,7 +389,7 @@ func _zelar(andando: bool) -> void:
 				_tempo = 0.0
 				var de := global_position - _placa.global_position
 				de.y = 0
-				_ir(Funcionario._no_chao(_placa.global_position + (de.normalized() if de.length() > 0.01 else Vector3.BACK) * 0.45),
+				_ir(_no_chao(_placa.global_position + (de.normalized() if de.length() > 0.01 else Vector3.BACK) * 0.45),
 					_pegar_placa)
 		"buscando_placa", "levando_placa":
 			if not andando and _tempo <= -8.0:
@@ -387,6 +411,7 @@ func _zelar(andando: bool) -> void:
 				if is_instance_valid(porta):
 					porta.arremessar_saco(mao_d.global_position if mao_d != null else global_position + Vector3(0, 1.2, 0))
 				_saco = false
+				Carreira.fez(dados, "lixo")
 				estado = "livre"
 				_ferramentas_de_sempre()
 
@@ -420,7 +445,7 @@ func _comecar_a_varrer() -> void:
 		loja.add_child(_balde_chao)
 		var pra_mancha := (_sujeira.global_position - global_position) * Vector3(1, 0, 1)
 		var lado_balde := pra_mancha.normalized().cross(Vector3.UP) if pra_mancha.length() > 0.01 else global_transform.basis.x
-		_balde_chao.global_position = Funcionario._no_chao(global_position + lado_balde * 0.5 - pra_mancha.normalized() * 0.1)
+		_balde_chao.global_position = _no_chao(global_position + lado_balde * 0.5 - pra_mancha.normalized() * 0.1)
 		_balde_chao.scale = Vector3.ONE * 0.2
 		_balde_chao.create_tween().tween_property(_balde_chao, "scale", Vector3.ONE, 0.2).set_trans(Tween.TRANS_BACK)
 		return
@@ -531,13 +556,154 @@ func _pegar_saco() -> void:
 	_tempo = 0.0
 	var porta: Porta = loja.porta
 	var dentro: Vector3 = (loja.ponto_pedido - porta.global_position) * Vector3(1, 0, 1)
-	_ir(Funcionario._no_chao(porta.global_position + dentro.normalized() * 0.9), _arremessar)
+	_ir(_no_chao(porta.global_position + dentro.normalized() * 0.9), _arremessar)
 
 
 func _arremessar() -> void:
 	_olhar(loja.porta.global_position)
 	estado = "arremessando"
 	_tempo = 0.35
+
+
+# --- Gerente ----------------------------------------------------------------------
+
+var _caixas: Array = []  # ingredientes das caixas nos braços
+var _ronda := 0.0  # segundos até andar de novo pela loja
+
+
+func _gerenciar(andando: bool) -> void:
+	match estado:
+		"livre":
+			_rotulo.text = _titulo()
+			_ronda -= get_process_delta_time()
+			if andando:
+				return
+			if _ir_repor() or _ir_acalmar():
+				return
+			if _ronda <= 0.0 and (Jogo.fase == "aberta" or Jogo.fase == "fechando"):
+				_ronda = _rng.randf_range(5.0, 9.0)
+				_ir(_ponto_da_ronda(), Callable())
+			elif Jogo.fase == "fechada" and global_position.distance_to(posto()) > 0.3:
+				_ir(posto(), Callable())
+		"buscando_caixa", "levando_caixa":
+			_rotulo.text = _titulo() + ("\n" + ", ".join(_caixas.map(func(i): return Dados.nome_ingrediente(i))) if not _caixas.is_empty() else "")
+			if not andando and _tempo <= -8.0:
+				_largar_tudo()  # travou no caminho: desiste
+		"repondo":
+			if _tempo <= 0.0:
+				for ing in _caixas:
+					Jogo.repor_estacao(ing)
+					Carreira.fez(dados, "repor")
+				dados["repostos"] = int(dados.get("repostos", 0)) + _caixas.size()
+				Visuais.tocar("repor", -4.0)
+				_caixas.clear()
+				_mostrar_caixas()
+				estado = "livre"
+		"indo_acalmar":
+			if not _cliente_valido(["esperando"]):
+				_largar_tudo()
+			elif not andando and _tempo <= -8.0:
+				_largar_tudo()
+		"acalmando":
+			_rotulo.text = _titulo() + "\n" + Dados.t("gerente_conversa")
+			if not _cliente_valido(["esperando"]):
+				_largar_tudo()
+			elif _tempo <= 0.0:
+				# até meia paciência de volta, conforme o jeito com gente
+				cliente.paciencia = minf(maxf(cliente.paciencia, 0.0) + cliente.paciencia_max * (0.12 + 0.004 * Carreira.atributo(dados, "atendimento")), cliente.paciencia_max)
+				cliente.set_meta("gerente", true)
+				Carreira.fez(dados, "conversar")
+				cliente = null
+				estado = "livre"
+
+
+## Quanto pode faltar na estação antes de ele repor: quem administra bem se adianta.
+func _limite_repor() -> float:
+	return Jogo.capacidade_estacao() * (0.2 + 0.004 * Carreira.atributo(dados, "administracao"))
+
+
+func _proximo_pra_repor() -> String:
+	var ing := Jogo.ingrediente_para_repor(_caixas)
+	return ing if ing != "" and int(Jogo.estoque_estacao.get(ing, 0)) <= _limite_repor() else ""
+
+
+func _geladeira() -> ObjetoLoja:
+	for p in loja.pecas:
+		if is_instance_valid(p) and p is Geladeira:
+			return p
+	return null
+
+
+func _ir_repor() -> bool:
+	var g := _geladeira()
+	if g == null or loja.bancada == null or _proximo_pra_repor() == "":
+		return false
+	estado = "buscando_caixa"
+	_tempo = 0.0
+	_ir(_ponto_de(g), _pegar_caixas)
+	return true
+
+
+## Administração 50 leva duas caixas por viagem; 80, três.
+func _pegar_caixas() -> void:
+	var adm := Carreira.atributo(dados, "administracao")
+	for i in 1 + int(adm >= 50.0) + int(adm >= 80.0):
+		var ing := _proximo_pra_repor()
+		if ing == "" or not Jogo.tirar_caixa_da_reserva(ing):
+			break
+		_caixas.append(ing)
+	if _caixas.is_empty():
+		estado = "livre"
+		return
+	Visuais.tocar("geladeira_abrindo", -6.0)
+	_mostrar_caixas()
+	estado = "levando_caixa"
+	_tempo = 0.0
+	_ir(_ponto_de(loja.bancada), func():
+		estado = "repondo"
+		_tempo = _tempo_de("tempo_repor", 1.8) * _caixas.size())
+
+
+func _mostrar_caixas() -> void:
+	if _na_mao != null:
+		_na_mao.queue_free()
+		_na_mao = null
+	_por_na_mao("esquerdo", "bloquinho_pedido" if _caixas.is_empty() else "")
+	if _caixas.is_empty():
+		return
+	_na_mao = Node3D.new()
+	for i in _caixas.size():
+		var c := Visuais.modelo("prop", "caixa_papelao", "", Vector3(0.32, 0.22, 0.26), {"cor": Color("#B08A5A")})
+		c.position.y = 0.23 * i
+		_na_mao.add_child(c)
+	_na_mao.position = Vector3(0, 0.5, -0.42)
+	add_child(_na_mao)
+
+
+## Cliente esperando com menos de um terço da paciência (uma conversa por cliente).
+func _ir_acalmar() -> bool:
+	for c in loja.esperando:
+		if is_instance_valid(c) and c.estado == "esperando" and not c.has_meta("gerente") and c.paciencia < c.paciencia_max * 0.35:
+			cliente = c
+			estado = "indo_acalmar"
+			_tempo = 0.0
+			var de: Vector3 = (global_position - c.global_position) * Vector3(1, 0, 1)
+			var alvo: Vector3 = c.global_position + (de.normalized() if de.length() > 0.01 else Vector3.BACK) * 0.8
+			_ir(loja.ponto_livre_perto(alvo), func():
+				if _cliente_valido(["esperando"]):
+					_olhar(cliente.global_position)
+					estado = "acalmando"
+					_tempo = _tempo_de("tempo_conversa", 1.4))
+			return true
+	return false
+
+
+## Um ponto livre do salão ou a cozinha, pra passar o olho em tudo.
+func _ponto_da_ronda() -> Vector3:
+	if _rng.randf() < 0.3 and loja.bancada != null:
+		return _ponto_de(loja.bancada)
+	var p: Vector3 = loja.ponto_pedido + loja.frente_balcao * _rng.randf_range(1.2, 3.8) + Vector3(_rng.randf_range(-3.0, 3.0), 0, 0)
+	return loja.ponto_livre_perto(p)
 
 
 # --- Comum ------------------------------------------------------------------------
@@ -547,16 +713,18 @@ func posto() -> Vector3:
 	match funcao():
 		"atendente":
 			if loja.caixa != null and is_instance_valid(loja.caixa):
-				return Funcionario._no_chao(loja.caixa.global_position - loja.frente_balcao * 0.75)
-			return Funcionario._no_chao(loja.ponto_pedido - loja.frente_balcao * 1.5)
+				return _no_chao(loja.caixa.global_position - loja.frente_balcao * 0.75)
+			return _no_chao(loja.ponto_pedido - loja.frente_balcao * 1.5)
 		"garcom":
 			var j := loja.janela_entrega() as ObjetoLoja
 			if j != null:
 				return _lado_salao(j, 1.1)
+		"gerente":
+			return _no_chao(loja.ponto_pedido + loja.frente_balcao * 1.6 + loja.frente_balcao.cross(Vector3.UP) * 1.4)
 		"zelador":
 			if loja.suporte_vassoura != null and is_instance_valid(loja.suporte_vassoura):
-				return Funcionario._no_chao(loja.ponto_da_peca(loja.suporte_vassoura, "ponto_uso"))
-	return Funcionario._no_chao(loja.ponto_pedido + loja.frente_balcao * 2.5)
+				return _no_chao(loja.ponto_da_peca(loja.suporte_vassoura, "ponto_uso"))
+	return _no_chao(loja.ponto_pedido + loja.frente_balcao * 2.5)
 
 
 ## Ponto na frente da peça, do lado do salão (onde ficam os clientes).
@@ -565,7 +733,7 @@ func _lado_salao(obj: Node3D, distancia: float) -> Vector3:
 	var para_salao: Vector3 = loja.ponto_pedido - obj.global_position
 	if frente.dot(para_salao) < 0.0:
 		frente = -frente
-	return Funcionario._no_chao(obj.global_position + frente * distancia)
+	return _no_chao(obj.global_position + frente * distancia)
 
 
 func _olhar(p: Vector3) -> void:
@@ -595,6 +763,11 @@ func _largar_tudo() -> void:
 	if _bico >= 0 and is_instance_valid(m):
 		m.tirar(_bico)  # copo de pedido abandonado: fora
 	_bico = -1
+	for ing in _caixas:
+		Jogo.devolver_caixa_a_reserva(ing)
+	_caixas.clear()
+	if funcao() == "gerente":
+		_mostrar_caixas()
 	_pronto_alvo = null
 	_sujeira = null
 	cliente = null
@@ -645,7 +818,7 @@ func _montar_maos() -> void:
 	match funcao():
 		"zelador": _por_na_mao("direito", "vassoura")
 		"garcom": _por_na_mao("esquerdo", "bandeja_garcom")
-		"atendente": _por_na_mao("esquerdo", "bloquinho_pedido")
+		"atendente", "gerente": _por_na_mao("esquerdo", "bloquinho_pedido")
 
 
 func _ferramenta_na_mao(lado: String) -> Node3D:
@@ -730,6 +903,14 @@ func _animar_bracos() -> void:
 			_pose.segurar("esquerdo", Vector3(0.2, 0.08 + sin(t * 2.0) * 0.015, 1.0))
 			if estado == "servindo":
 				_pose.segurar("direito", Vector3(-0.05, -0.2, 1.0))
+		"gerente":
+			if not _caixas.is_empty():
+				_pose.segurar("direito", Vector3(-0.05, -0.25, 1.0))
+				_pose.segurar("esquerdo", Vector3(0.05, -0.25, 1.0))
+			else:
+				_pose.segurar("esquerdo", Vector3(0.3, -0.4, 0.8))
+				if estado == "acalmando":
+					_pose.segurar("direito", Vector3(-0.3, 0.1 + sin(t * 6.0) * 0.15, 0.8))
 		"atendente":
 			_pose.segurar("esquerdo", Vector3(0.35, -0.25, 1.0))
 			if estado == "anotando":

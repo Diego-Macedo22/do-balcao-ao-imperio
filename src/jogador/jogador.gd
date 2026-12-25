@@ -120,7 +120,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("interagir") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		interagir()
 	elif event.is_action_pressed("interagir_tecla"):
-		interagir()
+		if moto == null or not moto.freio_apertado():  # Espaço andando de moto é o freio
+			interagir()
 	elif event.is_action_pressed("soltar"):
 		soltar_item()
 	elif event.is_action_pressed("mover"):
@@ -149,7 +150,9 @@ func _camera_na_moto(delta: float) -> void:
 		olhar_moto.x = lerpf(olhar_moto.x, 0.0, 1.0 - exp(-2.2 * delta))
 	var v := clampf(absf(moto.velocidade) / 16.0, 0.0, 1.0)
 	var suave := 1.0 - exp(-5.0 * delta)
-	camera.rotation = Vector3(_pitch, olhar_moto.x, lerpf(camera.rotation.z, 0.0 if Acesso.calma else -moto.inclinacao * 0.3 * cos(olhar_moto.x), suave))
+	if moto.transicao >= 1.0:
+		camera.position = MotoJogador.OLHO + moto.olho_no_grau()
+	camera.rotation = Vector3(_pitch + moto.vista_no_grau() * cos(olhar_moto.x), olhar_moto.x, lerpf(camera.rotation.z, 0.0 if Acesso.calma else -moto.inclinacao * 0.3 * cos(olhar_moto.x), suave))
 	camera.fov = lerpf(camera.fov, FOV + (0.0 if Acesso.calma else 9.0 * v * v), 1.0 - exp(-2.5 * delta))
 	moto.mostrar_maos(not de_cima())
 

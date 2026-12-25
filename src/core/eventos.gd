@@ -11,6 +11,7 @@ signal mao_mudou()
 signal estoque_mudou()
 signal reputacao_mudou(valor: float)
 signal funcionario_contratado(dados: Dictionary)
+signal funcionario_saiu(dados: Dictionary)  # demitido ou transferido pra outra unidade
 
 
 func avisar(texto: String, tipo: String = "info") -> void:
@@ -23,3 +24,5 @@ signal xp_mudou(xp: int, nivel: int)
 signal nivel_subiu(nivel: int)
 signal marco(id: String)  # momentos de vinheta: "meta" (bateu a meta do dia), "primeiro" (primeiro cliente do jogo)
 signal desbloqueio(tipo: String, id: String)  # tipo: "ingrediente" ou "equipamento"
+signal imperio_mudou()  # terreno, obra, filial ou equipe de outra unidade
+signal unidade_mudou(id: String)  # o jogador foi pra outra unidade: a loja tem que ser montada de novo

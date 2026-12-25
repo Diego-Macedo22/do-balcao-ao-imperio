@@ -28,7 +28,15 @@ const ALTURA_RUA := -0.25  # y do asfalto da cidade no espaço da loja (com esta
 const ALTURA_CALCADA := -0.07  # o gramado fica 6 cm acima: -0,01, logo abaixo do piso da loja (0)
 const FUNDO := -1.5  # pra onde desce o plano de segurança da loja: abaixo da rua, da areia e do mar
 const LIVRE := Rect2(-16, -12, 32, 40)  # x, z: o lote, a calçada e a rua da loja; nada da cidade aqui
+const PORTA_FILIAL := Vector3(0, -0.05, 0)  # o marcador de terreno é o meio do lote (a rua dele também começa em z 13)
+const LIVRE_FILIAL := Rect2(-8.6, -9.4, 17.2, 22.2)  # o terreno comprado: 14 × 18 m e a calçada dele
 
+## Marcador que fica na porta da loja: "loja" (a matriz) ou "terrenoNN" (a filial onde o jogador está).
+## A loja nunca sai da origem: quem anda e gira é a cidade inteira.
+static var origem := "loja"
+
+const SO_DE_PERTO := ["banco_praca"]  # não existe nos níveis leves: some sozinho, pelo tamanho
+const RIGOR := 0.35  # o erro que o simplificador conta (posição + normal) é bem maior que o que se vê na casa
 const CELULA := 50.0  # metros: tamanho da célula das casas e árvores
 const FOLGA := 6.0  # metros: histerese das trocas (andar pra lá e pra cá não fica piscando)
 
@@ -37,6 +45,7 @@ var marcadores: Dictionary = {}  # nome -> {"pos": Vector3, "giro": float, "extr
 var instancias := 0  # quantas casas/árvores/peças o MultiMesh montou (pro teste e pra medir)
 static var _malhas: Dictionary = {}  # caminho do .glb -> Mesh (mesclada, uma vez por jogo)
 
+var _miudos: Array = []  # [nó, tamanho] do que só existe de perto e some pelo tamanho (banco, placa, floreira)
 var _inteiras: Array[GeometryInstance3D] = []
 var _celulas: Array[GeometryInstance3D] = []  # leve por célula
 var _pedacos: Array[GeometryInstance3D] = []  # leve por pedaço
@@ -44,6 +53,7 @@ var _lojas: Array = []  # [inteira, média, raio] das lojas sempre carregadas
 var _contatos: Array[GeometryInstance3D] = []  # sombra no pé das paredes, por pedaço
 var _mat_chao: StandardMaterial3D
 var _portal := PortalCidade.new()
+var mobiliario := MobiliarioCidade.new()  # placas de rua, floreiras, lixeiras e hidrantes
 var _teto_do_vao: Node = null  # o teto muda quando a escada muda: hora de refazer os vãos
 var _lote_do_vao := Rect2()
 
@@ -57,6 +67,8 @@ func montar() -> void:
 	name = "Cidade"
 	perto = _alcance()
 	Graficos.mudou.connect(_on_graficos)
+	Graficos.detalhe_mudou.connect(func(_f: float): definir_perto(_alcance()))
+	Graficos.pode_medir = _jogando
 	var chao: Node3D = (load(CHAO) as PackedScene).instantiate()
 	transform = _encaixe(chao)
 	add_child(chao)
@@ -77,7 +89,7 @@ func montar() -> void:
 			alturas[str(it["nome"])] = float(it["z"])
 		var corpo := StaticBody3D.new()
 		for mi: MeshInstance3D in predios:
-			if str(mi.name).begins_with("predio_da_loja") or no_lote(transform * _pos_no_glb(mi, lojas)):
+			if no_lote(transform * _pos_no_glb(mi, lojas)):  # na filial, o prédio da matriz aparece no lugar dele
 				mi.visible = false  # a do jogador: a de verdade é a nossa
 				continue
 			mi.position.y = alturas.get(str(mi.name), mi.position.y)
@@ -85,12 +97,21 @@ func montar() -> void:
 			_montar_loja(mi, niveis)
 		lojas.add_child(corpo)
 	_montar_pedacos(dados, niveis.get_meta("leve"), niveis.get_meta("contato", {}))
+	mobiliario.montar(self)
 	definir_perto(perto)
 	if not RenderingServer.frame_pre_draw.is_connected(_antes_de_desenhar):
 		RenderingServer.frame_pre_draw.connect(_antes_de_desenhar)
 
 
+## O tempo de quadro de agora conta pro detalhe adaptativo? (tela aberta e modo obra desenham outra coisa)
+func _jogando() -> bool:
+	var loja := get_parent() as Loja
+	return loja != null and loja.jogador != null and not loja.jogador.bloqueado and loja.modo_obra == null
+
+
 func _exit_tree() -> void:
+	if Graficos.pode_medir == _jogando:
+		Graficos.pode_medir = Callable()
 	if RenderingServer.frame_pre_draw.is_connected(_antes_de_desenhar):
 		RenderingServer.frame_pre_draw.disconnect(_antes_de_desenhar)
 
@@ -99,11 +120,13 @@ func _exit_tree() -> void:
 ## ainda aparece célula por célula. Muda com a qualidade gráfica.
 func definir_perto(m: float) -> void:
 	perto = m
-	var inteiro := float(Graficos.perfil().get("cidade_detalhe", 150.0)) * 0.68  # a casa mais perto da troca fica uns 35 m antes
+	var inteiro := Graficos.distancia_cidade("cidade_detalhe") * 0.68  # a casa mais perto da troca fica uns 35 m antes
 	for g in _inteiras:
 		_faixa(g, 0.0, 0.0 if g.has_meta("com_leve") else inteiro)
 	for g in _celulas:
 		_faixa(g, inteiro, 0.0)
+	for mi in _miudos:
+		_some_com_a_distancia(mi[0], minf(mi[1] * Graficos.distancia_cidade("cidade_miudo"), inteiro))
 	for l in _lojas:
 		_faixa(l[0], 0.0, inteiro + l[2])
 		_faixa(l[1], inteiro + l[2], 0.0)
@@ -121,12 +144,36 @@ static func _faixa(g: GeometryInstance3D, de: float, ate: float) -> void:
 	g.visibility_range_end_margin = FOLGA if ate > 0.0 else 0.0
 
 
+## Miudeza: some a uma distância proporcional ao tamanho. O último quinto do caminho é um pontilhado
+## (distance_fade por pixel: funciona no renderizador Compatibility; o fade do visibility_range, não).
+func _some_com_a_distancia(g: GeometryInstance3D, ate: float) -> void:
+	_faixa(g, 0.0, ate + g.get_aabb().size.length() / 2.0)
+	var mat := g.material_override as BaseMaterial3D
+	if mat != null:
+		mat.distance_fade_max_distance = ate * 0.8
+		mat.distance_fade_min_distance = ate
+
+
+## Registra um nó como miudeza de `tamanho` metros. O material é duplicado: a distância é só dele.
+func miudeza(g: GeometryInstance3D, mat: Material, tamanho: float) -> void:
+	var m := mat.duplicate() as BaseMaterial3D
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+	g.material_override = m
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_miudos.append([g, tamanho])
+
+
+## Peça avulsa (sem pedaço): também só aparece de dentro da loja pelo vão da porta.
+func no_portal(g: GeometryInstance3D) -> void:
+	_portal.abrir(g.global_transform * g.get_aabb(), [g])
+
+
 func _on_graficos(_q: String) -> void:
 	definir_perto(_alcance())
 
 
 func _alcance() -> float:
-	return minf(float(Dados.cfg("cidade", {}).get("perto", 240.0)), float(Graficos.perfil().get("cidade_perto", 240.0)))
+	return minf(float(Dados.cfg("cidade", {}).get("perto", 240.0)) * maxf(1.0, float(Graficos.perfil()["cidade_perto"]) / 420.0), Graficos.distancia_cidade("cidade_perto"))
 
 
 # --- O que a câmera de dentro da loja vê da cidade ------------------------------------------
@@ -136,7 +183,36 @@ func _antes_de_desenhar() -> void:
 	var loja := get_parent() as Loja
 	if loja == null or not is_inside_tree() or loja.ceu == null:
 		return
-	atualizar_visao(get_viewport().get_camera_3d(), loja.ceu.area_dentro)
+	var cam := get_viewport().get_camera_3d()
+	atualizar_visao(cam, loja.ceu.area_dentro)
+	_sem_recheio(loja, cam, loja.ceu.area_dentro)
+
+
+const RECHEIO := 1 << 19  # camada de render 20: os móveis de dentro da loja, vistos de longe
+const LONGE_DA_LOJA := 40.0  # metros
+const LADO_CEGO := 8.0
+var _longe_da_loja := false
+
+
+## Na rua, longe da loja, ninguém vê o fogão pela porta de 2 m: a câmera deixa de desenhar os móveis de dentro
+## (eram mais de 100 draw calls em qualquer ponto da cidade que olhasse pra cá). De perto, tudo volta.
+func _sem_recheio(loja: Loja, cam: Camera3D, lote: Rect2) -> void:
+	if cam == null:
+		return
+	var p := Vector2(cam.global_position.x, cam.global_position.z)
+	var d := p.distance_to(p.clamp(lote.position, lote.end))
+	# de lado e por trás não há janela: basta sair de perto; de cima (teto escondido) mostra sempre
+	var longe := lote.has_area() and loja.teto != null and loja.teto.visible and loja.modo_obra == null \
+			and d > (LONGE_DA_LOJA if p.y > lote.end.y - 1.0 else LADO_CEGO)
+	if longe and not _longe_da_loja:
+		for o: ObjetoLoja in loja.pecas:
+			if is_instance_valid(o) and not o.id_peca in Loja.CASCA and lote.grow(-0.2).has_point(Vector2(o.global_position.x, o.global_position.z)):
+				for g: GeometryInstance3D in o.find_children("*", "GeometryInstance3D", true, false):
+					if g.layers == 1:
+						g.layers = RECHEIO
+	_longe_da_loja = longe
+	if bool(cam.cull_mask & RECHEIO) == longe:
+		cam.cull_mask = cam.cull_mask & ~RECHEIO if longe else cam.cull_mask | RECHEIO
 
 
 ## Câmera no térreo, dentro do lote e debaixo do teto: só o que passa pelo vão. Qualquer outra vê tudo.
@@ -170,7 +246,7 @@ static func _vaos(loja: Loja, lote: Rect2) -> Array[PackedVector3Array]:
 		Vector3(VAO_PORTA.position.x, VAO_PORTA.position.y, z), Vector3(VAO_PORTA.end.x, VAO_PORTA.position.y, z),
 		Vector3(VAO_PORTA.end.x, VAO_PORTA.end.y, z), Vector3(VAO_PORTA.position.x, VAO_PORTA.end.y, z)])]
 	if loja.tem_andar2():
-		for e: ObjetoLoja in loja.escadas():
+		for e: ObjetoLoja in loja.passagens(1):
 			var m := Vector2(e.tamanho.x, e.tamanho.z) / 2.0
 			if absf(sin(e.rotation.y)) > 0.5:
 				m = Vector2(m.y, m.x)
@@ -211,12 +287,35 @@ func _material_do_chao() -> StandardMaterial3D:
 	return _mat_chao
 
 
-## Onde a cidade fica no espaço da loja: o marcador `loja` do Duet na nossa porta, de frente pra rua.
+## Onde a cidade fica no espaço da loja: o marcador da unidade (`origem`) na nossa porta, de frente pra rua.
 static func _encaixe(chao: Node3D) -> Transform3D:
-	var porta := chao.find_child("loja", true, false) as Node3D
+	var xf := _encaixe_em(chao, origem)
+	_da_matriz = xf * _encaixe_em(chao, "loja").affine_inverse()
+	return xf
+
+
+static func _encaixe_em(chao: Node3D, marcador: String) -> Transform3D:
+	var porta := chao.find_child(marcador, true, false) as Node3D
 	var giro := -porta.rotation.y if porta != null else 0.0
 	var b := Basis(Vector3.UP, giro)
-	return Transform3D(b, PORTA - b * (porta.position if porta != null else Vector3.ZERO))
+	return Transform3D(b, (PORTA if marcador == "loja" else PORTA_FILIAL) - b * (porta.position if porta != null else Vector3.ZERO))
+
+
+static var _da_matriz := Transform3D()
+
+
+## Leva um lugar medido a partir da matriz (o prédio do Bigode, o meio do mapa) pro espaço da unidade de agora.
+static func da_matriz() -> Transform3D:
+	return _da_matriz
+
+
+## Muda a unidade que fica na origem. Vale pra próxima cidade montada.
+static func definir_origem(marcador: String) -> void:
+	if marcador == origem:
+		return
+	origem = marcador
+	_marcadores_lidos = {}
+	_da_matriz = Transform3D()
 
 
 static func _ler_marcadores(chao: Node3D, xf: Transform3D) -> Dictionary:
@@ -282,6 +381,20 @@ static var _formas: Dictionary = {}  # "modelo@escala" -> [[forma, lugar no mode
 
 ## Põe no `corpo` as formas do modelo `tipo` (só o que barra alguém em pé: parede, muro, tronco; não o beiral,
 ## a copa nem o degrau). As formas são as mesmas pra todas as cópias; sem um nó por forma, monta rápido.
+const LOTE_VAZIO := "terreno_vende"
+var _lotes := {}  # terrenoNN -> onde estão o desenho e as formas da cerca com o cartaz
+
+
+## A cerca com o cartaz VENDE-SE de um terreno. Some quando o jogador constrói nele (TerrenosCidade).
+func mostrar_lote_vazio(id: String, sim: bool) -> void:
+	var l: Dictionary = _lotes.get(id, {})
+	if not l.has("mm"):
+		return
+	(l["mm"] as MultiMesh).set_instance_transform(int(l["i"]), l["xf"] if sim else (l["xf"] as Transform3D).scaled_local(Vector3.ONE * 0.0001))
+	for d in l["donos"]:
+		(l["corpo"] as StaticBody3D).shape_owner_set_disabled(d, not sim)
+
+
 static func _solidos(corpo: StaticBody3D, xf: Transform3D, tipo: String) -> void:
 	var lugar := xf.orthonormalized()
 	for f in formas_de(tipo, xf.basis.x.length()):
@@ -329,7 +442,7 @@ static func formas_de(tipo: String, escala := 1.0) -> Array:
 
 
 static func no_lote(p: Vector3) -> bool:
-	return LIVRE.has_point(Vector2(p.x, p.z))
+	return (LIVRE if origem == "loja" else LIVRE_FILIAL).has_point(Vector2(p.x, p.z))
 
 
 func _sem_sombra(raiz: Node) -> void:
@@ -413,9 +526,13 @@ func _montar_pedacos(dados: Dictionary, leves: Dictionary, contatos: Dictionary)
 			if malha == null:
 				continue
 			var aabb := malha.get_aabb()
+			var antes := corpo.get_shape_owners().size()
 			_solidos(corpo, xf, tipo)
 			instancias += 1
 			var k := celula(xf.origin, centro)
+			if tipo == LOTE_VAZIO:
+				_lotes[str(it["nome"]).trim_prefix("lote_")] = {"xf": xf, "corpo": corpo, "donos": Array(corpo.get_shape_owners()).slice(antes),
+					"i": (celulas.get_or_add(k, {}).get_or_add(tipo, []) as Array).size()}
 			(celulas.get_or_add(k, {}).get_or_add(tipo, []) as Array).append(xf)
 			caixas[k] = xf * aabb if not caixas.has(k) else (caixas[k] as AABB).merge(xf * aabb)
 			caixa_pedaco = xf * aabb if caixa_pedaco.size == Vector3.ZERO else caixa_pedaco.merge(xf * aabb)
@@ -444,6 +561,15 @@ func _montar_pedacos(dados: Dictionary, leves: Dictionary, contatos: Dictionary)
 					leve.visibility_parent = leve.get_path_to(tudo)
 			for tipo in celulas[k]:
 				var mmi := _multimesh("%s_%d_%d" % [tipo, k.x, k.y], _malha(str(modelos[tipo])), celulas[k][tipo])
+				if tipo == LOTE_VAZIO:
+					for l: Dictionary in _lotes.values():
+						if (celulas[k][tipo] as Array).has(l["xf"]):
+							l["mm"] = mmi.multimesh
+				if tipo in SO_DE_PERTO:
+					no_pedaco.add_child(mmi)
+					nos.append(mmi)
+					miudeza(mmi, mmi.multimesh.mesh.surface_get_material(0), mmi.multimesh.mesh.get_aabb().size.length())
+					continue
 				mmi.custom_aabb = caixas[k]
 				no_pedaco.add_child(mmi)
 				_inteiras.append(mmi)
@@ -488,10 +614,31 @@ static func _malha(caminho: String) -> Mesh:
 	if not _malhas.has(caminho):
 		var no := Visuais._instanciar(caminho)
 		var mi := no.get_node_or_null("Mesh") as MeshInstance3D if no != null else null
-		_malhas[caminho] = _remendada(mi.mesh, caminho.get_file().get_basename()) if mi != null else null
+		var tipo := caminho.get_file().get_basename()
+		_malhas[caminho] = _com_niveis(_remendada(mi.mesh, tipo), tipo) if mi != null else null
 		if no != null:
 			no.free()
 	return _malhas[caminho]
+
+
+## Os níveis de detalhe da malha inteira, assados em NIVEIS (os .glb vêm sem): a placa de vídeo recebe menos
+## triângulos conforme a casa encolhe na tela, sem nó nem troca visível (erro em pixels: Graficos "lod").
+static func _com_niveis(m: Mesh, tipo: String) -> Mesh:
+	if _niveis_da_malha.is_empty() and ResourceLoader.exists(NIVEIS):
+		_niveis_da_malha = load(NIVEIS).get_meta("lods", {"": {}})
+	var n: Dictionary = _niveis_da_malha.get(tipo, {})
+	if n.is_empty() or m.get_surface_count() != 1 or (m as ArrayMesh).surface_get_array_len(0) != int(n["vertices"]) or triangulos(m) != int(n["tris"]):
+		return m  # sem níveis, ou o modelo mudou e NIVEIS está velho
+	var r := ArrayMesh.new()
+	var lods := {}
+	for erro: float in n["lods"]:
+		lods[erro * RIGOR] = n["lods"][erro]
+	r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m.surface_get_arrays(0), [], lods)
+	r.surface_set_material(0, m.surface_get_material(0))
+	return r
+
+
+static var _niveis_da_malha: Dictionary = {}
 
 
 ## Peça solta no ar dentro do modelo: [o que está nesta caixa, quanto desce]. Na casa indiana, os dois vasos

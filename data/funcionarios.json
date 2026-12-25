@@ -20,8 +20,46 @@
     },
     "entregador": {
       "salario_base": 26
+    },
+    "gerente": {
+      "salario_base": 48,
+      "tempo_repor": 1.8,
+      "tempo_conversa": 1.4
     }
   },
+  "_doc_atributos": "Habilidades de 0 a 100 de cada cargo e o peso de cada uma na nota geral. A primeira é a que a prática mais melhora. O efeito de cada uma está em \"carreira\".",
+  "atributos": {
+    "cozinheiro": {"preparo": 3, "precisao": 2, "velocidade": 2, "organizacao": 1},
+    "atendente": {"atendimento": 3, "velocidade": 2, "organizacao": 2},
+    "garcom": {"atendimento": 3, "velocidade": 3, "precisao": 1},
+    "zelador": {"limpeza": 3, "velocidade": 2, "organizacao": 1},
+    "entregador": {"velocidade": 3, "atendimento": 2, "organizacao": 1},
+    "gerente": {"lideranca": 3, "administracao": 3, "organizacao": 2, "atendimento": 1}
+  },
+  "_doc_acoes": "Cada ação feita: experiência geral (xp) e quanto pratica cada habilidade.",
+  "acoes": {
+    "lanche": {"xp": 1, "preparo": 1.0, "precisao": 0.5, "organizacao": 0.3, "velocidade": 0.4},
+    "prato_chef": {"xp": 2, "preparo": 1.6, "precisao": 1.0, "organizacao": 0.3, "velocidade": 0.4},
+    "anotar": {"xp": 1, "atendimento": 1.0, "velocidade": 0.4, "organizacao": 0.5},
+    "servir": {"xp": 1, "atendimento": 1.0, "velocidade": 0.6, "precisao": 0.6},
+    "recolher": {"xp": 1, "velocidade": 0.7, "precisao": 0.4},
+    "varrer": {"xp": 1, "limpeza": 1.0, "velocidade": 0.5, "organizacao": 0.3},
+    "esfregar": {"xp": 2, "limpeza": 1.6, "velocidade": 0.4, "organizacao": 0.4},
+    "lixo": {"xp": 1, "organizacao": 1.2, "velocidade": 0.4},
+    "entregar": {"xp": 2, "velocidade": 1.2, "atendimento": 1.0, "organizacao": 0.6},
+    "repor": {"xp": 1, "administracao": 1.2, "organizacao": 1.0, "lideranca": 0.4},
+    "conversar": {"xp": 1, "atendimento": 1.2, "lideranca": 0.8, "administracao": 0.3}
+  },
+  "_doc_rotina": "O que cada cargo faz num dia simulado (filial): ação e chance.",
+  "rotina": {
+    "cozinheiro": {"lanche": 0.85, "prato_chef": 0.15},
+    "atendente": {"anotar": 1.0},
+    "garcom": {"servir": 0.7, "recolher": 0.3},
+    "zelador": {"varrer": 0.65, "esfregar": 0.25, "lixo": 0.1},
+    "entregador": {"entregar": 1.0},
+    "gerente": {"repor": 0.55, "conversar": 0.45}
+  },
+  "_doc_traits": "tempo_mult/chance_erro/gorjeta_mult/chance_dormir/salario_mult como sempre. xp_mult: aprende mais. erro_mult: multiplica qualquer erro. tempo_pressao (4 ou mais clientes esperando) e tempo_calmo: ritmo conforme o movimento. humor_dia: felicidade dele por dia; humor_equipe: dos colegas. atributos: soma na habilidade. contra: não aparece junto.",
   "traits": {
     "rapido_desastrado": {
       "tempo_mult": 0.6,
@@ -35,7 +73,8 @@
       "chance_erro": 0.0,
       "gorjeta_mult": 1.3,
       "chance_dormir": 0.0,
-      "salario_mult": 1.0
+      "salario_mult": 1.0,
+      "contra": ["rapido_desastrado"]
     },
     "dorme_em_pe": {
       "tempo_mult": 0.9,
@@ -50,6 +89,37 @@
       "gorjeta_mult": 1.15,
       "chance_dormir": 0.0,
       "salario_mult": 1.0
+    },
+    "muito_organizado": {
+      "tempo_mult": 1.05, "chance_erro": 0.0, "erro_mult": 0.7, "gorjeta_mult": 1.0, "chance_dormir": 0.0, "salario_mult": 1.08,
+      "atributos": {"organizacao": 18}, "contra": ["distraido", "rapido_desastrado"]
+    },
+    "aprende_rapido": {
+      "tempo_mult": 1.0, "chance_erro": 0.05, "gorjeta_mult": 1.0, "chance_dormir": 0.0, "salario_mult": 1.05, "xp_mult": 1.6
+    },
+    "sob_pressao": {
+      "tempo_mult": 1.0, "chance_erro": 0.0, "gorjeta_mult": 1.0, "chance_dormir": 0.0, "salario_mult": 1.05,
+      "tempo_pressao": 0.72, "tempo_calmo": 1.12, "contra": ["tranquilo", "dorme_em_pe"]
+    },
+    "distraido": {
+      "tempo_mult": 1.0, "chance_erro": 0.15, "gorjeta_mult": 1.0, "chance_dormir": 0.0, "salario_mult": 0.82,
+      "humor_dia": 2, "contra": ["perfeccionista", "muito_organizado", "lento_caprichoso"]
+    },
+    "sociavel": {
+      "tempo_mult": 1.08, "chance_erro": 0.0, "gorjeta_mult": 1.12, "chance_dormir": 0.0, "salario_mult": 1.0,
+      "humor_equipe": 1.5, "atributos": {"atendimento": 10}
+    },
+    "perfeccionista": {
+      "tempo_mult": 1.2, "chance_erro": 0.0, "erro_mult": 0.25, "gorjeta_mult": 1.18, "chance_dormir": 0.0, "salario_mult": 1.1,
+      "humor_dia": -1, "atributos": {"precisao": 12}, "contra": ["rapido_desastrado", "distraido", "lento_caprichoso"]
+    },
+    "ambicioso": {
+      "tempo_mult": 0.95, "chance_erro": 0.0, "gorjeta_mult": 1.0, "chance_dormir": 0.0, "salario_mult": 1.2,
+      "xp_mult": 1.3, "humor_dia": -2, "contra": ["tranquilo"]
+    },
+    "tranquilo": {
+      "tempo_mult": 1.08, "chance_erro": 0.0, "erro_mult": 0.8, "gorjeta_mult": 1.0, "chance_dormir": 0.0, "salario_mult": 0.95,
+      "humor_dia": 3, "contra": ["ambicioso", "sob_pressao"]
     }
   },
   "nomes": [
@@ -90,7 +160,7 @@
     "xp_base": 6,
     "xp_por_nivel": 4,
     "nivel_max": 10,
-    "rapidez_por_nivel": 0.03,
+    "rapidez_por_nivel": 0.015,
     "nivel_prata": 5,
     "nivel_ouro": 8,
     "mult_prata": 1.15,
@@ -116,6 +186,35 @@
     "salario_por_nivel": 0.05,
     "salario_baixo": 6,
     "aumento": 0.15,
-    "felicidade_aumento": 25
+    "felicidade_aumento": 25,
+    "_doc_atributos": "Habilidade no neutro (40) não muda nada; cada ponto acima ou abaixo muda o que está em *_por_ponto. Teto da prática = teto_pratica + por_nivel * nível; o do treino é mais baixo, então o curso não substitui o serviço.",
+    "atributo_neutro": 40,
+    "atributo_base": 30,
+    "atributo_por_nivel": 5,
+    "velocidade_por_ponto": 0.005,
+    "oficio_por_ponto": 0.006,
+    "erro_por_ponto": 0.01,
+    "erro_abaixo_de": 30,
+    "erro_do_novato": 0.004,
+    "gorjeta_por_ponto": 0.003,
+    "economia_por_ponto": 0.003,
+    "lideranca_por_ponto": 0.0018,
+    "pratica": 0.35,
+    "teto_pratica": 52,
+    "teto_treino": 40,
+    "teto_por_nivel": 5,
+    "cursos": {
+      "rapido": {"dias": 1, "ganho": 5, "custo": 60},
+      "intensivo": {"dias": 3, "ganho": 14, "custo": 190}
+    },
+    "custo_curso_por_nivel": 0.15,
+    "pressao_clientes": 4,
+    "faixas_nota": [38, 50, 64, 80],
+    "contratar_dias": 2,
+    "contratar_por_ponto": 1.5,
+    "salario_por_ponto": 0.006,
+    "renovar_vagas": 30,
+    "candidatos": 3,
+    "historico_max": 24
   }
 }

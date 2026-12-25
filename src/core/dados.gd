@@ -28,6 +28,7 @@ var construcao: Dictionary = {}
 var acabamentos: Dictionary = {}  # madeiras, metais, tintas... que o jogador escolhe pros móveis
 var negociacao: Dictionary = {}
 var progressao: Dictionary = {}
+var imperio: Dictionary = {}  # filiais, terrenos, banco e o nível de cada sistema (Imperio, Banco)
 var mundo: Dictionary = {}  # Cozinhas do Mundo: estações, ingredientes e pratos (entram no cardápio em _juntar_mundo)
 
 
@@ -48,6 +49,7 @@ func carregar() -> void:
 	negociacao = _ler("res://data/negociacao.json")
 	progressao = _ler("res://data/progressao.json")
 	mundo = _ler("res://data/pratos_mundo.json")
+	imperio = _ler("res://data/imperio.json")
 	_juntar_mundo()
 	var cfg := ConfigFile.new()
 	cfg.load(arquivo_opcoes)
