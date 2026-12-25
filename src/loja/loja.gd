@@ -133,6 +133,7 @@ func _ready() -> void:
 		_criar_funcionario(f)
 	_montar_ui()
 	Eventos.funcionario_contratado.connect(_on_contratado)
+	Dados.idioma_mudou.connect(_no_idioma)
 	_preparar_dia()
 	if Jogo.dia == 0:
 		dia_zero = DiaZero.new()
@@ -154,7 +155,7 @@ func _comecar_tutorial() -> void:
 ## Acende/apaga as luminárias do teto (Dia 0 começa no escuro). `piscar`: lâmpada velha piscando antes.
 func acender_luzes(sim: bool, piscar := false) -> void:
 	_por_luzes(sim)
-	if sim and piscar:
+	if sim and piscar and not Acesso.calma:  # lâmpada piscando incomoda quem é sensível
 		var tw := create_tween()
 		for k in 3:
 			tw.tween_callback(_por_luzes.bind(false)).set_delay(0.07 + randf() * 0.1)
@@ -1227,9 +1228,21 @@ func _montar_ui() -> void:
 	hud.add_child(obra)
 	hud.botao_obra = obra
 	hud.montar_camera()
+	ui.add_child(LegendaSom.new())
 	dicas = Dicas.new()
 	dicas.loja = self
 	add_child(dicas)
+
+
+## Trocou o idioma no meio do dia: quem já está na fila repete o pedido na língua nova, e a placa do rival também.
+func _no_idioma() -> void:
+	for c in get_children():
+		if c is Cliente and c.pedido != null:
+			c.pedido.fala = c.pedido._montar_fala(_rng, Dados.clientes)
+			if not c.fixo.is_empty():
+				c.pedido.fala = "%s: %s" % [c.fixo.get("nome", ""), c.pedido.fala]
+	if is_instance_valid(rival):
+		rival.atualizar()
 
 
 ## Por que não dá pra entrar no modo obra agora ("" = pode).
@@ -2265,6 +2278,14 @@ func abrir_receitas(da_pausa := false) -> void:
 	abrir_tela(t)
 
 
+func abrir_ajuda(da_pausa := false) -> void:
+	var t := TelaAjuda.new()
+	t.loja = self
+	if da_pausa:
+		t.vindo_da_pausa()
+	abrir_tela(t)
+
+
 func abrir_pausa() -> void:
 	var t := TelaPausa.new()
 	t.loja = self
@@ -2280,6 +2301,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("receitas"):
 		get_viewport().set_input_as_handled()
 		abrir_receitas()
+	elif event.is_action_pressed("ajuda"):
+		get_viewport().set_input_as_handled()
+		abrir_ajuda()
 	elif event.is_action_pressed("obra"):  # no computador o mouse fica preso na câmera: o botão Obra só vai pela tecla
 		get_viewport().set_input_as_handled()
 		abrir_obra()

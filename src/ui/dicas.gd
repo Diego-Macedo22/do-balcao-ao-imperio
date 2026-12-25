@@ -10,7 +10,7 @@ const LISTA := [
 	["lixo", "acao_lixo"], ["estacao", "chapeu_chef"], ["forno", "acao_forno"], ["fritadeira", "acao_fritar"], ["fogao", "acao_fogao"],
 	["bebida", "acao_servir"], ["mesa", "acao_servir"], ["louca", "conquista_louca_brilhando"], ["sujeira", "vassoura"], ["reposicao", "estoque_vazio"],
 	["caixa", "estoque_cheio"], ["delivery", "icone_mapa"], ["pilotar", "icone_mapa"], ["obra", "novo"], ["melhoria", "estrela_xp"], ["cardapio", "livro_receitas"],
-	["tema", "conquista_freguesia"], ["equipe", "chapeu_bone"], ["moto", "icone_mapa"], ["camera", "camera_inclinada"]]
+	["tema", "conquista_freguesia"], ["equipe", "chapeu_bone"], ["moto", "icone_mapa"], ["camera", "camera_inclinada"], ["charme", "flor"], ["ajuda", "info"]]
 const DURA := 32.0
 const DESCANSO := 9.0  # s entre uma dica e outra
 const VEZES := 3
@@ -30,6 +30,7 @@ var _pausa := 6.0
 var _mostradas: Dictionary = {}  # nesta sessão
 var _marca: Dictionary = {}  # como estava quando a dica apareceu
 var _saindo := false
+var _guia := ""  # assunto do "Me mostre" (TelaAjuda): a seta fica até o jogador chegar lá
 
 
 static func ligadas() -> bool:
@@ -65,7 +66,7 @@ func _ready() -> void:
 	_texto.custom_minimum_size = Vector2(250, 0)
 	_texto.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(_texto)
-	var x := Tema.botao_icone("fechar", dispensar, 40.0)
+	var x := Tema.botao_icone("fechar", dispensar, 56.0)  # alvo pro dedo
 	Tema.pintar_botao(x, Tema.ALERTA.darkened(0.1))
 	x.name = "Dispensar"
 	x.focus_mode = Control.FOCUS_NONE
@@ -98,6 +99,49 @@ func _ready() -> void:
 	_aro.visible = false
 	loja.add_child(_aro)
 	Eventos.desbloqueio.connect(func(_a, _b): _marca["liberou"] = true)
+	Dados.idioma_mudou.connect(_escrever)
+	Acesso.mudou.connect(func(_k): _escrever())
+
+
+# --- "Me mostre" (TelaAjuda) ------------------------------------------------------------------------
+
+## Onde fica cada assunto do "Como jogar" (null = não tem um lugar só, ou a loja ainda não tem).
+static func lugar_de(p_loja: Loja, assunto: String) -> Variant:
+	if p_loja == null:
+		return null
+	var o: Variant = null
+	match assunto:
+		"atender": o = p_loja.caixa
+		"fogo": o = p_loja.chapa
+		"montar": o = p_loja.bancada
+		"estacoes":
+			for e in p_loja.estacoes.values():
+				if is_instance_valid(e):
+					o = e
+					break
+		"bebida": o = p_loja.maquinas_bebida[0] if not p_loja.maquinas_bebida.is_empty() else null
+		"limpeza": o = p_loja.suporte_vassoura
+		"estoque", "crescer":
+			for c in p_loja.pecas:
+				if c is Computador:
+					o = c
+					break
+		"cidade": o = p_loja.moto if p_loja.dia_zero == null else null
+	return o if is_instance_valid(o) else null
+
+
+## Acende a seta no lugar do assunto, mesmo com as dicas desligadas: foi o jogador que pediu.
+func guiar(assunto: String) -> void:
+	if lugar_de(loja, assunto) == null:
+		return
+	_guia = assunto
+	_abrir("guia", "seta_baixo")
+
+
+## "Rever as dicas": tudo volta a aparecer como na primeira vez.
+func recomecar() -> void:
+	_mostradas.clear()
+	_pausa = 3.0
 
 
 func _process(delta: float) -> void:
@@ -105,6 +149,8 @@ func _process(delta: float) -> void:
 	if _saindo:
 		return
 	var livre := ligadas() and loja.dia_zero == null and Jogo.tutorial_feito and not is_instance_valid(loja.tutorial) and not loja.tem_tela_aberta() and loja.modo_obra == null
+	if _guia != "":
+		livre = not loja.tem_tela_aberta() and loja.modo_obra == null
 	if atual == "":
 		_pausa -= delta
 		if _pausa <= 0.0 and livre:
@@ -120,7 +166,7 @@ func _process(delta: float) -> void:
 		return
 	_cartao.visible = livre
 	_resta -= delta
-	if _resta <= 0.0 or not ligadas():
+	if _resta <= 0.0 or (_guia == "" and not ligadas()):
 		_fechar(25.0)
 		return
 	var a = _alvo(atual) if _cartao.visible else null
@@ -143,25 +189,37 @@ func _abrir(id: String, icone: String) -> void:
 	_resta = DURA
 	_mostradas[id] = int(_mostradas.get(id, 0)) + 1
 	_marca = {"limpas": loja.sujeiras.duplicate(), "sujos": _sujos(), "mao": loja.jogador.segurando, "moto": loja.moto.global_position,
-		"equipe": Jogo.funcionarios.size(), "vista": loja.camera_jogo.modo, "obras": int(Jogo.contadores.get("obras_feitas", 0))}
-	var chave := "dica_" + id
-	var outra := chave + ("_toque" if Jogo.usar_toque() else "_teclas")
-	_texto.text = Dados.t(outra if Dados.textos.has(outra) else chave, {"usar": Dados.t("dica_usar_toque" if Jogo.usar_toque() else "dica_usar_teclas"),
-		"alvo": _nome_do_alvo(id)})
+		"equipe": Jogo.funcionarios.size(), "vista": loja.camera_jogo.modo, "encomendas": Jogo.encomendas.size(), "ajudas": TelaAjuda.abertas, "obras": int(Jogo.contadores.get("obras_feitas", 0))}
+	_escrever()
 	_icone.texture = Visuais.icone(icone)
 	_cartao.modulate.a = 0.0
 	_cartao.visible = true
 	_cartao.size = Vector2.ZERO
+	_cartao.position.y = loja.hud.topo_dos_cartoes()
 	var tw := _cartao.create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_cartao.position.x = -120.0
+	if not Acesso.calma:
+		_cartao.position.x = -120.0
 	tw.tween_property(_cartao, "position:x", 20.0, 0.35)
 	tw.tween_property(_cartao, "modulate:a", 1.0, 0.2)
 	Visuais.tocar("pop_ui", -6.0)
 
 
+## O texto da dica que está na tela (de novo quando o idioma ou o tamanho da letra muda).
+func _escrever() -> void:
+	if atual == "" or _saindo:
+		return
+	var id := atual
+	var chave := "dica_" + id
+	var outra := chave + ("_toque" if Jogo.usar_toque() else "_teclas")
+	_texto.text = Dados.t(outra if Dados.textos.has(outra) else chave, {"usar": Dados.t("dica_usar_toque" if Jogo.usar_toque() else "dica_usar_teclas"),
+		"alvo": _nome_do_alvo(id)})
+	_cartao.size = Vector2.ZERO
+
+
 ## Fez: um "Isso!" e a dica nunca mais aparece.
 func _acertou() -> void:
-	Jogo.dicas_vistas[atual] = true
+	if _guia == "":
+		Jogo.dicas_vistas[atual] = true
 	_saindo = true
 	_esconder_setas()
 	_texto.text = Dados.t("dica_feito")
@@ -174,7 +232,8 @@ func _acertou() -> void:
 
 func dispensar() -> void:
 	if atual != "" and not _saindo:
-		Jogo.dicas_vistas[atual] = true
+		if _guia == "":
+			Jogo.dicas_vistas[atual] = true
 		_fechar(DESCANSO)
 
 
@@ -187,6 +246,7 @@ func _esconder_setas() -> void:
 
 func _fechar(descanso: float) -> void:
 	atual = ""
+	_guia = ""
 	_pausa = descanso
 	_cartao.visible = false
 	_esconder_setas()
@@ -252,6 +312,8 @@ func _quando(id: String) -> bool:
 		"tema": return Jogo.fase == "fechada" and Jogo.dia >= 3 and not Cardapio.temas_possiveis(loja).is_empty() and Jogo.dinheiro >= Cardapio.custo_tema() * 2.0
 		"equipe": return Jogo.dia >= 4 and Jogo.funcionarios.is_empty() and Jogo.dinheiro >= 400.0 and Jogo.fase == "fechada"
 		"moto": return Jogo.fase == "fechada" and Jogo.dia >= 2 and j.mao_vazia() and loja.cidade != null and is_instance_valid(loja.moto) and j.global_position.distance_to(loja.moto.global_position) < 14.0
+		"charme": return Jogo.dia >= 2 and Jogo.fase == "fechada" and Jogo.dinheiro >= 150.0 and loja.charme_estrelas() < 1.5
+		"ajuda": return Jogo.dicas_vistas.size() >= 3
 		"camera": return Jogo.dia >= 1 and aberta and int(Jogo.registro.get("atendidos", 0)) >= 2
 	return false
 
@@ -270,6 +332,7 @@ func _melhoria_a_mao() -> bool:
 
 func _nome_do_alvo(id: String) -> String:
 	match id:
+		"guia": return Dados.t("ajuda_" + _guia)
 		"estacao":
 			var e := _estacao_nova()
 			return Dados.t("peca_" + str(loja.estacoes.find_key(e))) if e != null else ""
@@ -281,6 +344,7 @@ func _nome_do_alvo(id: String) -> String:
 func _alvo(id: String) -> Variant:
 	var j := loja.jogador
 	match id:
+		"guia": return _em_cima(lugar_de(loja, _guia))
 		"lixo": return _em_cima(loja.lixeira)
 		"estacao": return _em_cima(_estacao_nova())
 		"forno": return _em_cima(loja.forno_pizza)
@@ -312,7 +376,7 @@ func _alvo(id: String) -> Variant:
 		"moto": return loja.moto.global_position + Vector3.UP * 1.9
 		"obra": return loja.hud.botao_obra
 		"camera": return loja.hud._bt_camera
-		"reposicao", "melhoria", "cardapio", "equipe", "tema":
+		"reposicao", "melhoria", "cardapio", "equipe", "tema", "charme":
 			for o in loja.pecas:
 				if o is Computador:
 					return _em_cima(o)
@@ -328,6 +392,11 @@ func _em_cima(o: Variant) -> Variant:
 func _feito(id: String) -> bool:
 	var j := loja.jogador
 	match id:
+		"guia":
+			var l: Variant = lugar_de(loja, _guia)
+			return l == null or Vector2(l.global_position.x - j.global_position.x, l.global_position.z - j.global_position.z).length() < 1.9
+		"charme": return Jogo.encomendas.size() > int(_marca["encomendas"])
+		"ajuda": return int(_marca.get("ajudas", 0)) != TelaAjuda.abertas
 		"lixo": return j.mao_vazia()
 		"estacao":
 			for e_id in loja.estacoes:

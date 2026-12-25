@@ -2,6 +2,8 @@ class_name Tutorial
 extends Node
 ## Tutorial da primeira partida: um cartãozinho no canto com o passo atual e uma setinha 3D quicando em cima
 ## do que usar. Cada passo termina sozinho quando o jogador faz a coisa (sem botão de "próximo").
+## O cartão responde sempre o mesmo: o que fazer (título), com o quê (desenho), como (uma frase) e como saber que
+## deu certo (a linha do ✔). Textos: tut_<passo>_t, tut_<passo>[_toque] e tut_<passo>_ok.
 ## Dá pra pular. Quando acaba, Jogo.tutorial_feito = true e não aparece mais.
 
 signal terminou
@@ -9,8 +11,17 @@ signal terminou
 const PASSOS := ["andar", "abrir", "anotar", "chapa", "carne_bancada", "montar", "entregar", "dinheiro",
 	"computador", "mover", "fim"]
 
+const ICONES := {"andar": "camera_primeira", "abrir": "relogio", "anotar": "bloquinho", "chapa": "acao_chapa", "carne_bancada": "acao_virar",
+	"montar": "hamburguer", "entregar": "acao_servir", "dinheiro": "moeda", "computador": "estoque_cheio", "mover": "girar", "fim": "estrela"}
+const ACERTO := 0.9  # s do "Isso!" antes do próximo passo
+
 var loja: Loja
 var passo := 0
+var _icone: TextureRect
+var _ok: Label
+var _pular: Button
+var _bolinhas: HBoxContainer
+var _festa := 0.0
 var _cartao: PanelContainer
 var _titulo: Label
 var _texto: Label
@@ -38,6 +49,8 @@ func _ready() -> void:
 	_borda = Apontador.new()
 	loja.ui.add_child(_borda)
 	_mostrar()
+	Dados.idioma_mudou.connect(_escrever)
+	Acesso.mudou.connect(func(_k): _escrever())
 
 
 func _montar_cartao() -> void:
@@ -64,18 +77,40 @@ func _montar_cartao() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
 	_cartao.add_child(v)
-	_titulo = Tema.rotulo("", 22, Color("#D2552B"))
+	var topo := HBoxContainer.new()
+	topo.add_theme_constant_override("separation", 12)
+	v.add_child(topo)
+	_icone = PainelReceita.imagem("novo", 52)
+	_icone.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	topo.add_child(_icone)
+	_titulo = Tema.rotulo("", 23, Tema.DESTAQUE.darkened(0.2))
 	_titulo.add_theme_font_override("font", Tema.fonte(true))
-	v.add_child(_titulo)
+	_titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_titulo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	topo.add_child(_titulo)
 	_texto = Tema.rotulo("", 20, Tema.TEXTO)
 	_texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_texto.custom_minimum_size = Vector2(360, 0)
 	v.add_child(_texto)
-	var pular := Tema.botao(Dados.t("tut_pular"), pular_tutorial, Vector2(0, 44))
-	pular.name = "Pular"
-	pular.size_flags_horizontal = Control.SIZE_SHRINK_END
-	pular.add_theme_font_size_override("font_size", 16)
-	v.add_child(pular)
+	_ok = Tema.rotulo("", 17, Tema.SUCESSO.darkened(0.35))
+	v.add_child(_ok)
+	# embaixo: em que passo está (bolinhas) e a saída
+	var pe := HBoxContainer.new()
+	pe.add_theme_constant_override("separation", 5)
+	v.add_child(pe)
+	_bolinhas = HBoxContainer.new()
+	_bolinhas.add_theme_constant_override("separation", 5)
+	_bolinhas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_bolinhas.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pe.add_child(_bolinhas)
+	for i in PASSOS.size() - 1:
+		_bolinhas.add_child(_Bolinha.new())
+	_pular = Tema.botao(Dados.t("tut_pular"), pular_tutorial, Vector2(0, 52))
+	_pular.name = "Pular"
+	Tema.pintar_botao(_pular, Tema.CREME)
+	_pular.focus_mode = Control.FOCUS_NONE
+	Tema.letra(_pular, 17)
+	pe.add_child(_pular)
 	loja.ui.add_child(_cartao)
 
 
@@ -84,17 +119,41 @@ func id_passo() -> String:
 
 
 func _mostrar() -> void:
-	var id := id_passo()
-	_titulo.text = Dados.t("tut_titulo", {"n": mini(passo + 1, PASSOS.size() - 1), "total": PASSOS.size() - 1}) \
-		if id != "fim" else Dados.t("tut_titulo_fim")
-	var toque := Jogo.usar_toque()
-	var chave := "tut_" + id
-	_texto.text = Dados.t(chave + "_toque") if toque and Dados.textos.has(chave + "_toque") else Dados.t(chave)
-	_cartao.pivot_offset = _cartao.size / 2.0
-	_cartao.scale = Vector2(0.85, 0.85)
-	_cartao.create_tween().tween_property(_cartao, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK)
+	_festa = 0.0
+	_escrever()
+	if not Acesso.calma:
+		_cartao.pivot_offset = _cartao.size / 2.0
+		_cartao.scale = Vector2(0.85, 0.85)
+		_cartao.create_tween().tween_property(_cartao, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK)
 	if passo > 0:
 		Visuais.tocar("pop_ui", -3.0)
+
+
+func _escrever() -> void:
+	var id := id_passo()
+	_pular.text = Dados.t("tut_pular")
+	_pular.visible = id != "fim"
+	for i in _bolinhas.get_child_count():
+		(_bolinhas.get_child(i) as _Bolinha).definir(1 if i < passo else (0 if i > passo else 2))
+	if _festa > 0.0:
+		_titulo.text = Dados.t("dica_feito")
+		_icone.texture = Visuais.icone("certo")
+		return
+	_titulo.text = Dados.t("tut_%s_t" % id)
+	_icone.texture = Visuais.icone(ICONES[id])
+	var chave := "tut_" + id
+	_texto.text = Dados.t(chave + "_toque") if Jogo.usar_toque() and Dados.textos.has(chave + "_toque") else Dados.t(chave)
+	_ok.visible = id != "fim"
+	_ok.text = "✔ " + Dados.t("tut_%s_ok" % id)
+	_cartao.offset_top = loja.hud.topo_dos_cartoes()
+	_cartao.size = Vector2.ZERO
+
+
+## Acertou: um "Isso!" rápido no mesmo cartão, e o próximo passo entra sozinho.
+func _comemorar() -> void:
+	_festa = ACERTO
+	_escrever()
+	Visuais.tocar("encaixe_bom", -8.0)
 
 
 ## O passo atual já foi feito?
@@ -155,6 +214,10 @@ func _process(delta: float) -> void:
 		_moveu = true
 	var id := id_passo()
 	if id == "fim":
+		if _festa > 0.0:
+			_festa -= delta
+			if _festa <= 0.0:
+				_mostrar()
 		_seta.visible = false
 		_borda.alvo = null
 		_fim_t += delta
@@ -165,8 +228,12 @@ func _process(delta: float) -> void:
 		passo += 1
 		while id_passo() != "fim" and _feito(id_passo()):
 			passo += 1  # já fez o próximo também (ex.: pegou a carne e já levou pra bancada)
-		_mostrar()
+		_comemorar()
 		return
+	if _festa > 0.0:
+		_festa -= delta
+		if _festa <= 0.0:
+			_mostrar()
 	var alvo = _alvo(id)
 	_seta.visible = alvo != null
 	_borda.alvo = alvo if loja._tela_aberta == null else null
@@ -190,3 +257,25 @@ func _concluir() -> void:
 		_cartao.queue_free()
 	terminou.emit()
 	queue_free()
+
+
+## Um passo: anel vazio (falta), cheio com ✔ (feito) ou cheio e maior (agora). A forma diz, não só a cor.
+class _Bolinha extends Control:
+	var _estado := 0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(17, 17)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func definir(e: int) -> void:
+		_estado = e
+		queue_redraw()
+
+	func _draw() -> void:
+		var c := size / 2.0
+		match _estado:
+			0: draw_arc(c, 5.0, 0, TAU, 20, Tema.BORDA, 2.5, true)
+			1:
+				draw_circle(c, 7.0, Tema.SUCESSO.darkened(0.2), true, -1.0, true)
+				draw_polyline(PackedVector2Array([c + Vector2(-3.4, 0.2), c + Vector2(-0.8, 2.8), c + Vector2(3.6, -2.6)]), Color.WHITE, 2.0, true)
+			2: draw_circle(c, 8.0, Tema.DESTAQUE, true, -1.0, true)

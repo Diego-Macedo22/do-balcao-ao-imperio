@@ -25,6 +25,7 @@ func montar() -> void:
 		colunas.add_child(c)
 	var continuar := _botao(ir, Dados.t("pausa_continuar"), fechar)
 	Tema.pintar_botao(continuar, Tema.DESTAQUE)
+	Tema.por_icone(_botao(ir, Dados.t("pausa_ajuda"), func(): loja.abrir_ajuda(true)), "info", 44)
 	var livro := _botao(ir, Dados.t("pausa_receitas"), func(): loja.abrir_receitas(true))
 	Tema.por_icone(livro, "livro_receitas", 44)
 	var b_mapa := _botao(ir, Dados.t("pausa_mapa"), func(): loja.delivery.abrir_mapa())
@@ -33,14 +34,18 @@ func montar() -> void:
 		b_mapa.add_theme_constant_override("icon_max_width", 44)
 	Tema.por_icone(_botao(ir, Dados.t("pausa_especial"), func(): loja.abrir_tela(_nova_especial())), "hamburguer", 44)
 	Tema.por_icone(_botao(ir, Dados.t("pausa_conquistas"), _on_conquistas), "estrela", 44)
-	_botao(ir, Dados.t("pausa_visuais"), _on_visuais)
+	var bt_opcoes := _botao(ir, Dados.t("pausa_opcoes"), func(): loja.abrir_tela(_novas_opcoes()))
+	bt_opcoes.name = "Opcoes"
+	Tema.por_icone(bt_opcoes, "camera_primeira", 44)
+	if OS.is_debug_build():  # ferramenta de quem faz o jogo, não de quem joga
+		_botao(opcoes, Dados.t("pausa_visuais"), _on_visuais)
 	_botao(ir, Dados.t("pausa_menu"), _on_menu)
 	opcoes.add_child(Tema.rotulo(Dados.t("pausa_som"), 24, Tema.DESTAQUE))
 	for canal in Som.CANAIS:
 		opcoes.add_child(_volume(canal))
 	opcoes.add_child(HSeparator.new())
 	_bt_graficos = _botao(opcoes, "", _on_graficos)
-	_dica_graficos = Tema.rotulo("", 16, Color(Tema.TEXTO, 0.7))
+	_dica_graficos = Tema.rotulo("", 17, Tema.fraco(0.7))
 	_dica_graficos.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_dica_graficos.custom_minimum_size.x = 430
 	opcoes.add_child(_dica_graficos)
@@ -50,7 +55,7 @@ func montar() -> void:
 		_atualizar())
 	_bt_desempenho = _botao(opcoes, "", _on_desempenho)
 	_bt_comida = _botao(opcoes, "", _on_comida)
-	var aviso := Tema.rotulo(Dados.t("pausa_aviso_save"), 18, Color(Tema.TEXTO, 0.7))
+	var aviso := Tema.rotulo(Dados.t("pausa_aviso_save"), 18, Tema.fraco(0.7))
 	aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	conteudo.add_child(aviso)
 	_atualizar()
@@ -59,7 +64,7 @@ func montar() -> void:
 
 
 func _botao(coluna: Container, texto: String, ao_apertar: Callable) -> Button:
-	var b := Tema.botao(texto, ao_apertar, Vector2(430, 62))
+	var b := Tema.botao(texto, ao_apertar, Vector2(430, 58))
 	coluna.add_child(b)
 	return b
 
@@ -151,6 +156,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pausa"):
 		get_viewport().set_input_as_handled()
 		fechar()
+
+
+func _novas_opcoes() -> TelaOpcoes:
+	var t := TelaOpcoes.new()
+	t.loja = loja
+	return t.vindo_da_pausa()
 
 
 func _nova_especial() -> TelaEspecial:
