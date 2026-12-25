@@ -177,12 +177,25 @@ func _aplicar_global() -> void:
 	vp.msaa_3d = p["msaa"]
 	vp.anisotropic_filtering_level = p["anisotropia"]
 	vp.mesh_lod_threshold = float(p["lod"])
-	Engine.max_fps = int(p["fps"])
+	_por_ritmo()
 	var tela := DisplayServer.screen_get_refresh_rate()  # -1 quando o sistema não conta
 	detalhe.comecar(p["adapta"][0], p["adapta"][1], minf(float(p["fps"]), tela) if tela > 20.0 else float(p["fps"]))
 	Engine.physics_ticks_per_second = int(p["fisica"])
 	Engine.max_physics_steps_per_frame = 8 if int(p["fisica"]) >= 60 else 4
 	RenderingServer.directional_shadow_atlas_set_size(int(p["sombra_atlas"]), true)
+
+
+var _solto := false
+
+
+## Tela que se mexe com o dedo e tem pouco pra calcular (o modo Obra): até 60 quadros mesmo no perfil que joga a 30.
+func soltar_ritmo(sim: bool) -> void:
+	_solto = sim
+	_por_ritmo()
+
+
+func _por_ritmo() -> void:
+	Engine.max_fps = maxi(int(perfil()["fps"]), 60 if _solto else 0)
 
 
 func _no_novo(no: Node) -> void:

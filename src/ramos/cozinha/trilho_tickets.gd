@@ -125,7 +125,7 @@ func _ticket(p: Pedido) -> Node3D:
 	var colunas := 3 if ordem.size() > 4 else 2
 	for k in ordem.size():
 		var ic := Sprite3D.new()
-		ic.texture = Visuais.icone(str(ordem[k]))
+		ic.texture = Visuais.icone_do_jogo(str(ordem[k]))
 		if ic.texture == null:
 			continue
 		ic.pixel_size = ICONE / maxf(ic.texture.get_width(), 1.0)

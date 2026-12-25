@@ -378,49 +378,77 @@ static func esvaziar(e: Dictionary) -> void:
 ## Preenche as vagas vazias (e as que ficaram sem estoque, com `trocar`) com o que tem no estoque e ninguém está vendo: quem mais sai primeiro,
 ## e cada móvel puxando pro mesmo setor. Devolve quantas vagas mudou.
 static func organizar(trocar := false) -> int:
-	var vistos := {}
-	for e: Dictionary in expositores():
-		for v: Dictionary in vagas(e):
-			if v.has("p"):
-				vistos["%s|%d" % [v["p"], int(v["c"])]] = int(vistos.get("%s|%d" % [v["p"], int(v["c"])], 0)) + 1
-	var mudou := 0
 	# uma vaga de cada móvel por vez (manequim primeiro): com pouco estoque, todo móvel mostra alguma coisa
+	var vistos := {}
 	var ordem: Array = []
 	for e: Dictionary in expositores():
-		var passo := 0.0 if n_vagas(e) <= 2 else 1.0
-		for i in n_vagas(e):
-			ordem.append([passo + float(i) / n_vagas(e), ordem.size(), e, i])
+		var vs := vagas(e)
+		var passo := 0.0 if vs.size() <= 2 else 1.0
+		for i in vs.size():
+			var v: Dictionary = vs[i]
+			if v.has("p"):
+				var k := "%s|%d" % [v["p"], int(v["c"])]
+				vistos[k] = int(vistos.get(k, 0)) + 1
+				if not trocar:
+					continue
+			ordem.append([passo + float(i) / vs.size(), ordem.size(), e, i])
+	if ordem.is_empty():
+		return 0
+	var agora := [Jogo.ramo, Jogo.nivel, estado()["setores"].hash(), estado()["reserva"].hash(), ordem.map(func(x): return [x[2].get("id", ""), x[3]]).hash()]
+	if not trocar and agora == _nada_cabia:
+		return 0  # as mesmas vagas vazias e o mesmo estoque da última vez, quando nada servia
 	ordem.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
+	# quem pode entrar é só o que tem no estoque, e a parte da nota que não muda sai uma vez: a loja aberta chama isto toda hora
+	var quem: Array = []  # [id, cor, chave, nota parada, setor]
+	for id: String in produtos():
+		if na_reserva(id) <= 0:
+			continue
+		var p := produto(id)
+		var parada := float(p.get("peso", 1)) * (1.0 + float(vendas_por_dia(id)))
+		for c in (p["cores"] as Array).size():
+			if na_reserva(id, c) > 0:
+				quem.append([id, c, "%s|%d" % [id, c], parada * (1.0 if c == 0 else 0.8), str(p["setor"])])
+	var aceitam := {}  # "móvel|vaga" -> {id: aceita?}: dois móveis iguais aceitam as mesmas coisas
+	var mudou := 0
 	for x in ordem:
 		var e: Dictionary = x[2]
 		var i: int = x[3]
-		var do_movel := _setor_do_movel(e)
 		var v: Dictionary = vagas(e)[i]
-		if v.has("p") and (a_venda(e, v) or not trocar or na_reserva(str(v["p"]), int(v["c"])) > 0):
+		if v.has("p") and (a_venda(e, v) or na_reserva(str(v["p"]), int(v["c"])) > 0):
 			continue
+		var do_movel := _setor_do_movel(e)
 		var melhor: Array = []
 		var nota := 0.0
-		for id: String in produtos():
-			if not aceita(e, id, i):
+		var este := "%s|%d" % [e.get("id", ""), i]
+		if not aceitam.has(este):
+			aceitam[este] = {}
+		var cabe_aqui: Dictionary = aceitam[este]
+		for q in quem:
+			var id: String = q[0]
+			if not cabe_aqui.has(id):
+				cabe_aqui[id] = aceita(e, id, i)
+			if not cabe_aqui[id]:
 				continue
-			for c in (produto(id)["cores"] as Array).size():
-				var tem := na_reserva(id, c)
-				if tem <= 0:
-					continue
-				var ja := int(vistos.get("%s|%d" % [id, c], 0))
-				var n := float(produto(id).get("peso", 1)) * (1.0 + float(vendas_por_dia(id))) * minf(tem / 3.0, 1.0) / pow(1.0 + 4.0 * ja, 1.5) \
-					* (1.0 if c == 0 else 0.8) * (1.6 if str(produto(id)["setor"]) == do_movel else 1.0)
-				if ja > 0 and tem < 2 * cabe_na_vaga(e, id):
-					n *= 0.1
-				if n > nota:
-					nota = n
-					melhor = [id, c]
+			var tem := na_reserva(id, q[1])
+			if tem <= 0:
+				continue
+			var ja := int(vistos.get(q[2], 0))
+			var n: float = q[3] * minf(tem / 3.0, 1.0) / pow(1.0 + 4.0 * ja, 1.5) * (1.6 if q[4] == do_movel else 1.0)
+			if ja > 0 and tem < 2 * cabe_na_vaga(e, id):
+				n *= 0.1
+			if n > nota:
+				nota = n
+				melhor = q
 		if melhor.is_empty():
 			continue
 		arrumar_vaga(e, i, melhor[0], melhor[1])
-		vistos["%s|%d" % melhor] = int(vistos.get("%s|%d" % melhor, 0)) + 1
+		vistos[melhor[2]] = int(vistos.get(melhor[2], 0)) + 1
 		mudou += 1
+	_nada_cabia = agora if mudou == 0 else []
 	return mudou
+
+
+static var _nada_cabia := []
 
 
 static func _setor_do_movel(e: Dictionary) -> String:

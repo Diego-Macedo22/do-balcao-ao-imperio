@@ -95,8 +95,14 @@ static func fala(fixo: Dictionary, chave: String) -> String:
 
 
 static func retrato(fixo: Dictionary) -> Texture2D:
+	var c := caminho_retrato(fixo)
+	return load(c) if c != "" else null
+
+
+## "" se ele não tem retrato.
+static func caminho_retrato(fixo: Dictionary) -> String:
 	var c := "res://" + str(fixo.get("retrato", ""))
-	return load(c) if fixo.has("retrato") and ResourceLoader.exists(c) else null
+	return c if fixo.has("retrato") and ResourceLoader.exists(c) else ""
 
 
 static func voz(fixo: Dictionary) -> String:

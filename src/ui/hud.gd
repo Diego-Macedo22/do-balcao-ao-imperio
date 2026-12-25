@@ -463,7 +463,7 @@ func _on_aviso(texto: String, tipo: String, imagem: Texture2D = null) -> void:
 	linha.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cartao.add_child(linha)
 	var icone := TextureRect.new()
-	icone.texture = imagem if imagem != null else Visuais.icone(ICONE_AVISO.get(tipo, "info"))
+	icone.texture = imagem if imagem != null else Visuais.icone_do_jogo(ICONE_AVISO.get(tipo, "info"))
 	icone.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icone.custom_minimum_size = Vector2(64, 64) if imagem != null else Vector2(34, 34)  # retrato maior

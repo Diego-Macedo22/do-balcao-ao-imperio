@@ -97,6 +97,9 @@ código de uma loja cheia custa de 2,3 a 3,3 ms por quadro neste computador, sem
 
 ## Testes
 
+O que travava com a loja andando (25/12): o repositor recalculava a loja inteira a cada 12 s, e cada venda remontava o móvel na hora. Agora
+`Mercadoria.organizar` só olha o que tem no estoque e não repete conta à toa, e a malha do móvel é feita em outro fio (`JuntaMalhas`).
+
 `godot --headless --fixed-fps 60 res://tests/teste_varejo.tscn` roda tudo; `-- _computador _save` roda só esses;
 `-- prints <pasta> [porte]` e `-- telas <pasta> [salao] [en|es] [grande]` tiram fotos. O `_telas_cabem` abre todas as abas do
 computador nos três idiomas, com letra normal e muito grande, e falha se alguma vaza da janela.

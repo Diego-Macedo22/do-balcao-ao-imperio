@@ -11,6 +11,7 @@ var _produtos: MeshInstance3D
 var _assinatura := ""
 var _t := 0.0
 var _placa: Label3D
+var _juntando: JuntaMalhas = null  # a malha nova sendo feita em outro fio
 
 
 func preparar() -> void:
@@ -39,13 +40,18 @@ func expo() -> Dictionary:
 
 
 func _process(delta: float) -> void:
+	if _juntando != null:
+		if _juntando.pronta():
+			_produtos.mesh = _juntando.pegar()
+			_juntando = null
+		return
 	_t -= delta
 	if _t > 0.0:
 		return
 	_t = PASSO_CONFERE
 	if _sinal() != _assinatura and _refez_quadro != Engine.get_process_frames():
 		_refez_quadro = Engine.get_process_frames()
-		refazer()
+		_refazer_sem_travar()
 
 
 func _sinal() -> String:
@@ -58,16 +64,51 @@ func _sinal() -> String:
 	return s
 
 
-## Remonta a malha com o que está em cada vaga.
+func _exit_tree() -> void:
+	if _juntando != null:
+		_juntando.pegar()
+		_juntando = null
+
+
+## Remonta a malha com o que está em cada vaga, agora mesmo (a loja abrindo, a tela de arrumação).
 func refazer() -> void:
 	_assinatura = _sinal()
+	if _juntando != null:
+		_juntando.pegar()
+		_juntando = null
+	_produtos.mesh = JuntaMalhas.ja(_pecas())
+
+
+## O mesmo com a loja andando: cada venda passa por aqui. Produto que ainda não apareceu na loja tem o modelo lido antes,
+## um por quadro; a malha nova é feita em outro fio, e a antiga fica na prateleira até ela chegar.
+func _refazer_sem_travar() -> void:
+	for v: Dictionary in Mercadoria.vagas(entrada()):
+		if v.has("p") and not Mercadoria.produto(str(v["p"])).is_empty() and not ModeloMercadoria.tem_malha(str(v["p"]), int(v.get("c", 0)), _dobra(str(v["p"]))):
+			ModeloMercadoria.malha(str(v["p"]), int(v.get("c", 0)), _dobra(str(v["p"])))
+			_t = 0.0
+			return
+	_assinatura = _sinal()
+	_juntando = JuntaMalhas.new().comecar(_pecas())
+
+
+## Mudou agora: não espera a próxima conferida.
+func conferir_logo() -> void:
+	_t = 0.0
+
+
+func _dobra(id: String) -> bool:
+	return bool(Mercadoria.tipo(id).get("dobrado", false)) and (expo().get("aceita", []) as Array).has("dobrado")
+
+
+## O que aparece no móvel: [[malha, lugar]]. Acerta também o cartaz de oferta.
+func _pecas() -> Array:
 	var cat := expo()
 	var pts: Array = cat.get("vagas", [])
 	var arruma := str(cat.get("arruma", "fila"))
 	var amostra := bool(cat.get("amostra", false))
 	var largura := tamanho.x / maxf(_colunas(pts), 1.0) - 0.06
-	var temp := Node3D.new()
 	var vs := Mercadoria.vagas(entrada())
+	var pecas: Array = []
 	var ofertas := 0
 	for i in mini(pts.size(), vs.size()):
 		var v: Dictionary = vs[i]
@@ -75,20 +116,13 @@ func refazer() -> void:
 			continue
 		var id := str(v["p"])
 		ofertas += int(Mercadoria.em_oferta(id))
-		var t := Mercadoria.tipo(id)
-		var aceita: Array = cat.get("aceita", [])
-		var dobrado := bool(t.get("dobrado", false)) and aceita.has("dobrado")
-		var m := ModeloMercadoria.malha(id, int(v.get("c", 0)), dobrado)
+		var m := ModeloMercadoria.malha(id, int(v.get("c", 0)), _dobra(id))
 		var n := 1 if amostra else mini(Mercadoria.na_vaga(v), 8)
 		var lug := ModeloMercadoria.lugares(pts[i], arruma, n, m, largura)
 		for k in lug.size():
-			var mi := MeshInstance3D.new()
-			mi.mesh = m if k == 0 or arruma in ["pilha", "monte"] else Visuais.malha_no_nivel(m, ModeloMercadoria.ERRO_ATRAS, true)
-			mi.transform = lug[k]
-			temp.add_child(mi)
-	_produtos.mesh = Visuais._mesclar(temp)["mesh"] if temp.get_child_count() > 0 else null
-	temp.free()
+			pecas.append([m if k == 0 or arruma in ["pilha", "monte"] else Visuais.malha_no_nivel(m, ModeloMercadoria.ERRO_ATRAS, true), lug[k]])
 	_por_placa(ofertas)
+	return pecas
 
 
 static func _colunas(pts: Array) -> float:

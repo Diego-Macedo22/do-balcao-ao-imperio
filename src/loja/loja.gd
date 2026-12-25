@@ -143,6 +143,8 @@ func _ready() -> void:
 		dia_zero.iniciar(self)
 	else:
 		_comecar_tutorial()
+	if DisplayServer.get_name() != "headless":
+		add_child(Aquecedor.new().iniciar(self))
 	if ModoTeste.ligado():
 		add_child(ModoTeste.new().iniciar(self))
 
@@ -1975,7 +1977,8 @@ func _novo_cliente() -> void:
 		pedido = ClientesFixos.pedido(fixo, Dados.ramo(Jogo.ramo), _rng, fritadeira != null,
 			receitas_possiveis(), sabores_disponiveis(), voltou)
 		Jogo.registrar_fixo(id_fixo)
-		Eventos.avisar_retrato(Dados.t("aviso_fixo_chegou", {"nome": fixo.get("nome", "")}), ClientesFixos.retrato(fixo))
+		var chegou := Dados.t("aviso_fixo_chegou", {"nome": fixo.get("nome", "")})
+		Visuais.ler_sem_travar(ClientesFixos.caminho_retrato(fixo), func(t): Eventos.avisar_retrato(chegou, t as Texture2D))
 	var festa := DiaEspecial.receita_festival()
 	if fixo.is_empty() and festa != "" and receitas_possiveis().has(festa) \
 			and _rng.randf() < float(DiaEspecial.cfg("eventos").get("festival_chance", 0.35)):

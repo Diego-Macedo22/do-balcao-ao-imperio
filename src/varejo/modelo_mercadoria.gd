@@ -16,8 +16,18 @@ static func malha(id: String, c: int, dobrado := false) -> Mesh:
 	return malha_tipo("dobrada" if dobrado else str(Mercadoria.produto(id).get("tipo", "")), cores[0], cores[1])
 
 
+## Já foi montada? (a primeira vez lê o modelo do disco)
+static func tem_malha(id: String, c: int, dobrado := false) -> bool:
+	var cores := Mercadoria.cor(id, c)
+	return _malhas.has(_chave("dobrada" if dobrado else str(Mercadoria.produto(id).get("tipo", "")), cores[0], cores[1]))
+
+
+static func _chave(tipo: String, c1: Color, c2: Color) -> String:
+	return "%s|%s|%s" % [tipo, c1.to_html(false), c2.to_html(false)]
+
+
 static func malha_tipo(tipo: String, c1: Color, c2: Color) -> Mesh:
-	var chave := "%s|%s|%s" % [tipo, c1.to_html(false), c2.to_html(false)]
+	var chave := _chave(tipo, c1, c2)
 	if _malhas.has(chave):
 		return _malhas[chave]
 	var base := Visuais.modelo("produto", tipo, Jogo.ramo if Negocio.atual().eh_varejo() else Campeonato.RAMO, VAZIO, {"cor": c1})

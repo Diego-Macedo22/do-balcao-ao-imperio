@@ -103,8 +103,8 @@ func _process(delta: float) -> void:
 	_conferir -= delta
 	if _conferir <= 0.0:
 		_conferir = 0.4
-		_equipamentos = loja.find_children("*", "StaticBody3D", true, false).filter(func(n):
-			return n is Chapa or n is Fritadeira or n is FornoPizza or n.has_method("unidades_balao"))
+		_equipamentos = loja.pecas.filter(func(n):
+			return is_instance_valid(n) and (n is Chapa or n is Fritadeira or n is FornoPizza or n.has_method("unidades_balao")))
 	var j := loja.jogador
 	var pode: bool = j != null and is_instance_valid(j) and not j.bloqueado and j.moto == null and loja.modo_obra == null
 	var perto: Array = []

@@ -460,9 +460,10 @@ func _fritadeiras() -> Array:
 
 ## A chapa ou o fogão onde está essa carne (null: tiraram, ou o móvel foi vendido).
 func _fogo_de(c: Dictionary) -> Chapa:
-	for o in loja.pecas:
-		if o is Chapa and is_instance_valid(o) and not o.is_queued_for_deletion() and (o as Chapa).carnes.has(c):
-			return o
+	for papel in ["chapa", "fogao"]:
+		for o in PostosTrabalho.com_papel(loja, papel):
+			if is_instance_valid(o) and o is Chapa and not o.is_queued_for_deletion() and (o as Chapa).carnes.has(c):
+				return o
 	return null
 
 

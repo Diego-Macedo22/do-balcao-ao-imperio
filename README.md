@@ -83,6 +83,7 @@ godot --headless res://tests/testes_cidade.tscn  # prédios no chão, colisores 
 godot --headless res://tests/teste_imperio.tscn  # rede, terrenos, banco, gerente (e teste_andares, teste_andar_clientes,
                                              # teste_equipe, teste_grau, teste_asfalto, teste_navegador, teste_cidade_lod)
 godot --headless --fixed-fps 60 res://tests/teste_obra.tscn  # modo Obra com os gestos: paredes, portas, desfazer e refazer, save e as 12 aulas
+godot --headless res://tests/teste_ritmo.tscn    # o que foi guardado ou adiantado pra não travar continua certo
 godot -- --cozinha-teste                     # joga com a cozinha de teste (só na versão de depuração)
 ```
 **Cozinha de teste** (`src/core/modo_teste.gd`): tudo liberado, estoque cheio e todos os equipamentos. **F7/F8** escolhe o prato, **F9** traz um cliente pedindo ele, **F10** repõe o estoque, **F11** põe os equipamentos que faltam. Não existe no jogo exportado.

@@ -12,14 +12,36 @@ static func serve(o: Variant) -> bool:
 	return is_instance_valid(o) and not (o as Node).is_queued_for_deletion() and not (o as CollisionObject3D).collision_layer == 0
 
 
+static var _papeis := {}  # papel -> [peças], dos móveis que a loja tem agora
+static var _de_quem := 0  # a loja e a lista de móveis do índice acima
+static var _quais := 0
+
+
+## Os móveis da loja com esse papel (mesmo os que estão na mão de alguém). Cada cozinheiro pergunta várias vezes por quadro:
+## a loja só é varrida de novo quando entra ou sai móvel.
+static func com_papel(loja: Loja, papel: String) -> Array:
+	var quais := loja.pecas.hash()
+	if _de_quem != loja.get_instance_id() or _quais != quais:
+		_de_quem = loja.get_instance_id()
+		_quais = quais
+		_papeis = {}
+		for o in loja.pecas:
+			if is_instance_valid(o):
+				var dele := str(Dados.peca((o as ObjetoLoja).id_peca).get("papel", ""))
+				if not _papeis.has(dele):
+					_papeis[dele] = []
+				_papeis[dele].append(o)
+	return _papeis.get(papel, [])
+
+
 ## Todas as peças desse papel que dá pra usar agora; a principal da loja vem primeiro.
 static func de(loja: Loja, tipo: String) -> Array:
 	var lista: Array = []
 	var principal: Variant = loja.get(tipo)
 	if serve(principal):
 		lista.append(principal)
-	for o in loja.pecas:
-		if serve(o) and not lista.has(o) and str(Dados.peca((o as ObjetoLoja).id_peca).get("papel", "")) == tipo:
+	for o in com_papel(loja, tipo):
+		if serve(o) and not lista.has(o):
 			lista.append(o)
 	return lista
 

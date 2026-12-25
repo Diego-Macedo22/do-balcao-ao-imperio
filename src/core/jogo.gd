@@ -727,6 +727,25 @@ func sem_cuba() -> Array:
 
 ## O que dá pra usar agora, na ordem do ramo: pão e carne, o que está nas cubas e os molhos liberados.
 func ingredientes_em_uso() -> Array:
+	return _em_uso().keys()
+
+
+var _em_uso_de := []  # o que decidiu a conta abaixo: mudou, refaz
+var _em_uso_pronto := {}
+
+
+## A mesma conta, guardada como {ingrediente: true}: cada receita do cardápio pergunta por ela, a cada cliente que chega.
+func _em_uso() -> Dictionary:
+	var agora := [ramo, liberados.hash(), efeito("cubas", 6)]
+	if agora != _em_uso_de:
+		_em_uso_de = agora
+		_em_uso_pronto = {}
+		for ing in _contar_em_uso():
+			_em_uso_pronto[ing] = true
+	return _em_uso_pronto
+
+
+func _contar_em_uso() -> Array:
 	var nas := ingredientes_nas_cubas()
 	var fora: Array = Dados.progressao.get("fora_das_cubas", [])
 	var lista: Array = []
@@ -754,7 +773,7 @@ func remanejar(d: Dictionary, cargo: String) -> bool:
 
 
 func receita_disponivel(id_receita: String) -> bool:
-	var em_uso := ingredientes_em_uso()
+	var em_uso := _em_uso()
 	for ing in Dados.ramo(ramo).get("cardapio", {}).get(id_receita, {}).get("ingredientes", []):
 		if not em_uso.has(ing):
 			return false

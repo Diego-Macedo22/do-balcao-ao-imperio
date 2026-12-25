@@ -729,14 +729,24 @@ func sair(chave_fala: String = "") -> void:
 func _sortear_modelo(rng: RandomNumberGenerator) -> String:
 	if not fixo.is_empty():
 		return str(fixo.get("modelo", "cliente_normal"))
-	var base := "cliente_" + tipo
-	var opcoes: Array[String] = [base]
-	for i in range(2, 100):
-		var id := "%s_%d" % [base, i]
-		if not ResourceLoader.exists(Visuais.caminho("personagem", id)):
-			break
-		opcoes.append(id)
+	var opcoes := modelos_do_tipo(tipo)
 	return opcoes[rng.randi() % opcoes.size()]
+
+
+static var _variacoes := {}
+
+
+static func modelos_do_tipo(p_tipo: String) -> Array:
+	if not _variacoes.has(p_tipo):
+		var base := "cliente_" + p_tipo
+		var opcoes := [base]
+		for i in range(2, 100):
+			var id := "%s_%d" % [base, i]
+			if not ResourceLoader.exists(Visuais.caminho("personagem", id)):
+				break
+			opcoes.append(id)
+		_variacoes[p_tipo] = opcoes
+	return _variacoes[p_tipo]
 
 
 func _sortear(chave: String) -> String:

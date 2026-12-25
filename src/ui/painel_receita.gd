@@ -489,7 +489,7 @@ static func _ficha(cor: Color, feito := false, agora := false) -> PanelContainer
 
 static func imagem(id: String, lado: float) -> TextureRect:
 	var i := TextureRect.new()
-	i.texture = Visuais.icone(id)
+	i.texture = Visuais.icone_do_jogo(id)
 	i.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	i.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	i.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS

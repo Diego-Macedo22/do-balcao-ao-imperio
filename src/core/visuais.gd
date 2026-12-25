@@ -144,7 +144,7 @@ func modelo(categoria: String, id: String, ramo: String, tamanho: Vector3, opcoe
 	if ResourceLoader.exists(c):
 		# "cru": sem mesclar, quando o código mexe em partes do modelo (tampa, lados da carne)
 		var esconder: Array = opcoes.get("esconder", [])
-		var no: Node3D = (load(c) as PackedScene).instantiate() if opcoes.get("cru", false) else _instanciar(c, esconder)
+		var no: Node3D = _cena(c).instantiate() if opcoes.get("cru", false) else _instanciar(c, esconder)
 		if opcoes.get("cru", false):
 			_esconder_partes(no, esconder)
 			for mi in no.find_children("*", "MeshInstance3D", true, false):
@@ -171,7 +171,7 @@ func _comida_kaykit(id: String, ramo: String, cru: bool) -> Node3D:
 	var c := caminho("kaykit", str(COMIDA_KAYKIT[id]))
 	if not ResourceLoader.exists(c):
 		return null
-	var dentro: Node3D = (load(c) as PackedScene).instantiate() if cru else _instanciar(c)
+	var dentro: Node3D = _cena(c).instantiate() if cru else _instanciar(c)
 	if dentro == null:
 		return null
 	if not _escalas_kaykit.has(id):
@@ -380,13 +380,34 @@ func _esconder_partes(raiz: Node, nomes: Array) -> void:
 				break
 
 
+var _cenas := {}  # caminho -> PackedScene
+
+
+## A cena do modelo, que fica na memória. Só com `load`, o cliente que ia embora levava o modelo junto, e o próximo igual
+## lia tudo do disco de novo com o jogo rodando.
+func _cena(c: String) -> PackedScene:
+	if not _cenas.has(c):
+		_cenas[c] = load(c)
+	return _cenas[c]
+
+
+func tem_cena(c: String) -> bool:
+	return _cenas.has(c)
+
+
+## O Aquecedor leu em segundo plano.
+func guardar_cena(c: String, cena: PackedScene) -> void:
+	if cena != null:
+		_cenas[c] = cena
+
+
 ## `esconder`: nomes de partes do .glb que ficam de fora (ex.: a comida de enfeite em cima da mesa).
 func _instanciar(c: String, esconder: Array = []) -> Node3D:
-	var cena = load(c)
-	if not cena is PackedScene:
-		return null
 	var chave := c if esconder.is_empty() else c + "|" + ",".join(esconder)
 	if not _mesclados.has(chave):
+		var cena = load(c)
+		if not cena is PackedScene:
+			return null
 		var original: Node3D = cena.instantiate()
 		_esconder_partes(original, esconder)
 		if not original.find_children("*", "Skeleton3D", true, false).is_empty() \
@@ -398,7 +419,7 @@ func _instanciar(c: String, esconder: Array = []) -> Node3D:
 			original.free()
 	var dados = _mesclados[chave]
 	if dados == null:
-		return cena.instantiate()
+		return _cena(c).instantiate()
 	var raiz := Node3D.new()
 	var mi := MeshInstance3D.new()
 	mi.name = "Mesh"
@@ -822,6 +843,12 @@ func _material_unico(mat: Material) -> Material:
 func animar(modelo: Node, nome: String, depois: String = "") -> bool:
 	if modelo == null:
 		return false
+	# todo personagem chama isto a cada quadro: se já está tocando, nem procura o player dentro do modelo
+	var tocando: Array = modelo.get_meta("tocando", [])
+	if not tocando.is_empty() and tocando[0] == nome and is_instance_valid(tocando[1]):
+		var de_antes := tocando[1] as AnimationPlayer
+		if de_antes.is_playing() and de_antes.current_animation == tocando[2] and modelo.is_ancestor_of(de_antes):
+			return true
 	var lista := modelo.find_children("*", "AnimationPlayer", true, false)
 	if lista.is_empty():
 		return false
@@ -836,6 +863,7 @@ func animar(modelo: Node, nome: String, depois: String = "") -> bool:
 		if ap != null:
 			var anim := ap.get_animation(candidato)
 			anim.loop_mode = Animation.LOOP_LINEAR if nome in ANIMACOES_EM_LOOP else Animation.LOOP_NONE
+			modelo.set_meta("tocando", [nome, ap, candidato])
 			if ap.current_animation == candidato and ap.is_playing():
 				return true
 			ap.play(candidato, 0.15)
@@ -855,6 +883,27 @@ func ponto(objeto: Node3D, nome: String, padrao_local: Vector3) -> Vector3:
 	if no is Node3D:
 		return (no as Node3D).global_position
 	return objeto.to_global(padrao_local)
+
+
+## Lê um arquivo grande em segundo plano e entrega em `pronto` (null se não existe). Pro que pode chegar uns quadros depois.
+func ler_sem_travar(c: String, pronto: Callable) -> void:
+	if c == "" or ResourceLoader.has_cached(c) or DisplayServer.get_name() == "headless" or ResourceLoader.load_threaded_request(c) != OK:
+		pronto.call(load(c) if c != "" else null)
+		return
+	while ResourceLoader.load_threaded_get_status(c) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await get_tree().process_frame
+	pronto.call(ResourceLoader.load_threaded_get(c))
+
+
+var _icones_do_jogo := {}
+
+
+## O mesmo ícone, guardado: pros que entram e saem da tela com a loja rodando (ingrediente da comanda, aviso). Os outros
+## ícones continuam saindo da memória quando a tela fecha: todos juntos passam de 120 MB.
+func icone_do_jogo(id: String) -> Texture2D:
+	if not _icones_do_jogo.has(id):
+		_icones_do_jogo[id] = icone(id)
+	return _icones_do_jogo[id]
 
 
 func icone(id: String) -> Texture2D:

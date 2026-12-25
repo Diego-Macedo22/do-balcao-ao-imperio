@@ -327,7 +327,7 @@ func _ir_repor_movel() -> bool:
 func _expor() -> void:
 	if is_instance_valid(_movel):
 		var foi := _movel.encher(_carga)
-		_movel.refazer()
+		_movel.conferir_logo()
 		_movel.remove_meta("repositor")
 		dados["repostos"] = int(dados.get("repostos", 0)) + foi
 		Visuais.tocar_em("cabide_arara" if _movel.id_peca in ["arara", "painel_camisas"] else "repor", global_position, -8.0)
