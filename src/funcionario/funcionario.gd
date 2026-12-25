@@ -98,7 +98,10 @@ static func montar_corpo(d: Dictionary) -> Node3D:
 	match str(d["funcao"]):
 		"garcom": _tirar_quepe(corpo)
 		"gerente": Avental.vestir_gerente(corpo)
-		_: _vestir_bone(corpo, hash(str(d.get("id", d.get("nome", "")))))
+		_:
+			_vestir_bone(corpo, hash(str(d.get("id", d.get("nome", "")))))
+			if Jogo.CORPO_DE.has(str(d["funcao"])):
+				Avental.vestir_cargo(corpo, str(d["funcao"]))
 	if str(d["funcao"]) in ["cozinheiro", "garcom"]:
 		_colorir_pescoco(corpo, hash(str(d.get("id", d.get("nome", "")))))
 	return corpo

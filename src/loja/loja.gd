@@ -101,7 +101,7 @@ func _ready() -> void:
 	_montar_ambiente()
 	_montar_loja()
 	_montar_cidade()
-	fluxo = FluxoCozinha.avaliar(self)
+	avaliar_fluxo(false)
 	construcao = Construcao.new()
 	construcao.name = "Construcao"
 	construcao.loja = self
@@ -1411,12 +1411,17 @@ func ponto_espera(i: int) -> Vector3:
 func _criar_funcionario(dados_f: Dictionary) -> void:
 	if str(dados_f.get("funcao", "")) == "entregador":
 		return  # o entregador fica lá fora, com a moto (Delivery)
-	var f: Funcionario = Funcionario.new() if str(dados_f.get("funcao", "cozinheiro")) == "cozinheiro" else Ajudante.new()
+	var f := novo_funcionario(str(dados_f.get("funcao", "cozinheiro")))
 	f.name = "Funcionario"
 	add_child(f)
 	f.preparar(self, dados_f)
 	funcionarios_nos.append(f)
 	_posicionar_funcionario(f)
+
+
+## O boneco que sabe fazer o trabalho do cargo (cada ramo tem os seus).
+func novo_funcionario(cargo: String) -> Funcionario:
+	return Funcionario.new() if cargo == "cozinheiro" else Ajudante.new()
 
 
 func _posicionar_funcionario(f: Node3D) -> void:
@@ -1444,10 +1449,15 @@ func layout_mudou() -> void:
 			c.recalcular_rota()
 	for f in funcionarios_nos:
 		_funcionario_se_ajeita(f)
-	fluxo = FluxoCozinha.avaliar(self)
-	if is_inside_tree() and Jogo.fase != "balanco":
-		Eventos.avisar(FluxoCozinha.texto(fluxo), "bom" if float(fluxo["nota"]) >= 4.0 else "")
+	avaliar_fluxo(is_inside_tree() and Jogo.fase != "balanco")
 	Jogo.salvar()
+
+
+## A nota do caminho da cozinha com os móveis onde estão (cada ramo mede o seu trabalho).
+func avaliar_fluxo(avisar: bool) -> void:
+	fluxo = FluxoCozinha.avaliar(self)
+	if avisar:
+		Eventos.avisar(FluxoCozinha.texto(fluxo), "bom" if float(fluxo["nota"]) >= 4.0 else "")
 
 
 ## Loja fechada: todo mundo volta pro posto. Aberta: quem está trabalhando segue de onde está, só refaz o caminho
@@ -1622,7 +1632,7 @@ func _preparar_dia() -> void:
 	_montar_rival()
 	Varal.atualizar(self)  # bandeirinhas do dia temático
 	_bigode_visita(Jogo.evento_dia.has("rival_abriu"))
-	var texto_dia := DiaEspecial.texto_do_dia()
+	var texto_dia := texto_do_dia()
 	if Jogo.evento_dia.has("placar_rival"):
 		texto_dia = str(Jogo.evento_dia["placar_rival"]) + ("\n\n" + texto_dia if texto_dia != "" else "")
 	if texto_dia != "" and not Jogo.evento_dia.get("mostrado", false):
@@ -1654,6 +1664,10 @@ func _preparar_dia() -> void:
 	tempo_dia = 0.0
 	porta.fechar()
 	Eventos.pedidos_mudaram.emit()
+
+
+func texto_do_dia() -> String:
+	return DiaEspecial.texto_do_dia()
 
 
 ## De noite, ou saindo pra outra unidade: comida largada vai pro lixo, caixa volta pro estoque.
@@ -1745,8 +1759,8 @@ func _process(delta: float) -> void:
 			_proximo_cliente -= delta
 			_eventos_do_dia()
 			if _proximo_cliente <= 0.0:
-				_proximo_cliente = Jogo.intervalo_clientes() * DiaEspecial.mult_intervalo(fracao_do_dia()) * _rng.randf_range(0.8, 1.2)
-				var cabe := Jogo.max_clientes()
+				_proximo_cliente = intervalo_clientes() * DiaEspecial.mult_intervalo(fracao_do_dia()) * _rng.randf_range(0.8, 1.2)
+				var cabe := max_clientes()
 				if tutorial != null and is_instance_valid(tutorial):
 					cabe = 1  # no tutorial, um cliente de cada vez
 					_proximo_cliente *= 1.5
@@ -1795,6 +1809,15 @@ func _ambiente_som(delta: float) -> void:
 		if liga and id.begins_with("salao_") == fora:
 			alvo -= 9.0  # o que está do outro lado da porta soa abafado
 		Som.levar(_ambiente[id], alvo, delta)
+
+
+## Segundos entre um cliente e outro, e quantos cabem aqui dentro: os outros ramos têm a sua conta.
+func intervalo_clientes() -> float:
+	return Jogo.intervalo_clientes()
+
+
+func max_clientes() -> int:
+	return Jogo.max_clientes()
 
 
 ## A loja já esvaziou: o jogador limpa e fecha a porta (Porta.interagir) pra encerrar o dia.

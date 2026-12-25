@@ -44,6 +44,10 @@ func _ready() -> void:
 		else:
 			criar_caixa(str(id), Vector3(2.2 + (i % 3) * 1.1, 0.6, 9.0 + int(i / 3) * 1.1), Vector3.ZERO)
 		i += 1
+	# mercadoria que chegou e ninguém guardou (loja de prateleira)
+	var cxs: Array = Mercadoria.estado()["caixas"] if Negocio.atual().eh_varejo() else []
+	for k in cxs.size():
+		criar_caixa(PREFIXO_MERC + str(cxs[k]["id"]), Vector3(-2.2 - (k % 4) * 0.85, 0.4, 9.0 + int(k / 4) * 0.9), Vector3.ZERO)
 	# ingredientes comprados e não guardados: as caixinhas continuam na calçada
 	for k in Jogo.ingredientes_entrega.size():
 		criar_caixa(PREFIXO_ING + str(Jogo.ingredientes_entrega[k]), Vector3(-2.2 - (k % 4) * 0.6, 0.4, 9.0 + int(k / 4) * 0.6), Vector3.ZERO)
@@ -70,6 +74,27 @@ func encomendar_ingrediente(ing: String) -> bool:
 	return true
 
 
+## Caixa de fornecedor (Fornecedores.caixa): vai pra mão e daí pra estante do estoque.
+const PREFIXO_MERC := "merc:"
+
+
+static func eh_mercadoria(id: String) -> bool:
+	return id.begins_with(PREFIXO_MERC)
+
+
+func pegar_mercadoria(cx: CaixaEntrega, j: Jogador) -> void:
+	if not j.mao_vazia():
+		return
+	j.segurar({"tipo": "caixa_mercadoria", "id": cx.id.trim_prefix(PREFIXO_MERC)})
+	Visuais.tocar("pegar")
+	tirar_caixa(cx)
+
+
+func tirar_caixa(cx: CaixaEntrega) -> void:
+	caixas.erase(cx)
+	cx.queue_free()
+
+
 static func eh_ingrediente(id: String) -> bool:
 	return id.begins_with(PREFIXO_ING)
 
@@ -77,6 +102,8 @@ static func eh_ingrediente(id: String) -> bool:
 func nome_caixa(id: String) -> String:
 	if eh_ingrediente(id):
 		return Dados.nome_ingrediente(id.trim_prefix(PREFIXO_ING))
+	if eh_mercadoria(id):
+		return str(Fornecedores.de(str(Fornecedores.caixa(id.trim_prefix(PREFIXO_MERC)).get("forn", ""))).get("nome", ""))
 	return loja.construcao.nome_peca(id) if loja != null else id
 
 
@@ -365,6 +392,8 @@ func criar_caixa(id: String, pos: Vector3, vel: Vector3, giro := Vector3.ZERO) -
 	var tam: Vector3 = TAMANHOS.get(letra, TAMANHOS["m"])
 	if eh_ingrediente(id):
 		tam *= 0.75
+	elif eh_mercadoria(id):
+		tam *= 0.8
 	var cx := CaixaEntrega.new()
 	cx.preparar(self, id, tam, letra)
 	add_child(cx)

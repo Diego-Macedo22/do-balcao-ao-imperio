@@ -59,8 +59,7 @@ func _comecar(loja: Loja, id: String) -> void:
 	pai.remove_child(loja)
 	loja.queue_free()
 	await get_tree().process_frame
-	var nova := Loja.new()
-	nova.name = "Loja"
+	var nova := Negocio.nova_loja()
 	pai.add_child(nova)
 	nova.jogador.global_position = Vector3(0.0, 0.05, nova.retangulo_lote().end.y + 2.6)
 	nova.jogador.rotation.y = 0.0  # de frente pra porta

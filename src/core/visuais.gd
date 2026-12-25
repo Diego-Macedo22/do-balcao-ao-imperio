@@ -99,6 +99,10 @@ func _ready() -> void:
 
 func caminho(categoria: String, id: String, ramo: String = "") -> String:
 	var c := str(CAMINHOS[categoria]).format({"id": id, "ramo": ramo})
+	if ramo != "" and ramo != "lanchonete" and str(CAMINHOS[categoria]).contains("{ramo}") and not ResourceLoader.exists(c):
+		var comum := str(CAMINHOS[categoria]).format({"id": id, "ramo": "lanchonete"})  # caixa, piso, luminária: o que todo ramo usa
+		if ResourceLoader.exists(comum):
+			return comum
 	if categoria == "sfx" and not ResourceLoader.exists(c):
 		var lista := Som.variacoes(id)  # .ogg, .mp3 ou só as variações (id_1, id_2...)
 		if not lista.is_empty():

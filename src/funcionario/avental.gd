@@ -17,7 +17,13 @@ const MODELOS := {
 	"cozinheiro": ["avental_longo", Color("#FBF6EC"), Color("#D8C6A6")],
 	"garcom": ["avental_longo", Color("#3A3134"), Color("#B9893C")],
 	"zelador": ["avental_curto", Color("#3F7583"), Color("#F2B33D")],
-	"gerente": ["avental_curto", Color("#2F3A56"), Color("#E0A93B")]}
+	"gerente": ["avental_curto", Color("#2F3A56"), Color("#E0A93B")],
+	"vendedor": ["avental_curto", Color("#2F7FD6"), Color("#FFFFFF")],
+	"especialista": ["avental_curto", Color("#1E1E24"), Color("#FFC93C")],
+	"caixa": ["avental_curto", Color("#2F7FD6"), Color("#FFC93C")],
+	"supervisor": ["avental_curto", Color("#1F7A4D"), Color("#FFFFFF")],
+	"repositor": ["avental_curto", Color("#F08A24"), Color("#2A2E3A")],
+	"estoquista": ["avental_curto", Color("#4A4F5C"), Color("#F08A24")]}
 
 static var _malhas: Dictionary = {}
 static var _material: StandardMaterial3D
@@ -65,6 +71,14 @@ static func vestir_gerente(corpo: Node3D) -> void:
 	gravata.mesh = pano
 	gravata.material_override = Visuais.material(Color("#C8402F"))
 	Acessorios.pendurar(corpo, esqueletos[0], gravata, "torso", Transform3D(Basis.IDENTITY, Vector3(0, 0.51, 0.245)))
+
+
+## Cargo que usa o corpo de outro: troca só o pano do avental, na cor da farda dele.
+static func vestir_cargo(corpo: Node3D, funcao: String) -> void:
+	var av := corpo.find_child("Avental", true, false) as MeshInstance3D
+	var esqueletos := corpo.find_children("*", "Skeleton3D", true, false)
+	if av != null and MODELOS.has(funcao) and not esqueletos.is_empty():
+		av.mesh = _malha(funcao, av.skin, esqueletos[0])
 
 
 static func _prender_enfeites(corpo: Node3D, sk: Skeleton3D) -> void:

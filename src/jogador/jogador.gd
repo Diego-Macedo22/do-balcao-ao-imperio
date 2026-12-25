@@ -459,6 +459,44 @@ func soltar_item() -> void:
 		"movel":
 			if loja != null:
 				loja.construcao.cancelar()
+		"mercadoria":
+			Mercadoria.soltar(str(item.get("chave", "")))
+			Eventos.avisar(Dados.t("vj_aviso_devolveu"))
+		"caixa_mercadoria":
+			loja.entregas.devolver(Entregas.PREFIXO_MERC + str(item.get("id", "")))
+
+
+## Loja de prateleira: o produto do freguês, o carrinho de repor ou a caixa do fornecedor.
+func _visual_varejo(t: String) -> Node3D:
+	var v: Node3D
+	match t:
+		"mercadoria":
+			var k := Mercadoria.abrir(str(segurando.get("chave", "")))
+			if str(Mercadoria.tipo(k[0]).get("onde", "")) == "calcado":  # sai do estoque na caixa
+				v = Node3D.new()
+				var cx := MeshInstance3D.new()
+				var cores := Mercadoria.cor(k[0], k[1])
+				cx.mesh = ModeloMercadoria.malha_tipo("caixa_calcado", cores[0], cores[1])
+				v.add_child(cx)
+				var pe := ModeloMercadoria.criar(k[0], k[1])
+				pe.position = Vector3(0, 0.13, 0)
+				pe.rotation.y = 0.5
+				v.add_child(pe)
+			else:
+				v = ModeloMercadoria.criar(k[0], k[1], bool(Mercadoria.tipo(k[0]).get("dobrado", false)))
+			v.scale = Vector3.ONE * 0.8
+			v.position = Vector3(-0.12, -0.12, 0)
+		"reposicao":
+			v = Node3D.new()
+			var mi := MeshInstance3D.new()
+			mi.mesh = ModeloMercadoria.malha_tipo("carrinho_reposicao", Negocio.atual().cor(), Color.WHITE)
+			v.add_child(mi)
+			v.position = Vector3(-0.1, -0.16, 0.0)
+		_:
+			v = Visuais.modelo("entrega", "caixa_m", "", Vector3(0.42, 0.42, 0.46), {"cor": Color("#C89B62")})
+			v.scale *= 0.62
+			v.position = Vector3(-0.08, -0.14, 0.02)
+	return v
 
 
 func _montar_visual_mao() -> void:
@@ -466,7 +504,7 @@ func _montar_visual_mao() -> void:
 		filho.queue_free()
 	ferramenta_mao = null
 	var t := str(segurando.get("tipo", ""))
-	Perspectiva.marcar(mao, 1.2 if t in ["caixa", "louca", "pizza"] or Ferramentas.eh_ferramenta(t) else 1.6)
+	Perspectiva.marcar(mao, 1.2 if t in ["caixa", "louca", "pizza", "reposicao", "caixa_mercadoria"] or Ferramentas.eh_ferramenta(t) else 1.6)
 	if Ferramentas.eh_ferramenta(t) or t == "saco_lixo":
 		ferramenta_mao = MaoFerramenta.criar(t, segurando)
 		mao.add_child(ferramenta_mao)
@@ -500,6 +538,8 @@ func _montar_visual_mao() -> void:
 			mao.add_child(suporte)
 			suporte.scale = Vector3.ONE * 0.3
 			create_tween().tween_property(suporte, "scale", Vector3.ONE * 0.62, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		"mercadoria", "reposicao", "caixa_mercadoria":
+			mao.add_child(_visual_varejo(t))
 		"extra":
 			var ex := Extras.visual(str(segurando.get("item", "")))
 			ex.position = Vector3(-0.1, -0.1, 0.0)

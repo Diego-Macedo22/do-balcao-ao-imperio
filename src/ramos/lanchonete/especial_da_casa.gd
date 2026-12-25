@@ -20,7 +20,7 @@ static func liberado() -> bool:
 static func opcoes() -> Array:
 	var em_uso := Jogo.ingredientes_em_uso()
 	var lista: Array = []
-	var cardapio: Dictionary = Dados.ramo(Jogo.ramo).get("cardapio", {})
+	var cardapio: Dictionary = Dados.ramo(Negocio.PADRAO).get("cardapio", {})
 	for id in cardapio:
 		var r: Dictionary = cardapio[id]
 		if id == ID or r.has("prato") or not (r.get("ingredientes", []) as Array).has("pao"):
@@ -46,7 +46,7 @@ static func criar(nome: String, extras: Array) -> void:
 
 ## Põe (ou tira) o especial do cardápio do ramo, conforme o save.
 static func aplicar() -> void:
-	var cardapio: Dictionary = Dados.ramo(Jogo.ramo).get("cardapio", {})
+	var cardapio: Dictionary = Dados.ramo(Negocio.PADRAO).get("cardapio", {})
 	if Jogo.especial.is_empty():
 		cardapio.erase(ID)
 		return

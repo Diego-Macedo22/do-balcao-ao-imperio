@@ -12,12 +12,13 @@ extends RefCounted
 ## - `simular`: um dia sem o jogador. Atende com o estoque, o cardápio e a equipe de verdade daquela loja; o gerente
 ##   repõe, conserta, contrata e resolve (ou não) conforme as habilidades e as ordens. Tudo vira um relatório.
 ## Números em data/imperio.json. Estado:
-##   {atual, unidades: {id: {nome, terreno, porte, dia, xp, condicao, ordens, relatorios, estado}}, terrenos: {id: {dia, preco, obra}}}
+##   {atual, unidades: {id: {nome, ramo, terreno, porte, dia, xp, condicao, ordens, relatorios, estado}}, terrenos: {id: {dia, preco, obra}}}
+## Cada unidade tem um `ramo`. O que um ramo faz diferente do outro (cargos, loja, dia sem o jogador) está em Negocio.
 
 const MATRIZ := "matriz"
 ## O que é de cada unidade. O resto do Jogo (nível, receitas, maestria, conquistas) é da empresa.
 const CAMPOS := ["dinheiro", "reputacao", "preco_mult", "estoque_estacao", "estoque_reserva", "funcionarios", "ingredientes_entrega",
-	"encomendas", "layout", "equipamentos", "obra", "cardapio_fora", "precortado", "extrato", "registro", "vagas"]
+	"encomendas", "layout", "equipamentos", "obra", "cardapio_fora", "precortado", "extrato", "registro", "vagas", "ramo", "mercadoria"]
 const ORDENS := {"repor": true, "limite": 160.0, "contratar": true, "demitir": false, "consertar": true, "remeter": false}
 
 
@@ -37,7 +38,7 @@ static func estado() -> Dictionary:
 
 
 static func _unidade(terreno: String, porte: String) -> Dictionary:
-	return {"nome": "", "terreno": terreno, "porte": porte, "dia": Jogo.dia, "xp": 0, "condicao": 100.0,
+	return {"nome": "", "ramo": str(Imperio.porte(porte).get("ramo", Negocio.PADRAO)), "terreno": terreno, "porte": porte, "dia": Jogo.dia, "xp": 0, "condicao": 100.0,
 		"ordens": ORDENS.duplicate(), "relatorios": [], "estado": {}}
 
 
@@ -51,6 +52,19 @@ static func unidades() -> Dictionary:
 
 static func unidade(id: String) -> Dictionary:
 	return unidades().get(id, {})
+
+
+## Ramo de uma unidade (a matriz e os saves de antes dos ramos são de comida).
+static func ramo_de(id: String) -> String:
+	return str(unidade(id).get("ramo", Negocio.PADRAO))
+
+
+static func negocio(id: String) -> Negocio:
+	return Negocio.de(ramo_de(id))
+
+
+static func do_ramo(ramo: String) -> Array:
+	return unidades().keys().filter(func(k): return ramo_de(k) == ramo)
 
 
 static func filiais() -> Array:
@@ -78,9 +92,9 @@ static func nome(id: String) -> String:
 	for outra: String in unidades():
 		if outra == id:
 			break
-		if outra != MATRIZ and str(unidade(outra).get("nome", "")) == "" and str(terreno(str(unidade(outra)["terreno"])).get("bairro", "centro")) == bairro:
+		if outra != MATRIZ and ramo_de(outra) == ramo_de(id) and str(unidade(outra).get("nome", "")) == "" and str(terreno(str(unidade(outra)["terreno"])).get("bairro", "centro")) == bairro:
 			n += 1
-	return Dados.t("unidade_filial", {"bairro": Dados.t("bairro_" + bairro)}) + (" %d" % n if n > 1 else "")
+	return Dados.t("unidade_filial" if ramo_de(id) == Negocio.PADRAO else "unidade_filial_" + ramo_de(id), {"bairro": Dados.t("bairro_" + bairro)}) + (" %d" % n if n > 1 else "")
 
 
 static func renomear(id: String, novo: String) -> void:
@@ -272,15 +286,14 @@ static func inaugurar(id: String) -> void:
 	var p := str(meus_terrenos()[id]["obra"]["porte"])
 	meus_terrenos()[id]["obra"] = {}
 	var u := _unidade(id, p)
-	u["estado"] = _estado_novo(porte(p), filiais().size())
+	u["estado"] = _estado_novo(porte(p), filiais().size(), str(u["ramo"]))
 	unidades()[id] = u
 	Jogo.contar("filiais")
 	Eventos.imperio_mudou.emit()
 
 
-static func _estado_novo(p: Dictionary, quantas: int) -> Dictionary:
-	var r := Dados.ramo(Jogo.ramo)
-	var layout := Jogo.layout_ampliado(int(p.get("ampliacao", 0)))
+static func _estado_novo(p: Dictionary, quantas: int, ramo := Negocio.PADRAO) -> Dictionary:
+	var layout := Jogo.layout_ampliado(int(p.get("ampliacao", 0)), ramo)
 	for x in p.get("pecas", []):
 		if not Dados.peca(str(x["id"])).is_empty():
 			(layout["pecas"] as Array).append((x as Dictionary).duplicate(true))
@@ -298,13 +311,12 @@ static func _estado_novo(p: Dictionary, quantas: int) -> Dictionary:
 	for m in Obra.missoes():  # o andar que já vem pronto conta como feito aqui
 		if prontos.has(str(m.get("libera", ""))) and not (obra["feitas"] as Array).has(str(m["id"])):
 			(obra["feitas"] as Array).append(str(m["id"]))
-	var reserva := Jogo._para_int(r.get("estoque_inicial_reserva", {}))
-	for ing in ["pao", "carne", "queijo", "alface", "tomate"]:
-		reserva[ing] = int(reserva.get(ing, 0)) + 1
-	return {"dinheiro": float(cfg().get("unidade_capital", 400)), "reputacao": 2.4 + float(campo(MATRIZ, "reputacao")) * 0.15, "preco_mult": 1.0,
-		"estoque_estacao": Jogo._para_int(r.get("estoque_inicial_estacao", {})), "estoque_reserva": reserva, "funcionarios": [],
-		"ingredientes_entrega": [], "encomendas": [], "layout": layout, "equipamentos": Jogo.equipamentos.duplicate(), "obra": obra,
-		"cardapio_fora": [], "precortado": {}, "extrato": [], "registro": {}, "vagas": {}}
+	var e := {"dinheiro": float(p.get("capital", cfg().get("unidade_capital", 400))), "reputacao": 2.4 + float(campo(MATRIZ, "reputacao")) * 0.15, "preco_mult": 1.0,
+		"estoque_estacao": {}, "estoque_reserva": {}, "funcionarios": [],
+		"ingredientes_entrega": [], "encomendas": [], "layout": layout, "equipamentos": (campo(MATRIZ, "equipamentos") as Array).duplicate(), "obra": obra,
+		"cardapio_fora": [], "precortado": {}, "extrato": [], "registro": {}, "vagas": {}, "ramo": ramo, "mercadoria": {}}
+	e.merge(Negocio.de(ramo).estado_inicial(p), true)
+	return e
 
 
 # --- Ir de uma unidade pra outra ------------------------------------------------------------------
@@ -348,6 +360,9 @@ static func _por(e: Dictionary) -> void:
 	for c in CAMPOS:
 		if e.has(c):
 			Jogo.set(c, e[c])
+	if not e.has("ramo"):  # unidade guardada antes de existirem ramos
+		Jogo.ramo = Negocio.PADRAO
+		Jogo.mercadoria = {}
 
 
 ## Roda `f` como se o jogador estivesse na unidade: as contas do Jogo (cubas, receitas, capacidade) valem pra ela.
@@ -379,7 +394,7 @@ static func gerente(id: String) -> Dictionary:
 ## Ainda cabe alguém desse cargo nessa unidade? (o tamanho do prédio é que manda)
 static func tem_vaga(id: String, cargo: String) -> bool:
 	var l: Variant = campo(id, "layout")
-	return do_cargo(id, cargo).size() < Jogo.limite_cargo(cargo, int((l as Dictionary).get("ampliacao", 0)) if l is Dictionary else 0)
+	return negocio(id).cargos().has(cargo) and do_cargo(id, cargo).size() < negocio(id).limite_cargo(cargo, l if l is Dictionary else {})
 
 
 ## Muda alguém de unidade (só de manhã, como a troca), se lá couber mais um do cargo.
@@ -397,7 +412,7 @@ static func transferir_funcionario(f: Dictionary, de: String, para: String) -> b
 ## O que o lugar custa por dia: a matriz paga aluguel; a filial é própria e paga manutenção.
 static func custo_fixo(id: String) -> Dictionary:
 	if id == MATRIZ:
-		var r := Dados.ramo(Jogo.ramo)
+		var r := Dados.ramo(Negocio.PADRAO)
 		return {"lugar": float(r.get("aluguel_dia", 0)), "luz": float(r.get("luz_dia", 0))}
 	var p := porte(str(unidade(id).get("porte", "")))
 	return {"lugar": float(p.get("manutencao", 0)), "luz": float(p.get("luz", 0))}
@@ -535,72 +550,9 @@ static func _dia_de_loja(id: String, u: Dictionary, r: Dictionary, rng: RandomNu
 		_fato(r, "rel_sem_gerente", "ruim")
 	else:
 		_gerente_cuida_da_equipe(ordens, r, adm, rng, int(porte(str(u["porte"])).get("equipe", 1)))
-	var receitas := _receitas_da_casa()
-	var cozinha := Jogo.funcionarios.filter(func(f): return str(f["funcao"]) == "cozinheiro")
-	var salao := Jogo.funcionarios.filter(func(f): return str(f["funcao"]) in ["atendente", "garcom"])
+	var neg := Negocio.atual()
 	var zelo := Jogo.funcionarios.filter(func(f): return str(f["funcao"]) == "zelador")
-	# --- quanta gente vem e quanta a casa aguenta
-	var demanda := _sim("demanda", 17) * float(lugar.get("fluxo", 1.0)) * (0.5 + Jogo.reputacao / 5.0) * pow(maxf(Jogo.preco_mult, 0.3), -1.4) \
-		* atracao(id) * (1.0 + _sim("por_nivel", 0.06) * (nivel_unidade(id) - 1)) * rng.randf_range(1.0 - _sim("variacao", 0.15), 1.0 + _sim("variacao", 0.15))
-	var efic := _sim("sem_gerente", 0.5) if g.is_empty() else _sim("eficiencia_min", 0.72) + _sim("eficiencia_lideranca", 0.4) * lid / 100.0
-	if float(u.get("condicao", 100.0)) < _sim("condicao_ruim", 45):
-		efic *= 0.7
-		_fato(r, "rel_condicao_ruim", "ruim", {"p": int(u["condicao"])})
-	efic *= _imprevisto(u, r, lid, rng)
-	var faz := _capacidade(cozinha, _sim("cozinheiro_base", 9), _sim("cozinheiro_por_nota", 0.26))
-	var serve := _capacidade(salao, _sim("salao_base", 10), _sim("salao_por_nota", 0.26)) + (_sim("gerente_atende", 7) if not g.is_empty() else 0.0)
-	var cabe := int(minf(minf(faz, serve) * efic, float(porte(str(u["porte"])).get("lugares", 30))))
-	if cozinha.is_empty():
-		_fato(r, "rel_sem_cozinheiro", "ruim")
-	elif serve < faz * 0.7 and demanda > serve * efic:
-		_fato(r, "rel_falta_salao", "ruim")
-	elif faz < serve * 0.7 and demanda > faz * efic:
-		_fato(r, "rel_falta_cozinha", "ruim")
-	# --- compras: o gerente olha o que se gasta num dia e completa só o que falta
-	if not g.is_empty() and bool(ordens["repor"]):
-		_repor(receitas, mini(cabe, int(demanda)), ordens, r, adm, rng)
-	# --- o serviço: cada cliente pede um prato de verdade, com o estoque de verdade
-	var capricho := 0.0
-	for f in cozinha + salao:
-		capricho += Carreira.nota(f) / maxf(cozinha.size() + salao.size(), 1)
-	var cardapio: Dictionary = Dados.ramo(Jogo.ramo).get("cardapio", {})
-	var soma_notas := 0.0
-	var sem_estoque := 0
-	for n in int(demanda):
-		if n >= cabe:
-			r["perdidos"] += 1
-			continue
-		var da_pra := receitas.filter(func(x): return _tem_tudo(cardapio[x]["ingredientes"]))
-		if da_pra.is_empty():
-			sem_estoque += 1
-			r["perdidos"] += 1
-			continue
-		var prato := _sortear_prato(da_pra, cardapio, rng)
-		for ing in cardapio[prato]["ingredientes"]:
-			_gastar_porcao(ing)
-		var conta := Jogo.preco_receita(prato)
-		if _porcoes("batata") > 0 and rng.randf() < 0.35:
-			_gastar_porcao("batata")
-			conta += 7.0
-		if rng.randf() < 0.35:
-			conta += 6.0
-		var nota := clampf(2.2 + capricho / 100.0 * 2.6 + float(u.get("condicao", 100.0)) / 100.0 * 0.6 + rng.randf_range(-0.7, 0.5), 0.5, 5.0)
-		r["clientes"] += 1
-		r["vendas"] += conta * float(lugar.get("renda", 1.0))
-		if nota >= 4.0:
-			r["gorjetas"] += conta * rng.randf_range(0.05, 0.15)
-		soma_notas += nota
-		Jogo.reputacao = clampf(Jogo.reputacao * 0.985 + nota * 0.015, 0.0, 5.0)
-	if sem_estoque > 0:
-		_fato(r, "rel_faltou_estoque", "ruim", {"n": sem_estoque})
-	if int(demanda) - cabe > 3 and not cozinha.is_empty():
-		_fato(r, "rel_fila", "ruim", {"n": int(demanda) - cabe})
-	Jogo.reputacao = clampf(Jogo.reputacao - int(r["perdidos"]) * 0.012, 0.3, 5.0)
-	r["vendas"] = snappedf(r["vendas"], 0.5)
-	r["gorjetas"] = snappedf(r["gorjetas"], 0.5)
-	r["nota"] = soma_notas / maxi(r["clientes"], 1)
-	Jogo.dinheiro += float(r["vendas"]) + float(r["gorjetas"])
-	_desperdicio(r, org, g.is_empty())
+	neg.servir_dia({"id": id, "u": u, "r": r, "rng": rng, "gerente": g, "ordens": ordens, "lid": lid, "adm": adm, "org": org, "lugar": lugar})
 	# --- desgaste do prédio e conserto
 	var desgaste: Array = cfg().get("simulacao", {}).get("desgaste", [3.0, 7.0])
 	var gasta := rng.randf_range(float(desgaste[0]), float(desgaste[1])) * (1.0 - 0.3 * org / 100.0)
@@ -611,14 +563,15 @@ static func _dia_de_loja(id: String, u: Dictionary, r: Dictionary, rng: RandomNu
 	if not g.is_empty() and bool(ordens["consertar"]) and float(u["condicao"]) < 60.0 and Jogo.dinheiro > _sim("conserto", 60) * 1.5:
 		consertar(u, r)
 	# --- contas e equipe
-	var tarefas := ceili(float(r["clientes"]) / maxf(cozinha.size() + salao.size(), 1.0))
+	var no_salao := neg.cargos_do_salao()
+	var tarefas := ceili(float(r["clientes"]) / maxf(Jogo.funcionarios.filter(func(f): return no_salao.has(str(f["funcao"]))).size(), 1.0))
 	for f: Dictionary in Jogo.funcionarios:
 		r["salarios"] += float(f.get("salario", 0))
 		if not Carreira.em_treino(f):
-			Carreira.trabalhar(f, tarefas if str(f["funcao"]) in ["cozinheiro", "atendente", "garcom"] else 8 + int(r["clientes"]) / 4, rng)
+			Carreira.trabalhar(f, tarefas if no_salao.has(str(f["funcao"])) else 8 + int(r["clientes"]) / 4, rng)
 	Carreira.fim_do_dia(Jogo.funcionarios, 1.5 + lid / 60.0)
 	Jogo.dinheiro -= float(r["salarios"]) + float(r["fixo"])
-	r["lucro"] = float(r["vendas"]) + float(r["gorjetas"]) - float(r["compras"]) - float(r["salarios"]) - float(r["fixo"]) - float(r.get("conserto", 0.0)) - float(r.get("recrutou", 0.0))
+	r["lucro"] = neg.lucro(r)
 	if Jogo.dinheiro < 0.0:
 		_fato(r, "rel_no_vermelho", "ruim", {"v": Dados.reais(-Jogo.dinheiro)})
 	elif bool(ordens["remeter"]):
@@ -634,6 +587,25 @@ static func _dia_de_loja(id: String, u: Dictionary, r: Dictionary, rng: RandomNu
 	if (r["fatos"] as Array).is_empty():
 		_fato(r, "rel_tranquilo")
 	return int(r["clientes"]) * int(_sim("xp_por_cliente", 6))
+
+
+## Quanta gente aparece na unidade hoje: ponto, reputação, preço, prédio, campanha e nível da casa.
+static func demanda_do_dia(ctx: Dictionary) -> float:
+	var rng: RandomNumberGenerator = ctx["rng"]
+	var id: String = ctx["id"]
+	return _sim("demanda", 17) * float((ctx["lugar"] as Dictionary).get("fluxo", 1.0)) * (0.5 + Jogo.reputacao / 5.0) * pow(maxf(Jogo.preco_mult, 0.3), -1.4) \
+		* atracao(id) * (1.0 + _sim("por_nivel", 0.06) * (nivel_unidade(id) - 1)) * rng.randf_range(1.0 - _sim("variacao", 0.15), 1.0 + _sim("variacao", 0.15))
+
+
+## Quanto a equipe rende hoje: quem lidera, o estado do prédio e o imprevisto do dia.
+static func eficiencia_do_dia(ctx: Dictionary) -> float:
+	var u: Dictionary = ctx["u"]
+	var lid: float = ctx["lid"]
+	var efic := _sim("sem_gerente", 0.5) if (ctx["gerente"] as Dictionary).is_empty() else _sim("eficiencia_min", 0.72) + _sim("eficiencia_lideranca", 0.4) * lid / 100.0
+	if float(u.get("condicao", 100.0)) < _sim("condicao_ruim", 45):
+		efic *= 0.7
+		_fato(ctx["r"], "rel_condicao_ruim", "ruim", {"p": int(u["condicao"])})
+	return efic * _imprevisto(u, ctx["r"], lid, ctx["rng"])
 
 
 static func gerente_em(lista: Array) -> Dictionary:
@@ -757,9 +729,11 @@ static func _gerente_cuida_da_equipe(ordens: Dictionary, r: Dictionary, adm: flo
 			if str(f["funcao"]) != "gerente" and Carreira.felicidade(f) < 18.0 and not Carreira.em_treino(f):
 				Jogo.funcionarios.erase(f)
 				_fato(r, "rel_demitiu", "info", {"nome": f["nome"], "cargo": Dados.t("funcao_" + str(f["funcao"]))})
-	for cargo: String in ["cozinheiro", "atendente", "zelador"]:
-		var ha := Jogo.funcionarios.filter(func(f): return str(f["funcao"]) == cargo or (cargo == "atendente" and str(f["funcao"]) == "garcom")).size()
-		if ha >= (1 if cargo == "zelador" else por_cargo):
+	var neg := Negocio.atual()
+	var minimo := neg.equipe_minima(por_cargo)
+	for cargo: String in minimo:
+		var ha := Jogo.funcionarios.filter(func(f): return neg.cobre(cargo, str(f["funcao"]))).size()
+		if ha >= mini(int(minimo[cargo]), neg.limite_cargo(cargo, Jogo.layout)):
 			continue
 		if not bool(ordens["contratar"]):
 			if ha == 0:
@@ -783,14 +757,14 @@ static func _gerente_cuida_da_equipe(ordens: Dictionary, r: Dictionary, adm: flo
 # --- Demo -----------------------------------------------------------------------------------------
 
 ## Uma filial já aberta, com gerente, cozinheiro e garçom, e um dia de trabalho no relatório.
-static func montar_demo(id: String) -> void:
+static func montar_demo(id: String, id_porte := "lanchonete") -> void:
 	if terreno(id).is_empty() or situacao(id) != "livre":
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	meus_terrenos()[id] = {"dia": Jogo.dia, "preco": float(terreno(id)["preco"]), "obra": {"porte": "lanchonete", "comecou": Jogo.dia, "pronto": Jogo.dia}}
+	meus_terrenos()[id] = {"dia": Jogo.dia, "preco": float(terreno(id)["preco"]), "obra": {"porte": id_porte, "comecou": Jogo.dia, "pronto": Jogo.dia}}
 	inaugurar(id)
-	for cargo in ["gerente", "cozinheiro", "garcom"]:
+	for cargo: String in ["gerente"] + (negocio(id).equipe_minima(1).keys() if negocio(id).eh_varejo() else ["cozinheiro", "garcom"]):
 		(campo(id, "funcionarios") as Array).append(Jogo.gerar_candidato(rng, cargo))
 	_guardar_relatorio(unidade(id), simular(id, rng))
 	if Jogo.rival.is_empty():  # o vizinho já abriu: dá pra propor a sociedade

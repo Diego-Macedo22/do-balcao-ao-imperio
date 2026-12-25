@@ -250,8 +250,7 @@ func _intro(caixa: VBoxContainer, personagem: String, demo := false, imperio := 
 
 func _iniciar_loja() -> void:
 	_menu.get_parent().queue_free()
-	_loja = Loja.new()
-	_loja.name = "Loja"
+	_loja = Negocio.nova_loja()
 	add_child(_loja)
 
 

@@ -328,7 +328,7 @@ func _andar(delta: float) -> void:
 			_andando = false
 			Visuais.animar(_corpo, "parado")
 		# parado na fila/balcão: vira de frente pro balcão, devagar
-		rotation.y = lerp_angle(rotation.y, loja.angulo_para_balcao(), minf(1.0, delta * GIRO * 0.6))
+		rotation.y = lerp_angle(rotation.y, _angulo_parado(), minf(1.0, delta * GIRO * 0.6))
 		_mover_com_cuidado(_separacao() * delta * 2.0)
 		velocidade_atual = (global_position - antes) / maxf(delta, 0.0001)
 		return
@@ -379,6 +379,11 @@ func _andar(delta: float) -> void:
 	if not _animado:
 		_passo += delta * 10.0
 		_corpo.position.y = absf(sin(_passo)) * 0.05
+
+
+## Pra onde olha quando está parado.
+func _angulo_parado() -> float:
+	return loja.angulo_para_balcao()
 
 
 ## Empurrãozinho pra longe de quem está perto demais (outros clientes e o jogador).

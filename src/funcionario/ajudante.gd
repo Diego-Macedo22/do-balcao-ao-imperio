@@ -94,6 +94,11 @@ func _process(delta: float) -> void:
 		_tempo = 15.0
 		Eventos.avisar(Dados.t("aviso_funcionario_dormiu", {"nome": nome()}), "ruim")
 		return
+	_rotina(andando)
+
+
+## O que cada cargo faz a cada quadro.
+func _rotina(andando: bool) -> void:
 	match funcao():
 		"atendente": _atender()
 		"garcom": _servir_mesa(andando)

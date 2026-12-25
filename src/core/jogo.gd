@@ -48,6 +48,7 @@ var rival: Dictionary = {}  # o rival do outro lado da rua ({} = ainda não abri
 var especial: Dictionary = {}  # especial da casa criado pelo jogador ({nome, ingredientes, preco})
 var vagas: Dictionary = {}  # candidatos à espera na Vagas & Cia (Carreira)
 var imperio: Dictionary = {}  # terrenos, filiais e o estado das unidades onde o jogador não está (Imperio)
+var mercadoria: Dictionary = {}  # loja de varejo: estoque por tamanho, preços, pedidos, setores (Mercadoria)
 var banco: Dictionary = {}  # conta da empresa, empréstimos, score e aplicação (Banco)
 
 
@@ -99,6 +100,7 @@ func novo_jogo(p_personagem: String, com_dia_zero := false) -> void:
 	especial = {}
 	vagas = {}
 	imperio = {}
+	mercadoria = {}
 	banco = {}
 	Cidade.definir_origem("loja")
 	EspecialDaCasa.aplicar()
@@ -168,10 +170,17 @@ func aplicar_demo(da_rede := false) -> void:
 
 
 ## A loja inicial do ramo já na ampliação `amp` (0 = a de sempre): lote maior, com a cozinha levada junto pro fundo.
-func layout_ampliado(amp: int) -> Dictionary:
-	var l := Dados.layout_inicial(ramo)
+func layout_ampliado(amp: int, de_ramo := "") -> Dictionary:
+	var l := Dados.layout_inicial(ramo if de_ramo == "" else de_ramo)
 	var lista: Array = l.get("ampliacoes", [])
+	var plantas: Array = l.get("plantas", [])  # ramo com a loja desenhada pra cada tamanho
+	l.erase("plantas")
 	if amp <= 0 or amp >= lista.size():
+		return l
+	if amp < plantas.size():
+		l["lote"] = (lista[amp]["lote"] as Dictionary).duplicate(true)
+		l["ampliacao"] = amp
+		l["pecas"] = plantas[amp]
 		return l
 	var z0 := float(l["lote"]["z"][0])
 	l["lote"] = (lista[amp]["lote"] as Dictionary).duplicate(true)
@@ -376,11 +385,15 @@ const FUNCOES := ["cozinheiro", "atendente", "garcom", "zelador", "entregador", 
 const SEXO_BASE := {"cozinheiro": "f", "atendente": "f", "garcom": "m", "zelador": "m", "entregador": "m", "gerente": "f"}
 
 
+## Cargos que usam o corpo de outro (a farda e a cor quem põe é o Funcionario.montar_corpo).
+const CORPO_DE := {"gerente": "atendente", "vendedor": "atendente", "especialista": "atendente", "caixa": "atendente", "supervisor": "atendente",
+	"repositor": "zelador", "estoquista": "zelador"}
+
+
 ## Modelo do funcionário: o da função ou, se o sexo for o outro e o modelo existir, funcionario_<funcao>_<sexo>.
 ## O gerente usa o corpo do atendente (a roupa dele quem põe é o Funcionario.montar_corpo).
 static func modelo_funcionario(funcao_id: String, sexo: String) -> String:
-	if funcao_id == "gerente":
-		funcao_id = "atendente"
+	funcao_id = str(CORPO_DE.get(funcao_id, funcao_id))
 	var base := "funcionario_" + funcao_id
 	if sexo == "" or sexo == str(SEXO_BASE.get(funcao_id, sexo)):
 		return base
@@ -390,7 +403,7 @@ static func modelo_funcionario(funcao_id: String, sexo: String) -> String:
 
 ## Sexos que a função tem modelo pra mostrar.
 static func sexos_da_funcao(funcao_id: String) -> Array:
-	var base := str(SEXO_BASE.get(funcao_id, "m"))
+	var base := str(SEXO_BASE.get(CORPO_DE.get(funcao_id, funcao_id), "m"))
 	var outro := "f" if base == "m" else "m"
 	if modelo_funcionario(funcao_id, outro) != modelo_funcionario(funcao_id, base):
 		return [base, outro]
@@ -445,7 +458,7 @@ static func limite_cargo(funcao_id: String, ampliacao: int) -> int:
 
 ## Ainda cabe alguém desse cargo na loja de agora?
 func tem_vaga(funcao_id: String) -> bool:
-	return do_cargo(funcao_id).size() < limite_cargo(funcao_id, int(layout.get("ampliacao", 0)))
+	return Negocio.atual().cargos().has(funcao_id) and do_cargo(funcao_id).size() < Negocio.atual().limite_cargo(funcao_id, layout)
 
 
 func contratar(candidato: Dictionary) -> void:
@@ -835,7 +848,7 @@ func para_dict() -> Dictionary:
 		"receitas_vistas": receitas_vistas, "contadores": contadores, "conquistas": conquistas,
 		"precortado": precortado, "chapeu": chapeu,
 		"evento_dia": evento_dia, "rival": rival, "especial": especial, "extrato": extrato,
-		"vagas": vagas, "imperio": imperio, "banco": banco,
+		"vagas": vagas, "imperio": imperio, "banco": banco, "mercadoria": mercadoria,
 	}
 
 
@@ -883,6 +896,7 @@ func de_dict(d: Dictionary) -> void:
 	vagas = d.get("vagas", {})
 	imperio = d.get("imperio", {})
 	banco = d.get("banco", {})
+	mercadoria = d.get("mercadoria", {})
 	Cidade.definir_origem(str(Imperio.unidade(Imperio.atual()).get("terreno", "loja")))
 	EspecialDaCasa.aplicar()
 	iniciar_dia()

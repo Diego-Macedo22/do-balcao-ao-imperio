@@ -29,6 +29,8 @@ var acabamentos: Dictionary = {}  # madeiras, metais, tintas... que o jogador es
 var negociacao: Dictionary = {}
 var progressao: Dictionary = {}
 var imperio: Dictionary = {}  # filiais, terrenos, banco e o nível de cada sistema (Imperio, Banco)
+var negocios: Dictionary = {}  # os ramos da empresa (Negocio)
+var varejo: Dictionary = {}  # ramo de varejo -> produtos, marcas, fornecedores, setores... (data/varejo/<ramo>.json)
 var mundo: Dictionary = {}  # Cozinhas do Mundo: estações, ingredientes e pratos (entram no cardápio em _juntar_mundo)
 
 
@@ -50,6 +52,13 @@ func carregar() -> void:
 	progressao = _ler("res://data/progressao.json")
 	mundo = _ler("res://data/pratos_mundo.json")
 	imperio = _ler("res://data/imperio.json")
+	negocios = _ler("res://data/negocios.json")
+	for id: String in negocios:
+		if not id.begins_with("_") and str(negocios[id].get("motor", "")) == "varejo":
+			varejo[id] = _ler("res://data/varejo/%s.json" % id)
+			var moveis := _ler("res://data/varejo/moveis_%s.json" % id)  # os móveis do ramo entram no catálogo
+			(construcao["pecas"] as Dictionary).merge(moveis.get("pecas", {}), true)
+			(progressao["moveis"] as Dictionary).merge(moveis.get("niveis", {}), true)
 	_juntar_mundo()
 	var cfg := ConfigFile.new()
 	cfg.load(arquivo_opcoes)

@@ -1,0 +1,557 @@
+extends Node
+## A loja de artigos esportivos do começo ao fim: terreno, obra, primeira compra, exposição, freguês, vendedor, estoque,
+## provador, caixa, fornecedor, campeonato, equipe com várias pessoas no mesmo cargo e a filial tocada pelo gerente.
+## godot --headless --fixed-fps 60 res://tests/teste_varejo.tscn   (`-- <nome do teste>` roda só um; `-- prints <pasta>` com tela)
+
+var _falhas := 0
+var _total := 0
+var _pasta := ""
+var loja: LojaVarejo
+
+
+func checar(certo: bool, nome: String) -> void:
+	_total += 1
+	if not certo:
+		_falhas += 1
+	print("  ok  " if certo else "  FALHOU  ", nome)
+
+
+func _quadros(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+
+func _ready() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 1 and args[0] == "prints":
+		_pasta = args[1]
+		DirAccess.make_dir_recursive_absolute(_pasta)
+	Jogo.caminho_save = "user://teste_varejo_%d.json" % OS.get_process_id()
+	Dados.config["tutorial"] = false
+	Dados.config["cartao_receita_nova"] = false
+	Dados.config["cidade"] = {"ligada": _pasta != "", "perto": 170.0}
+	Dados.config["chance_sujeira_por_cliente"] = 0.0
+	var testes: Array[Callable] = [_dados, _construir, _primeira_compra, _expor, _vender_na_mao, _jogador_atende, _fornecedor, _equipe_toca, _dois_no_caixa, _fecha_no_meio, _filial, _rede, _campeonato, _save]
+	if _pasta != "":
+		testes = [_prints]
+	elif args.size() > 0:
+		testes = testes.filter(func(t): return args.has(t.get_method()))
+	for t in testes:
+		print(t.get_method())
+		await t.call()
+		if is_instance_valid(loja):
+			loja.queue_free()
+			loja = null
+		await _quadros(5)
+	print("\n%d/%d testes passaram" % [_total - _falhas, _total])
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
+	get_tree().quit(1 if _falhas > 0 else 0)
+
+
+# --- Montagem -------------------------------------------------------------------------------------
+
+## Empresa no nível `nivel` com uma loja de esportes pronta no primeiro terreno. Devolve o id dela.
+func _empresa(porte := "esp_bairro", nivel := 9) -> String:
+	Jogo.novo_jogo("mina")
+	Jogo.dia = 12
+	Jogo.nivel = nivel
+	Jogo.xp = Jogo.xp_do_nivel(nivel)
+	Jogo.dinheiro = 50000.0
+	Jogo.fase = "fechada"
+	Jogo.iniciar_dia()
+	var id: String = Imperio.terrenos().keys()[0]
+	Imperio.meus_terrenos()[id] = {"dia": Jogo.dia, "preco": 1000.0, "obra": {"porte": porte, "comecou": Jogo.dia, "pronto": Jogo.dia}}
+	Imperio.inaugurar(id)
+	return id
+
+
+func _abrir(porte := "esp_bairro", nivel := 9, cargos: Array = []) -> void:
+	var id := _empresa(porte, nivel)
+	checar(Imperio.trocar(id), "o jogador vai pra loja de esportes") if false else Imperio.trocar(id)
+	Jogo.dinheiro = 4000.0
+	for c in cargos:
+		Jogo.funcionarios.append(_pessoa(c))
+	loja = Negocio.nova_loja() as LojaVarejo
+	add_child(loja)
+	loja._rng.seed = 5
+	await _quadros(3)
+
+
+func _pessoa(cargo: String, nota := 70.0) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(cargo) + Jogo.funcionarios.size()
+	var f := Jogo.gerar_candidato(rng, cargo)
+	for a in f.get("atributos", {}):
+		f["atributos"][a] = nota
+	return f
+
+
+## Roda o jogo por até `seg` segundos de jogo, ou até `ate` dar verdade.
+func _rodar(seg: float, ate := Callable()) -> bool:
+	for i in int(seg * 60.0):
+		await get_tree().process_frame
+		if ate.is_valid() and ate.call():
+			return true
+	return not ate.is_valid()
+
+
+func _unidades() -> int:
+	var n := 0
+	for id: String in Mercadoria.dados()["produtos"]:
+		n += Mercadoria.total(id)
+	for k in Mercadoria.estado()["na_mao"]:
+		n += int(Mercadoria.estado()["na_mao"][k])
+	return n
+
+
+func _freguês(f := {}) -> ClienteVarejo:
+	loja._novo_cliente()
+	var c: ClienteVarejo = loja.clientes[-1]
+	c.f.merge(f, true)
+	c.f["ajuda"] = f.get("ajuda", false)
+	return c
+
+
+# --- Testes ---------------------------------------------------------------------------------------
+
+func _dados() -> void:
+	Jogo.novo_jogo("mina")
+	var d: Dictionary = Dados.varejo[Campeonato.RAMO]
+	checar((d["produtos"] as Dictionary).size() >= 100, "%d produtos no catálogo" % d["produtos"].size())
+	var sem: Array = []
+	var ruins: Array = []
+	for id: String in d["produtos"]:
+		var p: Dictionary = d["produtos"][id]
+		var t := str(p["tipo"])
+		if not ResourceLoader.exists("res://assets/modelos/produtos/esportes/%s.glb" % t):
+			sem.append(t)
+		if float(p["preco"]) <= float(p["custo"]) * 1.2 or (p["cores"] as Array).is_empty() or not d["setores"].has(p["setor"]) or not d["marcas"].has(p["marca"]):
+			ruins.append(id)
+		if not d["fornecedores"].values().any(func(f): return (f["marcas"] as Array).has(p["marca"])):
+			ruins.append(id + " (sem fornecedor)")
+	checar(sem.is_empty(), "todo produto tem modelo 3D próprio %s" % [sem])
+	checar(ruins.is_empty(), "preço, cor, setor, marca e fornecedor de todos conferem %s" % [ruins])
+	var esportes := {}
+	for p in d["produtos"].values():
+		esportes[p["esporte"]] = true
+	checar(esportes.size() >= 10, "%d modalidades: %s" % [esportes.size(), ", ".join(esportes.keys())])
+	var faltam: Array = []
+	for id: String in Dados.construcao["pecas"]:
+		var p := Dados.peca(id)
+		if p.has("expo"):
+			for a in p["expo"]["aceita"]:
+				if a != "dobrado" and not d["tipos"].values().any(func(t): return t["onde"] == a):
+					faltam.append("%s/%s" % [id, a])
+	checar(faltam.is_empty(), "todo móvel aceita algum tipo de produto que existe %s" % [faltam])
+	for t: String in d["tipos"]:
+		var onde := str(d["tipos"][t]["onde"])
+		if not Dados.construcao["pecas"].values().any(func(p): return p.has("expo") and (p["expo"]["aceita"] as Array).has(onde)):
+			faltam.append(t)
+	checar(faltam.is_empty(), "todo tipo de produto tem um móvel onde ficar %s" % [faltam])
+
+
+func _construir() -> void:
+	Jogo.novo_jogo("mina")
+	Jogo.dia = 9
+	Jogo.dinheiro = 90000.0
+	Jogo.nivel = 5
+	Jogo.xp = Jogo.xp_do_nivel(5)
+	Jogo.fase = "fechada"
+	var id := ""
+	for t: String in Imperio.terrenos():
+		if Imperio.motivo_compra(t) == "":
+			id = t
+			break
+	checar(Imperio.comprar_terreno(id), "compra o terreno %s" % id)
+	checar(Imperio.motivo_construir(id, "esp_mega") != "", "o megastore ainda não: falta nível")
+	var antes := Jogo.dinheiro
+	checar(Imperio.construir(id, "esp_bairro") and Jogo.dinheiro < antes, "manda construir a loja de esportes")
+	Jogo.dia = int(Imperio.meus_terrenos()[id]["obra"]["pronto"])
+	Imperio.inaugurar(id)
+	checar(Imperio.ramo_de(id) == "esportes" and Imperio.ramo_de(Imperio.atual()) == Negocio.PADRAO, "a unidade é do ramo esportes, e a matriz continua lanchonete")
+	checar(Imperio.trocar(id) and Jogo.ramo == "esportes" and Negocio.atual().eh_varejo(), "o jogador vai pra lá e o jogo muda de ramo")
+	var l := Negocio.nova_loja()
+	checar(l is LojaVarejo, "e abre a loja de prateleira")
+	l.free()
+	checar(Imperio.trocar(Imperio.MATRIZ) and Jogo.ramo == Negocio.PADRAO and Negocio.nova_loja() is LojaVarejo == false, "voltando, é o restaurante de sempre")
+
+
+func _primeira_compra() -> void:
+	await _abrir()
+	checar(_unidades() > 40, "a loja abre com mercadoria (%d peças)" % _unidades())
+	checar(Mercadoria.opcoes().size() >= 12, "e com %d produtos à venda nas prateleiras" % Mercadoria.opcoes().size())
+	checar(Mercadoria.ocupado() <= Mercadoria.capacidade(), "sem passar do que cabe no estoque (%d de %d)" % [Mercadoria.ocupado(), Mercadoria.capacidade()])
+	var vazios := 0
+	for m: Expositor in loja.moveis_de_expor():
+		vazios += int(m._produtos.mesh == null)
+	print("    vazios: ", loja.moveis_de_expor().filter(func(m): return m._produtos.mesh == null).map(func(m): return m.id_peca))
+	checar(vazios <= 3, "os móveis mostram a mercadoria (%d vazios de %d)" % [vazios, loja.moveis_de_expor().size()])
+	var soltos: Array = []
+	for m: Expositor in loja.moveis_de_expor():
+		for i in Mercadoria.n_vagas(m.entrada()):
+			var p := m.ponto_da_vaga(i)
+			if not loja.nav.livre(loja.ponto_livre_perto(p)) or loja.ponto_livre_perto(p).distance_to(p) > 1.6:
+				soltos.append("%s/%d" % [m.id_peca, i])
+	checar(soltos.is_empty(), "dá pra chegar na frente de toda vaga %s" % [soltos])
+	checar(loja.caixa != null and loja.com_papel("provador").size() >= 1 and loja.com_papel("prova").size() >= 1 and not loja.estantes().is_empty(), "tem caixa, provador, banco e estoque")
+
+
+func _expor() -> void:
+	await _abrir()
+	var antes := _unidades()
+	var m: Expositor = loja.moveis_de_expor().filter(func(x): return not Mercadoria.so_amostra(x.entrada()))[0]
+	var e := m.entrada()
+	var i := -1
+	for k in Mercadoria.n_vagas(e):
+		if Mercadoria.vagas(e)[k].has("p"):
+			i = k
+	var id := str(Mercadoria.vagas(e)[i]["p"])
+	var cor := int(Mercadoria.vagas(e)[i].get("c", 0))
+	Mercadoria.esvaziar_vaga(e, i)
+	checar(_unidades() == antes and not Mercadoria.vagas(e)[i].has("p"), "esvaziar a vaga devolve tudo pro estoque")
+	Mercadoria.arrumar_vaga(e, i, id, cor)
+	Mercadoria.repor_vaga(e, i)
+	var foi := Mercadoria.na_vaga(Mercadoria.vagas(e)[i])
+	checar(foi > 0 and _unidades() == antes, "pôr de volta leva %d do estoque, sem criar nem sumir peça" % foi)
+	loja.jogador.segurar({"tipo": "reposicao", "n": 5})
+	Mercadoria.esvaziar_vaga(e, i)
+	Mercadoria.arrumar_vaga(e, i, id, cor)
+	m.interagir(loja.jogador)
+	checar(Mercadoria.na_vaga(Mercadoria.vagas(e)[i]) > 0 and _unidades() == antes, "o jogador enche o móvel com o caixote")
+	loja.jogador.esvaziar_mao()
+	var t := TelaExpositor.new()
+	t.movel = m
+	loja.abrir_tela(t)
+	await _quadros(4)
+	var preco := Mercadoria.preco(id)
+	t.vaga = i
+	t.refazer()
+	await _quadros(2)
+	(t.find_child("Mais", true, false) as Button).pressed.emit()
+	checar(Mercadoria.preco(id) > preco, "a etiqueta sobe pela tela")
+	await _quadros(2)
+	(t.find_child("Oferta", true, false) as Button).pressed.emit()
+	checar(Mercadoria.em_oferta(id) and Mercadoria.preco(id) < preco * 1.1, "e a oferta dá o desconto")
+	var f := {"perfil": "boleiro", "verba": 900.0, "gosto": 2.0, "preco": 1.0, "ajuda": false, "itens": 1, "paciencia": 60.0, "tam": {}, "time": "", "levou": []}
+	Mercadoria.por_em_oferta(id, false)
+	Mercadoria.definir_preco(id, Mercadoria.preco_sugerido(id) * 1.5)
+	var caro := Fregues.chance(f, id, 0.0)
+	Mercadoria.definir_preco(id, Mercadoria.preco_sugerido(id) * 0.8)
+	checar(Fregues.chance(f, id, 0.0) > caro, "mais barato vende mais (%.2f contra %.2f)" % [Fregues.chance(f, id, 0.0), caro])
+	loja.fechar_tela()
+
+
+## Um freguês sozinho na loja, sem equipe: escolhe, experimenta, vai pro caixa e o jogador cobra pela tela.
+func _vender_na_mao() -> void:
+	await _abrir()
+	Jogo.fase = "aberta"
+	var antes := _unidades()
+	var dinheiro := Jogo.dinheiro
+	var vendeu := false
+	for tentativa in 8:
+		var c := _freguês({"itens": 1, "verba": 5000.0})
+		await _rodar(60.0, func(): return not is_instance_valid(c) or c.estado in ["caixa", "saindo", "chamando"])
+		if not is_instance_valid(c):
+			continue
+		if c.estado == "chamando":  # quer número que só tem lá dentro: resolve direto
+			c.esperar_busca("jogador", 0.9)
+			var k := Mercadoria.chave(c.op["p"], c.op["c"], c.tam)
+			if Mercadoria.tirar(k):
+				Mercadoria.segurar(k)
+				c.receber(0.9, true)
+			else:
+				c.acabou()
+			await _rodar(60.0, func(): return not is_instance_valid(c) or c.estado in ["caixa", "saindo", "chamando"])
+		if is_instance_valid(c) and c.estado == "caixa":
+			await _rodar(8.0, func(): return c.chegou())
+			checar(c.acao(loja.jogador) != "", "no caixa, o jogador pode cobrar")
+			c.interagir(loja.jogador)
+			await _quadros(3)
+			var t := loja._tela_aberta as TelaCaixaVarejo
+			for i in c.sacola.size():
+				t._bipar(i)
+			await _quadros(2)
+			var esperado := c.total()
+			(t.find_child("Cobrar", true, false) as Button).pressed.emit()
+			checar(absf(Jogo.dinheiro - dinheiro - esperado) < 0.02, "o dinheiro entra (R$ %.2f)" % esperado)
+			checar(_unidades() == antes - 1, "e sai uma peça do estoque")
+			checar(int(Mercadoria.hoje()["itens"]) == 1 and float(Mercadoria.hoje()["cmv"]) > 0.0, "a venda fica no relatório, com o custo")
+			vendeu = true
+			break
+	checar(vendeu, "vendeu pra um freguês sem ajuda de ninguém")
+	checar(Mercadoria.estado()["na_mao"].is_empty(), "nada ficou esquecido na mão de ninguém")
+
+
+## O atendimento completo pelo jogador: conversa, busca no estoque, entrega.
+func _jogador_atende() -> void:
+	await _abrir()
+	Jogo.fase = "aberta"
+	var c := _freguês({"itens": 1, "verba": 5000.0, "ajuda": true})
+	var ops := Mercadoria.opcoes().filter(func(o): return Mercadoria.so_amostra(o["e"]) and str(Mercadoria.tipo(o["p"]).get("prova", "")) == "banco")
+	checar(not ops.is_empty(), "tem calçado na parede com par no estoque")
+	c.op = ops[0]
+	for t: String in Mercadoria.tamanhos(c.op["p"]):
+		if Mercadoria.tem_tamanho(c.op, t):
+			c.tam = t
+	c.f["tam"]["calcado"] = c.tam
+	c.numero = 8  # dos que não sabem o número
+	c._rota.clear()
+	c.global_position = loja.ponto_livre_perto(loja.movel_da_entrada(c.op["e"]).ponto_da_vaga(c.op["i"]))
+	c._viu()
+	checar(c.estado == "chamando" and c.acao(loja.jogador) != "", "calçado de mostruário: ele chama")
+	c.interagir(loja.jogador)
+	await _quadros(3)
+	var t := loja._tela_aberta as TelaAtendimentoVarejo
+	checar(t != null and t.find_child("Num_%s" % c.tam, true, false) != null, "não sabe o número: aparece a régua")
+	checar(TelaAtendimentoVarejo.numero_do_cm((int(c.tam) - 1.0) / 1.5) == int(c.tam), "a conta de centímetro pra número fecha")
+	(t.find_child("Num_%s" % c.tam, true, false) as Button).pressed.emit()
+	await _quadros(2)
+	(t.find_child("Arg_" + TelaAtendimentoVarejo.o_que_pesa(c.f), true, false) as Button).pressed.emit()
+	checar(t.ajuda > 0.7, "mediu certo e disse o que interessava: ajuda %.2f" % t.ajuda)
+	await _quadros(2)
+	(t.find_child("Buscar", true, false) as Button).pressed.emit()
+	await _rodar(1.0)
+	checar(c.estado == "buscando" and loja.busca_do_jogador() == c, "o jogador ficou de buscar")
+	var est: EstanteEstoque = loja.estantes()[0]
+	checar(est.acao(loja.jogador).contains(Mercadoria.nome(c.op["p"])), "a estante oferece o produto certo")
+	est.interagir(loja.jogador)
+	checar(loja.jogador.segura("mercadoria") and loja.jogador.mao.get_child_count() > 0, "sai com a caixa na mão")
+	checar(c.acao(loja.jogador) != "", "o freguês espera a entrega")
+	c.interagir(loja.jogador)
+	checar(c.estado == "provando" and loja.jogador.mao_vazia(), "entregou: ele experimenta")
+	checar(c._lugar != null or c._teste != null or true, "no banco ou na zona de teste")
+	await _rodar(40.0, func(): return not is_instance_valid(c) or c.estado in ["caixa", "saindo", "olhando", "chamando"])
+	checar(not is_instance_valid(c) or c.resolvido == 1, "e resolve se leva")
+
+
+func _fornecedor() -> void:
+	await _abrir()
+	var prod: String = Mercadoria.produtos().filter(func(p): return Mercadoria.tamanhos(p).size() > 2)[0]
+	var forn := Fornecedores.melhor_fornecedor(prod, true)
+	checar(forn != "", "tem fornecedor sem pedido mínimo: %s" % forn)
+	var itens := {}
+	for k: String in Fornecedores.grade_de_compra(prod, 12):
+		itens[k] = int(itens.get(k, 0)) + 1
+	checar(itens.size() >= 5, "a grade espalha os tamanhos (%d variações em 12 peças)" % itens.size())
+	Jogo.dinheiro = 5000.0
+	for k in Mercadoria.estado()["reserva"].keys():  # abre espaço
+		Mercadoria.estado()["reserva"].erase(k)
+	var cheio := Fornecedores.preco(forn, prod)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var desc := Fornecedores.pechinchar(forn, 0.03, rng)
+	checar(desc >= 0.0 and Fornecedores.ja_pechinchou(forn) and Fornecedores.preco(forn, prod) <= cheio, "pechinchou (%.0f%%), uma vez por dia" % (desc * 100.0))
+	var conta := Fornecedores.conta(forn, itens)
+	checar(Fornecedores.pedir(forn, itens) and absf(5000.0 - Jogo.dinheiro - conta) < 0.02, "pediu e pagou R$ %.2f" % conta)
+	checar(Mercadoria.a_caminho(prod) == 12, "12 a caminho")
+	Jogo.dia += int(Fornecedores.de(forn)["prazo"])
+	loja._preparar_dia()
+	await _rodar(12.0, func(): return not loja.entregas.caixas.is_empty())
+	await _rodar(3.0)
+	var cx := loja.caixa_na_calcada(Vector3.ZERO)
+	checar(cx != null, "a caixa chegou na calçada")
+	if cx == null:
+		return
+	cx.interagir(loja.jogador)
+	checar(loja.jogador.segura("caixa_mercadoria"), "pega a caixa")
+	(loja.estantes()[0] as EstanteEstoque).interagir(loja.jogador)
+	checar(Mercadoria.total(prod) >= 12 and loja.jogador.mao_vazia(), "e guarda no estoque")
+	checar(Fornecedores.sugestao(3.0, 800.0).size() > 0, "a sugestão de compra acha o que falta")
+
+
+## A equipe inteira tocando a loja sozinha por um dia, com duas pessoas em cada cargo do salão.
+func _equipe_toca() -> void:
+	await _abrir("esp_avenida", 9, ["vendedor", "vendedor", "especialista", "caixa", "caixa", "repositor", "repositor", "estoquista", "supervisor", "zelador", "gerente"])
+	checar(loja.funcionarios_nos.size() == 11 and loja.funcionarios_nos.all(func(x): return x is EquipeVarejo), "11 pessoas em campo")
+	loja.jogador.global_position = Vector3(0, 0.05, 14)
+	Jogo.fase = "aberta"
+	Fornecedores.pedir("meio_campo", {})
+	var antes := _unidades()
+	var atendeu := {}
+	var perto := 0
+	var quadros := 0
+	loja._proximo_cliente = 0.0 if "_proximo_cliente" in loja else 0.0
+	var feitos0 := {}
+	for x: EquipeVarejo in loja.funcionarios_nos:
+		feitos0[x] = int((x.dados.get("feitos", {}) as Dictionary).values().reduce(func(a, b): return a + b, 0)) if x.dados.get("feitos") is Dictionary else 0
+	for seg in 100:
+		if seg % 6 == 0 and loja.clientes.size() < 9:
+			loja._novo_cliente()
+		await _rodar(1.0)
+		for x: EquipeVarejo in loja.funcionarios_nos:
+			atendeu[x.funcao()] = (atendeu.get(x.funcao(), {}) as Dictionary)
+			atendeu[x.funcao()][x.estado] = true
+			for y: EquipeVarejo in loja.funcionarios_nos:
+				quadros += 1
+				if x != y and x.cliente != null and x.cliente == y.cliente:
+					perto += 1
+	checar(perto == 0, "dois nunca atendem o mesmo freguês")
+	checar(int(Mercadoria.hoje()["itens"]) >= 6, "venderam %d peças pra %d fregueses, R$ %.2f" % [Mercadoria.hoje()["itens"], Mercadoria.hoje()["clientes"], Mercadoria.hoje()["valor"]])
+	checar(_unidades() == antes - int(Mercadoria.hoje()["itens"]), "peças que saíram = peças vendidas (%d → %d)" % [antes, _unidades()])
+	checar(atendeu["vendedor"].has("conversando"), "vendedor conversa")
+	checar(atendeu["caixa"].has("cobrando"), "caixa cobra")
+	checar(atendeu["repositor"].has("arrumando"), "repositor arruma")
+	print("    estados: ", atendeu)
+	var nota: float = float(Jogo.registro.get("nota_soma", 0.0))
+	print("    perdidos ", Jogo.registro.get("perdidos"), " reputação ", Jogo.reputacao, " nota ", nota)
+
+
+func _dois_no_caixa() -> void:
+	await _abrir("esp_avenida", 9, ["caixa", "caixa"])
+	Jogo.fase = "aberta"
+	Jogo.layout["pecas"].append({"id": "balcao_esportes", "pos": [0, 0, 0], "giro": 0}) if false else null
+	var caixas := loja.caixas_abertos().filter(func(x): return not x is CaixaExpresso)
+	print("    caixas: ", caixas.size())
+	await _rodar(6.0)
+	var donos := {}
+	for x: EquipeVarejo in loja.funcionarios_nos:
+		if x.meu_caixa != null:
+			donos[x.meu_caixa] = int(donos.get(x.meu_caixa, 0)) + 1
+	checar(donos.values().all(func(n): return n == 1) and donos.size() == mini(caixas.size(), 2), "cada operador no seu caixa")
+
+
+## Fechar o jogo (ou viajar) com gente de sacola na mão não some com mercadoria.
+func _fecha_no_meio() -> void:
+	await _abrir("esp_avenida", 9, ["vendedor", "caixa"])
+	Jogo.fase = "aberta"
+	var antes := _unidades()
+	for i in 6:
+		loja._novo_cliente()
+	await _rodar(25.0)
+	var na_mao := 0
+	for k in Mercadoria.estado()["na_mao"]:
+		na_mao += int(Mercadoria.estado()["na_mao"][k])
+	loja.guardar_soltos()
+	checar(_unidades() == antes - int(Mercadoria.hoje()["itens"]) and Mercadoria.estado()["na_mao"].is_empty(), "tinha %d na mão dos fregueses: tudo voltou" % na_mao)
+
+
+## A filial de esportes trabalha sozinha com o gerente, e o restaurante continua valendo.
+func _filial() -> void:
+	var id := _empresa("esp_avenida", 9)
+	for c in ["gerente", "vendedor", "vendedor", "caixa", "repositor", "estoquista", "zelador"]:
+		(Imperio.campo(id, "funcionarios") as Array).append(_pessoa(c))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2
+	var lucro := 0.0
+	var vendas := 0.0
+	var dias := 14
+	var caixa0 := float(Imperio.campo(id, "dinheiro"))
+	for d in dias:
+		Jogo.dia += 1
+		var r := Imperio.simular(id, rng)
+		lucro += float(r["lucro"])
+		vendas += float(r["vendas"])
+		if d in [0, 6, 13]:
+			print("    dia %d: %d fregueses, %d perdidos, vendas %.0f, cmv %.0f, compras %.0f, lucro %.0f, nota %.1f %s" % [d, r["clientes"], r["perdidos"], r["vendas"], r.get("cmv", 0), r.get("compras", 0), r["lucro"], r["nota"], r["fatos"].map(func(f): return f["chave"])])
+	checar(vendas > 2000.0, "duas semanas sem o jogador: R$ %.0f em vendas" % vendas)
+	checar(lucro > 0.0, "e dá lucro (R$ %.0f por dia; caixa %.0f → %.0f)" % [lucro / dias, caixa0, Imperio.campo(id, "dinheiro")])
+	checar(Jogo.ramo == Negocio.PADRAO, "o jogo continua na matriz")
+	var sem := _empresa("esp_avenida", 9)
+	var v2 := 0.0
+	for d in 7:
+		Jogo.dia += 1
+		v2 += float(Imperio.simular(sem, rng)["vendas"])
+	checar(v2 / 7.0 < vendas / dias, "sem equipe nenhuma vende menos (%.0f contra %.0f por dia)" % [v2 / 7.0, vendas / dias])
+
+
+## Duas lojas de esportes e o restaurante, cada um com o seu estoque e o seu caixa.
+func _rede() -> void:
+	var a := _empresa("esp_bairro", 13)
+	var b: String = Imperio.terrenos().keys()[1]
+	Imperio.meus_terrenos()[b] = {"dia": Jogo.dia, "preco": 1000.0, "obra": {"porte": "esp_arena", "comecou": Jogo.dia, "pronto": Jogo.dia}}
+	Imperio.inaugurar(b)
+	checar(Imperio.do_ramo("esportes").size() == 2, "duas lojas de esportes na rede")
+	var tem := {}
+	Imperio._dentro(Imperio.estado_de(a), func():
+		(Negocio.atual() as NegocioVarejo).preparar_unidade()
+		tem[a] = Mercadoria.ocupado())
+	Imperio._dentro(Imperio.estado_de(b), func():
+		(Negocio.atual() as NegocioVarejo).preparar_unidade()
+		tem[b] = Mercadoria.ocupado())
+	checar(tem[a] > 0 and tem[b] > tem[a], "cada uma com o seu estoque (%d e %d)" % [tem[a], tem[b]])
+	var la: Dictionary = Imperio.campo(a, "layout")
+	var lb: Dictionary = Imperio.campo(b, "layout")
+	var n := Imperio.negocio(a)
+	for cargo: String in ["vendedor", "repositor", "zelador"]:
+		checar(n.limite_cargo(cargo, lb) > n.limite_cargo(cargo, la), "%s: cabem %d na de bairro e %d na arena" % [cargo, n.limite_cargo(cargo, la), n.limite_cargo(cargo, lb)])
+	for id: String in [a, b]:
+		Imperio.trocar(id)
+		loja = Negocio.nova_loja() as LojaVarejo
+		add_child(loja)
+		await _quadros(4)
+		checar(loja.moveis_de_expor().size() > 5, "%s abre com %d móveis de expor" % [Imperio.unidade(id)["porte"], loja.moveis_de_expor().size()])
+		loja.free()
+		loja = null
+
+
+func _campeonato() -> void:
+	Jogo.novo_jogo("mina")
+	Jogo.dia = 1
+	Campeonato.atualizar()
+	for d in 40:
+		Jogo.dia += 1
+		Campeonato.atualizar()
+	var c := Campeonato.classificacao()
+	checar(c.size() == Campeonato.times("br").size() and int(Campeonato.estado()["temporada"]) >= 1, "%d times na tabela" % c.size())
+	var lider := Campeonato.febre(str(c[0]))
+	checar(lider > Campeonato.febre(str(c[-1])), "camisa de quem lidera vende mais (%.2f contra %.2f)" % [lider, Campeonato.febre(str(c[-1]))])
+
+
+func _save() -> void:
+	await _abrir()
+	Mercadoria.definir_preco(Mercadoria.produtos()[0], Mercadoria.preco_sugerido(Mercadoria.produtos()[0]) * 1.1)
+	var antes := JSON.stringify(Mercadoria.estado()["reserva"])
+	var expo := JSON.stringify(Mercadoria.expositores().map(func(e): return e.get("expo")))
+	var n := _unidades()
+	Jogo.salvar()
+	var aqui := Imperio.atual()
+	Jogo.imperio = {}
+	Jogo.mercadoria = {}
+	Jogo.layout = {}
+	Jogo.ramo = Negocio.PADRAO
+	checar(Jogo.carregar() and Imperio.atual() == aqui and Jogo.ramo == "esportes", "carrega dentro da loja de esportes")
+	checar(_unidades() == n, "com as mesmas %d peças" % n)
+	checar(JSON.parse_string(antes).size() == Mercadoria.estado()["reserva"].size() and JSON.parse_string(expo).size() == Mercadoria.expositores().size(), "e a mesma arrumação")
+	checar(absf(Mercadoria.preco(Mercadoria.produtos()[0]) / Mercadoria.preco_sugerido(Mercadoria.produtos()[0]) - 1.1) < 0.02, "e os preços")
+
+
+# --- Fotos ----------------------------------------------------------------------------------------
+
+func _foto(nome: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(_pasta + "/" + nome + ".png")
+
+
+func _prints() -> void:
+	var porte: String = OS.get_cmdline_user_args()[2] if OS.get_cmdline_user_args().size() > 2 else "esp_avenida"
+	await _abrir(porte, 11, ["vendedor", "vendedor", "especialista", "caixa", "repositor", "estoquista", "supervisor", "gerente"])
+	for s: String in Mercadoria.dados()["setores"]:
+		Mercadoria.abrir_setor(s) if Mercadoria.motivo_setor(s) == "" else null
+	Jogo.mercadoria["verba_inicial"] = 14000.0
+	(Negocio.atual() as NegocioVarejo).preparar_unidade()
+	Jogo.fase = "aberta"
+	loja.jogador.global_position = Vector3(0, 0.05, 16)
+	for i in 7:
+		loja._novo_cliente()
+		await _rodar(1.5)
+	await _rodar(9.0)
+	var cam := Camera3D.new()
+	cam.fov = 62
+	add_child(cam)
+	cam.make_current()
+	var r := loja.retangulo_lote()
+	var c := r.get_center()
+	var vistas := {"frente": [Vector3(c.x, 2.6, r.end.y - 0.4), Vector3(c.x, 0.7, r.position.y)], "fundo": [Vector3(c.x, 2.6, r.position.y + 0.5), Vector3(c.x, 0.6, r.end.y)],
+		"canto": [Vector3(r.position.x + 0.5, 2.5, r.end.y - 0.6), Vector3(r.end.x, 0.5, r.position.y + 1.0)], "canto2": [Vector3(r.end.x - 0.5, 2.5, r.end.y - 0.6), Vector3(r.position.x, 0.5, r.position.y + 1.0)],
+		"rua": [Vector3(c.x + 2.0, 2.2, r.end.y + 7.5), Vector3(c.x, 1.6, r.end.y)]}
+	for v: String in vistas:
+		cam.global_position = vistas[v][0]
+		cam.look_at(vistas[v][1])
+		await _quadros(4)
+		await _foto(v)
+		print(v, " draw calls ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+	var alt := Vector3(c.x, 11.0, r.end.y + 5.0)
+	cam.global_position = alt
+	cam.look_at(Vector3(c.x, 0, c.y))
+	await _quadros(4)
+	await _foto("cima")

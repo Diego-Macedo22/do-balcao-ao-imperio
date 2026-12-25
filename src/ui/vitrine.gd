@@ -55,6 +55,8 @@ func _init(tamanho_px := Vector2i(256, 256)) -> void:
 
 ## O mesmo visual que a peça tem na loja (modelo, escala, ladrilho), sem colisão nem luz.
 static func modelo_peca(id: String) -> Node3D:
+	if id.begins_with("prod:"):  # produto de loja de prateleira, na cor pedida
+		return ModeloMercadoria.da_foto(id)
 	if Ferramentas.MEDIDA.has(id):
 		return Ferramentas.modelo(id)  # foto das ferramentas na aba Melhorias
 	if DecoracaoImperio.eh_daqui(id):

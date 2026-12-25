@@ -80,6 +80,8 @@ func acao(j: Jogador) -> String:
 		if j.mao_vazia() or (j.segura("caixa") and j.pode_empilhar_caixa()):
 			return Dados.t("acao_pegar_caixa", {"ing": entregas.nome_caixa(id).to_lower()})
 		return Dados.t("acao_mao_cheia")
+	if Entregas.eh_mercadoria(id) and j.mao_vazia():
+		return Dados.t("vj_acao_pegar_caixa", {"forn": entregas.nome_caixa(id)})
 	if not j.mao_vazia():
 		return "!" + Dados.t("acao_mao_cheia").trim_prefix("!")
 	return Dados.t("acao_abrir_caixa", {"nome": entregas.loja.construcao.nome_peca(id)})
@@ -88,6 +90,9 @@ func acao(j: Jogador) -> String:
 func interagir(j: Jogador) -> void:
 	if Entregas.eh_ingrediente(id):
 		entregas.pegar_ingrediente(self, j)
+		return
+	if Entregas.eh_mercadoria(id):
+		entregas.pegar_mercadoria(self, j)
 		return
 	if j.mao_vazia():
 		entregas.abrir(self, j)
