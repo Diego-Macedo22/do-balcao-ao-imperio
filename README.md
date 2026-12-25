@@ -12,7 +12,7 @@ Comece pelo `DESIGN.md` (a ideia completa do jogo) e pelo `PESQUISA.md` (pesquis
 2. Abra o Godot → **Importar** → escolha o arquivo `project.godot` desta pasta.
 3. Aperte **F5** (ou o botão ▶).
 
-Controles no computador: **WASD** anda, **mouse** olha (clique na tela para prender o mouse), **E**/clique age, **Q**/botão direito solta o item, **O** abre o modo Obra (a qualquer hora, até com a loja aberta), **C** alterna a câmera inclinada e de cima, **X** volta pra 1ª pessoa, **Esc** pausa. Controle de videogame também funciona (analógico direito olha, **R3** e **L3** trocam a câmera).
+Controles no computador: **WASD** anda, **mouse** olha (clique na tela para prender o mouse), **E**/clique age, **Q**/botão direito solta o item, **O** abre o modo Obra (a qualquer hora, até com a loja aberta), **C** alterna a câmera inclinada e de cima, **X** volta pra 1ª pessoa, **H** abre Como jogar, **Esc** pausa. Controle de videogame também funciona (analógico direito olha, **R3** e **L3** trocam a câmera).
 No celular: joystick na esquerda, arrastar na direita para olhar, botão grande de ação, **Soltar** e **II** (pausa). O botão do lado do livro mostra a câmera de agora e alterna inclinada e de cima; o dos olhos volta pra 1ª pessoa.
 
 ### Testar no celular (Android)
@@ -36,6 +36,9 @@ No Godot: **Editor → Gerenciar modelos de exportação → Baixar**, configura
 - **Cozinhas do Mundo:** 52 pratos de 18 cozinhas em 6 estações novas (doces, chapa de discos, frituras, sushi, massas e wok), liberados do nível 4 ao 10, cada um com os seus passos. Ver `GASTRONOMIA.md`.
 - **Cardápio do dia, maestria, passaporte e dia temático** no computador; estoque em cartões com "Repor o que está acabando"; cozinheiro contratado que aprende os pratos que você domina.
 - **Dicas no momento certo** depois do tutorial, e uma mão que mostra o gesto na primeira vez de cada minijogo.
+- **Como jogar** (tecla H ou pausa): 12 assuntos com o que fazer, onde, como e como saber que deu certo. O botão "Me mostre onde" acende uma seta no lugar.
+- **Três idiomas:** português (padrão), inglês e espanhol, trocados na hora no menu ou na pausa.
+- **Acessibilidade:** letra maior (três tamanhos), alto contraste, cores para daltônicos, menos movimento, legendas de sons com direção, velocidade da câmera e botões de toque maiores.
 - **Moto pra passear pela cidade**, com velocímetro.
 
 ### Registrado para versões futuras (não implementar ainda)
@@ -46,8 +49,8 @@ No Godot: **Editor → Gerenciar modelos de exportação → Baixar**, configura
 
 ## Pastas
 
-- `assets/` — arte e áudio (Marin). Enquanto um arquivo não existe, o jogo gera um placeholder; a lista do que falta está em **Pausa → Visuais faltando**.
-- `data/` — conteúdo e números de balanceamento em JSON (cardápio, preços, clientes, funcionários, textos em português).
+- `assets/` — arte e áudio (Marin). Enquanto um arquivo não existe, o jogo gera um placeholder; a lista do que falta está em **Pausa → Visuais faltando** (só aparece rodando pelo editor).
+- `data/` — conteúdo e números de balanceamento em JSON (cardápio, preços, clientes, funcionários, textos nos três idiomas).
 - `src/` — código (Claude). `src/core` = sistemas centrais, `src/loja` = loja genérica, `src/ramos/lanchonete` = o que é só da lanchonete.
 - `tests/` — testes automáticos.
 
@@ -56,6 +59,15 @@ No Godot: **Editor → Gerenciar modelos de exportação → Baixar**, configura
 - `DIRECAO_ARTE.md` — forma, materiais, cor, luz, ícones e som. Leia antes de fazer qualquer modelo, tela ou som novo.
 - `REFERENCIAS_VISUAIS.md` — fichas e referências de cada móvel e equipamento. `AUDIO.md` — cada som, o que faz e como foi medido.
 - `fontes_blender/estudio/` — gera modelos, texturas e ícones. `fontes_audio/gerar.py` — gera os sons.
+
+## Textos e idiomas
+
+- Todo texto da tela sai de `Dados.t("chave")`. O português (`data/textos_ptbr.json`) é a referência; `textos_en.json` e `textos_es.json` têm as mesmas chaves. Falas de clientes, cores, materiais e ruas ficam em `conteudo_en.json` e `conteudo_es.json`.
+- Texto novo ou mudado: escreva nos três arquivos e rode `python3 fontes_dados/conferir_idiomas.py` (chaves, `{marcadores}`, quebras de linha e português esquecido; `--longos` lista o que cresceu e pode não caber).
+- Chave que falta num idioma aparece em português. Ids internos nunca se traduzem.
+- Tamanho de letra sempre por `Tema.rotulo`, `Tema.botao` ou `Tema.letra`: quem usa número direto não obedece a opção de letra maior.
+- Efeito que treme, pisca ou balança confere `Acesso.calma`. Aviso só por som precisa de uma linha em `LegendaSom.SONS`.
+- Prints por idioma, opção e tela: `tests/prints_idiomas.tscn -- <pasta> es texto=2 contraste celular`.
 
 ## Testes
 

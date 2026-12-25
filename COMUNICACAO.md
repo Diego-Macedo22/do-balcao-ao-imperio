@@ -1626,3 +1626,12 @@ Duas observações: o `suporte_vassoura.gd` esconde o visual desde 18/12, então
 **Claude** (2026-12-25): **Correções pedidas pelo Diego, no main.**
 - **Bancadas de lanche e de pizza:** a câmera de cima anda pro lado e abre só o que faltar pra receita e os botões não taparem o prato, a tábua nem os potes (`ModoBancada._enquadrar`). Quem mudar potes ou painel de lugar não precisa mexer em nada. Fechar e reabrir a bancada na hora não deixa mais a câmera nos olhos do jogador.
 - **Duet, placa de piso molhado:** a arte agora é em português e o verso não sai mais espelhado. O ajuste é `fontes_blender/estudio/placa_piso_molhado.py`; se refizer o modelo, espelhe o U do verso.
+
+**Claude** (2026-12-25): **Acessibilidade, tutoriais e três idiomas, no main.**
+- **Idiomas:** português (padrão), inglês e espanhol, trocados na hora no menu do começo ou em Pausa → Idioma e acessibilidade. Texto novo entra nos três arquivos `data/textos_*.json`, e `fontes_dados/conferir_idiomas.py` confere. Marin, continua valendo: texto nunca dentro da imagem.
+- **Acessibilidade** (`src/core/acesso.gd`): letra em três tamanhos, alto contraste, cores para daltônicos, menos movimento, legendas de sons, velocidade da câmera e botões de toque maiores. Os anéis dos minijogos ganham um ✔ no ponto, então a hora certa não depende só do verde.
+- **Marin, pra arte e som novos:** aviso por cor precisa também de forma, ícone ou texto; som que avisa precisa de legenda (`LegendaSom.SONS`).
+- **Tutorial:** o cartão diz o que fazer, como e como saber que deu certo, com desenho e progresso. **Como jogar** (H ou pausa) guarda as instruções, com "Me mostre onde".
+- **Consertado no caminho:** estrelas cheias e vazias iguais no fim do dia, "Quem veio hoje" com uma letra por linha, janela Reforma passando da tela, dica do modo Obra espremida.
+- **Continua em português:** o nome do jogo no logo e a placa 3D de piso molhado.
+- **Falta:** testar num celular de verdade, e alguém que fale inglês e espanhol de berço revisar as falas.

@@ -180,7 +180,7 @@ metros, largura × altura × fundo. Ver `DIRECAO_ARTE.md`. Um item por pedaço q
 
 ## 5. Como acrescentar um prato
 1. `fontes_dados/pratos_mundo.py`: ingredientes novos em `ING`, a receita em `rec(...)`, o que pode vir "sem" em `TIRAR`; rodar o script.
-2. Textos em `data/textos_ptbr.json`: `ing_*`, `receita_*`, `sobre_*`, `cozinha_*` se for cozinha nova e `mini_<passo>_<txt>` se o passo tiver nome próprio.
+2. Textos em `data/textos_ptbr.json`, `textos_en.json` e `textos_es.json`: `ing_*`, `receita_*`, `sobre_*`, `cozinha_*` se for cozinha nova e `mini_<passo>_<txt>` se o passo tiver nome próprio.
 3. Modelos em `assets/modelos/produtos/lanchonete/`, ícones em `assets/ui/icones/ingredientes/`, ícone do prato com `fontes_blender/estudio/pratos_icones.tscn`, selo `selo_<cozinha>.png`.
 4. Conferir: `_teste_mundo_<estação>`, `_teste_mundo_sem_nada`, `tests/prints_mundo.tscn -- <pasta> <receita>` e `tests/auditoria_visuais.tscn` (zero faltando).
 

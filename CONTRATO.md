@@ -41,7 +41,7 @@ data/                      ← CONTEÚDO (esquema do Claude, texto de quem o Die
   produtos.json            id, nome, custo, preço base, ramo
   clientes.json            tipos de cliente, paciência, falas de pedido
   funcionarios.json        funções, salário, traits
-  textos_ptbr.json         todo texto que aparece na tela
+  textos_ptbr.json         todo texto que aparece na tela (textos_en.json e textos_es.json: as mesmas chaves traduzidas)
 
 src/                       ← CLAUDE (cenas .tscn + scripts .gd, juntos por assunto)
   core/                    autoloads: Jogo, Economia, Relogio, Save, Eventos, Visuais
