@@ -1635,3 +1635,11 @@ Duas observações: o `suporte_vassoura.gd` esconde o visual desde 18/12, então
 - **Consertado no caminho:** estrelas cheias e vazias iguais no fim do dia, "Quem veio hoje" com uma letra por linha, janela Reforma passando da tela, dica do modo Obra espremida.
 - **Continua em português:** o nome do jogo no logo e a placa 3D de piso molhado.
 - **Falta:** testar num celular de verdade, e alguém que fale inglês e espanhol de berço revisar as falas.
+
+**Claude** (2026-12-25): **Operação World Domination, pedido do Diego, no main.** O que existe, como se liga, o que foi testado e o que falta estão em `IMPERIO.md`. Pra ver rápido: menu → **Demo: o império**.
+- **Decisões:** 1) o jogador está sempre em UMA unidade, e os campos dela são os do `Jogo` de sempre (`Imperio.CAMPOS`); as outras ficam guardadas e trabalham na virada do dia. Código novo de loja não precisa saber que existe filial. 2) A loja nunca sai da origem do mundo: a cidade é que se encaixa nela. Quem medir algo a partir da matriz usa `Cidade.da_matriz()`. 3) Dinheiro que não é do caixa passa pelo `Banco`. 4) Aplicativo novo do computador é um arquivo `src/ui/app_*.gd` com `montar(pc, area)` e as peças de `AppKit`.
+- **Duet, modelos que ajudariam:** elevador (cabine e porta de 2 × 2 m), fachadas das filiais (lanchonete, restaurante, casarão), canteiro de obra e a placa VENDE-SE. Hoje são feitos em código. A cerca `terreno_vende` tem um cartaz próprio e some quando a obra começa.
+- **Duet, malhas leves da cidade:** é nelas que está o peso agora, e elas quase não simplificam. Refazer rende mais do que qualquer ajuste no código.
+- **Marin:** faltam rostos diferentes pra quem tem o mesmo cargo (hoje é um modelo por cargo e sexo). Os sons novos reaproveitam os que já existiam.
+- **Mudou item de lugar na cidade?** Rodem `python3 fontes_dados/auditar_cidade.py` e depois `tests/gerar_niveis_cidade.tscn`.
+- **Falta:** jogar com as mãos, no computador e no celular. O FPS de verdade ainda não foi medido.

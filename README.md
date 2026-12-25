@@ -41,11 +41,13 @@ No Godot: **Editor → Gerenciar modelos de exportação → Baixar**, configura
 - **Acessibilidade:** letra maior (três tamanhos), alto contraste, cores para daltônicos, menos movimento, legendas de sons com direção, velocidade da câmera e botões de toque maiores.
 - **Moto pra passear pela cidade**, com velocímetro.
 
+- **Império** (`IMPERIO.md`): comprar terreno no computador ou na placa da rua, erguer filiais e viajar entre elas; gerente que toca a unidade com as ordens que você deixou; Banco Ameixa com empréstimo, financiamento, aplicação e extrato; níveis até o 15, com o que cada um libera em **Minha Rede → Caminho**. **Demo: o império** no menu pula direto pra lá.
+- **Três andares**, escada e elevador; os clientes sobem pra comer.
+- **Equipe com ficha**: habilidades que mudam o serviço, prática, cursos, características e comparação de candidatos.
+- **Empinar a moto** (puxe pra trás andando) e **Asfalto Neon** no Fliperama do computador.
+
 ### Registrado para versões futuras (não implementar ainda)
 - Rede social do jogo, com postagens pra divulgar o restaurante.
-- Sites e serviços fictícios no navegador Janelinha.
-- Banco completo: empréstimos e mais movimentações.
-- Outras funções no computador.
 
 ## Pastas
 
@@ -76,6 +78,8 @@ tests/rodar.sh                               # a suíte em 8 processos ao mesmo 
 godot --headless res://tests/testes.tscn     # num processo só (`-- _teste_camera` roda um só)
 godot --headless res://tests/dia_zero.tscn   # joga o Dia 0 inteiro (`-- cima` ou `-- inclinada`: na outra câmera)
 godot --headless res://tests/testes_cidade.tscn  # prédios no chão, colisores justos, calçadas (~70 s, fora do rodar.sh)
+godot --headless res://tests/teste_imperio.tscn  # rede, terrenos, banco, gerente (e teste_andares, teste_andar_clientes,
+                                             # teste_equipe, teste_grau, teste_asfalto, teste_navegador, teste_cidade_lod)
 godot -- --cozinha-teste                     # joga com a cozinha de teste (só na versão de depuração)
 ```
 **Cozinha de teste** (`src/core/modo_teste.gd`): tudo liberado, estoque cheio e todos os equipamentos. **F7/F8** escolhe o prato, **F9** traz um cliente pedindo ele, **F10** repõe o estoque, **F11** põe os equipamentos que faltam. Não existe no jogo exportado.

@@ -1,0 +1,169 @@
+# Império: filiais, banco, andares e a cidade à venda
+
+Operação World Domination (25/12/2026). Protótipo jogável: dá pra comprar um terreno, erguer uma filial, contratar quem
+toca, ir até lá, voltar e ver o que aconteceu. Este arquivo diz o que existe, como as peças se ligam, o que foi testado e
+o que falta.
+
+**Pra testar rápido:** no menu, **Demo: o império** (nível 8, dinheiro na conta, uma filial aberta com gerente, três
+andares liberados).
+
+## Como se joga
+
+1. **Terreno.** No computador, **Casa Nova** mostra o mapa da cidade com um pino por lote, filtro por bairro, área, preço,
+   movimento e quanto a freguesia gasta. Na rua, cada lote tem uma placa com o mesmo preço: chegando perto, o botão de
+   ação abre a mesma ficha. À vista ou financiado (30% de entrada). "Traçar rota" põe a seta na tela até lá.
+2. **Obra.** Três portes: lanchonete (nível 5, 1 dia), restaurante (nível 6, 2 dias) e casarão (nível 8, 3 dias, já com o
+   andar de cima). O lote vira canteiro e, no dia certo, a filial abre com a fachada dela na rua.
+3. **Viagem.** Pela porta da filial ou por **Minha Rede → Ir pra lá**, com a loja fechada e as mãos vazias. Cada unidade é
+   uma loja de verdade: planta, móveis, equipe, caixa, estoque, reputação e obras só dela.
+4. **Gerente.** Quando o dia vira, as unidades sem o jogador trabalham sozinhas. O gerente repõe só o que falta, até o
+   limite que você der, contrata, demite e manda consertar **se você deixar** (Minha Rede → Ordens). Quem não tem gerente
+   abre no improviso e perde freguês.
+5. **Banco Ameixa.** Conta da empresa, caixa de cada unidade, transferências, empréstimos com simulação, quitação
+   antecipada, aplicação e extrato.
+6. **Caminho** (Minha Rede → Caminho): o que cada nível libera, do 1 ao 15.
+
+## Níveis
+
+| Nível | Abre |
+|---|---|
+| 2 | Crédito (capital de giro), zelador |
+| 3 | Cursos pra equipe, garçom, cozinheiro, laje do 2º andar |
+| 4 | Aplicação que rende, crédito de expansão, atendente, entregador |
+| 5 | Terrenos, 1ª filial, financiamento de imóvel, gerente, lanchonete |
+| 6 | 2 filiais, restaurante, elevador |
+| 7 | 3 filiais, terraço (3º andar) |
+| 8 | 4 filiais, casarão |
+| 9, 10, 12, 15 | 6, 8, 12 e 30 filiais |
+
+Números em `data/imperio.json` (sistemas, bairros, portes, simulação, banco) e `data/progressao.json` (XP, agora até o 15).
+
+## Arquitetura
+
+- **`Imperio`** (`src/core/imperio.gd`, estático, estado em `Jogo.imperio`): terrenos, obras, unidades. O jogador está
+  sempre em UMA unidade: os campos de `Imperio.CAMPOS` no `Jogo` (dinheiro, estoque, equipe, layout, obra...) são os dela.
+  As outras ficam guardadas em `unidades[id].estado`. Por isso o resto do jogo não precisou saber que existe filial.
+  Nível, XP, receitas e conquistas são da empresa.
+- **`Imperio.trocar(id)`** guarda uma e abre a outra; **`Viagem`** (`src/ui/viagem.gd`) refaz a `Loja` por trás da cortina.
+- **A loja nunca sai da origem do mundo.** É a cidade que se encaixa em volta do terreno dela (`Cidade.definir_origem`).
+  Coisa medida a partir da matriz passa por `Cidade.da_matriz()` (o prédio do Bigode, o mapa).
+- **`Imperio.simular`**: um dia sem o jogador, com o cardápio, o estoque e a equipe de verdade daquela loja. Demanda =
+  movimento do bairro × reputação × preço × nível da unidade; capacidade = notas da equipe × liderança. Cada prato gasta
+  as porções dele. Tudo vira relatório: `{clientes, perdidos, vendas, compras, salarios, fixo, lucro, fatos}`.
+- **`Banco`** (`src/core/banco.gd`, estado em `Jogo.banco`): Tabela Price com uma parcela por dia e débito automático
+  (conta → aplicação → caixas). Atraso: multa de 2%, mora de 1% ao dia, score cai; 3 seguidos cortam o crédito, 5 fazem o
+  banco tomar o terreno dado em garantia. A aplicação rende sempre menos do que o crédito cobra.
+- **`PainelImovel`** é a mesma ficha na placa (`TelaTerreno`) e no computador (`AppImoveis`): uma regra só pros dois.
+- **`TerrenosCidade`**: placas, canteiros e fachadas. Uma malha por desenho, `visibility_range`; a cerca VENDE-SE da
+  cidade some quando a obra começa (`Cidade.mostrar_lote_vazio`).
+- **Andares** (`Loja.andares/andar_de/passagens/_celulas_vao(n)`): cada laje tem só o vão das escadas do andar de baixo e
+  dos elevadores. Nas câmeras de cima aparece até o andar do jogador (`_mostrar_andares`); nos olhos, tudo.
+- **`Elevador`** (`src/loja/elevador.gd`): cabine, uma porta por andar que só abre com a cabine nela, chamada por fora,
+  painel por dentro (com dois andares vai direto).
+
+Dependências: `Imperio` usa `Carreira` (notas e XP da equipe), `Obra`, `Dados`, `Cidade`; `Banco` e `Imperio` se chamam nos
+dois sentidos (financiar terreno, cobrar parcela). A virada do dia é uma só: `Jogo.fechar_dia → Imperio.virar_dia →
+Banco.virar_dia`. Sinais: `Eventos.imperio_mudou`, `Eventos.unidade_mudou(id)`.
+
+## Os outros sistemas da operação
+
+- **Equipe** (`src/funcionario/`, `src/ui/app_equipe.gd`): 3 ou 4 habilidades por cargo, de 0 a 100, que mudam tempo, erro,
+  gorjeta, desperdício e paciência do cliente. Sobem com a prática ou com curso (a pessoa fica fora 1 ou 3 dias e continua
+  recebendo). 12 características, sem pares contraditórios. Três candidatos lado a lado, que mudam por dia. O gerente
+  também trabalha na loja aberta: repõe as estações, acalma cliente e apressa a equipe.
+- **Navegador** (`src/ui/app_navegador.gd`): guia de restaurantes, notícias e rede do bairro com os dados do jogo; a
+  pesquisa acha ingrediente, receita e lote e abre o app certo.
+- **Moto** (`src/loja/grau_moto.gd`, `src/jogador/maos_guidao.gd`): puxar pra trás andando empina; soltar desce, passar do
+  ponto cai pra trás. Mãos novas no guidão.
+- **Asfalto Neon** (`src/arcade/asfalto_neon.gd`): recriado a partir do repositório `neon-asfalt` do Diego e jogado no
+  Fliperama. Vieram o visual, o nitro, o raspão e a polícia. Ficaram de fora a física de carro, a IA e a garagem do original.
+- **Cidade** (`src/cidade/`, `src/core/graficos.gd`): perfis Baixa, Média, Alta e Máxima; orçamento de quadro que encolhe o
+  detalhe quando o aparelho não dá conta; 834 peças de rua (placas de bairro, floreiras, lixeiras, hidrantes); auditoria
+  de posição (`fontes_dados/auditar_cidade.py`) com 80 itens movidos, 12 bancos alinhados e 3 assentados.
+- **Bigode Lanches por dentro** (`src/cidade/interior_rival.gd`): entrar, falar com o dono e espiar o quadro uma vez por dia.
+  Quem espia sabe a jogada de amanhã e corta pela metade o efeito dela.
+
+## Cidade: antes e depois (chamadas de desenho | mil triângulos, mesma câmera)
+
+| Vista | Baixa | Média | Alta | Máxima (nova) |
+|---|---|---|---|---|
+| porta | 69→73 \| 163→160 | 74→77 \| 180→175 | 78→82 \| 207→184 | 148 \| 273 |
+| centro | 252→125 \| 270→221 | 260→137 \| 304→249 | 261→138 \| 330→266 | 168 \| 316 |
+| orla | 244→113 \| 294→242 | 263→135 \| 345→289 | 292→167 \| 449→363 | 215 \| 483 |
+| estádio | 36→36 \| 63→61 | 36→36 \| 63→61 | 71→71 \| 114→104 | 105 \| 166 |
+| europeu | 66→68 \| 157→114 | 66→70 \| 166→120 | 80→85 \| 239→162 | 109 \| 227 |
+| do alto | 58→58 \| 143→137 | 64→66 \| 163→153 | 116→118 \| 263→243 | 155 \| 338 |
+
+- Memória de vídeo **subiu** uns 15 MB (Baixa 147→162, Média 161→176, Alta 179→194).
+- Carga da cidade: 195 e 306 ms antes, 283 a 435 ms depois; medida ruidosa, pode ter piorado um pouco.
+- **FPS e engasgos: sem conclusão.** Aqui só há renderização por software, com outros processos no mesmo processador.
+  Precisa medir num aparelho de verdade (`tests/medir_cidade.tscn`).
+
+## O que está em que pé
+
+"Testado" = tem teste automático que passou. "Conferido em tela" = print do jogo rodando, olhado. Ninguém jogou ainda com as
+mãos, nem em celular: **nada aqui está validado por uma pessoa**.
+
+| Sistema | Estado | Testado | Conferido em tela |
+|---|---|---|---|
+| Terrenos: comprar na rua e no computador, à vista e financiado, vender | Implementado | `teste_imperio` | sim |
+| Filiais: obra, inauguração, viagem, estado próprio, save | Implementado | `teste_imperio` | sim |
+| Gerente: repor, contratar, demitir, consertar, relatório | Implementado | `teste_imperio`, `teste_equipe` | sim |
+| Banco: conta, extrato, transferência, crédito, atraso, aplicação | Implementado | `teste_imperio` | sim |
+| Níveis 1 a 15 e o app Caminho | Implementado | `teste_imperio`, `testes` | sim |
+| Equipe: ficha, habilidades, cursos, características, candidatos | Implementado | `teste_equipe` | sim |
+| 2º e 3º andar, escada, elevador, câmeras | Implementado | `teste_andares` | sim |
+| Clientes e garçom no andar de cima | Implementado | `teste_andar_clientes` | só os clientes |
+| Grau na moto e mãos novas | Implementado | `teste_grau` | sim |
+| Fliperama com Asfalto Neon | Implementado | `teste_asfalto` | sim |
+| Navegador com três sites | Implementado | `teste_navegador` | sim |
+| Perfis gráficos e menos chamadas de desenho | Implementado | `teste_cidade_lod` | sim |
+| Detalhe adaptativo | Parcial | só com tempos inventados, nunca numa placa de vídeo | não |
+| Posição e colisão da cidade | Implementado | `testes_cidade`, auditoria | sim |
+| Bigode por dentro | Implementado | `teste_cidade_lod` | sim |
+| Interiores dos outros prédios da cidade | Pendente | | |
+
+## Testes desta versão
+
+| Teste | Resultado |
+|---|---|
+| `tests/rodar.sh 5` (suíte inteira) | 2412/2412 |
+| Dia 0 jogado inteiro, nas três câmeras | 74/74 em cada |
+| `teste_imperio` (rede, banco, gerente, save, demo) | 126/126 |
+| `teste_andares` | 29/29 |
+| `teste_andar_clientes` | 40/40 |
+| `teste_equipe` | 70/70 |
+| `teste_navegador` | 64/64 |
+| `teste_grau` / `teste_asfalto` | 24/24 / 25/25 |
+| `testes_cidade` / `teste_cidade_lod` | 13/13 / 26/26 |
+| `fontes_dados/conferir_idiomas.py` | tudo certo |
+
+O teste da tabela de níveis mudou: o topo passou do nível 10 para o 15.
+
+Prints: `tests/prints_imperio.tscn -- <pasta> apps|mundo|filial|andares`, e também `prints_equipe`, `prints_grau`,
+`prints_asfalto` e `prints_rival`.
+
+## Problemas conhecidos e o que falta
+
+- **Unidade sem o jogador é simulada na virada do dia**, não ao vivo. Voltar no meio do dia não mostra a filial funcionando.
+- **Ritmo e dinheiro** (preço de terreno, demanda, juros) foram ajustados por simulação. Falta alguém jogar.
+- **Elevador:** só o jogador usa. Cliente e garçom vão de escada; zelador fica no térreo. Garçom no 3º andar e bebida no
+  andar de cima usam o mesmo código do 2º, mas não têm teste.
+- **Um funcionário por cargo** em cada unidade; mesma cara pra quem tem o mesmo cargo e sexo (só há um modelo de cada).
+- **Grau no toque:** não tem botão de freio separado. A sensação precisa ser provada num aparelho.
+- **Bigode por dentro:** falta provar com a câmera de cima e com o dia acabando lá dentro.
+- **Malhas leves da cidade** quase não simplificam mais. O próximo ganho de triângulos depende de refazer essas malhas.
+- **Rede do bairro** guarda só os clientes de hoje; de ontem aparecem os fixos.
+- **Celular:** os aplicativos novos não foram conferidos em tela pequena de verdade.
+- **`_teste_clientes_nao_se_atravessam`** falhava de vez em quando desde antes (0,3% ou mais de sobreposição). Quem sai agora
+  abre pra direita ao cruzar com quem chega, e os encontrões caíram de 8 a 10 por rodada para 3 ou 4. Ainda fica perto do limite.
+- **`_teste_andar2`** ("o jogador sobe a escada andando") falhou nas duas rodadas com a suíte em 4 fatias, uma delas no código
+  de antes desta operação, e passou em 5 fatias e sozinho. Depende da ordem dos testes; a causa não foi achada.
+
+## Próximos passos
+
+1. Jogar no celular: FPS por perfil, toque nos aplicativos, grau e viagem.
+2. Clientes e equipe no elevador; mais de uma pessoa por cargo.
+3. Filial viva quando o jogador chega no meio do dia.
+4. Mais interiores visitáveis na cidade, no molde de `InteriorRival`.
+5. Refazer as malhas leves dos prédios.
