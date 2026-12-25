@@ -65,6 +65,7 @@ func _montar_camera(movel: Node3D) -> void:
 	if _cam_antiga != null:
 		_cam.global_transform = _cam_antiga.global_transform
 		_cam.fov = _cam_antiga.fov
+		_cam.h_offset = _cam_antiga.h_offset
 	_cam.current = true
 	_cam_antiga = volta if is_instance_valid(volta) else de_verdade(_cam_antiga)
 	_cam.set_meta("volta", _cam_antiga)
@@ -271,8 +272,8 @@ func sair() -> void:
 			var tw := cam.create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 			tw.tween_property(cam, "global_transform", antiga.global_transform, 0.3)
 			tw.tween_property(cam, "fov", antiga.fov, 0.3)
-			tw.tween_property(cam, "h_offset", 0.0, 0.3)
-			tw.tween_property(cam, "v_offset", 0.0, 0.3)
+			tw.tween_property(cam, "h_offset", antiga.h_offset, 0.3)  # a bancada também desvia da receita
+			tw.tween_property(cam, "v_offset", antiga.v_offset, 0.3)
 			tw.chain().tween_callback(func():
 				if is_instance_valid(antiga) and cam.current:
 					antiga.current = true

@@ -163,7 +163,7 @@ func _ready() -> void:
 	super._ready()
 	if bancada != null and bancada.is_inside_tree():
 		modo = ModoBancada.new()
-		modo.iniciar(bancada, ingredientes_da_tela())
+		modo.iniciar(bancada, ingredientes_da_tela(), _ui)
 
 
 ## Toque fora dos cartões e botões vai pra bancada 3D. Botão direito larga.

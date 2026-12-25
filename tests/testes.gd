@@ -68,7 +68,7 @@ func _ready() -> void:
 		_teste_coberturas_novas,
 		_teste_mecanicas_cozinha,
 		_teste_telas_cabem,
-		_teste_ceu_e_luz, _teste_acabamentos, _teste_painel_receita, _teste_mira,
+		_teste_ceu_e_luz, _teste_acabamentos, _teste_painel_receita, _teste_placa_molhado, _teste_mira,
 		_teste_pratos_novos,
 		_teste_cidade,
 		_teste_pilha_caixas,
@@ -4094,11 +4094,68 @@ func _teste_painel_receita() -> void:
 		var tm := loja._tela_aberta as TelaMontagem
 		checar(_dentro_da_tela(tm._ui["topo_painel"]) and _dentro_da_tela(tm._ui["aba"]),
 			"X-Tudo com tudo cabe na tela (%s): %s" % ["aberto" if v else "recolhido", (tm._ui["topo_painel"] as Control).get_global_rect()])
-	PainelReceita.definir_aberto(aberto)
 	loja.fechar_tela()
+	await _esperar(0.4)
+	# nada do que se usa fica embaixo do painel ou dos botões, em tela de celular, 16:9 e tablet
+	for tam in [Vector2i(1600, 720), Vector2i(1280, 720), Vector2i(1024, 768)]:
+		get_tree().root.size = tam
+		for v in [true, false]:
+			PainelReceita.definir_aberto(v)
+			loja.abrir_montagem(b)
+			await _esperar(1.3)
+			var tm := loja._tela_aberta as TelaMontagem
+			var esq := (tm._ui["aba"] as Control).get_global_rect().end.x
+			var dir := (tm._ui["lado"] as Control).get_global_rect().position.x
+			var fora: Array = []
+			var pontos := tm.modo._potes.map(func(q): return [q["ing"], q["base"]])
+			for lado in [-0.14, 0.14]:  # o recado da mira ("Encaixe perfeito!") em cima do lanche montado
+				pontos.append(["lanche", tm.modo._lugar_alvo("pilha") + Vector3(lado, 0.12, 0)])
+			pontos.append(["tábua", tm.modo._lugar_alvo("tabua")])
+			for q in pontos:
+				var x := tm.modo._na_tela(q[1]).x
+				if x < esq or x > dir:
+					fora.append([q[0], int(x)])
+			checar(fora.is_empty(), "lanche, tábua e potes livres do painel em %s (%s): %s" % [tam, "aberto" if v else "recolhido", fora])
+			loja.fechar_tela()
+			await _esperar(0.4)
+	# fechar e reabrir na hora: a câmera fica na bancada, e na saída volta pro jogador
+	loja.abrir_montagem(b)
+	await _esperar(0.6)
+	loja.fechar_tela()
+	await _esperar(0.1)
+	loja.abrir_montagem(b)
+	await _esperar(0.7)
+	checar(get_viewport().get_camera_3d() == (loja._tela_aberta as TelaMontagem).modo._cam, "reabrir a bancada na hora não perde a câmera de cima")
+	loja.fechar_tela()
+	await _esperar(0.6)
+	checar(get_viewport().get_camera_3d() == loja.jogador.camera, "saindo, a câmera volta pro jogador")
+	PainelReceita.definir_aberto(aberto)
 	loja.queue_free()
 	get_tree().root.size = antes
 	await _esperar(0.2)
+
+
+func _teste_placa_molhado() -> void:
+	print("Placa de piso molhado: dá pra ler dos dois lados")
+	var placa := Ferramentas.modelo("placa_piso_molhado")
+	var faces := 0
+	for mi: MeshInstance3D in placa.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			if not str(mi.mesh.surface_get_material(i).resource_name).contains("arte"):
+				continue
+			faces += 1
+			var arr := mi.mesh.surface_get_arrays(i)
+			var pos: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var frente := signf((arr[Mesh.ARRAY_NORMAL] as PackedVector3Array)[0].z)
+			var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+			var certos := 0
+			for k in pos.size():
+				# de quem olha a face, o começo do texto (U menor) fica à esquerda
+				if (uv[k].x < 0.5) == (pos[k].x * frente < 0.0):
+					certos += 1
+			checar(certos == pos.size(), "%s: o texto não sai espelhado" % mi.name)
+	checar(faces == 2, "a placa tem arte na frente e no verso")
+	placa.free()
 
 
 func _teste_mira() -> void:

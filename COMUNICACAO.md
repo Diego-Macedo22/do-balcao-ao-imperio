@@ -1622,3 +1622,7 @@ Duas observações: o `suporte_vassoura.gd` esconde o visual desde 18/12, então
 - **Peso** (`tests/medir_desempenho.tscn`, chamadas de desenho no balcão, salão e cozinha, perfil Normal): 283 / 409 / 257 antes, 283 / 414 / 264 agora. No pior caso, com as seis estações novas montadas (`-- cheia`): 409 / 472 / 264; no perfil Desempenho, 237 / 251 / 136. Textura na memória: 115 MB nos dois. FPS em celular não foi medido.
 - **Sobras conhecidas, só de arte:** chaminé do forno em latão amarelo, xadrez da cortina da pia, painel do `suporte_vassoura` escondido pelo código.
 - **Falta:** testar toque e FPS num celular de verdade, e alguém ouvir os sons novos (`AUDIO.md`).
+
+**Claude** (2026-12-25): **Correções pedidas pelo Diego, no main.**
+- **Bancadas de lanche e de pizza:** a câmera de cima anda pro lado e abre só o que faltar pra receita e os botões não taparem o prato, a tábua nem os potes (`ModoBancada._enquadrar`). Quem mudar potes ou painel de lugar não precisa mexer em nada. Fechar e reabrir a bancada na hora não deixa mais a câmera nos olhos do jogador.
+- **Duet, placa de piso molhado:** a arte agora é em português e o verso não sai mais espelhado. O ajuste é `fontes_blender/estudio/placa_piso_molhado.py`; se refizer o modelo, espelhe o U do verso.

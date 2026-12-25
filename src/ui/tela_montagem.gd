@@ -33,7 +33,7 @@ func montar() -> void:
 				lista.append(ing)
 	if bancada != null and bancada.is_inside_tree():
 		modo = ModoBancada.new()
-		modo.iniciar(bancada, lista)
+		modo.iniciar(bancada, lista, _ui)
 		modo.riscar.connect(_riscar_molho)
 	if loja != null and loja.hud != null:
 		loja.hud.mostrar_tickets(false)  # o pedido já está no cartão de cima (e no trilho)

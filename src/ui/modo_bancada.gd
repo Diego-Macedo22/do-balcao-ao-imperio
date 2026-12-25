@@ -12,6 +12,7 @@ const RAIO_CLIQUE := 74.0  # px em volta do potinho/alvo que conta como clique n
 const ALTURA_CAM := 1.25
 const FOV := 48.0
 const DURACAO_CAMERA := 0.45
+const RESPIRO := 10.0  # px entre a bancada e o que está em volta
 const COR_POTE := Color("#F4E6D0")
 const COR_ALVO := Color("#7BD389")
 
@@ -20,6 +21,8 @@ var pizza := false
 var ingredientes: Array = []
 var _cam: Camera3D
 var _cam_antiga: Camera3D
+var _pose := Transform3D.IDENTITY  # onde a câmera para, antes do desvio
+var _ui: Dictionary = {}  # o que fica em volta (LayoutBancada): a câmera desvia
 var _potes: Array = []  # [{ing, no, base, rotulo}]
 var _segurando := ""
 var _fantasma: Node3D
@@ -65,7 +68,8 @@ func estoque(ing: String) -> int:
 	return int(Jogo.estoque_estacao.get(ing, 0))
 
 
-func iniciar(p_bancada: Node3D, lista: Array) -> void:
+func iniciar(p_bancada: Node3D, lista: Array, ui := {}) -> void:
+	_ui = ui
 	bancada = p_bancada
 	pizza = bancada is BancadaPizza
 	ingredientes = lista
@@ -98,14 +102,56 @@ func _montar_camera() -> void:
 	add_child(_cam)
 	var alvo := Transform3D.IDENTITY
 	alvo.origin = Vector3(_centro_x(), _tampo() + ALTURA_CAM, 0.40)
-	alvo = alvo.looking_at(Vector3(_centro_x(), _tampo(), -0.09), Vector3.UP)  # o tampo inteiro no meio, abaixo do dinheiro e dos avisos
+	_pose = alvo.looking_at(Vector3(_centro_x(), _tampo(), -0.09), Vector3.UP)  # o tampo inteiro no meio, abaixo do dinheiro e dos avisos
 	if _cam_antiga != null:
 		_cam.global_transform = _cam_antiga.global_transform
 		_cam.fov = _cam_antiga.fov
 	_cam.current = true
+	_cam_antiga = PalcoMini.de_verdade(_cam_antiga)  # reabriu antes de a câmera voltar: vale a do jogador
+	_cam.set_meta("volta", _cam_antiga)
 	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_cam, "transform", alvo, DURACAO_CAMERA)
-	tw.tween_property(_cam, "fov", FOV, DURACAO_CAMERA)
+	tw.tween_property(_cam, "transform", _pose, DURACAO_CAMERA)
+	# fov e desvio: _enquadrar
+
+
+## A receita fica à esquerda e os botões à direita: a câmera anda pro lado só o que faltar pra mostrar o
+## prato, a tábua e os potes, e abre quando nem assim cabe (tela estreita, tablet).
+func _enquadrar(delta: float) -> void:
+	var area := get_viewport().get_visible_rect().size
+	var esq := -1.0
+	var dir := 1.0
+	var aba: Control = _ui.get("aba")
+	if aba != null and aba.visible:
+		esq = 2.0 * (aba.get_global_rect().end.x + RESPIRO) / area.x - 1.0
+	var lado: Control = _ui.get("lado")
+	if lado != null and lado.visible:
+		dir = 2.0 * (lado.get_global_rect().position.x - RESPIRO) / area.x - 1.0
+	var pontas := [Vector3.INF, -Vector3.INF]  # o mais à esquerda e o mais à direita, vistos da câmera
+	var volta := _pose.affine_inverse()
+	for p in _o_que_mostrar():
+		for s in [-1.0, 1.0]:
+			var v: Vector3 = volta * ((p[0] as Vector3) + Vector3(p[1] * s, 0, 0))
+			if pontas[0] == Vector3.INF or v.x / -v.z < pontas[0].x / -pontas[0].z:
+				pontas[0] = v
+			if pontas[1] == -Vector3.INF or v.x / -v.z > pontas[1].x / -pontas[1].z:
+				pontas[1] = v
+	var a: Vector3 = pontas[0]
+	var b: Vector3 = pontas[1]
+	var normal := tan(deg_to_rad(FOV) / 2.0) * area.x / area.y
+	var meia := maxf(normal, (b.x - a.x) / maxf(dir * -b.z - esq * -a.z, 0.05))
+	var desvio := clampf(0.0, b.x - dir * -b.z * meia, a.x - esq * -a.z * meia + 0.0001)
+	var f := 1.0 - exp(-10.0 * delta)
+	_cam.fov = lerpf(_cam.fov, rad_to_deg(2.0 * atan(meia * area.y / area.x)), f)
+	_cam.h_offset = lerpf(_cam.h_offset, desvio, f)
+
+
+## O que não pode ficar tapado: [ponto, meia largura].
+func _o_que_mostrar() -> Array:
+	# no prato conta o recado da mira, que aparece em cima do lanche montado
+	var r := [[_lugar_alvo("pilha"), 0.16 if pizza else 0.1], [_lugar_alvo("pilha") + Vector3(0, 0.12, 0), 0.16], [_lugar_alvo("tabua"), 0.16 if pizza else 0.1]]
+	for p in _potes:
+		r.append([p["base"], 0.05])
+	return r
 
 
 ## Câmera volta pros olhos do jogador e o modo some.
@@ -118,13 +164,14 @@ func sair() -> void:
 		var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 		tw.tween_property(_cam, "global_transform", _cam_antiga.global_transform, 0.3)
 		tw.tween_property(_cam, "fov", _cam_antiga.fov, 0.3)
+		tw.tween_property(_cam, "h_offset", 0.0, 0.3)
 		tw.chain().tween_callback(_acabar)
 	else:
 		_acabar()
 
 
 func _acabar() -> void:
-	if _cam_antiga != null and is_instance_valid(_cam_antiga):
+	if _cam_antiga != null and is_instance_valid(_cam_antiga) and _cam.current:  # outra bancada pode já ter assumido
 		_cam_antiga.current = true
 	queue_free()
 
@@ -621,6 +668,8 @@ func _process(_delta: float) -> void:
 	_som_da_estacao(_delta)
 	if _cam == null or _saindo:
 		return
+	if visible:  # no minijogo a imagem é do palco: a daqui espera parada
+		_enquadrar(_delta)
 	var mouse := get_viewport().get_mouse_position()
 	# o que está na mão segue o mouse, flutuando em cima do tampo
 	var mirando := false
@@ -631,7 +680,7 @@ func _process(_delta: float) -> void:
 			mirando = true
 			var p := ponto_de_queda(mouse)
 			# na linha do olho: a peça no ar não foge da própria sombra
-			var olho := _cam.position
+			var olho := to_local(_cam.project_ray_origin(mouse))
 			alvo = p.lerp(olho, ALTURA_NO_AR / maxf(olho.y - p.y, 0.1))
 		_fantasma.position = _fantasma.position.lerp(alvo, 1.0 - exp(-(60.0 if mirando else 24.0) * _delta))
 		# mirando, o que aparece no ar é a camada em tamanho de verdade (dá pra ver a beirada contra o pão)
