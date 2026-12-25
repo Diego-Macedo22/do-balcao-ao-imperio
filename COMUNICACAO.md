@@ -1688,3 +1688,11 @@ Duas observações: o `suporte_vassoura.gd` esconde o visual desde 18/12, então
 - **Consertado no caminho:** nas cores para daltônicos em espanhol, "pared" virava "paorange".
 - **Refazer (0.4.1):** `HistoricoObra.refazer`. Quem criar mudança nova na obra chama `historico.guardar(foto de antes, custo)` e ganha os dois.
 - **Falta:** jogar com o dedo, num celular de verdade.
+
+**Claude** (2026-12-25): **Travadinhas, pinça da Obra e pontas soltas (0.4.2), pedido do Diego, no main.**
+
+- **Cliente chegando não lê mais disco:** `Aquecedor` (`src/loja/aquecedor.gd`) lê antes, em segundo plano, os modelos de cliente, os pratos e os ícones das comandas. Modelo novo de gente ou de prato que entre pelo `Visuais.modelo` já vem junto.
+- **Regra nova:** nada de `find_children` nem de varrer `loja.pecas` a cada quadro. Peça por papel: `PostosTrabalho.com_papel(loja, "chapa")`. Ícone que aparece com a loja rodando: `Visuais.icone_do_jogo`. Malha montada no meio do jogo: `JuntaMalhas`.
+- **Pinça:** a vista girava ao contrário e escorregava dos dedos. Quem mexer na câmera da Obra usa `_segurar_chao`.
+- **Na Obra o limite sobe pra 60 fps** (`Graficos.soltar_ritmo`); no jogo continua o do perfil.
+- **Falta:** medir num celular de verdade (Pausa → Mostrar desempenho).
