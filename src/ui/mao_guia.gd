@@ -64,7 +64,11 @@ func mostrar(pontos: Array, botao: Control, _dois: bool, delta: float) -> void:
 		_preso = k > 0.35 and k < 0.6
 		progresso = 0.0
 	var p := _de.lerp(_para, progresso if k < 0.92 else 1.0)
-	_mao.position = p - _mao.pivot_offset + (Vector2.ZERO if _preso else Vector2(9, 14))
+	# perto da borda de baixo a mão vem de cima, senão ela sai da tela e tampa o nome do botão
+	var de_cima := maxf(_de.y, _para.y) > get_viewport_rect().size.y - 125.0  # a barra de ferramentas
+	var do_lado := not de_cima and maxf(_de.x, _para.x) > get_viewport_rect().size.x - 95.0  # e na borda direita, vem da esquerda
+	_mao.rotation = PI if de_cima else (PI / 2.0 if do_lado else 0.0)
+	_mao.position = p - _mao.pivot_offset + (Vector2.ZERO if _preso else Vector2(9, 14).rotated(_mao.rotation))
 	var esc := 0.86 if _preso else 1.0
 	_mao.scale = Vector2.ONE * (esc if Acesso.calma else lerpf(_mao.scale.x, esc, 1.0 - exp(-18.0 * delta)))
 	_anel.visible = botao != null

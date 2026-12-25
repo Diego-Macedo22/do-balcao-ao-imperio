@@ -13,7 +13,14 @@ const VELOCIDADE := 7.0
 
 var _cfg := {}
 var _folhas: Array = []  # [nó, x fechado, lado]
-var _parede: Node3D
+var _parede: MeshInstance3D
+var _tintas: Array = []  # o ladrilho de cada lado
+## Na maquete da Obra as paredes ficam baixas: o pedaço em cima do vão desceria pro meio da porta. Lá ele não aparece.
+var sem_verga := false:
+	set(v):
+		if v != sem_verga:
+			sem_verga = v
+			_esticar_pontas()
 var _abertura := 0.0
 var _sentido := 1.0
 var _alvo := 0.0
@@ -59,16 +66,17 @@ static func desenhar(id: String, opcoes: Dictionary, t: Vector3, dona: PortaPare
 	var raiz := Node3D.new()
 	raiz.name = "Visual"
 	var frente := str(opcoes.get("ladrilho", "parede_creme_cozy"))
+	var tras := str(opcoes.get("ladrilho_tras", frente))
 	var parede := MeshInstance3D.new()
 	parede.name = "ParedeComVao"
-	var vao: Array = cfg.get("vao", [0.9, 2.3])
-	parede.mesh = malha_com_vao(frente, str(opcoes.get("ladrilho_tras", frente)), t, float(vao[0]), float(vao[1]), float(cfg.get("centro", 0.0)))
+	parede.mesh = malha_com_vao(frente, tras, t, cfg, dona._pontas if dona != null else Vector2.ZERO)
 	raiz.add_child(parede)
 	if cfg.has("moldura"):
 		raiz.add_child(_parte(str(cfg["moldura"])))
 	if dona != null:
 		dona._cfg = cfg
 		dona._parede = parede
+		dona._tintas = [frente, tras]
 	for f: Array in cfg.get("folhas", []):
 		var pivo := Node3D.new()
 		pivo.position = Vector3(float(f[1]), float(cfg.get("alto_folha", 0.0)), float(cfg.get("z_folha", 0.0)))
@@ -81,6 +89,17 @@ static func desenhar(id: String, opcoes: Dictionary, t: Vector3, dona: PortaPare
 		if dona != null:
 			dona._folhas.append([pivo, float(f[1]), float(f[2])])
 	return raiz
+
+
+## Na quina, a parede em volta do vão encurta ou cresce como as outras. A moldura e as folhas não saem do lugar.
+func _esticar_pontas() -> void:
+	if _parede == null:
+		return
+	var cfg := _cfg
+	if sem_verga:
+		cfg = _cfg.duplicate()
+		cfg["vao"] = [(_cfg.get("vao", [0.9, 2.3]) as Array)[0], tamanho.y + 1.0]
+	_parede.mesh = malha_com_vao(_tintas[0], _tintas[1], tamanho, cfg, _pontas)
 
 
 static func _parte(id: String) -> Node3D:
@@ -138,20 +157,25 @@ func _tem_gente() -> bool:
 
 # --- A parede com o vão -------------------------------------------------------------------
 
-## O mesmo módulo das paredes lisas, repetido e recortado em volta do vão. Uma cor de cada lado.
-static func malha_com_vao(frente: String, tras: String, t: Vector3, vao_l: float, vao_h: float, centro: float) -> ArrayMesh:
-	var chave := "%s|%s|%s|%.2f|%.2f|%.2f|%s" % [frente, tras, t, vao_l, vao_h, centro, Graficos.erro_ladrilho()]
+## O mesmo módulo das paredes lisas, repetido e recortado em volta do vão. Uma cor de cada lado. `pontas`: quanto passa
+## (ou falta) em cada ponta, pra fechar a quina.
+static func malha_com_vao(frente: String, tras: String, t: Vector3, cfg: Dictionary, pontas := Vector2.ZERO) -> ArrayMesh:
+	var vao: Array = cfg.get("vao", [0.9, 2.3])
+	var vao_l := float(vao[0])
+	var vao_h := float(vao[1])
+	var centro := float(cfg.get("centro", 0.0))
+	var chave := "%s|%s|%s|%.2f|%.2f|%.2f|%s|%s" % [frente, tras, t, vao_l, vao_h, centro, Graficos.erro_ladrilho(), pontas]
 	if _malhas.has(chave):
 		return _malhas[chave]
 	var saida := ArrayMesh.new()
 	var partes := [[frente, 1.0]] if frente == tras else [[frente, 1.0], [tras, -1.0]]
 	for lado in partes:
-		_recortar(saida, str(lado[0]), 0.0 if partes.size() == 1 else float(lado[1]), t, Rect2(centro - vao_l / 2.0, -1.0, vao_l, vao_h + 1.0))
+		_recortar(saida, str(lado[0]), 0.0 if partes.size() == 1 else float(lado[1]), t, Rect2(centro - vao_l / 2.0, -1.0, vao_l, vao_h + 1.0), pontas)
 	_malhas[chave] = saida
 	return saida
 
 
-static func _recortar(saida: ArrayMesh, ladrilho: String, lado: float, t: Vector3, vao: Rect2) -> void:
+static func _recortar(saida: ArrayMesh, ladrilho: String, lado: float, t: Vector3, vao: Rect2, pontas: Vector2) -> void:
 	var c := Visuais.caminho("construcao", ladrilho)
 	if not ResourceLoader.exists(c):
 		c = Visuais.caminho("construcao", "parede_creme_cozy")
@@ -189,6 +213,9 @@ static func _recortar(saida: ArrayMesh, ladrilho: String, lado: float, t: Vector
 						for q in tri:  # topo e pontas: metade pra cada cor
 							q[0].z = q[0].z / 2.0 + lado * t.z / 4.0
 					for pedaco in _fora_do_vao(tri, vao):
+						pedaco = _acertar_pontas(pedaco, t.x / 2.0, pontas)
+						if pedaco.size() < 3:
+							continue
 						algum = true
 						for q in range(1, pedaco.size() - 1):
 							for w in [pedaco[0], pedaco[q], pedaco[q + 1]]:
@@ -201,6 +228,23 @@ static func _recortar(saida: ArrayMesh, ladrilho: String, lado: float, t: Vector
 				var mat := mi.get_active_material(s)
 				saida.surface_set_material(saida.get_surface_count() - 1, mat if mat != null else m.surface_get_material(s))
 	base.free()
+
+
+## Ponta que falta: corta. Ponta que passa: leva junto quem está bem na borda.
+static func _acertar_pontas(pol: Array, meia: float, pontas: Vector2) -> Array:
+	if pontas.x < 0.0:
+		pol = _cortar(pol, 0, -meia - pontas.x, 1.0)
+	if pontas.y < 0.0:
+		pol = _cortar(pol, 0, meia + pontas.y, -1.0)
+	if pontas.x <= 0.0 and pontas.y <= 0.0:
+		return pol
+	return pol.map(func(q):
+		var p: Vector3 = q[0]
+		if pontas.x > 0.0 and p.x < -meia + 0.002:
+			p.x -= pontas.x
+		elif pontas.y > 0.0 and p.x > meia - 0.002:
+			p.x += pontas.y
+		return [p, q[1], q[2]])
 
 
 ## O polígono menos o retângulo do vão (x, y): o que fica à esquerda, à direita e em cima dele.

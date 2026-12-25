@@ -6,13 +6,17 @@ var _total := 0
 var _falhas := 0
 var loja: Loja
 var m: ModoObra
+var so_gestos := false  # quem só quer os gestos prontos daqui (teste_obra_sorte)
 
 
 func _ready() -> void:
+	if so_gestos:
+		return
 	Jogo.caminho_save = "user://teste_obra_%d.json" % OS.get_process_id()
 	var testes: Array[Callable] = [_grade, _comodos, _perto_de_parede, _juncoes, _ninguem_atravessa, _quinas, _invalidos, _gestos_de_parede, _portas_por, _portas_mover,
 		_portas_trocar, _portas_tirar, _portas_todas, _porta_abre, _porta_na_mao, _parede_escolhida, _tinta_e_porta, _desfazer, _refazer_resto, _sem_porta, _pinca, _loja_aberta, _salvar, _save_antigo, _loja_cresce,
-		_andar_de_cima, _aulas_todas, _aulas_erro, _aulas_contexto, _aulas_save, _toque_e_pc]
+		_andar_de_cima, _aulas_todas, _aulas_erro, _aulas_contexto, _aulas_save, _toque_e_pc,
+		_tocar_no_que_se_ve, _dedo_do_lado, _pegar_direto, _enquadra, _mao_na_tela, _aula_limpa, _tinta_no_topo, _mouse_e_toque, _bolinhas, _verga]
 	var so := Array(OS.get_cmdline_user_args()).filter(func(a): return str(a).begins_with("_"))
 	for t in testes:
 		if so.is_empty() or str(t.get_method()) in so:
@@ -83,7 +87,7 @@ func portas() -> Array:
 
 ## Fotografia das paredes: [id, x, z, giro, comprimento], pra comparar antes e depois.
 func retrato() -> Array:
-	var r := paredes().map(func(o): return "%s %.2f %.2f %d %.2f" % [o.id_peca, o.position.x, o.position.z, roundi(rad_to_deg(o.rotation.y)) % 180, o.tamanho.x])
+	var r := paredes().map(func(o): return "%s %.2f %.2f %d %.2f" % [o.id_peca, o.position.x, o.position.z, posmod(roundi(rad_to_deg(o.rotation.y)), 360 if o.id_peca != "parede" else 180), o.tamanho.x])  # porta tem lado; parede, não
 	r.sort()
 	return r
 
@@ -302,7 +306,7 @@ func _gestos_de_parede() -> void:
 	var e := InputEventKey.new()
 	e.keycode = KEY_ESCAPE
 	e.pressed = true
-	arrastar(v(1.5, 1), v(3.5, 1))
+	arrastar(v(1.5, 1), v(3.5, 3))
 	m._unhandled_input(e)
 	checar(loja.modo_obra != null and not m.plano.existe(), "Esc cancela o plano primeiro")
 
@@ -693,7 +697,7 @@ func _sem_porta() -> void:
 	checar(avisos.count(Dados.t("aviso_comodo_fechado")) == 1, "abriu o save: a loja avisa, uma vez")
 	loja.abrir_obra()
 	m = loja.modo_obra
-	checar(m._info.text == Dados.t("obra_comodo_fechado") and Vector2(m.alvo.x + 1.5, m.alvo.z - 2.5).length() < 0.6, "a Obra abre em cima dele e diz o que falta")
+	checar(m._info.text == Dados.t("obra_comodo_fechado") and tela(v(-1.5, 2.5)).distance_to(m.area_livre().get_center()) < 60.0, "a Obra abre em cima dele e diz o que falta")
 	m.comecar_porta("porta_madeira", v(-1.5, 4))
 	m.confirmar()
 	checar(Comodos.fechados(loja).is_empty(), "com a porta, não é mais fechado")
@@ -1037,3 +1041,263 @@ func _toque_e_pc() -> void:
 	checar(Dados.t("aula_parede_t") == "Construir una pared" and Dados.t("aula_mover_arrastar").contains("azul"), "espanhol daltônico: pared continua pared, verde vira azul")
 	Dados.definir_idioma(era, false)
 	Acesso.definir("cores", false, false)
+
+
+# --- O dedo e a câmera ------------------------------------------------------------------------
+
+## Tocar em cima do que se vê escolhe o que se vê, em qualquer vista. (A parede aparece baixa e a colisão tem 3 m.)
+func _tocar_no_que_se_ve() -> void:
+	await com_comodo()
+	m.comecar_porta("porta_madeira", v(-1.5, 4))
+	m.confirmar()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	for vista in [m.INCLINADA, m.DE_CIMA, 35.0]:
+		for g in [0.0, 0.8, 2.4]:
+			m.inclinacao = deg_to_rad(vista)
+			m.giro = g
+			m.ver_tudo(false)
+			var erros := []
+			for o in paredes():
+				if o.position.z < 0.0:
+					continue
+				var p := tela(o.global_position + Vector3(0, 3.0 * m.BAIXA, 0))
+				var q := m._peca_no(p)
+				if q != o and not (q is PortaParede and not o is PortaParede):  # a folha em pé tampa mesmo o que está atrás
+					erros.append(o.id_peca)
+			checar(erros.is_empty(), "vista de %d graus, giro %.1f: o toque no topo da parede pega a parede (%d erros)" % [vista, g, erros.size()])
+
+
+## Parede e porta são finas: o dedo que cai uns pixels do lado pega a mais perto; longe, não pega nada.
+func _dedo_do_lado() -> void:
+	await com_comodo()
+	Jogo.controles_toque = 1
+	m.comecar_porta("porta_madeira", v(-1.5, 4))
+	m.confirmar()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var porta: ObjetoLoja = portas()[-1]
+	m.inclinacao = deg_to_rad(m.DE_CIMA)
+	m.ver_tudo(false)
+	var p := tela(porta.global_position)
+	m.escolher("porta")
+	checar(m._peca_tocada(p + Vector2(0, 22), m._serve) == porta, "22 px do lado: é a porta")
+	var longe := m._peca_tocada(p + Vector2(0, 60), m._serve)
+	checar(longe == null or not m._serve(longe), "60 px do lado: não é")
+	m.escolher("apagar")
+	var n := paredes().size()
+	await tocar(v(-1.5, 2.5))
+	checar(paredes().size() == n, "demolir no meio do cômodo não derruba parede nenhuma")
+
+
+## Apertou em cima e arrastou: vem junto, sem escolher antes. No celular, o móvel espera um instante (senão era só pra andar
+## com a vista); a porta, na ferramenta dela, vem na hora.
+func _pegar_direto() -> void:
+	await abrir(false, false)
+	var mesa: ObjetoLoja = loja.pecas.filter(func(o): return o.id_peca == "mesa")[0]
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var de := mesa.global_position
+	var topo := de + Vector3(0, mesa.tamanho.y, 0)
+	arrastar(topo, topo + Vector3(-1.5, 0, 0))  # mouse
+	checar(m._sel == mesa and mesa.global_position.distance_to(de) > 1.0, "mouse: apertou na mesa e arrastou, ela veio")
+	m.cancelar()
+	checar(mesa.global_position.is_equal_approx(de), "cancelou: voltou")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var vista := m.alvo
+	toque(0, tela(topo), true)
+	puxa(0, tela(topo) + Vector2(-90, 0))
+	toque(0, tela(topo), false)
+	checar(m._sel == null and not m.alvo.is_equal_approx(vista), "dedo arrastando rápido em cima da mesa: anda com a vista")
+	var p := tela(topo)
+	toque(0, p, true)
+	for i in 4:
+		m._segurar_peca(0.1)
+	checar(m._sel == mesa and m._arrastando_peca, "dedo parado em cima da mesa: ela vem na mão")
+	puxa(0, p + Vector2(-90, 0))
+	toque(0, p + Vector2(-90, 0), false)
+	checar(m._sel == mesa and mesa.global_position.distance_to(de) > 0.5 and not m._arrastando_peca, "e anda com o dedo")
+	m.cancelar()
+	_soltar()
+	await com_comodo()
+	m.comecar_porta("porta_madeira", v(-1.5, 4))
+	m.confirmar()
+	var porta: ObjetoLoja = portas()[-1]
+	m.escolher("porta")
+	m._painel.visible = false
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	p = tela(porta.global_position + Vector3(0, 1.0, 0))
+	var pra := p + tela(v(-0.5, 4)) - tela(porta.global_position)
+	toque(0, p, true)
+	for k in 8:
+		puxa(0, p.lerp(pra, (k + 1) / 8.0))
+	toque(0, pra, false)
+	checar(m._sel == porta and m._sel_ok and is_equal_approx(porta.position.x, -0.5), "porta na ferramenta Portas: apertou, arrastou, andou 1 m (%.2f)" % porta.position.x)
+	m.confirmar()
+	checar(fechado(Rect2(-3.5, 1, 4, 3)), "confirmou: parede inteira")
+	var parede: ObjetoLoja = paredes().filter(func(o): return o.id_peca == "parede" and o.position.z > 0.0)[0]
+	m.escolher("mover")
+	checar(not m._da_pra_pegar(parede), "parede não sai arrastando sem querer")
+
+
+## A loja inteira aparece fora da interface, em qualquer vista, e girar com o botão não a tira de lá.
+func _enquadra() -> void:
+	await abrir()
+	var r := loja.retangulo_lote()
+	var cantos := [v(r.position.x, r.position.y), v(r.end.x, r.position.y), v(r.position.x, r.end.y), v(r.end.x, r.end.y)]
+	var dentro := func(folga: float) -> bool: return cantos.all(func(c): return m.area_livre().grow(folga).has_point(tela(c)))
+	checar(dentro.call(2.0), "abriu: a loja inteira na parte livre da tela")
+	for vista in [m.INCLINADA, m.DE_CIMA]:
+		m.inclinacao = deg_to_rad(vista)
+		for i in 8:
+			m.giro = i * PI / 4.0
+			m.alvo = v(r.end.x, r.end.y)
+			m.distancia = 8.0
+			m.ver_tudo()
+			if not dentro.call(4.0):
+				checar(false, "ver tudo, vista %d, giro %d" % [vista, i * 45])
+	checar(true, "ver tudo: 2 vistas x 8 lados")
+	m.giro = 0.0
+	m.ver_tudo()
+	var meio := m._chao(m.area_livre().get_center())
+	for i in 8:
+		m.rodar_vista(PI / 4.0)
+		if tela(meio).distance_to(m.area_livre().get_center()) > 2.0:
+			checar(false, "girou e o meio fugiu")
+	checar(absf(m.giro - TAU) < 0.01, "oito toques no botão: volta inteira, com a loja no meio")
+
+
+## Em cada aula, o lugar do gesto está à vista (com a câmera longe, perto ou do outro lado) e fora da interface.
+func _mao_na_tela() -> void:
+	await abrir(true, false)
+	for a in TutorialObra.AULAS:
+		if a["id"] == "vista" or a["id"] == "ferramentas":
+			continue
+		m.tutorial._encerrar()
+		m.escolher(a["f"])
+		m._painel.visible = false
+		m.giro = 2.0
+		m.alvo = v(12, 12)
+		m.distancia = 25.0
+		m._atualizar_camera()
+		m.tutorial.rever(a["id"])
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var l := m.tutorial._demo()
+		if l.is_empty() or not l["pontos"][0] is Vector3:
+			continue
+		var ruins: Array = (l["pontos"] as Array).filter(func(p): return not m.area_livre().has_point(tela(p)))
+		checar(ruins.is_empty(), "aula %s: a mão aparece na tela%s" % [a["id"], "" if ruins.is_empty() else " " + str(ruins.map(tela))])
+
+
+## Fim de uma aula de construir: "Tirar" deixa a loja como estava; "Deixar" fica.
+func _aula_limpa() -> void:
+	for deixa in [false, true]:
+		await abrir(true)
+		Jogo.aulas_obra = {"vista": true, "ferramentas": true}
+		m.tutorial._encerrar()
+		m.escolher("parede")
+		await esperar_passo()
+		var antes := retrato()
+		var din := Jogo.dinheiro
+		arrastar(v(-3.5, 3), v(-0.5, 3))
+		await esperar_passo()
+		m.confirmar()
+		checar(m.tutorial._perguntando and m.tutorial._tirar.visible and not m.tutorial._pular.visible, "construiu na aula: pergunta se fica")
+		m.tutorial.responder(deixa)
+		checar((retrato() == antes) != deixa and Jogo.dinheiro == din, "%s, sem mexer no dinheiro" % ("deixou: ficou" if deixa else "tirou: a loja voltou"))
+		checar(TutorialObra.feita("parede"), "e a aula conta como feita")
+		_soltar()
+
+
+## Tinta: tocar no topo ou na face pinta a parede tocada, do lado que se vê, e não a que está atrás.
+func _tinta_no_topo() -> void:
+	await com_comodo()
+	var cor: String = Dados.construcao["reforma"]["pinturas"].keys()[1]
+	m.escolher("tinta")
+	m.tinta = cor
+	var o: ObjetoLoja = paredes().filter(func(q): return is_equal_approx(q.position.z, 4.0))[0]
+	await tocar(o.global_position + Vector3(0, 3.0 * m.BAIXA, 0))
+	var pintadas := paredes().filter(func(q): return (q.get_meta("dados") as Dictionary).has("tinta_frente") or (q.get_meta("dados") as Dictionary).has("tinta_tras"))
+	checar(pintadas.size() == 1 and is_equal_approx(pintadas[0].position.z, 4.0) and (pintadas[0].get_meta("dados") as Dictionary).has("tinta_frente"),
+		"pintou só a parede tocada, do lado de cá (%s)" % str(pintadas.map(func(q): return q.get_meta("dados"))))
+
+
+## Notebook com tela de toque: o mouse de verdade funciona, e o mouse imitado pelo dedo não conta duas vezes.
+func _mouse_e_toque() -> void:
+	await abrir()
+	m.escolher("parede")
+	for aparelho in [InputEvent.DEVICE_ID_EMULATION, 0]:
+		var a := tela(v(-3.5, 3))
+		var b := tela(v(-0.5, 3))
+		var e := InputEventMouseButton.new()
+		e.device = aparelho
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = true
+		e.position = a
+		m._unhandled_input(e)
+		var mv := InputEventMouseMotion.new()
+		mv.device = aparelho
+		mv.button_mask = MOUSE_BUTTON_MASK_LEFT
+		mv.position = b
+		mv.relative = b - a
+		m._unhandled_input(mv)
+		e = e.duplicate()
+		e.pressed = false
+		e.position = b
+		m._unhandled_input(e)
+		checar(m.plano.existe() == (aparelho == 0), "mouse %s" % ("de verdade: desenha" if aparelho == 0 else "imitado pelo dedo: ignora"))
+
+
+## Tocar na bolinha onde ela aparece pega a bolinha, de perto, de longe, de cima e de lado. E um tremido não apaga o plano.
+func _bolinhas() -> void:
+	await abrir()
+	for vista in [35.0, m.INCLINADA, m.DE_CIMA]:
+		for longe in [6.0, 10.0, 24.0]:
+			m.cancelar()
+			m.inclinacao = deg_to_rad(vista)
+			m.giro = 0.6
+			m.alvo = v(-1.0, 3.0)
+			m.distancia = longe
+			m._atualizar_camera()
+			m.escolher("comodo")
+			m.plano.definir("comodo", v(-2.5, 2), v(0.5, 4))
+			m.plano.soltar()
+			var certos := 0
+			for i in 4:
+				if m.plano.pegar_alca(m._alcas_na_tela()[i]) == m.plano._pontos()[i]:
+					certos += 1
+			var p: Vector2 = m._alcas_na_tela()[1]
+			var pra := p + tela(m.plano.ate + Vector3(-1, 0, 0)) - tela(m.plano.ate) if m.plano._pontos()[1][0] == m.plano.ate else p
+			checar(certos == 4 and pra != p, "vista %d, a %d m: as quatro bolinhas pegam" % [vista, longe])
+			m._comecar(p)
+			m._mover(pra, pra - p)
+			m._terminar(pra)
+			checar(m.plano.medidas().distance_to(Vector2(2, 2)) < 0.01 and m.plano.de.is_equal_approx(v(-2.5, 2)), "   e puxar 1 m muda 1 m (%s)" % m.plano.medidas())
+	var era := m.plano.medidas()
+	m.ver_tudo(false)
+	arrastar(v(2.4, 5.9), v(2.8, 6.1))
+	checar(m.plano.pronto and m.plano.medidas() == era and m.estado == "erro", "arraste curto demais: avisa e o plano continua lá")
+
+
+## Na maquete, nada de parede atravessada no meio da porta; ao sair, o pedaço de cima volta.
+func _verga() -> void:
+	await com_comodo()
+	m.comecar_porta("porta_dupla", v(-1.5, 4))
+	m.confirmar()
+	var porta := portas()[-1] as PortaParede
+	loja.pintar_lado(porta, "frente", Dados.construcao["reforma"]["pinturas"].keys()[2])
+	m._baixar_todas()
+	var no_vao := func() -> bool:  # algum vértice da parede em cima do vão?
+		var malha: Mesh = porta._parede.mesh
+		for s in malha.get_surface_count():
+			for q: Vector3 in malha.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+				if absf(q.x) < 0.8:
+					return true
+		return false
+	checar(not no_vao.call(), "na obra, o vão da porta fica livre de cima a baixo (mesmo depois de pintar)")
+	m.fechar()
+	m = null
+	checar(no_vao.call() and is_equal_approx(porta._parede.scale.y, 1.0), "saiu da obra: a parede em cima da porta voltou")

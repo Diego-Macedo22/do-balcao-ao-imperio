@@ -149,18 +149,20 @@ func voltar() -> void:
 		_por_alcas()
 
 
-## Tocou numa bolinha? Devolve a ponta (ou o canto) oposta, que fica parada enquanto esta anda. INF = não pegou nenhuma.
-func pegar_alca(p: Vector3) -> Vector3:
-	if not pronto or p == Vector3.INF:
-		return Vector3.INF
-	var melhor := Vector3.INF
-	var d := 0.75 * _escala_alca()
+## Tocou numa bolinha? Devolve [a ponta (ou o canto) dela, a oposta, que fica parada enquanto esta anda]. [] = não pegou nenhuma.
+## A conta é na tela, onde a bolinha aparece: ela fica no topo da parede, longe do ponto do chão que está embaixo do dedo.
+func pegar_alca(tela: Vector2) -> Array:
+	var r := []
+	if not pronto:
+		return r
+	var d := 46.0 if Jogo.usar_toque() else 34.0
 	for a in _pontos():
-		var dist := Vector2(a[0].x - p.x, a[0].z - p.z).length()
+		var dist := minf(obra.cam.unproject_position(a[0] + Vector3(0, ALTO + 0.05, 0)).distance_to(tela),
+			obra.cam.unproject_position(a[0]).distance_to(tela) + 10.0)  # vale também o pé do canto
 		if dist < d:
 			d = dist
-			melhor = a[1]
-	return melhor
+			r = a
+	return r
 
 
 ## [ponta, oposta]
@@ -220,8 +222,9 @@ func _desenhar() -> void:
 		_chao.material_override = _mat_novo if motivo == "" else _mat_erro
 		_chao.position = Vector3(meio.x, obra.altura() + 0.03, meio.z)
 		_chao.visible = true
-		_escrever(_rotulo, "%s m" % _num(m.x), Vector3(meio.x, meio.y, maxf(de.z, ate.z)))
-		_escrever(_rotulo2, "%s m" % _num(m.y), Vector3(maxf(de.x, ate.x), meio.y, meio.z))
+		_escrever(_rotulo, "%s m" % _num(m.x), Vector3.ZERO)
+		_escrever(_rotulo2, "%s m" % _num(m.y), Vector3.ZERO)
+		_por_medidas()
 	else:
 		if _chao != null:
 			_chao.visible = false
@@ -231,6 +234,23 @@ func _desenhar() -> void:
 		else:
 			_escrever(_rotulo, "%s m" % _num(maxf(m.x, m.y)), meio)
 	_por_alcas()
+
+
+## As medidas do cômodo ficam do lado de fora, nos dois lados virados pra câmera (ela gira e elas trocam de lado).
+func _por_medidas() -> void:
+	if tipo != "comodo" or not _rotulo2.visible:
+		return
+	var meio := (de + ate) / 2.0
+	var m := medidas()
+	var folga := 0.35 * _escala_alca()
+	var olho := obra.cam.global_position - meio
+	var alto := Vector3(0, ALTO * 0.5, 0)
+	_rotulo.position = meio + Vector3(0, 0, (1.0 if olho.z >= 0.0 else -1.0) * (m.y / 2.0 + folga)) + alto
+	_rotulo2.position = meio + Vector3((1.0 if olho.x >= 0.0 else -1.0) * (m.x / 2.0 + folga), 0, 0) + alto
+
+
+func _process(_delta: float) -> void:
+	_por_medidas()
 
 
 static func _num(v: float) -> String:

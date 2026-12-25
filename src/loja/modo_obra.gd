@@ -20,6 +20,7 @@ const ZOOM_MAX := 34.0
 const BAIXA := 0.28  # altura das paredes baixas (fração)
 const INCLINADA := 56.0  # graus: as duas vistas do botão de câmera
 const DE_CIMA := 85.0
+const SEGURAR := 0.28  # s com o dedo parado em cima de uma peça: ela vem na mão, sem precisar tocar antes
 
 var loja: Loja
 var cam: Camera3D
@@ -49,6 +50,8 @@ var _sel_nova := false  # comprada agora: se cancelar, devolve o dinheiro
 var _sel_ok := true
 var _desloc := Vector3.ZERO
 var _arrastando_peca := false
+var _embaixo: ObjetoLoja = null  # a peça que estava embaixo do dedo quando ele desceu
+var _segurando := 0.0  # s com o dedo parado em cima dela
 var _inicio_chao := Vector3.ZERO
 var plano: PlanoObra
 var historico := HistoricoObra.new()
@@ -76,6 +79,7 @@ var _bt_desfazer: Button
 var _bt_refazer: Button
 var _bt_ajuda: Button
 var _bt_giro: Button
+var _bt_tudo: Button
 var _selo: PanelContainer  # a faixa de cima (cor do estado)
 var _selo_icone: TextureRect
 var _dica_em := 0.0  # s até o aviso virar a dica da ferramenta de novo
@@ -117,9 +121,6 @@ func abrir(p_loja: Loja) -> void:
 	cam.far = 600
 	add_child(cam)
 	cam.current = true
-	var r := loja.retangulo_lote()
-	alvo = Vector3(r.get_center().x, 0, r.get_center().y + 1.1)
-	distancia = clampf(maxf(r.size.x, r.size.y) * 1.6, ZOOM_MIN, ZOOM_MAX)
 	_previa = Node3D.new()
 	add_child(_previa)
 	plano = PlanoObra.new().montar(self)
@@ -127,7 +128,7 @@ func abrir(p_loja: Loja) -> void:
 	_cortar_maquete(true)
 	_aplicar_andar()
 	_montar_ui()
-	_atualizar_camera()
+	ver_tudo(false)
 	Visuais.tocar("pop_ui", -4.0)
 	tutorial = TutorialObra.new().montar(self)
 	add_child(tutorial)
@@ -143,9 +144,8 @@ func _mostrar_comodo_fechado() -> void:
 	if int(c["andar"]) != andar:
 		andar = int(c["andar"])
 		_aplicar_andar()
-	alvo = Vector3(c["centro"].x, altura(), c["centro"].z)
-	distancia = clampf(sqrt(float(c["m2"])) * 3.5, 9.0, distancia)
-	_atualizar_camera()
+	var meia := maxf(sqrt(float(c["m2"])), 2.0)
+	enquadrar([c["centro"] - Vector3(meia, 0, meia), c["centro"] + Vector3(meia, 0, meia)], 9.0, false)
 	_dizer(Dados.t("obra_comodo_fechado"), "erro", 9.0)
 	_piscar_botao("F_porta")
 
@@ -197,6 +197,8 @@ func _cortar_maquete(ligar: bool) -> void:
 			if is_instance_valid(b[0]):
 				b[0].scale.y = b[1]
 				b[0].remove_meta("obra_baixa")
+			if is_instance_valid(b[2]) and b[2] is PortaParede:
+				(b[2] as PortaParede).sem_verga = false
 		_escondidos.clear()
 		_baixadas.clear()
 		return
@@ -221,8 +223,10 @@ func _baixar(o: ObjetoLoja) -> void:
 	if v == null or v.has_meta("obra_baixa"):
 		return
 	v.set_meta("obra_baixa", true)
-	_baixadas.append([v, v.scale.y])
+	_baixadas.append([v, v.scale.y, o])
 	v.scale.y *= BAIXA
+	if o is PortaParede:
+		(o as PortaParede).sem_verga = true
 
 
 ## Na porta só a parede em volta abaixa: a folha fica em pé, e se vê de longe onde tem passagem.
@@ -244,6 +248,7 @@ func _process(delta: float) -> void:
 	if _toques.size() >= 2:
 		_pincar()
 	_andar_no_teclado(delta)
+	_segurar_peca(delta)
 	if _dica_em > 0.0:
 		_dica_em -= delta
 		if _dica_em <= 0.0:
@@ -323,7 +328,79 @@ func _atualizar_camera() -> void:
 	cam.look_at(alvo)
 
 
+## O pedaço da tela que a interface não cobre: é ali que a loja tem que aparecer.
+func area_livre() -> Rect2:
+	var t := get_viewport().get_visible_rect().size
+	return Rect2(40.0, 92.0, t.x - 80.0 - 80.0, t.y - 92.0 - 146.0)
+
+
+## Leva a vista até os pontos caberem em `area` (a parte livre da tela), sem chegar mais perto que `perto`.
+func enquadrar(pontos: Array, perto := ZOOM_MIN, suave := true, area := Rect2()) -> void:
+	if pontos.is_empty():
+		return
+	if not area.has_area():
+		area = area_livre()
+	var de := alvo
+	var de_d := distancia
+	var soma := Vector3.ZERO
+	for p: Vector3 in pontos:
+		soma += p
+	alvo = Vector3(soma.x / pontos.size(), altura(), soma.z / pontos.size())
+	for i in 7:  # em perspectiva não tem conta pronta: aproxima em poucos passos
+		_atualizar_camera()
+		var na_tela := _caixa_na_tela(pontos)
+		distancia = clampf(distancia * maxf(na_tela.size.x / area.size.x, na_tela.size.y / area.size.y), perto, ZOOM_MAX)
+		_atualizar_camera()
+		_segurar_chao(_chao(_caixa_na_tela(pontos).get_center()), _chao(area.get_center()))
+	if suave:
+		_deslizar_vista(de, de_d, alvo, distancia)
+
+
+func _caixa_na_tela(pontos: Array) -> Rect2:
+	var r := Rect2(cam.unproject_position(pontos[0]), Vector2.ONE)
+	for p: Vector3 in pontos:
+		r = r.expand(cam.unproject_position(p))
+	return r
+
+
+## Botão de ver tudo (ou Home): a loja inteira na parte livre da tela, do lado em que se está olhando.
+func ver_tudo(suave := true) -> void:
+	var r := loja.retangulo_lote()
+	if loja.tem_patio() and andar == 0:
+		r = r.merge(loja.retangulo_patio())
+	var y := altura()
+	var pontos := []
+	for c in [r.position, r.end, Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.position.y)]:
+		pontos.append(Vector3(c.x, y, c.y))
+		pontos.append(Vector3(c.x, y + 3.0 * BAIXA, c.y))
+	enquadrar(pontos, ZOOM_MIN, suave)
+
+
+func _parar_camera() -> void:
+	if _tw_camera != null and _tw_camera.is_valid():
+		_tw_camera.kill()
+
+
+func _sem_animar() -> bool:
+	return Acesso.calma or DisplayServer.get_name() == "headless"
+
+
+func _deslizar_vista(de: Vector3, de_d: float, para: Vector3, para_d: float) -> void:
+	_parar_camera()
+	if _sem_animar():
+		return
+	alvo = de
+	distancia = de_d
+	_atualizar_camera()
+	_tw_camera = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_tw_camera.tween_method(func(k: float):
+		alvo = de.lerp(para, k)
+		distancia = lerpf(de_d, para_d, k)
+		_atualizar_camera(), 0.0, 1.0, 0.5)
+
+
 func _arrastar_vista(delta_px: Vector2) -> void:
+	_parar_camera()
 	var escala := distancia * 0.0016
 	var direita := Vector3(cos(giro), 0, -sin(giro))
 	var frente := Vector3(sin(giro), 0, cos(giro))
@@ -335,6 +412,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		var t := e as InputEventScreenTouch
 		if t.pressed:
+			_parar_camera()
 			_toques[t.index] = t.position
 			if _toques.size() == 1:
 				_comecar(t.position)
@@ -354,8 +432,11 @@ func _unhandled_input(e: InputEvent) -> void:
 		if _toques.size() == 1:
 			_mover(d.position, d.relative)
 		get_viewport().set_input_as_handled()
+	elif e is InputEventMouse and e.device == InputEvent.DEVICE_ID_EMULATION:
+		return  # o dedo já chegou como toque; o mouse de verdade vale até em notebook com tela de toque
 	elif e is InputEventMouseButton:
 		var b := e as InputEventMouseButton
+		_parar_camera()
 		if b.button_index == MOUSE_BUTTON_WHEEL_UP and b.pressed:
 			distancia *= 0.9
 			_atualizar_camera()
@@ -364,12 +445,12 @@ func _unhandled_input(e: InputEvent) -> void:
 			distancia *= 1.1
 			_atualizar_camera()
 			aconteceu.emit("zoom")
-		elif b.button_index == MOUSE_BUTTON_LEFT and not DisplayServer.is_touchscreen_available():
+		elif b.button_index == MOUSE_BUTTON_LEFT:
 			if b.pressed:
 				_comecar(b.position)
 			else:
 				_terminar(b.position)
-	elif e is InputEventMouseMotion and not DisplayServer.is_touchscreen_available():
+	elif e is InputEventMouseMotion:
 		var mm := e as InputEventMouseMotion
 		if mm.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
 			_arrastar_vista(mm.relative)
@@ -393,8 +474,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			refazer()
 			return
 		match (e as InputEventKey).keycode:
-			KEY_Q: _girar_vista(-PI / 4.0)
-			KEY_E: _girar_vista(PI / 4.0)
+			KEY_Q: rodar_vista(-PI / 4.0)
+			KEY_E: rodar_vista(PI / 4.0)
+			KEY_HOME: ver_tudo()
 			KEY_R: _girar_selecao()
 			KEY_C: alternar_camera()
 			KEY_ENTER, KEY_KP_ENTER: confirmar()
@@ -423,12 +505,14 @@ func vista_de_cima() -> bool:
 ## Inclinada <-> de cima, deslizando. (No computador o botão direito continua inclinando livre.)
 func alternar_camera() -> void:
 	var para := deg_to_rad(INCLINADA if vista_de_cima() else DE_CIMA)
-	if _tw_camera != null and _tw_camera.is_valid():
-		_tw_camera.kill()
+	_parar_camera()
+	var meio := area_livre().get_center()
+	var preso := _chao(meio)
 	_tw_camera = create_tween()
 	_tw_camera.tween_method(func(a: float):
 		inclinacao = a
-		_atualizar_camera(), inclinacao, para, 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_atualizar_camera()
+		_segurar_chao(preso, _chao(meio)), inclinacao, para, 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	Tema.por_icone(_bt_camera, "camera_cima" if para > deg_to_rad(70.0) else "camera_inclinada")
 	Visuais.tocar("camera_troca")
 
@@ -436,6 +520,29 @@ func alternar_camera() -> void:
 func _girar_vista(a: float) -> void:
 	giro += a
 	_atualizar_camera()
+	aconteceu.emit("giro")
+
+
+var _giro_para := 0.0
+
+
+## Os botões (e Q/E) giram em volta do que está no meio da parte livre da tela: a loja roda no lugar, sem fugir da vista.
+func rodar_vista(a: float) -> void:
+	var rodando := _tw_camera != null and _tw_camera.is_valid() and _tw_camera.has_meta("giro")
+	_giro_para = (_giro_para if rodando else giro) + a  # dois toques seguidos somam
+	_parar_camera()
+	var meio := area_livre().get_center()
+	var preso := _chao(meio)
+	var por := func(g: float):
+		giro = g
+		_atualizar_camera()
+		_segurar_chao(preso, _chao(meio))
+	if _sem_animar():
+		por.call(_giro_para)
+	else:
+		_tw_camera = create_tween()
+		_tw_camera.set_meta("giro", true)
+		_tw_camera.tween_method(por, giro, _giro_para, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	aconteceu.emit("giro")
 
 
@@ -511,6 +618,7 @@ func _cancelar_arraste() -> void:
 	if ferramenta in ["parede", "comodo"] and _inicio_chao != Vector3.INF:
 		plano.voltar()
 		_mostrar_plano()
+	_embaixo = null
 	_limpar_previa()
 	_inicio_chao = Vector3.INF
 	_arrastou = true  # soltar os dedos depois do gesto não é um toque
@@ -527,31 +635,94 @@ func _chao(tela: Vector2) -> Vector3:
 	return o + n * t if t > 0.0 else Vector3.INF
 
 
-func _raio(tela: Vector2, mascara: int) -> Dictionary:
+## O que se vê neste ponto da tela. A parede é desenhada baixa, mas a colisão dela tem 3 m: por isso o raio atravessa a
+## colisão e confere com o tamanho que aparece. Sem isto, tocar no topo da parede acertava o ar em cima dela.
+func _raio_na_vista(tela: Vector2) -> Dictionary:
 	var o := cam.project_ray_origin(tela)
-	var q := PhysicsRayQueryParameters3D.create(o, o + cam.project_ray_normal(tela) * 200.0, mascara)
-	q.exclude = [loja.jogador.get_rid()]
-	return get_world_3d().direct_space_state.intersect_ray(q)
+	var ate := o + cam.project_ray_normal(tela) * 200.0
+	var q := PhysicsRayQueryParameters3D.create(o, ate, 1 | Construcao.CAMADA_MOVEL)
+	var fora: Array[RID] = [loja.jogador.get_rid()]
+	var parede := {}  # a parede baixa mais perto que o raio acerta de verdade
+	while true:
+		q.exclude = fora
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		var n: Node = hit.get("collider")
+		if n is ObjetoLoja and (n.has_meta("obra_some") or _eh_parede(n)):
+			fora.append((n as ObjetoLoja).get_rid())
+			if not n.has_meta("obra_some"):
+				var baixo := _na_parede_baixa(n, o, ate)
+				if not baixo.is_empty() and (parede.is_empty() or o.distance_squared_to(baixo["position"]) < o.distance_squared_to(parede["position"])):
+					parede = baixo
+			continue
+		if parede.is_empty() or (not hit.is_empty() and o.distance_squared_to(hit["position"]) < o.distance_squared_to(parede["position"])):
+			return hit
+		return parede
+	return {}
+
+
+## Onde o raio acerta a parede do tamanho que ela aparece (na porta, a folha fica em pé).
+func _na_parede_baixa(p: ObjetoLoja, de: Vector3, ate: Vector3) -> Dictionary:
+	var xf := p.global_transform
+	var alto := 2.4 if p is PortaParede else p.tamanho.y * BAIXA + 0.02
+	var caixa := AABB(Vector3(-p.tamanho.x / 2.0, 0, -p.tamanho.z / 2.0), Vector3(p.tamanho.x, alto, p.tamanho.z))
+	var a := xf.affine_inverse() * de
+	var onde: Variant = caixa.intersects_segment(a, xf.affine_inverse() * ate)
+	if onde == null:
+		return {}
+	var c: Vector3 = onde
+	var normal := Vector3.UP
+	if c.y < alto - 0.001:
+		normal = Vector3(0, 0, signf(c.z)) if absf(absf(c.z) - p.tamanho.z / 2.0) < 0.001 else Vector3(signf(c.x), 0, 0)
+	return {"position": xf * c, "normal": xf.basis.orthonormalized() * normal, "collider": p}
+
+
+## A peça tocada que serve (`vale`: Callable(peça) -> bool). Parede e porta são finas (de cima, poucos pixels): se o dedo caiu
+## do lado, vale a mais perto dele.
+func _peca_tocada(tela: Vector2, vale: Callable) -> ObjetoLoja:
+	var p := _peca_no(tela)
+	if p != null and vale.call(p):
+		return p
+	var d := 26.0 if Jogo.usar_toque() else 8.0
+	for o in loja.pecas:
+		if not Paredes.eh(o) or absf(o.position.y - altura()) > 0.3 or not vale.call(o):
+			continue
+		var lado: Vector3 = o.global_basis.x.normalized() * (o.tamanho.x / 2.0)
+		var meio: Vector3 = o.global_position + Vector3(0, 3.0 * BAIXA * 0.8, 0)
+		if cam.is_position_behind(meio):
+			continue
+		var perto := Geometry2D.get_closest_point_to_segment(tela, cam.unproject_position(meio - lado), cam.unproject_position(meio + lado)).distance_to(tela)
+		if perto < d:
+			d = perto
+			p = o
+	return p
+
+
+func _alcas_na_tela() -> Array:
+	return plano._pontos().map(func(a): return cam.unproject_position(a[0] + Vector3(0, PlanoObra.ALTO + 0.05, 0)))
+
+
+## Serve pra ferramenta de agora?
+func _serve(p: ObjetoLoja) -> bool:
+	match ferramenta:
+		"porta": return Paredes.eh_porta(p.id_peca) or (_sel != null and p.id_peca == "parede" and Paredes.eh(p))
+		"apagar": return p.id_peca == "parede" or Paredes.eh_porta(p.id_peca)
+	return bool(Dados.peca(p.id_peca).get("movel", false))
+
+
+static func _dono(hit: Dictionary) -> ObjetoLoja:
+	var n: Node = hit.get("collider")
+	while n != null and not n is ObjetoLoja:
+		n = n.get_parent()
+	return n as ObjetoLoja
 
 
 func _peca_no(tela: Vector2) -> ObjetoLoja:
-	var hit := _raio(tela, 1 | Construcao.CAMADA_MOVEL)
-	var n: Node = hit.get("collider")
-	# a parede aparece baixa mas a colisão é inteira: o toque no que está atrás dela passa por cima
+	var hit := _raio_na_vista(tela)
+	var n: Node = _dono(hit)
 	var o0 := cam.project_ray_origin(tela)
-	var q0 := PhysicsRayQueryParameters3D.create(o0, o0 + cam.project_ray_normal(tela) * 200.0, 1 | Construcao.CAMADA_MOVEL)
-	var fora: Array[RID] = [loja.jogador.get_rid()]
-	while n is ObjetoLoja and (n.has_meta("obra_some") or (_eh_parede(n) \
-			and (hit["position"] as Vector3).y > altura() + (2.4 if n is PortaParede else (n as ObjetoLoja).tamanho.y * BAIXA + 0.05))):
-		fora.append((n as ObjetoLoja).get_rid())
-		q0.exclude = fora
-		hit = get_world_3d().direct_space_state.intersect_ray(q0)
-		n = hit.get("collider")
-	while n != null and not n is ObjetoLoja:
-		n = n.get_parent()
+	var q0 := PhysicsRayQueryParameters3D.create(o0, o0 + cam.project_ray_normal(tela) * 200.0, 2)
 	# a vassoura e o balde são o que se vê do canto da limpeza: tocar neles escolhe o canto inteiro. A caixa de
 	# colisão do vizinho (pia) é mais gorda que o desenho: a ferramenta logo atrás da borda dela ganha.
-	q0.collision_mask = 2
 	q0.collide_with_areas = true
 	q0.collide_with_bodies = false
 	var hit_g := get_world_3d().direct_space_state.intersect_ray(q0)
@@ -566,19 +737,59 @@ func _comecar(tela: Vector2) -> void:
 	_arrastou = false
 	_inicio_toque = tela
 	_inicio_chao = _chao(tela)
+	_embaixo = null
+	_segurando = 0.0
 	match ferramenta:
 		"mover", "porta":
-			if _sel != null and (_peca_no(tela) == _sel or _pega_sel(tela)):
-				_arrastando_peca = true
-				_sel_xf_antes = _sel.global_transform
-				_desloc = _sel.global_position - _inicio_chao
-				_desloc.y = 0.0
+			var p := _peca_tocada(tela, _serve)
+			if _sel != null and (p == _sel or _pega_sel(tela)):
+				_agarrar()
+			elif _da_pra_pegar(p):
+				_embaixo = p
 		"parede", "comodo":
 			plano.guardar()
-			var fica := plano.pegar_alca(_inicio_chao)
-			if fica != Vector3.INF:
-				_inicio_chao = fica  # pegou uma ponta: a outra fica onde está
+			_desloc = Vector3.ZERO
+			var alca := plano.pegar_alca(tela)
+			if not alca.is_empty() and _inicio_chao != Vector3.INF:
+				_desloc = alca[0] - _inicio_chao  # a bolinha vai com o dedo, sem pular
+				_inicio_chao = alca[1]  # e a ponta oposta fica onde está
 				aconteceu.emit("alca")
+
+
+## A peça escolhida vem com o dedo (ou o mouse) a partir de agora.
+func _agarrar() -> void:
+	_arrastando_peca = true
+	_sel_xf_antes = _sel.global_transform
+	_desloc = _sel.global_position - _inicio_chao
+	_desloc.y = 0.0
+
+
+## Dá pra levar esta peça direto, sem escolher antes? Parede não (sairia do lugar sem querer); na ferramenta Portas, só porta.
+func _da_pra_pegar(p: ObjetoLoja) -> bool:
+	if p == null or p == _sel or p.id_peca == "parede" or not Dados.peca(p.id_peca).get("movel", false) or (_sel != null and _sel.has_meta("provisoria")):
+		return false
+	return ferramenta == "mover" or Paredes.eh_porta(p.id_peca)
+
+
+## Escolhe a peça e já sai arrastando.
+func _pegar_embaixo() -> void:
+	var p := _embaixo
+	_embaixo = null
+	if is_instance_valid(p) and _escolher_peca(p):
+		_agarrar()
+
+
+## No celular o dedo que arrasta em cima de um móvel anda com a vista. Parou um instante em cima dele, ele vem junto.
+func _segurar_peca(delta: float) -> void:
+	if _embaixo == null or _arrastou or _toques.size() != 1:
+		return
+	_segurando += delta
+	if _segurando >= SEGURAR:
+		_pegar_embaixo()
+		_arrastou = true  # soltar sem arrastar deixa a peça escolhida
+		Input.vibrate_handheld(25)
+		if _sel != null and _sel.visual != null:
+			Efeitos.pulinho(_sel.visual, 0.08)
 
 
 ## Começou o arraste em cima da marca da peça escolhida (ou bem perto dela na tela)? Ela vem junto, mesmo que o dedo não
@@ -596,6 +807,10 @@ func _mover(tela: Vector2, rel: Vector2) -> void:
 	if not _arrastou:
 		return
 	var chao := _chao(tela)
+	if _embaixo != null:  # mouse, ou porta na ferramenta de portas: pegou e arrastou, sem escolher antes
+		if _toques.is_empty() or ferramenta == "porta":
+			_pegar_embaixo()
+		_embaixo = null
 	match ferramenta:
 		"mover", "porta":
 			if _arrastando_peca and _sel != null and chao != Vector3.INF:
@@ -604,7 +819,7 @@ func _mover(tela: Vector2, rel: Vector2) -> void:
 		"parede", "comodo":
 			if _inicio_chao != Vector3.INF and chao != Vector3.INF:
 				plano.pronto = false
-				plano.definir(ferramenta, _inicio_chao, chao)
+				plano.definir(ferramenta, _inicio_chao, chao + _desloc)
 				_mostrar_plano()
 				return
 		"piso":
@@ -617,6 +832,7 @@ func _mover(tela: Vector2, rel: Vector2) -> void:
 
 func _terminar(tela: Vector2) -> void:
 	var chao := _chao(tela)
+	_embaixo = null
 	if not _arrastou:
 		_tocar(tela)
 	else:
@@ -626,7 +842,13 @@ func _terminar(tela: Vector2) -> void:
 					_arrastando_peca = false  # fica na prévia (verde ou vermelha) até confirmar ou cancelar
 					aconteceu.emit("arrastou")
 			"parede", "comodo":
-				if _inicio_chao != Vector3.INF and plano.existe():
+				if _inicio_chao != Vector3.INF and plano.existe() and plano.trechos.is_empty():
+					var curto := plano.motivo  # arraste curto demais não apaga o que já estava desenhado
+					plano.voltar()
+					_mostrar_plano()
+					_dizer(Dados.t(curto), "erro", 3.0)
+					aconteceu.emit("toque")
+				elif _inicio_chao != Vector3.INF and plano.existe():
 					plano.soltar()  # fica desenhado, com as bolinhas de ajuste, até confirmar ou cancelar
 					_mostrar_plano()
 					aconteceu.emit("plano")
@@ -641,7 +863,7 @@ func _terminar(tela: Vector2) -> void:
 func _tocar(tela: Vector2) -> void:
 	match ferramenta:
 		"mover", "porta":
-			var p := _peca_no(tela)
+			var p := _peca_tocada(tela, _serve)
 			if _sel != null and p != null and p != _sel and p.id_peca == "parede" and Paredes.eh_abertura(_sel.id_peca):
 				var t := Paredes.trecho(p)
 				var c := _chao(tela)
@@ -650,23 +872,11 @@ func _tocar(tela: Vector2) -> void:
 				return
 			if p != null and Dados.peca(p.id_peca).get("movel", false):
 				if p != _sel:
-					if _sel_nova and _sel != null and _sel.has_meta("provisoria"):
-						return  # a porta nova ainda está sendo posta: só Confirmar ou Cancelar saem dela
-					_soltar_selecao(false)
-					var uso := RegrasObra.motivo_uso(loja, p)
-					if uso != "":
-						_avisar_ocupado(p, uso)
-					elif ferramenta == "porta" and not Paredes.eh_porta(p.id_peca):
-						_dizer(_dica("obra_dica_porta"))
-					else:
-						_painel.visible = false
-						_selecionar(p, false)
-						Visuais.tocar("pop_ui", -8.0)
-						aconteceu.emit("escolheu")
+					_escolher_peca(p)
 			elif _sel != null and not _sel_nova:
 				_soltar_selecao(false)
 		"apagar":
-			var p2 := _peca_no(tela)
+			var p2 := _peca_tocada(tela, _serve)
 			if p2 != null:
 				_apagar_parede(p2)
 		"tinta":
@@ -675,12 +885,33 @@ func _tocar(tela: Vector2) -> void:
 			aconteceu.emit("toque")  # tocou sem arrastar: a aula explica
 
 
+## Escolhe a peça tocada. Falso = não dá agora (e a faixa diz por quê).
+func _escolher_peca(p: ObjetoLoja) -> bool:
+	if _sel != null and _sel.has_meta("provisoria"):
+		return false  # a porta nova ainda está sendo posta: só Confirmar ou Cancelar saem dela
+	_soltar_selecao(false)
+	if not is_instance_valid(p) or p.is_queued_for_deletion():
+		return false  # soltar a de antes emendou a parede que era esta
+	var uso := RegrasObra.motivo_uso(loja, p)
+	if uso != "":
+		_avisar_ocupado(p, uso)
+		return false
+	if ferramenta == "porta" and not Paredes.eh_porta(p.id_peca):
+		_dizer(_dica("obra_dica_porta"))
+		return false
+	_painel.visible = false
+	_selecionar(p, false)
+	Visuais.tocar("pop_ui", -8.0)
+	aconteceu.emit("escolheu")
+	return true
+
+
 ## Mouse em cima (no computador): a peça que o clique vai pegar acende de leve.
 func _passar(tela: Vector2) -> void:
 	var p: ObjetoLoja = null
 	if ferramenta in ["mover", "porta", "apagar"] and _sel == null:
-		p = _peca_no(tela)
-		if p != null and not (p.id_peca == "parede" or Paredes.eh_porta(p.id_peca) if ferramenta == "apagar" else (Paredes.eh_porta(p.id_peca) if ferramenta == "porta" else bool(Dados.peca(p.id_peca).get("movel", false)))):
+		p = _peca_tocada(tela, _serve)
+		if p != null and not _serve(p):
 			p = null
 	if p == _sob_mouse:
 		return
@@ -1506,15 +1737,14 @@ func refazer() -> void:
 func _pintar_no(tela: Vector2) -> void:
 	if tinta == "":
 		return
-	var hit := _raio(tela, 1 | Construcao.CAMADA_MOVEL)
-	var n: Node = hit.get("collider")
-	while n != null and not n is ObjetoLoja:
-		n = n.get_parent()
-	var p := n as ObjetoLoja
+	var hit := _raio_na_vista(tela)
+	var p := _dono(hit)
 	if p == null or not str(Dados.peca(p.id_peca).get("ladrilho", "")).begins_with("parede_"):
 		return
 	var normal: Vector3 = hit["normal"]
 	var eixo := p.global_transform.basis.x if p.tamanho.z > p.tamanho.x else p.global_transform.basis.z
+	if normal.y > 0.5:  # tocou no topo: vale a face que se vê
+		normal = cam.global_position - p.global_position
 	var lado := "frente" if normal.dot(eixo) >= 0.0 else "tras"
 	var alvos := [p]
 	if lado_todo:
@@ -1656,8 +1886,8 @@ func _montar_ui() -> void:
 	_bt_camera = Tema.botao_icone("camera_inclinada", alternar_camera, 92.0)
 	_bt_camera.name = "BotaoCameraObra"
 	topo.add_child(_bt_camera)
-	topo.add_child(Tema.botao_icone("girar_esq", _girar_vista.bind(-PI / 4.0)))
-	_bt_giro = Tema.botao_icone("girar", _girar_vista.bind(PI / 4.0))
+	topo.add_child(Tema.botao_icone("girar_esq", rodar_vista.bind(-PI / 4.0)))
+	_bt_giro = Tema.botao_icone("girar", rodar_vista.bind(PI / 4.0))
 	topo.add_child(_bt_giro)
 	_bt_andar = Tema.botao(Dados.t("obra_andar_cima"), trocar_andar, Vector2(170, 64))
 	_bt_andar.name = "Andar"
@@ -1676,17 +1906,21 @@ func _montar_ui() -> void:
 	lateral.offset_left = -88
 	lateral.offset_right = -24
 	lateral.offset_top = 122
-	lateral.add_theme_constant_override("separation", 10)
+	lateral.add_theme_constant_override("separation", 6)
 	raiz.add_child(lateral)
-	_bt_desfazer = Tema.botao_icone("obra_desfazer", desfazer)
+	_bt_tudo = Tema.botao_icone("obra_ver_tudo", ver_tudo, 58.0)
+	_bt_tudo.name = "VerTudo"
+	_bt_tudo.tooltip_text = Dados.t("obra_ver_tudo")
+	lateral.add_child(_bt_tudo)
+	_bt_desfazer = Tema.botao_icone("obra_desfazer", desfazer, 58.0)
 	_bt_desfazer.name = "Desfazer"
 	_bt_desfazer.tooltip_text = Dados.t("obra_desfazer")
 	lateral.add_child(_bt_desfazer)
-	_bt_refazer = Tema.botao_icone("obra_refazer", refazer)
+	_bt_refazer = Tema.botao_icone("obra_refazer", refazer, 58.0)
 	_bt_refazer.name = "Refazer"
 	_bt_refazer.tooltip_text = Dados.t("obra_refazer")
 	lateral.add_child(_bt_refazer)
-	_bt_ajuda = Tema.botao_icone("obra_aulas", func(): tutorial.abrir_lista())
+	_bt_ajuda = Tema.botao_icone("obra_aulas", func(): tutorial.abrir_lista(), 58.0)
 	_bt_ajuda.name = "Aulas"
 	_bt_ajuda.tooltip_text = Dados.t("aula_titulo")
 	lateral.add_child(_bt_ajuda)
@@ -1850,6 +2084,11 @@ static func _dica(chave: String) -> String:
 	return Dados.t(chave + "_toque") if Jogo.usar_toque() and Dados.textos.has(chave + "_toque") else Dados.t(chave)
 
 
+## Com uma aula na tela, a dica comum da ferramenta fica de fora; medida, erro e aviso continuam aparecendo.
+func calar_dica(sim: bool) -> void:
+	_selo.visible = not (sim and estado == "")
+
+
 ## "Não dá": a faixa balança.
 func _tremer() -> void:
 	if Acesso.calma:
@@ -1896,7 +2135,7 @@ func _mostrar_acoes(sim: bool) -> void:
 func _cartao_peca(id: String, ao_escolher: Callable, marcado := false) -> Button:
 	var b := Button.new()
 	b.name = "Peca_" + id
-	b.custom_minimum_size = Vector2(150, 156)
+	b.custom_minimum_size = Vector2(150, _alto_cartao())
 	b.toggle_mode = marcado
 	b.button_pressed = marcado
 	b.pressed.connect(ao_escolher)
@@ -1947,6 +2186,11 @@ func _fotografar(ids: Array) -> void:
 	_fotografo.fotografar(ids.filter(func(id): return Jogo.movel_liberado(id)))
 
 
+## Letra maior pede cartão mais alto, senão o preço fica cortado.
+static func _alto_cartao() -> float:
+	return 156.0 + 90.0 * (Acesso.escala_texto - 1.0)
+
+
 func _rolo(alto: float) -> HBoxContainer:
 	var rol := ScrollContainer.new()
 	rol.custom_minimum_size = Vector2(0, alto)
@@ -1967,7 +2211,7 @@ func _prateleira_portas() -> void:
 	tit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cab.add_child(tit)
 	cab.add_child(Tema.botao_icone("recusar", func(): _painel.visible = false, 52.0))
-	var fila := _rolo(168)
+	var fila := _rolo(_alto_cartao() + 12.0)
 	v.add_child(fila.get_parent())
 	var ids := modelos_de_porta()
 	for id in ids:
@@ -1999,7 +2243,7 @@ func _catalogo(grupo: String) -> void:
 		b.button_pressed = g == grupo
 		abas.add_child(b)
 	abas.add_child(Tema.botao_icone("recusar", func(): _painel.visible = false, 52.0))
-	var fila := _rolo(168)
+	var fila := _rolo(_alto_cartao() + 12.0)
 	v.add_child(fila.get_parent())
 	var ids := TelaComputador.pecas_do_grupo(grupo)
 	for id in ids:

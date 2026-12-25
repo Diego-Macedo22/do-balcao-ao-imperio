@@ -234,7 +234,7 @@ static func conflito(p: Dictionary, q: Dictionary, p_abertura := false, q_abertu
 
 
 ## As quinas fechadas: em cada encontro uma parede passa reto e a outra para na face dela; na quina em L, uma cresce meia
-## espessura e cobre o canto. Só o desenho muda (a conta de lugar continua de linha a linha).
+## espessura e cobre o canto. Vale igual pra porta e janela. Só o desenho muda (a conta de lugar continua de linha a linha).
 static func ajustar_pontas(loja: Loja) -> void:
 	var todos := []
 	for o in loja.pecas:
@@ -242,44 +242,39 @@ static func ajustar_pontas(loja: Loja) -> void:
 			todos.append(trecho(o))
 	for t: Dictionary in todos:
 		var o: ObjetoLoja = t["obj"]
-		if o.id_peca != "parede":
-			continue
 		var em_a := _sobra_na_ponta(todos, t, float(t["a"]), true)
 		var em_b := _sobra_na_ponta(todos, t, float(t["b"]), false)
 		var inverte := cos(o.rotation.y) < 0.0 if t["em_x"] else sin(o.rotation.y) > 0.0  # o -X da peça é a ponta b?
 		o.definir_pontas(Vector2(em_b, em_a) if inverte else Vector2(em_a, em_b))
 
 
+## Quanto o desenho de `t` passa (+) ou falta (-) na ponta `v`.
 static func _sobra_na_ponta(todos: Array, t: Dictionary, v: float, na_a: bool) -> float:
 	var antes := false  # tem parede atravessada vindo de cada lado da linha
 	var depois := false
-	var so_abertura := true
+	var continua := false  # e outra na mesma linha, logo em seguida
+	var outra_lisa := false
 	for u: Dictionary in todos:
 		if u == t or absf(float(u["y"]) - float(t["y"])) > 0.3:
 			continue
 		if u["em_x"] == t["em_x"]:
-			if absf(float(u["linha"]) - float(t["linha"])) < TOL and absf(float(u["b"] if na_a else u["a"]) - v) < TOL:
-				# a parede continua: quem corre em X passa reto; no Z, para se uma em X passar inteira por ali
-				if t["em_x"]:
-					return 0.0
+			continua = continua or (absf(float(u["linha"]) - float(t["linha"])) < TOL and absf(float(u["b"] if na_a else u["a"]) - v) < TOL)
 			continue
 		if absf(float(u["linha"]) - v) > 0.1 or float(t["linha"]) < float(u["a"]) - 0.1 or float(t["linha"]) > float(u["b"]) + 0.1:
 			continue
 		antes = antes or float(u["a"]) < float(t["linha"]) - 0.1
 		depois = depois or float(u["b"]) > float(t["linha"]) + 0.1
-		so_abertura = so_abertura and (u["obj"] as ObjetoLoja).id_peca != "parede"
-	if antes and depois:
+		outra_lisa = (u["obj"] as ObjetoLoja).id_peca == "parede"
+	var atravessa := antes and depois
+	if continua:
+		return -MEIA if atravessa and not t["em_x"] else 0.0  # na cruz, passa reto quem corre em X
+	if atravessa:
 		return -MEIA
 	if not antes and not depois:
 		return 0.0
-	if _continua(todos, t, v, na_a):
-		return 0.0  # T em que esta parede é a que passa
-	return MEIA if t["em_x"] or so_abertura else -MEIA
-
-
-static func _continua(todos: Array, t: Dictionary, v: float, na_a: bool) -> bool:
-	return todos.any(func(u): return u != t and u["em_x"] == t["em_x"] and absf(float(u["y"]) - float(t["y"])) < 0.3 \
-		and absf(float(u["linha"]) - float(t["linha"])) < TOL and absf(float(u["b"] if na_a else u["a"]) - v) < TOL)
+	# quina em L: a parede lisa cobre o canto; entre duas iguais, a que corre em X
+	var lisa := (t["obj"] as ObjetoLoja).id_peca == "parede"
+	return MEIA if (t["em_x"] if lisa == outra_lisa else lisa) else -MEIA
 
 
 # --- Pôr, tirar e emendar -----------------------------------------------------------------

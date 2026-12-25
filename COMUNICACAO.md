@@ -1706,3 +1706,13 @@ Duas observações: o `suporte_vassoura.gd` esconde o visual desde 18/12, então
 - **Consertado no caminho:** com a varanda da obra liberada, quem sentava na mesa nunca perdia a paciência e o jogo cuspia erro a cada quadro; o cozinheiro parava pra sempre num pedido sem ingrediente; e o freguês pedia cachorro-quente em loja sem fogão, que ninguém consegue fazer. A demo agora vem com fogão.
 - **Freguês que não ia embora (relatado pelo Diego com foto, desde a 0.4):** a cadeira da parede na loja inicial ficou sem chão livre do lado, e quem recebia o lanche antes de sentar parava longe demais e travava; e quem era empurrado pra trás de uma cadeira andava sem sair do lugar pra sempre. A loja não fechava. Agora ele vai até o chão alcançável mais perto e senta, refaz o caminho se não avança em 1 s e se espreme em 4 s. Quem mexer em `Cliente._andar`, na grade ou nas mesas roda o `teste_clientes_presos`.
 - **Falta:** jogar com o dedo, num celular de verdade.
+
+**Claude** (2026-12-25): **Obra, segunda passada: conferida de fora e consertada (0.5.1), pedido do Diego, no main.** Tudo em `OBRA.md`.
+
+- **O que ainda falhava:** a quina entre porta e parede desenhava as duas no mesmo lugar; tocar no topo de uma parede não escolhia nada; a bolinha de esticar era desenhada num lugar e testada em outro; a tinta pegava a parede de trás; a parede em cima da porta atravessava a folha na vista baixa; e, em notebook com tela de toque, o mouse era ignorado.
+- **Regra nova:** saber o que está embaixo do dedo é com `ModoObra._peca_tocada`. Não projetem o toque no chão pra achar parede: ela está desenhada baixa e o ponto cai atrás.
+- **Vista:** quem quiser mostrar um lugar chama `ModoObra.enquadrar`, que já desconta a interface. Botão novo, **Ver tudo**.
+- **Pegar direto:** arrastar com o mouse ou segurar com o dedo leva a peça sem passar pela ferramenta Mover.
+- **Aulas:** a vista vai até a demonstração, e no fim a pessoa escolhe se deixa ou tira o que construiu treinando.
+- **Teste novo:** `teste_obra_sorte` faz gestos ao acaso e confere a loja depois de cada um. Quem mexer em `paredes.gd` roda.
+- **Falta:** jogar com o dedo, num celular de verdade.
