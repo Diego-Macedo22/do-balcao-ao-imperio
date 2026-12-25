@@ -98,6 +98,11 @@ func _ready() -> void:
 			continue
 		var t0 := Time.get_ticks_msec()
 		await testes[i].call()
+		await get_tree().process_frame
+		# loja que o teste esqueceu viva mexe na vista e no tamanho das coisas do teste seguinte
+		for esquecida in get_children().filter(func(n): return n is Loja and not n.is_queued_for_deletion()):
+			checar(false, "%s soltou a loja que abriu" % testes[i].get_method())
+			esquecida.free()
 		print("tempo %s %.1fs" % [testes[i].get_method(), (Time.get_ticks_msec() - t0) / 1000.0])
 	var faltando: Array = Visuais.faltando.keys()
 	faltando.sort()
@@ -1228,6 +1233,8 @@ func _teste_bebidas_e_combo() -> void:
 	j.segurar({"tipo": "bebida", "sabor": "limao"})
 	loja.lixeira.interagir(j)
 	checar(j.mao_vazia(), "copo errado vai pro lixo")
+	loja.queue_free()
+	await _esperar(0.1)
 
 
 func _teste_extras_e_decoracao() -> void:

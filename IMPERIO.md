@@ -193,7 +193,7 @@ mãos, nem em celular: **nada aqui está validado por uma pessoa**.
 
 | Teste | Resultado |
 |---|---|
-| `tests/rodar.sh 5` (suíte inteira) | 2412/2412 |
+| `tests/testes.tscn` em 6 fatias (suíte inteira) | 2412/2412 |
 | Dia 0 jogado inteiro, nas três câmeras | 74/74 em cada |
 | `teste_imperio` (rede, banco, gerente, save, demo, projetos, palacete) | 199/199 |
 | `teste_andares` | 39/39 |
@@ -201,8 +201,8 @@ mãos, nem em celular: **nada aqui está validado por uma pessoa**.
 | `teste_elevador_gente` | 71/71 (ver "Queda do motor" abaixo) |
 | `teste_colegas` | 77/77 |
 | `teste_equipe` | 70/70 |
-| `teste_operacao` (vagas, postos, turnos, troca de cargo, painel) | 119/119 |
-| `teste_varejo` (loja de esportes inteira) | 105/105 |
+| `teste_operacao` (vagas, postos, turnos, troca de cargo, painel, pizza da equipe) | 139/139 |
+| `teste_varejo` (loja de esportes inteira, equilíbrio, telas em 3 idiomas) | 123/123 |
 | `teste_navegador` | 64/64 |
 | `teste_grau` / `teste_asfalto` | 24/24 / 25/25 |
 | `testes_cidade` / `teste_cidade_lod` | 13/13 / 33/33 |
@@ -229,16 +229,19 @@ Prints: `tests/prints_imperio.tscn -- <pasta> apps|mundo|filial|andares|niveis`,
   como já acontecia entre cargos diferentes.
 - **Vagas por cargo e pedidos de delivery a mais** foram escolhidos por conta e teste automático. Falta alguém jogar e dizer
   se a folha de pagamento compensa.
-- **Pizza continua só do jogador:** forno e bancada de massa a mais não abrem vaga nem entram na divisão de trabalho.
+- **Pizza da equipe:** o cozinheiro monta, assa e corta, e reserva a bancada e o forno. Quando erra,
+  um corte sai torto e a nota cai. Pizza abandonada no forno é aproveitada no próximo pedido igual ou vai pro lixo.
 - **Posto fixo** existe pra cozinheiro, atendente e operador de caixa. Os outros cargos escolhem sozinhos.
 - **Fim de turno:** quem sai tem até 25 s pra terminar o que está fazendo; depois larga o pedido, que volta pro quadro.
 - **Filial de esportes simulada** conta meio turno como meio dia, mas não percebe um turno descoberto como a do restaurante.
-- **Loja de esportes rende mais que restaurante** na simulação, com a mesma equipe. Falta alguém jogar pra dizer se passou do ponto.
+- **Lucro equilibrado por simulação** entre restaurante e loja de esportes (tabela no `VAREJO.md`). Falta alguém jogar pra dizer se
+  o ritmo agrada.
 - **Grau no toque:** não tem botão de freio separado. A sensação precisa ser provada num aparelho.
 - **Bigode por dentro:** falta provar com a câmera de cima e com o dia acabando lá dentro.
 - **Malhas leves da cidade** quase não simplificam mais. O próximo ganho de triângulos depende de refazer essas malhas.
 - **Rede do bairro** guarda só os clientes de hoje; de ontem aparecem os fixos.
-- **Celular:** os aplicativos novos não foram conferidos em tela pequena de verdade.
+- **Celular:** os aplicativos foram conferidos na proporção de celular (20:9) e com letra muito grande, mas no computador, não num
+  aparelho.
 - **`_teste_clientes_nao_se_atravessam`** falhava de vez em quando desde antes (0,3% ou mais de sobreposição). Quem sai agora
   abre pra direita ao cruzar com quem chega, e os encontrões caíram de 8 a 10 por rodada para 3 ou 4. Ainda fica perto do limite.
 - **`_teste_pizza`** ("põe molho_tomate") falhou uma vez na suíte e derrubou mais 4 checagens que dependem dela. Passou 5 em 5
@@ -246,8 +249,9 @@ Prints: `tests/prints_imperio.tscn -- <pasta> apps|mundo|filial|andares|niveis`,
   tempo 4× acelerado, então um quadro travado de uns 35 ms já basta.
 - **`_teste_entrega`** ("caixa caiu na calçada") falhou uma vez: a caixa parou em z = 6,6 e o mínimo é 7,2. O lançamento é
   sorteado. Em 24 rodadas no código de antes e 24 no novo não se repetiu, e as distâncias foram parecidas.
-- **`_teste_andar2`** ("o jogador sobe a escada andando") falhou nas duas rodadas com a suíte em 4 fatias, uma delas no código
-  de antes desta operação, e passou em 5 fatias e sozinho. Depende da ordem dos testes; a causa não foi achada.
+- **`_teste_andar2`** ("o jogador sobe a escada andando") falhou nas duas rodadas com a suíte em 4 fatias e passou em 5 fatias e
+  sozinho. Causa provável: o `_teste_bebidas_e_combo` deixava uma segunda loja viva, que mexia na vista e no tamanho das coisas
+  dos testes seguintes (foi o que derrubou o `_teste_perspectiva` em 6 fatias). Corrigido, e a suíte agora acusa quem esquecer.
 - **Queda do motor, uma vez:** `teste_elevador_gente` fechou com erro de memória numa rodada, com a máquina carregada. Pela
   pilha, foi na thread que mistura o áudio no modo sem tela, dentro do motor (o jogo não cria threads). Não se repetiu em
   32 rodadas do mesmo teste. A causa não foi achada.

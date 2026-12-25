@@ -3,6 +3,8 @@ extends Node
 ## provador, caixa, fornecedor, campeonato, equipe com várias pessoas no mesmo cargo e a filial tocada pelo gerente.
 ## godot --headless --fixed-fps 60 res://tests/teste_varejo.tscn   (`-- <nome do teste>` roda só um; `-- prints <pasta>` com tela)
 
+const BALANCO := preload("res://tests/medir_balanco.gd")
+
 var _falhas := 0
 var _total := 0
 var _pasta := ""
@@ -735,7 +737,7 @@ func _balanco() -> void:
 	await _quadros(2)
 	var lucro := {}
 	for porte in ["lanchonete", "esp_bairro"]:
-		lucro[porte] = MedirBalanco.medir(porte, 12, 2)["lucro"]
+		lucro[porte] = BALANCO.medir(porte, 12, 2)["lucro"]
 	checar(lucro["lanchonete"] > 60.0 and lucro["esp_bairro"] > 60.0, "as duas menores dão lucro com a equipe mínima (R$ %.0f e R$ %.0f por dia)" % [lucro["lanchonete"], lucro["esp_bairro"]])
 	checar(lucro["esp_bairro"] < lucro["lanchonete"] * 2.5 + 60.0, "e a de esportes não dispara na frente")
 

@@ -1668,3 +1668,11 @@ Duas observações: o `suporte_vassoura.gd` esconde o visual desde 18/12, então
 - **Peça que só um ramo usa** leva `"ramos": ["esportes"]` (as da loja de esportes estão em `data/varejo/moveis_esportes.json`).
 - **Caixa registradora agora está à venda** e vai em cima de um balcão. O segundo caixa abre a segunda vaga.
 - **Marin e Duet:** marcas, times e escudos são inventados. O que está abaixo do ideal está listado no fim do `VAREJO.md`. Os sons novos precisam de um ouvido.
+
+**Claude** (2026-12-25): lucro equilibrado, pizza da equipe e menos peso na tela.
+
+- **Lucro:** a loja de esportes compra por lote fechado e a mercadoria custa mais; o preço de venda ficou igual. Números no `VAREJO.md`, "Equilíbrio com o restaurante". Quem mexer em custo, porte ou demanda roda `tests/medir_balanco.tscn` antes.
+- **Pizza:** o cozinheiro faz do começo ao fim (`src/funcionario/pizzaiolo.gd`) e reserva bancada e forno como faz com a chapa.
+- **Desenho por móvel:** depois de montada, a peça vira uma malha só (`MalhaLeve`). Quem precisar mexer num material de um móvel já colocado chama `MalhaLeve.desfazer(visual)`, mexe e chama `aplicar`. Peça com AnimationPlayer fica de fora.
+- **Marin:** o boné da equipe agora é feito em código (`BoneEquipe`), no lugar do que vinha no `.glb`. Top fitness, bola oval, nadadeira, mochila e cachecol foram refeitos.
+- **Aba nova no computador:** o `_telas_cabem` do `teste_varejo` abre todas nos três idiomas com letra muito grande e aponta quem empurrou a janela.

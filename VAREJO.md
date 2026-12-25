@@ -24,8 +24,8 @@ O jogo deixou de ser só restaurante. Cada unidade da rede tem um **ramo**; hoje
 
 ## A loja de artigos esportivos
 
-**Pra abrir:** nível 5, um terreno, e em "O que construir?" escolher Artigos esportivos. Portes: Loja de bairro (R$ 3.800),
-Loja de avenida (7.800), Megaloja (14.500) e Arena do Esporte (24.000), que também dá pra financiar. O prédio vem com a
+**Pra abrir:** nível 5, um terreno, e em "O que construir?" escolher Artigos esportivos. Portes: Loja de bairro (R$ 6.400),
+Loja de avenida (12.800), Megaloja (22.000) e Arena do Esporte (33.000), que também dá pra financiar. O prédio vem com a
 primeira leva de mercadoria.
 
 **Uma venda, do começo ao fim:** o freguês entra com perfil, verba, gosto e tamanhos dele → olha a mercadoria exposta → pega
@@ -43,6 +43,8 @@ por uns dias. Quem lê a tabela compra antes.
 
 **Compra:** 7 fornecedores com catálogo, prazo, frete, mínimo e desconto por volume próprios. A parceria cresce com o que se
 compra, e dá pra pechinchar uma vez por dia. O pedido chega em caixa na calçada: alguém tem que guardar.
+Compra-se por **lote fechado** (camisa e roupa de 5 em 5, calçado de 4 em 4, bola de 3 em 3, bicicleta uma a uma; o tamanho
+sai do tipo de móvel, em `LOTES`, e peça de custo acima de R$ 250 vem sozinha). A mercadoria custa de 58% a 72% do preço de venda.
 
 **Preço:** por produto, no móvel ou no computador. Caro espanta, barato gira; a margem do calçado é menor que a do acessório.
 Encalhou? Ponha em oferta.
@@ -63,28 +65,44 @@ móvel. Turnos, posto fixo e comparação são os mesmos do restaurante.
 Não precisa de código novo, a não ser que o ramo tenha uma mecânica só dele (o medidor de pé e a Liga são as dos esportes).
 Ramo que não é prateleira nem cozinha (academia, cinema) precisa de um terceiro motor: outra classe filha de `Negocio`.
 
+## Equilíbrio com o restaurante
+
+Lucro por dia com a equipe mínima, um gerente e as ordens de fábrica, média de 24 dias em 4 sorteios
+(`godot --headless res://tests/medir_balanco.tscn`; o `_balanco` do `teste_varejo` cobra a faixa):
+
+| Restaurante | Lucro por dia | Loja de esportes | Lucro por dia | Antes |
+|---|---|---|---|---|
+| Lanchonete | R$ 147 | Bairro | R$ 215 | R$ 1.131 |
+| Casarão | R$ 524 | Avenida | R$ 480 | R$ 1.979 |
+| Palacete | R$ 678 | Megaloja | R$ 777 | não medido assim |
+| | | Arena | R$ 889 | não medido assim |
+
+O preço de venda não mudou. Mudou o que se gasta: mercadoria mais cara e em lote, conta de luz e manutenção maiores, e obra
+mais cara. A prateleira paga a obra em 32 a 43 dias; a cozinha, em 19 a 32.
+
 ## Desempenho
 
 Medido com `tests/medir_desempenho.tscn` no perfil Desempenho (o do celular), com 7 fregueses e 8 funcionários, sem a cidade:
 
 | Loja | Chamadas de desenho | Mil triângulos |
 |---|---|---|
-| Bairro | 233 a 287 | 121 a 150 |
-| Avenida | 250 a 338 | 131 a 168 |
-| Arena, 3 andares | 299 a 402 | 152 a 202 |
-| Restaurante, 7 clientes, sem equipe, com a cidade (comparação) | 138 a 249 | 71 a 135 |
+| Bairro | 136 a 190 (antes 233 a 287) | 101 a 117 (antes 121 a 150) |
+| Avenida | 155 a 193 (antes 238 a 328) | 116 a 137 (antes 133 a 176) |
+| Arena, 3 andares | 180 a 225 (antes 299 a 402) | 135 a 163 (antes 152 a 202) |
+| Restaurante, 7 clientes, sem equipe, com a cidade (comparação) | 90 a 148 (antes 134 a 229) | 72 a 135 (igual) |
 
-Quem mais gasta é gente (cerca de 6 malhas por pessoa, mais a sombra), não mercadoria: cada móvel cheio é uma malha só. O
+Cada móvel é um desenho por textura (`MalhaLeve` junta as partes e a cor de cada uma vai pro vértice; pintar um lado desfaz e
+junta de novo), a roupa do funcionário é uma malha só (`Avental.costurar`) e o nome em cima da cabeça some a 11 m. O
 código de uma loja cheia custa de 2,3 a 3,3 ms por quadro neste computador, sem desenhar. **Falta medir num celular.**
 
 ## Testes
 
 `godot --headless --fixed-fps 60 res://tests/teste_varejo.tscn` roda tudo; `-- _computador _save` roda só esses;
-`-- prints <pasta> [porte]` e `-- telas <pasta> [salao]` tiram fotos.
+`-- prints <pasta> [porte]` e `-- telas <pasta> [salao] [en|es] [grande]` tiram fotos. O `_telas_cabem` abre todas as abas do
+computador nos três idiomas, com letra normal e muito grande, e falha se alguma vaza da janela.
 
 ## Conhecido e pendente
 
 - Ninguém jogou com as mãos nem num celular; preço, movimento e lucro foram ajustados por simulação.
-- Os 7 sons novos (cabide, cortina, bipe do caixa e outros) não foram ouvidos por ninguém.
-- Modelos abaixo do ideal: top fitness, bola de futebol americano e nadadeira. A mochila de trilha passa da altura da
-  prateleira da gôndola, e nadadeira e cachecol são mais compridos que a fileira de ganchos.
+- Os 7 sons novos (cabide, cortina, bipe do caixa e outros) estão no mesmo volume dos outros 228 e não estouram nem cortam, pela
+  medida. Falta alguém ouvir.
