@@ -75,6 +75,7 @@ func _mostrar_aba(aba: String) -> void:
 		"banco", "credito", "investir", "extrato": AppBanco.montar(self, _area, aba)
 		"imoveis": AppImoveis.montar(self, _area)
 		"rede": AppRede.montar_rede(self, _area)
+		"projetos": AppProjetos.montar(self, _area)
 		"caminho": AppRede.montar_caminho(self, _area)
 		"jogos": AppJogos.montar(self, _area)
 		"navegador": AppNavegador.montar(self, _area)
@@ -725,7 +726,7 @@ const APPS := {
 	"feira": {"abas": ["estoque", "melhorias"], "cor": Color("#5FA05A"), "glifo": "cesta"},
 	"cardapio": {"abas": ["cardapio", "passaporte"], "cor": Color("#B5475A"), "glifo": "livro"},
 	"equipe": {"abas": ["equipe"], "cor": Color("#3D8FC4"), "glifo": "gente"},
-	"rede": {"abas": ["rede", "caminho"], "cor": Color("#B5532E"), "glifo": "rede"},
+	"rede": {"abas": ["rede", "projetos", "caminho"], "cor": Color("#B5532E"), "glifo": "rede"},
 	"imoveis": {"abas": ["imoveis"], "cor": Color("#2E8B80"), "glifo": "casa"},
 	"banco": {"abas": ["banco", "credito", "investir", "extrato"], "cor": Color("#7B4BB7"), "glifo": "moeda"},
 	"jogos": {"abas": ["jogos"], "cor": Color("#2B2F5B"), "glifo": "controle"},

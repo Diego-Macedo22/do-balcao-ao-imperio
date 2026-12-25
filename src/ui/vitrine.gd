@@ -57,6 +57,8 @@ func _init(tamanho_px := Vector2i(256, 256)) -> void:
 static func modelo_peca(id: String) -> Node3D:
 	if Ferramentas.MEDIDA.has(id):
 		return Ferramentas.modelo(id)  # foto das ferramentas na aba Melhorias
+	if DecoracaoImperio.eh_daqui(id):
+		return DecoracaoImperio.desenho(id)
 	var cat := Dados.peca(id)
 	var t: Array = cat.get("tamanho", [1, 1, 1])
 	var tamanho := Vector3(float(t[0]), float(t[1]), float(t[2]))

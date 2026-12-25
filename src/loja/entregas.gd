@@ -55,7 +55,7 @@ const PREFIXO_ING := "ing:"
 
 
 func encomendar_ingrediente(ing: String) -> bool:
-	var custo := float(Dados.produtos.get(ing, {}).get("custo_caixa", 0))
+	var custo := Projetos.custo_caixa(ing)
 	if not Jogo.gastar(custo, "compras"):
 		return false
 	if Obra.liberado("porao"):

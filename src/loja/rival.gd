@@ -74,6 +74,7 @@ func montar() -> void:
 	add_child(corpo)
 	_montar_porta()
 	atualizar()
+	Eventos.imperio_mudou.connect(atualizar)  # a sociedade também se assina pelo computador
 
 
 ## Texto no painel do letreiro (Empty com extras largura/altura): letra escura, sem flutuar.
@@ -277,7 +278,7 @@ func atualizar() -> void:
 	_nome.text = Dados.t("rival_nome").to_upper()
 	_ajustar_tamanho(_nome)
 	var j := DiaEspecial.jogada_rival()
-	_placa.text = Dados.t("rival_placa_" + j) if j != "" else ""
+	_placa.text = Dados.t("rival_placa_socio" if Projetos.socio_do_bigode() else "rival_placa_" + j) if j != "" else ""
 	_ajustar_tamanho(_placa)
 	var fechado := j == "fechado"
 	for f in _folhas:

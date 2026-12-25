@@ -281,14 +281,24 @@ static func em_treino(d: Dictionary) -> bool:
 
 static func custo_curso(d: Dictionary, curso: String) -> float:
 	var c: Dictionary = (cfg().get("cursos", {}) as Dictionary).get(curso, {})
-	return roundf(float(c.get("custo", 60)) * (1.0 + _c("custo_curso_por_nivel", 0.15) * (nivel(d) - 1)))
+	return roundf(_academia("curso_preco") * float(c.get("custo", 60)) * (1.0 + _c("custo_curso_por_nivel", 0.15) * (nivel(d) - 1)))
 
 
 ## Quantos pontos o curso ainda ensina nessa habilidade (0 = chegou no teto do curso pro nível dele).
 static func ganho_curso(d: Dictionary, id: String, curso: String) -> float:
 	garantir(d)
 	var c: Dictionary = (cfg().get("cursos", {}) as Dictionary).get(curso, {})
-	return clampf(teto_treino(d) - float(d["atributos"].get(id, 100.0)), 0.0, float(c.get("ganho", 5)))
+	return clampf(teto_treino(d) - float(d["atributos"].get(id, 100.0)), 0.0, float(c.get("ganho", 5)) * _academia("curso_ganho"))
+
+
+static func dias_curso(curso: String) -> int:
+	var dias := int((cfg().get("cursos", {}) as Dictionary).get(curso, {}).get("dias", 1))
+	return maxi(1, dias - (1 if Projetos.tem("academia") else 0))
+
+
+## O que a Academia da rede (Projetos) muda nos cursos: 1 enquanto ela não existe.
+static func _academia(chave: String) -> float:
+	return float(Projetos.cfg("academia").get(chave, 1.0)) if Projetos.tem("academia") else 1.0
 
 
 static func pode_treinar(d: Dictionary, id: String, curso: String) -> bool:
@@ -299,7 +309,7 @@ static func pode_treinar(d: Dictionary, id: String, curso: String) -> bool:
 static func treinar(d: Dictionary, id: String, curso: String) -> bool:
 	if not pode_treinar(d, id, curso):
 		return false
-	d["treino"] = {"atributo": id, "curso": curso, "falta": int(cfg()["cursos"][curso]["dias"])}
+	d["treino"] = {"atributo": id, "curso": curso, "falta": dias_curso(curso)}
 	return true
 
 

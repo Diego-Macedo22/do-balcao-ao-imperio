@@ -136,7 +136,7 @@ func concluir_dia_zero() -> void:
 
 ## Demo pra testar tudo (data/config.json → demo): dinheiro e nível pra liberar máquinas, móveis,
 ## reforma e clientes fixos logo no primeiro dia. O tutorial continua, ensinando o básico.
-## `da_rede`: a demo do império (config → demo_imperio): nível 8, conta cheia, três andares e uma filial com gerente.
+## `da_rede`: a demo do império (config → demo_imperio): nível 15, conta cheia, quatro andares e uma filial com gerente.
 func aplicar_demo(da_rede := false) -> void:
 	var cfg: Dictionary = Dados.cfg("demo", {}).duplicate()
 	if da_rede:
@@ -243,7 +243,7 @@ func preco_receita(id_receita: String) -> float:
 # --- Estoque ------------------------------------------------------------------
 
 func comprar_caixa(ingrediente: String) -> bool:
-	var custo := float(Dados.produtos.get(ingrediente, {}).get("custo_caixa", 0))
+	var custo := Projetos.custo_caixa(ingrediente)
 	if not gastar(custo, "compras"):
 		return false
 	estoque_reserva[ingrediente] = int(estoque_reserva.get(ingrediente, 0)) + 1
@@ -351,7 +351,7 @@ func intervalo_clientes() -> float:
 	var base := float(Dados.cfg("intervalo_cliente_segundos", 13))
 	var fator_rep := 0.55 + reputacao / 5.0 * 0.9  # 0.55 .. 1.45
 	var fator_preco := pow(preco_mult, 1.6)
-	return base * fator_preco / fator_rep * calma_do_comeco()
+	return base * fator_preco / fator_rep * calma_do_comeco() / Imperio.atracao(Imperio.atual())
 
 
 ## Os primeiros dias são mais calmos (dá tempo de aprender): clientes mais espaçados.

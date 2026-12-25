@@ -12,7 +12,7 @@ func _ready() -> void:
 		_saida = args[0]
 	var quais: String = args[1] if args.size() > 1 else "apps,mundo,filial,andares"
 	DirAccess.make_dir_recursive_absolute(_saida)
-	Jogo.caminho_save = "user://prints_imperio_%s.json" % quais.left(4)
+	Jogo.caminho_save = "user://prints_imperio_%s.json" % quais.left(6)
 	Jogo.novo_jogo("mina")
 	Jogo.aplicar_demo(true)
 	var rng := RandomNumberGenerator.new()
@@ -59,6 +59,25 @@ func _ready() -> void:
 		loja.jogador.global_position = Vector3(0, 0.1, 5)
 		await _esperar(0.4)
 		await _print("filial_dentro")
+	if "niveis" in quais:
+		await _niveis()
+	if "palacete" in quais:  # por dentro, como chega na inauguração: três andares e a fonte
+		Banco.lancar("aporte", 40000.0)
+		var lote: String = Imperio.terrenos().keys().filter(func(i): return Imperio.situacao(i) == "livre")[0]
+		Imperio.comprar_terreno(lote)
+		Imperio.construir(lote, "palacete")
+		for k in 4:
+			Imperio.virar_dia({}, rng)
+			Jogo.dia += 1
+		loja = await Viagem.ir(loja, lote).chegou
+		await _esperar(1.2)
+		loja.jogador.global_position = Vector3(-0.5, 0.1, 6.5)
+		loja.jogador.look_at(Vector3(-4.0, 0.1, 2.0))
+		await _esperar(0.5)
+		await _print("palacete_dentro")
+		loja.camera_jogo.trocar(CameraJogo.INCLINADA)
+		await _esperar(1.0)
+		await _print("palacete_inclinada")
 	if "andares" in quais:
 		loja.cidade.visible = false
 		await _andares()
@@ -73,6 +92,88 @@ func _olhar_lote(nome: String, id: String, longe: float) -> void:
 	loja.jogador.camera.rotation.x = 0.0
 	await _esperar(0.9)
 	await _print(nome)
+
+
+## Níveis 9 a 15: projetos, caminho, palacete na rua, sociedade no trono, cobertura, fonte, estátua e coroa.
+func _niveis() -> void:
+	Projetos.fazer("central")
+	Projetos.fazer("campanha", "matriz")
+	loja.cidade.visible = false
+	for aba in ["projetos", "caminho"]:
+		loja.abrir_computador(aba)
+		await _esperar(0.7)
+		await _print("nivel_app_" + aba)
+		for r: ScrollContainer in loja.find_children("*", "ScrollContainer", true, false):
+			if r.is_visible_in_tree():
+				r.scroll_vertical = 99999
+		await _esperar(0.2)
+		await _print("nivel_app_%s_fim" % aba)
+		loja.fechar_tela()
+	Jogo.chapeu = "coroa"
+	loja.camera_jogo.trocar(CameraJogo.INCLINADA)
+	for p in [["fonte_salao", Vector3(-3, 0, 5)], ["estatua_ouro", Vector3(3, 0, 5)]]:
+		loja.abrir_obra()
+		loja.modo_obra.alvo = p[1]
+		loja.modo_obra._atualizar_camera()
+		loja.modo_obra.comprar(p[0])
+		for k in 60:
+			loja.modo_obra._arrastar_peca((p[1] as Vector3) + Vector3((k % 10) - 5 if k > 0 else 0, 0, k / 10 - 2 if k > 0 else 0))
+			if loja.modo_obra._sel_ok:
+				break
+		loja.modo_obra._confirmar_peca()
+		loja.modo_obra.fechar()
+	var vestiario := TelaConquistas.new()
+	vestiario.loja = loja
+	loja.abrir_tela(vestiario)
+	await _esperar(0.6)
+	await _print("nivel_coroa")
+	loja.fechar_tela()
+	loja.jogador.global_position = Vector3(0, 0.1, 5.5)
+	await _esperar(1.0)
+	await _print("nivel_salao")
+	loja.camera_jogo.trocar(CameraJogo.PRIMEIRA)
+	await _esperar(0.8)
+	for o in loja.pecas:
+		if o.id_peca in ["fonte_salao", "estatua_ouro"]:
+			loja.jogador.global_position = o.global_position + Vector3(-1.2, 0.1, 1.9)
+			loja.jogador.look_at(Vector3(o.global_position.x, loja.jogador.global_position.y, o.global_position.z))
+			loja.jogador.camera.rotation.x = -0.12
+			await _esperar(0.5)
+			await _print("nivel_" + o.id_peca)
+	loja.cidade.visible = true
+	var lote: String = Imperio.terrenos().keys().filter(func(i): return Imperio.situacao(i) == "livre")[0]
+	Banco.lancar("aporte", 40000.0)
+	Imperio.comprar_terreno(lote)
+	Imperio.construir(lote, "palacete")
+	var rng := RandomNumberGenerator.new()
+	for k in 4:
+		Imperio.virar_dia({}, rng)
+		Jogo.dia += 1
+	Eventos.imperio_mudou.emit()
+	await _olhar_lote("nivel_palacete", lote, 27.0)
+	if loja.rival != null:
+		var rival := loja.rival as Rival
+		loja.jogador.global_position = rival.to_global(Vector3(0, 0.3, Rival.FRENTE + 3.0))
+		await _esperar(0.8)
+		await rival.entrar(loja.jogador)
+		await _esperar(0.6)
+		for q in rival.interior.find_children("*", "PontoToque", true, false):
+			if (q as PontoToque).texto == Callable(rival.interior, "_texto_sociedade"):
+				loja.jogador.global_position = q.global_position + Vector3(0.4, -1.0, 2.6)
+				loja.jogador.look_at(Vector3(q.global_position.x, loja.jogador.global_position.y, q.global_position.z))
+				await _esperar(0.4)
+				await _print("nivel_trono")
+				(q as PontoToque).interagir(loja.jogador)
+				(q as PontoToque).interagir(loja.jogador)
+		loja.jogador.global_position = rival.interior.to_global(Vector3(0.8, 0.1, 3.0))
+		loja.jogador.look_at(rival.interior.to_global(Vector3(1.4, 0.1, -3.0)))
+		await _esperar(0.4)
+		await _print("nivel_socio")
+		await rival.sair(loja.jogador)
+		loja.jogador.global_position = rival.to_global(Vector3(0, 0.3, Rival.FRENTE + 8.0))
+		loja.jogador.look_at(rival.global_position * Vector3(1, 0, 1) + Vector3(0, loja.jogador.global_position.y, 0))
+		await _esperar(0.6)
+		await _print("nivel_rival_fora")
 
 
 func _andares() -> void:

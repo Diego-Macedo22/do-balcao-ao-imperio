@@ -91,7 +91,7 @@ static func _obra_nova(v: VBoxContainer, id: String, refazer: Callable) -> void:
 		refazer.call(), 130)
 	var p: Dictionary = portes[porte]
 	v.add_child(AppKit.paragrafo(Dados.t("porte_%s_desc" % porte), 17, Tema.fraco(0.85)))
-	v.add_child(AppKit.paragrafo(Dados.t("porte_ficha", {"l": int(p["lugares"]), "d": int(p["dias"]), "m": int(p["manutencao"]) + int(p["luz"])}), 17))
+	v.add_child(AppKit.paragrafo(Dados.t("porte_ficha", {"l": int(p["lugares"]), "d": int(p["dias"]), "m": int(p["manutencao"]) + int(p["luz"]), "a": roundi((float(p.get("atrai", 1.0)) - 1.0) * 100.0)}), 17))
 	_formas(v, float(p["preco"]), func(f): return Imperio.motivo_construir(id, porte, f), func(f): return Imperio.construir(id, porte, f, prazo), "imovel_obra", refazer)
 	var pergunta := _confirmar_venda == id
 	var vende := AppKit.botao(v, Dados.t("imovel_vender_certeza" if pergunta else "imovel_vender", {"v": Dados.reais(float(Imperio.meus_terrenos()[id]["preco"]) * 0.8)}), func():

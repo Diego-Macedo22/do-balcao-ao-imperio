@@ -373,14 +373,13 @@ static func _ficha_curso(pc: TelaComputador, pai: Control, d: Dictionary) -> voi
 	elif not Carreira.pode_treinar(d, curso_de, "rapido"):
 		trava = Dados.t("equipe_curso_teto")
 	for curso in Carreira.cfg().get("cursos", {}):
-		var c: Dictionary = Carreira.cfg()["cursos"][curso]
 		var preco := Carreira.custo_curso(d, curso)
 		var h := CartaFuncionario._fileira(10)
 		v.add_child(h)
 		var col := CartaFuncionario._coluna(0)
 		h.add_child(col)
 		col.add_child(CartaFuncionario.linha(Dados.t("equipe_curso_" + str(curso)), 19))
-		col.add_child(CartaFuncionario.linha(Dados.t("equipe_curso_info", {"n": roundi(Carreira.ganho_curso(d, curso_de, curso)), "dias": int(c["dias"])}), 16, Tema.fraco(0.85)))
+		col.add_child(CartaFuncionario.linha(Dados.t("equipe_curso_info", {"n": roundi(Carreira.ganho_curso(d, curso_de, curso)), "dias": Carreira.dias_curso(curso)}), 16, Tema.fraco(0.85)))
 		var b := Tema.botao("R$ %.0f" % preco, matricular.bind(pc, d, curso_de, str(curso)), Vector2(130, 48))
 		b.name = "Curso_" + str(curso)
 		b.disabled = trava != "" or Jogo.dinheiro < preco

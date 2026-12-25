@@ -102,8 +102,38 @@ func _ready() -> void:
 		checar(e2.visible, "e os móveis dele voltam")
 	else:
 		checar(false, "a câmera de cima ligou")
+	await _cobertura(loja, e2, el)
 	print("%d/%d checagens dos andares passaram" % [ok, ok + falhas])
 	get_tree().quit(1 if falhas > 0 else 0)
+
+
+## Nível 11: a 4ª laje, a escada até ela, o elevador que ganha uma parada e a câmera que isola o andar.
+func _cobertura(loja: Loja, e2: ObjetoLoja, el: Elevador) -> void:
+	var a := Loja.ALTURA_ANDAR
+	var j := loja.jogador
+	loja.camera_jogo.trocar(CameraJogo.PRIMEIRA)
+	await _quadros(60)
+	Jogo.obra["liberados"].append("andar4")
+	loja.layout_mudou()
+	await _quadros(6)
+	checar(loja.andares() == 3 and loja.teto.get_node_or_null("Laje3") != null, "a missão da cobertura traz a 3ª laje")
+	checar(el != null and el.paradas == 4, "o elevador ganha a 4ª parada (%d)" % (el.paradas if el != null else 0))
+	var e3 := await _comprar(loja, "escada", Vector3(-5.5, a * 2, -1.0), 2)
+	checar(e3 != null and absf(e3.position.y - a * 2) < 0.01, "escada no 3º andar")
+	if e3 != null:
+		await _subir(loja, e3)
+		checar(absf(j.global_position.y - a * 3) < 0.15, "sobe pro 4º andar (y=%.2f)" % j.global_position.y)
+	var planta := await _comprar(loja, "planta_vaso", Vector3(3, a * 3, 3), 3)
+	checar(planta != null and absf(planta.position.y - a * 3) < 0.01, "e dá pra mobiliar a cobertura")
+	if el != null:
+		j.global_position = el._cabine.global_position + Vector3.UP * 0.05
+		await _quadros(5)
+		el.ir(3)
+		for i in 600:
+			await get_tree().physics_frame
+			if i > 20 and el.parado():
+				break
+		checar(el.andar == 3 and absf(j.global_position.y - a * 3) < 0.2, "o elevador chega na cobertura com o jogador (y=%.2f)" % j.global_position.y)
 
 
 func _andar_de_elevador(loja: Loja, el: Elevador) -> void:

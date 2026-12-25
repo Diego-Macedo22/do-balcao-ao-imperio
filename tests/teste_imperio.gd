@@ -18,7 +18,7 @@ func checar(cond: bool, nome: String) -> void:
 func _ready() -> void:
 	Jogo.caminho_save = "user://teste_imperio.json"
 	rng.seed = 7
-	for t in [_regras_da_compra, _banco, _atraso, _obra_e_unidade, _gerente_faz_diferenca, _ordens, _dia_na_filial, _save, _aplicativos, _viagem]:
+	for t in [_regras_da_compra, _banco, _atraso, _obra_e_unidade, _gerente_faz_diferenca, _ordens, _projetos, _palacete, _todo_nivel_tem_novidade, _dia_na_filial, _save, _aplicativos, _viagem]:
 		print(t.get_method())
 		await t.call()
 	print("%d/%d checagens da rede passaram" % [ok, ok + falhas])
@@ -191,6 +191,146 @@ func _ordens() -> void:
 
 
 ## O jogador fecha o dia de dentro da filial: quem trabalha sozinha é a matriz.
+func _nivel(n: int) -> void:
+	Jogo.xp = Jogo.xp_do_nivel(n)
+	Jogo.nivel = n
+
+
+## Níveis 9 a 15: cada projeto custa o que diz, uma vez só, e muda mesmo o sistema que promete.
+func _projetos() -> void:
+	_novo(8, 90000.0)
+	Jogo.rival = {"aberto": 1, "vitorias": 0, "jogada": "promocao"}
+	for id: String in Projetos.ORDEM:
+		checar(not Projetos.fazer(id, "matriz") and Jogo.dinheiro == 90000.0, "%s: trancado antes do nível" % id)
+	# 9: ingrediente mais barato, no pedido do jogador e no do gerente
+	_nivel(9)
+	var cheio := Projetos.custo_caixa("queijo")
+	var antes := Banco.disponivel()
+	checar(Projetos.fazer("central") and is_equal_approx(Banco.disponivel(), antes - Projetos.preco("central")), "a Central custa o preço dela")
+	checar(not Projetos.fazer("central"), "e só se paga uma vez")
+	var barato := Projetos.custo_caixa("queijo")
+	checar(barato < cheio and absf(barato - cheio * (1.0 - float(Projetos.cfg("central")["desconto"]))) <= 0.5, "a caixa sai mais barata (%.2f → %.2f)" % [cheio, barato])
+	antes = Jogo.dinheiro
+	checar(Jogo.comprar_caixa("queijo") and is_equal_approx(Jogo.dinheiro, antes - barato), "o jogador paga o preço novo")
+	# 10: campanha, na loja do jogador e na filial
+	_nivel(10)
+	var intervalo := Jogo.intervalo_clientes()
+	checar(Projetos.fazer("campanha", "matriz") and Projetos.mult_movimento("matriz") > 1.2, "campanha no ar na matriz")
+	checar(Jogo.intervalo_clientes() < intervalo / 1.2, "vem mais gente na loja do jogador (de %.1f s pra %.1f s)" % [intervalo, Jogo.intervalo_clientes()])
+	checar(not Projetos.fazer("campanha", "matriz") and not Projetos.fazer("campanha", "nao_existe"), "uma campanha por vez em cada unidade")
+	var fatos: Array = []
+	var no_ar := 0
+	while Projetos.mult_movimento("matriz") > 1.0 and no_ar < 9:
+		no_ar += 1
+		fatos = Projetos.virar_dia()
+		Jogo.dia += 1
+	checar(no_ar == int(Projetos.cfg("campanha")["dias"]) and fatos.any(func(f): return f["chave"] == "imperio_fato_campanha"), "dura %d dias e avisa que acabou" % no_ar)
+	# 12: cursos
+	_nivel(12)
+	var d := _pessoa("cozinheiro", 30.0)
+	var custo := Carreira.custo_curso(d, "intensivo")
+	var ganho := Carreira.ganho_curso(d, "velocidade", "intensivo")
+	var dias := Carreira.dias_curso("intensivo")
+	checar(Projetos.fazer("academia"), "abre a Academia")
+	checar(Carreira.custo_curso(d, "intensivo") < custo and Carreira.ganho_curso(d, "velocidade", "intensivo") > ganho and Carreira.dias_curso("intensivo") == dias - 1 and Carreira.dias_curso("rapido") == 1,
+		"curso mais barato, mais forte e mais curto")
+	# 14: o Bigode
+	_nivel(14)
+	checar(Projetos.fazer("bigode") and DiaEspecial.jogada_rival() == "normal", "assinou: a promoção de hoje acaba")
+	for k in 25:
+		Jogo.dia += 1
+		DiaEspecial.sortear(Jogo.dia, rng, [])
+		if DiaEspecial.jogada_rival() != "normal":
+			break
+	checar(DiaEspecial.jogada_rival() == "normal" and not DiaEspecial.pode_espiar(), "25 dias depois, nenhuma sabotagem")
+	antes = Banco.conta()
+	Projetos.virar_dia()
+	checar(is_equal_approx(Banco.conta(), antes + float(Projetos.cfg("bigode")["por_dia"])), "a parte dele cai na conta")
+	# 15: a sede
+	_nivel(15)
+	checar(Projetos.bonus_gerente() == 0.0 and Projetos.fazer("diretoria") and Projetos.bonus_gerente() > 0.0, "a sede orienta os gerentes")
+	Jogo.salvar()
+	var feitos := Projetos.feitos().duplicate()
+	Jogo.imperio = {}
+	Jogo.carregar()
+	checar(feitos.size() == 4 and Projetos.feitos().size() == 4 and Projetos.feitos().has_all(feitos.keys()), "o save guarda os projetos (%s)" % [Projetos.feitos().keys()])
+
+
+## Os efeitos na filial simulada: mesma equipe, mesma sorte, com e sem.
+func _palacete() -> void:
+	_novo(12, 90000.0)
+	var lote := _barato()
+	checar(Imperio.comprar_terreno(lote) and not Imperio.construir(lote, "palacete"), "palacete só no nível 13")
+	_nivel(13)
+	checar(Imperio.construir(lote, "palacete"), "no 13, a obra começa")
+	_dias(int(Imperio.porte("palacete")["dias"]))
+	checar(Imperio.situacao(lote) == "filial", "e fica pronta no prazo")
+	var obra: Dictionary = Imperio.campo(lote, "obra")
+	checar(Obra.liberado_em(obra, "andar2") and Obra.liberado_em(obra, "andar3") and not Obra.liberado_em(obra, "andar4"), "já vem com três andares")
+	checar((obra["feitas"] as Array).has("laje") and (obra["feitas"] as Array).has("terraco") and not (obra["feitas"] as Array).has("cobertura"), "as missões do que veio pronto não voltam a aparecer")
+	checar((Imperio.campo(lote, "layout")["moveis"] as Array).any(func(m): return str(m["id"]) == "fonte_salao") if (Imperio.campo(lote, "layout") as Dictionary).has("moveis") else true, "com a fonte no salão")
+	var time := func(por_cargo: int, valor: float) -> Array:
+		var l: Array = [_pessoa("gerente", valor)]
+		for c in ["cozinheiro", "atendente"]:
+			for k in por_cargo:
+				l.append(_pessoa(c, 80.0))
+		return l
+	var um := _movimento(lote, time.call(1, 60.0))
+	var dois := _movimento(lote, time.call(2, 60.0))
+	checar(dois > um * 1.1, "o palacete rende com equipe em dobro (%.0f → %.0f clientes por dia)" % [um, dois])
+	checar(Projetos.fazer("campanha", lote), "campanha no palacete")
+	Imperio.estado()["campanhas"][lote] = 9999
+	var anunciado := _movimento(lote, time.call(2, 60.0))
+	checar(anunciado > dois, "com a campanha vem mais gente (%.0f → %.0f)" % [dois, anunciado])
+	(Imperio.estado()["campanhas"] as Dictionary).erase(lote)
+	var fraco := _movimento(lote, time.call(1, 35.0))
+	Projetos.feitos()["diretoria"] = 1
+	for p: Array in [["lanchonete", "restaurante"], ["restaurante", "casarao"], ["casarao", "palacete"]]:
+		checar(float(Imperio.porte(p[0]).get("atrai", 1.0)) < float(Imperio.porte(p[1]).get("atrai", 1.0)), "%s chama mais gente que %s" % [p[1], p[0]])
+	var guiado := _movimento(lote, time.call(1, 35.0))
+	checar(guiado > fraco, "com a sede, o mesmo gerente fraco rende mais (%.1f → %.1f)" % [fraco, guiado])
+
+
+## Clientes atendidos por dia, em média: as mesmas quatro sortes, 12 dias cada, sempre a partir da mesma unidade.
+func _movimento(id: String, equipe: Array) -> float:
+	var foto := Imperio.unidade(id).duplicate(true)
+	var total := 0.0
+	for semente in 4:
+		var sorte := RandomNumberGenerator.new()
+		sorte.seed = 21 + semente
+		var u := foto.duplicate(true)
+		Imperio.unidades()[id] = u
+		u["ordens"]["contratar"] = false
+		u["ordens"]["demitir"] = false
+		u["ordens"]["limite"] = 900.0
+		u["estado"]["funcionarios"] = equipe.duplicate(true)
+		for k in 12:
+			u["estado"]["dinheiro"] = 5000.0
+			Imperio.virar_dia({}, sorte)
+			Jogo.dia += 1
+			total += float(u["relatorios"][-1]["clientes"])
+	Imperio.unidades()[id] = foto
+	return total / 48.0
+
+
+## Nenhum nível de 2 a 15 abre só receita, e o Caminho mostra cada um.
+func _todo_nivel_tem_novidade() -> void:
+	_novo(8)
+	for n in range(2, 16):
+		var grupos := AppRede.do_nivel(n)
+		var fora_da_cozinha := grupos.filter(func(g): return str(g["grupo"]) != "caminho_ingredientes")
+		checar(not fora_da_cozinha.is_empty(), "o nível %d abre mais que receita: %s" % [n, grupos])
+		if n >= 9:
+			checar(not AppRede.sistemas_do_nivel(n).is_empty(), "o nível %d abre um sistema: %s" % [n, AppRede.sistemas_do_nivel(n)])
+	checar(Jogo.chapeus_liberados().size() == 3, "a coroa espera o nível 15")
+	_nivel(15)
+	checar(Jogo.chapeus_liberados().has("coroa"), "e chega nele")
+	for id in ["fonte_salao", "estatua_ouro"]:
+		var v := Vitrine.modelo_peca(id)
+		checar(v.find_children("*", "MeshInstance3D", true, false).size() > 3, "%s tem desenho no catálogo" % id)
+		v.free()
+
+
 func _dia_na_filial() -> void:
 	_novo(8, 9000.0)
 	var id := _filial_pronta()
@@ -211,6 +351,7 @@ func _dia_na_filial() -> void:
 	checar(Imperio.fatos().size() > 0, "a virada do dia conta as notícias da rede")
 	Jogo.aplicar_demo(true)
 	checar(Imperio.unidades().size() >= 1 and Banco.conta() >= 14000.0, "a demo do império monta")
+	checar(Projetos.ORDEM.all(func(p): return Projetos.motivo(p, Imperio.MATRIZ) == ""), "e nela dá pra experimentar todos os projetos")
 
 
 func _save() -> void:

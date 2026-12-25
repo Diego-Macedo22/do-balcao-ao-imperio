@@ -230,3 +230,31 @@ func _rival(loja: Loja) -> void:
 	Jogo.rival["jogada"] = "fechado"
 	r.atualizar()
 	checar(porta.acao(j).begins_with("!"), "no dia da reforma, a porta não abre")
+	await _sociedade(r, j)
+
+
+## Nível 14: a sociedade se propõe e se assina no trono dele.
+func _sociedade(r: Rival, j: Jogador) -> void:
+	Jogo.rival["jogada"] = "promocao"
+	r.atualizar()
+	Jogo.dinheiro = 50000.0
+	j.global_position = r.to_global(Vector3(0, 0.3, Rival.FRENTE + 3.0))
+	await _quadros(30)
+	await r.entrar(j)
+	var trono: PontoToque = null
+	for p in r.interior.find_children("*", "PontoToque", true, false):
+		if (p as PontoToque).texto == Callable(r.interior, "_texto_sociedade"):
+			trono = p
+	checar(trono != null and trono.acao(j) == "", "antes do nível 14 o trono não oferece nada")
+	Jogo.nivel = Imperio.nivel_do_sistema("bigode")
+	Jogo.xp = Jogo.xp_do_nivel(Jogo.nivel)
+	checar(trono.acao(j) == Dados.t("acao_rival_propor"), "no 14, dá pra propor")
+	trono.interagir(j)
+	checar(not Projetos.socio_do_bigode() and Jogo.dinheiro == 50000.0, "o primeiro toque só conversa")
+	trono.interagir(j)
+	checar(Projetos.socio_do_bigode() and is_equal_approx(Banco.disponivel(), 50000.0 - Projetos.preco("bigode")), "o segundo assina e paga")
+	checar(trono.acao(j) == "" and r._placa.text == Dados.t("rival_placa_socio"), "o trono sossega e a placa da rua muda")
+	checar(r.interior._texto_espiar().begins_with("!"), "sócio não precisa espiar")
+	trono.interagir(j)
+	checar(is_equal_approx(Banco.disponivel(), 50000.0 - Projetos.preco("bigode")), "e não cobra duas vezes")
+	await r.sair(j)

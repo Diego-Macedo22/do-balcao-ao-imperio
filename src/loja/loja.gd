@@ -595,9 +595,9 @@ func tem_andar2() -> bool:
 	return Obra.liberado("andar2")
 
 
-## Quantas lajes a loja tem em cima do térreo (0, 1 ou 2).
+## Quantas lajes a loja tem em cima do térreo (0 a 3).
 func andares() -> int:
-	return 0 if not tem_andar2() else (2 if Obra.liberado("andar3") else 1)
+	return 0 if not tem_andar2() else (1 if not Obra.liberado("andar3") else (2 if not Obra.liberado("andar4") else 3))
 
 
 ## Em que andar está quem tem os pés em `y` (0 = térreo).
@@ -1060,6 +1060,7 @@ func _nova_peca(script: String) -> ObjetoLoja:
 		"maquina_bebida": return MaquinaBebida.new()
 		"vitrine_extras": return VitrineExtras.new()
 		"decoracao_viva": return DecoracaoViva.new()
+		"decoracao_imperio": return DecoracaoImperio.new()
 		"porta_vaivem": return PortaVaivem.new()
 		"prateleira_cozinha": return PrateleiraCozinha.new()
 	return ObjetoLoja.new()
@@ -1332,7 +1333,7 @@ func _posicionar_funcionario(f: Node3D) -> void:
 ## Um móvel mudou de lugar: refaz caminhos e filas, todo mundo recalcula a rota, e salva.
 func layout_mudou() -> void:
 	Jogo.layout = layout
-	var assinatura := str(andares()) + str((passagens(1) + passagens(2)).map(func(e): return [e.position, snappedf(e.rotation.y, 0.01)]))
+	var assinatura := str(andares()) + str((passagens(1) + passagens(2) + passagens(3)).map(func(e): return [e.position, snappedf(e.rotation.y, 0.01)]))
 	if assinatura != _assinatura_escadas:
 		_assinatura_escadas = assinatura
 		refazer_teto()  # escada nova/mudada: o vão da laje acompanha

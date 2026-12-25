@@ -227,6 +227,9 @@ static func do_nivel(n: int) -> Array:
 			.map(func(i): return Dados.nome_ingrediente(i) if tipo == "ingredientes" else Dados.t("eq_" + str(i)))
 		if not itens.is_empty():
 			grupos.append({"grupo": "pc_grupo_" + tipo, "itens": itens})
+	var chapeus: Array = Dados.progressao.get("chapeus", []).filter(func(c): return int(c["nivel"]) == n).map(func(c): return Dados.t("chapeu_" + str(c["id"])))
+	if not chapeus.is_empty():
+		grupos.append({"grupo": "caminho_chapeus", "itens": chapeus})
 	if not moveis.is_empty():
 		grupos.append({"grupo": "pc_aba_moveis", "itens": moveis})
 	return grupos
@@ -252,8 +255,8 @@ static func montar_caminho(_pc: TelaComputador, area: VBoxContainer) -> void:
 	topo.add_child(AppKit.rot(Dados.t("caminho_nivel", {"n": Jogo.nivel}), 26, COR))
 	var de := Jogo.xp_do_nivel(Jogo.nivel)
 	var ate := Jogo.xp_do_nivel(Jogo.nivel + 1)
-	AppKit.barra(topo, float(Jogo.xp - de) / maxf(ate - de, 1.0), COR, 22.0)
-	topo.add_child(AppKit.rot("%d / %d XP" % [Jogo.xp, ate], 18, Tema.fraco(0.75)))
+	AppKit.barra(topo, float(Jogo.xp - de) / (ate - de) if ate > de else 1.0, COR, 22.0)
+	topo.add_child(AppKit.rot("%d / %d XP" % [Jogo.xp, ate] if ate > de else Dados.t("caminho_topo"), 18, Tema.fraco(0.75)))
 	var v := AppKit.rolagem(area)
 	# o que vem pela frente primeiro; o que já é seu fica no fim
 	for n: int in range(Jogo.nivel + 1, niveis.size() + 1) + range(Jogo.nivel, 0, -1):

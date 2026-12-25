@@ -234,6 +234,8 @@ static func manchetes() -> Array:
 			l.append(_noticia(Dados.t("nav_man_filial", {"nome": Imperio.nome(id)}), Dados.t("nav_txt_filial", {"d": int(Imperio.unidade(id).get("dia", 0))}), "rede"))
 	if Jogo.evento_dia.has("rival_abriu"):
 		l.append(_noticia(Dados.t("nav_man_rival_abriu", bigode), Dados.t("nav_txt_rival_abriu", bigode)))
+	elif Projetos.socio_do_bigode():
+		l.append(_noticia(Dados.t("nav_man_rival_socio", bigode), Dados.t("nav_txt_rival_socio", bigode)))
 	elif DiaEspecial.rival_aberto():
 		l.append(_noticia(Dados.t("nav_man_rival_" + DiaEspecial.jogada_rival(), bigode), Dados.t("rival_jogada_" + DiaEspecial.jogada_rival(), bigode)))
 	if Jogo.evento_dia.has("placar_rival"):

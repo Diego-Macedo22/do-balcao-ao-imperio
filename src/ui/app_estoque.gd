@@ -50,7 +50,7 @@ static func cozinhas_do(ing: String) -> Array:
 
 
 static func custo(ing: String) -> float:
-	return float(Dados.produtos.get(ing, {}).get("custo_caixa", 0))
+	return Projetos.custo_caixa(ing)
 
 
 static func montar(pc: TelaComputador, area: VBoxContainer) -> void:

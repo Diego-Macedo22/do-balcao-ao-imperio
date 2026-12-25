@@ -44,7 +44,9 @@ static func sortear(n: int, rng: RandomNumberGenerator, possiveis: Array) -> voi
 		if str(rv.get("proxima", "")) in JOGADAS_RIVAL:
 			jogada = str(rv["proxima"])  # o que o jogador leu espiando o quadro do Bigode
 		rv.erase("proxima")
-		if int(rv.get("vitorias", 0)) >= int(r.get("vitorias_pra_fechar", 3)):
+		if Projetos.socio_do_bigode():  # sócio não sabota sócio
+			jogada = "normal"
+		elif int(rv.get("vitorias", 0)) >= int(r.get("vitorias_pra_fechar", 3)):
 			jogada = "fechado"  # apanhou 3 dias seguidos: fecha um dia "pra reforma"
 			rv["vitorias"] = 0
 		rv["jogada"] = jogada
@@ -67,7 +69,7 @@ static func jogada_rival() -> String:
 
 ## Uma vez por dia dá pra ler o quadro de planos dele.
 static func pode_espiar() -> bool:
-	return rival_aberto() and int(Jogo.rival.get("espiou", 0)) != Jogo.dia
+	return rival_aberto() and not Projetos.socio_do_bigode() and int(Jogo.rival.get("espiou", 0)) != Jogo.dia
 
 
 ## Lê a jogada de amanhã (fica marcada) e deixa a loja prevenida: amanhã a jogada dele só pega pela metade.
@@ -156,7 +158,7 @@ static func critico_avaliou(nota: float) -> String:
 
 ## Fim do dia: a média do jogador contra a do rival (que melhora devagar com os dias).
 static func placar_rival(media: float, atendidos: int) -> String:
-	if not rival_aberto() or jogada_rival() == "fechado":
+	if not rival_aberto() or jogada_rival() == "fechado" or Projetos.socio_do_bigode():
 		return ""
 	var r := cfg("rival")
 	var dele := minf(float(r.get("media_base", 3.8)) + float(r.get("media_por_dia", 0.02)) * (Jogo.dia - int(Jogo.rival.get("aberto", Jogo.dia))), float(r.get("media_max", 4.4)))
@@ -180,6 +182,6 @@ static func texto_do_dia() -> String:
 		partes.append(Dados.t("evento_dia_tema", {"cozinha": Dados.t("cozinha_" + Cardapio.tema()), "n": Cardapio.meta_tema()}))
 	if Jogo.evento_dia.has("rival_abriu"):
 		partes.append(Dados.t("rival_abriu", {"nome": Dados.t("rival_nome")}))
-	elif rival_aberto():
+	elif rival_aberto() and not Projetos.socio_do_bigode():
 		partes.append(Dados.t("rival_jogada_" + jogada_rival(), {"nome": Dados.t("rival_nome")}))
 	return "\n\n".join(partes)

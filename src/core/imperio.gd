@@ -73,7 +73,14 @@ static func nome(id: String) -> String:
 		return str(u["nome"])
 	if id == MATRIZ:
 		return Dados.t("unidade_matriz")
-	return Dados.t("unidade_filial", {"bairro": Dados.t("bairro_" + str(terreno(str(u.get("terreno", ""))).get("bairro", "centro")))})
+	var bairro := str(terreno(str(u.get("terreno", ""))).get("bairro", "centro"))
+	var n := 1  # duas no mesmo bairro: "Duet Centro" e "Duet Centro 2" (na ordem em que abriram)
+	for outra: String in unidades():
+		if outra == id:
+			break
+		if outra != MATRIZ and str(unidade(outra).get("nome", "")) == "" and str(terreno(str(unidade(outra)["terreno"])).get("bairro", "centro")) == bairro:
+			n += 1
+	return Dados.t("unidade_filial", {"bairro": Dados.t("bairro_" + bairro)}) + (" %d" % n if n > 1 else "")
 
 
 static func renomear(id: String, novo: String) -> void:
@@ -232,6 +239,11 @@ static func tomar_terreno(id: String) -> bool:
 
 # --- Obra da filial -------------------------------------------------------------------------------
 
+## Quanto a casa chama a mais de gente: o tamanho do prédio e a campanha no ar.
+static func atracao(id: String) -> float:
+	return float(porte(str(unidade(id).get("porte", ""))).get("atrai", 1.0)) * Projetos.mult_movimento(id)
+
+
 static func porte(id: String) -> Dictionary:
 	return cfg().get("portes", {}).get(id, {})
 
@@ -278,11 +290,14 @@ static func _estado_novo(p: Dictionary, quantas: int) -> Dictionary:
 	# a Dona Neide já sabe fazer tudo que aprendeu na matriz; os andares, cada prédio tem os seus
 	var obra: Dictionary = (campo(MATRIZ, "obra") as Dictionary).duplicate(true)
 	var livres: Array = (obra.get("liberados", []) as Array).filter(func(f): return not str(f).begins_with("andar"))
-	if p.get("andar2", false):
-		livres.append("andar2")
+	var prontos: Array = ["andar2", "andar3", "andar4"].filter(func(a): return p.get(a, false))
+	livres.append_array(prontos)
 	obra["liberados"] = livres
-	var de_andar := Obra.missoes().filter(func(m): return str(m.get("libera", "")).begins_with("andar")).map(func(m): return str(m["id"]))
-	obra["feitas"] = (obra.get("feitas", []) as Array).filter(func(m): return not de_andar.has(m) or (m == "laje" and p.get("andar2", false)))
+	var de_andar := Obra.missoes().filter(func(m): return str(m.get("libera", "")).begins_with("andar") and not prontos.has(str(m["libera"]))).map(func(m): return str(m["id"]))
+	obra["feitas"] = (obra.get("feitas", []) as Array).filter(func(m): return not de_andar.has(m))
+	for m in Obra.missoes():  # o andar que já vem pronto conta como feito aqui
+		if prontos.has(str(m.get("libera", ""))) and not (obra["feitas"] as Array).has(str(m["id"])):
+			(obra["feitas"] as Array).append(str(m["id"]))
 	var reserva := Jogo._para_int(r.get("estoque_inicial_reserva", {}))
 	for ing in ["pao", "carne", "queijo", "alface", "tomate"]:
 		reserva[ing] = int(reserva.get(ing, 0)) + 1
@@ -430,6 +445,7 @@ static func virar_dia(balanco: Dictionary, rng: RandomNumberGenerator) -> void:
 		if not obra.is_empty() and Jogo.dia + 1 >= int(obra["pronto"]):
 			inaugurar(id)
 			novos.append({"chave": "imperio_fato_inaugurou", "args": {"nome": nome(id)}, "tom": "bom"})
+	novos.append_array(Projetos.virar_dia())
 	novos.append_array(Banco.virar_dia())
 	estado()["fatos"] = novos
 
@@ -498,9 +514,10 @@ static func _dia_de_loja(id: String, u: Dictionary, r: Dictionary, rng: RandomNu
 	var ordens: Dictionary = ORDENS.duplicate()
 	ordens.merge(u.get("ordens", {}), true)
 	var g := gerente_em(Jogo.funcionarios)
-	var lid := Carreira.atributo(g, "lideranca") if not g.is_empty() else 0.0
-	var adm := Carreira.atributo(g, "administracao") if not g.is_empty() else 0.0
-	var org := Carreira.atributo(g, "organizacao") if not g.is_empty() else 0.0
+	var sede := Projetos.bonus_gerente()
+	var lid := minf(Carreira.atributo(g, "lideranca") + sede, 100.0) if not g.is_empty() else 0.0
+	var adm := minf(Carreira.atributo(g, "administracao") + sede, 100.0) if not g.is_empty() else 0.0
+	var org := minf(Carreira.atributo(g, "organizacao") + sede, 100.0) if not g.is_empty() else 0.0
 	var lugar := terreno(str(u["terreno"]))
 	var fixo := custo_fixo(id)
 	r["fixo"] = float(fixo["lugar"]) + float(fixo["luz"])
@@ -511,14 +528,14 @@ static func _dia_de_loja(id: String, u: Dictionary, r: Dictionary, rng: RandomNu
 	if g.is_empty():
 		_fato(r, "rel_sem_gerente", "ruim")
 	else:
-		_gerente_cuida_da_equipe(ordens, r, adm, rng)
+		_gerente_cuida_da_equipe(ordens, r, adm, rng, int(porte(str(u["porte"])).get("equipe", 1)))
 	var receitas := _receitas_da_casa()
 	var cozinha := Jogo.funcionarios.filter(func(f): return str(f["funcao"]) == "cozinheiro")
 	var salao := Jogo.funcionarios.filter(func(f): return str(f["funcao"]) in ["atendente", "garcom"])
 	var zelo := Jogo.funcionarios.filter(func(f): return str(f["funcao"]) == "zelador")
 	# --- quanta gente vem e quanta a casa aguenta
 	var demanda := _sim("demanda", 17) * float(lugar.get("fluxo", 1.0)) * (0.5 + Jogo.reputacao / 5.0) * pow(maxf(Jogo.preco_mult, 0.3), -1.4) \
-		* (1.0 + _sim("por_nivel", 0.06) * (nivel_unidade(id) - 1)) * rng.randf_range(1.0 - _sim("variacao", 0.15), 1.0 + _sim("variacao", 0.15))
+		* atracao(id) * (1.0 + _sim("por_nivel", 0.06) * (nivel_unidade(id) - 1)) * rng.randf_range(1.0 - _sim("variacao", 0.15), 1.0 + _sim("variacao", 0.15))
 	var efic := _sim("sem_gerente", 0.5) if g.is_empty() else _sim("eficiencia_min", 0.72) + _sim("eficiencia_lideranca", 0.4) * lid / 100.0
 	if float(u.get("condicao", 100.0)) < _sim("condicao_ruim", 45):
 		efic *= 0.7
@@ -663,7 +680,7 @@ static func _repor(receitas: Array, clientes: int, ordens: Dictionary, r: Dictio
 			if _porcoes(ing) < usa[ing]:
 				_fato(r, "rel_esqueceu", "ruim", {"ing": Dados.nome_ingrediente(ing)})
 			continue
-		var custo := float(Dados.produtos.get(ing, {}).get("custo_caixa", 10)) * desconto
+		var custo := Projetos.custo_caixa(ing, 10.0) * desconto
 		while _porcoes(ing) < float(usa[ing]) * _sim("dias_de_estoque", 1.6) and gasto + custo <= limite and Jogo.dinheiro >= custo:
 			Jogo.dinheiro -= custo
 			gasto += custo
@@ -725,18 +742,21 @@ static func _imprevisto(u: Dictionary, r: Dictionary, lid: float, rng: RandomNum
 	return 1.0 if resolveu else 0.75
 
 
-## Contratar quem falta e demitir quem não rende, conforme as ordens. Sem permissão, só avisa.
-static func _gerente_cuida_da_equipe(ordens: Dictionary, r: Dictionary, adm: float, rng: RandomNumberGenerator) -> void:
+## Contratar quem falta e demitir quem não rende, conforme as ordens. Sem permissão, só avisa. `por_cargo`: quantas pessoas
+## o porte da casa pede na cozinha e no salão (uma contratação por cargo por dia).
+static func _gerente_cuida_da_equipe(ordens: Dictionary, r: Dictionary, adm: float, rng: RandomNumberGenerator, por_cargo := 1) -> void:
 	if bool(ordens["demitir"]):
 		for f: Dictionary in Jogo.funcionarios.duplicate():
 			if str(f["funcao"]) != "gerente" and Carreira.felicidade(f) < 18.0 and not Carreira.em_treino(f):
 				Jogo.funcionarios.erase(f)
 				_fato(r, "rel_demitiu", "info", {"nome": f["nome"], "cargo": Dados.t("funcao_" + str(f["funcao"]))})
 	for cargo: String in ["cozinheiro", "atendente", "zelador"]:
-		if Jogo.funcionarios.any(func(f): return str(f["funcao"]) == cargo) or (cargo == "atendente" and Jogo.funcionarios.any(func(f): return str(f["funcao"]) == "garcom")):
+		var ha := Jogo.funcionarios.filter(func(f): return str(f["funcao"]) == cargo or (cargo == "atendente" and str(f["funcao"]) == "garcom")).size()
+		if ha >= (1 if cargo == "zelador" else por_cargo):
 			continue
 		if not bool(ordens["contratar"]):
-			_fato(r, "rel_precisa", "ruim", {"cargo": Dados.t("funcao_" + cargo)})
+			if ha == 0:
+				_fato(r, "rel_precisa", "ruim", {"cargo": Dados.t("funcao_" + cargo)})
 			continue
 		var melhor := {}
 		for k in 1 + int(adm / 30.0):  # quem administra bem entrevista mais gente
@@ -766,3 +786,5 @@ static func montar_demo(id: String) -> void:
 	for cargo in ["gerente", "cozinheiro", "garcom"]:
 		(campo(id, "funcionarios") as Array).append(Jogo.gerar_candidato(rng, cargo))
 	_guardar_relatorio(unidade(id), simular(id, rng))
+	if Jogo.rival.is_empty():  # o vizinho já abriu: dá pra propor a sociedade
+		Jogo.rival = {"aberto": 2, "vitorias": 0, "jogada": "promocao"}

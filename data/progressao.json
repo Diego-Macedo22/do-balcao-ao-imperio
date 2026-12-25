@@ -426,6 +426,8 @@
   "moveis": {
     "maquina_cafe": 2,
     "elevador": 6,
+    "fonte_salao": 11,
+    "estatua_ouro": 15,
     "liquidificador": 3,
     "chapa_grande": 5,
     "fritadeira_dupla": 6,
@@ -643,6 +645,10 @@
     {
       "id": "dourado",
       "nivel": 7
+    },
+    {
+      "id": "coroa",
+      "nivel": 15
     }
   ],
   "_doc_pratos_novos": "Pratos do Duet depois da pizza, feitos na bancada do lanche (src/ramos/lanchonete/pratos.gd): cachorro-quente no nível 3 (pão de cachorro cortado na tábua, salsicha na frigideira do fogão, molhos das bisnagas), balde de asinhas no 4 (asinhas na fritadeira, 4 por balde) e pastel no 5 (massa, recheio, fecha e frita). Ficam fora das cubas: pão, balde e massa em potinhos; salsicha e asinha no congelador.",

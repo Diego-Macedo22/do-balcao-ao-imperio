@@ -4,6 +4,7 @@ extends Node3D
 ## computador), canteiro de obra, o prédio da filial pronta e a porta dela, por onde se entra e se troca de unidade.
 ## A placa é uma malha só, dividida por todos os lotes, e some de longe (visibility_range).
 
+const LETREIRO_NOBRE := Vector3(0, 3.42, 9.7)  # no palacete o nome vai no frontão do portal
 const FRENTE := 9.7  # do meio do lote até a placa: na calçada, por fora da cerca e ao lado do portão
 const ROXO := Color("#7B4BB7")
 const VISTA_PLACA := 85.0
@@ -94,14 +95,14 @@ func _canteiro(lote: Node3D, id: String) -> void:
 func _predio(lote: Node3D, id: String) -> void:
 	var u := Imperio.unidade(id)
 	var porte := str(u.get("porte", "lanchonete"))
-	var larg: float = {"lanchonete": 9.4, "restaurante": 11.4, "casarao": 14.0}.get(porte, 9.4)
+	var larg: float = {"lanchonete": 9.4, "restaurante": 11.4, "casarao": 14.0, "palacete": 14.0}.get(porte, 9.4)
 	var andares := 2 if Obra.liberado_em(Imperio.campo(id, "obra"), "andar2") else 1
 	if Obra.liberado_em(Imperio.campo(id, "obra"), "andar3"):
-		andares = 3
+		andares = 4 if Obra.liberado_em(Imperio.campo(id, "obra"), "andar4") else 3
 	var cor := Color("#F0E2C8")
 	var tinta := str((Imperio.campo(id, "layout") as Dictionary).get("pintura", ""))
 	cor = {"menta": Color("#BFE3CC"), "pessego": Color("#F7CBAA"), "ceu": Color("#BCDDF0"), "lilas": Color("#D6C8EC"), "rosa_pastel": Color("#F5C9D2")}.get(tinta, cor)
-	lote.add_child(_malha("predio_%s_%d_%s" % [porte, andares, tinta], _malha_predio.bind(larg, andares, cor), VISTA_PREDIO))
+	lote.add_child(_malha("predio_%s_%d_%s" % [porte, andares, tinta], _malha_predio.bind(larg, andares, cor, porte == "palacete"), VISTA_PREDIO))
 	var corpo := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var f := BoxShape3D.new()
@@ -110,7 +111,7 @@ func _predio(lote: Node3D, id: String) -> void:
 	cs.position = Vector3(0, 1.6 * andares, 1.0)
 	corpo.add_child(cs)
 	lote.add_child(corpo)
-	var nome := _letra(lote, Imperio.nome(id), 0.62, Vector3(0, 2.86, 7.36), Color("#FFF4E0"))
+	var nome := _letra(lote, Imperio.nome(id), 0.62, LETREIRO_NOBRE if porte == "palacete" else Vector3(0, 2.86, 7.36), Color("#FFF4E0"))
 	nome.visibility_range_end = 160.0
 	_porta(lote, id, Vector3(0, 0, 7.1))
 
@@ -207,7 +208,7 @@ static func _malha_canteiro(st: SurfaceTool) -> void:
 	_bloco(st, Vector3(1.0, 0.5, 0.5), Vector3(-1.2, 4.6, -5.0), Color("#A8552F"))
 
 
-static func _malha_predio(st: SurfaceTool, larg: float, andares: int, cor: Color) -> void:
+static func _malha_predio(st: SurfaceTool, larg: float, andares: int, cor: Color, nobre := false) -> void:
 	var rodape := cor.darkened(0.35)
 	var vidro := Color("#8FC3D9")
 	var moldura := Color("#FFF6E8")
@@ -230,7 +231,7 @@ static func _malha_predio(st: SurfaceTool, larg: float, andares: int, cor: Color
 	_bloco(st, Vector3(2.1, 2.3, 0.12), Vector3(0, 1.15, 7.02), moldura)
 	_bloco(st, Vector3(1.8, 2.1, 0.14), Vector3(0, 1.05, 7.04), Color("#8A4B2E"))
 	_bloco(st, Vector3(1.3, 1.0, 0.16), Vector3(0, 1.45, 7.05), vidro)
-	_bloco(st, Vector3(minf(larg - 1.0, 7.6), 0.72, 0.2), Vector3(0, 2.86, 7.2), Color("#C7402D"))
+	_bloco(st, Vector3(minf(larg - 1.0, 7.6), 0.72, 0.2), LETREIRO_NOBRE - Vector3(0, 0, 0.16) if nobre else Vector3(0, 2.86, 7.2), Color("#C7402D"))
 	var n := int(larg / 0.5)
 	for k in n:  # toldo listrado, caído pra frente
 		_bloco(st, Vector3(larg / n, 0.1, 1.1), Vector3((k + 0.5) * larg / n - larg / 2.0, 2.38, 7.5), Color("#E4572E") if k % 2 == 0 else Color("#FFF6E8"))
@@ -238,6 +239,25 @@ static func _malha_predio(st: SurfaceTool, larg: float, andares: int, cor: Color
 	_bloco(st, Vector3(larg, 0.5, 0.2), Vector3(0, topo + 0.25, 6.9), cor.darkened(0.12))
 	for s in [-1.0, 1.0]:
 		_bloco(st, Vector3(0.2, 0.5, 12.0), Vector3(s * (larg / 2.0 - 0.1), topo + 0.25, 1.0), cor.darkened(0.12))
+	if nobre:  # palacete: colunas claras de alto a baixo, friso dourado e uma torre com cúpula no meio
+		var ouro := Color("#F2C04A")
+		for x in [-0.49, -0.17, 0.17, 0.49]:
+			_bloco(st, Vector3(0.46, topo - 3.2, 0.4), Vector3(x * larg, 3.2 + (topo - 3.2) / 2.0, 7.12), moldura)
+			_bloco(st, Vector3(0.66, 0.26, 0.56), Vector3(x * larg, topo - 0.12, 7.14), ouro)
+		_bloco(st, Vector3(4.4, 0.3, 2.6), Vector3(0, 0.15, 8.2), Color("#CFC4B4"))  # portal: degraus, colunas e frontão
+		for x in [-1.7, 1.7]:
+			_bloco(st, Vector3(0.42, 2.9, 0.42), Vector3(x, 1.7, 8.9), moldura)
+			_bloco(st, Vector3(0.6, 0.24, 0.6), Vector3(x, 3.05, 8.9), ouro)
+		_bloco(st, Vector3(4.6, 0.4, 2.5), Vector3(0, 3.35, 8.2), moldura)
+		_bloco(st, Vector3(4.8, 0.16, 2.7), Vector3(0, 3.6, 8.2), ouro)
+		_bloco(st, Vector3(larg + 0.5, 0.2, 12.5), Vector3(0, topo + 0.1, 1.0), ouro)
+		_bloco(st, Vector3(4.6, 2.4, 3.8), Vector3(0, topo + 1.4, 4.6), cor.lightened(0.18))
+		_janela(st, Vector3(0, topo + 1.4, 6.5), Vector2(2.2, 1.4), moldura, vidro)
+		for k in 5:
+			var w := 5.0 - k * 0.95
+			_bloco(st, Vector3(w, 0.42, w * 0.84), Vector3(0, topo + 2.8 + k * 0.4, 4.6), ouro if k % 2 == 0 else rodape)
+		_bloco(st, Vector3(0.12, 1.4, 0.12), Vector3(0, topo + 5.2, 4.6), ouro)
+		_bloco(st, Vector3(1.1, 0.6, 0.05), Vector3(0.57, topo + 5.6, 4.6), Color("#C7402D"))
 	_bloco(st, Vector3(1.6, 0.9, 1.2), Vector3(-larg * 0.25, topo + 0.45, -2.5), Color("#B9C0C4"))
 	_bloco(st, Vector3(0.6, 1.3, 0.6), Vector3(larg * 0.28, topo + 0.65, -3.4), Color("#A8552F"))
 

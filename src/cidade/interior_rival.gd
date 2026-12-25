@@ -22,6 +22,8 @@ var _m := [PackedVector3Array(), PackedVector3Array(), PackedColorArray()]
 var _fala := 0
 var _bigode: Node3D
 var _balao: Label3D
+var _proibido: Label3D  # a placa do balcão: muda quando vira sócio
+var _conversou := false  # já ouviu o preço da sociedade
 var _corpo := StaticBody3D.new()
 
 
@@ -114,7 +116,7 @@ func _balcao() -> void:
 	_bloco(Vector3(1.6, 0.93, -2.6), Vector3(4.8, 0.08, 0.95), OURO)
 	for i in 5:
 		_bloco(Vector3(-0.3 + i * 0.95, 0.45, -2.19), Vector3(0.42, 0.62, 0.04), OURO if i % 2 == 0 else CREME)
-	_placa(Vector3(1.6, 0.47, -2.15), 0.17, "rival_dentro_proibido", VERMELHO, Vector2(3.2, 0.34))
+	_proibido = _placa(Vector3(1.6, 0.47, -2.15), 0.17, "rival_dentro_socio" if Projetos.socio_do_bigode() else "rival_dentro_proibido", VERMELHO, Vector2(3.2, 0.34))
 	# o cardápio na parede do fundo: quadro grande, preço maior ainda
 	_bloco(Vector3(1.6, 2.2, -4.94), Vector3(3.9, 2.0, 0.1), OURO)
 	_bloco(Vector3(1.6, 2.2, -4.9), Vector3(3.7, 1.8, 0.1), Color("#2B1838"))
@@ -135,6 +137,7 @@ func _trono(p: Vector3) -> void:
 		MobiliarioCidade._tronco(_m, p + Vector3(s * 0.45, 2.15, -0.75), 0.09, 0.0, 0.35, 6, OURO)
 	MobiliarioCidade._tronco(_m, p + Vector3(0, 2.15, -0.75), 0.13, 0.0, 0.5, 6, OURO)
 	_placa(p + Vector3(0, 0.12, 1.03), 0.11, "rival_dentro_vip", ROXO_ESCURO, Vector2(1.9, 0.17))
+	PontoToque.criar(self, Vector3(1.2, 2.0, 1.1), p + Vector3(0, 1.2, -0.3), _texto_sociedade, _propor)
 
 
 ## O retrato: três metros quadrados de bigode.
@@ -181,10 +184,11 @@ func _porta() -> void:
 		func(j: Jogador) -> void: rival.sair(j))
 
 
-func _placa(p: Vector3, alto: float, chave: String, fundo: Color, tam: Vector2) -> void:
+func _placa(p: Vector3, alto: float, chave: String, fundo: Color, tam: Vector2) -> Label3D:
 	_bloco(p, Vector3(tam.x, tam.y, 0.05), fundo)
 	var l := _texto(p + Vector3(0, 0, 0.035), alto, Dados.t(chave), CREME)
 	l.pixel_size = minf(l.pixel_size, tam.x * 0.94 / (64.0 * 0.58 * maxf(1.0, l.text.length())))
+	return l
 
 
 func _texto(p: Vector3, alto: float, texto: String, cor: Color) -> Label3D:
@@ -259,7 +263,33 @@ func _gente() -> void:
 
 # --- O que dá pra fazer aqui ---------------------------------------------------------------------
 
+## Nível 14: a proposta de sociedade é no trono dele. O primeiro toque é a conversa; o segundo assina.
+func _texto_sociedade() -> String:
+	if Projetos.socio_do_bigode() or not Imperio.liberado("bigode"):
+		return ""
+	return Dados.t("acao_rival_assinar" if _conversou else "acao_rival_propor", {"v": AppKit.dinheiro(Projetos.preco("bigode"))})
+
+
+func _propor(_j: Jogador) -> void:
+	if _texto_sociedade() == "":
+		return
+	if not _conversou:
+		_conversou = true
+		dizer(Dados.t("rival_fala_proposta", {"v": AppKit.dinheiro(Projetos.preco("bigode"))}))
+		return
+	if not Projetos.fazer("bigode"):
+		Eventos.avisar(Projetos.motivo("bigode"), "ruim")
+		return
+	Visuais.tocar("comemoracao")
+	Eventos.avisar(Dados.t("projeto_bigode_feito"), "bom")
+	dizer(Dados.t("rival_fala_assinou"))
+	_proibido.text = Dados.t("rival_dentro_socio")
+	rival.atualizar()
+
+
 func _texto_espiar() -> String:
+	if Projetos.socio_do_bigode():
+		return "!" + Dados.t("acao_rival_socio_nao_esconde")
 	return Dados.t("acao_rival_espiar") if DiaEspecial.pode_espiar() else "!" + Dados.t("acao_rival_ja_espiou")
 
 
@@ -274,7 +304,9 @@ func _espiar(_j: Jogador) -> void:
 ## O Bigode solta uma: do dia (vitória, espionagem) ou da coleção, em rodízio.
 func falar() -> String:
 	var chave := "rival_fala_%d" % (_fala % FALAS + 1)
-	if _fala == 0 and int(Jogo.rival.get("vitorias", 0)) > 0:
+	if Projetos.socio_do_bigode():
+		chave = "rival_fala_socio_%d" % (_fala % 3 + 1)
+	elif _fala == 0 and int(Jogo.rival.get("vitorias", 0)) > 0:
 		chave = "rival_fala_perdendo"
 	elif _fala == 0 and DiaEspecial.jogada_rival() == "boato":
 		chave = "rival_fala_boato"
