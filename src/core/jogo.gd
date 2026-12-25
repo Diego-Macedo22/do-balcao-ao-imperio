@@ -31,6 +31,7 @@ var tema_amanha := ""  # cozinha do dia temático já pago
 var tema_dia := -99  # último dia temático
 var dicas_ligadas := true
 var gestos_vistos: Dictionary = {}  # gesto de minijogo que a mão fantasma já ensinou
+var aulas_obra: Dictionary = {}  # aula do modo Obra (TutorialObra) -> true (feita) ou "pulada"; "_desligadas": não aparecem sozinhas
 var dicas_vistas: Dictionary = {}  # dica contextual (Dicas) -> true
 var tutorial_feito := false  # passou (ou pulou) o tutorial da primeira partida
 var demo := false  # partida de demonstração: começa com dinheiro e nível pra testar tudo
@@ -90,6 +91,7 @@ func novo_jogo(p_personagem: String, com_dia_zero := false) -> void:
 	tema_dia = -99
 	dicas_ligadas = true
 	dicas_vistas = {}
+	aulas_obra = {}
 	demo = false
 	receitas_vistas = []
 	contadores = {}
@@ -871,7 +873,7 @@ func para_dict() -> Dictionary:
 		"layout": layout, "encomendas": encomendas, "ingredientes_entrega": ingredientes_entrega,
 		"xp": xp, "liberados": liberados, "equipamentos": equipamentos, "novidades": novidades,
 		"fixos": fixos, "tutorial_feito": tutorial_feito, "cardapio_fora": cardapio_fora, "maestria": maestria, "selos": selos, "tema_amanha": tema_amanha, "tema_dia": tema_dia,
-		"dicas_ligadas": dicas_ligadas, "gestos_vistos": gestos_vistos, "dicas_vistas": dicas_vistas, "demo": demo,
+		"dicas_ligadas": dicas_ligadas, "gestos_vistos": gestos_vistos, "dicas_vistas": dicas_vistas, "aulas_obra": aulas_obra, "demo": demo,
 		"receitas_vistas": receitas_vistas, "contadores": contadores, "conquistas": conquistas,
 		"precortado": precortado, "chapeu": chapeu,
 		"evento_dia": evento_dia, "rival": rival, "especial": especial, "extrato": extrato,
@@ -909,6 +911,7 @@ func de_dict(d: Dictionary) -> void:
 	tema_dia = int(d.get("tema_dia", -99))
 	dicas_ligadas = bool(d.get("dicas_ligadas", true))
 	dicas_vistas = d.get("dicas_vistas", {})
+	aulas_obra = d.get("aulas_obra", {})
 	tutorial_feito = bool(d.get("tutorial_feito", true))  # save antigo: já sabe jogar
 	demo = bool(d.get("demo", false))
 	receitas_vistas = d.get("receitas_vistas", [])

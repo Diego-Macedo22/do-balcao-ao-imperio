@@ -245,6 +245,7 @@ func _montar_loja() -> void:
 	layout = Jogo.layout
 	if layout.is_empty() or int(layout.get("versao", 1)) < int(inicial.get("versao", 1)):
 		layout = inicial  # save com a loja antiga (antes da loja menor que amplia): começa da nova
+	Paredes.arrumar_layout(layout)
 	piso = _montar_piso()
 	_peca_fixa("rua", "calcada", Vector3(0, -0.2, 10.0), Vector3(20, 0.2, 6), Color("#9A9A9A"))
 	rua = [_peca_fixa("rua", "asfalto", Vector3(0, -0.3, 15.6), Vector3(60, 0.2, 5.2), Color("#4A4A50")),
@@ -261,6 +262,7 @@ func _montar_loja() -> void:
 		colocar_peca(dados_peca)
 	_montar_teto()  # depois das peças: o vão das escadas sai da laje
 	_completar_parede_cozinha()
+	Paredes.ajustar_pontas(self)
 	reconstruir_navegacao()
 
 
@@ -397,6 +399,10 @@ func motivo_mover_parede_cozinha(dz: float) -> String:
 	if novo < r.position.y + float(cfg_obra.get("cozinha_min", 1.6)) or novo > r.end.y - float(cfg_obra.get("salao_min", 5.0)):
 		return "motivo_parede_limite"
 	var fileira := _fileira_cozinha()
+	var coladas := Paredes.encostadas(self, true, z_cozinha())
+	if not Paredes.pode_seguir(coladas, z_cozinha(), novo):
+		return "motivo_parede_encolhe"
+	fileira.append_array(coladas.map(func(e): return e["obj"]))
 	for obj in pecas:
 		if not is_instance_valid(obj) or obj in fileira or obj.id_peca in CASCA or obj.position.y > 0.3 \
 				or Construcao.nao_ocupa_chao(obj.id_peca):
@@ -415,9 +421,11 @@ func mover_parede_cozinha(dz: float) -> bool:
 	var preco := float(Dados.construcao.get("obra", {}).get("preco_empurrar", 100))
 	if not Jogo.gastar(preco, "compras"):
 		return false
+	var coladas := Paredes.encostadas(self, true, z_cozinha())
 	for obj in _fileira_cozinha():
 		obj.position.z += dz
 		_atualizar_dados_peca(obj)
+	Paredes.seguir(self, coladas, z_cozinha(), z_cozinha() + dz)  # parede de cômodo encostada cresce ou encolhe com ela
 	layout["z_cozinha"] = snappedf(z_cozinha() + dz, 0.01)
 	Efeitos.poeira(self, Vector3(0, 0, z_cozinha()))
 	Visuais.tocar("estrela_charme")
@@ -447,6 +455,7 @@ func ampliar() -> bool:
 	if prox.is_empty() or Jogo.nivel < int(prox.get("nivel", 1)) or not Jogo.gastar(float(prox.get("preco", 0)), "compras"):
 		return false
 	var antes := retangulo_lote()
+	var nas_bordas := [Paredes.encostadas(self, false, antes.position.x), Paredes.encostadas(self, false, antes.end.x), Paredes.encostadas(self, true, z_cozinha())]
 	layout["ampliacao"] = int(layout.get("ampliacao", 0)) + 1
 	layout["lote"] = (prox["lote"] as Dictionary).duplicate(true)
 	# a loja cresce pra trás também: a cozinha fica mais funda e tudo dela vai junto com a parede do fundo
@@ -467,6 +476,12 @@ func ampliar() -> bool:
 	_luzes_teto.clear()
 	_montar_teto()
 	_completar_parede_cozinha(Vector2(antes.position.x, antes.end.x))
+	# parede que encostava na de fora chega até a nova (senão o cômodo ficava aberto); na cozinha, até a parede que ficou
+	var depois := retangulo_lote()
+	Paredes.seguir(self, nas_bordas[0].filter(func(e): return not e["obj"] in _fileira_cozinha()), antes.position.x, depois.position.x)
+	Paredes.seguir(self, nas_bordas[1].filter(func(e): return not e["obj"] in _fileira_cozinha()), antes.end.x, depois.end.x)
+	Paredes.seguir(self, nas_bordas[2].filter(func(e): return e["na_b"] and absf(dz) > 0.01), z_cozinha() + dz, z_cozinha())
+	Paredes.ajustar_pontas(self)
 	reconstruir_navegacao()
 	Visuais.tocar("estrela_charme")
 	Eventos.avisar(Dados.t("aviso_ampliou"), "bom")
@@ -847,6 +862,8 @@ func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
 		return null
 	var obj := _nova_peca(str(cat.get("script", "")))
 	var t: Array = cat["tamanho"]
+	if id == "parede" and dados_peca.has("comp"):
+		t = [float(dados_peca["comp"]), t[1], t[2]]  # trecho de parede no comprimento que ele fechou (Paredes)
 	var casca := _casca(id)
 	if not casca.is_empty():
 		t = [casca[1].x, casca[1].y, casca[1].z]
@@ -958,6 +975,8 @@ func reformar(tipo: String, id_reforma: String) -> bool:
 ## Opções da peça + a tinta própria de cada lado (modo obra), se o jogador pintou essa parede.
 func opcoes_da_instancia(cat: Dictionary, dados_peca: Dictionary, id := "") -> Dictionary:
 	var o := opcoes_peca(cat)
+	if cat.has("porta"):
+		o["porta"] = id
 	if o.has("ladrilho") and str(o["ladrilho"]).begins_with("parede_"):
 		if dados_peca.has("tinta_frente"):
 			o["ladrilho"] = "parede_" + str(dados_peca["tinta_frente"])
@@ -993,9 +1012,18 @@ func pintar_lado(obj: ObjetoLoja, lado: String, tinta: String) -> bool:
 	if str(d.get("tinta_" + lado, "")) == tinta:
 		return false
 	d["tinta_" + lado] = tinta
-	obj.refazer_visual(str(cat.get("categoria", "loja")), modelo_da_peca(obj.id_peca), opcoes_da_instancia(cat, d, obj.id_peca))
-	MalhaLeve.aplicar(obj.visual)
+	revestir(obj)
 	return true
+
+
+## Refaz o desenho da parede ou porta com as cores que estão nos dados dela.
+func revestir(obj: ObjetoLoja) -> void:
+	var cat := Dados.peca(obj.id_peca)
+	var d: Dictionary = obj.get_meta("dados")
+	obj.refazer_visual(str(cat.get("categoria", "loja")), modelo_da_peca(obj.id_peca), opcoes_da_instancia(cat, d, obj.id_peca))
+	if d.has("acabamento"):
+		Acabamentos.aplicar(obj.visual, d["acabamento"])
+	MalhaLeve.aplicar(obj.visual)
 
 
 ## Muda o acabamento de uma parte do móvel; `escolha` "" volta ao de fábrica. A cor vai no save com a peça.
@@ -1085,7 +1113,7 @@ func _nova_peca(script: String) -> ObjetoLoja:
 		"vitrine_extras": return VitrineExtras.new()
 		"decoracao_viva": return DecoracaoViva.new()
 		"decoracao_imperio": return DecoracaoImperio.new()
-		"porta_vaivem": return PortaVaivem.new()
+		"porta_parede": return PortaParede.new()
 		"prateleira_cozinha": return PrateleiraCozinha.new()
 	return ObjetoLoja.new()
 
@@ -1141,26 +1169,35 @@ func montar_nav(trocada: ObjetoLoja = null, xf := Transform3D(), ignorar: Array 
 	var n := Navegacao.new(r_lote.merge(r_rua).grow(0.5), float(Dados.construcao.get("grade", 0.5)))
 	# a faixa entre a loja e a calçada (a parede da frente) entra como andável; as paredes bloqueiam
 	n.limitar_a([r_lote.grow_individual(0, 0, 0, 0.5), r_rua.grow_individual(0, 0.5, 0, 0)])
+	_bloquear_portas(n, 0, ignorar)
 	for obj in pecas:
 		if not is_instance_valid(obj) or not obj.bloqueia or obj in ignorar or obj.position.y > 2.5:
 			continue
-		var folga := float(Dados.peca(obj.id_peca).get("folga_nav", Navegacao.FOLGA))
 		if obj == trocada:
-			n.bloquear(xf.origin, obj.tamanho, xf.basis.get_euler().y, folga)
+			n.bloquear_peca(obj.id_peca, xf.origin, obj.tamanho, xf.basis.get_euler().y)
 		else:
-			n.bloquear(obj.global_position, obj.tamanho, obj.rotation.y, folga)
+			n.bloquear_peca(obj.id_peca, obj.global_position, obj.tamanho, obj.rotation.y)
 	return n
+
+
+## Porta com lado fixo (de correr, automática): só o vão é passagem.
+func _bloquear_portas(n: Navegacao, andar: int, ignorar: Array = []) -> void:
+	for o in pecas:
+		if o is PortaParede and is_instance_valid(o) and not o in ignorar and andar_de(o.position.y) == andar:
+			for f in PortaParede.faixas_solidas(o.id_peca, o.tamanho.x):
+				n.bloquear_parede(o.global_position + o.global_basis.x * ((f[0] + f[1]) / 2.0), f[1] - f[0], o.rotation.y)
 
 
 ## A grade de um andar de cima: a laje inteira, menos o vão das escadas e as peças de lá.
 func _montar_nav_de_cima(n: int) -> Navegacao:
 	var r := retangulo_lote()
 	var g := Navegacao.new(r, float(Dados.construcao.get("grade", 0.5)))
+	_bloquear_portas(g, n)
 	for o in passagens(n):
 		g.bloquear(o.global_position, o.tamanho, o.rotation.y, 0.1)
 	for o in pecas:
 		if is_instance_valid(o) and o.bloqueia and o.position.y > 2.5 and andar_de(o.position.y) == n:
-			g.bloquear(o.global_position, o.tamanho, o.rotation.y, float(Dados.peca(o.id_peca).get("folga_nav", Navegacao.FOLGA)))
+			g.bloquear_peca(o.id_peca, o.global_position, o.tamanho, o.rotation.y)
 	return g
 
 
@@ -1485,6 +1522,7 @@ func essencial(o: ObjetoLoja) -> bool:
 ## Um móvel mudou de lugar: refaz caminhos e filas, todo mundo recalcula a rota, e salva.
 func layout_mudou() -> void:
 	Jogo.layout = layout
+	Paredes.ajustar_pontas(self)
 	_rever_principais()
 	var assinatura := str(andares()) + str((passagens(1) + passagens(2) + passagens(3)).map(func(e): return [e.position, snappedf(e.rotation.y, 0.01)]))
 	if assinatura != _assinatura_escadas:
@@ -1498,7 +1536,7 @@ func layout_mudou() -> void:
 			c.recalcular_rota()
 	for f in funcionarios_nos:
 		_funcionario_se_ajeita(f)
-	avaliar_fluxo(is_inside_tree() and Jogo.fase != "balanco")
+	avaliar_fluxo(is_inside_tree() and Jogo.fase != "balanco" and modo_obra == null)  # na obra, quem avisa é ModoObra.fechar
 	Jogo.salvar()
 
 

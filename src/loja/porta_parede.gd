@@ -1,0 +1,232 @@
+class_name PortaParede
+extends ObjetoLoja
+## Porta instalada numa parede de dentro: o pedaço de parede com o vão (na cor de cada lado, como as outras paredes), a
+## moldura e as folhas, que abrem sozinhas pra quem chega. É uma peça só: mover, trocar ou vender leva tudo junto.
+## Quem abre o lugar na parede e fecha de volta é Paredes. Cada modelo descreve a porta em data/construcao.json:
+##   "porta": {"vao": [largura, altura], "centro": x do vão, "moldura": glb, "tipo": como abre, "folhas": [[glb, x, lado]],
+##             "livre": [x0, x1] por onde se passa, "curso": quanto a de correr anda}
+## tipo: "gira" (pro lado contrário de quem chega), "balanca" (vai-e-vem), "corre" e "aberta" (arco, sem folha).
+
+const DISTANCIA := 1.35
+const ABERTURA := 1.5  # radianos
+const VELOCIDADE := 7.0
+
+var _cfg := {}
+var _folhas: Array = []  # [nó, x fechado, lado]
+var _parede: Node3D
+var _abertura := 0.0
+var _sentido := 1.0
+var _alvo := 0.0
+var _olhar := 0.0
+
+static var _malhas := {}
+
+
+func preparar() -> void:
+	# o que sobra de parede dos lados do vão é sólido (porta de correr, automática)
+	for f in PortaParede.faixas_solidas(id_peca, tamanho.x):
+		var corpo := StaticBody3D.new()
+		corpo.collision_mask = 0
+		var forma := CollisionShape3D.new()
+		var caixa := BoxShape3D.new()
+		caixa.size = Vector3(f[1] - f[0], tamanho.y, tamanho.z)
+		forma.shape = caixa
+		corpo.position = Vector3((f[0] + f[1]) / 2.0, tamanho.y / 2.0, 0)
+		corpo.add_child(forma)
+		add_child(corpo)
+
+
+static func dados_porta(id: String) -> Dictionary:
+	return Dados.peca(id).get("porta", {})
+
+
+## [x0, x1] de cada pedaço da porta por onde não se passa (só os que dão pra trombar).
+static func faixas_solidas(id: String, comp: float) -> Array:
+	var livre: Array = dados_porta(id).get("livre", [])
+	if livre.is_empty():
+		return []
+	return [[-comp / 2.0, float(livre[0])], [float(livre[1]), comp / 2.0]].filter(func(f): return f[1] - f[0] > 0.25)
+
+
+func _desenho_proprio(opcoes: Dictionary) -> Node3D:
+	_folhas.clear()
+	return PortaParede.desenhar(str(opcoes.get("porta", "parede_porta")), opcoes, tamanho, self)
+
+
+## O desenho inteiro da porta (a loja, a miniatura do catálogo e a vitrine usam o mesmo). `dona` recebe as folhas pra mexer.
+static func desenhar(id: String, opcoes: Dictionary, t: Vector3, dona: PortaParede = null) -> Node3D:
+	var cfg := dados_porta(id)
+	var raiz := Node3D.new()
+	raiz.name = "Visual"
+	var frente := str(opcoes.get("ladrilho", "parede_creme_cozy"))
+	var parede := MeshInstance3D.new()
+	parede.name = "ParedeComVao"
+	var vao: Array = cfg.get("vao", [0.9, 2.3])
+	parede.mesh = malha_com_vao(frente, str(opcoes.get("ladrilho_tras", frente)), t, float(vao[0]), float(vao[1]), float(cfg.get("centro", 0.0)))
+	raiz.add_child(parede)
+	if cfg.has("moldura"):
+		raiz.add_child(_parte(str(cfg["moldura"])))
+	if dona != null:
+		dona._cfg = cfg
+		dona._parede = parede
+	for f: Array in cfg.get("folhas", []):
+		var pivo := Node3D.new()
+		pivo.position = Vector3(float(f[1]), float(cfg.get("alto_folha", 0.0)), float(cfg.get("z_folha", 0.0)))
+		var v := _parte(str(f[0]))
+		v.scale.x = float(cfg.get("escala_folha", 1.0))
+		if float(f[2]) < 0.0 and f.size() < 4:
+			v.rotation.y = PI  # a folha da direita é a mesma, virada (a não ser que já venha "pronta")
+		pivo.add_child(v)
+		raiz.add_child(pivo)
+		if dona != null:
+			dona._folhas.append([pivo, float(f[1]), float(f[2])])
+	return raiz
+
+
+static func _parte(id: String) -> Node3D:
+	var v := Visuais.modelo("construcao", id, "", Vector3(0.4, 1.0, 0.05), {"cor": Color("#B98A5C")})
+	v.name = id
+	return v
+
+
+## Obra vista de cima: só a parede baixa. A moldura e a folha ficam em pé, pra se ver de longe onde tem porta.
+func nos_da_parede() -> Node3D:
+	return _parede
+
+
+# --- Abrir --------------------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	if _folhas.is_empty():
+		set_process(false)
+		return
+	_olhar -= delta
+	if _olhar <= 0.0:
+		_olhar = 0.08
+		_alvo = 1.0 if _tem_gente() else 0.0
+	if is_equal_approx(_abertura, _alvo):
+		return
+	_abertura = lerpf(_abertura, _alvo, minf(1.0, VELOCIDADE * delta))
+	if absf(_abertura - _alvo) < 0.003:
+		_abertura = _alvo
+	_por_folhas()
+
+
+func _por_folhas() -> void:
+	for f: Array in _folhas:
+		var no: Node3D = f[0]
+		if str(_cfg.get("tipo", "gira")) == "corre":
+			no.position.x = float(f[1]) + _abertura * float(_cfg.get("curso", 0.45)) * -float(f[2])
+		else:
+			no.rotation.y = _abertura * ABERTURA * _sentido * float(f[2])
+
+
+func _tem_gente() -> bool:
+	if loja == null or has_meta("em_obra"):
+		return false
+	for lista in [[loja.jogador], loja.funcionarios_nos, loja.clientes]:
+		for p in lista:
+			if not is_instance_valid(p):
+				continue
+			var l := to_local((p as Node3D).global_position) - Vector3(float(_cfg.get("centro", 0.0)), 0, 0)
+			if absf(l.y) < 1.5 and absf(l.x) < float((_cfg.get("vao", [0.9]) as Array)[0]) / 2.0 + 0.4 and absf(l.z) < DISTANCIA:
+				if _abertura < 0.05:
+					_sentido = 1.0 if l.z >= 0.0 else -1.0  # abre pro lado contrário e não volta em cima de quem passa
+				return true
+	return false
+
+
+# --- A parede com o vão -------------------------------------------------------------------
+
+## O mesmo módulo das paredes lisas, repetido e recortado em volta do vão. Uma cor de cada lado.
+static func malha_com_vao(frente: String, tras: String, t: Vector3, vao_l: float, vao_h: float, centro: float) -> ArrayMesh:
+	var chave := "%s|%s|%s|%.2f|%.2f|%.2f|%s" % [frente, tras, t, vao_l, vao_h, centro, Graficos.erro_ladrilho()]
+	if _malhas.has(chave):
+		return _malhas[chave]
+	var saida := ArrayMesh.new()
+	var partes := [[frente, 1.0]] if frente == tras else [[frente, 1.0], [tras, -1.0]]
+	for lado in partes:
+		_recortar(saida, str(lado[0]), 0.0 if partes.size() == 1 else float(lado[1]), t, Rect2(centro - vao_l / 2.0, -1.0, vao_l, vao_h + 1.0))
+	_malhas[chave] = saida
+	return saida
+
+
+static func _recortar(saida: ArrayMesh, ladrilho: String, lado: float, t: Vector3, vao: Rect2) -> void:
+	var c := Visuais.caminho("construcao", ladrilho)
+	if not ResourceLoader.exists(c):
+		c = Visuais.caminho("construcao", "parede_creme_cozy")
+	var base := Visuais._instanciar(c)
+	for mi: MeshInstance3D in base.find_children("*", "MeshInstance3D", true, false):
+		var m := Visuais._uv_de_parede_em_pe(mi.mesh)
+		var xf := Visuais._transform_ate(mi, base)
+		var caixa := xf * m.get_aabb()
+		var n := maxi(1, roundi(t.x / caixa.size.x))
+		var passo := t.x / n
+		var esc := Vector3(passo / caixa.size.x, t.y / caixa.size.y, t.z / caixa.size.z)
+		for s in m.get_surface_count():
+			var arr := m.surface_get_arrays(s)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var nor: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+			var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+			var idx := PackedInt32Array(range(v.size()))
+			if arr[Mesh.ARRAY_INDEX] != null and not (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).is_empty():
+				idx = arr[Mesh.ARRAY_INDEX]
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			var algum := false
+			for i in n:
+				var x0 := -t.x / 2.0 + passo * (i + 0.5)
+				for k in range(0, idx.size(), 3):
+					var tri := []
+					for q in 3:
+						var p := xf * v[idx[k + q]] - caixa.get_center()
+						p = Vector3(p.x * esc.x + x0, (p.y + caixa.size.y / 2.0) * esc.y, p.z * esc.z)
+						tri.append([p, (xf.basis * nor[idx[k + q]]).normalized(), uv[idx[k + q]]])
+					var frente_z: float = (tri[0][1] as Vector3).z
+					if lado != 0.0:
+						if absf(frente_z) > 0.5 and signf(frente_z) != lado:
+							continue  # a face do outro lado é da outra cor
+						for q in tri:  # topo e pontas: metade pra cada cor
+							q[0].z = q[0].z / 2.0 + lado * t.z / 4.0
+					for pedaco in _fora_do_vao(tri, vao):
+						algum = true
+						for q in range(1, pedaco.size() - 1):
+							for w in [pedaco[0], pedaco[q], pedaco[q + 1]]:
+								st.set_normal(w[1])
+								st.set_uv(w[2])
+								st.add_vertex(w[0])
+			if algum:
+				st.index()
+				st.commit(saida)
+				var mat := mi.get_active_material(s)
+				saida.surface_set_material(saida.get_surface_count() - 1, mat if mat != null else m.surface_get_material(s))
+	base.free()
+
+
+## O polígono menos o retângulo do vão (x, y): o que fica à esquerda, à direita e em cima dele.
+static func _fora_do_vao(tri: Array, vao: Rect2) -> Array:
+	var r := []
+	var esq := _cortar(tri, 0, vao.position.x, -1.0)
+	var resto := _cortar(tri, 0, vao.position.x, 1.0)
+	var dir := _cortar(resto, 0, vao.end.x, 1.0)
+	var meio := _cortar(_cortar(resto, 0, vao.end.x, -1.0), 1, vao.end.y, 1.0)
+	for p in [esq, dir, meio]:
+		if p.size() >= 3:
+			r.append(p)
+	return r
+
+
+## Fica com o lado `sinal` do plano eixo = v (Sutherland-Hodgman).
+static func _cortar(pol: Array, eixo: int, v: float, sinal: float) -> Array:
+	var r := []
+	for i in pol.size():
+		var a: Array = pol[i]
+		var b: Array = pol[(i + 1) % pol.size()]
+		var da := ((a[0] as Vector3)[eixo] - v) * sinal
+		var db := ((b[0] as Vector3)[eixo] - v) * sinal
+		if da >= 0.0:
+			r.append(a)
+		if (da > 0.0001 and db < -0.0001) or (da < -0.0001 and db > 0.0001):
+			var k := da / (da - db)
+			r.append([(a[0] as Vector3).lerp(b[0], k), a[1], (a[2] as Vector2).lerp(b[2], k)])
+	return r

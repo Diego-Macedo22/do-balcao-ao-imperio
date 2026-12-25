@@ -58,6 +58,7 @@ func montar() -> void:
 	rever.name = "ReverDicas"
 	rever.pressed.connect(func():
 		Jogo.dicas_vistas = {}
+		Jogo.aulas_obra = {}
 		Jogo.gestos_vistos = {}
 		Jogo.dicas_ligadas = true
 		if loja.dicas != null:
@@ -98,6 +99,15 @@ func _mostrar(id: String) -> void:
 		h.add_child(v)
 		v.add_child(Tema.rotulo(Dados.t("ajuda_linha_" + l[0]), 17, Tema.DESTAQUE.darkened(0.2)))
 		v.add_child(Tema.rotulo(Dados.t(chave), 21))
+	if id == "obra" and loja.motivo_obra() == "":
+		var aulas := Tema.botao(Dados.t("ajuda_aulas_obra"), func():
+			fechar()
+			if loja.modo_obra != null or loja.abrir_obra():
+				loja.modo_obra.tutorial.abrir_lista(), Vector2(360, 60))
+		aulas.name = "AulasObra"
+		aulas.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		Tema.por_icone(aulas, "obra_aulas", 40)
+		_detalhe.add_child(aulas)
 	var alvo: Variant = Dicas.lugar_de(loja, id)
 	if alvo != null and Jogo.fase != "balanco":
 		var b := Tema.botao(Dados.t("ajuda_mostrar"), _me_mostre.bind(id), Vector2(300, 60))

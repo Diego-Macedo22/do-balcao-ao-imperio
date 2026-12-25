@@ -112,7 +112,7 @@ static func em_cima(no: Node3D, o: ObjetoLoja) -> bool:
 
 ## Por que a peça não pode ficar em `xf` com a loja funcionando ("" = pode). Vale depois da validação de encaixe
 ## (Construcao.validar). `nova`: ainda não estava na loja.
-static func motivo_lugar(loja: Loja, objeto: ObjetoLoja, id: String, tamanho: Vector3, xf: Transform3D) -> String:
+static func motivo_lugar(loja: Loja, objeto: ObjetoLoja, id: String, tamanho: Vector3, xf: Transform3D, ver_caminho := true) -> String:
 	if Construcao.nao_ocupa_chao(id) or not bool(Dados.peca(id).get("bloqueia", false)) or xf.origin.y > 0.5:
 		return ""
 	var viva := loja_viva(loja)
@@ -125,7 +125,7 @@ static func motivo_lugar(loja: Loja, objeto: ObjetoLoja, id: String, tamanho: Ve
 				continue
 			if Construcao._dentro(c._rota[-1], xf.origin, meia, giro):
 				return "motivo_lugar_cliente"
-	if (viva or id == "suporte_vassoura") and fecha_caminho(loja, objeto, id, tamanho, xf):
+	if ver_caminho and (viva or id == "suporte_vassoura") and fecha_caminho(loja, objeto, id, tamanho, xf):
 		return "motivo_caminho"
 	return ""
 
@@ -134,12 +134,21 @@ static func motivo_lugar(loja: Loja, objeto: ObjetoLoja, id: String, tamanho: Ve
 static func fecha_caminho(loja: Loja, objeto: ObjetoLoja, id: String, tamanho: Vector3, xf: Transform3D) -> bool:
 	var fora: Array = [objeto] if objeto != null else []
 	var com := loja.montar_nav(null, Transform3D(), fora)
-	com.bloquear(xf.origin, tamanho, xf.basis.get_euler().y, float(Dados.peca(id).get("folga_nav", Navegacao.FOLGA)))
+	com.bloquear_peca(id, xf.origin, tamanho, xf.basis.get_euler().y)
 	var hoje: Navegacao = loja.nav
 	for par in passagens(loja):
 		if hoje.ligado(par[0], par[1]) and not com.ligado(par[0], par[1]):
 			return true
 	return false
+
+
+## O mesmo, pra um plano inteiro de paredes de uma vez (Paredes.linha/comodo).
+static func fecha_com(loja: Loja, trechos: Array) -> bool:
+	var com := loja.montar_nav()
+	for t: Dictionary in trechos:
+		if float(t["y"]) < 0.5:
+			com.bloquear_parede(t["pos"], t["comp"], t["giro"])
+	return passagens(loja).any(func(par): return loja.nav.ligado(par[0], par[1]) and not com.ligado(par[0], par[1]))
 
 
 ## As passagens que a loja aberta não pode perder.

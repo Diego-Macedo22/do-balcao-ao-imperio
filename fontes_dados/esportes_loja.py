@@ -94,7 +94,7 @@ def planta(x0, x1, z0, ordem):
     x = x0 + .5
     while x < x1:
         if abs(x - ordem["porta"]) < .1:
-            p += [{"id": "parede_porta", "pos": [x, 0, -1.8]}, {"id": "porta_vaivem", "pos": [x, .3, -1.8]}]
+            p += [{"id": "parede_porta", "pos": [x, 0, -1.8]}]
         else:
             p.append({"id": "parede", "pos": [x, 0, -1.8]})
         x += 1

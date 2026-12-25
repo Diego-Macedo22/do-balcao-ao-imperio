@@ -271,6 +271,11 @@ func ladrilhar(categoria: String, id: String, tamanho: Vector3) -> Node3D:
 				pecas.append(Transform3D(escala, Vector3(x - centro.x * sx, tamanho.y - caixa.end.y, z - centro.z * sz)))
 	var raiz := Node3D.new()
 	raiz.name = "Visual"
+	if not pecas.is_empty():
+		var tudo: AABB = pecas[0] * caixa
+		for xf in pecas:
+			tudo = tudo.merge(xf * caixa)
+		raiz.set_meta("caixa", tudo)  # a medida certa mesmo sem placa de vídeo (o MultiMesh só sabe a dele desenhando)
 	for dados in malhas:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D

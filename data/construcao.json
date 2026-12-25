@@ -477,36 +477,16 @@
       "folga_nav": 0.0,
       "ladrilho": "parede_creme_cozy"
     },
-    "parede_porta": { "movel": true, "obra": true, "grupo": "obra", "preco": 180, "caixa": "g", "junto": {"id": "porta_vaivem", "pos": [0, 0.3, 0]},
-      "categoria": "construcao",
-      "tamanho": [
-        1.0,
-        3.0,
-        0.15
-      ],
-      "escala": [
-        1.0,
-        1.24,
-        1.0
-      ],
-      "cor": "#EFE6D2",
-      "interagivel": false,
-      "bloqueia": false,
-      "vazado": true,
-      "modelo": "parede_porta_creme"
-    },
-    "porta_vaivem": { "modelo": "porta_vaivem_esq",
-      "categoria": "construcao",
-      "tamanho": [
-        1.0,
-        1.5,
-        0.06
-      ],
-      "script": "porta_vaivem",
-      "interagivel": false,
-      "bloqueia": false,
-      "vazado": true
-    },
+    "parede_porta": {"movel": true, "obra": true, "grupo": "obra", "preco": 180, "caixa": "g", "categoria": "construcao", "tamanho": [1.0, 3.0, 0.15], "cor": "#EFE6D2", "script": "porta_parede", "interagivel": false, "bloqueia": false, "vazado": true, "ladrilho": "parede_creme_cozy", "modelo": "parede_porta_creme", "porta": {"vao": [0.9, 2.3], "moldura": "porta_vaivem_moldura", "tipo": "balanca", "folhas": [["porta_vaivem_esq", -0.42, 1], ["porta_vaivem_dir", 0.42, -1, "pronta"]], "alto_folha": 0.3, "escala_folha": 0.86}},
+    "porta_arco": {"movel": true, "obra": true, "grupo": "obra", "preco": 220, "caixa": "g", "categoria": "construcao", "tamanho": [2.0, 3.0, 0.15], "cor": "#EFE6D2", "script": "porta_parede", "interagivel": false, "bloqueia": false, "vazado": true, "ladrilho": "parede_creme_cozy", "porta": {"vao": [1.86, 2.7], "moldura": "porta_arco_moldura", "tipo": "aberta"}},
+    "porta_madeira": {"movel": true, "obra": true, "grupo": "obra", "preco": 150, "caixa": "g", "categoria": "construcao", "tamanho": [1.0, 3.0, 0.15], "cor": "#EFE6D2", "script": "porta_parede", "interagivel": false, "bloqueia": false, "vazado": true, "ladrilho": "parede_creme_cozy", "porta": {"vao": [0.9, 2.3], "moldura": "porta_madeira_moldura", "tipo": "gira", "folhas": [["porta_madeira_folha", -0.415, 1]]}},
+    "porta_saloon": {"movel": true, "obra": true, "grupo": "obra", "preco": 200, "caixa": "g", "categoria": "construcao", "tamanho": [1.0, 3.0, 0.15], "cor": "#EFE6D2", "script": "porta_parede", "interagivel": false, "bloqueia": false, "vazado": true, "ladrilho": "parede_creme_cozy", "porta": {"vao": [0.9, 2.3], "moldura": "porta_saloon_moldura", "tipo": "balanca", "folhas": [["porta_saloon_folha", -0.42, 1], ["porta_saloon_folha", 0.42, -1]]}},
+    "porta_vidro": {"movel": true, "obra": true, "grupo": "obra", "preco": 280, "caixa": "g", "categoria": "construcao", "tamanho": [1.0, 3.0, 0.15], "cor": "#EFE6D2", "script": "porta_parede", "interagivel": false, "bloqueia": false, "vazado": true, "ladrilho": "parede_creme_cozy", "porta": {"vao": [0.9, 2.3], "moldura": "porta_vidro_moldura", "tipo": "balanca", "folhas": [["porta_vidro_folha", -0.415, 1]]}},
+    "porta_moderna": {"movel": true, "obra": true, "grupo": "obra", "preco": 320, "caixa": "g", "categoria": "construcao", "tamanho": [1.0, 3.0, 0.15], "cor": "#EFE6D2", "script": "porta_parede", "interagivel": false, "bloqueia": false, "vazado": true, "ladrilho": "parede_creme_cozy", "porta": {"vao": [0.9, 2.3], "moldura": "porta_moderna_moldura", "tipo": "gira", "folhas": [["porta_moderna_folha", -0.415, 1]]}},
+    "porta_correr": {"movel": true, "obra": true, "grupo": "obra", "preco": 380, "caixa": "g", "categoria": "construcao", "tamanho": [2.0, 3.0, 0.15], "cor": "#EFE6D2", "script": "porta_parede", "interagivel": false, "bloqueia": false, "vazado": true, "ladrilho": "parede_creme_cozy", "porta": {"vao": [0.9, 2.3], "centro": -0.48, "livre": [-0.92, -0.04], "moldura": "porta_correr_moldura", "tipo": "corre", "curso": -0.95, "z_folha": 0.09, "folhas": [["porta_correr_folha", -0.98, 1]]}},
+    "porta_dupla": {"movel": true, "obra": true, "grupo": "obra", "preco": 540, "caixa": "g", "categoria": "construcao", "tamanho": [2.0, 3.0, 0.15], "cor": "#EFE6D2", "script": "porta_parede", "interagivel": false, "bloqueia": false, "vazado": true, "ladrilho": "parede_creme_cozy", "porta": {"vao": [1.86, 2.3], "moldura": "porta_dupla_moldura", "tipo": "gira", "folhas": [["porta_dupla_folha", -0.9, 1], ["porta_dupla_folha", 0.9, -1]]}},
+    "porta_automatica": {"movel": true, "obra": true, "grupo": "obra", "preco": 820, "caixa": "g", "categoria": "construcao", "tamanho": [2.0, 3.0, 0.15], "cor": "#EFE6D2", "script": "porta_parede", "interagivel": false, "bloqueia": false, "vazado": true, "ladrilho": "parede_creme_cozy", "porta": {"vao": [1.86, 2.42], "livre": [-0.45, 0.45], "moldura": "porta_automatica_moldura", "tipo": "corre", "curso": 0.43, "folhas": [["porta_automatica_folha", -0.455, 1], ["porta_automatica_folha", 0.455, -1]]}},
+    "porta_gala": {"movel": true, "obra": true, "grupo": "obra", "preco": 960, "caixa": "g", "categoria": "construcao", "tamanho": [2.0, 3.0, 0.15], "cor": "#EFE6D2", "script": "porta_parede", "interagivel": false, "bloqueia": false, "vazado": true, "ladrilho": "parede_creme_cozy", "porta": {"vao": [1.86, 2.7], "moldura": "porta_gala_moldura", "tipo": "gira", "folhas": [["porta_gala_folha", -0.9, 1], ["porta_gala_folha", 0.9, -1]]}},
     "janela_entrega": { "movel": true, "obra": true,
       "categoria": "construcao",
       "tamanho": [

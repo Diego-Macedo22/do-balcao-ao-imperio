@@ -424,6 +424,7 @@
     }
   },
   "moveis": {
+    "porta_saloon": 2, "porta_vidro": 2, "porta_moderna": 3, "porta_correr": 3, "porta_dupla": 4, "porta_automatica": 5, "porta_gala": 6,
     "maquina_cafe": 2,
     "elevador": 6,
     "fonte_salao": 11,

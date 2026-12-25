@@ -113,15 +113,15 @@ func _traduzir_conteudo(novo: Dictionary) -> void:
 
 
 ## Instrução que manda esperar o "verde" diz a cor que está mesmo na tela. Cheiro-verde e caldo verde são comida.
-const INSTRUCOES := ["mini_", "chef_", "tut_", "dica_", "ajuda_", "receitas_pass", "obra_dica", "corte_"]
+const INSTRUCOES := ["mini_", "chef_", "tut_", "dica_", "ajuda_", "receitas_pass", "obra_dica", "aula_", "corte_"]
 
 
 func _cor_na_tela(chave: String, texto: String) -> String:
 	if not INSTRUCOES.any(func(p): return chave.begins_with(p)):
 		return texto
-	if chave.begins_with("obra_dica"):  # na obra, o "não cabe" vermelho vira laranja
-		for par in [["vermelho", "laranja"], ["red", "orange"], ["rojo", "naranja"]]:
-			texto = texto.replace(par[0], par[1])
+	if chave.begins_with("obra_dica") or chave.begins_with("aula_"):  # na obra, o "não cabe" vermelho vira laranja
+		var par: Array = {"en": ["red", "orange"], "es": ["rojo", "naranja"]}.get(idioma, ["vermelho", "laranja"])
+		texto = RegEx.create_from_string("(?<![\\w-])%s(?![\\w-])" % par[0]).sub(texto, par[1], true)  # palavra inteira: "pared" não é "red"
 	var troca: Array = {"en": ["green", "blue"]}.get(idioma, ["verde", "azul"])
 	var r := RegEx.create_from_string("(?i)(?<![\\w-])%s(?![\\w-])" % troca[0])
 	var saida := ""

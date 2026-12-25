@@ -45,6 +45,22 @@ func bloquear(centro: Vector3, tam: Vector3, giro_y: float, folga: float = FOLGA
 		_astar.set_point_solid(c, true)
 
 
+## Parede fina: fecha sempre uma fileira de células, a mais perto da linha dela. Pelo tamanho de verdade (15 cm) a parede que
+## cai na divisa entre duas fileiras não pegava o centro de nenhuma, e todo mundo passava por dentro dela.
+func bloquear_parede(centro: Vector3, comp: float, giro_y: float) -> void:
+	var em_x := absf(sin(giro_y)) < 0.5
+	var c := centro - (Vector3(0, 0, 0.01) if em_x else Vector3(0.01, 0, 0))  # na divisa: a fileira de trás
+	bloquear(c, Vector3(comp, 1.0, tamanho - 0.001), giro_y, 0.0)
+
+
+## Bloqueia uma peça da loja, cada uma do seu jeito.
+func bloquear_peca(id: String, centro: Vector3, tam: Vector3, giro_y: float) -> void:
+	if bool(Dados.peca(id).get("obra", false)):  # parede e janela de dentro
+		bloquear_parede(centro, tam.x, giro_y)
+	else:
+		bloquear(centro, tam, giro_y, float(Dados.peca(id).get("folga_nav", FOLGA)))
+
+
 ## Células cujo centro cai dentro da caixa girada (expandida pela folga).
 func celulas_sob(centro: Vector3, tam: Vector3, giro_y: float, folga: float = 0.0) -> Array[Vector2i]:
 	var meia := Vector2(tam.x / 2.0 + folga, tam.z / 2.0 + folga)

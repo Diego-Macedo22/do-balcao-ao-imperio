@@ -73,6 +73,8 @@ static func modelo_peca(id: String) -> Node3D:
 	if cat.has("esconder"):
 		opcoes["esconder"] = cat["esconder"]
 	var v: Node3D = null
+	if cat.has("porta"):
+		return PortaParede.desenhar(id, {"ladrilho": str(cat.get("ladrilho", ""))}, tamanho)
 	if cat.has("ladrilho"):
 		v = Visuais.ladrilhar("construcao", str(cat["ladrilho"]), tamanho)
 	if v == null:
@@ -125,9 +127,11 @@ func mostrar_no(no: Node3D) -> void:
 	_palco.add_child(_peca)
 	var caixa := Vitrine.caixa_de(_peca)
 	_peca.position = -caixa.get_center()
-	var raio := maxf(caixa.size.length() * 0.5, 0.15)
+	var porta := bool(Dados.peca(_id).get("obra", false)) and _id != ""
+	# porta e janela: quase de frente (é uma chapa: de lado não se vê o modelo) e o quadro só da altura dela
+	var raio := maxf(caixa.size.y * 0.5 if porta else caixa.size.length() * 0.5, 0.15)
 	var dist := raio / sin(deg_to_rad(FOV * 0.5)) * 1.02
-	_camera.position = DIRECAO.normalized() * dist
+	_camera.position = (Vector3(0.42, 0.18, 1.5) if porta else DIRECAO).normalized() * dist
 	_camera.near = maxf(dist - raio * 2.0, 0.02)
 	_camera.far = dist + raio * 2.0
 	_camera.look_at(Vector3.ZERO)

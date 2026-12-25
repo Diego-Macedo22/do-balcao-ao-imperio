@@ -26,7 +26,11 @@ var apoiados: Array = []  # o que está em cima dela (ex.: a caixa registradora 
 var transform_alvo := Transform3D()  # onde vai ficar se colocar agora
 var motivo := ""  # "" = pode colocar; senão chave de texto do porquê não
 var sem_jogador := false  # modo obra (visto de cima): não confere onde o jogador está
+var em_plano := false  # um pedaço de um plano de paredes: quem confere a passagem é o plano inteiro (RegrasObra.fecha_com)
 var tamanho := Vector3.ONE
+var culpado: ObjetoLoja = null  # a peça que está no caminho, quando o motivo é uma delas
+var encaixe := {}  # porta: o lugar na parede (Paredes.encaixar) da última pose
+var _de_onde := {}  # porta levantada: o trecho que ela ocupava (volta a ser parede quando ela muda)
 
 var _fantasma: Node3D
 var _mat_ok: StandardMaterial3D
@@ -81,7 +85,8 @@ func levantar(obj: ObjetoLoja, j: Jogador) -> bool:
 	objeto = obj
 	id = obj.id_peca
 	tamanho = obj.tamanho
-	apoiados = _em_cima_de(obj)
+	_de_onde = Paredes.trecho(obj) if Paredes.eh_abertura(id) else {}
+	apoiados = [] if Paredes.eh(obj) else _em_cima_de(obj)
 	for o in [obj] + apoiados:
 		o.visible = false
 		o.set_meta("camada", o.collision_layer)
@@ -157,6 +162,9 @@ func colocar(j: Jogador) -> bool:
 	var giro := transform_alvo.basis.get_euler().y
 	var dados: Dictionary
 	var colocado: ObjetoLoja = objeto
+	var cor := {}
+	if Paredes.eh_abertura(id):  # a parede abre no lugar novo e fecha no antigo
+		cor = instalar_abertura(encaixe)
 	if objeto != null:
 		var antes := objeto.global_transform
 		objeto.global_position = pos
@@ -169,20 +177,17 @@ func colocar(j: Jogador) -> bool:
 			o.visible = true
 			o.collision_layer = int(o.get_meta("camada", 1))
 		_atualizar_entrada(objeto)
+		if Paredes.eh_abertura(id):
+			Paredes.vestir(loja, objeto, cor)
 	else:
 		loja.entregas.montada(id)
 		dados = {"id": id, "pos": [snappedf(pos.x, 0.01), snappedf(pos.y, 0.001), snappedf(pos.z, 0.01)],
 			"giro": snappedf(rad_to_deg(giro), 0.1)}
+		if not cor.is_empty():
+			dados.merge(Paredes.tintas_da_entrada(cor, dados["giro"]))
+			dados.erase("gratis")
 		loja.layout["pecas"].append(dados)
 		colocado = loja.colocar_peca(dados)
-		var junto: Dictionary = Dados.peca(id).get("junto", {})
-		if not junto.is_empty() and colocado != null:  # parede com porta: a porta vem montada nela
-			var pj: Array = junto.get("pos", [0, 0, 0])
-			var pg := colocado.global_transform * Vector3(float(pj[0]), float(pj[1]), float(pj[2]))
-			var dj := {"id": str(junto["id"]), "pos": [snappedf(pg.x, 0.01), snappedf(pg.y, 0.01), snappedf(pg.z, 0.01)],
-				"giro": snappedf(rad_to_deg(giro), 0.1)}
-			loja.layout["pecas"].append(dj)
-			loja.colocar_peca(dj)
 	Efeitos.poeira(loja, pos)
 	if colocado != null and colocado.visual != null:
 		Efeitos.pulinho(colocado.visual, 0.1)
@@ -190,6 +195,15 @@ func colocar(j: Jogador) -> bool:
 	j.esvaziar_mao()
 	loja.layout_mudou()
 	return true
+
+
+## Prepara a parede pra porta em `enc`: abre o lugar novo e, se ela veio de outro (`_de_onde`), fecha o antigo com parede.
+## Devolve as cores da parede onde ela entrou.
+func instalar_abertura(enc: Dictionary) -> Dictionary:
+	if not _de_onde.is_empty():
+		Paredes.fechar_lugar(loja, _de_onde, Paredes.tintas(objeto))
+		_de_onde = {}
+	return Paredes.abrir_lugar(loja, enc, objeto)
 
 
 ## Por que o móvel na mão não pode ser vendido ("" = pode). Sem o principal de cada função a loja para.
@@ -200,6 +214,8 @@ func motivo_nao_vender() -> String:
 		return ""  # móvel novo, ainda na caixa: pode
 	if not apoiados.is_empty():
 		return "venda_tem_coisa_em_cima"
+	if (objeto.get_meta("dados", {}) as Dictionary).get("gratis", false):
+		return "venda_aula"  # parede ou porta feita com o material grátis das aulas
 	if loja.essencial(objeto):
 		return "venda_essencial"
 	var iguais := 0
@@ -220,6 +236,8 @@ func vender(j: Jogador, valor: float) -> bool:
 	if motivo_nao_vender() != "":
 		return false
 	if objeto != null:
+		if not _de_onde.is_empty():
+			Paredes.fechar_lugar(loja, _de_onde, Paredes.tintas(objeto))  # vendeu a porta: a parede fecha
 		loja.pecas.erase(objeto)
 		if objeto is Expositor:  # a mercadoria não vai junto
 			Mercadoria.esvaziar(objeto.get_meta("dados"))
@@ -251,6 +269,9 @@ func cancelar() -> void:
 
 ## "" se dá pra colocar a peça em `xf`; senão a chave do texto do motivo.
 func validar(xf: Transform3D) -> String:
+	culpado = null
+	if Paredes.eh_abertura(id):
+		return _validar_abertura(xf)
 	if Construcao.vai_em_cima(id):
 		return _validar_em_cima(xf)
 	var centro := xf.origin
@@ -301,6 +322,12 @@ func validar(xf: Transform3D) -> String:
 			continue
 		if absf(outra.position.y - centro.y) > 0.3:
 			continue  # está em cima de algo (caixa no balcão), letreiro, verga, ou em outro andar
+		if id == "parede" and Paredes.eh(outra):  # parede encosta em parede: quina, T e cruz valem
+			var m := Paredes.conflito(Paredes.trecho_de(centro, giro, tamanho.x), Paredes.trecho(outra), false, outra.id_peca != "parede")
+			if m != "":
+				culpado = outra
+				return m
+			continue
 		if outra == loja.porta:
 			var meia_porta := Vector2(outra.tamanho.x / 2.0 + 0.2, 1.3)
 			if _sobrepoe(centro, meia, giro, outra.global_position, meia_porta, outra.rotation.y):
@@ -308,6 +335,7 @@ func validar(xf: Transform3D) -> String:
 			continue
 		var m2 := Vector2(outra.tamanho.x, outra.tamanho.z) / 2.0 - Vector2.ONE * FOLGA_SOBREPOR
 		if _sobrepoe(centro, meia - Vector2.ONE * FOLGA_SOBREPOR, giro, outra.global_position, m2, outra.rotation.y):
+			culpado = outra
 			return "motivo_ocupado"
 	# 3) alguém em pé ali
 	var pessoas: Array = ([] if sem_jogador and not RegrasObra.loja_viva(loja) else [loja.jogador]) + loja.clientes
@@ -322,7 +350,37 @@ func validar(xf: Transform3D) -> String:
 	# 4) de portas fechadas o caminho NÃO trava a construção (pedido do Diego): quem anda se adapta à loja
 	# (Navegacao.caminho acha o melhor caminho e, se a passagem fechar de vez, a pessoa se espreme). Com a loja
 	# aberta tem gente andando agora: não pode fechar passagem nem ocupar o lugar de quem está chegando.
-	return RegrasObra.motivo_lugar(loja, objeto, id, tamanho, xf)
+	return RegrasObra.motivo_lugar(loja, objeto, id, tamanho, xf, not em_plano)
+
+
+## Porta ou janela: só vale encaixada numa parede, com a passagem livre dos dois lados.
+func _validar_abertura(xf: Transform3D) -> String:
+	if not sem_jogador:
+		var jp := loja.jogador.global_position
+		if Vector2(xf.origin.x - jp.x, xf.origin.z - jp.z).length() > DIST_MAX + 1.5:
+			return "motivo_fora"
+	encaixe = Paredes.encaixar(loja, xf.origin, tamanho.x, xf.origin.y, objeto, _de_onde)
+	if encaixe["motivo"] != "":
+		return encaixe["motivo"]
+	if Vector2(encaixe["pos"].x - xf.origin.x, encaixe["pos"].z - xf.origin.z).length() > 0.05:
+		return "motivo_porta_sem_parede"
+	if Paredes.eh_porta(id):
+		culpado = Paredes.na_frente(loja, encaixe, [objeto])
+		if culpado != null:
+			return "motivo_porta_bloqueada"
+	return ""
+
+
+## A pose da porta na parede mais perto de `mira` (solta no ar se não tem parede perto). Guarda o encaixe.
+func pose_abertura(mira: Vector3, giro: float, y: float) -> Transform3D:
+	encaixe = Paredes.encaixar(loja, mira, tamanho.x, y, objeto, _de_onde)
+	if encaixe["motivo"] != "":
+		return Transform3D(Basis(Vector3.UP, roundf(giro / (PI / 2.0)) * PI / 2.0), Vector3(mira.x, y, mira.z))
+	# mantém o lado pra onde ela já estava virada
+	var g := float(encaixe["giro"])
+	if cos(giro - g) < -0.1:
+		g += PI
+	return Transform3D(Basis(Vector3.UP, g), encaixe["pos"])
 
 
 ## Ponto de uma peça, considerando que `objeto` (se for ela ou o suporte dela) iria pra `xf`.
@@ -381,8 +439,13 @@ func _pose_desejada(j: Jogador) -> Transform3D:
 		return _pose_em_cima(j, pos)
 	if Dados.peca(id).get("na_parede", false):
 		return _na_parede(pos)
+	if Paredes.eh_abertura(id):
+		var y := loja.chao_em(j.global_position)
+		var xf := pose_abertura(pos, giro, y)
+		xf.origin.y -= y  # quem chamou soma a altura do andar
+		return xf
 	if Dados.peca(id).get("obra", false):
-		return _pose_obra(pos, giro)
+		return Paredes.pose(loja, pos, giro, tamanho.x, loja.chao_em(j.global_position), objeto)
 	var encaixou_vizinho := false
 	var vizinho := _vizinho_igual(pos)
 	if vizinho != null and _diferenca_mod(giro, vizinho.rotation.y, PI / 2.0) < PUXAR_GIRO:
@@ -404,32 +467,6 @@ func _pose_desejada(j: Jogador) -> Transform3D:
 		giro = _mais_perto_mod(giro, 0.0, PI / 2.0)
 	if not encaixou_vizinho:
 		pos = _encostar_na_parede(pos, giro)
-	return Transform3D(Basis(Vector3.UP, giro), pos)
-
-
-## Parede (The Sims): só gira de 90 em 90°; ao longo dela anda de 1 em 1 m (alinhada com os outros
-## módulos e com as colunas do lote); no outro sentido, de 10 em 10 cm, e gruda na fileira mais perto.
-func _pose_obra(pos: Vector3, giro: float) -> Transform3D:
-	giro = _mais_perto_mod(giro, 0.0, PI / 2.0)
-	var deitada := absf(sin(giro)) < 0.5  # comprida no eixo x
-	var r := loja.retangulo_lote()
-	if deitada:
-		pos.x = floorf(pos.x - r.position.x) + r.position.x + 0.5
-		pos.z = snappedf(pos.z, 0.1)
-	else:
-		pos.z = floorf(pos.z - r.position.y) + r.position.y + 0.5
-		pos.x = snappedf(pos.x, 0.1)
-	# gruda na linha de uma parede igual que esteja a menos de 30 cm
-	for o in loja.pecas:
-		if o == objeto or not is_instance_valid(o) or not Dados.peca(o.id_peca).get("obra", false):
-			continue
-		if deitada and absf(sin(o.rotation.y)) < 0.5 and absf(o.position.z - pos.z) < 0.3:
-			pos.z = o.position.z
-			break
-		if not deitada and absf(sin(o.rotation.y)) >= 0.5 and absf(o.position.x - pos.x) < 0.3:
-			pos.x = o.position.x
-			break
-	pos.y = 0.0
 	return Transform3D(Basis(Vector3.UP, giro), pos)
 
 
@@ -648,7 +685,8 @@ func _criar_fantasma() -> void:
 	add_child(_fantasma)
 	var cat := Dados.peca(id)
 	var opcoes := loja.opcoes_peca(cat)
-	var v := Visuais.modelo(str(cat.get("categoria", "loja")), loja.modelo_da_peca(id), Jogo.ramo, tamanho, opcoes)
+	var v := Visuais.modelo(str(cat.get("categoria", "loja")), loja.modelo_da_peca(id), Jogo.ramo, tamanho, opcoes) if not cat.has("porta") \
+		else PortaParede.desenhar(id, opcoes, tamanho)
 	if v.name != "Placeholder" and opcoes.has("escala"):
 		v.scale = opcoes["escala"]
 	v.position.y += float(opcoes.get("elevar", 0.0))
@@ -688,6 +726,8 @@ func _limpar() -> void:
 	_mostrar_grade(null)
 	superficie_alvo = null
 	_encaixe = {}
+	encaixe = {}
+	_de_onde = {}
 	id = ""
 	objeto = null
 	apoiados = []

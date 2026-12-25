@@ -26,6 +26,10 @@ func montar(p_loja: Node, categoria: String, id: String, p_tamanho: Vector3, opc
 	if sombra != null:
 		add_child(sombra)
 	var ramo := Jogo.ramo if categoria == "loja" or categoria == "produto" else ""
+	visual = _desenho_proprio(opcoes)
+	if visual != null:
+		add_child(visual)
+		return self
 	if opcoes.has("ladrilho"):
 		# parede/piso feitos de módulos da Marin repetidos (a cor escolhida no catálogo de pintura)
 		visual = _ladrilho(opcoes, p_tamanho)
@@ -53,8 +57,8 @@ func montar(p_loja: Node, categoria: String, id: String, p_tamanho: Vector3, opc
 ## Troca só o desenho (pintura nova da parede, porta na cor nova). Colisão e posição ficam.
 func refazer_visual(categoria: String, id: String, opcoes: Dictionary) -> void:
 	var ramo := Jogo.ramo if categoria == "loja" or categoria == "produto" else ""
-	var novo: Node3D = null
-	if opcoes.has("ladrilho"):
+	var novo := _desenho_proprio(opcoes)
+	if novo == null and opcoes.has("ladrilho"):
 		novo = _ladrilho(opcoes, tamanho)
 	if novo == null:
 		novo = Visuais.modelo(categoria, id, ramo, tamanho, opcoes)
@@ -65,6 +69,31 @@ func refazer_visual(categoria: String, id: String, opcoes: Dictionary) -> void:
 		visual.queue_free()
 	visual = novo
 	add_child(visual)
+	_esticar_pontas()
+
+
+## Peça que monta o próprio desenho (porta na parede). null = o de sempre.
+func _desenho_proprio(_opcoes: Dictionary) -> Node3D:
+	return null
+
+
+var _pontas := Vector2.ZERO
+
+
+## Parede: quanto o desenho passa (ou falta) em cada ponta (-X, +X local) pra fechar a quina com a vizinha
+## (Paredes.ajustar_pontas). A colisão não muda.
+func definir_pontas(p: Vector2) -> void:
+	if p.is_equal_approx(_pontas):
+		return
+	_pontas = p
+	_esticar_pontas()
+
+
+func _esticar_pontas() -> void:
+	if visual != null and (_pontas != Vector2.ZERO or visual.has_meta("esticada")):
+		visual.set_meta("esticada", true)
+		visual.scale.x = (tamanho.x + _pontas.x + _pontas.y) / tamanho.x
+		visual.position.x = (_pontas.y - _pontas.x) / 2.0
 
 
 ## Parede com uma tinta de cada lado (The Sims): duas metades finas, uma com cada módulo.
@@ -82,21 +111,20 @@ static func _ladrilho(opcoes: Dictionary, t: Vector3) -> Node3D:
 		var v := Visuais.ladrilhar("construcao", str(lado[0]), meia)
 		if v == null:
 			return Visuais.ladrilhar("construcao", frente, t)
-		# o módulo tem espessura própria (15 cm): a face de fora fica rente à da colisão. Centrada na metade, ela
-		# passava 2,5 cm da colisão e engolia o que fica encostado na parede (mofo do Dia 0, quadro)
-		var folga := (t.x if em_z else t.z) / 2.0 - _meia_espessura(v, em_z)
-		var desloc := Vector3(folga, 0, 0) if em_z else Vector3(0, 0, folga)
-		v.position = desloc * float(lado[1])
+		# cada cor fica na sua metade da espessura. O módulo tem 15 cm próprios: sem afinar, as duas metades de uma parede de
+		# dentro ocupavam o mesmo lugar e brigavam na tela
+		var esp := (t.x if em_z else t.z) / 2.0
+		var meia_esp := _meia_espessura(v, em_z)
+		var fino := esp / (meia_esp * 2.0) if meia_esp > 0.001 else 1.0
+		v.scale = Vector3(fino, 1, 1) if em_z else Vector3(1, 1, fino)
+		v.position = (Vector3(esp / 2.0, 0, 0) if em_z else Vector3(0, 0, esp / 2.0)) * float(lado[1])
 		raiz.add_child(v)
 	return raiz
 
 
 static func _meia_espessura(v: Node3D, em_z: bool) -> float:
-	var m := 0.0
-	for g: MultiMeshInstance3D in v.find_children("*", "MultiMeshInstance3D", true, false):
-		var b := g.multimesh.get_aabb()
-		m = maxf(m, b.end.x if em_z else b.end.z)
-	return m
+	var b: AABB = v.get_meta("caixa", AABB())
+	return b.end.x if em_z else b.end.z
 
 
 ## Quanto a face desenhada fica pra dentro da caixa de colisão (parede de um módulo só: 2,5 cm). Quem encosta
@@ -106,11 +134,10 @@ func recuo_da_face() -> float:
 		return 0.0
 	var em_z := tamanho.z > tamanho.x
 	var m := 0.0
-	for g: MultiMeshInstance3D in visual.find_children("*", "MultiMeshInstance3D", true, false):
-		var pai := g.get_parent() as Node3D
-		var fora := pai.position if pai != visual else Vector3.ZERO
-		var b := g.multimesh.get_aabb()
-		m = maxf(m, (fora.x + b.end.x) if em_z else (fora.z + b.end.z))
+	for v: Node3D in [visual] + visual.get_children().filter(func(q): return q is Node3D):
+		if v.has_meta("caixa"):
+			var b: AABB = (v.transform if v != visual else Transform3D()) * (v.get_meta("caixa") as AABB)
+			m = maxf(m, b.end.x if em_z else b.end.z)
 	return minf(tamanho.x, tamanho.z) / 2.0 - m if m > 0.0 else 0.0
 
 
