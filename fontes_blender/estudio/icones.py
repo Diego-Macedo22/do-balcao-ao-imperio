@@ -61,6 +61,9 @@ ICONES = {
     "grupo_obra": u(S + "martelo", (0, 0, 14)), "faca_aco": u("loja/lanchonete/faquinha.glb", (60, 0, 40)),
     "fritadeira_dupla": u("cozinha/fritadeira_dupla.glb", (0, 0, 20)), "jarrinha_gorjeta": u("loja/lanchonete/jarrinha_gorjeta.glb", (0, 0, 20)),
     "cubas_p": u(S + "cuba1", (0, 0, 14)), "cubas_m": u(S + "cuba2", (0, 0, 14)), "cubas_refrigerada": u(S + "cuba3", (0, 0, 14)),
+    # modo Obra
+    "obra_porta": [("construcao/porta_madeira_moldura.glb", (0, 0, 0), (0, 0, 24), 1), ("construcao/porta_madeira_folha.glb", (-.38, -.17, 0), (0, 0, -32), 1)],
+    **{"obra_" + n: [(S + "obra_" + n, (0, 0, 0), (0, 0, g), 1)] for n, g in (("mover", 14), ("parede", 30), ("comodo", 0), ("apagar", 14), ("tinta", 14), ("piso", 0), ("desfazer", 14), ("aulas", 14))},
     # sinais
     "livro_receitas": [(S + "livro_receitas", (0, 0, 0), (-18, 0, 32), 1)],
     **{n: [(S + n, (0, 0, 0), (0, 0, 14), 1)] for n in ("certo", "fechar", "seta_esq", "seta_dir", "estrela", "estrela_vazia", "moeda", "relogio",
@@ -211,6 +214,46 @@ def sinal(nome):
     if nome == "volta":
         arc = [(.7 * math.cos(a), .55 * math.sin(a)) for a in np.linspace(math.pi * 1.0, .35, 20)]
         return [chapa2d(traco(arc, .24), "tomate", .24), chapa2d(arred([(.98, .28), (.34, .12), (.82, -.32)], .07), "tomate", .24)]
+    if nome == "obra_mover":  # quatro setas
+        seta = [(0, 1.08), (.40, .64), (.15, .64), (.15, .15)]
+        pts = []
+        for k in range(4):
+            c, d = math.cos(-k * math.pi / 2), math.sin(-k * math.pi / 2)
+            pts += [(x * c - z * d, x * d + z * c) for x, z in [(-.40, .64), (0, 1.08), (.40, .64), (.15, .64), (.15, .15)]] + [
+                (x * c - z * d, x * d + z * c) for x, z in [(.64, .15)]]
+        return [chapa2d(arred(pts, .05), "petroleo", .34)]
+    if nome == "obra_parede":  # tijolos amarrados
+        r = [chapa2d(q4(-1.0, -.86, 1.0, .86, .06), "creme", .40)]
+        for i in range(4):
+            x = -1.0 - (.34 if i % 2 else 0)
+            while x < 1.0:
+                a, b = max(x, -1.0) + .03, min(x + .67, 1.0) - .03
+                if b - a > .12:
+                    r.append(chapa2d(q4(a, -.86 + i * .43 + .03, b, -.86 + (i + 1) * .43 - .03, .05), "tomate" if (i + int(x * 3)) % 3 else "vermelho", .54))
+                x += .67
+        return r
+    if nome == "obra_comodo":  # planta de um cômodo com a porta aberta
+        w = .24
+        return [chapa2d(q4(-.92, -.92, .92, .92, .06), "mel", .16, .06)] + [chapa2d(q4(*q, .05), "petroleo", .50 if q[3] - q[1] > 1 else .42) for q in (
+            (-1, .76, 1, 1), (-1, -1, -.76, 1), (.76, -1, 1, 1), (-1, -1, -.30, -.76), (.38, -1, 1, -.76))] + [
+            chapa2d(traco([(-.28, -.86), (.18, -.34)], .13), "mostarda", .5)]
+    if nome == "obra_apagar":  # marreta e parede quebrada
+        g = lambda pts: [(x * .77 - z * .64 + .22, x * .64 + z * .77 + .22) for x, z in pts]
+        return [chapa2d(arred([(-1.05, -.95), (.95, -.95), (.95, -.5), (.55, -.32), (.35, -.55), (.02, -.18), (-.25, -.42), (-.6, .12), (-1.05, .02)], .04), "tomate", .34, .1),
+                chapa2d(g(q4(-.11, -1.0, .11, .5, .09)), "mel", .22, -.12), chapa2d(g(q4(-.50, .36, .50, .86, .10)), "cafe", .50, -.12)]
+    if nome == "obra_tinta":  # rolo
+        return [chapa2d(q4(-.95, .28, .62, .92, .18), "salvia", .56), chapa2d(traco([(.60, .60), (.95, .60), (.95, .02), (.02, .02), (.02, -.22)], .13), "inox", .2),
+                chapa2d(q4(-.14, -1.05, .18, -.18, .12), "tomate", .34)]
+    if nome == "obra_piso":  # quatro pisos em perspectiva
+        cs = ("creme", "petroleo", "petroleo", "creme")
+        return [chapa2d(arred([(x * 1.0 + z * 0, z) for x, z in ((a, b), (a + .96, b), (a + .96, b + .96), (a, b + .96))], .10), c, .34) for (a, b), c in zip(((-1, .02), (.02, .02), (-1, -1), (.02, -1)), cs)]
+    if nome == "obra_desfazer":
+        arc = [(.10 + .62 * math.cos(a), -.16 + .62 * math.sin(a)) for a in np.linspace(math.radians(-110), math.radians(90), 34)] + [(-.42, .46)]
+        return [chapa2d(traco(arc, .27), "petroleo", .3), chapa2d(arred([(-1.0, .46), (-.32, 1.0), (-.32, -.08)], .08), "petroleo", .37)]
+    if nome == "obra_aulas":  # capacete de obra
+        cap = [(math.cos(t) * .84, -.18 + .86 * math.sin(t)) for t in np.linspace(0, math.pi, 26)]
+        return [chapa2d(arred(cap, .04), "mostarda", .5), chapa2d(q4(-1.06, -.44, 1.06, -.12, .15), "mostarda", .72),
+                chapa2d(q4(-.17, -.16, .17, .82, .12), "creme", .64), chapa2d(q4(-.62, -.72, .62, -.56, .07), "petroleo", .3)]
     raise KeyError(nome)
 
 
