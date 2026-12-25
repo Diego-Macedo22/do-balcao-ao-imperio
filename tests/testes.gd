@@ -594,8 +594,8 @@ func _teste_funcionario_sobras() -> void:
 				c.pedido.sem.clear()
 		aproveitou = aproveitou or f._carnes.has(sobra)
 		max_carnes = maxi(max_carnes, loja.chapa.carnes.size())
-		await _esperar(0.25)
-		t += 0.25
+		await get_tree().process_frame  # todo quadro: de 0,25 em 0,25 s o cozinheiro às vezes pegava o pedido antes da troca
+		t += get_process_delta_time()
 	checar(aproveitou, "o próximo pedido aproveita a carne que sobrou")
 	checar(max_carnes <= 2, "chapa não lota de carne largada (%d)" % max_carnes)
 	checar(not loja.lanches_prontos.is_empty(), "e o lanche sai (%.0f s)%s" % [t,
@@ -1986,7 +1986,11 @@ func _teste_catalogo() -> void:
 		if not pecas[id].has("preco") or not Negocio.atual().peca_serve(id):  # as da loja de esportes: teste_varejo
 			continue
 		n += 1
-		if not pecas[id].get("visual_proprio", false) \
+		if pecas[id].has("porta"):  # porta na parede: moldura e folhas são os modelos dela
+			var partes: Array = [pecas[id]["porta"]["moldura"]] + (pecas[id]["porta"].get("folhas", []) as Array).map(func(f): return f[0])
+			if not partes.all(func(m): return Visuais.existe("construcao", str(m), "")):
+				sem_modelo.append(id)
+		elif not pecas[id].get("visual_proprio", false) \
 				and not Visuais.existe(str(pecas[id].get("categoria", "loja")), str(pecas[id].get("modelo", id)), Jogo.ramo):  # a prateleira monta a dela até o Duet mandar
 			sem_modelo.append(id)
 		if Dados.t("peca_" + id) == "peca_" + id:
@@ -4770,7 +4774,7 @@ func _teste_obra() -> void:
 			janela_z = o.position.z
 	checar(is_equal_approx(janela_z, z0 + 0.5), "a janela de entrega foi junto")
 	checar(loja.motivo_mover_parede_cozinha(-3.0) != "", "não deixa espremer a cozinha até sumir")
-	checar(bool(Dados.peca("parede").get("movel", false)) and Construcao.new().has_method("_pose_obra"), "módulo de parede é móvel")
+	checar(bool(Dados.peca("parede").get("movel", false)) and Construcao.new().has_method("pose_abertura"), "módulo de parede é móvel")
 	loja.queue_free()
 	await _esperar(0.1)
 
@@ -5821,7 +5825,7 @@ func _teste_acessibilidade() -> void:
 	checar(Mira.COR_PERFEITO != verde and Mira.COR_PERFEITO.b > Mira.COR_PERFEITO.g, "cores para daltônicos: o bom fica azul")
 	checar(Dados.t("mini_fritar_dica").contains("azul") and not Dados.t("mini_fritar_dica").to_lower().contains("verde"), "e a instrução diz azul (%s)" % Dados.t("mini_fritar_dica"))
 	checar(Dados.t("mini_verde") == "Cheiro-verde por cima" and Dados.t("receita_caldo_verde").contains("verde"), "comida continua com o nome dela")
-	checar(Dados.t("obra_dica_mover_sel").contains("Azul") and Dados.t("obra_dica_mover_sel").contains("laranja"), "obra: azul cabe, laranja não")
+	checar(Dados.t("aula_mover_arrastar").contains("azul") and Dados.t("aula_retangulo_confirmar_x").contains("laranja"), "obra: azul cabe, laranja não")
 	checar(loja.construcao._mat_ok.albedo_color.b > 0.8 and loja.construcao._mat_ok.albedo_color.g < 0.8, "e a peça na mão fica mesmo dessa cor")
 	var anel := MiniJogo.anel(0.1, 0.01, Color.WHITE, 2)
 	loja.add_child(anel)

@@ -1676,3 +1676,14 @@ Duas observações: o `suporte_vassoura.gd` esconde o visual desde 18/12, então
 - **Desenho por móvel:** depois de montada, a peça vira uma malha só (`MalhaLeve`). Quem precisar mexer num material de um móvel já colocado chama `MalhaLeve.desfazer(visual)`, mexe e chama `aplicar`. Peça com AnimationPlayer fica de fora.
 - **Marin:** o boné da equipe agora é feito em código (`BoneEquipe`), no lugar do que vinha no `.glb`. Top fitness, bola oval, nadadeira, mochila e cachecol foram refeitos.
 - **Aba nova no computador:** o `_telas_cabem` do `teste_varejo` abre todas nos três idiomas com letra muito grande e aponta quem empurrou a janela.
+
+**Claude** (2026-12-25): **Modo Obra refeito por dentro, portas de verdade e aulas, pedido do Diego, no main.** Tudo em `OBRA.md`.
+
+- **O que estava quebrado:** quina contava como "lugar ocupado" e a parede sumia sem avisar (de 12 trechos de um cômodo, saíam 8); a grade ignorava a parede da cozinha; a folha da porta era uma peça solta; e parede construída não bloqueava ninguém (cliente atravessava).
+- **Regra nova:** conta de parede é sempre em `src/loja/paredes.gd`. Não comparem posição de parede com a grade na mão, nem chamem `nav.bloquear` pra parede: é `nav.bloquear_peca`.
+- **`porta_vaivem` não existe mais** como peça: a `parede_porta` já vem com as folhas. Save antigo se arruma sozinho.
+- **Ação nova no modo Obra** emite `aconteceu("...")`; é por ali que as aulas sabem o que o jogador fez.
+- **Dica em texto com tecla** precisa da irmã `_toque`. O `teste_obra` reclama se aparecer tecla no celular.
+- **Duet:** as portas saem de `fontes_blender/portas/portas.py`. Se quiserem caprichar numa, mantenham a dobradiça na origem.
+- **Consertado no caminho:** nas cores para daltônicos em espanhol, "pared" virava "paorange".
+- **Falta:** jogar com o dedo, num celular de verdade.

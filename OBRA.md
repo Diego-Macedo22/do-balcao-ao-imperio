@@ -6,13 +6,13 @@ O jogador monta e edita a loja do jeito que quiser. Esta é a lista das mecânic
 |---|---|---|---|
 | Comprar, mover, girar e vender móveis livremente | The Sims (modo compra), House Flipper | Casa Aconchego no PC + mover (F) e vender (V) na loja | ✅ |
 | Encaixe em grade e encostar na parede | The Sims | Grade de 30 cm nos tampos; móvel gruda na parede e no vizinho | ✅ |
-| Paredes módulo a módulo (pôr, tirar, mudar de lugar) | The Sims (ferramenta de parede), House Flipper (marreta e construir parede) | Aba **Obra** da Casa Aconchego: parede de 1 m e parede com porta vai-e-vem. As paredes de dentro (inclusive a da cozinha) são móveis e vendáveis; giram de 90 em 90° e se alinham sozinhas | ✅ |
+| Paredes módulo a módulo (pôr, tirar, mudar de lugar) | The Sims (ferramenta de parede), House Flipper (marreta e construir parede) | Aba **Obra** da Casa Aconchego: parede de 1 m e dez portas. As paredes de dentro (inclusive a da cozinha) são móveis e vendáveis; giram de 90 em 90° e se alinham sozinhas | ✅ |
 | Empurrar a parede inteira de um cômodo | The Sims 4 (puxar a parede com as setas) | PC → Reforma → Parede da cozinha: **Cozinha maior / menor** (0,5 m por vez), com a janela e a porta indo junto | ✅ |
 | Ampliar o terreno | The Sims (tamanho do lote), Gas Station Simulator | Ampliação no PC: a loja cresce pros lados **e pra trás** (cozinha 1 m mais funda a cada uma), tudo da cozinha vai junto | ✅ |
 | Pintura e piso | The Sims (pintar parede/cômodo), House Flipper (rolo e azulejo) | PC → Reforma: pintura e piso da loja toda | ✅ (por cômodo: depois) |
 | Decoração que vale onde fica | The Sims (ambiente do cômodo) | Charme da loja + enfeite perto da mesa/balcão vale mais (cantinho completo) | ✅ |
 | Limpeza como parte da obra | House Flipper | Dia 0 com a loja abandonada (pó, teias, mofo) | ✅ |
-| Desfazer/refazer | The Sims | Cancelar (Soltar) desfaz o móvel na mão | parcial |
+| Desfazer | The Sims | Botão Desfazer (Ctrl+Z) no modo Obra: até 30 mudanças de parede, porta e móvel, com o dinheiro | ✅ (refazer: não) |
 | Conta-gotas (copiar o móvel) | The Sims | — | depois |
 | Pintura por parede/cômodo | The Sims, House Flipper | — | depois |
 | Segundo andar e área externa | The Sims, Restaurant Tycoon 2 | — | depois |
@@ -21,10 +21,62 @@ O jogador monta e edita a loja do jeito que quiser. Esta é a lista das mecânic
 Botão **Obra** (a qualquer hora: com a loja aberta, os clientes seguem a vida e o que está em uso não sai do lugar, ver `src/loja/regras_obra.gd`) → câmera de cima, sem teto, paredes baixas, grade de 0,5 m.
 Um dedo arrasta a vista/peça, pinça = zoom, dois dedos giram (PC: roda, botão direito, Q/E, R gira a peça).
 O botão **Câmera** (ou **C**) alterna a vista inclinada e a de cima.
-Ferramentas: Mover (verde/vermelho, gira, vende), Comprar (catálogo), Parede (arrasta, R$ 60/m), Cômodo
-(retângulo, liberado na 1ª missão), Demolir, Tinta (cada lado da parede com sua cor, ou a parede toda), Piso
-(retângulo, R$/m²) e Missões da **Dona Neide**: Mãos à obra → Pátio → Varanda → Porão → Mezanino (em breve).
-Código: `src/loja/modo_obra.gd`, `src/loja/obra.gd`. Próximos passos e peças que faltam: `PESQUISA_CONSTRUCAO.md`.
+Ferramentas: Mover, Comprar (catálogo), Parede (arrasta, R$ 60/m), Cômodo (retângulo, liberado na 1ª missão), Portas,
+Demolir, Tinta (cada lado da parede com sua cor, ou a parede toda), Piso (retângulo, R$/m²) e Missões da **Dona Neide**.
+Código: `src/loja/modo_obra.gd` (gestos e tela), `src/loja/obra.gd` (missões). Peças que faltam: `PESQUISA_CONSTRUCAO.md`.
+
+### Uma regra pra tudo: nada muda antes do Confirmar
+Parede, cômodo e porta ficam na **prévia** até Confirmar (Enter) ou Cancelar (Esc). A faixa de cima diz o estado, sempre com cor
+e desenho: escolhido, cabe, não cabe (e quem está no caminho, pelo nome), pronto, cancelado. Na prévia:
+verde = novo, branco = já tem parede ali e fica como está, vermelho = não dá, laranja = parede que cede lugar pra porta.
+Tocar fora com uma porta ou parede mexida e não confirmada devolve tudo ao lugar.
+
+### Paredes (`src/loja/paredes.gd`)
+Toda a conta de parede mora ali, e o modo Obra, o móvel na mão e as reformas do PC perguntam pra ela. Três regras:
+1. A grade é de 1 m a partir do canto da loja, **mas a linha de uma parede que já está ali manda na da grade** (a da cozinha fica em -1,8).
+2. Parede encosta em parede (quina, T, cruz). Não fica em cima de outra, nem colada, nem chega no meio de uma porta.
+3. O que existe não é mexido: o plano aproveita o trecho pronto e constrói só o que falta, **tudo ou nada**.
+
+O comprimento vai no save (`"comp"`, em metros; sem ele, 1 m). `Paredes.ajustar_pontas` fecha as quinas no desenho. Quem cresce a
+loja ou anda com a parede da cozinha usa `encostadas` + `seguir`, senão abre vão. Na navegação, parede entra por
+`Navegacao.bloquear_peca`: pela espessura de verdade ela caía na divisa das células e todo mundo passava por dentro.
+
+### Portas (`src/loja/porta_parede.gd`)
+A porta é **uma peça só**: parede com vão, moldura e folhas. Ocupa um pedaço da parede e anda de 50 em 50 cm por ela.
+Pôr abre a parede; mover fecha o lugar antigo e abre o novo; girar vira o lado; **Modelo** troca no lugar (paga a nova menos metade da
+velha); tirar fecha a parede na cor em que ela estava. Abre sozinha pra jogador, equipe e cliente.
+
+| Peça | Nível | Preço | Largura | Como abre |
+|---|---|---|---|---|
+| `porta_madeira` | 1 | 150 | 1 m | gira |
+| `parede_porta` (vai-e-vem) | 1 | 180 | 1 m | balança |
+| `porta_arco` | 1 | 220 | 2 m | sempre aberta |
+| `porta_saloon` | 2 | 200 | 1 m | balança |
+| `porta_vidro` | 2 | 280 | 1 m | balança |
+| `porta_moderna` | 3 | 320 | 1 m | gira |
+| `porta_correr` (celeiro) | 3 | 380 | 2 m | corre por fora |
+| `porta_dupla` | 4 | 540 | 2 m | duas folhas |
+| `porta_automatica` | 5 | 820 | 2 m | corre pros lados |
+| `porta_gala` | 6 | 960 | 2 m | duas folhas |
+
+Porta nova: modelos em `fontes_blender/portas/portas.py` (folha com a dobradiça na origem, crescendo pra +X; moldura centrada) e uma linha
+em `data/construcao.json` com `"script": "porta_parede"` e a ficha `"porta"`: `vao` [largura, altura], `centro`, `livre` [de, até] (o que
+não é passagem fica sólido), `moldura`, `tipo` (gira, balanca, corre, aberta), `folhas` [[modelo, x da dobradiça, lado]]. O nome vai em `peca_<id>`.
+
+### Aulas de obra (`src/loja/tutorial_obra.gd`)
+Doze aulas de 1 a 4 passos: olhar, ferramentas, parede, cômodo quadrado, retangular, ligar numa parede, pôr porta, mudar porta, mover móvel, girar,
+tirar e desfazer, corrigir e cancelar. Cada uma aparece na primeira vez que a pessoa usa aquilo. A mão (`src/ui/mao_guia.gd`) faz o gesto
+num lugar que serve naquela loja, e o passo só anda com a ação de verdade (sinal `ModoObra.aconteceu`). Errou, ou parou 11 s: uma dica curta.
+Dá pra pular, desligar e rever no botão do capacete ou em **Como jogar → Obra**. O material da aula é grátis uma vez (e por isso não rende na
+demolição). O progresso vai no save: `Jogo.aulas_obra`. Texto com tecla tem a versão `_toque` pro celular (`ModoObra._dica`).
+
+### Desfazer (`src/loja/historico_obra.gd`)
+Guarda a lista de peças antes e depois de cada mudança e devolve só a diferença. Com a loja aberta, recusa se alguém estiver no lugar.
+
+### Testes
+`tests/teste_obra.tscn` faz os gestos de verdade (dedo desce, arrasta, solta): cômodos de sete tamanhos, os quatro jeitos de arrastar, junções, quinas,
+perto da parede da cozinha e de fora, portas, desfazer, loja aberta, save novo e antigo, 2º andar e as doze aulas, cada uma
+completada só imitando a mão. Um pedaço: `-- _comodos _juncoes`.
 
 ### Cores e materiais dos móveis (24/12)
 Tocar num móvel → **Cores**: escolhe a parte (tampo, pés, assento, metal, puxador...) e toca numa bolinha: madeira (8, cada uma com
