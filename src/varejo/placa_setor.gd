@@ -10,11 +10,13 @@ func preparar() -> void:
 		r.queue_free()
 	_rotulos.clear()
 	var s := setor()
+	MalhaLeve.desfazer(visual)
 	for x in Acabamentos._superficies(visual):  # o painel na cor do setor
 		if Visuais.componente_do_material(x[2]) == "pintura":
 			var m := (x[2] as StandardMaterial3D).duplicate() as StandardMaterial3D
 			m.albedo_color = Color(str(Mercadoria.setor(s).get("cor", "#2F6FD6")))
 			(x[0] as MeshInstance3D).set_surface_override_material(x[1], m)
+	MalhaLeve.aplicar(visual)
 	for lado in [1.0, -1.0]:
 		var l := Label3D.new()
 		l.font = Tema.fonte()

@@ -121,6 +121,7 @@ static func _malha(funcao: String, skin: Skin, sk: Skeleton3D) -> ArrayMesh:
 		var nome := str(skin.get_bind_name(b))
 		liga[nome if nome != "" else sk.get_bone_name(skin.get_bind_bone(b))] = b
 	var cena := (load(PASTA + str(MODELOS[funcao][0]) + ".glb") as PackedScene).instantiate()
+	var pecas := []
 	var pos := PackedVector3Array()
 	var nor := PackedVector3Array()
 	var cor := PackedColorArray()
@@ -131,6 +132,8 @@ static func _malha(funcao: String, skin: Skin, sk: Skeleton3D) -> ArrayMesh:
 			var pano: Color = MODELOS[funcao][2 if m.surface_get_material(s).resource_name.ends_with("_detalhe") else 1]
 			var arr := m.surface_get_arrays(s)
 			var base := pos.size()
+			var lods := _aparar(arr, Visuais._lods_da_peca(m, s, Vector3.ONE))
+			pecas.append({"vtx": base, "idx": ind.size(), "n_idx": (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size(), "lods": lods})
 			pos.append_array(arr[Mesh.ARRAY_VERTEX])
 			nor.append_array(arr[Mesh.ARRAY_NORMAL])
 			for c in arr[Mesh.ARRAY_COLOR]:
@@ -155,12 +158,108 @@ static func _malha(funcao: String, skin: Skin, sk: Skeleton3D) -> ArrayMesh:
 	dados[Mesh.ARRAY_BONES] = ossos
 	dados[Mesh.ARRAY_WEIGHTS] = pesos
 	var malha := ArrayMesh.new()
-	malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados)
+	malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados, [], Visuais._lods_mesclados(pecas, ind))
+	malha.surface_set_material(0, _pano())
+	_malhas[funcao] = malha
+	return malha
+
+
+const FOLGA := 0.008  # m: abaixo disso ninguém vê a diferença num boneco de 1,6 m
+
+## A malha do estúdio vem com triângulo pra close: fica o nível que erra menos de FOLGA. Devolve os níveis que sobram.
+static func _aparar(arr: Array, lods: Array) -> Array:
+	while not lods.is_empty() and lods[0][0] <= FOLGA:
+		arr[Mesh.ARRAY_INDEX] = lods.pop_front()[1]
+	return lods
+
+
+static func _pano() -> StandardMaterial3D:
 	if _material == null:
 		_material = StandardMaterial3D.new()
 		_material.vertex_color_use_as_albedo = true
 		_material.vertex_color_is_srgb = true
 		_material.roughness = 0.85
-	malha.surface_set_material(0, _material)
-	_malhas[funcao] = malha
-	return malha
+	return _material
+
+
+## Boné, chapéu, crachá, lenço e gravata costurados no avental: a roupa inteira vira um desenho só. Pra quem trabalha na
+## loja (o que fica solto na mão, como a bandeja, não entra). Chamar com o corpo já vestido e nas cores finais.
+static func costurar(corpo: Node3D) -> void:
+	var av := corpo.find_child("Avental", true, false) as MeshInstance3D
+	var esqueletos := corpo.find_children("*", "Skeleton3D", true, false)
+	if av == null or av.skin == null or esqueletos.is_empty():
+		return
+	var sk := esqueletos[0] as Skeleton3D
+	var juntas := []  # [malha, transform até o osso, índice na skin, cor, tem tom no vértice]
+	var chave := "%d" % av.mesh.get_instance_id()
+	for no in sk.find_children("*", "MeshInstance3D", true, false):
+		var mi := no as MeshInstance3D
+		var preso := mi.get_parent()
+		if not preso is BoneAttachment3D or not mi.visible or str(mi.name) in Ajudante.ESCONDER_DO_MODELO or mi.mesh == null or mi.mesh.get_surface_count() != 1:
+			continue
+		var mat := mi.get_active_material(0) as StandardMaterial3D
+		var osso := (preso as BoneAttachment3D).bone_name
+		var liga := -1
+		for b in av.skin.get_bind_count():
+			var n := str(av.skin.get_bind_name(b))
+			if (n if n != "" else str(sk.get_bone_name(av.skin.get_bind_bone(b)))) == osso:
+				liga = b
+		if liga < 0 or mat == null or mat.albedo_texture != null or mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+			continue
+		juntas.append([mi, av.skin.get_bind_pose(liga).affine_inverse() * mi.transform, liga, mat.albedo_color, mat.vertex_color_use_as_albedo])
+		chave += "|%d %s %s" % [mi.mesh.get_instance_id(), mi.transform, mat.albedo_color.to_html()]
+	if juntas.is_empty():
+		return
+	if not _malhas.has(chave):
+		_malhas[chave] = _com_enfeites(av.mesh, juntas)
+	av.mesh = _malhas[chave]
+	for j in juntas:
+		(j[0] as Node).get_parent().remove_child(j[0])
+		(j[0] as Node).free()
+
+
+static func _com_enfeites(pano: Mesh, juntas: Array) -> ArrayMesh:
+	var dados := pano.surface_get_arrays(0)
+	var pos: PackedVector3Array = dados[Mesh.ARRAY_VERTEX]
+	var nor: PackedVector3Array = dados[Mesh.ARRAY_NORMAL]
+	var cor: PackedColorArray = dados[Mesh.ARRAY_COLOR]
+	var ind: PackedInt32Array = dados[Mesh.ARRAY_INDEX]
+	var ossos: PackedInt32Array = dados[Mesh.ARRAY_BONES]
+	var pesos: PackedFloat32Array = dados[Mesh.ARRAY_WEIGHTS]
+	var pecas := [{"vtx": 0, "idx": 0, "n_idx": ind.size(), "lods": Visuais._lods_da_peca(pano, 0, Vector3.ONE)}]
+	for j in juntas:
+		var mesh := (j[0] as MeshInstance3D).mesh
+		var arr := mesh.surface_get_arrays(0)
+		var xf: Transform3D = j[1]
+		var de_normal := xf.basis.inverse().transposed()
+		var base := pos.size()
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var i0 := ind.size()
+		var lods := _aparar(arr, Visuais._lods_da_peca(mesh, 0, xf.basis.get_scale()) if mesh is ArrayMesh else [])
+		if arr[Mesh.ARRAY_INDEX] != null:
+			for i in arr[Mesh.ARRAY_INDEX]:
+				ind.append(base + i)
+		else:
+			for i in v.size():
+				ind.append(base + i)
+		pecas.append({"vtx": base, "idx": i0, "n_idx": ind.size() - i0, "lods": lods})
+		var tons: PackedColorArray = arr[Mesh.ARRAY_COLOR] if j[4] and arr[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+		for i in v.size():
+			pos.append(xf * v[i])
+			nor.append((de_normal * n[i]).normalized())
+			cor.append(j[3] if tons.is_empty() else (j[3].srgb_to_linear() * tons[i].srgb_to_linear()).linear_to_srgb())
+			ossos.append_array([j[2], 0, 0, 0])
+			pesos.append_array([1.0, 0.0, 0.0, 0.0])
+	dados = []
+	dados.resize(Mesh.ARRAY_MAX)
+	dados[Mesh.ARRAY_VERTEX] = pos
+	dados[Mesh.ARRAY_NORMAL] = nor
+	dados[Mesh.ARRAY_COLOR] = cor
+	dados[Mesh.ARRAY_INDEX] = ind
+	dados[Mesh.ARRAY_BONES] = ossos
+	dados[Mesh.ARRAY_WEIGHTS] = pesos
+	var r := ArrayMesh.new()
+	r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados, [], Visuais._lods_mesclados(pecas, ind))
+	r.surface_set_material(0, _pano())
+	return r

@@ -22,12 +22,6 @@ func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 	super(p_loja, p_dados)
 	if funcao() in ["supervisor", "gerente"]:
 		_por_na_mao("esquerdo", "bloquinho_pedido")
-	# loja cheia tem 15 pessoas no salão: de longe, o nome e o crachá só gastam desenho
-	_rotulo.visibility_range_end = 11.0
-	for g in find_children("*", "GeometryInstance3D", true, false):
-		if g.get_parent().name == "NoPeito" or (g as GeometryInstance3D).name == "cracha":
-			(g as GeometryInstance3D).visibility_range_end = 8.0
-			(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _process(delta: float) -> void:

@@ -16,6 +16,7 @@ var _placa: Label3D
 func preparar() -> void:
 	_produtos = MeshInstance3D.new()
 	_produtos.name = "Mercadoria"
+	_produtos.lod_bias = 0.6  # são dezenas de peças pequenas: passa pro nível mais simples um pouco antes
 	_produtos.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	visual.add_child(_produtos)
 	_t = randf() * PASSO_CONFERE
@@ -82,7 +83,7 @@ func refazer() -> void:
 		var lug := ModeloMercadoria.lugares(pts[i], arruma, n, m, largura)
 		for k in lug.size():
 			var mi := MeshInstance3D.new()
-			mi.mesh = m if k == 0 or arruma in ["pilha", "monte"] else Visuais.malha_no_nivel(m, ModeloMercadoria.ERRO_ATRAS)
+			mi.mesh = m if k == 0 or arruma in ["pilha", "monte"] else Visuais.malha_no_nivel(m, ModeloMercadoria.ERRO_ATRAS, true)
 			mi.transform = lug[k]
 			temp.add_child(mi)
 	_produtos.mesh = Visuais._mesclar(temp)["mesh"] if temp.get_child_count() > 0 else null

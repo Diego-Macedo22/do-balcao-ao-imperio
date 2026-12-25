@@ -3976,7 +3976,17 @@ func _teste_acabamentos() -> void:
 	var cor_de := func(o: ObjetoLoja, parte: String) -> Color:
 		for s in Acabamentos._superficies(o.visual):
 			if Visuais.componente_do_material(s[2]) == parte:
-				return ((s[0] as MeshInstance3D).get_active_material(s[1]) as StandardMaterial3D).albedo_color
+				var mi := s[0] as MeshInstance3D
+				if not mi.has_meta(MalhaLeve.META):
+					return (mi.get_active_material(s[1]) as StandardMaterial3D).albedo_color
+				# móvel leve: a cor da parte tem que estar nos vértices que vão pra tela
+				var vestido: Material = mi.get_meta(MalhaLeve.META)[1][s[1]]
+				var cor: Color = ((vestido if vestido != null else s[2]) as StandardMaterial3D).albedo_color
+				for k in mi.mesh.get_surface_count():
+					var tons: Variant = mi.mesh.surface_get_arrays(k)[Mesh.ARRAY_COLOR]
+					for t: Color in tons if tons != null else PackedColorArray():
+						if absf(t.r - cor.r) + absf(t.g - cor.g) + absf(t.b - cor.b) < 0.02:
+							return cor
 		return Color.BLACK
 	checar(Acabamentos.componentes(mesa.visual) == ["tampo", "pes"], "a mesa tem tampo e pés")
 	var fabrica: Color = cor_de.call(mesa, "tampo")

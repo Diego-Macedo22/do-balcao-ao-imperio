@@ -33,6 +33,7 @@ static func componentes(visual: Node3D) -> Array:
 
 ## Veste o modelo com as escolhas; parte sem escolha volta ao material de fábrica.
 static func aplicar(visual: Node3D, escolhas: Dictionary) -> void:
+	MalhaLeve.desfazer(visual)
 	for s in _superficies(visual):
 		var c := Visuais.componente_do_material(s[2])
 		if c == "":
@@ -62,7 +63,7 @@ static func _superficies(visual: Node3D) -> Array:
 	if visual is MeshInstance3D:
 		malhas.append(visual)
 	for m in malhas:
-		var mesh := (m as MeshInstance3D).mesh
+		var mesh := MalhaLeve.inteira(m)
 		for i in (mesh.get_surface_count() if mesh != null else 0):
 			if mesh.surface_get_material(i) is StandardMaterial3D:
 				r.append([m, i, mesh.surface_get_material(i)])

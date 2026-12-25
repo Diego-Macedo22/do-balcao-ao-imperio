@@ -84,6 +84,7 @@ func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 	_rotulo.font_size = 36
 	_rotulo.outline_size = 12
 	_rotulo.position.y = 1.8
+	_rotulo.visibility_range_end = 11.0  # mais longe que isso não se lê, e é um desenho a menos
 	add_child(_rotulo)
 	Dados.idioma_mudou.connect(func():  # nome e função na língua nova; o que ele está fazendo (depois do \n) fica
 		var resto := _rotulo.text.split("\n", true, 1)
@@ -109,6 +110,7 @@ static func montar_corpo(d: Dictionary) -> Node3D:
 				Avental.vestir_cargo(corpo, str(d["funcao"]))
 	if str(d["funcao"]) in ["cozinheiro", "garcom"]:
 		_colorir_pescoco(corpo, hash(str(d.get("id", d.get("nome", "")))))
+	Avental.costurar(corpo)
 	return corpo
 
 
@@ -223,6 +225,9 @@ static func _vestir_bone(corpo: Node3D, sorte: int) -> void:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = CORES_BONE[absi(sorte) % CORES_BONE.size()]
 	mat.roughness = 0.8
+	mat.vertex_color_use_as_albedo = true  # costura, aba e fecho são tons da mesma cor
+	mat.vertex_color_is_srgb = true
+	bone.mesh = BoneEquipe.malha()
 	bone.material_override = mat
 	if (absi(sorte) >> 5) % 2 == 0:
 		# aba pra trás: o boné volta pra posição antiga aprovada (o de frente fica mais pra frente)

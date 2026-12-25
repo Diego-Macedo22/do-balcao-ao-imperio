@@ -896,6 +896,8 @@ func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
 		estacoes[obj.id_peca] = obj
 	if obj.has_method("preparar"):
 		obj.preparar()
+	if obj.find_children("*", "AnimationPlayer", true, false).is_empty():
+		MalhaLeve.aplicar(obj.visual)
 	return obj
 
 
@@ -942,6 +944,7 @@ func reformar(tipo: String, id_reforma: String) -> bool:
 			if is_instance_valid(obj) and _pintavel(obj.id_peca):
 				obj.refazer_visual(str(Dados.peca(obj.id_peca).get("categoria", "loja")), modelo_da_peca(obj.id_peca),
 					opcoes_da_instancia(Dados.peca(obj.id_peca), obj.get_meta("dados", {}), obj.id_peca))
+				MalhaLeve.aplicar(obj.visual)
 	Visuais.tocar("estrela_charme")
 	if jogador != null:
 		for k in 3:  # brilho espalhado em volta de quem reformou
@@ -991,6 +994,7 @@ func pintar_lado(obj: ObjetoLoja, lado: String, tinta: String) -> bool:
 		return false
 	d["tinta_" + lado] = tinta
 	obj.refazer_visual(str(cat.get("categoria", "loja")), modelo_da_peca(obj.id_peca), opcoes_da_instancia(cat, d, obj.id_peca))
+	MalhaLeve.aplicar(obj.visual)
 	return true
 
 
@@ -1009,6 +1013,7 @@ func acabar(obj: ObjetoLoja, componente: String, escolha: String) -> void:
 	else:
 		d["acabamento"] = a
 	Acabamentos.aplicar(obj.visual, a)
+	MalhaLeve.aplicar(obj.visual)
 
 
 func _pintavel(id: String) -> bool:

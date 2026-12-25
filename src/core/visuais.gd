@@ -540,7 +540,7 @@ func _lods_mesclados(pecas: Array, indices: PackedInt32Array) -> Dictionary:
 			var p: Dictionary = pecas[i]
 			var escolhido := -1
 			for k in (p["lods"] as Array).size():
-				if p["lods"][k][0] <= erro:
+				if p["lods"][k][0] <= erro * 1.001:  # o erro volta da placa em 32 bits, um fio acima
 					escolhido = k
 			if escolhido < 0:
 				nivel.append_array(indices.slice(p["idx"], p["idx"] + p["n_idx"]))
@@ -655,10 +655,11 @@ func _so_faces_de_cima(mesh: Mesh, giro: Basis) -> Mesh:
 
 ## Cópia da malha mesclada travada num nível de detalhe (pra MultiMesh, onde o LOD automático
 ## olha a caixa inteira: a parede de 12 m nunca ficaria "longe"). erro <= 0: a malha original.
-func malha_no_nivel(mesh: Mesh, erro: float) -> Mesh:
+## `solta`: a malha vai ser mesclada com outras: leva junto os níveis mais grossos que esse.
+func malha_no_nivel(mesh: Mesh, erro: float, solta := false) -> Mesh:
 	if erro <= 0.0 or not mesh.has_meta("lods"):
 		return mesh
-	var chave := "%d@%f" % [mesh.get_instance_id(), erro]
+	var chave := "%d@%f%s" % [mesh.get_instance_id(), erro, solta]
 	if _niveis.has(chave):
 		return _niveis[chave]
 	var lods: Array = mesh.get_meta("lods")
@@ -672,7 +673,12 @@ func malha_no_nivel(mesh: Mesh, erro: float) -> Mesh:
 					melhor = e
 		if melhor > 0.0:
 			arrays[Mesh.ARRAY_INDEX] = lods[s][melhor]
-		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var resto := {}
+		if solta and s < lods.size():
+			for e in lods[s]:
+				if e > erro:
+					resto[e] = lods[s][e]
+		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], resto)
 		nova.surface_set_material(s, mesh.surface_get_material(s))
 	_niveis[chave] = nova
 	return nova

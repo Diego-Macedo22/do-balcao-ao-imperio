@@ -883,7 +883,7 @@ func _por_na_mao(lado: String, id: String) -> void:
 	holder.name = id
 	m.add_child(holder)
 	var pegada: Array = PEGADA.get(id, [Vector3.ZERO, Vector3.ZERO])
-	var modelo := Ferramentas.esfregao() if id == "esfregao" else Ferramentas.modelo(id)
+	var modelo := Ferramentas.esfregao() if id == "esfregao" else Ferramentas.inteira(id)
 	modelo.rotation = pegada[0]
 	modelo.position = pegada[1]
 	holder.add_child(modelo)

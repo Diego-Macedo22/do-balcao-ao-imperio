@@ -9,13 +9,16 @@ const AREA := Vector2(0.53, 0.38)  # x, z (m): o espaço das cubas na bancada
 const FILEIRAS := 2  # com mais ingredientes, as cubas ficam mais estreitas (cubas M: 9 + o pão)
 const FUNDO_CUBA := 0.045  # altura das paredinhas
 const ESPESSURA := 0.006
+const FUNDO_CHEIO := Color("#8E979F")
+const FUNDO_VAZIO := Color("#E0605A")  # avermelhado: dá pra ver de longe que acabou
 const MAX_PECAS := 8  # com a cuba cheia (2x2 em duas camadas)
 const LARGURA_PECA := 0.075  # numa cuba de 17 cm; encolhe junto com as cubas
 ## Na cuba o ingrediente aparece inteiro (alface em pé de alface, não em folha).
 const MODELO_NA_CUBA := {"alface": "alface_inteira"}
 
 var ingredientes: Array = []
-var _cubas: Dictionary = {}  # ing -> {"no": Node3D, "fundo": MeshInstance3D, "n": int}
+var _cubas: Dictionary = {}  # ing -> {"no": Node3D, "i": lugar dela em _fundos, "n": int}
+var _fundos: MultiMesh  # o fundo de todas as cubas, num desenho só
 var colunas := 3
 var tam_cuba := Vector2(0.17, 0.18)
 var _escala_peca := 1.0
@@ -42,6 +45,19 @@ func montar(p_ingredientes: Array) -> void:
 	moldura.position = Vector3(largura / 2.0, 0.006, fundo / 2.0)
 	moldura.material_override = Visuais.material(Color("#C9CED3"))
 	add_child(moldura)
+	var parados: Array = [moldura]  # a moldura e as bordas de todas as cubas: um desenho só
+	var fundo_cuba := BoxMesh.new()
+	fundo_cuba.size = Vector3(tam_cuba.x - 0.012, ESPESSURA, tam_cuba.y - 0.012)
+	fundo_cuba.material = _material_fundo()
+	_fundos = MultiMesh.new()
+	_fundos.transform_format = MultiMesh.TRANSFORM_3D
+	_fundos.use_colors = true
+	_fundos.mesh = fundo_cuba
+	_fundos.instance_count = ingredientes.size()
+	var todos := MultiMeshInstance3D.new()
+	todos.name = "Fundos"
+	todos.multimesh = _fundos
+	add_child(todos)
 	for i in ingredientes.size():
 		var ing: String = ingredientes[i]
 		var centro := Vector3(0.01 + (i % colunas + 0.5) * tam_cuba.x, 0.0, 0.01 + (int(i / colunas) + 0.5) * tam_cuba.y)
@@ -50,15 +66,9 @@ func montar(p_ingredientes: Array) -> void:
 		cuba.position = centro
 		add_child(cuba)
 		# bandeja: fundo fino + quatro paredinhas (o ingrediente fica dentro, à vista)
-		var interno := MeshInstance3D.new()
-		var m := BoxMesh.new()
-		m.size = Vector3(tam_cuba.x - 0.012, ESPESSURA, tam_cuba.y - 0.012)
-		interno.mesh = m
-		interno.position.y = ESPESSURA / 2.0
-		interno.material_override = _material_cuba(false)
-		cuba.add_child(interno)
+		_fundos.set_instance_transform(i, Transform3D(Basis.IDENTITY, centro + Vector3(0, ESPESSURA / 2.0, 0)))
+		_fundos.set_instance_color(i, FUNDO_CHEIO)
 		var mat_borda := Visuais.material(Color("#DDE2E6"))
-		var bordas := []
 		for lado in 4:
 			var parede := MeshInstance3D.new()
 			var pm := BoxMesh.new()
@@ -70,10 +80,10 @@ func montar(p_ingredientes: Array) -> void:
 				(meio.y if lado == 0 else -meio.y) if ao_longo_x else 0.0)
 			parede.material_override = mat_borda
 			cuba.add_child(parede)
-			bordas.append(parede)
-		Visuais.juntar(cuba, bordas, "Bordas")
-		_cubas[ing] = {"no": cuba, "fundo": interno, "n": -1, "pecas": Node3D.new()}
+			parados.append(parede)
+		_cubas[ing] = {"no": cuba, "i": i, "n": -1, "pecas": Node3D.new()}
 		cuba.add_child(_cubas[ing]["pecas"])
+	Visuais.juntar(self, parados, "Bordas")
 	if not Eventos.estoque_mudou.is_connected(atualizar):
 		Eventos.estoque_mudou.connect(atualizar)
 	atualizar()
@@ -101,7 +111,7 @@ func atualizar() -> void:
 		var pecas: Node3D = c["pecas"]
 		for filho in pecas.get_children():
 			filho.queue_free()
-		(c["fundo"] as MeshInstance3D).material_override = _material_cuba(n == 0)
+		_fundos.set_instance_color(int(c["i"]), FUNDO_VAZIO if n == 0 else FUNDO_CHEIO)
 		if n == 0:
 			continue
 		# as pecinhas são todas iguais: uma MultiMesh desenha a cuba inteira de uma vez
@@ -147,9 +157,12 @@ func _peca(ing: String) -> Node3D:
 	return v
 
 
-func _material_cuba(vazia: bool) -> Material:
-	# vazia: o fundo fica avermelhado, dá pra ver de longe que acabou
-	return Visuais.material(Color("#E0605A") if vazia else Color("#8E979F"))
+func _material_fundo() -> Material:
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.roughness = 0.9
+	return m
 
 
 func _exit_tree() -> void:

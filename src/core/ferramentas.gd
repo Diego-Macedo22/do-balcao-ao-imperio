@@ -80,6 +80,25 @@ static func modelo(id: String) -> Node3D:
 	return raiz
 
 
+static var _inteiras := {}
+
+
+## A ferramenta numa malha só, pra quem não mexe nas partes dela (equipe): o bloquinho são nove peças.
+static func inteira(id: String) -> Node3D:
+	if not _inteiras.has(id):
+		var m := modelo(id)
+		_inteiras[id] = Visuais._mesclar(m)["mesh"]
+		m.free()
+	var raiz := Node3D.new()
+	raiz.name = id
+	var mi := MeshInstance3D.new()
+	mi.name = "Mesh"
+	mi.mesh = _inteiras[id]
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	raiz.add_child(mi)
+	return raiz
+
+
 static func _eh_do_esfregao(nome: String) -> bool:
 	return nome in PECAS_ESFREGAO or nome.begins_with("tira") or nome.begins_with("cabo") or nome.begins_with("cabeca")
 
