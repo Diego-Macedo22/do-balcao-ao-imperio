@@ -86,6 +86,7 @@ func _cartao(pai: Control, e: Dictionary) -> void:
 	var s := Servicos.servico(id)
 	var c := AppKit.cartao(pai)
 	var h := AppKit.linha(c, 12)
+	h.add_child(_foto(id, 78.0))
 	var v := AppKit.coluna(h, 2)
 	v.add_child(AppKit.rot(Servicos.nome(id), 22, Tema.DESTAQUE if not e["feito"] else Tema.fraco(0.5)))
 	v.add_child(AppKit.paragrafo(Dados.t("sv_%s_desc" % id), 16, Tema.fraco(0.85)))
@@ -98,12 +99,24 @@ func _cartao(pai: Control, e: Dictionary) -> void:
 	b.disabled = e["feito"]
 
 
+func _foto(id: String, lado: float) -> TextureRect:
+	var f := TextureRect.new()
+	f.texture = Visuais.icone(Servicos.icone(id))
+	f.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	f.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	f.custom_minimum_size = Vector2(lado, lado)
+	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return f
+
+
 func _recado_do_cliente() -> void:
 	_painel(true)
 	limpar_conteudo()
 	var id := cliente.servico
 	titulo.text = "#%d · %s" % [cliente.numero, cliente.nome_perfil()]
-	var c := AppKit.cartao(conteudo)
+	var lh := AppKit.linha(AppKit.cartao(conteudo), 14)
+	lh.add_child(_foto(id, 120.0))
+	var c := AppKit.coluna(lh, 6)
 	c.add_child(AppKit.paragrafo("“%s”" % cliente.fala_do_servico(), 24, Tema.DESTAQUE))
 	c.add_child(AppKit.paragrafo(Dados.t("sv_%s_desc" % id), 18, Tema.fraco(0.85)))
 	if not cliente.quer_vender():

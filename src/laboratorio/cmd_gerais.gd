@@ -5,9 +5,9 @@ extends RefCounted
 
 static func comandos(loja: Loja) -> Array:
 	return [
-		{"id": "veloz", "cat": "personagem", "icone": "relogio", "nome": "lab_veloz", "fecha": true,
+		{"id": "veloz", "cat": "personagem", "icone": "lab_veloz", "nome": "lab_veloz", "fecha": true,
 			"acao": func(): _ritmo(loja, 1.0 if loja.jogador.turbo > 1.0 else 2.4)},
-		{"id": "fantasma", "cat": "personagem", "icone": "acao_sacudir", "nome": "lab_fantasma", "fecha": true, "acao": func(): _fantasma(loja)},
+		{"id": "fantasma", "cat": "personagem", "icone": "lab_fantasma", "nome": "lab_fantasma", "fecha": true, "acao": func(): _fantasma(loja)},
 		{"id": "maos", "cat": "personagem", "icone": "mao_gesto", "nome": "lab_maos", "acao": func():
 			loja.jogador.esvaziar_mao()
 			loja.jogador.esvaziar_mao_caixas()},
@@ -17,16 +17,16 @@ static func comandos(loja: Loja) -> Array:
 				Laboratorio.recarregar(loja)])},
 		{"id": "chapeu", "cat": "personagem", "icone": "chapeu_coroa", "nome": "lab_chapeu", "opcoes": func(): return Dados.progressao.get("chapeus", []).map(func(c):
 			return [Dados.t("chapeu_" + str(c["id"])), "chapeu_" + str(c["id"]), func(): Jogo.chapeu = str(c["id"])])},
-		{"id": "mil", "cat": "economia", "icone": "moeda", "nome": "lab_mil", "acao": func(): Jogo.receber(1000.0, "aporte")},
-		{"id": "cem_mil", "cat": "economia", "icone": "moeda", "nome": "lab_cem_mil", "acao": func(): Jogo.receber(100000.0, "aporte")},
+		{"id": "mil", "cat": "economia", "icone": "lab_dinheiro", "nome": "lab_mil", "acao": func(): Jogo.receber(1000.0, "aporte")},
+		{"id": "cem_mil", "cat": "economia", "icone": "lab_dinheiro", "nome": "lab_cem_mil", "acao": func(): Jogo.receber(100000.0, "aporte")},
 		{"id": "sem_dinheiro", "cat": "economia", "icone": "moeda", "nome": "lab_sem_dinheiro", "acao": func(): Jogo.dinheiro = 0.0},
 		{"id": "dividas", "cat": "economia", "icone": "certo", "nome": "lab_dividas", "acao": func():
 			for e in Banco.emprestimos().duplicate():
 				Banco.lancar("aporte", Banco.valor_pra_quitar(e))
 				Banco.quitar(e)},
 		{"id": "estoque", "cat": "economia", "icone": "estoque_cheio", "nome": "lab_estoque", "acao": func(): encher(loja)},
-		{"id": "nivel_mais", "cat": "progressao", "icone": "estrela", "nome": "lab_nivel_mais", "acao": func(): nivel(Jogo.nivel + 1)},
-		{"id": "nivel_max", "cat": "progressao", "icone": "estrela", "nome": "lab_nivel_max", "acao": func(): nivel(99)},
+		{"id": "nivel_mais", "cat": "progressao", "icone": "lab_nivel", "nome": "lab_nivel_mais", "acao": func(): nivel(Jogo.nivel + 1)},
+		{"id": "nivel_max", "cat": "progressao", "icone": "lab_nivel", "nome": "lab_nivel_max", "acao": func(): nivel(99)},
 		{"id": "nivel_um", "cat": "progressao", "icone": "estrela_vazia", "nome": "lab_nivel_um", "acao": func(): nivel(1)},
 		{"id": "receitas", "cat": "progressao", "icone": "livro_receitas", "nome": "lab_receitas", "se": not Negocio.atual().eh_varejo(), "acao": func():
 			ModoTeste.equipar(loja)

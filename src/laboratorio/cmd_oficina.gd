@@ -8,11 +8,11 @@ static func comandos(loja: Loja) -> Array:
 	var ids := Servicos.do_ramo().keys()
 	return [
 		{"id": "servico", "cat": "minigames", "icone": "acao_moldar", "nome": "lab_servico", "fecha": true, "se": tem, "opcoes": func(): return ids.map(func(id):
-			return [Servicos.nome(id), "acao_moldar", func(): jogar(loja, Servicos.criar(id))])},
+			return [Servicos.nome(id), Servicos.icone(id), func(): jogar(loja, Servicos.criar(id))])},
 		{"id": "minijogo", "cat": "minigames", "icone": "acao_moldar", "nome": "lab_minijogo", "fecha": true, "se": tem, "opcoes": func(): return soltos(loja, 0.0)},
 		{"id": "minijogo_dif", "cat": "minigames", "icone": "acao_moldar", "nome": "lab_minijogo_dif", "fecha": true, "se": tem, "opcoes": func(): return soltos(loja, 1.0)},
 		{"id": "cliente_servico", "cat": "npcs", "icone": "chapeu_bone", "nome": "lab_cliente_servico", "se": tem, "opcoes": func(): return ids.filter(func(id): return Servicos.servico(id)["quem"] != "encomenda").map(func(id):
-			return [Servicos.nome(id), "acao_moldar", func(): chamar(loja, id)])},
+			return [Servicos.nome(id), Servicos.icone(id), func(): chamar(loja, id)])},
 		{"id": "pratica", "cat": "progressao", "icone": "estrela", "nome": "lab_pratica", "se": tem, "opcoes": func(): return [
 			[Dados.t("lab_pratica_max"), "estrela", func():
 				for id in ids:

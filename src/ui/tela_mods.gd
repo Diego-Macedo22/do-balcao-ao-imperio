@@ -96,7 +96,7 @@ func achados(texto: String) -> Array:
 		elif c.has("opcoes"):
 			for o: Array in c["opcoes"].call():
 				if _sem_acento(str(o[0])).contains(alvo):
-					r.append({"id": c["id"], "cat": c["cat"], "icone": o[1], "titulo": "%s: %s" % [Dados.t(c["nome"]), o[0]], "acao": o[2], "fecha": c.get("fecha", false)})
+					r.append({"id": c["id"], "cat": c["cat"], "icone": o[1], "titulo": "%s: %s" % [Dados.t(c["nome"]).trim_suffix("…").trim_suffix("..."), o[0]], "acao": o[2], "fecha": c.get("fecha", false)})
 	return r
 
 

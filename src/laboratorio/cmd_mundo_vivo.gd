@@ -6,13 +6,13 @@ extends RefCounted
 static func comandos(loja: Loja) -> Array:
 	var m := loja.mundo_vivo
 	return [
-		{"id": "mv_missao", "cat": "eventos", "icone": "missoes", "nome": "mv_lab_missao", "fecha": true, "opcoes": func(): return missoes(loja)},
+		{"id": "mv_missao", "cat": "eventos", "icone": "lab_missao", "nome": "mv_lab_missao", "fecha": true, "opcoes": func(): return missoes(loja)},
 		{"id": "mv_completar", "cat": "eventos", "icone": "certo", "nome": "mv_lab_completar", "acao": completar},
 		{"id": "mv_evento", "cat": "eventos", "icone": "evento_relampago", "nome": "mv_lab_evento", "fecha": true, "opcoes": func(): return eventos(m)},
 		{"id": "mv_marcador", "cat": "eventos", "icone": "missao_visita", "nome": "mv_lab_marcador", "fecha": true, "acao": func(): ir_ao_marcador(loja)},
 		{"id": "mv_novas", "cat": "eventos", "icone": "conquista_freguesia", "nome": "mv_lab_novas", "acao": Missoes.trocar_ofertas},
 		{"id": "mv_desafios", "cat": "eventos", "icone": "desafios", "nome": "mv_lab_desafios", "acao": cumprir_desafios},
-		{"id": "mv_figurinha", "cat": "eventos", "icone": "figurinha", "nome": "mv_lab_figurinha", "opcoes": func(): return figurinhas(func(id): Missoes.ganhar_figurinha(id))},
+		{"id": "mv_figurinha", "cat": "eventos", "icone": "lab_figurinha", "nome": "mv_lab_figurinha", "opcoes": func(): return figurinhas(func(id): Missoes.ganhar_figurinha(id))},
 		{"id": "mv_ir_figurinha", "cat": "eventos", "icone": "icone_mapa", "nome": "mv_lab_ir_figurinha", "fecha": true, "se": loja.cidade != null,
 			"opcoes": func(): return figurinhas(func(id): CmdMundo.levar(loja, Missoes.lugar(Missoes.pontos()["figurinhas"][id]) + Vector3(5, 0, 0)))},
 	]

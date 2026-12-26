@@ -74,7 +74,7 @@ static func comandos(loja: Loja) -> Array:
 			loja.chamar_fiscal()},
 		{"id": "hora", "cat": "mundo", "icone": "relogio", "nome": "lab_hora", "fecha": true, "opcoes": func(): return HORAS.keys().map(func(h):
 			return [Dados.t(h), "relogio", func(): loja.tempo_dia = float(HORAS[h]) * float(Dados.cfg("duracao_dia_segundos", 240))])},
-		{"id": "fps", "cat": "mundo", "icone": "info", "nome": "lab_fps", "fecha": true, "acao": func(): Jogo.mostrar_desempenho = not Jogo.mostrar_desempenho},
+		{"id": "fps", "cat": "mundo", "icone": "lab_fps", "nome": "lab_fps", "fecha": true, "acao": func(): Jogo.mostrar_desempenho = not Jogo.mostrar_desempenho},
 	]
 
 

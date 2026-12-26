@@ -85,5 +85,22 @@ Vídeos: `tests/video_universo.tscn -- <parte>`, sete partes, jogadas por um rob
 1. Testar o APK num celular e anotar FPS por ramo.
 2. Pedido pra viagem: caixa de pizza, dobrar a caixa (o motor `dobra` serve) e moto.
 3. Trazer o bairro da branch `claude/practical-ptolemy-jtf5xe` com calma: são 27 arquivos em conflito.
-4. Ícones próprios pros comandos do Mod Menu e pros serviços (pedido à Marin em `COMUNICACAO.md`).
+4. Ícones que faltam na bancada: `sv_limpar_tenis`, `sv_engraxar_sapato`, `sv_montar_barra` (os outros a Marin entregou e já estão no jogo).
 5. Um ramo novo só com motores prontos: papelaria ou bicicletaria.
+
+## Última rodada de testes (26/12/2026)
+
+| Teste | Resultado |
+|---|---|
+| `tests/rodar.sh 8` | 2448/2448 |
+| Dia 0 nas três câmeras | 74/74 cada |
+| `teste_oficina` (esportes, tecnologia, geek, roupas; fácil e mestre; regras) | 545/545 |
+| `teste_inicio` (peças e cinco ramos) | 306/306 |
+| `teste_filial_viva` | 633/633 |
+| `teste_mundo_vivo` | 5012/5012 |
+| `teste_laboratorio` | 722/722 |
+| `teste_imperio` | 195/195 |
+| `teste_varejo` | 123/123 |
+| `teste_geek_roupas` | 54/54 |
+| `teste_tecnologia` | 43/43 |
+| `teste_pizza` | 17/17 |

@@ -30,6 +30,18 @@ static func nome(id: String) -> String:
 	return Dados.t("sv_" + id)
 
 
+## Desenho do serviço. Quem ainda não tem o próprio usa o do parente mais próximo.
+const PARENTES := {"dobrar_uniformes": "dobrar_basicas", "dobrar_intimas": "dobrar_basicas", "separar_camisas": "dobrar_basicas", "separar_tamanhos": "dobrar_basicas",
+	"casacos_inverno": "dobrar_basicas", "vestido_festa": "passar_camisa", "costurar_cosplay": "barra_calca", "limpar_tenis": "", "travas_chuteira": "encher_bolas", "kit_time": "embrulho_luxo",
+	"montar_barra": "", "skate_usado": "montar_skate", "celular_bateria": "tela_celular", "celular_usado": "tela_celular", "notebook_quente": "limpar_pc", "solda_placa": "console_nao_liga",
+	"jogo_usado": "testar_jogos", "console_usado": "console_nao_liga", "conferir_tabuleiro": "separar_cartas", "colecao_cartas": "separar_cartas", "restaurar_figura": "montar_figura",
+	"figura_usada": "montar_figura", "presente_fa": "embrulho_luxo", "engraxar_sapato": "", "bolsa_usada": "embrulho_luxo"}
+
+static func icone(id: String) -> String:
+	var dele := "sv_" + str(PARENTES.get(id, id))
+	return dele if dele != "sv_" and Visuais.icone(dele) != null else str(Negocio.atual().dados.get("icone", "acao_mexer"))
+
+
 static func estado() -> Dictionary:
 	var e := Jogo.extra("oficina")
 	e.merge({"feitos": {}, "encomendas": {}, "usados": {}})
