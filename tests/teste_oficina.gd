@@ -106,6 +106,14 @@ func _cliente() -> void:
 				break
 		checar(c.estado == "esperando_servico" and c.chegou(), quem + ": chega na bancada")
 		var b := l.bancada_servico()
+		b._mostrar_item(null)
+		b.livre(true)
+		await robo.espera(1.0)
+		checar(b._item == null, quem + ": com um serviço no tampo, o que ele trouxe espera")
+		b.livre(false)
+		for outro in l.clientes:  # o movimento do dia também manda gente pra bancada: aqui só interessa este
+			if is_instance_valid(outro) and outro is ClienteServico and outro != c:
+				outro.sair("vfala_nada")
 		await robo.espera(1.0)
 		checar(b.esperando() == c and b._item != null, quem + ": o que ele trouxe aparece no tampo")
 		var antes: int = Jogo.registro["atendidos"]

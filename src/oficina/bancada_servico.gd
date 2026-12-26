@@ -6,6 +6,7 @@ var _item: Node3D
 var _de_quem: Node = null
 var _placa: Label3D
 var _t := 0.0
+var _ocupado := false  # tem minijogo no tampo
 
 
 func preparar() -> void:
@@ -22,7 +23,7 @@ func _process(delta: float) -> void:
 		return
 	_t = 0.5
 	var c := esperando()
-	if c != _de_quem:
+	if c != _de_quem and not _ocupado:  # quem chega no meio de um serviço espera pra pôr a coisa dele na mesa
 		_mostrar_item(c)
 	var faltam := Servicos.encomendas().filter(func(e): return not e["feito"]).size() if not Jogo.demo else 0
 	_placa.text = "🔧 !" if c != null else ("📋 %d" % faltam if faltam > 0 else "")
@@ -64,6 +65,8 @@ static func desenho_do(id: String) -> Node3D:
 
 ## Some com o que está em cima enquanto o minijogo usa o tampo.
 func livre(sim: bool) -> void:
+	_ocupado = sim
+	_t = 0.0  # terminou: a mesa se acerta no próximo quadro
 	if _item != null:
 		_item.visible = not sim
 
