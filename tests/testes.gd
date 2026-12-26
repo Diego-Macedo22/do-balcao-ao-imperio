@@ -90,7 +90,8 @@ func _ready() -> void:
 		_teste_moto, _teste_perspectiva, _teste_balao,
 		_teste_som,
 		_teste_balcao_de_cima, _teste_acessorios, _teste_obra_aberta, _teste_limpeza_muda,
-		_teste_idiomas, _teste_idioma_na_tela, _teste_acessibilidade, _teste_ajuda_e_opcoes, _teste_telas_letra_grande]
+		_teste_idiomas, _teste_idioma_na_tela, _teste_acessibilidade, _teste_ajuda_e_opcoes, _teste_telas_letra_grande,
+		_teste_proporcao]  # teste novo entra no fim: no meio ele embaralha as fatias e junta os demorados numa só
 	# `-- _teste_camera` roda só esse
 	var so := Array(OS.get_cmdline_user_args()).filter(func(a): return str(a).begins_with("_teste"))
 	for i in testes.size():
@@ -1764,12 +1765,12 @@ func _teste_entrega() -> void:
 	if not rodas.is_empty():
 		var roda: Node3D = rodas[0]
 		var antes := roda.basis
-		await _esperar(0.12)
+		loja.entregas._andar_caminhao(loja.entregas.caminhoes[0], 0.04)  # um passo certo: ela dá uma volta a cada 0,31 s, e esperar pelo relógio falhava com a máquina cheia
 		var eixo := roda.basis.y.normalized()  # o cilindro da roda: eixo local Y, deitado no Z do caminhão
 		checar(absf(eixo.dot(Vector3(0, 0, 1))) > 0.99, "a roda gira no eixo do caminhão, não de lado")
 		checar(roda.basis.x.angle_to(antes.x) > 0.3, "a roda rola enquanto o caminhão anda")
 		checar(roda.basis.x.cross(antes.x).z > 0.0, "rola pra frente (o topo da roda vai pro lado que o caminhão anda)")
-	await _esperar(6.68)
+	await _esperar(6.8)
 	checar(loja.entregas.caminhoes.is_empty(), "caminhão vai embora sem parar")
 	checar(loja.entregas.caixas.size() == 1, "jogou uma caixa")
 	var cx: CaixaEntrega = loja.entregas.caixas[0]
@@ -5075,6 +5076,9 @@ func _teste_camera() -> void:
 	for r in [toque._rect_pausa(), toque._rect_livro(), toque._rect_soltar(), toque._rect_mover(), loja.hud.botao_obra.get_global_rect()]:
 		tapa = tapa or b.get_global_rect().intersects(r)
 	checar(not tapa and b.get_global_rect().get_center().distance_to(toque._centro_acao()) > 180.0, "não tapa pausa, livro, soltar, mover, Obra nem a ação")
+	var escalas := {}
+	for o in loja.pecas:
+		escalas[o] = o.visual.scale if o.visual != null else Vector3.ONE
 	await _tocar(b)
 	checar(c.modo == "inclinada" and c.cam.current and volta.visible, "toque no botão: vista inclinada")
 	var de := j.camera.global_position
@@ -5112,7 +5116,7 @@ func _teste_camera() -> void:
 	await _tocar(volta)
 	checar(c.modo == "primeira", "o segundo botão volta pros olhos")
 	await _esperar(0.8)
-	checar(j.camera.current and loja.pecas.all(func(o): return not CameraJogo._tapa(o) or o.visual.scale.y == 1.0), "olhos do jogador e paredes de pé outra vez")
+	checar(j.camera.current and loja.pecas.all(func(o): return not CameraJogo._tapa(o) or (c._inteira(o) and o.visual.scale == escalas[o])), "olhos do jogador e paredes de pé outra vez")
 	for passo in [[KEY_C, "inclinada"], [KEY_C, "cima"], [KEY_C, "inclinada"], [KEY_X, "primeira"]]:
 		_tecla(passo[0])
 		await _esperar(0.05)
@@ -5141,6 +5145,93 @@ func _teste_camera() -> void:
 	Jogo.controles_toque = antes
 	loja.queue_free()
 	await _esperar(0.1)
+
+
+## Vistas de cima: parede e porta no tamanho de verdade (cortadas, nunca encolhidas), gente que cabe na porta, nada solto no ar.
+func _teste_proporcao() -> void:
+	print("Proporção em 3ª pessoa: paredes cortadas, portas inteiras, gente menor que o vão")
+	Jogo.demo = false
+	Jogo.novo_jogo("mina")
+	var loja := _nova_loja()
+	Jogo.fase = "fechada"
+	await _esperar(0.2)
+	var j := loja.jogador
+	var c := loja.camera_jogo
+	var quadro := {"id": "quadro_menu", "pos": [-3.0, 0, loja.z_cozinha() + 0.14], "giro": 0.0}
+	loja.layout["pecas"].append(quadro)
+	var enfeite := loja.colocar_peca(quadro)
+	var portas: Array = loja.pecas.filter(func(o): return o is PortaParede)
+	var porta: PortaParede = portas[0]
+	var paredes: Array = loja.pecas.filter(func(o): return o.id_peca == "parede")
+	var malhas := func() -> Array:
+		var r := []
+		for o in loja.pecas:
+			if CameraJogo._tapa(o) or CameraJogo._pendurado(o):
+				for n in CorteMalha.malhas(o.visual):
+					r.append(CorteMalha._malha(n))
+		return r
+	var inteiras: Array = malhas.call()
+	j.global_position = porta.global_position + Vector3(0, 0.05, 1.0)
+	c.giro = 0.0
+	c.trocar("inclinada")
+	c.giro = 0.0
+	await _esperar(1.2)
+	var topo_porta := _topo_visto(porta.visual)
+	checar(topo_porta > 2.2 and topo_porta < 2.6, "porta em pé do tamanho de verdade, sem a parede de cima (%.2f m)" % topo_porta)
+	checar(paredes.all(func(o): return absf(_topo_visto(o.visual) - CameraJogo.CORTE) < 0.02 and o.visual.scale.y == 1.0), "parede de dentro cortada a %.1f m, sem achatar" % CameraJogo.CORTE)
+	var gente := _topo_visto(c._corpo)
+	checar(gente > 0.0 and c._corpo.scale.x < 1.15 * 0.95, "o corpo do jogador fica menor nas vistas de cima")
+	checar(not enfeite.visual.is_visible_in_tree(), "quadro de parede cortada não fica boiando")
+	var verga: ObjetoLoja = loja.pecas.filter(func(o): return o.id_peca == "parede_frente_verga")[0]
+	checar(not verga.visual.is_visible_in_tree(), "a viga da entrada não fica boiando no salão")
+	checar(verga.find_children("*", "SombraContato", true, false).is_empty() and not verga.get_children().any(func(n): return n is SombraContato), "nem a sombra dela")
+	j.global_position = porta.global_position + Vector3(0, 0.05, -0.9)
+	await _esperar(0.8)
+	checar(absf(_topo_visto(porta.visual) - CameraJogo.CORTE) < 0.05, "atrás da porta: ela baixa e o jogador aparece (%.2f m)" % _topo_visto(porta.visual))
+	c.giro = PI
+	await _esperar(1.0)
+	checar(_topo_visto(porta.visual) > 2.2 and verga.visual.is_visible_in_tree(), "girou a vista: a porta sobe e a fachada do fundo fica em pé")
+	j.global_position = Vector3(1.5, 0.05, loja.retangulo_lote().end.y + 1.5)
+	await _esperar(1.0)
+	var fachada: ObjetoLoja = loja.pecas.filter(func(o): return o.id_peca == "parede_frente_dir")[0]
+	checar(absf(_topo_visto(fachada.visual) - CameraJogo.CORTE) < 0.02 and not verga.visual.is_visible_in_tree(), "na calçada, com a câmera do lado da loja: a fachada não tapa o jogador")
+	c.trocar("cima")
+	await _esperar(1.0)
+	checar(portas.all(func(o): return absf(_topo_visto(o.visual) - CameraJogo.CORTE) < 0.05), "de cima, porta e parede cortadas na mesma altura")
+	c.trocar("primeira")
+	await _esperar(1.2)
+	checar(malhas.call() == inteiras and enfeite.visual.is_visible_in_tree() and verga.visual.is_visible_in_tree(), "de volta aos olhos: as mesmas malhas, inteiras")
+	c.trocar("inclinada")
+	await _esperar(1.0)
+	loja.abrir_obra()
+	await _esperar(0.2)
+	checar(loja.pecas.all(func(o): return o.visual == null or CorteMalha.malhas(o.visual).all(func(n): return not n.has_meta(CorteMalha.META))), "a obra abre com as malhas inteiras")
+	loja.modo_obra.fechar()
+	await _esperar(1.0)
+	checar(paredes.all(func(o): return absf(_topo_visto(o.visual) - CameraJogo.CORTE) < 0.02), "saiu da obra: cortadas outra vez")
+	j.global_position = loja.moto.global_position + Vector3(0.8, 0.1, 0)
+	loja.moto.interagir(j)
+	await _esperar(1.6)
+	checar(c.na_estrada() and loja.teto.visible and malhas.call() == inteiras, "de moto na rua, a loja é um prédio inteiro, com teto")
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+## O ponto mais alto que se vê de um desenho, a partir do chão da peça (só os vértices que algum triângulo usa).
+func _topo_visto(raiz: Node3D) -> float:
+	var topo := -INF
+	for no in CorteMalha.malhas(raiz):
+		if not no.is_visible_in_tree():
+			continue
+		var m := CorteMalha._malha(no)
+		var xf := CorteMalha._ate(no, raiz)
+		for s in m.get_surface_count():
+			var arr := m.surface_get_arrays(s)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+			for i in idx:
+				topo = maxf(topo, (xf * v[i]).y)
+	return topo
 
 
 func _tocar(b: Button) -> void:
@@ -5578,10 +5669,10 @@ func _teste_acessorios() -> void:
 	var loja := _loja_limpa()
 	await _esperar(0.1)
 	loja.camera_jogo.trocar("inclinada")
-	checar(is_equal_approx(loja.camera_jogo._corpo.scale.x, Visuais.ESCALA_PERSONAGEM * 0.95), "corpo do jogador 5% menor")
+	checar(is_equal_approx(loja.camera_jogo._corpo.scale.x, Visuais.ESCALA_PERSONAGEM * 0.95 * Perspectiva.GENTE), "corpo do jogador na proporção das vistas de cima")
 	loja.camera_jogo.trocar("primeira")
 	loja.camera_jogo.trocar("cima")
-	checar(is_equal_approx(loja.camera_jogo._corpo.scale.x, Visuais.ESCALA_PERSONAGEM * 0.95), "trocar de câmera não encolhe de novo")
+	checar(is_equal_approx(loja.camera_jogo._corpo.scale.x, Visuais.ESCALA_PERSONAGEM * 0.95 * Perspectiva.GENTE), "trocar de câmera não encolhe de novo")
 	checar(is_equal_approx(loja.jogador.camera.position.y, 1.35), "os olhos ficam na mesma altura")
 	loja.queue_free()
 	await _esperar(0.1)

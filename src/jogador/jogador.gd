@@ -12,7 +12,7 @@ const VIRAR := 14.0  # quão rápido o corpo vira pra onde anda (vistas de cima)
 const ALCANCE := 2.8
 const FOV := 72.0
 const MAO_OLHOS := Vector3(0.32, -0.34, -0.55)
-const MAO_DE_CIMA := Vector3(0.09, -0.50, -0.56)
+const MAO_DE_CIMA := Vector3(0.08, -0.62, -0.50)
 const OLHO := Vector3(0, 1.35, 0)  # altura de olho no mundo chibi (clientes ~1,4 m)
 const OLHAR_LADO := 2.2  # rad: o quanto dá pra virar a cabeça em cima da moto
 

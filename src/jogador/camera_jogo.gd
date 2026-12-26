@@ -7,8 +7,10 @@ extends Node3D
 ## Nas vistas de cima:
 ## - o corpo do jogador aparece, o que está na mão continua na frente dele e ele anda pra onde a tela aponta;
 ## - a mira vira "o que está perto e na frente dele" (`alvo_perto`), marcado com um anel no chão;
-## - forro, parede entre a câmera e a loja e parede da cozinha saem da frente; o que está na parede
-##   (teia, mofo, interruptor) ganha um ícone flutuando, porque de cima quase não se vê.
+## - forro sai; parede entre a câmera e a loja e parede de dentro são cortadas a CORTE do chão (cortadas, não encolhidas: o que
+##   sobra fica no tamanho de verdade). Na inclinada a porta fica inteira e só é cortada enquanto tapa o jogador. O que ficaria solto no ar
+##   (viga, letreiro, quadro de parede cortada, luminária do teto) some;
+## - o que está na parede (teia, mofo, interruptor) ganha um ícone flutuando, porque de cima quase não se vê.
 ## A câmera dos olhos (jogador.camera) nunca sai do lugar: quem mira por ela (montar móvel, soltar item) continua valendo.
 
 signal mudou(modo: String)
@@ -17,13 +19,16 @@ const PRIMEIRA := "primeira"
 const INCLINADA := "inclinada"
 const CIMA := "cima"
 const VISTAS := {
-	INCLINADA: {"angulo": 50.0, "distancia": 9.0, "fov": 45.0},
-	CIMA: {"angulo": 86.0, "distancia": 11.5, "fov": 45.0},
+	# lente fechada e de longe: mesmo enquadramento de antes (45° a 9 e 11,5 m) com menos perspectiva. De perto, a cabeça e o alto
+	# das paredes cresciam e escorregavam por cima do chão a cada passo
+	INCLINADA: {"angulo": 50.0, "distancia": 12.6, "fov": 33.0},
+	CIMA: {"angulo": 86.0, "distancia": 16.1, "fov": 33.0},
 }
 const TEMPO := 0.55  # s da passagem de uma vista pra outra
 const SEGUIR := 9.0  # quão colada a câmera anda atrás do jogador
 const PITCH_MIRA := -0.42  # pra onde os olhos apontam nas vistas de cima: tampo a 1,5 m, chão a 3 m
-const BAIXA := 0.28  # parede abaixada (a mesma da maquete do modo Obra)
+const CORTE := 1.2  # m: altura da parede cortada (acima do tampo da janela de entrega, abaixo do ombro do jogador)
+const DESCE := 7.0  # m/s: a parede baixando ou subindo
 const ESCALA_CORPO := 0.95  # o jogador é um tico menor que os outros (pedido do Diego)
 const ALCANCE := 1.55  # m do jogador até a beirada do que dá pra usar
 
@@ -39,9 +44,12 @@ var _fov_de := 72.0
 var _fov := 45.0
 var _foco := Vector3.ZERO
 var _corpo: Node3D
+var _escala_corpo := 1.0
 var _anel: MeshInstance3D
-var _paredes := {}  # ObjetoLoja -> altura (fração) que a parede deve ter
+var _paredes := {}  # ObjetoLoja -> altura (m) em que deve ser cortada (CorteMalha.INTEIRA = de pé)
 var _conferir := 0.0
+var _mexendo := false  # alguma peça ainda está baixando ou subindo
+var _adiantadas := {}  # modelos de porta com o corte pronto
 var _pausada := false  # modo Obra ou outra câmera mandando
 var _icones := {}  # Abandono -> Sprite3D
 var _andando := false
@@ -74,6 +82,16 @@ func de_cima() -> bool:
 ## De cima e com a imagem na mão. Bancada e outras telas têm câmera própria: lá some o corpo e a parede volta.
 func mandando() -> bool:
 	return de_cima() and cam.current
+
+
+## Passando de moto na rua, com a câmera baixa: a loja é um prédio como os outros, inteiro.
+func na_estrada() -> bool:
+	return modo == INCLINADA and _na_moto > 0.5 and not loja.retangulo_lote().grow(0.4).has_point(Vector2(jogador.global_position.x, jogador.global_position.z))
+
+
+## A loja está aberta como maquete: sem forro e com paredes cortadas?
+func maquete() -> bool:
+	return mandando() and not _pausada and not na_estrada()
 
 
 ## O botão e a tecla C: entra na inclinada; de lá, alterna entre inclinada e de cima.
@@ -143,7 +161,7 @@ func retomar() -> void:
 
 ## O forro aparece? Só quem está de fato embaixo dele, ou andando em cima da laje.
 func forro_visivel() -> bool:
-	return not mandando() or jogador.global_position.y > Loja.ALTURA_ANDAR - 0.8
+	return not maquete() or jogador.global_position.y > Loja.ALTURA_ANDAR - 0.8
 
 
 func _ponto_do_foco() -> Vector3:
@@ -260,10 +278,16 @@ func _montar_corpo() -> void:
 	var id := "funcionario_atendente" + ("_m" if Jogo.personagem == "masculino" else "")
 	_corpo = Visuais.modelo("personagem", id, "", Vector3(0.5, 1.4, 0.5), {"forma": "capsula", "cor": Color("#E4572E")})
 	_corpo.name = "Corpo"
-	_corpo.scale *= ESCALA_CORPO
+	_escala_corpo = _corpo.scale.x * ESCALA_CORPO
+	_proporcao_do_corpo()  # já nasce do tamanho certo, sem esperar o próximo quadro
 	jogador.add_child(_corpo)
 	var sombra := SombraContato.redonda(0.34)
 	_corpo.add_child(sombra)
+
+
+## Proporcional às portas a pé; na moto, do tamanho que alcança o guidão.
+func _proporcao_do_corpo() -> void:
+	_corpo.scale = Vector3.ONE * _escala_corpo * lerpf(Perspectiva.GENTE, 1.0, smoothstep(0.0, 1.0, _na_moto))
 
 
 func _animar_corpo() -> void:
@@ -272,6 +296,7 @@ func _animar_corpo() -> void:
 	_corpo.visible = mandando()
 	if not _corpo.visible:
 		return
+	_proporcao_do_corpo()
 	if jogador.moto != null:
 		Visuais.animar(_corpo, "parado")
 		jogador.moto.sentar_corpo(_corpo)  # a pose de pilotar é do PosePiloto
@@ -291,51 +316,168 @@ func _animar_corpo() -> void:
 
 # --- Paredes e forro fora da frente --------------------------------------------------------
 
-## Quanto de cada parede fica em pé: de cima, todas baixas; inclinada, só as que tapam a vista.
-func _altura_da_parede(o: ObjetoLoja) -> float:
-	if not mandando():
-		return 1.0
-	if modo == CIMA or not (o.id_peca in Loja.CASCA or o.id_peca == "parede_frente_verga"):
-		return BAIXA
+## Em que altura cada peça é cortada. De cima, todas as paredes; inclinada, as de fora só quando tapam a vista.
+func _altura_da_peca(o: ObjetoLoja) -> float:
+	if not maquete():
+		return CorteMalha.INTEIRA
+	if o is PortaParede:
+		return CORTE if modo == CIMA or _na_frente_do_jogador(o) else CorteMalha.INTEIRA
+	if o is Porta or o.id_peca in DA_FRENTE:
+		return CORTE if modo == CIMA or _entre_a_camera(Vector3(0, 0, 1)) else CorteMalha.INTEIRA
+	if o.id_peca in Loja.CASCA:
+		var r := loja.retangulo_lote()
+		var fora := Vector3(o.global_position.x - r.get_center().x, 0, o.global_position.z - r.get_center().y)
+		# paredes de lado são compridas: a direção "pra fora" é a do lado mais fino
+		fora = Vector3(signf(fora.x), 0, 0) if o.tamanho.x < o.tamanho.z else Vector3(0, 0, signf(fora.z))
+		return CORTE if modo == CIMA or _entre_a_camera(fora) else CorteMalha.INTEIRA
+	return CORTE
+
+
+const DA_FRENTE := ["parede_frente_verga", "letreiro", "letreiro_esportes"]  # em cima da porta da rua
+
+
+## A parede de fora que olha pra `fora` tapa a vista? Está do lado da câmera, ou o jogador saiu e está logo atrás dela.
+func _entre_a_camera(fora: Vector3) -> bool:
+	var lado := fora.dot(Basis(Vector3.UP, giro).z)
+	if lado > 0.35:
+		return true
 	var r := loja.retangulo_lote()
-	var fora := Vector3(o.global_position.x - r.get_center().x, 0, o.global_position.z - r.get_center().y)
-	# paredes de lado são compridas: a direção "pra fora" é a do lado mais fino
-	fora = Vector3(signf(fora.x), 0, 0) if o.tamanho.x < o.tamanho.z else Vector3(0, 0, signf(fora.z))
-	return BAIXA if fora.dot(Basis(Vector3.UP, giro).z) > 0.35 else 1.0
+	var p := Vector2(jogador.global_position.x, jogador.global_position.z)
+	var passou := Vector2(fora.x, fora.z).dot(p - r.get_center()) - absf(Vector2(fora.x, fora.z).dot(r.size)) / 2.0
+	return lado < -0.35 and passou > 0.0 and passou < 4.0
+
+
+## A porta está entre a câmera e o jogador, perto o bastante pra tapar o corpo?
+func _na_frente_do_jogador(o: ObjetoLoja) -> bool:
+	var d := (o.global_position - jogador.global_position) * Basis(Vector3.UP, giro)
+	return absf(o.global_position.y - jogador.global_position.y) < 1.0 and d.z > -0.15 and d.z < 2.3 and absf(d.x) < o.tamanho.x / 2.0 + 0.4
 
 
 func _atualizar_paredes(delta: float) -> void:
 	_conferir -= delta
 	if _conferir <= 0.0:
 		_conferir = 0.2
+		var enfeites: Array[ObjetoLoja] = []
 		for o in loja.pecas:
-			if is_instance_valid(o) and o.visual != null and _tapa(o):
-				_paredes[o] = _altura_da_parede(o)
+			if not is_instance_valid(o) or o.visual == null:
+				continue
+			if _tapa(o):
+				_paredes[o] = _altura_da_peca(o)
+			elif _pendurado(o):
+				enfeites.append(o)
+		for o in enfeites:
+			_paredes[o] = _altura_do_pendurado(o)
+		_adiantar_porta()
 		_atualizar_icones()
+	elif not _mexendo:
+		return
+	_mexendo = false
 	for o in _paredes.keys():
 		if not is_instance_valid(o) or o.visual == null:
 			_paredes.erase(o)
 			continue
-		if o.id_peca == "letreiro":
-			o.visual.visible = _paredes[o] >= 1.0  # encolhido ele ficava boiando em cima da parede baixa
-			continue
-		var y := move_toward(o.visual.scale.y, _paredes[o], delta * 2.2)
-		if y != o.visual.scale.y:
-			o.visual.scale.y = y
-		elif not de_cima():
+		_cortar(o, _paredes[o], delta)
+		if not de_cima() and _inteira(o):
 			_paredes.erase(o)
 
 
+## O corte de uma porta, o mais pesado, fica pronto antes de precisar: um modelo por vez, longe do quadro em que ela baixa.
+func _adiantar_porta() -> void:
+	if modo != INCLINADA:
+		return
+	for o in _paredes:
+		if o is PortaParede and not _adiantadas.has(o.id_peca):
+			_adiantadas[o.id_peca] = true
+			for no: Node3D in o.visual.get_children():
+				CorteMalha.adiantar(no, CORTE)
+			return
+
+
+## Leva o corte da peça até `alvo`.
+func _cortar(o: ObjetoLoja, alvo: float, delta: float) -> void:
+	var v := o.visual
+	if o is PortaParede:
+		# em volta da porta a parede baixa com as vizinhas; a moldura e as folhas, só quando tapam o jogador
+		var parede := (o as PortaParede).nos_da_parede()
+		var cortada := maquete()
+		(o as PortaParede).sem_verga = cortada
+		for no: Node3D in v.get_children():
+			_cortar_no(no, o.tamanho.y, (CORTE if cortada else CorteMalha.INTEIRA) if no == parede else alvo, delta)
+		return
+	if o is Porta or not _tapa(o) or o.id_peca in DA_FRENTE:
+		# solto no ar (viga, letreiro, quadro, luminária, persiana enrolada): some inteiro, não vira um pedaço boiando
+		var solto := alvo != CorteMalha.INTEIRA and _base(o) > alvo - 0.4
+		if solto != v.has_meta("camera_some"):
+			for no: Node3D in o.get_children().filter(func(n): return n == v or n is GeometryInstance3D):  # o nome do letreiro também
+				if solto:
+					no.set_meta("camera_some", no.visible)
+					no.visible = false
+				elif no.has_meta("camera_some"):
+					no.visible = no.get_meta("camera_some")
+					no.remove_meta("camera_some")
+		if solto:
+			return
+	_cortar_no(v, o.tamanho.y + (_base(o) if _pendurado(o) else 0.0), alvo, delta)
+
+
+## A altura de agora fica no desenho: repintar troca o desenho e ele começa inteiro.
+func _cortar_no(no: Node3D, alto: float, alvo: float, delta: float) -> void:
+	var agora := float(no.get_meta("altura_corte", alto))
+	var fim := minf(alvo, alto)
+	if is_equal_approx(agora, fim):
+		return
+	_mexendo = true
+	var y := fim if CorteMalha.pesada(no) else move_toward(agora, fim, DESCE * delta)
+	if is_equal_approx(y, alto):
+		CorteMalha.aplicar(no, CorteMalha.INTEIRA)
+		no.remove_meta("altura_corte")
+		return
+	no.set_meta("altura_corte", y)
+	CorteMalha.aplicar(no, y if is_equal_approx(y, fim) else snappedf(y, CorteMalha.PASSO))
+
+
+func _inteira(o: ObjetoLoja) -> bool:
+	return not o.visual.has_meta("altura_corte") and not o.visual.has_meta("camera_some") \
+		and not (o is PortaParede and o.visual.get_children().any(func(n): return n.has_meta("altura_corte")))
+
+
+## Altura do pé do desenho, contada do chão da peça.
+func _base(o: ObjetoLoja) -> float:
+	if o is Porta:
+		return o.visual.position.y
+	if o.id_peca in DA_FRENTE:  # sempre no térreo (perto do teto, `chao_em` já responde o 2º andar)
+		return o.global_position.y
+	return float(Dados.peca(o.id_peca).get("elevar", 0.0)) + o.global_position.y - loja.chao_em(o.global_position)
+
+
+## Enfeite preso na parede ou no teto: acompanha quem o segura.
+static func _pendurado(o: ObjetoLoja) -> bool:
+	var cat := Dados.peca(o.id_peca)
+	return bool(cat.get("na_parede", false)) or float(cat.get("elevar", 0.0)) >= 1.2
+
+
+func _altura_do_pendurado(o: ObjetoLoja) -> float:
+	if not maquete():
+		return CorteMalha.INTEIRA
+	if not bool(Dados.peca(o.id_peca).get("na_parede", false)):
+		return CORTE  # do teto, que não está ali
+	var atras := o.global_position - o.global_basis.z.normalized() * (o.tamanho.z / 2.0 + 0.1)
+	for p: ObjetoLoja in _paredes:
+		if is_instance_valid(p) and _tapa(p) and not p.id_peca in DA_FRENTE and absf(p.global_position.y - loja.chao_em(o.global_position)) < 1.0:
+			var l := p.to_local(atras)
+			if absf(l.x) < p.tamanho.x / 2.0 + 0.1 and absf(l.z) < p.tamanho.z / 2.0 + 0.12:
+				return _paredes[p]
+	return CorteMalha.INTEIRA
+
+
 static func _tapa(o: ObjetoLoja) -> bool:
-	return ModoObra._eh_parede(o) or o.id_peca == "letreiro" or o is Porta
+	return ModoObra._eh_parede(o) or o.id_peca in DA_FRENTE or o is Porta
 
 
 func _devolver_paredes() -> void:
 	for o in _paredes:
 		if is_instance_valid(o) and o.visual != null:
-			o.visual.scale.y = 1.0
-			if o.id_peca == "letreiro":
-				o.visual.visible = true
+			_cortar(o, CorteMalha.INTEIRA, INF)
 	_paredes.clear()
 
 

@@ -61,6 +61,7 @@ func preparar(p_delivery: Delivery, p_dados: Dictionary, p_lugar: int) -> void:
 		Vector3(0.6, 1.6, 0.6), {"cor": Color("#3A78C8")})
 	Funcionario._vestir_bone(corpo, hash(str(dados.get("id", dados.get("nome", "")))))
 	alvo.add_child(corpo)
+	Perspectiva.marcar(corpo, Perspectiva.GENTE)
 	Visuais.animar(corpo, "parado")
 	atualizar_presenca()
 

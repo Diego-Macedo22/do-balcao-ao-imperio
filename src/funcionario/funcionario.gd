@@ -74,6 +74,7 @@ func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 	var corpo := montar_corpo(dados)
 	add_child(corpo)
 	_corpo = corpo
+	Perspectiva.marcar(corpo, Perspectiva.GENTE)
 	if corpo.name == "Placeholder":
 		var chapeu := Visuais.placeholder(Vector3(0.4, 0.25, 0.4), {"cor": Color("#D64541")})
 		chapeu.position.y = 1.6

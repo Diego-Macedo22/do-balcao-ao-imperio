@@ -91,4 +91,4 @@ godot -- --cozinha-teste                     # joga com a cozinha de teste (só 
 ```
 **Cozinha de teste** (`src/core/modo_teste.gd`): tudo liberado, estoque cheio e todos os equipamentos. **F7/F8** escolhe o prato, **F9** traz um cliente pedindo ele, **F10** repõe o estoque, **F11** põe os equipamentos que faltam. Não existe no jogo exportado.
 Sai com código 0 se tudo passou. Peso na tela: `godot res://tests/medir_desempenho.tscn` (`-- cheia`: com todas as estações). Luz em várias horas: `res://tests/luz.tscn`.
-Interface: `res://tests/prints_ui.tscn`. Cores dos móveis: `res://tests/prints_cores.tscn`. Prints do jogo rodando (precisa de tela): `godot res://tests/prints.tscn -- <pasta>`.
+Interface: `res://tests/prints_ui.tscn`. Cores dos móveis: `res://tests/prints_cores.tscn`. Proporções nas três câmeras: `res://tests/prints_camera.tscn -- <pasta> [vistas] [gente|moto]`. Prints do jogo rodando (precisa de tela): `godot res://tests/prints.tscn -- <pasta>`.

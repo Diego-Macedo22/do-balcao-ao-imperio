@@ -794,7 +794,7 @@ func _atualizar_teto() -> void:
 		teto.visible = true  # a laje é o chão do 2º andar
 		return
 	var cam := get_viewport().get_camera_3d()
-	teto.visible = cam == null or cam.global_position.y < 2.9
+	teto.visible = cam == null or cam.global_position.y < 2.9 or (camera_jogo != null and camera_jogo.na_estrada())
 
 
 var _andar_visto := -1
@@ -828,7 +828,7 @@ func _mostrar_andares() -> void:
 
 ## O andar mais alto que aparece agora.
 func _andar_a_vista() -> int:
-	return andar_de(jogador.global_position.y) if camera_jogo != null and camera_jogo.mandando() else andares()
+	return andar_de(jogador.global_position.y) if camera_jogo != null and camera_jogo.maquete() else andares()
 
 
 func _peca_fixa(categoria: String, id: String, pos: Vector3, tam: Vector3, cor: Color, ladrilho := "") -> ObjetoLoja:
@@ -901,6 +901,9 @@ func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
 	if cat.get("sobre_balcao", false) and obj.position.y > 0.0:
 		obj.position.y = ALTURA_BALCAO  # save de antes do balcão baixar: a caixa desce junto
 	obj.rotation.y = giro_da_entrada(dados_peca)
+	if id in CameraJogo.DA_FRENTE:  # em cima da porta da rua: a sombra de contato ficava boiando na altura delas
+		for sombra in obj.get_children().filter(func(n): return n is SombraContato):
+			sombra.free()
 	pecas.append(obj)
 	# com várias peças do mesmo papel (ex.: 3 módulos de balcão), a primeira do layout é a "principal"
 	match str(cat.get("papel", "")):
@@ -1798,6 +1801,7 @@ func _bigode_visita(vem: bool) -> void:
 		return
 	var b := Visuais.modelo("personagem", "seu_bigode", "", Vector3(0.6, 1.6, 0.6), {"forma": "capsula", "cor": Color("#6E3F8F")})
 	add_child(b)
+	Perspectiva.marcar(b, Perspectiva.GENTE)
 	b.position = ponto_pedido + Vector3(0.3, 0, 0.4)
 	b.rotation.y = PI  # de frente pro balcão (pra quem está atrás dele)
 	Visuais.animar(b, "parado")

@@ -1716,3 +1716,13 @@ Duas observações: o `suporte_vassoura.gd` esconde o visual desde 18/12, então
 - **Aulas:** a vista vai até a demonstração, e no fim a pessoa escolhe se deixa ou tira o que construiu treinando.
 - **Teste novo:** `teste_obra_sorte` faz gestos ao acaso e confere a loja depois de cada um. Quem mexer em `paredes.gd` roda.
 - **Falta:** jogar com o dedo, num celular de verdade.
+
+**Claude** (2026-12-26): **Proporção e perspectiva em 3ª pessoa (0.5.2), pedido do Diego, no main.**
+
+- **O que estava errado:** nas vistas de cima a parede baixava *encolhendo* pra 28%, e a porta, a janela e a persiana encolhiam junto: a porta ficava no joelho do personagem. A viga da entrada, o letreiro e a sombra dele boiavam no meio do salão e deslizavam com a câmera. E a janela de entrega perdia a escala dela depois da primeira troca de vista.
+- **Agora corta em vez de encolher:** `CorteMalha` (`src/core/corte_malha.gd`) corta o desenho numa altura, tampa o corte e guarda a malha inteira. Parede fica em `CameraJogo.CORTE` (1,2 m); porta fica inteira e só baixa enquanto tapa o jogador; o que ficaria solto no ar some.
+- **Regra nova:** ninguém mexe em `visual.scale.y` de parede ou porta fora do modo Obra. Peça nova presa na parede ou no teto só precisa do `na_parede` ou do `elevar` no catálogo pra acompanhar o corte.
+- **Gente menor de cima:** todo mundo passa por `Perspectiva.marcar(corpo, Perspectiva.GENTE)` (0,86). A cabeça era mais larga que o vão de 0,9 m. Nos olhos nada muda.
+- **Câmera:** lente de 33° mais longe, no lugar de 45° perto; o enquadramento é o mesmo.
+- **De moto na rua**, a loja aparece inteira, com teto (`CameraJogo.na_estrada`).
+- **Falta:** ver num celular de verdade se a porta baixando não dá engasgo.

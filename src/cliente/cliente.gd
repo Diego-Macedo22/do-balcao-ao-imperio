@@ -116,6 +116,7 @@ func preparar(p_loja: Node, p_numero: int, p_tipo: String, p_pedido: Pedido, rng
 	_anel = AnelCoracoes.new()
 	_anel.position.y = 1.9 - abaixo
 	add_child(_anel)
+	Perspectiva.marcar(_corpo, Perspectiva.GENTE)
 
 
 ## Quanto o modelo é mais baixo que um adulto (0 pra adulto). Medido uma vez por modelo.
@@ -279,8 +280,10 @@ func _mostrar_sentado(sim: bool) -> bool:
 		_corpo_sentado = Visuais.modelo("personagem_sentado", _modelo_id, "", Vector3(0.6, 1.0, 0.6))
 		_corpo_sentado.name = "Sentado"
 		add_child(_corpo_sentado)
+		Perspectiva.marcar(_corpo_sentado, Perspectiva.GENTE)
 	_corpo_sentado.position = posicao_sentado(_corpo_sentado, _modelo_id, float(assento.get("altura", 0.45)),
 		float(assento.get("fundo", 0.2)))
+	Perspectiva.ancorar(_corpo_sentado, Vector3(0, float(assento.get("altura", 0.45)), 0))
 	_corpo_sentado.visible = true
 	_corpo.visible = false
 	_anim_sentado(estado == "comendo")
@@ -342,7 +345,8 @@ func _andar(delta: float) -> void:
 		return
 	if _rota.is_empty():
 		_sem_avancar = 0.0
-		_corpo.position.y = _altura_corpo
+		# menor nas vistas de cima, o quadril desceria pra dentro do assento
+		_corpo.position.y = _altura_corpo + (float(Dados.cfg("quadril_sentado", 0.32)) * (1.0 - Perspectiva.GENTE) * Perspectiva.k if sentado else 0.0)
 		if sentado:
 			velocidade_atual = Vector3.ZERO
 			return  # sentado: não vira pro balcão nem é empurrado

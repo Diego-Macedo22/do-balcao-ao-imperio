@@ -317,7 +317,7 @@ func _mostrar_sacola() -> void:
 	_sacola_mao.position = Vector3(0.3, 0.28, -0.1)
 	_sacola_mao.set_meta("cor", p[0])
 	_corpo.add_child(_sacola_mao)
-	_sacola_mao.scale = Vector3.ONE / maxf(_corpo.scale.x, 0.01)
+	_sacola_mao.scale = Vector3.ONE / maxf((_corpo.get_meta("persp_base", _corpo.scale) as Vector3).x, 0.01)
 
 
 # --- O jeito dele ---------------------------------------------------------------------------------

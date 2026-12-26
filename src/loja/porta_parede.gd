@@ -100,6 +100,8 @@ func _esticar_pontas() -> void:
 		cfg = _cfg.duplicate()
 		cfg["vao"] = [(_cfg.get("vao", [0.9, 2.3]) as Array)[0], tamanho.y + 1.0]
 	_parede.mesh = malha_com_vao(_tintas[0], _tintas[1], tamanho, cfg, _pontas)
+	_parede.remove_meta("altura_corte")  # malha nova, inteira: a câmera corta de novo
+	_parede.remove_meta(CorteMalha.META)
 
 
 static func _parte(id: String) -> Node3D:
