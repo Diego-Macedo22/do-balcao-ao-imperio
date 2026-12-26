@@ -18,6 +18,7 @@ static func abrir(p_loja: Loja) -> TelaFachada:
 func _ready() -> void:
 	passo = 2
 	super()
+	_enquadrar(0.0)  # não vem de passo nenhum: a câmera já nasce no lugar
 
 
 func mostrar(_n: int) -> void:

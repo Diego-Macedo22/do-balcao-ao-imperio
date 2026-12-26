@@ -45,6 +45,8 @@ static func comecar(ramo: String, personagem := "mina", rede := false) -> void:
 		Jogo.xp = Jogo.xp_do_nivel((Dados.progressao.get("niveis", [0]) as Array).size())
 		Jogo.nivel = Jogo.nivel_de_xp(Jogo.xp)
 		Jogo.dinheiro = 50000.0
+	if not (rede and ramo == Negocio.PADRAO):  # a placa da rua com o nome de exemplo do ramo
+		Imperio.renomear(Imperio.MATRIZ, str((Identidade.padrao(ramo)["nomes"] as Array)[0]))
 	Jogo.tutorial_feito = true
 	Jogo.salvar()
 

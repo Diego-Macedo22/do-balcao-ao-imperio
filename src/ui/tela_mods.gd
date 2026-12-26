@@ -31,7 +31,10 @@ static func por_botao(loja: Loja) -> void:
 	var olho := Timer.new()  # com uma tela aberta ele só atrapalharia (e não abre)
 	olho.wait_time = 0.12
 	olho.autostart = true
-	olho.timeout.connect(func(): b.visible = not loja.tem_tela_aberta())
+	olho.timeout.connect(func():
+		b.visible = not loja.tem_tela_aberta()
+		var q := loja.hud.get_node("Estado") as Control  # o quadro cresce quando a loja abre
+		b.position.y = q.position.y + q.size.y + 8.0)
 	b.add_child(olho)
 
 

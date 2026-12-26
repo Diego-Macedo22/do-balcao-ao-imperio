@@ -1776,6 +1776,17 @@ func _teste_entrega() -> void:
 	var cx: CaixaEntrega = loja.entregas.caixas[0]
 	var p := cx.global_position
 	checar(p.z > 7.2 and p.z < 13.2 and absf(p.x) < 10.0 and p.y < 0.8, "caixa caiu na calçada (%.1f, %.1f, %.1f)" % [p.x, p.y, p.z])
+	# aparelho lento: num quadro só o caminhão pula muitos metros, e a caixa tem que sair do mesmo lugar da rua
+	loja.entregas._chamar_caminhao(["mesa"])
+	loja.entregas._andar_caminhao(loja.entregas.caminhoes[-1], (Entregas.X_ARREMESSO + 17.0 - Entregas.X_INICIO) / Entregas.VELOCIDADE)
+	var lenta: CaixaEntrega = loja.entregas.caixas[-1]
+	checar(loja.entregas.caixas.size() == 2 and absf(lenta.position.x - (Entregas.X_ARREMESSO - 2.6)) < 0.5, "com quadro lento a caixa sai do ponto certo (x %.1f)" % lenta.position.x)
+	lenta.position = Vector3(30, -3, 0)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	checar(lenta.position.y > 0.0 and absf(lenta.position.x) < 9.0, "caixa que cai pra fora do mundo volta pra calçada")
+	loja.entregas.caixas.erase(lenta)
+	lenta.queue_free()
 	# abrir, desistir, abrir de novo e montar
 	j.global_position = Vector3(p.x, 0.05, p.z - 1.0)
 	checar(cx.acao(j).begins_with(Dados.t("acao_abrir_caixa", {"nome": ""}).substr(0, 5)), "mirando na caixa: abrir")

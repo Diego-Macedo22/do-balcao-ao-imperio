@@ -46,6 +46,8 @@ O Demo & Testes grava em `user://laboratorio.json`, nunca no arquivo da carreira
 - Botão escondido engolia o corte da pizza; pizza cortada em 4 às vezes não contava.
 - Prédio do Bigode ia pro lugar errado nas filiais; placa de rua não trocava de idioma.
 - Sons chamados pelo código que não existiam.
+- Num aparelho lento a caixa do caminhão era jogada longe da loja e podia cair pra fora do mundo. Agora sai sempre do mesmo ponto, e volta pra calçada se cair.
+- Botão Mods, cartão de missão e texto da ação não se cobrem mais.
 
 **3. Estava pela metade e foi completado:** varejo só vendia (ganhou bancada), pizza pequena e sem transferência, demo espalhada em vários botões.
 
@@ -74,7 +76,6 @@ Vídeos: `tests/video_universo.tscn -- <parte>`, sete partes, jogadas por um rob
 
 - Nada foi medido em celular de verdade: FPS, toque e temperatura estão por conferir. A loja cheia desenha de 270 a 410 chamadas por quadro sem contar a cidade.
 - O APK tem uns 280 MB. A maior parte são texturas.
-- A caixa jogada pelo caminhão às vezes para perto da porta em vez da calçada (1 em 7 no teste, com a máquina cheia). Dá pra pegar do mesmo jeito.
 - `barra_calca`: a linha de costura passa pelo vão entre as pernas.
 - O interior da loja de roupas é verde e latão, e a fachada padrão é rosé.
 - O fundo do provador aparece pela vitrine nas lojas de roupas maiores.

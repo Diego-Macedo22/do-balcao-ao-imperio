@@ -481,10 +481,19 @@ func _lista(ids: Array) -> void:
 	await q()
 
 
+## Quem mais o sorteio do dia mandou pra bancada volta outra hora: a legenda fala de um serviço só.
+func _so_o_do_video(id: String) -> void:
+	for c in loja.clientes:
+		if is_instance_valid(c) and c is ClienteServico and c.servico != id and c.estado != "saindo":
+			c.sair("vfala_nada")
+
+
 func _cliente(id: String, b: BancadaServico) -> void:
+	_so_o_do_video("")
 	CmdOficina.chamar(loja, id)
 	var t := 0.0
 	while b.esperando() == null and t < 40.0:
+		_so_o_do_video(id)
 		t += get_process_delta_time()
 		if Engine.get_process_frames() % 20 == 0 and not loja.clientes.is_empty():
 			var c: Node3D = loja.clientes[-1]
@@ -520,12 +529,28 @@ func _atender() -> void:
 		loja._novo_cliente()
 		await s(1.2)
 	var t := 0.0
-	while t < 14.0:
+	while t < 45.0:
 		t += 1.0
 		var vivos := loja.clientes.filter(func(c): return is_instance_valid(c))
+		var no_caixa := vivos.filter(func(c): return c.estado == "caixa" and c.chegou() and c.acao(j) != "")
+		if not no_caixa.is_empty():
+			await _cobrar(no_caixa[0])
+			return
 		if not vivos.is_empty():
 			await olhar((vivos[int(t) / 5 % vivos.size()] as Node3D).global_position + Vector3(0, 1.0, 0), 12)
 		await s(0.6)
+	print("NÃO DEU: ninguém chegou no caixa")
+
+
+func _cobrar(c: ClienteVarejo) -> void:
+	diz("No caixa: passa cada peça no leitor e cobra")
+	await usar(c, 1.3, 1.0)
+	await s(1.2)
+	for i in c.sacola.size():
+		await clicar("Item_%d" % i)
+		await s(0.6)
+	await clicar("Cobrar")
+	await s(2.0)
 
 
 # --- 4. Fachada e obra -----------------------------------------------------------------------------
@@ -626,8 +651,10 @@ func _mundo() -> void:
 	loja.fechar_tela()
 	await s(0.4)
 	diz("Mapa da cidade")
-	await tecla("mapa")
-	await s(3.0)
+	await tecla("pausa")
+	await s(0.9)
+	await clicar_em(_botao_texto(Dados.t("pausa_mapa")))
+	await s(4.0)
 	loja.fechar_tela()
 	diz("Evento: a feira chegou na calçada")
 	mv.comecar_evento("feira")
@@ -704,9 +731,19 @@ func _demo() -> void:
 	await s(0.7)
 	await clicar("Cmd_ramo")
 	await s(1.0)
-	op = _primeiro((loja._tela_aberta as TelaMods)._grade, 4)
-	await clicar_em(op.get_global_transform_with_canvas() * (op.size / 2.0))
-	await s(7.0)
+	var antiga := loja.get_instance_id()
+	await clicar_em(_botao_texto(Negocio.de("roupas").nome()))
+	diz("Loja de roupas")
+	while is_instance_id_valid(antiga):
+		await q()
+	var nova: Array = []
+	while nova.is_empty() or (nova[0] as Loja).jogador == null or (nova[0] as Loja).jogador.bloqueado or not get_tree().root.find_children("*", "Viagem", false, false).is_empty():
+		await q()
+		nova = raiz.get_children().filter(func(x): return x is Loja)
+	await s(2.0)
+	na_loja(nova[0])
+	await s(1.0)
+	await _vitrine()
 
 
 # --- 7. Cozinha ------------------------------------------------------------------------------------

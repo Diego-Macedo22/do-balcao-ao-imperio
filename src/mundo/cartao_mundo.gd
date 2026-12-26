@@ -124,7 +124,7 @@ func atualizar() -> void:
 	if _alvo != null:
 		_metros.text = Dados.t("mv_a_metros", {"m": int((_alvo as Vector3).distance_to(l.jogador.global_position))})
 	var q := l.hud.get_node("Estado") as Control
-	position = Vector2(q.position.x, q.position.y + q.size.y + 10.0)
+	position = Vector2(q.position.x, l.hud.pe_do_quadro() + 10.0)
 	reset_size()
 
 

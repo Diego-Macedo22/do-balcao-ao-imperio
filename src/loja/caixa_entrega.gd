@@ -12,6 +12,7 @@ var _etiqueta: Label3D
 var _ultimo_som := -1.0
 var _vel_antes := Vector3.ZERO
 var _altura_etiqueta := 0.75
+var chao := Vector3(0, 0.9, 9.5)  # calçada da loja: pra onde ela volta se cair pra fora do mundo
 
 
 func preparar(p_entregas: Entregas, p_id: String, tam: Vector3, letra: String) -> void:
@@ -22,6 +23,7 @@ func preparar(p_entregas: Entregas, p_id: String, tam: Vector3, letra: String) -
 	collision_layer = 1 | 2  # o jogador esbarra e mira nela
 	collision_mask = 1
 	mass = 8.0
+	continuous_cd = true  # jogada com força, num quadro lento ela atravessava o chão
 	var fis := PhysicsMaterial.new()
 	fis.friction = 0.8
 	fis.bounce = 0.3
@@ -56,6 +58,10 @@ func preparar(p_entregas: Entregas, p_id: String, tam: Vector3, letra: String) -
 
 
 func _physics_process(_delta: float) -> void:
+	if position.y < -1.0:
+		position = chao
+		linear_velocity = Vector3.ZERO
+		angular_velocity = Vector3.ZERO
 	_etiqueta.global_position = global_position + Vector3(0, _altura_etiqueta, 0)
 	# só a caixa de perto diz o nome: num monte delas as letras se embolavam
 	var cam := get_viewport().get_camera_3d()

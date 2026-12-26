@@ -153,11 +153,31 @@ func _no_idioma() -> void:
 
 ## Onde começam os cartões da esquerda (tutorial e dicas): no toque, colados no quadro do dia, longe do joystick.
 func topo_dos_cartoes() -> float:
-	var q := get_node("Estado") as Control
 	var c := get_node_or_null("CartaoMundo") as Control
-	if c != null and c.visible:
-		q = c  # a missão que se está seguindo fica logo embaixo do quadro
-	return maxf(q.position.y + q.size.y + 14.0, 216.0 if Jogo.usar_toque() else 318.0)
+	# a missão que se está seguindo fica logo embaixo do quadro
+	var y := c.position.y + c.size.y if c != null and c.visible else pe_do_quadro()
+	return maxf(y + 14.0, 216.0 if Jogo.usar_toque() else 318.0)
+
+
+## Até onde vai o quadro do dia e do dinheiro (ele cresce com a meta), com o botão Mods da partida de testes embaixo dele.
+func pe_do_quadro() -> float:
+	var q := get_node("Estado") as Control
+	var b := get_node_or_null("BotaoMods") as Control
+	return b.position.y + b.size.y if b != null and b.visible else q.position.y + q.size.y
+
+
+## O texto da ação é largo e fica no meio: com um cartão aberto na esquerda ele anda pro lado, senão começa atrás dele.
+func _desviar_dos_cartoes() -> void:
+	var livre := 0.0
+	for dono in [loja.tutorial, loja.dicas]:
+		var c: Control = dono._cartao if is_instance_valid(dono) else null
+		if c != null and c.is_visible_in_tree() and c.modulate.a > 0.3 and c.position.y + c.size.y > _acao.position.y and c.position.y < _mover.position.y + _mover.size.y:
+			livre = maxf(livre, c.position.x + c.size.x + 16.0)
+	for l: Label in [_acao, _mover]:
+		var largo := l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
+		var dx := maxf(0.0, livre - (size.x - largo) / 2.0) if livre > 0.0 and l.text != "" else 0.0
+		l.offset_left = -400.0 + dx
+		l.offset_right = 400.0 + dx
 
 
 func _texto_camera() -> String:
@@ -346,6 +366,7 @@ func _process(_delta: float) -> void:
 		_acao.text = a if Jogo.usar_toque() else "[E] " + a
 		_acao.modulate = Color.WHITE
 		_mira.definir(true)
+	_desviar_dos_cartoes()
 	_toque.texto_acao = "" if a.begins_with("!") else a
 	_toque.pode_soltar = not j.mao_vazia()
 	_toque.texto_soltar = Dados.t("acao_cancelar") if j.segura("movel") else Dados.t("acao_soltar")

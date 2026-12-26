@@ -204,7 +204,8 @@ func _andar_caminhao(c: Dictionary, delta: float) -> void:
 		LegendaSom.ouvir("buzina", no.global_position)
 	var ids: Array = c["ids"]
 	if c["jogadas"] < ids.size() and no.position.x > X_ARREMESSO + c["jogadas"] * 1.3:
-		_arremessar(str(ids[c["jogadas"]]), no)
+		# num quadro lento o caminhão pula pra frente: a caixa sai do ponto certo da rua, não de onde ele foi parar
+		_arremessar(str(ids[c["jogadas"]]), no, X_ARREMESSO + c["jogadas"] * 1.3)
 		c["jogadas"] += 1
 	if no.position.x > X_FIM:
 		no.queue_free()
@@ -373,8 +374,8 @@ func _fumaca(caminhao: Node3D) -> void:
 
 
 ## Joga a caixa pela traseira, sem parar: herda a velocidade do caminhão, voa pra calçada girando.
-func _arremessar(id: String, caminhao: Node3D) -> void:
-	var origem := caminhao.position + Vector3(-2.6, 1.5, -0.4)  # sai pela porta de trás do baú
+func _arremessar(id: String, caminhao: Node3D, x: float) -> void:
+	var origem := Vector3(x, caminhao.position.y, caminhao.position.z) + Vector3(-2.6, 1.5, -0.4)  # sai pela porta de trás do baú
 	var vel := Vector3(VELOCIDADE * 0.55 + _rng.randf_range(-0.8, 0.8), _rng.randf_range(2.6, 3.6),
 		-_rng.randf_range(5.6, 6.8))
 	var giro := Vector3(_rng.randf_range(-9, 9), _rng.randf_range(-6, 6), _rng.randf_range(-9, 9))
@@ -400,6 +401,7 @@ func criar_caixa(id: String, pos: Vector3, vel: Vector3, giro := Vector3.ZERO) -
 	cx.global_position = pos
 	cx.rotation = Vector3(_rng.randf_range(-0.3, 0.3), _rng.randf_range(-PI, PI), 0) if vel != Vector3.ZERO else Vector3.ZERO
 	cx.linear_velocity = vel
+	cx.chao = Vector3(clampf(pos.x, -8.0, 8.0), 0.9, 9.5)
 	cx.angular_velocity = giro
 	caixas.append(cx)
 	return cx
