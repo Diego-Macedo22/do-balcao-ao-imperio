@@ -12,7 +12,7 @@ func comecar() -> void:
 	_pessoa.add_child(corpo)
 	Visuais.animar(corpo, "feliz", "parado")
 	PontoToque.criar(_pessoa, Vector3(1.1, 1.9, 1.1), Vector3(0, 0.95, 0), func(): return Dados.t("mv_ev_desafio_rua_acao"), func(_j): _abrir())
-	pino("evento_desafio", Vector3(0, 2.3, 0), _pessoa).pixel_size = 0.0026
+	pino("pino_evento_desafio", Vector3(0, 1.85, 0), _pessoa)
 
 
 func alvo() -> Variant:

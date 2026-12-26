@@ -1010,6 +1010,7 @@ func de_dict(d: Dictionary) -> void:
 	vagas = d.get("vagas", {})
 	imperio = d.get("imperio", {})
 	banco = d.get("banco", {})
+	Banco.juntar_caixas()
 	mercadoria = d.get("mercadoria", {})
 	Cidade.definir_origem(str(Imperio.unidade(Imperio.atual()).get("terreno", "loja")))
 	EspecialDaCasa.aplicar()

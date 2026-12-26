@@ -339,6 +339,63 @@ def fliperama(m):
             m.cilindro("atlas", .020, .02, (s * .26, 0, z), lados=6, ch=0, cor=PRETO)
 
 
+@movel(2200, tam=(1.8, 1.25, .8))
+def bancada_servico(m):
+    """Assistência técnica: a mesma pegada da bancada das outras lojas (tampo a 0,76 m; o minijogo usa o meio dele)."""
+    cx(m, "tampo", (-.90, .90), (.705, .760), (-.34, .40), ch=.012, seg=2)
+    luz(m, (-.86, .86), (.722, .734), (.398, .4012))
+    ch_topo(m, "atlas", (-.46, .46), (-.17, .33), .7604, "#2C5E8C", r=.03)  # manta antiestática
+    ch_topo(m, "atlas", (-.445, .445), (-.155, .315), .7608, "#3B7DB8", r=.025)
+    for x in (-.82, .82):
+        cx(m, "pintura", (x - .035, x + .035), (0, .705), (-.30, .36), ch=.012, seg=2)
+    cx(m, "madeira", (-.785, .785), (.14, .165), (-.27, .33), ch=.005)
+    cx(m, "estrutura", (.30, .76), (.190, .690), (-.25, .32), ch=.010)
+    for k in range(3):
+        cx(m, "madeira", (.33, .73), (.205 + k * .160, .350 + k * .160), (.318, .334), ch=.005)
+        luz(m, (.46, .60), (.318 + k * .160, .328 + k * .160), (.333, .3375))
+    # fila de consertos embaixo: gabinete, caixa de peças e um console velho
+    cx(m, "atlas", (-.70, -.48), (.165, .560), (-.20, .24), ch=.010, cor=GRAFITE)
+    for k in range(2):
+        anel(m, -.59, .27 + k * .16, .2412, .055, "detalhe")
+    cx(m, "atlas", (-.38, .16), (.165, .330), (-.18, .24), ch=.008, cor="#E3B98A")
+    ch_frente(m, "atlas", (-.17, -.05), (.20, .29), .2412, BRANCO, r=.008)
+    cx(m, "atlas", (-.30, .08), (.330, .390), (-.12, .20), ch=.012, cor="#B7A98F")
+    ch_frente(m, "atlas", (-.26, -.10), (.350, .365), .2012, VERMELHO)
+    # painel: gavetinhas de peças, ferramentas e o osciloscópio ligado
+    cx(m, "pintura", (-.90, .90), (.760, 1.250), (-.395, -.355), ch=.010)
+    cx(m, "madeira", (-.84, .84), (.815, 1.195), (-.356, -.344), ch=.004)
+    luz(m, (-.84, .84), (1.205, 1.217), (-.356, -.350))
+    cx(m, "estrutura", (-.80, -.36), (.830, 1.180), (-.346, -.270), ch=.006)
+    cores = (CIANO, AMARELO, ROSA, "#8A6EEA", VERDE, LARANJA)
+    for j in range(4):
+        for i in range(4):
+            x, y = -.780 + i * .101, .848 + j * .082
+            ch_frente(m, "atlas", (x, x + .090), (y, y + .068), -.2692, cores[(i * 2 + j * 3) % 6], r=.008)
+            ch_frente(m, "atlas", (x + .030, x + .060), (y + .040, y + .050), -.2684, BRANCO)
+    z = -.342
+    for x, c in ((-.27, VERMELHO), (-.20, AMARELO), (-.13, CIANO)):  # chaves de precisão
+        cx(m, "atlas", (x - .013, x + .013), (.985, 1.120), (z, z + .024), ch=.004, cor=c)
+        cx(m, "atlas", (x - .004, x + .004), (.860, .985), (z + .006, z + .014), ch=0, cor=PRATA)
+    m.tubo("atlas", [(-.05, 1.13, z + .010), (-.03, .99, z + .010), (-.06, .87, z + .010)], .007, 5, cor=PRATA)  # pinça e alicate
+    m.tubo("atlas", [(-.01, 1.13, z + .010), (-.03, .99, z + .010), (.00, .87, z + .010)], .007, 5, cor=PRATA)
+    cx(m, "atlas", (.09, .47), (.850, 1.150), (-.346, -.250), ch=.012, cor="#D8D4C8")
+    ch_frente(m, "atlas", (.11, .34), (.900, 1.130), -.2492, "#123A33", r=.012)
+    t = np.linspace(.12, .33, 15)
+    onda = [1.015 + .070 * np.sin((x - .12) * 60) for x in t]
+    m.malha("detalhe", [(x, y + d, -.2484) for d in (-.006, .006) for x, y in zip(t, onda)], [(i, i + 1, 16 + i, 15 + i) for i in range(14)], faz_sombra=False)
+    for k, c in enumerate((VERMELHO, AMARELO, PRETO)):
+        m.cilindro("atlas", .020, .014, (.405, 1.090 - k * .075, -.250), "z", lados=10, ch=.003, seg=1, cor=c)
+    # ferro de solda no suporte
+    cx(m, "atlas", (.60, .74), (.760, .800), (-.28, -.12), ch=.008, cor="#2C5E8C")
+    ch_topo(m, "atlas", (.685, .725), (-.24, -.16), .8005, AMARELO, r=.006)
+    m.tubo("atlas", [(.63, .800, -.20), (.66, .900, -.24)], .014, 7, cor=LARANJA)
+    m.tubo("atlas", [(.66, .900, -.24), (.675, .955, -.262)], .005, 5, cor=PRATA)
+    # luminária de anel
+    m.tubo("metal", [(.84, .76, -.30), (.84, 1.08, -.30), (.72, 1.20, -.20)], .010, 6)
+    m.torno("estrutura", [(.050, -.012), (.078, -.012), (.078, .012), (.050, .012), (.050, -.012)], (.67, 1.19, -.16), 16)
+    m.torno("atlas", [(.074, -.0125), (.054, -.0125)], (.67, 1.19, -.16), 16, cor="#FFF1C2")
+
+
 # --- identidade -------------------------------------------------------------------------------------------------
 @movel(1500)
 def robo_lata(m):

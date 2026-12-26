@@ -465,7 +465,8 @@ static func dias_da_semana() -> int:
 
 static func _meta_do_nivel(l: Array) -> int:
 	var n := float(Jogo.nivel)
-	return roundi(lerpf(l[0], l[1], clampf((n - 1.0) / 4.0, 0, 1)) if n <= 5.0 else lerpf(l[1], l[2], clampf((n - 5.0) / 5.0, 0, 1)))
+	var m := roundi(lerpf(l[0], l[1], clampf((n - 1.0) / 4.0, 0, 1)) if n <= 5.0 else lerpf(l[1], l[2], clampf((n - 5.0) / 5.0, 0, 1)))
+	return roundi(m / 10.0) * 10 if m >= 100 else (roundi(m / 5.0) * 5 if m >= 30 else m)  # meta grande é número redondo
 
 
 ## Os três de hoje neste ramo.

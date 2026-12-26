@@ -27,7 +27,7 @@ func _ready() -> void:
 	add_child(loja)
 	await _esperar(1.2)
 	if "apps" in quais:
-		for aba in args[2].split(",") if args.size() > 2 else ["", "rede", "caminho", "imoveis", "banco", "credito", "investir", "extrato", "equipe", "jogos"]:
+		for aba in args[2].split(",") if args.size() > 2 else ["", "rede", "caminho", "imoveis", "banco", "extrato", "equipe", "jogos"]:
 			loja.cidade.visible = aba == "imoveis"  # o resto fica atrás do monitor: só atrasa o print
 			loja.abrir_computador(aba)
 			await _esperar(0.7)

@@ -57,7 +57,7 @@ func _pecas_no_estoque() -> int:
 
 ## Quanto o caixa tem que ter mudado, pelo relatório.
 func _do_caixa(r: Dictionary) -> float:
-	return float(r["vendas"]) + float(r["gorjetas"]) - float(r["compras"]) - float(r["salarios"]) - float(r["fixo"]) - float(r.get("recrutou", 0.0)) - float(r.get("conserto", 0.0))
+	return Imperio.saldo_do_dia(r)
 
 
 # --- As contas ------------------------------------------------------------------------------------
@@ -72,7 +72,7 @@ func _contas() -> void:
 				_novo()
 				rng.seed = 900 + rodada
 				var u := Imperio.unidade(id)
-				var caixa := float(Imperio.campo(id, "dinheiro"))
+				var caixa := Jogo.dinheiro
 				var pecas := [0, 0]
 				if k == 1:
 					Imperio._dentro(u["estado"], func(): pecas[0] = _pecas_no_estoque())
@@ -88,7 +88,7 @@ func _contas() -> void:
 				var r := Imperio.simular(id, rng)
 				if jeito == "pedacos":
 					checar(int(r["clientes"]) + int(r["perdidos"]) == demanda, "os pedaços somam o movimento do dia (%d + %d = %d)" % [r["clientes"], r["perdidos"], demanda])
-				checar(_perto(float(Imperio.campo(id, "dinheiro")) - caixa, _do_caixa(r)), "%s %s: o caixa mudou o que o relatório diz" % [jeito, u["ramo"]])
+				checar(_perto(Jogo.dinheiro - caixa, _do_caixa(r)), "%s %s: o caixa mudou o que o relatório diz" % [jeito, u["ramo"]])
 				checar(not u.has("hoje") and (u["estado"]["registro"] as Dictionary).is_empty(), "o dia fechou limpo")
 				if k == 1:
 					Imperio._dentro(u["estado"], func(): pecas[1] = _pecas_no_estoque())
@@ -117,7 +117,7 @@ func _rede() -> void:
 	for k in 5:
 		Jogo.registrar_atendimento(4.0)
 	var xp := Jogo.xp
-	var la := float(Imperio.campo(lanchonete, "dinheiro"))
+	var la := Jogo.dinheiro
 	checar(Imperio.trocar(lanchonete, {"pendentes": 2, "sujeira": 3}, 0.03), "viaja com a loja aberta")
 	checar(_perto(Jogo.fracao_dia, 0.43, 0.0001) and _perto(float(Jogo.retomar["fracao"]), 0.43, 0.0001), "o caminho gasta tempo")
 	var chegou := int(Jogo.registro["atendidos"])
@@ -135,21 +135,24 @@ func _rede() -> void:
 		Jogo.registrar_atendimento(5.0)
 	Jogo.receber(60.0, "vendas")
 	var vendas_la := float(Jogo.registro["vendas"])
+	var na_volta := Jogo.dinheiro
 	checar(Imperio.trocar(Imperio.MATRIZ, {}, 0.03), "volta")
 	checar(int(Jogo.registro["atendidos"]) + int(Jogo.registro["perdidos"]) > 5, "a matriz andou sozinha nesse tempo")
-	checar(_perto(Jogo.dinheiro - matriz, float(Jogo.registro["vendas"]) + float(Jogo.registro["gorjetas"]) - float(Jogo.registro["compras"]) - float(DiaUnidade.hoje(Imperio.MATRIZ)["r"].get("recrutou", 0.0))), "e o caixa dela bate com o registro")
+	checar(_perto(Jogo.dinheiro - na_volta, float(Jogo.registro["vendas"]) - 100.0 + float(Jogo.registro["gorjetas"]) - float(Jogo.registro["compras"]) - float(DiaUnidade.hoje(Imperio.MATRIZ)["r"].get("recrutou", 0.0))), "e o caixa dela bate com o registro")
 	checar(int(DiaUnidade.parcial(lanchonete)["clientes"]) == chegou + 3, "de longe dá pra ver como vai a filial")
 	# o dia acaba na matriz
 	Jogo.mudar_fase("aberta")
 	Jogo.fracao_dia = 1.0
 	var aqui := int(Jogo.registro["atendidos"])
-	var caixa_la := float(Imperio.campo(lanchonete, "dinheiro"))
 	Jogo.fechar_dia(Jogo.calcular_balanco())
 	var r_la: Dictionary = Imperio.unidade(lanchonete)["relatorios"][-1]
 	var r_aqui: Dictionary = Imperio.unidade(Imperio.MATRIZ)["relatorios"][-1]
 	checar(int(r_aqui["clientes"]) == aqui and bool(r_aqui["jogador"]), "o relatório da matriz tem o dia todo dela")
 	checar(int(r_la["clientes"]) >= chegou + 3 and float(r_la["vendas"]) >= vendas_la, "o da filial soma o jogador e a equipe (%d)" % r_la["clientes"])
-	checar(float(Imperio.campo(lanchonete, "dinheiro")) <= caixa_la + float(r_la["vendas"]) + float(r_la["gorjetas"]) - vendas_la - float(r_la["fixo"]) + 0.02, "sem pagar duas vezes o mesmo freguês")
+	var soma := 0.0
+	for id in Imperio.unidades():
+		soma += _do_caixa(Imperio.unidade(id)["relatorios"][-1])
+	checar(_perto(Jogo.dinheiro - matriz, soma, 0.05), "o cofre mudou a soma das três lojas, sem pagar duas vezes o mesmo freguês (%.2f, %.2f)" % [Jogo.dinheiro - matriz, soma])
 	checar(Jogo.fracao_dia == 0.0 and Jogo.fase == "fechada" and Jogo.retomar.is_empty() and Imperio.unidades().values().all(func(u): return not u.has("hoje")), "o dia novo começa do zero")
 	# ficar indo e voltando não rende mais que ficar parado
 	_novo()
@@ -256,7 +259,8 @@ func _restaurante() -> void:
 	loja.fiscal = null
 	var nova: Loja = await _viajar(loja, lanchonete)
 	var e := Imperio.estado_de(Imperio.MATRIZ)
-	checar(float(e["dinheiro"]) >= caixa + 35.0 + 5.0 and int(e["registro"]["atendidos"]) == 1, "o dinheiro do balcão e o prato pronto entraram na conta da matriz (R$ %.2f)" % (float(e["dinheiro"]) - caixa))
+	var entrou := float(e["registro"]["vendas"]) + float(e["registro"]["gorjetas"])
+	checar(entrou >= 35.0 + 5.0 and Jogo.dinheiro > caixa and int(e["registro"]["atendidos"]) == 1, "o dinheiro do balcão e o prato pronto entraram na conta da matriz (R$ %.2f)" % entrou)
 	checar(int(DiaUnidade.hoje(Imperio.MATRIZ)["pendentes"]) == 2, "e os dois da fila ficaram com a equipe (%s)" % DiaUnidade.hoje(Imperio.MATRIZ)["pendentes"])
 	checar(Jogo.fase == "aberta" and nova.fracao_do_dia() > 0.45 and nova.fracao_do_dia() < 0.52, "a filial está aberta e o relógio seguiu (%.2f)" % nova.fracao_do_dia())
 	var esperando := nova.clientes.filter(func(c): return c.estado in ["balcao", "fila", "esperando"])
@@ -438,6 +442,10 @@ func _telas() -> void:
 			await _quadros(2)
 	Dados.definir_idioma("ptbr")
 	checar(int(DiaUnidade.parcial(lanchonete)["clientes"]) > 0 and int(DiaUnidade.parcial(esportes)["clientes"]) > 0, "as duas já venderam")
-	checar(_perto(Jogo.dinheiro, caixa), "olhar de longe não mexe no caixa daqui")
+	var veio := 0.0
+	for id: String in [lanchonete, esportes]:
+		var r: Dictionary = DiaUnidade.hoje(id)["r"]
+		veio += float(r["vendas"]) + float(r["gorjetas"]) - float(r["compras"]) - float(r.get("recrutou", 0.0))
+	checar(_perto(Jogo.dinheiro - caixa, veio), "no cofre só entrou o que as duas venderam (%.2f, %.2f)" % [Jogo.dinheiro - caixa, veio])
 	loja.queue_free()
 	await _quadros(3)

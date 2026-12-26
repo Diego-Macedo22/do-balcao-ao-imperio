@@ -9,7 +9,9 @@ extends RefCounted
 ## Os filhos têm nome (Massa, Molho, Queijo, Rodada<i>, Oregano; cortada: Fatias, ver CortePizza) pra bancada animar o que entrou.
 
 const RAMO := "pizzaria"
-const ESCALA := 0.85  # como as outras comidas e móveis: o Duet fez na escala adulta (pizza de 32 cm)
+const ESCALA := 1.12  # 36 cm: na escala dos móveis (0,85) ela sumia na bancada, na mão e na mesa
+const NA_MESA := 0.86  # servida no suporte (31 cm: cabe no lugar de cada freguês)
+const ALTURA_SUPORTE := 0.092
 const RAIO_COBERTURA := 0.112  # o Empty borda_cobertura está a 0,125 do centro; tira meia peça
 const ESPACO := 0.036  # distância mínima entre duas peças de cobertura
 const ESCALA_COBERTURA := 1.35  # pedaços um pouco maiores que o real: aparecem em primeira pessoa (mundo chibi)
@@ -57,7 +59,7 @@ static func criar(pizza: Dictionary, estagio := "") -> Node3D:
 	raiz.name = "Pizza"
 	var corpo := Node3D.new()
 	corpo.name = "Corpo"
-	corpo.scale = Vector3.ONE * ESCALA
+	corpo.scale = forma(pizza)
 	raiz.add_child(corpo)
 	var cob: Array = pizza.get("coberturas", [])
 	if not cob.has("massa"):
@@ -101,6 +103,27 @@ static func criar(pizza: Dictionary, estagio := "") -> Node3D:
 		ore.position.y = y + 0.004
 		corpo.add_child(ore)
 	return raiz
+
+
+## A massa aberta na mão nunca é um círculo de compasso: "oval" [x, z] vem de como o jogador esticou.
+static func forma(pizza: Dictionary) -> Vector3:
+	var o: Array = pizza.get("oval", [1.0, 1.0])
+	return Vector3(ESCALA * float(o[0]), ESCALA, ESCALA * float(o[1]))
+
+
+## Como a pizza chega no freguês (na mão e na mesa): em cima do suporte de madeira. Origem na base do suporte.
+static func servida(lanche: Dictionary) -> Node3D:
+	var raiz := Node3D.new()
+	raiz.name = "PizzaServida"
+	raiz.add_child(suporte())
+	var p := criar(lanche)
+	p.position.y = ALTURA_SUPORTE
+	raiz.add_child(p)
+	return raiz
+
+
+static func suporte() -> Node3D:
+	return Visuais.modelo("loja", "suporte_pizza", RAMO, Vector3(0.4, ALTURA_SUPORTE, 0.4), {"forma": "cilindro", "cor": Color("#C98F52")})
 
 
 ## Minigame de mira: molho/queijo que caiu fora do meio fica fora do meio (desvio em metros da bancada).

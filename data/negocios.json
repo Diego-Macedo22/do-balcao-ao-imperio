@@ -36,7 +36,7 @@
     "fora_grupos": ["cozinha"]
   },
   "roupas": {
-    "em_obras": true, "motor": "varejo", "cor": "#5FA08A", "nivel": 4, "icone": "ramo_roupas",
+    "motor": "varejo", "cor": "#5FA08A", "nivel": 4, "icone": "ramo_roupas",
     "fachada": "parede_fachada_roupas", "vitrine": "parede_vitrine_roupas", "predio": "predio_roupas",
     "cargos": ["vendedor", "especialista", "caixa", "repositor", "estoquista", "zelador", "supervisor", "gerente"],
     "compra_por_tamanho": [6.0, 5.0],

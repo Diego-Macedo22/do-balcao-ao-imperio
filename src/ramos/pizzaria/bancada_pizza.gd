@@ -5,9 +5,13 @@ extends ObjetoLoja
 ## ganhar orégano, passar a carretilha e ir pro cliente. Mão vazia abre a tela da pizza.
 
 const ESCALA := 0.85  # a bancada do Duet entra no jogo com 0,85 (data/construcao.json)
-const LUGAR_PIZZA := Vector3(0.17, 0.905, 0.08) * ESCALA  # em cima do papel do modelo
-const LUGAR_CORTE := Vector3(0.53, 0.9, 0.12) * ESCALA  # à direita da pizza: a faquinha pica aqui
-const LUGAR_BEBIDA := Vector3(-0.6, 0.9, 0.27) * ESCALA
+const TAMPO := 0.9 * ESCALA
+const LUGAR_PIZZA := Vector3(0.0, TAMPO + 0.019, 0.055)  # em cima da tábua redonda, no meio
+const LUGAR_CORTE := Vector3(0.41, TAMPO + 0.002, 0.08)  # à direita da pizza: a faquinha pica aqui
+const LUGAR_MASSAS := Vector3(-0.43, TAMPO, 0.06)  # a caixa das bolas: clica nela pra pegar a massa
+const LUGAR_SUPORTE := Vector3(0.43, TAMPO + 0.002, 0.06)  # onde o suporte espera a pizza pronta
+const LUGAR_BEBIDA := Vector3(-0.52, TAMPO, 0.24)
+const EM_CIMA := AABB(Vector3(-0.7, 0.897, -0.36), Vector3(1.4, 0.4, 0.72))  # bandeja, papel, rolo e latas do modelo cru
 const TEMPO_ANIM := 0.75
 
 var pizza: Dictionary = {}  # {} = bancada vazia (ver PizzaVisual)
@@ -21,15 +25,48 @@ const ESCALA_MIRA := 2.0  # a pizza é grande: folga em dobro
 const MIRAVEIS := ["molho_tomate", "queijo"]
 var proximo_desvio := Vector2.INF
 var ultima_mira := ""
+var na_mao := false  # o jogador abre a massa e espalha molho e queijo nos minijogos: nada de animação automática
+var _vapor: CPUParticles3D
+static var _malha_limpa: Mesh
 var cozinheiro: Funcionario = null  # contratado montando ou cortando aqui
 
 
 func preparar() -> void:
 	_rng.randomize()
 	Jogo.liberar_pizza_basica()
+	_arrumar_tampo()
 	var t := TrilhoTickets.criar(loja, minf(tamanho.x - 0.1, 0.9), func(p): return PizzaVisual.eh_receita(p.receita))
 	add_child(t)
 	t.position = Vector3(0, tamanho.y + TrilhoTickets.ALTURA_BARRA, -tamanho.z / 2.0 + 0.06)
+
+
+## O modelo do Duet vem com uma bandeja de massas que tomava metade do tampo: sai o que está solto em cima e entra o kit
+## novo (tábua redonda grande no meio, caixa de massas de lado, calha dos potes atrás).
+func _arrumar_tampo() -> void:
+	var mi := visual.find_child("*Mesh*", true, false) as MeshInstance3D if visual != null else null
+	if mi == null and visual != null:
+		for n in visual.find_children("*", "MeshInstance3D", true, false):
+			mi = n
+			break
+	if mi != null and mi.mesh != null:
+		if _malha_limpa == null:
+			_malha_limpa = _sem_soltos(mi.mesh)
+		mi.mesh = _malha_limpa
+	var kit := Visuais.modelo("loja", "kit_bancada_pizza", PizzaVisual.RAMO, Vector3(1.1, 0.02, 0.5), {"cor": Color("#E2B173")})
+	kit.position.y = TAMPO
+	add_child(kit)
+
+
+static func _sem_soltos(mesh: Mesh) -> Mesh:
+	var nova := ArrayMesh.new()
+	for s in mesh.get_surface_count():
+		var arr := mesh.surface_get_arrays(s)
+		arr[Mesh.ARRAY_INDEX] = FornoPizza._sem_pecas_em(arr[Mesh.ARRAY_VERTEX], arr[Mesh.ARRAY_INDEX], EM_CIMA)
+		if (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).is_empty():
+			continue
+		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		nova.surface_set_material(nova.get_surface_count() - 1, mesh.surface_get_material(s))
+	return nova
 
 
 # --- Interação --------------------------------------------------------------------------
@@ -112,7 +149,7 @@ func pode(ing: String) -> bool:
 
 ## Momento de mira: molho e queijo (cada um uma vez), com a massa já aberta.
 func aceita_mira(ing: String) -> bool:
-	return ing in MIRAVEIS and not pizza.is_empty() and pode(ing) and not animando
+	return not na_mao and ing in MIRAVEIS and not pizza.is_empty() and pode(ing) and not animando
 
 
 ## Meio da massa (onde a marquinha aparece), um pouco acima dela.
@@ -127,7 +164,10 @@ func escolher(ing: String) -> bool:
 	if ing == "massa":
 		pizza = {"coberturas": ["massa"], "ponto": "cru", "fatiada": false, "oregano": false,
 			"seed": _rng.randi() % 100000, "forno_t": 0.0}
-		_animar_massa()
+		if na_mao:
+			_redesenhar()
+		else:
+			_animar_massa()
 	else:
 		(pizza["coberturas"] as Array).append(ing)
 		ultima_mira = ""
@@ -142,13 +182,24 @@ func escolher(ing: String) -> bool:
 			if ultima_mira == "perfeito":
 				Jogo.contar("mira_perfeita")
 		proximo_desvio = Vector2.INF
-		if ing == "molho_tomate":
+		if na_mao and ing in MIRAVEIS:
+			_redesenhar()
+		elif ing == "molho_tomate":
 			_animar_molho()
 		elif ing == "queijo":
 			_animar_queijo()
 		else:
 			_animar_cobertura(ing)
 	return true
+
+
+## A nota de um minijogo da pizza (abrir, molho, queijo, servir) conta como a mira dos lanches.
+func dar_nota(nota: String) -> void:
+	if pizza.is_empty():
+		return
+	pizza["mira"] = (pizza.get("mira", []) as Array) + [nota]
+	if nota == "perfeito":
+		Jogo.contar("mira_perfeita")
 
 
 func pode_oregano() -> bool:
@@ -219,7 +270,7 @@ func servir() -> Dictionary:
 	var lanche := {"tipo": "lanche", "prato": "pizza", "ingredientes": PizzaVisual.ingredientes(cob),
 		"coberturas": cob.duplicate(), "ponto": str(pizza.get("ponto", "pronto")), "fatiada": pizza.get("fatiada", false),
 		"cortes": (pizza.get("cortes", []) as Array).duplicate(), "mira": (pizza.get("mira", []) as Array).duplicate(),
-		"desvios": pizza.get("desvios", {}).duplicate(), "oregano": pizza.get("oregano", false),
+		"desvios": pizza.get("desvios", {}).duplicate(), "oval": pizza.get("oval", [1.0, 1.0]), "oregano": pizza.get("oregano", false),
 		"seed": pizza.get("seed", 1), "pontos_carne": [], "fritas": "",
 		"bebida": bebida, "extra": ""}
 	_tirar_da_bancada()
@@ -232,7 +283,7 @@ func receber(item: Dictionary) -> void:
 	pizza = item.duplicate(true)
 	pizza.erase("tipo")
 	_redesenhar()
-	_visual_pizza.position.y += 0.1
+	_visual_pizza.position += Vector3(0, 0.07, 0.16)  # escorrega da pá pra tábua
 	var tw := create_tween()
 	tw.tween_property(_visual_pizza, "position", LUGAR_PIZZA, 0.2).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	Visuais.tocar("prato_colocado", -4.0)
@@ -286,11 +337,67 @@ func _redesenhar() -> void:
 		_visual_pizza.queue_free()
 		_visual_pizza = null
 	if pizza.is_empty():
+		_fumegar(false)
 		return
 	_visual_pizza = PizzaVisual.criar(pizza)
 	_visual_pizza.position = LUGAR_PIZZA
 	add_child(_visual_pizza)
+	_fumegar(assada())
 	Perspectiva.marcar(_visual_pizza, 1.2)
+
+
+## Vaporzinho da pizza que acabou de sair do forno.
+func _fumegar(sim: bool) -> void:
+	if sim and _vapor == null:
+		_vapor = vapor()
+		_vapor.position = LUGAR_PIZZA + Vector3(0, 0.03, 0)
+		add_child(_vapor)
+	if _vapor != null:
+		_vapor.emitting = sim
+
+
+static func vapor() -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = 7
+	p.lifetime = 1.7
+	p.direction = Vector3.UP
+	p.spread = 12.0
+	p.initial_velocity_min = 0.05
+	p.initial_velocity_max = 0.1
+	p.gravity = Vector3(0, 0.03, 0)
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 0.1
+	var cresce := Curve.new()
+	cresce.add_point(Vector2(0, 0.35))
+	cresce.add_point(Vector2(1, 1.0))
+	p.scale_amount_curve = cresce
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 0.0))
+	g.add_point(0.25, Color(1, 1, 1, 0.16))
+	g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0.0))
+	p.color_ramp = g
+	var m := QuadMesh.new()
+	m.size = Vector2.ONE * 0.13
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.vertex_color_use_as_albedo = true
+	var bola := GradientTexture2D.new()
+	bola.fill = GradientTexture2D.FILL_RADIAL
+	bola.fill_from = Vector2(0.5, 0.5)
+	bola.fill_to = Vector2(1.0, 0.5)
+	bola.width = 32
+	bola.height = 32
+	var gb := Gradient.new()
+	gb.set_color(0, Color.WHITE)
+	gb.set_color(1, Color(1, 1, 1, 0))
+	bola.gradient = gb
+	mat.albedo_texture = bola
+	m.material = mat
+	p.mesh = m
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return p
 
 
 ## Bolinha de massa cai, achata e é jogada pro alto girando: volta aberta.
@@ -299,7 +406,7 @@ func _animar_massa() -> void:
 	var bola := Visuais.modelo("produto", "massa_bola", PizzaVisual.RAMO, Vector3(0.13, 0.075, 0.13), {"forma": "cilindro", "cor": Color("#F1DDB0")})
 	var no := Node3D.new()
 	no.add_child(bola)
-	bola.scale = Vector3.ONE * ESCALA
+	bola.scale = Vector3.ONE * PizzaVisual.ESCALA
 	no.position = LUGAR_PIZZA + Vector3(0, 0.18, 0)
 	no.scale = Vector3.ONE * 0.3
 	add_child(no)
@@ -313,20 +420,26 @@ func _animar_massa() -> void:
 		_redesenhar()
 		if _visual_pizza == null:
 			return
-		Visuais.tocar("whoosh", -6.0)
-		var v := _visual_pizza
-		v.scale = Vector3.ONE * 0.55
-		var t2 := v.create_tween()
-		t2.set_parallel(true)
-		t2.tween_property(v, "position", LUGAR_PIZZA + Vector3(0, 0.22, 0), 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-		t2.tween_property(v, "rotation:y", TAU * 2.0, 0.44)
-		t2.tween_property(v, "scale", Vector3.ONE, 0.3)
-		t2.chain().tween_property(v, "position", LUGAR_PIZZA, 0.2).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-		t2.chain().tween_callback(func():
-			v.rotation.y = 0.0
-			Efeitos.rajada(self, to_global(LUGAR_PIZZA + Vector3(0, 0.02, 0)), Color("#F4EAD2"), 14, 0.03, 0.9, -3.0, 0.5)
-			Visuais.tocar("prato_colocado", -6.0)
-			animando = false))
+		girar_no_ar(0.55))
+
+
+## A massa voa girando e cai aberta na tábua. `de`: tamanho com que ela sai.
+func girar_no_ar(de := 1.0) -> void:
+	animando = true
+	Visuais.tocar("whoosh", -6.0)
+	var v := _visual_pizza
+	v.scale = Vector3.ONE * de
+	var t2 := v.create_tween()
+	t2.set_parallel(true)
+	t2.tween_property(v, "position", LUGAR_PIZZA + Vector3(0, 0.22, 0), 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	t2.tween_property(v, "rotation:y", TAU * 2.0, 0.44)
+	t2.tween_property(v, "scale", Vector3.ONE, 0.3)
+	t2.chain().tween_property(v, "position", LUGAR_PIZZA, 0.2).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	t2.chain().tween_callback(func():
+		v.rotation.y = 0.0
+		Efeitos.rajada(self, to_global(LUGAR_PIZZA + Vector3(0, 0.02, 0)), Color("#F4EAD2"), 14, 0.03, 0.9, -3.0, 0.5)
+		Visuais.tocar("prato_colocado", -6.0)
+		animando = false)
 
 
 ## A concha espalha o molho em espiral, do centro pra borda.
@@ -337,10 +450,10 @@ func _animar_molho() -> void:
 	var concha := Visuais.modelo("loja", "concha_molho", PizzaVisual.RAMO, Vector3(0.08, 0.09, 0.3), {"cor": Color("#C9CED3")})
 	var no := Node3D.new()
 	no.add_child(concha)
-	concha.scale = Vector3.ONE * ESCALA
-	concha.position = Vector3(0, 0, 0.11 * ESCALA)  # a ponta (Empty) fica no centro do nó
+	concha.scale = Vector3.ONE * PizzaVisual.ESCALA
+	concha.position = Vector3(0, 0, 0.11 * PizzaVisual.ESCALA)  # a ponta (Empty) fica no centro do nó
 	add_child(no)
-	var raio := 0.105
+	var raio := 0.13
 	var andar := func(t: float):
 		var ang := t * TAU * 2.5
 		var r := t * raio

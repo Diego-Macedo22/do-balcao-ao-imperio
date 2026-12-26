@@ -6,7 +6,8 @@ import numpy as np
 from moveis_base import movel_de, cx, placa, ret2 as ret, chapa, disco, etiqueta, cano, prateleira
 from base import RAIZ, contorno, curva, giro
 from acessorios import saco, move
-from geek_util import deitada, estrela, oval
+from pecas_oficina import deitada, estrela
+from acessorios import oval
 
 LOJA = "assets/modelos/loja/roupas/"
 PECAS = json.load(open(RAIZ / "data/varejo/moveis_roupas.json"))["pecas"]
@@ -41,7 +42,7 @@ def pe_palito(m, x, z, h, r=.018, abre=.0):
 
 
 # --- expositores -----------------------------------------------------------------------------------
-@movel(900)
+@movel(1250)
 def arara_parede(m):
     y = vagas("arara_parede")[0][1] + .022
     cx(m, "pintura", (-.76, .76), (.12, 1.56), (-.215, -.190), ch=0)
@@ -66,7 +67,7 @@ def arara_parede(m):
         m.caixa(c, (.27 - .01 * k, h, .22), base=(.40, yy, -.01), ch=.014, seg=1, **({"cor": ROSE} if c == "atlas" else {}))
 
 
-@movel(900)
+@movel(950)
 def arara_redonda(m):
     y = vagas("arara_redonda")[0][1] + .022
     cano(m, "metal", [(x, y, z) for x, z in contorno(.76, .76, .20, 5)], .0145, 7, fechado=True)
@@ -85,7 +86,7 @@ def arara_redonda(m):
             disco(m, "detalhe", .008, s * .055, 1.212, l * .0086, 7, l)
 
 
-@movel(1100)
+@movel(1250)
 def gaveteiro_intima(m):
     """Cômoda de lojinha: em cima o tabuleiro com divisórias, na frente o degrau baixo."""
     # fundo alto e degrau da frente (os tabuleiros são abertos: base nas alturas .80 e .56)
@@ -109,8 +110,8 @@ def gaveteiro_intima(m):
         x = -.488 + .3253 * k
         for y0, y1 in ((.125, .325), (.340, .535)):
             cx(m, "pintura", (x - .152, x + .152), (y0, y1), (.296, .306), ch=.004)
-            m.caixa("metal", (.080, .012, .012), (x, (y0 + y1) / 2 + .02, .3115) if False else (x, (y0 + y1) / 2 + .02, .300 + .004), ch=0)
-    move(m, 0, (0, 0, -.006))
+            m.caixa("metal", (.080, .012, .012), (x, (y0 + y1) / 2 + .02, .304), ch=0)
+    move(m, 0, (0, 0, -.004), esc=.99)
 
 
 @movel(900)
@@ -151,7 +152,7 @@ def arara_luxo(m):
         m.torno("detalhe", [(0, -.014), (.012, -.006), (.012, .006), (0, .014)], (.15 * np.cos(a), y + .165 * np.sin(a) + .012, 0), lados=7, lim=60)
 
 
-@movel(900)
+@movel(950)
 def manequim_luxo(m):
     """Busto de costura de pé: some dentro da roupa, com a tampa de latão no pescoço."""
     m.torno("madeira", [(.255, 0), (.270, .012), (.270, .035), (.23, .055), (.06, .070), (.030, .095), (0, .095)], lados=22, lim=45)
@@ -170,15 +171,15 @@ def manequim_luxo(m):
 
 @movel(900)
 def vitrine_joias(m):
-    cx(m, "madeira", (-.60, .60), (.10, .70), (-.25, .25), ch=.010, seg=1)
+    cx(m, "madeira", (-.60, .60), (.10, .70), (-.25, .2435), ch=.008, seg=1)
     for s in (-1, 1):
         for z in (-.20, .20):
             pe_palito(m, s * .53, z, .10, .026)
     for k in range(3):
         x = -.385 + .385 * k
-        cx(m, "pintura", (x - .180, x + .180), (.15, .64), (.246, .2515), ch=0, fora=("z-",))
-        m.moldura("metal", (.30, .40), (.286, .386), .003, (x, .395, .2530), ch=0, eixo="z")
-        disco(m, "metal", .018, x, .395, .2522, 10)
+        cx(m, "pintura", (x - .180, x + .180), (.15, .64), (.242, .2485), ch=0, fora=("z-",))
+        m.moldura("metal", (.30, .40), (.286, .386), .003, (x, .395, .2485), ch=0, eixo="z")
+        disco(m, "metal", .018, x, .395, .2492, 10)
     cx(m, "atlas", (-.585, .585), (.700, .740), (-.235, .235), ch=.006, cor=VINHO)
     a, b, y0, y1 = .588, .240, .700, .985
     for sx in (-1, 1):
@@ -193,7 +194,7 @@ def vitrine_joias(m):
         cx(m, "atlas", (s * .29 - .20, s * .29 + .20), (.966, .974), (-.225, -.205), ch=0, cor="#FFF0C8")
 
 
-@movel(1100)
+@movel(1650)
 def balcao_roupas(m):
     m.prisma("tampo", contorno(2.1, .8, .09, 5), .040, (0, .660, 0), ch=.010, seg=2, veio="x")
     cx(m, "estrutura", (-.96, .96), (0, .06), (-.30, .30), ch=0, fora=("y-", "y+"))
@@ -233,7 +234,7 @@ def arco_pts(w, h, y0, n=12):
     return [(-r, y0), (r, y0)] + [(r * np.cos(t), y0 + h - r + r * np.sin(t)) for t in np.linspace(0, np.pi, n)]
 
 
-@movel(900)
+@movel(1250)
 def espelho_triplo(m):
     """Três folhas em arco: a do meio de frente, as do lado um pouco fechadas."""
     def folha(w, h):
@@ -241,6 +242,8 @@ def espelho_triplo(m):
         fora, dentro = arco_pts(w, h, .10), arco_pts(w - .09, h - .09, .145)
         placa(m, "madeira", fora, -.022, .010, ch=.006)
         cano(m, "metal", [(x, y, .012) for x, y in dentro], .008, 5, fechado=True)
+        chapa(m, "pintura", dentro, -.0226, -1)  # as costas aparecem na vitrine
+        chapa(m, "detalhe", arco_pts(w - .20, h - .20, .20), -.0232, -1)
         chapa(m, "visor", dentro, .0112)
         chapa(m, "atlas", [(-w * .22, .55), (-w * .10, .55), (w * .12, 1.15), (0, 1.15)], .0118, cor="#EAF3F5")
         chapa(m, "atlas", [(-w * .04, .55), (w * .0, .55), (w * .22, 1.15), (w * .18, 1.15)], .0118, cor="#EAF3F5")
@@ -257,7 +260,7 @@ def espelho_triplo(m):
     m.caixa("madeira", (.66, .050, .07), (0, .025, -.235), ch=.008, seg=1)
 
 
-@movel(800)
+@movel(850)
 def poltrona_prova(m):
     """Poltrona concha de veludo rosé."""
     n = 15
@@ -297,7 +300,7 @@ def tapete_oval(m):
     deitada(m, "atlas", f(.40, .25, 18), .0164, cor=ROSE)
 
 
-@movel(1300)
+@movel(1400)
 def vaso_costela(m):
     """Costela-de-adão num cesto com pés."""
     m.torno("detalhe", [(.17, .06), (.215, .16), (.225, .30), (.205, .36), (.190, .36), (.18, .31), (0, .31)], lados=16, lim=50)
@@ -331,6 +334,7 @@ def vaso_costela(m):
             vira = np.dot(np.cross(P[2] - P[1], c - P[1]), nr) < 0
             Q = P + [c]
             m.malha("atlas", Q + [p - nr * .002 for p in Q], [f[::-1] if vira else f for f in F] + [tuple(i + len(Q) for i in (f if vira else f[::-1])) for f in F], cor=cor, lim=50, tom=1.0 if s > 0 else .93)
+    move(m, 0, (0, 0, -.016))
 
 
 @movel(300)
@@ -358,7 +362,7 @@ def quadro_moda(m):
     H(ret((-.30, .30), (.045, .075), .005, 1), VINHO, 3)
 
 
-@movel(900, alcance=.1)
+@movel(950, alcance=.1)
 def neon_cabide(m):
     """Neon do cabide com um coração."""
     placa(m, "estrutura", oval(1.18, .68, 22, 0, .35, 2.8), -.040, -.022, ch=.004)
@@ -371,7 +375,7 @@ def neon_cabide(m):
             m.cilindro("metal", .010, .030, (s * x, .35, -.030), "z", lados=6, ch=0)
 
 
-@movel(900, alcance=.3)
+@movel(1200, alcance=.3)
 def letreiro_roupas(m):
     """Placa sálvia de cantos redondos com o cabide de latão na ponta."""
     placa(m, "metal", ret((-2.06, 2.50), (.07, .73), .20, 6), -.066, .022, ch=.010)
@@ -379,7 +383,6 @@ def letreiro_roupas(m):
     for x in (-1.2, .4, 1.8):
         cx(m, "metal", (x - .04, x + .04), (.20, .60), (-.074, -.058), ch=0)
     m.cilindro("detalhe", .395, .108, (-2.08, .40, -.070), "z", lados=28, ch=.010, seg=1)
-    m.moldura_ = None
     t = np.arange(28) * 2 * np.pi / 28
     cano(m, "metal", [(-2.08 + .345 * np.cos(a), .40 + .345 * np.sin(a), .040) for a in t], .010, 5, fechado=True)
     cabide(m, "atlas", -2.08, .235, .052, .38, .018, cor=VINHO)

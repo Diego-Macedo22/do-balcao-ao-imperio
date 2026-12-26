@@ -24,7 +24,7 @@ func comecar() -> void:
 	solido.add_child(cs)
 	no.add_child(solido)
 	PontoToque.criar(no, Vector3(2.2, 1.8, 1.8), Vector3(0, 0.9, 0.2), func(): return Dados.t("mv_ev_feira_acao"), func(_j): _abrir())
-	pino("evento_feira", Vector3(0, 2.55, 0), no).pixel_size = 0.0030
+	pino("pino_evento_feira", Vector3(0, 2.1, 0), no)
 	avisa_fim = false
 	_montar_ofertas()
 

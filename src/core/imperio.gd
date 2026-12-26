@@ -18,9 +18,9 @@ extends RefCounted
 
 const MATRIZ := "matriz"
 ## O que é de cada unidade. O resto do Jogo (nível, receitas, maestria, conquistas) é da empresa.
-const CAMPOS := ["dinheiro", "reputacao", "preco_mult", "estoque_estacao", "estoque_reserva", "funcionarios", "ingredientes_entrega",
+const CAMPOS := ["reputacao", "preco_mult", "estoque_estacao", "estoque_reserva", "funcionarios", "ingredientes_entrega",
 	"encomendas", "layout", "equipamentos", "obra", "cardapio_fora", "precortado", "extrato", "registro", "vagas", "ramo", "mercadoria"]
-const ORDENS := {"repor": true, "limite": 160.0, "contratar": true, "demitir": false, "consertar": true, "remeter": false}
+const ORDENS := {"repor": true, "limite": 160.0, "contratar": true, "demitir": false, "consertar": true}
 
 
 static func cfg() -> Dictionary:
@@ -243,13 +243,12 @@ static func vender_terreno(id: String) -> bool:
 	return true
 
 
-## O banco executou a garantia. Terreno com filial de pé ele não toma (a cobrança segue).
-static func tomar_terreno(id: String) -> bool:
-	if situacao(id) != "meu" and situacao(id) != "obra":
-		return false
-	meus_terrenos().erase(id)
-	Eventos.imperio_mudou.emit()
-	return true
+## Quanto o dia de uma loja mexeu no cofre, pelo relatório dela.
+static func saldo_do_dia(r: Dictionary) -> float:
+	var v := 0.0
+	for par in [["vendas", 1.0], ["gorjetas", 1.0], ["compras", -1.0], ["salarios", -1.0], ["fixo", -1.0], ["recrutou", -1.0], ["conserto", -1.0]]:
+		v += float(r.get(par[0], 0.0)) * float(par[1])
+	return v
 
 
 # --- Obra da filial -------------------------------------------------------------------------------
@@ -289,6 +288,7 @@ static func inaugurar(id: String) -> void:
 	var u := _unidade(id, p)
 	u["estado"] = _estado_novo(porte(p), filiais().size(), str(u["ramo"]))
 	unidades()[id] = u
+	Banco.lancar("aporte", float(porte(p).get("capital", cfg().get("unidade_capital", 400))), nome(id))  # a verba de abertura vem no preço da obra
 	Jogo.contar("filiais")
 	Eventos.imperio_mudou.emit()
 
@@ -312,7 +312,7 @@ static func _estado_novo(p: Dictionary, quantas: int, ramo := Negocio.PADRAO) ->
 	for m in Obra.missoes():  # o andar que já vem pronto conta como feito aqui
 		if prontos.has(str(m.get("libera", ""))) and not (obra["feitas"] as Array).has(str(m["id"])):
 			(obra["feitas"] as Array).append(str(m["id"]))
-	var e := {"dinheiro": float(p.get("capital", cfg().get("unidade_capital", 400))), "reputacao": 2.4 + float(campo(MATRIZ, "reputacao")) * 0.15, "preco_mult": 1.0,
+	var e := {"reputacao": 2.4 + float(campo(MATRIZ, "reputacao")) * 0.15, "preco_mult": 1.0,
 		"estoque_estacao": {}, "estoque_reserva": {}, "funcionarios": [],
 		"ingredientes_entrega": [], "encomendas": [], "layout": layout, "equipamentos": (campo(MATRIZ, "equipamentos") as Array).duplicate(), "obra": obra,
 		"cardapio_fora": [], "precortado": {}, "extrato": [], "registro": {}, "vagas": {}, "ramo": ramo, "mercadoria": {}}
@@ -452,17 +452,6 @@ static func receita_media() -> float:
 		for r in rs:
 			total += (float(r.get("vendas", 0)) + float(r.get("gorjetas", 0))) / rs.size()
 	return total
-
-
-## Débito automático sem saldo na conta: raspa o caixa das unidades, começando pela de agora.
-static func cobrir_conta(falta: float) -> void:
-	for id in [atual()] + unidades().keys().filter(func(k): return k != atual()):
-		if falta <= 0.005:
-			return
-		var tem := maxf(float(campo(id, "dinheiro")), 0.0)
-		var v := minf(tem, falta)
-		if v > 0.0 and Banco.transferir(id, -v):
-			falta -= v
 
 
 static func fatos() -> Array:

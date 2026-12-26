@@ -321,7 +321,7 @@ for k, v in {
 
 if __name__ == "__main__":
     numeros = json.load(open(RAIZ + "/data/varejo/esportes.json", encoding="utf-8"))["numeros"]
-    numeros.update(ritmo=13.0, demanda=.8)
+    numeros.update(ritmo=13.0, demanda=.44)
     R.gravar("Loja geek (fontes_dados/geek.py): mesma forma de data/varejo/esportes.json. Universos e marcas inventados.",
              {"setores": ["figuras", "mangas", "cartas"], "verba": 1700},
              {"unico": {"U": 1}, "pmg": {"P": 3, "M": 4, "G": 3}, "roupa": {"P": 2, "M": 4, "G": 3, "GG": 2}},

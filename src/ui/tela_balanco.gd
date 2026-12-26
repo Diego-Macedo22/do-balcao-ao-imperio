@@ -22,8 +22,7 @@ func montar() -> void:
 	_item(grade, "balanco_vendas", _balanco["vendas"], 1)
 	_item(grade, "balanco_gorjetas", _balanco["gorjetas"], 1)
 	_item(grade, "balanco_compras", _balanco["compras"], -1)
-	_item(grade, "balanco_aluguel", _balanco["aluguel"], -1)
-	_item(grade, "balanco_luz", _balanco["luz"], -1)
+	_item(grade, "balanco_casa", float(_balanco["aluguel"]) + float(_balanco["luz"]), -1)
 	if float(_balanco["salarios"]) > 0.0:
 		_item(grade, "balanco_salarios", _balanco["salarios"], -1)
 	conteudo.add_child(HSeparator.new())

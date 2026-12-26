@@ -6,7 +6,8 @@ from PIL import Image, ImageDraw, ImageFilter
 
 PASTA = Path(__file__).resolve().parents[2] / "assets/ui/icones"
 PINOS = {"missao_entrega": "#D9822B", "missao_achar": "#7B4BB7", "missao_gato": "#7B4BB7", "missao_vender": "#3E8A5E", "missao_foto": "#1F8FB0",
-         "missao_ajudar": "#D93A7C", "missao_visita": "#2F7FD6", "estrela": "#C9302C"}
+         "missao_ajudar": "#D93A7C", "missao_visita": "#2F7FD6", "estrela": "#C9302C",
+         **{f"evento_{e}": "#E0901B" for e in ("queda_luz", "desafio", "cachorro", "feira", "influenciador", "relampago")}}
 L, A, K = 192, 248, 4  # tamanho, e quantas vezes maior se desenha pra borda sair lisa
 CREME = "#FFF6E4"
 

@@ -28,6 +28,11 @@ static func por_botao(loja: Loja) -> void:
 	b.offset_top = -52
 	b.offset_bottom = 8
 	loja.hud.add_child(b)
+	var olho := Timer.new()  # com uma tela aberta ele só atrapalharia (e não abre)
+	olho.wait_time = 0.12
+	olho.autostart = true
+	olho.timeout.connect(func(): b.visible = not loja.tem_tela_aberta())
+	b.add_child(olho)
 
 
 static func abrir(loja: Loja) -> void:

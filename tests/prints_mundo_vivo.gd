@@ -121,6 +121,20 @@ func _jogos() -> void:
 		await quadros(2)
 
 
+var _nome_alvo := ""
+
+
+## Quem o jogador mirava quando sumiu (diagnóstico).
+func _process(_d: float) -> void:
+	if l == null or l.jogador == null:
+		return
+	if is_instance_valid(l.jogador.alvo):
+		_nome_alvo = str(l.jogador.alvo) + " " + str(l.get_path_to(l.jogador.alvo))
+	elif _nome_alvo != "" and l.jogador.acao_atual != "":
+		print("SUMIU NA MIRA: ", _nome_alvo, " tela ", l.tem_tela_aberta(), " quadro ", Engine.get_process_frames())
+		_nome_alvo = ""
+
+
 func _eventos() -> void:
 	Jogo.fase = "aberta"
 	l._proximo_cliente = 9999.0
@@ -144,7 +158,7 @@ func _eventos() -> void:
 			elif id == "influenciador":
 				de = q + (e._pessoa as Node3D).global_basis.z * 2.4
 			else:
-				de = q + (l.porta_entrada - q).limit_length(2.6)
+				de = q + (Vector3(0, 0, 0.5) - q).limit_length(2.8)  # do meio do salão
 			de.y = 0.0
 			await olhar(de, q + Vector3(0, 1.1 if not id in ["queda_luz", "cachorro", "moedas"] else 0.2, 0))
 		await foto("ev_" + id)
@@ -170,10 +184,6 @@ func _coisas() -> void:
 			await foto("gato_longe")
 			Missoes.desistir(id)
 			break
-	var f := Missoes.lugar(Missoes.pontos()["figurinhas"]["fonte"])
-	await olhar(f + Vector3(0, 0, 4.0), f + Vector3(0, 0.75, 0))
-	await quadros(30)
-	await foto("figurinha")
 	for id: String in Missoes.dados()["missoes"]:
 		if Missoes.def(id)["obj"]["tipo"] == "foto" and Missoes.vale_aqui(Missoes.def(id)["ramos"]):
 			CmdMundoVivo.iniciar(l, id)
@@ -195,6 +205,28 @@ func _mapa() -> void:
 	t.loja = l
 	RenderingServer.render_loop_enabled = true
 	l.abrir_tela(t)
-	await quadros(8)
+	await quadros(2)
 	await foto("mapa")
 	l.fechar_tela()
+
+
+## A mesma vista com a luz e sem ela.
+func _luz() -> void:
+	Jogo.fase = "aberta"
+	l._proximo_cliente = 9999.0
+	await olhar(l.porta_entrada + Vector3(0, 0, -0.3), Vector3(0, 1.2, 0))
+	await foto("luz_antes")
+	l.mundo_vivo.comecar_evento("queda_luz")
+	await quadros(20)
+	await foto("luz_sem")
+	await quadros(60)
+	await foto("luz_sem2")
+	print("acesas ", l._luzes_acesas, " escuro ", l.ceu.escuro, " energia ", l.ceu._ambiente.ambient_light_energy)
+
+
+func _fig() -> void:
+	var f := Missoes.lugar(Missoes.pontos()["figurinhas"]["parquinho"])
+	await olhar(f + Vector3(0, 0, 4.0), f + Vector3(0, 0.75, 0))
+	(l.mundo_vivo._figs["parquinho"] as Node3D).process_mode = Node.PROCESS_MODE_DISABLED
+	(l.mundo_vivo._figs["parquinho"] as Node3D).rotation.y = 0.35
+	await foto("figurinha")

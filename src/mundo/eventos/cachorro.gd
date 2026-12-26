@@ -16,7 +16,7 @@ func comecar() -> void:
 	_dog.add_child(m)
 	_dog.position = loja.porta_entrada + Vector3(0, 0, 1.0)
 	_toque = PontoToque.criar(_dog, Vector3(1.0, 1.0, 1.2), Vector3(0, 0.4, 0), func(): return Dados.t("mv_ev_cachorro_acao"), _carinho)
-	pino("evento_cachorro", Vector3(0, 1.15, 0), _dog).pixel_size = 0.0016
+	pino("pino_evento_cachorro", Vector3(0, 0.95, 0), _dog)
 	_correr()
 
 

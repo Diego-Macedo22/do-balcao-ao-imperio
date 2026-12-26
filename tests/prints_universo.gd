@@ -177,43 +177,90 @@ func _inicio() -> void:
 	t.free()
 
 
-## A pizza em cada etapa.
+## A pizza em cada etapa, feita pelo robô com o mouse.
 func _pizza() -> void:
 	var l := await abrir("lanchonete")
 	var bp: BancadaPizza = l.bancada_pizza
 	bp.descartar()
+	var robo := RoboPizza.new()
+	add_child(robo)
 	l.abrir_pizza(bp)
+	robo.tela = l._tela_aberta
 	await quadros(50)
-	bp.escolher("massa")
-	await quadros(90)
+	await foto("pz_0_bancada")
+	robo.por("massa")
+	await quadros(76)
 	await foto("pz_1_massa")
-	for ing in ["molho_tomate", "queijo", "calabresa", "calabresa", "cebola", "azeitona"]:
+	while robo.no_palco() or not bp.tem("massa") or bp.animando:
+		await quadros(1)
+	await quadros(30)
+	robo.por("molho_tomate")
+	await quadros(105)
+	await foto("pz_2_molho")
+	while robo.no_palco() or not bp.tem("molho_tomate"):
+		await quadros(1)
+	await quadros(30)
+	robo.por("queijo")
+	await quadros(105)
+	await foto("pz_3_queijo")
+	while robo.no_palco() or not bp.tem("queijo"):
+		await quadros(1)
+	await quadros(30)
+	for ing in ["calabresa", "calabresa", "cebola", "azeitona"]:
 		bp.escolher(ing)
 		await quadros(110)
-	await foto("pz_2_montada")
+	await foto("pz_4_montada")
 	l.fechar_tela()
 	var j := l.jogador
 	j.segurar(bp.para_a_pa())
+	await quadros(25)
+	await foto("pz_5_pa")
+	var forno: FornoPizza = l.forno_pizza
+	var outra := j.segurando.duplicate(true)
+	forno.colocar(j.esvaziar_mao())
+	forno.colocar(outra)
+	await quadros(60)
+	forno.pizzas[0]["t"] = forno.tempo() * 0.8
+	forno.pizzas[1]["t"] = forno.tempo() * 0.2
+	j.global_position = forno.to_global(Vector3(0, 0, 1.5))
+	j.global_position.y = 0.05
+	j.rotation.y = forno.global_rotation.y
+	j.camera.rotation.x = -0.25
+	j._pitch = -0.25
 	await quadros(20)
-	await foto("pz_3_pa")
-	var item := j.esvaziar_mao()
-	item["ponto"] = "pronto"
-	bp.receber(item)
+	await foto("pz_6_forno")
+	forno.pizzas[0]["t"] = forno.tempo() + 0.1
+	await quadros(3)
+	bp.receber(forno.tirar(forno.pizzas[0]))
 	l.abrir_pizza(bp)
+	robo.tela = l._tela_aberta
 	await quadros(50)
 	bp.por_oregano()
-	await quadros(40)
-	await foto("pz_4_assada")
-	(l._tela_aberta as TelaPizza)._on_cortar()
-	await quadros(50)
-	for k in 4:
-		bp.cortar(CortePizza.reta(Vector2.from_angle(k * PI / 4.0), -Vector2.from_angle(k * PI / 4.0)))
-	((l._tela_aberta as TelaPizza).palco.mini as MiniCortePizza)._por_pedacos({"a": 1})
+	await quadros(60)
+	await foto("pz_7_assada")
+	await robo.cortar(8)
+	await quadros(20)
+	robo.servir()
+	await quadros(82)
+	await foto("pz_8_levando")
+	while robo.no_palco():
+		await quadros(1)
 	await quadros(30)
-	await foto("pz_5_corte")
-	l.fechar_tela()
+	await foto("pz_9_mao")
+	var mesas := get_tree().get_nodes_in_group(Superficie.GRUPO)
+	var lanche := j.esvaziar_mao()
+	lanche["bebida"] = "cola"
+	var prato := PratoNaMesa.new()
+	l.add_child(prato)
+	prato.preparar(l, lanche, null)
+	prato.global_position = Vector3(0, 0.62, 0)
+	for m in l.find_children("*", "Mesa", true, false):
+		prato.global_position = (m as Node3D).global_position + Vector3(0, 0.66, 0)
+		break
+	j.global_position = prato.global_position + Vector3(0, -0.6, 1.1)
+	j.rotation.y = 0.0
+	j.camera.rotation.x = -0.6
+	j._pitch = -0.6
 	await quadros(30)
-	j.receber_lanche(bp.servir())
-	await quadros(30)
-	await foto("pz_6_mao")
+	await foto("pz_10_mesa")
 	fechar(l)

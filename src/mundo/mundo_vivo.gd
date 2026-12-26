@@ -79,6 +79,7 @@ func passo(dt: float) -> void:
 	for c: CoisaMissao in _coisas.values():
 		var d := Vector2(c.global_position.x - eu.x, c.global_position.z - eu.z).length()
 		c.perto(d < VER_GENTE)
+		c.longe(d)
 		if c.papel == "ponto" and d < PEGAR:
 			_visitar(c)
 		elif c.papel == "area" and c.pino != null:
@@ -91,7 +92,7 @@ func passo(dt: float) -> void:
 
 func limpar() -> void:
 	for c: CoisaMissao in _coisas.values():
-		c.queue_free()
+		tirar(c)
 	_coisas.clear()
 	for f: Node3D in _figs.values():
 		f.queue_free()
@@ -101,6 +102,23 @@ func limpar() -> void:
 	if is_instance_valid(_pacote):
 		_pacote.queue_free()
 	cartao.atualizar()
+
+
+## Some com uma coisa da rua. Apaga dois passos de física depois: até lá o raio do jogador já largou dela (apagar na hora, num
+## toque, deixava a mira apontando pra uma coisa que não existe mais).
+func tirar(no: Node3D) -> void:
+	no.visible = false
+	no.process_mode = Node.PROCESS_MODE_DISABLED
+	for c in no.find_children("*", "CollisionObject3D", true, false):
+		(c as CollisionObject3D).collision_layer = 0
+	var j := loja.jogador
+	if is_instance_valid(j.alvo) and no.is_ancestor_of(j.alvo):
+		j.alvo = null
+		j.acao_atual = ""
+	for k in 2:
+		await get_tree().physics_frame
+	if is_instance_valid(no):
+		no.queue_free()
 
 
 # --- Missões na rua -------------------------------------------------------------------------------
@@ -115,7 +133,7 @@ func refazer() -> void:
 			_querer(a, quero)
 	for k: String in _coisas.keys():
 		if not quero.has(k):
-			(_coisas[k] as CoisaMissao).queue_free()
+			tirar(_coisas[k])
 			_coisas.erase(k)
 	for k: String in quero:
 		if not _coisas.has(k):
@@ -163,8 +181,8 @@ func _mostrar_pacote() -> void:
 		_pacote = null
 		return
 	_pacote = Visuais._instanciar("res://assets/modelos/entrega/caixa_p.glb")
-	_pacote.scale = Vector3.ONE * 0.36
-	_pacote.position = Vector3(-0.34, -0.36, -0.62)
+	_pacote.scale = Vector3.ONE * 0.2
+	_pacote.position = Vector3(-0.30, -0.33, -0.62)
 	_pacote.rotation_degrees = Vector3(8, 24, 0)
 	loja.jogador.camera.add_child(_pacote)
 
@@ -233,6 +251,13 @@ func _visitar(c: CoisaMissao) -> void:
 	Missoes.visitou(c.id, c.p)
 
 
+## Pinos, roda no chão e caixa somem no instante do clique: a foto é da cidade.
+func na_foto(mostra: bool) -> void:
+	visible = mostra
+	if is_instance_valid(_pacote):
+		_pacote.visible = mostra
+
+
 ## Clique: um clarão e a foto de verdade, que fica um instante na tela como cartão.
 func tirar_foto(id: String) -> void:
 	if Missoes.ativa(id).is_empty():
@@ -284,7 +309,8 @@ func _passo_figurinhas(eu: Vector3) -> void:
 func _nova_figurinha(id: String, q: Vector3) -> Node3D:
 	var no := Node3D.new()
 	add_child(no)
-	no.position = q + Vector3(0, 0.75, 0)
+	no.position = q + Vector3(0, 0.8, 0)
+	no.scale = Vector3.ONE * 1.3
 	var moldura := MeshInstance3D.new()
 	var caixa := BoxMesh.new()
 	caixa.size = Vector3(0.50, 0.50, 0.03)
@@ -344,7 +370,7 @@ func comecar_evento(id: String) -> void:
 	evento.preparar(id, self)
 	add_child(evento)
 	evento.comecar()
-	Eventos.avisar(Dados.t("mv_ev_%s_chega" % id), "bom")
+	Eventos.avisar(Dados.t("mv_ev_%s_chega" % id), "info")
 	Visuais.tocar("contratou", -4.0)
 	Eventos.mundo_mudou.emit()
 
@@ -357,7 +383,7 @@ func terminar_evento(venceu: bool) -> void:
 	Missoes.estado()["evento"]["fim"] = true
 	var nome := Dados.t("mv_ev_" + e.id)
 	e.encerrar()
-	e.queue_free()
+	tirar(e)
 	if venceu:
 		Eventos.avisar(Dados.t("mv_ev_venceu", {"nome": nome, "premio": Missoes.pagar(e.cfg["premio"])}), "bom")
 		Visuais.tocar("comemoracao", -4.0)

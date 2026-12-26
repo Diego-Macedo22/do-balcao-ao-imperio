@@ -62,7 +62,6 @@ static func _cartao_unidade(pai: Control, id: String, refazer: Callable) -> void
 		AppKit.par(c, Dados.t("rede_hoje"), "%d · %s" % [hoje["clientes"], AppKit.dinheiro(hoje["vendas"])], AppKit.VERDE if hoje["clientes"] > 0 else Tema.TEXTO, 17)
 	if not r.is_empty():
 		AppKit.par(c, Dados.t("rede_ontem"), AppKit.dinheiro(float(r["lucro"])), AppKit.cor_do_valor(float(r["lucro"])), 17)
-	AppKit.par(c, Dados.t("rede_caixa"), AppKit.dinheiro(float(Imperio.campo(id, "dinheiro"))), Tema.TEXTO, 17)
 	var hc := AppKit.linha(c)
 	hc.add_child(AppKit.rot(Dados.t("rede_condicao"), 15, Tema.fraco(0.7)))
 	var p := float(u.get("condicao", 100.0))
@@ -154,7 +153,6 @@ static func _detalhe(v: VBoxContainer, id: String, pc: TelaComputador, refazer: 
 			c.add_child(AppKit.paragrafo("• " + Dados.t(str(f["chave"]), f.get("args", {})), 17, {"ruim": AppKit.VERMELHO, "bom": AppKit.VERDE}.get(str(f.get("tom", "")), Tema.TEXTO)))
 	if id != Imperio.atual():
 		_ordens(v, u, id, refazer)
-	_dinheiro(v, id, refazer)
 	_equipe(v, id, refazer)
 
 
@@ -181,7 +179,7 @@ static func _ordens(v: VBoxContainer, u: Dictionary, id: String, refazer: Callab
 	fluxo.add_theme_constant_override("h_separation", 6)
 	fluxo.add_theme_constant_override("v_separation", 6)
 	c.add_child(fluxo)
-	for k in ["repor", "contratar", "demitir", "consertar", "remeter"]:
+	for k in ["repor", "contratar", "demitir", "consertar"]:
 		var ligado := bool(ordens.get(k, Imperio.ORDENS[k]))
 		var b := AppKit.botao(fluxo, Dados.t("ordem_" + k) + ": " + Dados.t("ordem_sim" if ligado else "ordem_nao"), func():
 			ordens[k] = not ligado
@@ -201,25 +199,6 @@ static func _ordens(v: VBoxContainer, u: Dictionary, id: String, refazer: Callab
 				Visuais.tocar("contratou")
 			refazer.call(), Tema.CREME, Vector2(0, 44), 17)
 		b.disabled = Banco.disponivel() < preco
-
-
-static func _dinheiro(v: VBoxContainer, id: String, refazer: Callable) -> void:
-	var c := AppKit.cartao(v)
-	c.get_parent().name = "Dinheiro"
-	c.add_child(AppKit.rot(Dados.t("rede_mover", {"v": Dados.reais(Banco.conta())}), 20, COR))
-	for sentido in [1.0, -1.0]:
-		var h := AppKit.linha(c, 6)
-		var l := AppKit.rot(Dados.t("rede_mandar" if sentido > 0.0 else "rede_buscar"), 17, Tema.fraco(0.8))
-		l.custom_minimum_size.x = 230
-		h.add_child(l)
-		for q in [50.0, 200.0, 500.0]:
-			var tem := Banco.conta() if sentido > 0.0 else float(Imperio.campo(id, "dinheiro"))
-			var b := AppKit.botao(h, "R$ %d" % int(q), func():
-				if Banco.transferir(id, q * sentido):
-					Visuais.tocar("pop_ui")
-				refazer.call(), Tema.CREME, Vector2(92, 42), 16)
-			b.name = ("Mandar" if sentido > 0.0 else "Buscar") + str(int(q))
-			b.disabled = tem < q
 
 
 static func _equipe(v: VBoxContainer, id: String, refazer: Callable) -> void:

@@ -7,11 +7,13 @@ const TAM := Vector2(420, 300)
 
 static func tirar(loja: Loja) -> void:
 	loja.ui.visible = false
+	loja.mundo_vivo.na_foto(false)
 	await RenderingServer.frame_post_draw
 	if not is_instance_valid(loja):
 		return
 	var img := loja.get_viewport().get_texture().get_image()
 	loja.ui.visible = true
+	loja.mundo_vivo.na_foto(true)
 	var alto := img.get_height() * 0.8
 	var largo := alto * TAM.x / TAM.y
 	img = img.get_region(Rect2i(int((img.get_width() - largo) / 2.0), int(img.get_height() * 0.1), int(largo), int(alto)))

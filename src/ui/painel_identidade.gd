@@ -73,7 +73,7 @@ func _por(campo_id: String, v: Variant, pos := -1) -> void:
 	else:
 		ident[campo_id] = (ident[campo_id] as Array).duplicate()
 		ident[campo_id][pos] = v
-	Visuais.tocar("clique")
+	Visuais.tocar("pop_ui")
 	mudou.emit()
 
 

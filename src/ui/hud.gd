@@ -174,7 +174,7 @@ func montar_missoes(mundo: MundoVivo) -> void:
 	_bt_missoes = Tema.botao_icone("missoes", mundo.abrir_missoes, 72.0)
 	_bt_missoes.name = "BotaoMissoes"
 	_bt_missoes.focus_mode = Control.FOCUS_NONE
-	_ancorar(_bt_missoes, Control.PRESET_TOP_RIGHT, Rect2(-274, 122, 72, 64))
+	_ancorar(_bt_missoes, Control.PRESET_TOP_RIGHT, Rect2(-274, 128, 72, 64))
 	add_child(_bt_missoes)
 	var n := Tema.rotulo("", 17, Color.WHITE)
 	n.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -190,7 +190,7 @@ func montar_missoes(mundo: MundoVivo) -> void:
 	var tecla := Tema.rotulo("[J]", 15, Tema.fraco(0.85))
 	tecla.autowrap_mode = TextServer.AUTOWRAP_OFF
 	tecla.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tecla.position = Vector2(4, -6)
+	tecla.position = Vector2(6, 38)  # no canto de baixo: em cima fica o nome da câmera
 	_bt_missoes.add_child(tecla)
 	var contar := func():
 		var q := Missoes.ofertas().size() if loja.cidade != null else 0
@@ -308,7 +308,7 @@ func _process(_delta: float) -> void:
 		botao_obra.visible = Jogo.fase in ["fechada", "aberta", "fechando", "balanco"] and loja.modo_obra == null and loja.jogador.moto == null and _acao.visible
 		if _bt_missoes != null:
 			_bt_missoes.visible = botao_obra.visible and Missoes.ligado()
-		_tickets.offset_top = (196.0 if _bt_missoes != null and _bt_missoes.visible else 186.0) if botao_obra.visible else 126.0  # os pedidos descem pra não ficar embaixo do botão
+		_tickets.offset_top = (204.0 if _bt_missoes != null and _bt_missoes.visible else 186.0) if botao_obra.visible else 126.0  # os pedidos descem pra não ficar embaixo do botão
 		_fase.visible = loja.jogador.moto == null and not loja.jogador.bloqueado and not _balao.visible
 		_dica_teclado.modulate.a = 0.0 if loja.jogador.moto != null else 1.0  # o canto é do velocímetro
 		botao_obra.text = Dados.t("obra_botao") if Jogo.usar_toque() else "[O] " + Dados.t("obra_botao")

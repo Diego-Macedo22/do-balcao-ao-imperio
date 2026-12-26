@@ -645,8 +645,9 @@ func _computador() -> void:
 	var l := Negocio.nova_loja()
 	add_child(l)
 	await _quadros(4)
-	var de_la := float(Imperio.campo(aqui, "dinheiro"))
-	var de_ca := Jogo.dinheiro
+	var cofre := Jogo.dinheiro
+	var gastou_ca := float(Jogo.registro.get("compras", 0.0))
+	var gastou_la := float((Imperio.campo(aqui, "registro") as Dictionary).get("compras", 0.0))
 	AppVarejo.unidade = ""
 	l.abrir_computador("fornecedores")
 	await _quadros(4)
@@ -657,8 +658,9 @@ func _computador() -> void:
 	if b != null and not b.disabled:
 		b.pressed.emit()
 	await _quadros(3)
-	checar(Jogo.ramo == Negocio.PADRAO and absf(Jogo.dinheiro - de_ca) < 0.01, "administrar de longe não mexe no caixa daqui")
-	checar(float(Imperio.campo(aqui, "dinheiro")) <= de_la, "quem paga é a loja de lá (R$ %.0f → %.0f)" % [de_la, Imperio.campo(aqui, "dinheiro")])
+	checar(Jogo.ramo == Negocio.PADRAO and float(Jogo.registro.get("compras", 0.0)) == gastou_ca, "administrar de longe não entra nas contas daqui")
+	var la := float((Imperio.campo(aqui, "registro") as Dictionary).get("compras", 0.0)) - gastou_la
+	checar(absf(cofre - Jogo.dinheiro - la) < 0.01, "o cofre paga e a compra fica nas contas de lá (R$ %.0f)" % la)
 	l.queue_free()
 
 
@@ -672,7 +674,7 @@ func _filial() -> void:
 	var lucro := 0.0
 	var vendas := 0.0
 	var dias := 14
-	var caixa0 := float(Imperio.campo(id, "dinheiro"))
+	var caixa0 := Jogo.dinheiro
 	for d in dias:
 		Jogo.dia += 1
 		var r := Imperio.simular(id, rng)
@@ -681,7 +683,7 @@ func _filial() -> void:
 		if d in [0, 6, 13]:
 			print("    dia %d: %d fregueses, %d perdidos, vendas %.0f, cmv %.0f, compras %.0f, lucro %.0f, nota %.1f %s" % [d, r["clientes"], r["perdidos"], r["vendas"], r.get("cmv", 0), r.get("compras", 0), r["lucro"], r["nota"], r["fatos"].map(func(f): return f["chave"])])
 	checar(vendas > 2000.0, "duas semanas sem o jogador: R$ %.0f em vendas" % vendas)
-	checar(lucro > 0.0, "e dá lucro (R$ %.0f por dia; caixa %.0f → %.0f)" % [lucro / dias, caixa0, Imperio.campo(id, "dinheiro")])
+	checar(lucro > 0.0, "e dá lucro (R$ %.0f por dia; caixa %.0f → %.0f)" % [lucro / dias, caixa0, Jogo.dinheiro])
 	checar(Jogo.ramo == Negocio.PADRAO, "o jogo continua na matriz")
 	var sem := _empresa("esp_avenida", 9)
 	var v2 := 0.0

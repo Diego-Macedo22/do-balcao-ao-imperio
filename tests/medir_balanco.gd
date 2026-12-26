@@ -54,7 +54,7 @@ static func medir(porte: String, dias: int, sorteios: int) -> Dictionary:
 			for k in int(quer[cargo]):
 				(Imperio.campo(id, "funcionarios") as Array).append(Jogo.gerar_candidato(rng, cargo))
 		equipe = Imperio.equipe(id).size()
-		Imperio.estado_de(id)["dinheiro"] = 8000.0
+		Jogo.dinheiro = 8000.0
 		if n.eh_varejo():
 			Imperio._dentro(Imperio.estado_de(id), func():
 				var setores: Array = Mercadoria.estado()["setores"]

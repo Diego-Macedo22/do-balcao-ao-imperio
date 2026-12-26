@@ -72,7 +72,7 @@ func _mostrar_aba(aba: String) -> void:
 			_area = janela
 		"cardapio": AppCardapio.montar_cardapio(self, _area)
 		"passaporte": AppCardapio.montar_passaporte(self, _area)
-		"banco", "credito", "investir", "extrato": AppBanco.montar(self, _area, aba)
+		"banco", "extrato": AppBanco.montar(self, _area, aba)
 		"imoveis": AppImoveis.montar(self, _area)
 		"rede": AppRede.montar_rede(self, _area)
 		"projetos": AppProjetos.montar(self, _area)
@@ -738,7 +738,7 @@ const APPS := {
 	"equipe": {"abas": ["equipe"], "cor": Color("#3D8FC4"), "glifo": "gente"},
 	"rede": {"abas": ["rede", "projetos", "caminho"], "cor": Color("#B5532E"), "glifo": "rede"},
 	"imoveis": {"abas": ["imoveis"], "cor": Color("#2E8B80"), "glifo": "casa"},
-	"banco": {"abas": ["banco", "credito", "investir", "extrato"], "cor": Color("#7B4BB7"), "glifo": "moeda"},
+	"banco": {"abas": ["banco", "extrato"], "cor": Color("#7B4BB7"), "glifo": "moeda"},
 	"jogos": {"abas": ["jogos"], "cor": Color("#2B2F5B"), "glifo": "controle"},
 	"navegador": {"abas": ["navegador"], "cor": Color("#F2A541"), "glifo": "globo"},
 }

@@ -1,6 +1,6 @@
 {
   "_doc": "Loja de roupas (fontes_dados/roupas.py): mesma forma de data/varejo/esportes.json. Marcas inventadas.",
-  "inicial": {"setores": ["camisetas", "calcas"], "verba": 1700},
+  "inicial": {"setores": ["camisetas", "calcas", "intima"], "verba": 1900, "vitrine": ["gala_rubi", "terno_medida", "anel_promessa", "bolsa_clique", "terno_noivo", "gala_estrela"]},
   "grades": {
     "unico": {"U": 1},
     "pmg": {"P": 3, "M": 4, "G": 3},
@@ -24,8 +24,8 @@
   "setores": {
     "camisetas": {"nivel": 4, "preco": 0, "cor": "#8FAE94"},
     "calcas": {"nivel": 4, "preco": 0, "cor": "#4A6E9E"},
-    "intima": {"nivel": 4, "preco": 300, "cor": "#9CC3DE"},
-    "vestidos": {"nivel": 5, "preco": 400, "cor": "#D9467A"},
+    "intima": {"nivel": 4, "preco": 0, "cor": "#9CC3DE"},
+    "vestidos": {"nivel": 4, "preco": 300, "cor": "#D9467A"},
     "passos": {"nivel": 5, "preco": 500, "cor": "#A8764A"},
     "infantil": {"nivel": 6, "preco": 500, "cor": "#F2B33D"},
     "social": {"nivel": 6, "preco": 600, "cor": "#2A3A5C"},
@@ -102,9 +102,9 @@
     "meia_la": {"nome": "Meia de Lã", "tipo": "meia_par", "marca": "serra_fria", "setor": "intima", "nivel": 5, "qual": 2, "custo": 17, "preco": 29, "cores": [["#EFE6D6", "#A8563C"], ["#7C2F45", "#EFE6D6"]], "tags": ["quentinho"], "publico": "todos", "peso": 4, "lote": 8},
     "pijama_preguica": {"nome": "Pijama Preguiça", "tipo": "pijama", "marca": "nuvem", "setor": "intima", "nivel": 5, "qual": 1, "custo": 61, "preco": 99, "cores": [["#9CC3DE", "#F7F5F0"], ["#D99A93", "#F7F5F0"]], "tags": ["macio", "confortavel"], "publico": "adulto", "peso": 5, "lote": 5},
     "pijama_cetim": {"nome": "Pijama de Cetim", "tipo": "pijama", "marca": "casa_veludo", "setor": "intima", "nivel": 7, "qual": 3, "custo": 151, "preco": 219, "cores": [["#7C2F45", "#E2B54A"], ["#2A3A5C", "#EFE6D6"]], "tags": ["tecido_nobre", "presente"], "publico": "adulto", "peso": 3, "lote": 5},
-    "saia_giro": {"nome": "Saia Giro", "tipo": "saia_rodada", "marca": "flor_de_chita", "setor": "vestidos", "nivel": 5, "qual": 1, "custo": 55, "preco": 89, "cores": [["#8FAE94", "#EFE6D6"], ["#7C2F45", "#D99A93"], ["#F2B33D", "#F7F5F0"]], "tags": ["leve"], "publico": "adulto", "peso": 5, "lote": 5},
+    "saia_giro": {"nome": "Saia Giro", "tipo": "saia_rodada", "marca": "flor_de_chita", "setor": "vestidos", "nivel": 4, "qual": 1, "custo": 55, "preco": 89, "cores": [["#8FAE94", "#EFE6D6"], ["#7C2F45", "#D99A93"], ["#F2B33D", "#F7F5F0"]], "tags": ["leve"], "publico": "adulto", "peso": 5, "lote": 5},
     "saia_prega": {"nome": "Saia Preguinha", "tipo": "saia_rodada", "marca": "botao", "setor": "vestidos", "nivel": 6, "qual": 2, "custo": 92, "preco": 139, "cores": [["#2A3A5C", "#EFE6D6"], ["#26252B", "#D99A93"]], "tags": ["nao_amassa"], "publico": "adulto", "peso": 4, "lote": 5},
-    "vestido_quintal": {"nome": "Vestido Quintal", "tipo": "vestido_florido", "marca": "flor_de_chita", "setor": "vestidos", "nivel": 5, "qual": 1, "custo": 85, "preco": 129, "cores": [["#D9467A", "#F7F5F0"], ["#8FAE94", "#EFE6D6"], ["#2A3A5C", "#F2B33D"]], "tags": ["leve", "pra_calor"], "publico": "adulto", "peso": 7, "lote": 5},
+    "vestido_quintal": {"nome": "Vestido Quintal", "tipo": "vestido_florido", "marca": "flor_de_chita", "setor": "vestidos", "nivel": 4, "qual": 1, "custo": 85, "preco": 129, "cores": [["#D9467A", "#F7F5F0"], ["#8FAE94", "#EFE6D6"], ["#2A3A5C", "#F2B33D"]], "tags": ["leve", "pra_calor"], "publico": "adulto", "peso": 7, "lote": 5},
     "vestido_feirinha": {"nome": "Vestido Feirinha", "tipo": "vestido_florido", "marca": "algodao_cru", "setor": "vestidos", "nivel": 6, "qual": 2, "custo": 118, "preco": 179, "cores": [["#F2B33D", "#F7F5F0"], ["#5E9FB8", "#EFE6D6"]], "tags": ["algodao", "leve"], "publico": "adulto", "peso": 4, "lote": 5},
     "longo_poente": {"nome": "Longo Poente", "tipo": "vestido_longo", "marca": "flor_de_chita", "setor": "vestidos", "nivel": 5, "qual": 2, "custo": 131, "preco": 199, "cores": [["#E57A4F", "#E2B54A"], ["#8FAE94", "#EFE6D6"]], "tags": ["leve", "pra_festa"], "publico": "adulto", "peso": 5, "lote": 5},
     "longo_noite": {"nome": "Longo Lua Cheia", "tipo": "vestido_longo", "marca": "casa_veludo", "setor": "vestidos", "nivel": 7, "qual": 3, "custo": 241, "preco": 349, "cores": [["#2A3A5C", "#EFE6D6"], ["#26252B", "#D99A93"]], "tags": ["tecido_nobre", "pra_festa"], "publico": "adulto", "peso": 3, "lote": 5},
@@ -166,5 +166,5 @@
     "friorento": {"peso": 3, "setores": {"casacos": 7, "intima": 3, "camisetas": 1}, "gosto": 1.7, "preco": 0.9, "ajuda": 0.4, "itens": 1.8, "paciencia": 60},
     "pe_direito": {"peso": 3, "setores": {"passos": 8, "premium": 1}, "gosto": 1.7, "preco": 1.0, "ajuda": 0.6, "itens": 1.5, "paciencia": 60}
   },
-  "numeros": {"_doc": "ritmo: segundos entre fregueses na loja aberta. converte: chance de levar o que serviu sem ninguém atender; converte_ajuda: o que um vendedor excelente soma. liquida: desconto da banca de ofertas.", "ritmo": 13.0, "max_clientes": 12, "demanda": 0.6, "liquida": 0.3, "estoque_base": 40, "por_estante": 90, "elasticidade": 2.2, "converte": 0.42, "converte_ajuda": 0.3, "margem_min": 0.6, "margem_max": 1.6, "atende_base": 7, "atende_por_nota": 0.2, "caixa_base": 16, "caixa_por_nota": 0.45, "repoe_base": 14, "repoe_por_nota": 0.5, "guarda_base": 20, "guarda_por_nota": 0.7}
+  "numeros": {"_doc": "ritmo: segundos entre fregueses na loja aberta. converte: chance de levar o que serviu sem ninguém atender; converte_ajuda: o que um vendedor excelente soma. liquida: desconto da banca de ofertas.", "ritmo": 13.0, "max_clientes": 12, "demanda": 0.61, "liquida": 0.3, "estoque_base": 40, "por_estante": 90, "elasticidade": 2.2, "converte": 0.42, "converte_ajuda": 0.3, "margem_min": 0.6, "margem_max": 1.6, "atende_base": 7, "atende_por_nota": 0.2, "caixa_base": 16, "caixa_por_nota": 0.45, "repoe_base": 14, "repoe_por_nota": 0.5, "guarda_base": 20, "guarda_por_nota": 0.7}
 }

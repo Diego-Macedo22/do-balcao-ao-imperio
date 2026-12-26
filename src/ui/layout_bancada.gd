@@ -68,12 +68,12 @@ static func sobre_ui(tela: TelaBase, ui: Dictionary, pos: Vector2) -> bool:
 		return true
 	for k in ["topo_painel", "aba"]:
 		var c: Control = ui.get(k)
-		if c != null and c.visible and c.get_global_rect().has_point(pos):
+		if c != null and c.is_visible_in_tree() and c.get_global_rect().has_point(pos):
 			return true
 	var lado: Control = ui.get("lado")
 	if lado != null:
 		for b in lado.get_children():
-			if b is Control and b.visible and (b as Control).get_global_rect().has_point(pos):
+			if b is Control and b.is_visible_in_tree() and (b as Control).get_global_rect().has_point(pos):
 				return true
 	return false
 

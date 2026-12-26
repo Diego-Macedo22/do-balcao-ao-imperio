@@ -320,8 +320,8 @@ func _carreira() -> void:
 
 func _balanco() -> void:
 	for porte: String in PORTES:
-		var r: Dictionary = BALANCO.medir(porte, 12, 1)
-		checar(r["lucro"] > 40.0, "%s: lucro R$ %.0f por dia (vendas %.0f, %d fregueses)" % [porte, r["lucro"], r["vendas"], r["clientes"]])
+		var r: Dictionary = BALANCO.medir(porte, 24, 2)  # 12 dias num sorteio só balançam demais
+		checar(r["lucro"] > 100.0 and r["lucro"] < 1200.0, "%s: lucro R$ %.0f por dia (vendas %.0f, %d fregueses)" % [porte, r["lucro"], r["vendas"], r["clientes"]])
 
 
 func _save() -> void:

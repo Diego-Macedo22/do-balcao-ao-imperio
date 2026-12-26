@@ -116,7 +116,8 @@ func pino(icone: String, onde: Vector3, pai: Node3D = self) -> Sprite3D:
 	var s := Sprite3D.new()
 	s.texture = Visuais.icone(icone)
 	s.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	s.pixel_size = 0.0036
+	s.pixel_size = 0.0022
+	s.offset = Vector2(0, 124)  # `onde` é a ponta
 	s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	s.position = onde
 	pai.add_child(s)

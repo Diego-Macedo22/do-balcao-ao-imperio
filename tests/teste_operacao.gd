@@ -573,11 +573,11 @@ func _simulacao() -> void:
 			eq.append(_pessoa("atendente"))
 		eq.append(_pessoa("gerente"))
 		Imperio.estado_de(id)["reputacao"] = 5.0
-		Imperio.estado_de(id)["dinheiro"] = 9000.0
+		Jogo.dinheiro = 9000.0
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 5
 		Dados.imperio["simulacao"]["demanda"] = 400
-		Imperio.unidade(id)["ordens"] = {"contratar": false, "demitir": false, "limite": 5000.0, "remeter": false}
+		Imperio.unidade(id)["ordens"] = {"contratar": false, "demitir": false, "limite": 5000.0}
 		var soma := 0.0
 		for dia in 4:
 			soma += float(Imperio.simular(id, rng)["clientes"])

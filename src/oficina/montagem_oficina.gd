@@ -49,7 +49,11 @@ static func lugar(d: Dictionary) -> Transform3D:
 ## O aparelho montado: com todas as peças (inteiro) ou sem a tampa. cfg: conjunto, cores, sem ([ids de fora]).
 static func montar(cfg: Dictionary, inteiro := true) -> Node3D:
 	if not cfg.has("conjunto"):
-		return Forma.ajustar(Forma.peca(str(cfg["base"])), float(cfg.get("largura", 0.36)))
+		var m := Forma.peca(str(cfg["base"]))
+		var c: Array = cfg.get("cores", [])
+		if c.size() >= 2:
+			Forma.tingir(m, Color(str(c[0])), Color(str(c[1])))
+		return Forma.ajustar(m, float(cfg.get("largura", 0.36)))
 	var id := str(cfg["conjunto"])
 	var r := base(id, cfg.get("cores", []))
 	for d: Dictionary in conjunto(id)["pecas"]:

@@ -61,12 +61,12 @@ static func _formas(v: VBoxContainer, preco: float, motivo: Callable, fazer: Cal
 	var e := Imperio.entrada(preco)
 	if Banco.linha_liberada("imobiliario"):
 		var c := AppKit.cartao(v, Tema.LANCHONETE_CREME, 12)
-		c.add_child(AppKit.rot(Dados.t("imovel_financiar", {"e": Dados.reais(e)}), 18))
+		c.add_child(AppKit.paragrafo(Dados.t("imovel_financiar", {"e": Dados.reais(e)}), 18))
 		AppKit.escolha(c, Banco.linha("imobiliario")["prazos"].map(func(p): return [int(p), Dados.t("banco_n_dias", {"n": int(p)})]), prazo, COR, func(p):
 			prazo = p
 			refazer.call(), 104)
 		var parcela := Banco.parcela(preco - e, Banco.taxa("imobiliario"), prazo)
-		c.add_child(AppKit.rot(Dados.t("imovel_parcela", {"n": prazo, "v": Dados.reais(parcela), "t": Dados.reais(e + parcela * prazo)}), 17, Tema.fraco(0.8)))
+		c.add_child(AppKit.paragrafo(Dados.t("imovel_parcela", {"n": prazo, "v": Dados.reais(parcela), "t": Dados.reais(e + parcela * prazo)}), 17, Tema.fraco(0.8)))
 		var fin := AppKit.botao(c, Dados.t(chave + "_financiar"), func():
 			if fazer.call("financiar"):
 				Visuais.tocar("contratou")

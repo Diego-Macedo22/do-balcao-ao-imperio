@@ -519,6 +519,13 @@ func _montar_visual_mao() -> void:
 				mao.add_child(cb)
 				cb.scale = Vector3.ONE * 0.6
 				create_tween().tween_property(cb, "scale", Vector3.ONE * 1.25, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			elif PizzaVisual.eh_lanche_pizza(segurando):  # no suporte, com as duas mãos
+				var pz := PizzaVisual.servida(segurando)
+				pz.position = Vector3(-0.2, 0.0, -0.2)
+				pz.rotation_degrees.x = 14.0
+				mao.add_child(pz)
+				pz.scale = Vector3.ONE * 0.45
+				create_tween().tween_property(pz, "scale", Vector3.ONE * 0.86, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			else:
 				var v := LancheVisual.criar_do(segurando)
 				mao.add_child(v)
@@ -526,19 +533,13 @@ func _montar_visual_mao() -> void:
 				v.scale = Vector3.ONE * 0.3
 				create_tween().tween_property(v, "scale", Vector3.ONE * 0.6, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		"pizza":  # na pá, a caminho do forno (ou saindo dele)
-			var pa := Visuais.modelo("loja", "pa_pizza", PizzaVisual.RAMO, Vector3(0.34, 0.035, 0.75), {"cor": Color("#C89B62")})
-			var suporte := Node3D.new()
-			suporte.add_child(pa)
-			var pz := PizzaVisual.criar(segurando)
-			pa.scale = Vector3.ONE * 0.85
-			pz.position = Vector3(0, 0.0105, -0.2326) * 0.85  # no Empty apoio_pizza da pá
-			suporte.add_child(pz)
-			suporte.scale = Vector3.ONE * 0.62
-			suporte.position = Vector3(-0.04, -0.1, 0.02)
-			suporte.rotation_degrees = Vector3(8, 0, 0)
+			var suporte := FornoPizza.pa()
+			suporte.add_child(PizzaVisual.criar(segurando))
+			suporte.position = Vector3(-0.2, 0.05, -0.28)
+			suporte.rotation_degrees = Vector3(16, 0, 0)
 			mao.add_child(suporte)
-			suporte.scale = Vector3.ONE * 0.3
-			create_tween().tween_property(suporte, "scale", Vector3.ONE * 0.62, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			suporte.scale = Vector3.ONE * 0.5
+			create_tween().tween_property(suporte, "scale", Vector3.ONE * 0.92, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		"mercadoria", "reposicao", "caixa_mercadoria":
 			mao.add_child(_visual_varejo(t))
 		"extra":

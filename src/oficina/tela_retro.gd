@@ -111,16 +111,24 @@ func _jogo() -> void:
 	for k in 7:
 		var x := fposmod(k * 32.0 - u * 26.0, 224.0) - 32.0
 		draw_colored_polygon([Vector2(x, 100), Vector2(x + 20, 64 + (k % 3) * 8), Vector2(x + 40, 100)], Color("#4F9E6B"))
-	draw_rect(Rect2(0, 98, T.x, 22), Color("#C97B3D"))
-	draw_rect(Rect2(0, 98, T.x, 4), Color("#4CC38A"))
+	draw_rect(Rect2(0, 98, T.x, 22), Color("#8C5FB8"))
+	draw_rect(Rect2(0, 98, T.x, 4), Color("#F2B33D"))
 	for k in 5:
 		var x := fposmod(k * 48.0 - u * 60.0, 240.0) - 20.0
 		if k % 2 == 0:
-			_bloco(Vector2(x, 86), Vector2(12, 12), Color("#7A4A2E"))
+			_bloco(Vector2(x, 86), Vector2(12, 12), Color("#E8413A"))
 		else:
-			_bloco(Vector2(x, 60 + 3 * sin(u * 6.0)), Vector2(6, 8), Color("#F2B33D"))
+			_bloco(Vector2(x, 60 + 3 * sin(u * 6.0)), Vector2(7, 5), Color("#5A2E1C"))
 	var y := 82.0 - maxf(sin(u * 4.4), 0.0) * 30.0
-	_bloco(Vector2(44, y), Vector2(12, 8), COR[0])
-	_bloco(Vector2(46, y + 8), Vector2(8, 8), COR[3])
-	_bloco(Vector2(51, y + 2), Vector2(3, 3), Color.WHITE)
+	# o herói é uma xícara de café que saiu do balcão correndo
+	for k in 3:
+		_bloco(Vector2(45 + k * 4 - fmod(u * 9.0 + k, 3.0), y - 4.0 - k % 2 * 2), Vector2(2, 2), Color(1, 1, 1, 0.8))
+	_bloco(Vector2(43, y), Vector2(14, 10), Color("#FBF3DC"))
+	_bloco(Vector2(43, y), Vector2(14, 2), Color("#5A2E1C"))
+	_bloco(Vector2(39, y + 2), Vector2(4, 5), Color("#E6D8B4"))
+	_bloco(Vector2(50, y + 4), Vector2(2, 2), Color("#2A2440"))
+	_bloco(Vector2(54, y + 4), Vector2(2, 2), Color("#2A2440"))
+	var passo := 2.0 * float(int(u * 10.0) % 2)
+	_bloco(Vector2(45, y + 10), Vector2(3, 6 - passo), COR[4])
+	_bloco(Vector2(52, y + 10), Vector2(3, 4 + passo), COR[4])
 	_texto("64", Vector2(6, 6), 2.0, Color.WHITE)

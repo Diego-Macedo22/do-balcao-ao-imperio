@@ -127,11 +127,28 @@ func _on_cortar() -> void:
 	var mini := MiniCortePizza.new()
 	var p := _pedido_atual()
 	mini.quer = p.pedacos if p != null else 0
+	_jogar(mini, _sair_do_corte)
+
+
+## Abre um minijogo em cima da bancada; `depois` roda quando ele termina (não quando o jogador sai no ✕).
+func _jogar(mini: MiniJogo, depois: Callable) -> void:
 	palco = PalcoMini.new()
 	palco.volta = modo._cam
 	palco.iniciar(self, _ui, bancada, mini)
-	palco.acabou.connect(func(_nota): _sair_do_corte())
+	palco.acabou.connect(func(_nota): depois.call())
 	modo.visible = false
+
+
+## Soltou na bancada: a massa se abre na mão, o molho e o queijo se espalham na mão.
+func _soltou(ing: String, ok: bool) -> void:
+	if not ok or palco != null:
+		return
+	if ing == "massa":
+		_jogar(MiniAbrirMassa.new(), _sair_do_corte)
+	elif ing in BancadaPizza.MIRAVEIS:
+		var m := MiniCobrir.new()
+		m.ing = ing
+		_jogar(m, _sair_do_corte)
 
 
 func _sair_do_corte() -> void:
@@ -141,7 +158,13 @@ func _sair_do_corte() -> void:
 		modo.visible = true
 
 
+## A pá tira a pizza da tábua e o jogador põe no suporte; aí ela vai pra mão.
 func _on_servir() -> void:
+	if palco == null and bancada.pode_servir():
+		_jogar(MiniServirPizza.new(), _servir)
+
+
+func _servir() -> void:
 	var lanche := bancada.servir()
 	if lanche.is_empty():
 		return
@@ -164,6 +187,8 @@ func _ready() -> void:
 	if bancada != null and bancada.is_inside_tree():
 		modo = ModoBancada.new()
 		modo.iniciar(bancada, ingredientes_da_tela(), _ui)
+		modo.soltou.connect(_soltou)
+		bancada.na_mao = true
 
 
 ## Toque fora dos cartões e botões vai pra bancada 3D. Botão direito larga.
@@ -185,6 +210,8 @@ func _on_fechar() -> void:
 
 func fechar() -> void:
 	_sair_do_corte()
+	if is_instance_valid(bancada):
+		bancada.na_mao = false
 	if loja != null and loja.hud != null:
 		loja.hud.mostrar_tickets(true)
 	if modo != null and is_instance_valid(modo):
@@ -194,6 +221,8 @@ func fechar() -> void:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(bancada):
+		bancada.na_mao = false
 	if loja != null and is_instance_valid(loja) and loja.hud != null:
 		loja.hud.mostrar_tickets(true)
 	if modo != null and is_instance_valid(modo) and not modo._saindo:

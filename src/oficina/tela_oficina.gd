@@ -131,9 +131,6 @@ func _jogar() -> void:
 	bancada.livre(true)
 	if loja.hud != null:
 		loja.hud.mostrar_tickets(false)
-		var mods := loja.hud.get_node_or_null("BotaoMods") as Control
-		if mods != null:
-			mods.visible = false
 	_seguir()
 
 
@@ -363,9 +360,6 @@ func _guardar() -> void:
 	_tirar_palco()
 	if loja != null and is_instance_valid(loja) and loja.hud != null:
 		loja.hud.mostrar_tickets(true)
-		var mods := loja.hud.get_node_or_null("BotaoMods") as Control
-		if mods != null:
-			mods.visible = true
 	if is_instance_valid(bancada):
 		bancada.livre(false)
 	if cliente != null and is_instance_valid(cliente):

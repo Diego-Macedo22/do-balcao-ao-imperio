@@ -1,0 +1,58 @@
+# Minijogos: matriz de decisão
+
+Feita na expansão "Simulator Universe" (26/12/2026). Serve pra decidir o próximo minijogo sem inventar motor novo: quase tudo
+sai de doze interações reaproveitáveis, com dados em `data/servicos/<ramo>.json`.
+
+## O que cada referência ensina (inspiração, sem copiar tela, marca ou personagem)
+
+| Referência | O que faz funcionar | Como entrou aqui |
+|---|---|---|
+| Overcooked | etapas curtas, erro engraçado, pressão que dá pra ler | serviço de 1 a 4 passos, 5 a 25 s cada, sem tela de derrota |
+| Cooking Simulator | física da comida na mão | molho e queijo aparecem onde a mão passa; pizza escorrega na pá |
+| Good Pizza, Great Pizza | abrir, espalhar, assar, cortar, entregar num gesto cada | a pizza inteira virou gestos (ver abaixo) |
+| Supermarket Simulator | arrumar é satisfatório porque muda a loja | dobrar, etiquetar e repor ficam na vitrine |
+| Gas Station Simulator | começar com pouco e ruim | loja começa vazia; o jogador compra os primeiros móveis |
+| PC Building Simulator | peça certa no lugar certo | `pecas` + `parafusos` + `defeito` |
+| Car Mechanic Simulator | diagnóstico antes do conserto | `defeito` acha a peça ruim, `pecas` troca |
+| PowerWash Simulator | limpar é o prazer | `esfregar` (escova, pano, ferro) |
+| Game Dev Tycoon | um clique, um número que sobe | só no resultado: estrelas de prática, XP e pagamento |
+
+## Os motores (src/oficina/mini e src/minijogos)
+
+| Motor | Interação | Duração | Dificuldade sobe com | Pode virar |
+|---|---|---|---|---|
+| encher | segurar e soltar na pressão | 5 s | faixa boa menor, bola que vaza | pneu, balão, colchão de ar |
+| dobra | puxar cada ponta na ordem da peça | 4 a 10 s | mais dobras, tecido que escorrega | toalha, bandeira, papel de presente |
+| esfregar | passar a ferramenta na sujeira | 5 a 10 s | mancha teimosa, ferro que queima | vidro, tênis, placa, móvel antigo |
+| pecas | arrastar e encaixar (pôr, tirar, trocar) | 6 a 15 s | mais peças, encaixe menor | móvel, bicicleta, brinquedo |
+| parafusos | segurar girando até firmar | 4 a 8 s | ponto exato, parafuso espanado | roda, dobradiça |
+| defeito | testar pontos até achar o ruim | 5 a 12 s | mais pontos, sinais parecidos | cano, motor, instrumento |
+| traco | seguir a linha | 5 a 10 s | linha longa, ritmo | solda, costura, encordoar, laço |
+| separar | jogar na caixa certa | 8 a 15 s | mais tipos, esteira rápida | cartas, tamanhos, reciclagem |
+| ordenar | pôr na ordem | 8 s | mais volumes | mangá, tamanhos, fichas |
+| lupa | procurar marcas de uso | 6 a 12 s | marcas menores, falsas | figura, bolsa, celular, skate |
+| conferir | bater o que veio com o que devia vir | 6 s | diferença discreta | tabuleiro, caixa de jogo |
+| teste | ligar e ver se roda | 6 s | sintomas novos | console, som, luminária |
+
+## Por ramo
+
+Prática: cada serviço tem 0 a 4 estrelas (2, 5, 10 e 18 vezes). Estrela paga mais e deixa o minijogo mais esperto, nunca mais comprido.
+
+| Ramo | Encomendas e consertos | Usados (com pechincha) |
+|---|---|---|
+| Esportes | encher bolas, dobrar uniformes, limpar tênis, montar skate, travas de chuteira, montar barra, encordoar raquete, separar camisas, kit do time | skate |
+| Tecnologia | limpar PC, montar PC, testar jogos, console que não liga, tela e bateria de celular, notebook quente, soldar placa | jogo, console, celular |
+| Geek | montar figura, ordenar mangá, separar cartas, conferir tabuleiro, restaurar figura, costurar cosplay, presente de fã | figura, coleção de cartas |
+| Roupas e luxo | dobrar básicas, dobrar íntimas, separar tamanhos, passar camisa, barra de calça, vestido de festa, casacos, embrulho de luxo, engraxar sapato | bolsa |
+
+## Pizza
+
+abrir a massa (puxar a beirada até o anel) → espalhar o molho → jogar o queijo → coberturas (a faquinha pica sozinha) → pá → forno →
+orégano → cortar em 4, 6, 8 ou 12 → levar na pá até o suporte. Cada gesto dá nota como a mira dos lanches. "Servir direto" pula o último.
+
+## Próximos bons candidatos
+
+1. **Papelaria e presentes**: `traco` (laço), `dobra` (papel), `separar`. Custo baixo: só dados e modelos.
+2. **Bicicletaria**: `encher`, `parafusos`, `pecas`, `defeito`. Reaproveita a loja de esportes.
+3. **Pet shop**: `esfregar` (banho), `separar` (ração), mais um gesto novo de acalmar o bicho.
+4. **Ótica ou joalheria**: `lupa`, `esfregar`, `conferir`. Reaproveita a linha de luxo.

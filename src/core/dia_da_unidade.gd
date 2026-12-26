@@ -58,7 +58,7 @@ static func atualizar_rede() -> void:
 	rng.randomize()
 	for id: String in Imperio.unidades():
 		avancar(id, Jogo.fracao_dia, rng)
-	Eventos.dinheiro_mudou.emit(Jogo.dinheiro)  # as compras de lá passaram pelo Jogo: o HUD volta pro caixa daqui
+	Eventos.dinheiro_mudou.emit(Jogo.dinheiro)  # as vendas e compras de lá mexeram no cofre: o HUD acompanha
 
 
 ## Como vai o dia: {clientes, perdidos, vendas (com gorjeta), fatos}.
@@ -223,12 +223,6 @@ static func _fechar(ctx: Dictionary) -> void:
 	r["lucro"] = neg.lucro(r)
 	if Jogo.dinheiro < 0.0:
 		Imperio._fato(r, "rel_no_vermelho", "ruim", {"v": Dados.reais(-Jogo.dinheiro)})
-	elif bool(ordens["remeter"]):
-		var sobra := Jogo.dinheiro - float(Banco.cfg().get("piso_padrao", 400))
-		if sobra > 1.0:
-			Jogo.dinheiro -= sobra
-			Banco.lancar("repasse", sobra, Imperio.nome(id))
-			Imperio._fato(r, "rel_remeteu", "bom", {"v": Dados.reais(sobra)})
 	var antes := Imperio.nivel_unidade(id)
 	u["xp"] = int(u.get("xp", 0)) + int(r["clientes"])
 	if Imperio.nivel_unidade(id) > antes:

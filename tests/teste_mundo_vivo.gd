@@ -3,6 +3,8 @@ extends Node
 ## no meio não perde nada; todo ponto da rua é um lugar onde se cabe em pé.
 ## godot --headless --path . res://tests/teste_mundo_vivo.tscn -- [regras | rua | eventos | viagem | terrenos] [ramo]
 
+const RAMOS := ["lanchonete", "esportes", "tecnologia", "geek", "roupas"]
+
 var ok := 0
 var falhas := 0
 var l: Loja
@@ -75,7 +77,7 @@ func _ready() -> void:
 func _regras() -> void:
 	var m: Dictionary = Missoes.dados()["missoes"]
 	checar(m.size() >= 24, "24 missões ou mais (%d)" % m.size())
-	for r in ["lanchonete", "esportes", "tecnologia", "geek", "roupas"]:
+	for r in RAMOS:
 		checar(m.values().filter(func(x): return x["ramos"] == [r]).size() >= 4, "4 missões só de " + r)
 	checar(m.values().filter(func(x): return (x["ramos"] as Array).has("todos")).size() >= 6, "6 missões da cidade")
 	for id: String in m:
@@ -87,8 +89,10 @@ func _regras() -> void:
 	for id: String in Missoes.figurinhas():
 		checar(Missoes.imagem(id) != null and Missoes.pontos()["figurinhas"].has(id) and Missoes.pontos()["lugares"].has(id) and Dados.textos.has("mv_fig_%s_pista" % id), "figurinha " + id)
 	checar(Missoes.figurinhas().size() == 20, "20 figurinhas")
-	for ramo: String in Negocio.todos():
+	for ramo: String in RAMOS:  # inclusive o que ainda está em obras
 		_nova(ramo, false)
+		var antes := ok
+		checar(Jogo.ramo == ramo, "partida de " + ramo)
 		var antes_dia := Jogo.dia
 		Jogo.dia = 0
 		checar(Missoes.ofertas().is_empty(), "nada no Dia 0")
@@ -100,6 +104,7 @@ func _regras() -> void:
 		_dias(ramo)
 		_desafios(ramo)
 		_album(ramo)
+		print("  %s: %d checagens" % [ramo, ok - antes])
 
 
 ## Aceita, faz o que ela pede e confere que pagou uma vez só.

@@ -541,6 +541,23 @@
     "xp": 30
    }
   },
+  "camisetas_familia": {
+   "cat": "vender",
+   "ramos": [
+    "roupas"
+   ],
+   "nivel": 1,
+   "quem": "cida",
+   "obj": {
+    "tipo": "vender",
+    "setor": "camisetas",
+    "meta": 3
+   },
+   "premio": {
+    "dinheiro": 80,
+    "xp": 30
+   }
+  },
   "passarela": {
    "cat": "ajudar",
    "ramos": [

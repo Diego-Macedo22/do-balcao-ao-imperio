@@ -60,7 +60,7 @@ func _process(delta: float) -> void:
 		if _t > 1.7 and Vector2(m.position.x - eu.x, m.position.z - eu.z).length() < RAIO:
 			_moedas.erase(m)
 			Efeitos.moedas(mundo, m.position)
-			Visuais.tocar("dinheiro" if ResourceLoader.exists(Visuais.caminho("sfx", "dinheiro")) else "pop_ui", -4.0, 1.0 + 0.04 * n)
+			Visuais.tocar("moedas", -4.0, 1.0 + 0.04 * n)
 			m.queue_free()
 			Jogo.receber(float(Missoes._meta_do_nivel(cfg["moeda"])), "premios")
 			somar()

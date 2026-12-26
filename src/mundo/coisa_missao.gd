@@ -3,7 +3,7 @@ extends Node3D
 ## Uma coisa de missão na rua: a pessoa que pede (ou recebe), o objeto perdido, o lugar da foto ou o ponto a visitar.
 ## O pino fica sempre; o corpo só existe com o jogador perto (MundoVivo chama `perto`).
 
-const ALTURA_PINO := 2.25
+const ALTURA_PINO := 1.85  # a ponta do pino
 const MODELOS := {"gato": "res://assets/modelos/mundo/gato.glb", "carteira": "res://assets/modelos/mundo/carteira.glb", "caderno": "res://assets/modelos/mundo/caderno.glb",
 	"bola": "res://assets/modelos/produtos/esportes/bola_campo.glb"}
 
@@ -30,7 +30,8 @@ func montar() -> void:
 	pino.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	pino.visibility_range_end = 160.0
 	pino.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	pino.position.y = ALTURA_PINO if papel != "ponto" else 1.35
+	pino.offset = Vector2(0, 124)  # cresce de longe sem descer: a ponta fica no lugar
+	pino.position.y = ALTURA_PINO if papel != "ponto" else 0.9
 	add_child(pino)
 	if not Acesso.calma:
 		var tw := pino.create_tween().set_loops()
@@ -42,7 +43,7 @@ func perto(sim: bool) -> void:
 	if sim == (corpo != null):
 		return
 	if not sim:
-		corpo.queue_free()
+		loja.mundo_vivo.tirar(corpo)
 		corpo = null
 		return
 	corpo = Node3D.new()
@@ -60,6 +61,12 @@ func perto(sim: bool) -> void:
 				PontoToque.criar(corpo, Vector3(1.8, 2.2, 1.8), Vector3(0, 1.1, 0), func(): return Dados.t("mv_tirar_foto"), func(_j): loja.mundo_vivo.tirar_foto(id))
 		_:
 			_por_gente()
+
+
+## De perto o pino encolhe pra não tapar a pessoa; de longe cresce pra continuar dando pra ler.
+func longe(d: float) -> void:
+	if pino != null:
+		pino.scale = Vector3.ONE * clampf(d / 11.0, 0.55, 5.0)
 
 
 func _por_gente() -> void:
@@ -85,6 +92,7 @@ static func gente(quem_id: String) -> Node3D:
 	if modelo == "fixo":
 		modelo = str(ClientesFixos.por_id(quem_id).get("modelo", "cliente_normal"))
 	var b := Visuais.modelo("personagem", modelo, "", Vector3(0.6, 1.6, 0.6), {"forma": "capsula", "cor": Color("#7B4BB7")})
+	b.rotation.y = 0.0  # o modelo vem de costas pro nosso +Z: aqui a frente é o +Z de quem põe
 	Perspectiva.marcar(b, Perspectiva.GENTE)
 	return b
 

@@ -3,7 +3,7 @@ extends Node
 ## Joga os minijogos da bancada com o mouse de verdade (eventos na janela), como uma pessoa: serve pro teste e pro vídeo.
 ## `capricho` 1 = acerta tudo; menor, erra a mira.
 
-var tela: TelaOficina
+var tela: Variant  # TelaOficina (ou TelaPizza, no RoboPizza): as duas têm um palco
 var capricho := 1.0
 var ritmo := 1.0  # 1 = ligeiro (teste); 0.4 = de gente (vídeo)
 var limite := 40.0  # segundos de jogo por serviço
@@ -22,7 +22,7 @@ func espera(s: float) -> void:
 
 
 func na_tela(p: Vector3) -> Vector2:
-	var m := tela.palco.mini
+	var m: MiniJogo = tela.palco.mini
 	return tela.palco._cam.unproject_position(m.to_global(Vector3(p.x, m.plano(), p.z)))
 
 

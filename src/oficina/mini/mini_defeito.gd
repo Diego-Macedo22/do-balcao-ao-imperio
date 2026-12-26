@@ -66,11 +66,18 @@ func _demora() -> float:
 	return 0.75
 
 
+## Onde a marca aparece no plano em que o dedo anda: a câmera olha de lado, e peça alta (o cooler) parece mais pro fundo.
+func _visto(p: Vector3) -> Vector3:
+	var cam: Vector3 = vista()[0]
+	return cam + (p - cam) * ((plano() - cam.y) / (p.y - cam.y))
+
+
 func apertar() -> void:
 	_lendo = -1
 	var d := 0.06
 	for i in _pontos.size():
-		var x := Vector2(ponta.x - _pontos[i]["p"].x, ponta.z - _pontos[i]["p"].z).length()
+		var v := _visto(_pontos[i]["p"])
+		var x := Vector2(ponta.x - v.x, ponta.z - v.z).length()
 		if x < d:
 			d = x
 			_lendo = i

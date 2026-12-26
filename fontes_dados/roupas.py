@@ -16,8 +16,8 @@ R.marcas = {
 # --- setores -------------------------------------------------------------------------------------
 R.setor("camisetas", 4, 0, "#8FAE94", ("Camisetas", "T-shirts", "Camisetas"))
 R.setor("calcas", 4, 0, "#4A6E9E", ("Calças e shorts", "Pants and shorts", "Pantalones y shorts"))
-R.setor("intima", 4, 300, "#9CC3DE", ("Moda íntima", "Underwear", "Ropa interior"))
-R.setor("vestidos", 5, 400, "#D9467A", ("Vestidos e saias", "Dresses and skirts", "Vestidos y faldas"))
+R.setor("intima", 4, 0, "#9CC3DE", ("Moda íntima", "Underwear", "Ropa interior"))
+R.setor("vestidos", 4, 300, "#D9467A", ("Vestidos e saias", "Dresses and skirts", "Vestidos y faldas"))
 R.setor("passos", 5, 500, "#A8764A", ("Calçados e acessórios", "Shoes and accessories", "Calzado y accesorios"))
 R.setor("infantil", 6, 500, "#F2B33D", ("Infantil", "Kids", "Infantil"))
 R.setor("social", 6, 600, "#2A3A5C", ("Social", "Formal", "Formal"))
@@ -150,9 +150,9 @@ p("meia_la", "Meia de Lã", "meia_par", "serra_fria", "intima", 5, 2, 29, f"{CRU
 p("pijama_preguica", "Pijama Preguiça", "pijama", "nuvem", "intima", 5, 1, 99, f"#9CC3DE/{BRANCO} {ROSE}/{BRANCO}", "macio confortavel", peso=5)
 p("pijama_cetim", "Pijama de Cetim", "pijama", "casa_veludo", "intima", 7, 3, 219, f"{VINHO}/{OURO} {MARINHO}/{CRU}", "tecido_nobre presente", peso=3)
 
-p("saia_giro", "Saia Giro", "saia_rodada", "flor_de_chita", "vestidos", 5, 1, 89, f"{SALVIA}/{CRU} {VINHO}/{ROSE} #F2B33D/{BRANCO}", "leve", peso=5)
+p("saia_giro", "Saia Giro", "saia_rodada", "flor_de_chita", "vestidos", 4, 1, 89, f"{SALVIA}/{CRU} {VINHO}/{ROSE} #F2B33D/{BRANCO}", "leve", peso=5)
 p("saia_prega", "Saia Preguinha", "saia_rodada", "botao", "vestidos", 6, 2, 139, f"{MARINHO}/{CRU} {PRETO}/{ROSE}", "nao_amassa", peso=4)
-p("vestido_quintal", "Vestido Quintal", "vestido_florido", "flor_de_chita", "vestidos", 5, 1, 129, f"#D9467A/{BRANCO} {SALVIA}/{CRU} {MARINHO}/#F2B33D", "leve pra_calor", peso=7)
+p("vestido_quintal", "Vestido Quintal", "vestido_florido", "flor_de_chita", "vestidos", 4, 1, 129, f"#D9467A/{BRANCO} {SALVIA}/{CRU} {MARINHO}/#F2B33D", "leve pra_calor", peso=7)
 p("vestido_feirinha", "Vestido Feirinha", "vestido_florido", "algodao_cru", "vestidos", 6, 2, 179, f"#F2B33D/{BRANCO} #5E9FB8/{CRU}", "algodao leve", peso=4)
 p("longo_poente", "Longo Poente", "vestido_longo", "flor_de_chita", "vestidos", 5, 2, 199, f"#E57A4F/{OURO} {SALVIA}/{CRU}", "leve pra_festa", peso=5)
 p("longo_noite", "Longo Lua Cheia", "vestido_longo", "casa_veludo", "vestidos", 7, 3, 349, f"{MARINHO}/{CRU} {PRETO}/{ROSE}", "tecido_nobre pra_festa", peso=3)
@@ -311,15 +311,19 @@ for k, v in {
     "carga_dica_roupas_1": ("tamanho M acaba primeiro: olhe a grade antes de fechar o pedido.", "size M runs out first: check the size run before ordering.", "la talla M se acaba primero: mira las tallas antes de pedir."),
     "carga_dica_roupas_2": ("provador ocupado demais espanta freguês. Dois já mudam o dia.", "a busy fitting room scares customers off. A second one changes the day.", "un probador siempre ocupado espanta clientes. Con dos cambia el día."),
     "carga_dica_roupas_3": ("manequim vestido vende a roupa que está nele.", "a dressed mannequin sells what it's wearing.", "un maniquí vestido vende lo que lleva puesto."),
+    "mini_of_esfregar_ferro": ("Passar roupa", "Ironing", "Planchar"),
+    "mini_of_esfregar_ferro_dica": ("Passe o ferro nos amassados até a roupa ficar lisinha.", "Run the iron over the creases until it's smooth.", "Pasa la plancha por las arrugas hasta que quede lisa."),
+    "mini_of_esfregar_graxa": ("Engraxar", "Shoe shine", "Lustrar"),
+    "mini_of_esfregar_graxa_dica": ("Escove o couro até brilhar.", "Brush the leather until it shines.", "Cepilla el cuero hasta que brille."),
     "lab_ramo_roupas": ("Loja de roupas", "Clothing store", "Tienda de ropa"),
 }.items():
     R.texto(k, v)
 
 if __name__ == "__main__":
     numeros = json.load(open(RAIZ + "/data/varejo/esportes.json", encoding="utf-8"))["numeros"]
-    numeros.update(ritmo=13.0)
+    numeros.update(ritmo=13.0, demanda=.61)
     R.gravar("Loja de roupas (fontes_dados/roupas.py): mesma forma de data/varejo/esportes.json. Marcas inventadas.",
-             {"setores": ["camisetas", "calcas"], "verba": 1700},
+             {"setores": ["camisetas", "calcas", "intima"], "verba": 1900, "vitrine": ["gala_rubi", "terno_medida", "anel_promessa", "bolsa_clique", "terno_noivo", "gala_estrela"]},
              {"unico": {"U": 1}, "pmg": {"P": 3, "M": 4, "G": 3}, "roupa": {"P": 2, "M": 4, "G": 3, "GG": 2}, "calcado": {"34": 1, "36": 2, "38": 3, "40": 4, "42": 3, "44": 1},
               "infantil": {"2": 2, "4": 3, "6": 3, "8": 2}, "pezinho": {"24": 2, "26": 3, "28": 3, "30": 2}},
              numeros, COMPARTILHA, [R.planta(i, *pl) for i, pl in enumerate((P0, P1, P2))], ({}, {"preco": 2300, "nivel": 5}, {"preco": 5000, "nivel": 7}))

@@ -17,7 +17,7 @@ func comecar() -> void:
 	_placa.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	add_child(_placa)
 	_placa.position = loja.porta_entrada + Vector3(0, 2.35, -0.6)
-	pino("evento_relampago", loja.porta_entrada + Vector3(0, 3.0, 1.0)).position.z = z + 1.0
+	pino("pino_evento_relampago", loja.porta_entrada + Vector3(0, 3.0, 1.0)).position.z = z + 1.0
 
 
 func passo(dt: float) -> void:

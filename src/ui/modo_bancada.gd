@@ -85,12 +85,12 @@ func iniciar(p_bancada: Node3D, lista: Array, ui := {}) -> void:
 
 
 func _tampo() -> float:
-	return BancadaPizza.LUGAR_PIZZA.y - 0.004 if pizza else bancada.tamanho.y
+	return BancadaPizza.TAMPO if pizza else bancada.tamanho.y
 
 
 ## Meio do que a câmera olha (na pizza, entre os potes e a pizza).
 func _centro_x() -> float:
-	return -0.12 if pizza else 0.0
+	return 0.0
 
 
 # --- Câmera -------------------------------------------------------------------------------------
@@ -101,8 +101,8 @@ func _montar_camera() -> void:
 	_cam.fov = 52.0
 	add_child(_cam)
 	var alvo := Transform3D.IDENTITY
-	alvo.origin = Vector3(_centro_x(), _tampo() + ALTURA_CAM, 0.40)
-	_pose = alvo.looking_at(Vector3(_centro_x(), _tampo(), -0.09), Vector3.UP)  # o tampo inteiro no meio, abaixo do dinheiro e dos avisos
+	alvo.origin = Vector3(_centro_x(), _tampo() + (0.84 if pizza else ALTURA_CAM), 0.40)
+	_pose = alvo.looking_at(Vector3(_centro_x(), _tampo(), -0.05 if pizza else -0.09), Vector3.UP)  # o tampo inteiro no meio, abaixo do dinheiro e dos avisos
 	if _cam_antiga != null:
 		_cam.global_transform = _cam_antiga.global_transform
 		_cam.fov = _cam_antiga.fov
@@ -148,7 +148,7 @@ func _enquadrar(delta: float) -> void:
 ## O que não pode ficar tapado: [ponto, meia largura].
 func _o_que_mostrar() -> Array:
 	# no prato conta o recado da mira, que aparece em cima do lanche montado
-	var r := [[_lugar_alvo("pilha"), 0.16 if pizza else 0.1], [_lugar_alvo("pilha") + Vector3(0, 0.12, 0), 0.16], [_lugar_alvo("tabua"), 0.16 if pizza else 0.1]]
+	var r := [[_lugar_alvo("pilha"), 0.22 if pizza else 0.1], [_lugar_alvo("pilha") + Vector3(0, 0.12, 0), 0.16], [_lugar_alvo("tabua"), 0.16 if pizza else 0.1]]
 	for p in _potes:
 		r.append([p["base"], 0.05])
 	return r
@@ -202,6 +202,11 @@ func _montar_potes() -> void:
 		rotulo.modulate = Color.WHITE
 		rotulo.outline_modulate = Color("#4A3428")
 		var de_verdade := _no_da_bancada(ing)
+		if pizza and ing == "massa":  # a caixa das bolas de massa já está no tampo
+			add_child(rotulo)
+			rotulo.position = BancadaPizza.LUGAR_MASSAS + Vector3(0, 0.08, 0.1)
+			_potes.append({"ing": ing, "no": null, "base": BancadaPizza.LUGAR_MASSAS + Vector3(0, 0.03, 0), "rotulo": rotulo})
+			continue
 		if de_verdade != null:
 			# a cuba (ou bisnaga) de verdade é o pote: clica nela
 			var base_real := to_local(de_verdade.global_position)
@@ -214,10 +219,10 @@ func _montar_potes() -> void:
 		var lin := extra / colunas
 		extra += 1
 		var base := Vector3(0.12 + col * passo_x, _tampo() + 0.005, -0.31 + lin * passo_z)
-		if pizza:  # metade esquerda da bancada de pizza, na frente dos pães de massa
-			# uma fileira na beirada de trás (atrás da bandeja de massas); o que sobrar, na beirada da frente
+		if pizza:
+			# em cima da calha de trás; o que sobrar desce pela beirada direita
 			var k := extra - 1
-			base = Vector3(-0.58 + (k % 9) * 0.09, _tampo() + 0.005, -0.2 if k < 9 else 0.21)
+			base = Vector3(-0.525 + k * 0.105, _tampo() + 0.008, -0.225) if k < 11 else Vector3(0.545, _tampo() + 0.002, -0.11 + (k - 11) * 0.115)
 		var no := Node3D.new()
 		no.position = base
 		add_child(no)
@@ -281,7 +286,7 @@ func _montar_alvos() -> void:
 	for nome in ["pilha", "tabua"]:
 		var anel := MeshInstance3D.new()
 		var t := TorusMesh.new()
-		t.inner_radius = (0.15 if pizza else 0.085) if nome == "pilha" else 0.1
+		t.inner_radius = (0.19 if pizza else 0.085) if nome == "pilha" else 0.1
 		t.outer_radius = t.inner_radius + 0.012
 		t.rings = 24
 		t.ring_segments = 6

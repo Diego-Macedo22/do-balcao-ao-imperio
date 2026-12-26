@@ -82,59 +82,63 @@ func _regras_da_compra() -> void:
 
 func _banco() -> void:
 	_novo(5, 1000.0)
-	checar(Banco.depositar(400.0) and Banco.conta() == 400.0 and Jogo.dinheiro == 600.0, "depósito sai do caixa e entra na conta")
-	checar(Banco.sacar(100.0) and Banco.conta() == 300.0 and Jogo.dinheiro == 700.0, "saque volta")
-	checar(Banco.contratar("giro", 99999.0, 10).is_empty(), "acima do limite o banco nega")
-	var antes := Banco.conta()
+	checar(Banco.contratar("giro", 99999.0, 10).is_empty() and Jogo.dinheiro == 1000.0, "acima do limite o banco nega")
 	var e := Banco.contratar("giro", 1000.0, 10)
-	checar(not e.is_empty() and Banco.conta() == antes + 1000.0, "o empréstimo cai na conta")
+	checar(not e.is_empty() and Jogo.dinheiro == 2000.0, "o empréstimo cai no cofre da empresa")
 	checar(float(e["parcela"]) * 10 > 1000.0, "tem juros")
-	Banco.depositar(700.0)
-	var score := Banco.score()
 	_dias(10)
-	checar(Banco.emprestimos().is_empty() and Banco.score() > score, "10 parcelas em dia quitam e sobem o score")
-	checar(absf(Banco.conta() - (antes + 1700.0 - float(e["parcela"]) * 10)) < 0.1, "pagou o que estava no contrato (sobrou %.2f)" % Banco.conta())
-	var e2 := Banco.contratar("giro", 300.0, 15)
+	checar(Banco.emprestimos().is_empty(), "10 parcelas quitam")
+	checar(absf(Jogo.dinheiro - (2000.0 - float(e["parcela"]) * 10)) < 0.1, "pagou o que a tela prometeu (sobrou %.2f)" % Jogo.dinheiro)
+	var e2 := Banco.contratar("giro", 300.0, 20)
 	var economia := Banco.economia_ao_quitar(e2)
 	checar(economia > 0.0 and Banco.quitar(e2) and Banco.emprestimos().is_empty(), "quitar antes economiza juros")
-	var c := Banco.conta()
-	checar(Banco.aplicar(200.0) and Banco.conta() == c - 200.0, "aplica")
+	checar((Banco.estado()["extrato"] as Array).size() == 13, "tudo aparece no extrato (%d)" % (Banco.estado()["extrato"] as Array).size())
+	# save antigo: conta, aplicação e o caixa de cada filial viram um cofre só, uma vez
+	_novo(6, 9000.0)
+	var id := _filial_pronta()
+	var tinha := Jogo.dinheiro
+	Jogo.banco["conta"] = 150.0
+	Jogo.banco["aplicado"] = 50.0
+	Jogo.banco["emprestimos"] = [{"id": 9, "linha": "expansao", "valor": 500.0, "saldo": 400.0, "taxa": 0.015, "prazo": 30, "pagas": 5, "parcela": 21.0, "atrasado": 30.0, "atrasos": 2, "terreno": "", "dia": 1}]
+	Imperio.estado_de(id)["dinheiro"] = 300.0
+	var d := Jogo.para_dict().duplicate(true)
+	Jogo.de_dict(d)
+	checar(Jogo.dinheiro == tinha + 500.0, "save antigo: os caixas se juntam (%.0f → %.0f)" % [tinha, Jogo.dinheiro])
+	Jogo.de_dict(Jogo.para_dict().duplicate(true))
+	checar(Jogo.dinheiro == tinha + 500.0, "e só uma vez")
+	checar(Banco.emprestimos().size() == 1 and is_equal_approx(Banco.divida(), 430.0) and Banco.linha(str(Banco.emprestimos()[0]["linha"])).size() > 0, "a dívida antiga continua a mesma")
 	_dias(1)
-	checar(float(Banco.estado()["aplicado"]) > 200.0 or float(Banco.estado()["rendeu"]) > 0.0, "a aplicação rende na virada")
-	checar(Banco.resgatar(200.0), "resgata")
-	checar((Banco.estado()["extrato"] as Array).size() > 10, "tudo aparece no extrato")
 
 
 func _atraso() -> void:
 	_novo(6, 6000.0)
 	var id := _barato()
-	checar(Imperio.comprar_terreno(id, "financiar", 30), "financia o terreno")
-	checar(Banco.emprestimos().size() == 1 and str(Banco.emprestimos()[0]["terreno"]) == id, "o terreno fica de garantia")
-	Banco.sacar(Banco.conta())
+	checar(Imperio.comprar_terreno(id, "financiar", 30), "parcela o terreno")
+	checar(Banco.emprestimos().size() == 1 and str(Banco.emprestimos()[0]["terreno"]) == id, "a dívida sabe de que terreno é")
 	Jogo.dinheiro = 0.0
-	var score := Banco.score()
+	var deve := Banco.divida()
 	_dias(1)
-	checar(int(Banco.emprestimos()[0]["atrasos"]) == 1 and Banco.score() < score, "sem saldo a parcela atrasa e o score cai")
-	_dias(2)
-	checar(Banco.nome_sujo() and Banco.limite("giro") == 0.0, "3 atrasos sujam o nome e cortam o crédito")
-	_dias(3)
-	checar(Imperio.situacao(id) == "livre" and Banco.emprestimos().is_empty(), "o banco toma o terreno")
+	checar(Banco.devendo() and is_equal_approx(Banco.divida(), deve), "sem dinheiro a parcela fica pra amanhã, sem multa")
+	checar(Banco.limite("giro") == 0.0, "e não sai empréstimo novo enquanto isso")
+	_dias(9)
+	checar(is_equal_approx(Banco.divida(), deve) and Imperio.situacao(id) == "meu", "10 dias depois a dívida é a mesma e o terreno continua seu")
+	Jogo.dinheiro = 5000.0
+	_dias(1)
+	checar(not Banco.devendo() and Banco.divida() < deve and Banco.limite("giro") > 0.0, "entrou dinheiro: paga e segue a vida")
 
 
 func _obra_e_unidade() -> void:
 	_novo(6, 9000.0)
 	var id := _filial_pronta()
 	checar(Imperio.unidades().size() == 2, "a rede tem duas unidades")
-	var caixa_da_matriz := Jogo.dinheiro
-	checar(Banco.contratar("giro", 500.0, 10).size() > 0 and Banco.transferir(id, 300.0), "manda dinheiro pra filial")
-	checar(is_equal_approx(float(Imperio.campo(id, "dinheiro")), 700.0) and Jogo.dinheiro == caixa_da_matriz, "o caixa é da filial, não da matriz")
 	Jogo.funcionarios.append(_pessoa("cozinheiro", 50.0))
 	var rep := Jogo.reputacao
+	var cofre := Jogo.dinheiro
 	checar(Imperio.trocar(id) and Imperio.atual() == id, "o jogador vai pra filial")
-	checar(Jogo.dinheiro == 700.0 and Jogo.funcionarios.is_empty(), "lá o caixa e a equipe são outros")
-	Jogo.dinheiro = 650.0
-	checar(Imperio.trocar(Imperio.MATRIZ) and Jogo.dinheiro == caixa_da_matriz and Jogo.reputacao == rep and Jogo.funcionarios.size() == 1, "na volta a matriz está como ficou")
-	checar(float(Imperio.campo(id, "dinheiro")) == 650.0, "e a filial guardou o dela")
+	checar(Jogo.dinheiro == cofre and Jogo.funcionarios.is_empty(), "lá a equipe é outra e o dinheiro é o mesmo")
+	Jogo.receber(50.0, "vendas")
+	checar(Imperio.trocar(Imperio.MATRIZ) and Jogo.dinheiro == cofre + 50.0 and Jogo.reputacao == rep and Jogo.funcionarios.size() == 1, "na volta a matriz está como ficou, com a venda de lá no cofre")
+	checar(float(Jogo.registro.get("vendas", 0.0)) == 0.0, "mas a venda conta pra filial, não pra matriz")
 	var f: Dictionary = Jogo.funcionarios[0]
 	checar(Imperio.transferir_funcionario(f, Imperio.MATRIZ, id) and Jogo.funcionarios.is_empty() and Imperio.equipe(id).size() == 1, "transfere funcionário")
 
@@ -143,18 +147,17 @@ func _obra_e_unidade() -> void:
 func _media(equipe: Array, dias := 12) -> float:
 	_novo(6, 9000.0)
 	var id := _filial_pronta()
-	Banco.depositar(2000.0)
-	Banco.transferir(id, 800.0)
+	Jogo.dinheiro += 2000.0
 	(Imperio.campo(id, "funcionarios") as Array).append_array(equipe)
 	var u := Imperio.unidade(id)
 	u["ordens"]["contratar"] = false
 	u["ordens"]["limite"] = 300.0
-	var antes := float(Imperio.campo(id, "dinheiro"))
+	var lucro := 0.0
 	var clientes := 0
 	for k in dias:
 		_dias(1)
 		clientes += int(u["relatorios"][-1]["clientes"])
-	var lucro := (float(Imperio.campo(id, "dinheiro")) - antes) / dias
+		lucro += float(u["relatorios"][-1]["lucro"]) / dias
 	print("    %d pessoas: %.0f clientes/dia, R$ %.0f/dia, conservação %d%%" % [equipe.size(), float(clientes) / dias, lucro, int(u["condicao"])])
 	return lucro
 
@@ -175,8 +178,7 @@ func _gerente_faz_diferenca() -> void:
 func _ordens() -> void:
 	_novo(6, 9000.0)
 	var id := _filial_pronta()
-	Banco.depositar(3000.0)
-	Banco.transferir(id, 1500.0)
+	Jogo.dinheiro += 3000.0
 	(Imperio.campo(id, "funcionarios") as Array).append(_pessoa("gerente", 80.0))
 	_dias(6)
 	checar(Imperio.equipe(id).size() > 1, "o gerente contrata quem falta (%d na equipe)" % Imperio.equipe(id).size())
@@ -244,9 +246,9 @@ func _projetos() -> void:
 		if DiaEspecial.jogada_rival() != "normal":
 			break
 	checar(DiaEspecial.jogada_rival() == "normal" and not DiaEspecial.pode_espiar(), "25 dias depois, nenhuma sabotagem")
-	antes = Banco.conta()
+	antes = Jogo.dinheiro
 	Projetos.virar_dia()
-	checar(is_equal_approx(Banco.conta(), antes + float(Projetos.cfg("bigode")["por_dia"])), "a parte dele cai na conta")
+	checar(is_equal_approx(Jogo.dinheiro, antes + float(Projetos.cfg("bigode")["por_dia"])), "a parte dele cai no cofre")
 	# 15: a sede
 	_nivel(15)
 	checar(Projetos.bonus_gerente() == 0.0 and Projetos.fazer("diretoria") and Projetos.bonus_gerente() > 0.0, "a sede orienta os gerentes")
@@ -306,7 +308,7 @@ func _movimento(id: String, equipe: Array) -> float:
 		u["ordens"]["limite"] = 900.0
 		u["estado"]["funcionarios"] = equipe.duplicate(true)
 		for k in 12:
-			u["estado"]["dinheiro"] = 5000.0
+			Jogo.dinheiro = 5000.0
 			Imperio.virar_dia({}, sorte)
 			Jogo.dia += 1
 			total += float(u["relatorios"][-1]["clientes"])
@@ -341,21 +343,21 @@ func _dia_na_filial() -> void:
 	Jogo.registro["vendas"] = 200.0
 	Jogo.registro["atendidos"] = 12
 	Jogo.dinheiro += 200.0
-	var antes := float(Imperio.campo(Imperio.MATRIZ, "dinheiro"))
+	var antes := Jogo.dinheiro
 	var dia := Jogo.dia
 	Jogo.fechar_dia(Jogo.calcular_balanco())
 	checar(Jogo.dia == dia + 1 and Imperio.atual() == id, "o dia vira e o jogador continua na filial")
 	var daqui: Dictionary = Imperio.unidade(id)["relatorios"][-1]
 	var de_la: Dictionary = Imperio.unidade(Imperio.MATRIZ)["relatorios"][-1]
 	checar(int(daqui["clientes"]) == 12 and is_equal_approx(float(daqui["fixo"]), 28.0), "a filial paga as contas dela (%s)" % daqui["fixo"])
-	checar(int(de_la["clientes"]) > 5 and absf(float(Imperio.campo(Imperio.MATRIZ, "dinheiro")) - antes - float(de_la["lucro"])) < 1.0, "a matriz trabalhou com o gerente dela (%d clientes, R$ %.0f)" % [de_la["clientes"], de_la["lucro"]])
+	checar(int(de_la["clientes"]) > 5 and absf(Jogo.dinheiro - antes - float(de_la["lucro"]) + float(daqui["fixo"]) + float(daqui["salarios"])) < 1.0, "a matriz trabalhou com o gerente dela (%d clientes, R$ %.0f)" % [de_la["clientes"], de_la["lucro"]])
 	checar(Imperio.fatos().size() > 0, "a virada do dia conta as notícias da rede")
 	Jogo.aplicar_demo(true)
 	var lojas: Array = Imperio.unidades().keys().filter(func(u): return Imperio.negocio(u).eh_varejo())
 	checar(lojas.size() == 1 and int(Imperio.unidade(lojas[0])["relatorios"][-1]["clientes"]) > 3, "a demo já tem uma loja de esportes vendendo")
 	checar(Imperio.trocar(lojas[0]) and Mercadoria.expositores().any(func(e): return Mercadoria.vagas(e).any(func(v): return v.has("p"))), "dá pra ir pra ela, e as prateleiras têm mercadoria")
 	Imperio.trocar(Imperio.MATRIZ)
-	checar(Imperio.unidades().size() >= 1 and Banco.conta() >= 14000.0, "a demo do império monta")
+	checar(Imperio.unidades().size() >= 1 and Banco.disponivel() >= 14000.0, "a demo do império monta")
 	checar(Projetos.ORDEM.all(func(p): return Projetos.motivo(p, Imperio.MATRIZ) == ""), "e nela dá pra experimentar todos os projetos")
 
 

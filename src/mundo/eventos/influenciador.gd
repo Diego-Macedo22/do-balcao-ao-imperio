@@ -20,7 +20,7 @@ func comecar() -> void:
 	_pessoa.add_child(tripe)
 	_pessoa.rotation.y = atan2(-p.x, loja.retangulo_lote().get_center().y - p.z)  # filma o meio da loja
 	PontoToque.criar(_pessoa, Vector3(1.5, 1.8, 1.1), Vector3(0.2, 0.9, 0.1), func(): return Dados.t("mv_ev_influenciador_pose" if _descanso <= 0.0 else "mv_ev_influenciador_calma"), _pose)
-	pino("evento_influenciador", Vector3(0, 2.3, 0), _pessoa).pixel_size = 0.0022
+	pino("pino_evento_influenciador", Vector3(0, 1.85, 0), _pessoa)
 
 
 func alvo() -> Variant:

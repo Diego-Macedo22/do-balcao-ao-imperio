@@ -167,5 +167,9 @@
   "carga_dica_roupas_1": "la talla M se acaba primero: mira las tallas antes de pedir.",
   "carga_dica_roupas_2": "un probador siempre ocupado espanta clientes. Con dos cambia el día.",
   "carga_dica_roupas_3": "un maniquí vestido vende lo que lleva puesto.",
+  "mini_of_esfregar_ferro": "Planchar",
+  "mini_of_esfregar_ferro_dica": "Pasa la plancha por las arrugas hasta que quede lisa.",
+  "mini_of_esfregar_graxa": "Lustrar",
+  "mini_of_esfregar_graxa_dica": "Cepilla el cuero hasta que brille.",
   "lab_ramo_roupas": "Tienda de ropa"
 }

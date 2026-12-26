@@ -126,4 +126,5 @@ static func fantasma(n: Node3D, cor := Color("#FFD23F", 0.38)) -> void:
 
 static func remover_filhos(n: Node) -> void:
 	for f in n.get_children():
+		n.remove_child(f)  # sai já: quem entra no lugar pode ter o mesmo nome
 		f.queue_free()

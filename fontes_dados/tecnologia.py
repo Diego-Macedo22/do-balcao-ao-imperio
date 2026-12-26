@@ -218,7 +218,7 @@ doc = {
     "_doc": "Gerado por fontes_dados/tecnologia.py (mexa lá). Loja de tecnologia: tipos (forma, onde se expõe), produtos, marcas, setores, "
             "fornecedores e perfis de freguês. Tudo inventado. Mesmo formato de esportes.json, sem times.",
     "inicial": {"setores": [s for s, v in SETORES.items() if v[1] == 0], "verba": 2200,
-                "vitrine": ["fliper_64k", "orbita_one", "note_jabuti", "pc_faisca", "mon_vulto", "fliper_bolso", "tablet_pixelim", "mon_janelinha", "pc_repartir", "tv_sofa", "tablet_joaninha",
+                "vitrine": ["fliper_64k", "jabuti_devagar", "caramelo_mini", "caramelo_max", "tijolao", "relogio_puxao", "orbita_one", "note_jabuti", "pc_faisca", "mon_vulto", "fliper_bolso", "tablet_pixelim", "mon_janelinha", "pc_repartir", "tv_sofa", "tablet_joaninha",
                             "note_caramelo", "pc_tudo", "cadeira_trono", "note_trovoada", "mon_banana", "pc_trovoada"]},
     "grades": {"unico": {"U": 1}}, "marcas": {k: {"nome": v[0], "cor": v[1]} for k, v in MARCAS.items()},
     "setores": {k: {"nivel": v[0], "preco": v[1], "cor": v[2]} for k, v in SETORES.items()},

@@ -84,15 +84,18 @@ func _montar(p_sujo: bool) -> void:
 			copo.position.x = LADO
 			_visual.add_child(copo)
 		return
-	var prato := Visuais.modelo("restaurantes", MODELO_PRATO, "", Vector3(0.26, 0.03, 0.26), {"forma": "cilindro", "cor": Color("#F4F1EA")})
+	var pizza := PizzaVisual.eh_lanche_pizza(lanche)
+	var prato := PizzaVisual.suporte() if pizza else Visuais.modelo("restaurantes", MODELO_PRATO, "", Vector3(0.26, 0.03, 0.26), {"forma": "cilindro", "cor": Color("#F4F1EA")})
+	if pizza:
+		prato.scale *= PizzaVisual.NA_MESA
 	prato.position.x = x_prato
 	_visual.add_child(prato)
 	_comida = Node3D.new()
 	_comida.name = "Comida"
-	_comida.position = Vector3(x_prato, 0.02, 0)
+	_comida.position = Vector3(x_prato, PizzaVisual.ALTURA_SUPORTE * PizzaVisual.NA_MESA if pizza else 0.02, 0)
 	_visual.add_child(_comida)
 	var l := LancheVisual.criar_do(lanche)
-	l.scale = Vector3.ONE * ESCALA_LANCHE
+	l.scale = Vector3.ONE * (PizzaVisual.NA_MESA if pizza else ESCALA_LANCHE)
 	_comida.add_child(l)
 	if str(lanche.get("fritas", "")) != "":
 		var f := Fritadeira.porcao_visual(str(lanche["fritas"]))
@@ -205,7 +208,7 @@ func _fatia_de_verdade() -> Node3D:
 	no.position = Vector3(-m.x, 0, -m.y)
 	raiz.add_child(no)
 	raiz.rotation.y = atan2(m.x, m.y) * -1.0
-	raiz.scale = Vector3.ONE * PizzaVisual.ESCALA * ESCALA_LANCHE
+	raiz.scale = Vector3.ONE * PizzaVisual.ESCALA * PizzaVisual.NA_MESA
 	var fora := Node3D.new()
 	fora.add_child(raiz)
 	return fora

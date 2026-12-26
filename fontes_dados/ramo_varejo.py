@@ -122,7 +122,7 @@ class Ramo:
             p.append({"id": "parede_porta" if abs(x - porta) < .1 else "parede", "pos": [x, 0, -1.8]})
             x += 1
         for id_, x, z, *giro in pecas:
-            d = {"id": id_, "pos": [x, .7 if id_ == "caixa_registradora" else self.peca(id_).get("elevar", 0), z]}
+            d = {"id": id_, "pos": [x, .7 if id_ == "caixa_registradora" else 0, z]}
             if giro and giro[0]:
                 d["giro"] = giro[0]
             if id_ in VESTE and self.acabamento:

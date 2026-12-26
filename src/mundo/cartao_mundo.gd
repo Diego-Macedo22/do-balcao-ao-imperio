@@ -8,6 +8,7 @@ var _icone: TextureRect
 var _nome: Label
 var _texto: Label
 var _barra: ProgressBar
+var _segundos: Label
 var _seta: Control
 var _metros: Label
 var _linha_seta: HBoxContainer
@@ -48,7 +49,14 @@ func _ready() -> void:
 		s.bg_color = par[1]
 		s.set_corner_radius_all(5)
 		_barra.add_theme_stylebox_override(par[0], s)
-	col.add_child(_barra)
+	var h_tempo := AppKit.linha(col, 6)
+	h_tempo.mouse_filter = MOUSE_FILTER_IGNORE
+	_barra.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_barra.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h_tempo.add_child(_barra)
+	_segundos = Tema.rotulo("", 17)
+	_segundos.autowrap_mode = TextServer.AUTOWRAP_OFF
+	h_tempo.add_child(_segundos)
 	_linha_seta = AppKit.linha(col, 6)
 	_linha_seta.mouse_filter = MOUSE_FILTER_IGNORE
 	_seta = Control.new()
@@ -122,7 +130,9 @@ func atualizar() -> void:
 
 func _por(icone: String, nome: String, texto: String, f: float, segundos := -1.0) -> void:
 	_icone.texture = Visuais.icone(icone)
-	_nome.text = nome if segundos < 0.0 else "%s · %d s" % [nome, ceili(segundos)]
+	_nome.text = nome
+	_segundos.visible = segundos >= 0.0
+	_segundos.text = "%d s" % ceili(segundos)
 	_texto.text = texto
 	_barra.visible = f >= 0.0
 	_barra.value = f

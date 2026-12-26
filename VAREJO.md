@@ -62,6 +62,10 @@ móvel. Turnos, posto fixo e comparação são os mesmos do restaurante.
 4. Modelos em `assets/modelos/produtos/<ramo>/` e `assets/modelos/loja/<ramo>/`, com as regras de pivô do `ESPORTES.md`.
 5. Textos `ramo_`, `porte_`, `setor_`, `vtipo_`, `vdesc_` nos três idiomas (`fontes_dados/conferir_idiomas.py` confere).
 
+Opcionais: `inicial.vitrine` (os produtos caros que a loja nova compra primeiro, pra abrir com o que chama gente), `setores` no
+porte (setores a mais já abertos), `verba` no perfil (quanto mais que os outros ele traz) e `compartilha` nos móveis. A loja de
+tecnologia (`fontes_dados/tecnologia*.py`, `fontes_blender/tecnologia/`, `tests/teste_tecnologia.tscn`) usa todos.
+
 Não precisa de código novo, a não ser que o ramo tenha uma mecânica só dele (o medidor de pé e a Liga são as dos esportes).
 Ramo que não é prateleira nem cozinha (academia, cinema) precisa de um terceiro motor: outra classe filha de `Negocio`.
 
@@ -76,6 +80,8 @@ Lucro por dia com a equipe mínima, um gerente e as ordens de fábrica, média d
 | Casarão | R$ 524 | Avenida | R$ 480 | R$ 1.979 |
 | Palacete | R$ 678 | Megaloja | R$ 777 | não medido assim |
 | | | Arena | R$ 889 | não medido assim |
+
+Loja de tecnologia, na mesma conta: Bairro R$ 226, Avenida R$ 536, Megaloja R$ 747.
 
 O preço de venda não mudou. Mudou o que se gasta: mercadoria mais cara e em lote, conta de luz e manutenção maiores, e obra
 mais cara. A prateleira paga a obra em 32 a 43 dias; a cozinha, em 19 a 32.

@@ -58,7 +58,7 @@ func comecar() -> void:
 
 
 func vista() -> Array:
-	return [CENTRO + Vector3(0, 0.62, 0.84), CENTRO + Vector3(0, 0.12, -0.03), 40.0]
+	return [CENTRO + Vector3(0, 0.90, 0.56), CENTRO + Vector3(0, 0.13, -0.05), 44.0]  # por cima da cabeça de quem espera na frente
 
 
 func plano() -> float:

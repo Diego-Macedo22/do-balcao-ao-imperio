@@ -17,14 +17,26 @@ static func criar(quem: String, lado := 210.0) -> Control:
 	return r
 
 
+## O desenho vem com uma margem branca: entra um pouco maior, num cartão de canto redondo que corta a sobra.
 static func _foto(t: Texture2D, lado: float) -> Control:
+	var c := PanelContainer.new()
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color("#FFE08A")
+	s.set_corner_radius_all(22)
+	c.add_theme_stylebox_override("panel", s)
+	c.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	c.custom_minimum_size = Vector2(lado, lado)
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var meio := Control.new()
+	c.add_child(meio)
 	var i := TextureRect.new()
 	i.texture = t
 	i.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	i.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	i.custom_minimum_size = Vector2(lado, lado)
-	i.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	return i
+	i.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	i.size = Vector2.ONE * lado * 1.27
+	i.position = Vector2.ONE * lado * -0.135
+	meio.add_child(i)
+	return c
 
 
 func _ready() -> void:

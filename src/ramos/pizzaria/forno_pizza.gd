@@ -9,7 +9,8 @@ const ESCALA := 0.85
 const CHAO := 0.995 * ESCALA  # piso de dentro do forno
 const BOCA_Z := 0.72 * ESCALA  # frente da boca
 const FUNDO_Z := 0.2 * ESCALA
-const LADO_X := 0.2 * ESCALA
+const LUGARES := [Vector2(-0.08, 0.02), Vector2(0.08, 0.40)]  # uma no fundo, outra perto da boca: as duas aparecem
+const ESCALA_PA := 1.15  # a pá leva a pizza de 36 cm
 const BOCA := AABB(Vector3(-0.36, 0.9, 0.22), Vector3(0.72, 0.55, 0.46))  # caixa da boca no modelo cru
 const FURO := AABB(Vector3(-0.31, 0.95, 0.1), Vector3(0.62, 0.43, 0.54))  # a cúpula é maciça: abre a frente dela
 const CAVIDADE := Vector3(0.42, 0.38, 0.5)  # raios da cúpula de dentro (modelo cru)
@@ -301,18 +302,18 @@ func tirar(e: Dictionary) -> Dictionary:
 func _x_lugar(lugar: int) -> float:
 	if lugares() <= 1:
 		return 0.0
-	return -LADO_X if lugar == 0 else LADO_X
+	return LUGARES[lugar % LUGARES.size()].x
 
 
 func _pos_lugar(lugar: int) -> Vector3:
-	return Vector3(_x_lugar(lugar), CHAO, FUNDO_Z)
+	return Vector3(_x_lugar(lugar), CHAO, FUNDO_Z if lugares() <= 1 else LUGARES[lugar % LUGARES.size()].y)
 
 
 static func pa() -> Node3D:
 	var raiz := Node3D.new()
 	var m := Visuais.modelo("loja", "pa_pizza", PizzaVisual.RAMO, Vector3(0.34, 0.035, 0.75), {"cor": Color("#C89B62")})
-	m.scale = Vector3.ONE * ESCALA
-	m.position = Vector3(0, -0.01, 0.23 * ESCALA)  # o apoio da pizza (Empty) no centro do nó
+	m.scale = Vector3.ONE * ESCALA_PA
+	m.position = Vector3(0, -0.012, 0.23 * ESCALA_PA)  # o apoio da pizza (Empty) no centro do nó
 	raiz.add_child(m)
 	return raiz
 
