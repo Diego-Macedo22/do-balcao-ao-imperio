@@ -1,6 +1,6 @@
 # Progresso: Simulator Universe
 
-Última atualização: 26/12/2026, versão 0.6.1. Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
+Última atualização: 26/12/2026, versão 0.6.2. Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
 
 Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Nada aqui foi visto num celular de verdade.
 
@@ -63,12 +63,13 @@ O Demo & Testes grava em `user://laboratorio.json`, nunca no arquivo da carreira
 
 - **Menos burocracia.** Antes: caixa por loja, conta da empresa, transferência, repasse, score, multa, nome sujo, tomada de terreno, investimento. Agora: `Jogo.dinheiro` paga e recebe por todas as lojas. Uma linha de empréstimo com o total escrito antes de assinar. Faltou dinheiro: a parcela fica pra amanhã. Aluguel e luz viraram "Contas da casa". Save antigo junta tudo sozinho (`Banco.juntar_caixas`). IPTU e CNPJ nunca existiram no jogo e não vão existir.
 - **Dificuldade cresce com prática, não com espera:** minijogo de quem já tem estrelas fica mais esperto, nunca mais comprido, e paga mais.
+- **Listas que rolam com o dedo em qualquer lugar.** O autoload `Rolagem` (`src/core/rolagem.gd`) faz botão, cartão e ficha dentro de qualquer `ScrollContainer` passarem o toque adiante; tela nova não precisa fazer nada. A folga entre tocar e arrastar é `gui/common/default_scroll_deadzone` (14 px). Controle que precisa do arrasto pra si usa o meta `arrasto_proprio`.
 - **Sem marca real:** todas as marcas, personagens e jogos nas prateleiras são inventados.
 - **Textos novos** em `data/textos/<modulo>_{ptbr,en,es}.json`.
 
 ## Testes
 
-`tests/rodar.sh 8` roda a suíte grande. Os sistemas novos têm o seu: `teste_oficina`, `teste_tecnologia`, `teste_geek_roupas`, `teste_mundo_vivo`, `teste_inicio`, `teste_pizza`, `teste_laboratorio`, `teste_imperio`, `teste_filial_viva`, `teste_varejo`. `teste_laboratorio` e `teste_mundo_vivo -- viagem` rodam **sem** `--fixed-fps` (o carregamento é em tempo real). Resultados da última rodada no fim deste arquivo.
+`tests/rodar.sh 8` roda a suíte grande. Os sistemas novos têm o seu: `teste_oficina`, `teste_tecnologia`, `teste_geek_roupas`, `teste_mundo_vivo`, `teste_inicio`, `teste_pizza`, `teste_laboratorio`, `teste_imperio`, `teste_filial_viva`, `teste_varejo`, `teste_rolagem` (arrasta em cima de tudo que há nas listas). `teste_laboratorio` e `teste_mundo_vivo -- viagem` rodam **sem** `--fixed-fps` (o carregamento é em tempo real). Resultados da última rodada no fim deste arquivo.
 
 Vídeos: `tests/video_universo.tscn -- <parte>`, sete partes, jogadas por um robô com mouse e teclado.
 
@@ -85,8 +86,7 @@ Vídeos: `tests/video_universo.tscn -- <parte>`, sete partes, jogadas por um rob
 1. Testar o APK num celular e anotar FPS por ramo.
 2. Pedido pra viagem: caixa de pizza, dobrar a caixa (o motor `dobra` serve) e moto.
 3. Trazer o bairro da branch `claude/practical-ptolemy-jtf5xe` com calma: são 27 arquivos em conflito.
-4. Ícones que faltam na bancada: `sv_limpar_tenis`, `sv_engraxar_sapato`, `sv_montar_barra` (os outros a Marin entregou e já estão no jogo).
-5. Um ramo novo só com motores prontos: papelaria ou bicicletaria.
+4. Um ramo novo só com motores prontos: papelaria ou bicicletaria.
 
 ## Última rodada de testes (26/12/2026)
 
@@ -103,4 +103,5 @@ Vídeos: `tests/video_universo.tscn -- <parte>`, sete partes, jogadas por um rob
 | `teste_varejo` | 123/123 |
 | `teste_geek_roupas` | 54/54 |
 | `teste_tecnologia` | 43/43 |
+| `teste_rolagem` (obra, computador, varejo, telas, começo) | 376/376 |
 | `teste_pizza` | 17/17 |

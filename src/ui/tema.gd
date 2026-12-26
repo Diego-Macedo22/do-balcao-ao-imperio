@@ -378,17 +378,23 @@ static func botao(texto: String, ao_apertar: Callable, tamanho_min := Vector2(0,
 ## Squash ao tocar: o botão encolhe um pouco e volta com um pulinho (DESIGN_COZY).
 static func apertadinha(b: Control) -> void:
 	b.resized.connect(func(): b.pivot_offset = b.size / 2.0)
+	var anda: Array[Tween] = [null]
 	var baixar := func():
 		if Acesso.calma:
 			return
-		var tw := b.create_tween()
-		tw.tween_property(b, "scale", Vector2(1.04, 0.9), 0.06)
+		if anda[0] != null:
+			anda[0].kill()
+		anda[0] = b.create_tween()
+		anda[0].tween_property(b, "scale", Vector2(1.04, 0.9), 0.06)
 	var subir := func():
+		if anda[0] != null:
+			anda[0].kill()  # toque bem rápido: sem isto o encolher terminava depois do soltar e o botão ficava amassado
 		if b.scale == Vector2.ONE:
 			return
-		var tw := b.create_tween()
-		tw.tween_property(b, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		anda[0] = b.create_tween()
+		anda[0].tween_property(b, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	b.button_down.connect(baixar)
+	b.button_down.connect(func(): Rolagem.apertou(b, subir))
 	b.button_up.connect(subir)
 
 

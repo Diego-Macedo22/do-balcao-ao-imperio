@@ -18,6 +18,7 @@ Graficos="*res://src/core/graficos.gd"
 Visuais="*res://src/core/visuais.gd"
 Eventos="*res://src/core/eventos.gd"
 Jogo="*res://src/core/jogo.gd"
+Rolagem="*res://src/core/rolagem.gd"
 
 [display]
 
@@ -45,4 +46,5 @@ anti_aliasing/quality/msaa_3d=1
 
 [gui]
 
+common/default_scroll_deadzone=14
 theme/custom_font="res://assets/ui/fontes/fredoka_600.woff2"
