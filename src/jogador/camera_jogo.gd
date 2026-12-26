@@ -404,8 +404,13 @@ func _cortar(o: ObjetoLoja, alvo: float, delta: float) -> void:
 		for no: Node3D in v.get_children():
 			_cortar_no(no, o.tamanho.y, (CORTE if cortada else CorteMalha.INTEIRA) if no == parede else alvo, delta)
 		return
-	if o is Porta or not _tapa(o) or o.id_peca in DA_FRENTE:
-		# solto no ar (viga, letreiro, quadro, luminária, persiana enrolada): some inteiro, não vira um pedaço boiando
+	if o is Porta:
+		var p := o as Porta
+		p.teto = alvo  # as lâminas, uma a uma: elas andam
+		_cortar_no(p.trilhos, Porta.ALTO, alvo, delta)
+		return
+	if not _tapa(o) or o.id_peca in DA_FRENTE:
+		# solto no ar (viga, letreiro, quadro, luminária): some inteiro, não vira um pedaço boiando
 		var solto := alvo != CorteMalha.INTEIRA and _base(o) > alvo - 0.4
 		if solto != v.has_meta("camera_some"):
 			for no: Node3D in o.get_children().filter(func(n): return n == v or n is GeometryInstance3D):  # o nome do letreiro também
@@ -438,13 +443,11 @@ func _cortar_no(no: Node3D, alto: float, alvo: float, delta: float) -> void:
 
 func _inteira(o: ObjetoLoja) -> bool:
 	return not o.visual.has_meta("altura_corte") and not o.visual.has_meta("camera_some") \
-		and not (o is PortaParede and o.visual.get_children().any(func(n): return n.has_meta("altura_corte")))
+		and not ((o is PortaParede or o is Porta) and o.visual.get_children().any(func(n): return n.has_meta("altura_corte")))
 
 
 ## Altura do pé do desenho, contada do chão da peça.
 func _base(o: ObjetoLoja) -> float:
-	if o is Porta:
-		return o.visual.position.y
 	if o.id_peca in DA_FRENTE:  # sempre no térreo (perto do teto, `chao_em` já responde o 2º andar)
 		return o.global_position.y
 	return float(Dados.peca(o.id_peca).get("elevar", 0.0)) + o.global_position.y - loja.chao_em(o.global_position)

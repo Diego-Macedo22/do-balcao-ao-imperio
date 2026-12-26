@@ -91,7 +91,7 @@ func _ready() -> void:
 		_teste_som,
 		_teste_balcao_de_cima, _teste_acessorios, _teste_obra_aberta, _teste_limpeza_muda,
 		_teste_idiomas, _teste_idioma_na_tela, _teste_acessibilidade, _teste_ajuda_e_opcoes, _teste_telas_letra_grande,
-		_teste_proporcao]  # teste novo entra no fim: no meio ele embaralha as fatias e junta os demorados numa só
+		_teste_proporcao, _teste_porta_de_aco]  # teste novo entra no fim: no meio ele embaralha as fatias e junta os demorados numa só
 	# `-- _teste_camera` roda só esse
 	var so := Array(OS.get_cmdline_user_args()).filter(func(a): return str(a).begins_with("_teste"))
 	for i in testes.size():
@@ -332,7 +332,7 @@ func _teste_atendimento_completo() -> void:
 	if loja.hora_da_limpeza:  # sobrou sujeira/louça: a loja espera o jogador limpar e fechar a porta
 		checar(loja.porta.acao(loja.jogador) == Dados.t("acao_encerrar_dia"), "loja vazia com sujeira: a porta encerra o dia")
 		loja.porta.interagir(loja.jogador)
-		await _esperar(0.5)
+		await _esperar(2.0)  # a porta desce antes
 	checar(Jogo.fase == "balanco", "dia termina e mostra balanço depois que todos saem")
 	var tela := loja._tela_aberta as TelaBalanco
 	checar(tela != null, "tela de balanço aberta")
@@ -5213,6 +5213,88 @@ func _teste_proporcao() -> void:
 	loja.moto.interagir(j)
 	await _esperar(1.6)
 	checar(c.na_estrada() and loja.teto.visible and malhas.call() == inteiras, "de moto na rua, a loja é um prédio inteiro, com teto")
+	loja.queue_free()
+	await _esperar(0.1)
+
+
+## A porta da frente: enrola lâmina por lâmina (não encolhe), sobe pra abrir, desce pra encerrar o dia.
+func _teste_porta_de_aco() -> void:
+	print("Porta de aço da frente: sobe, desce e enrola de verdade")
+	Jogo.demo = false
+	Jogo.novo_jogo("mina")
+	Jogo.dia = 3
+	var loja := _nova_loja()
+	Jogo.fase = "fechada"
+	await _esperar(0.2)
+	loja._tela_aberta = null
+	var p := loja.porta
+	var j := loja.jogador
+	var c := loja.camera_jogo
+	var pano: MultiMesh = p._pano.multimesh
+	# a corrente em toda a subida: não estica, não passa do forro nem do vão, e o rolo engorda
+	var pior := 0.0
+	var topo := 0.0
+	var solto := 0.0
+	for n in 101:
+		var pts := Porta.corrente(n / 100.0)
+		for i in Porta.LAMINAS:
+			pior = maxf(pior, absf(pts[i].distance_to(pts[i + 1]) - Porta.PASSO))
+			topo = maxf(topo, pts[i].y)
+		solto = maxf(solto, absf(pts[0].y - (n / 100.0 * Porta.CURSO + Porta.BARRA)))
+	checar(pior < 0.012 and solto < 0.006, "as lâminas não esticam nem soltam da barra (%.4f m, %.4f m)" % [pior, solto])
+	checar(topo < 2.99, "o rolo cabe embaixo do forro (%.2f m)" % topo)
+	checar(Porta._raio(2.6) > Porta._raio(0.2) * 1.8, "o rolo engorda enquanto ela sobe")
+	checar(p.aberta == 0.0 and p.collision_layer == 3 and p._barra.position.y == 0.0, "fechada: no chão e barrando a passagem")
+	# subir
+	p.abrir()
+	await _esperar(0.7)
+	checar(p.aberta > 0.1 and p.aberta < 0.95 and p.mexendo(), "sobe aos poucos (%.2f)" % p.aberta)
+	checar(p.visual.scale == Vector3.ONE and p._pano.scale == Vector3.ONE and pano.visible_instance_count == Porta.LAMINAS, "nada encolhe nem some no caminho")
+	# mudar de ideia no meio
+	p.fechar()
+	var no_meio := p.aberta
+	await _esperar(0.15)
+	checar(p.aberta <= no_meio and p.collision_layer == 2, "desce de onde estava, e só barra quando chega embaixo")
+	await _esperar(1.8)
+	checar(p.aberta == 0.0 and p.collision_layer == 3 and not p.mexendo(), "chegou no chão")
+	p.abrir()
+	await _esperar(2.0)
+	checar(p.aberta == 1.0 and p._barra.position.y > 2.4 and p.collision_layer == 2, "aberta: passagem livre de %.2f m" % p._barra.position.y)
+	# ninguém fica embaixo
+	j.global_position = p.global_position + Vector3(0.2, 0.05, 0.1)
+	p.fechar()
+	await _esperar(2.0)
+	checar(p.to_local(j.global_position).z < -0.35, "quem estava no vão vai pra dentro (z %.2f)" % p.to_local(j.global_position).z)
+	# as câmeras de cima cortam junto com a parede, parada ou andando
+	c.trocar("inclinada")
+	c.giro = 0.0
+	await _esperar(0.6)
+	var alto := Porta.corrente(p.aberta)[pano.visible_instance_count].y  # (sem tela o Godot não guarda a posição das lâminas)
+	checar(alto < CameraJogo.CORTE + 0.06 and alto > CameraJogo.CORTE - 0.1 and _topo_visto(p.trilhos) < CameraJogo.CORTE + 0.02, "cortada com a parede da frente (%.2f m)" % alto)
+	p.abrir()
+	await _esperar(2.0)
+	checar(pano.visible_instance_count == 0 and not p._barra.visible, "aberta e cortada: nada boiando no ar")
+	c.giro = PI
+	await _esperar(0.6)
+	checar(pano.visible_instance_count == Porta.LAMINAS and p._barra.visible and _topo_visto(p.trilhos) > 2.9, "vista por dentro: o rolo aparece inteiro")
+	c.trocar("primeira")
+	await _esperar(1.0)
+	checar(c._inteira(p) and p.teto == INF, "nos olhos ela é inteira")
+	p.fechar(true)
+	checar(p.aberta == 0.0 and not p.mexendo() and p.collision_layer == 3, "de um dia pro outro ela já amanhece fechada")
+	# o dia: abre subindo, encerra descendo, e o balanço só vem depois da batida
+	loja.abrir_loja()
+	checar(p.mexendo() and Jogo.fase == "aberta", "abrir a loja sobe a porta")
+	await _esperar(1.8)
+	loja._proximo_cliente = 9999.0
+	Jogo.mudar_fase("fechando")
+	loja.hora_da_limpeza = true
+	p.interagir(j)
+	await _esperar(0.5)
+	checar(p.mexendo() and Jogo.fase == "fechando" and not loja._tela_aberta is TelaBalanco, "encerrar o dia: ela desce antes do balanço")
+	checar(p.acao(j) == "" and not loja.hora_da_limpeza, "tocar de novo no meio não encerra duas vezes")
+	await _esperar(1.6)
+	checar(p.aberta == 0.0 and Jogo.fase == "balanco" and loja._tela_aberta is TelaBalanco, "bateu no chão: balanço")
 	loja.queue_free()
 	await _esperar(0.1)
 

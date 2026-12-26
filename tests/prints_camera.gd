@@ -1,6 +1,6 @@
 extends Node
 ## Prints das câmeras da partida com gente perto de porta e parede, pra conferir as proporções de cada vista.
-## xvfb-run -s "-screen 0 2400x1200x24" godot --rendering-method gl_compatibility --fixed-fps 60 res://tests/prints_camera.tscn -- <pasta> [primeira,inclinada,cima] [gente|moto]
+## xvfb-run -s "-screen 0 2400x1200x24" godot --rendering-method gl_compatibility --fixed-fps 60 res://tests/prints_camera.tscn -- <pasta> [primeira,inclinada,cima] [gente|moto|porta]
 
 var loja: Loja
 var pasta := "user://prints_camera"
@@ -38,6 +38,10 @@ func _ready() -> void:
 			porta = o.position
 	if "gente" in a:
 		await _com_gente(vistas)
+		get_tree().quit()
+		return
+	if "porta" in a:
+		await _porta_da_rua(vistas)
 		get_tree().quit()
 		return
 	if "moto" in a:
@@ -83,3 +87,24 @@ func _com_gente(vistas: PackedStringArray) -> void:
 			await _espera(1.0)
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("%s/gente_%d_%s.png" % [pasta, i, v])
+
+
+## A porta de aço parada em quatro alturas: de dentro, da calçada e de baixo do rolo (nos olhos), e nas outras vistas.
+func _porta_da_rua(vistas: PackedStringArray) -> void:
+	var p := loja.porta
+	var frente := p.global_position
+	for v in vistas:
+		loja.camera_jogo.trocar(v)
+		var lugares := [["dentro", Vector3(0.9, 0, -2.6), 0.0, 0.12], ["rua", Vector3(-0.8, 0, 3.0), 0.0, 0.12], ["rolo", Vector3(0.75, 0, -0.95), 0.0, 0.75]] if v == "primeira" \
+			else [["dentro", Vector3(0, 0, -1.8), PI, 0.0], ["rua", Vector3(0.6, 0, 1.8), 0.0, 0.0]]
+		for l in lugares:
+			loja.jogador.global_position = frente + (l[1] as Vector3) + Vector3(0, 0.05, 0)
+			var olha: Vector3 = -(l[1] as Vector3)
+			loja.jogador.rotation.y = atan2(-olha.x, -olha.z)
+			loja.jogador.camera.rotation.x = l[3]
+			for k in [0.0, 0.35, 0.7, 1.0]:
+				p._por(k)
+				loja.camera_jogo.giro = l[2]
+				await _espera(1.0)
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png("%s/porta_%s_%s_%d.png" % [pasta, v, l[0], int(k * 100)])

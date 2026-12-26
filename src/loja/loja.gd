@@ -1768,7 +1768,7 @@ func _preparar_dia() -> void:
 	pratos_na_mesa.clear()
 	_assentos.clear()
 	tempo_dia = 0.0
-	porta.fechar()
+	porta.fechar(true)
 	Eventos.pedidos_mudaram.emit()
 
 
@@ -1835,7 +1835,7 @@ func _retomar_dia() -> void:
 		f._ver_treino()
 	if not bool(r["aberta"]):
 		return
-	porta.abrir()
+	porta.abrir(true)
 	_proximo_cliente = _rng.randf_range(3.0, 7.0)
 	_proxima_sujeira = float(Dados.cfg("intervalo_sujeira_segundos", 25))
 	Jogo.mudar_fase("aberta")
@@ -1988,10 +1988,14 @@ func _process(delta: float) -> void:
 			if tempo_dia >= float(Dados.cfg("duracao_dia_segundos", 240)):
 				Jogo.mudar_fase("fechando")
 		"fechando":
-			if clientes.is_empty() and (delivery == null or delivery.ocioso()) and not hora_da_limpeza:
+			if _baixando_porta:
+				if not porta.mexendo():
+					_baixando_porta = false
+					_terminar_dia()
+			elif clientes.is_empty() and (delivery == null or delivery.ocioso()) and not hora_da_limpeza:
 				var louca_suja := pia.suja if pia != null and is_instance_valid(pia) else 0
 				if sujeiras.is_empty() and louca_suja == 0:
-					_terminar_dia()
+					_baixar_porta()
 				else:
 					# tempinho depois de fechar: sem cliente nenhum, dá pra limpar com calma; a porta encerra o dia
 					hora_da_limpeza = true
@@ -2038,7 +2042,18 @@ func max_clientes() -> int:
 ## A loja já esvaziou: o jogador limpa e fecha a porta (Porta.interagir) pra encerrar o dia.
 func encerrar_dia() -> void:
 	if Jogo.fase == "fechando" and hora_da_limpeza:
-		_terminar_dia()
+		_baixar_porta()
+
+
+var _baixando_porta := false
+
+
+## A porta desce e, quando ela bate no chão, vem o balanço (_process).
+func _baixar_porta() -> void:
+	hora_da_limpeza = false
+	_baixando_porta = true
+	porta.fechar()
+	Visuais.tocar("porta_enrolar")
 
 
 func _terminar_dia() -> void:

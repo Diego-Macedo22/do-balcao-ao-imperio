@@ -1726,3 +1726,11 @@ Duas observações: o `suporte_vassoura.gd` esconde o visual desde 18/12, então
 - **Câmera:** lente de 33° mais longe, no lugar de 45° perto; o enquadramento é o mesmo.
 - **De moto na rua**, a loja aparece inteira, com teto (`CameraJogo.na_estrada`).
 - **Falta:** ver num celular de verdade se a porta baixando não dá engasgo.
+
+**Claude** (2026-12-26): **Porta de aço da frente refeita (0.5.3), pedido do Diego, no main.**
+
+- **Modelo novo:** `porta.glb` sai de `fontes_blender/portas/porta_enrolar.py` em três nós: `trilhos` (parado), `lamina` (uma só, o código repete) e `barra` (com as alças e a fechadura). Vale pra todos os ramos.
+- **Animação de verdade:** `Porta` corre as 38 lâminas pelo trilho e as enrola no eixo; antes ela só achatava o desenho. Sobe em 1,45 s, junto com o som, e desce acelerando e bate no chão.
+- **Encerrar o dia:** agora a porta desce **antes** do balanço (`Loja._baixar_porta`). Quem testar o fim do dia espera uns 2 s depois de `encerrar_dia`. Quem chama `_terminar_dia` direto pula a descida.
+- **Regra nova:** `porta.abrir(true)` e `porta.fechar(true)` põem a porta no lugar sem animar (chegar numa loja que já está aberta, virar o dia). Quem mudar uma medida no `.py` muda a igual em `porta.gd`.
+- **Falta:** ver num celular de verdade.
