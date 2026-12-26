@@ -1,0 +1,178 @@
+extends Node
+## A bancada de serviço de ponta a ponta: cada serviço de cada ramo jogado com o mouse, cliente que traz, espera, paga e sai, usado
+## examinado e negociado, encomendas do dia, prática e save.
+## godot --headless --fixed-fps 60 --path . res://tests/teste_oficina.tscn [-- <ramo> [facil|mestre]|regras|cliente]
+## (com --fixed-fps cada quadro vale 1/60 s e a máquina corre o que puder: o robô joga umas 10 vezes mais depressa)
+
+var ok := 0
+var falhas := 0
+var robo: RoboOficina
+
+
+func checar(cond: bool, nome: String) -> void:
+	if cond:
+		ok += 1
+	else:
+		falhas += 1
+		print("  FALHOU  ", nome)
+
+
+func _ready() -> void:
+	Dados.config["cidade"] = {"ligada": false, "perto": 170.0}
+	Dados.config["tutorial"] = false
+	Jogo.caminho_save = "user://teste_oficina_%d.json" % OS.get_process_id()
+	Laboratorio.save = "user://teste_oficina_lab_%d.json" % OS.get_process_id()
+	Engine.max_fps = 0
+	robo = RoboOficina.new()
+	add_child(robo)
+	var args := OS.get_cmdline_user_args()
+	if args.is_empty() or args.has("regras"):
+		_regras()
+	if args.is_empty() or args.has("cliente"):
+		await _cliente()
+	for ramo in ["esportes", "tecnologia", "geek", "roupas"]:
+		if args.has(ramo) or (args.is_empty() and Negocio.todos().has(ramo)):
+			await _servicos(ramo)
+	for a in [Jogo.caminho_save, Laboratorio.save]:
+		if FileAccess.file_exists(a):
+			DirAccess.remove_absolute(a)
+	print("%d/%d checagens da bancada passaram" % [ok, ok + falhas])
+	get_tree().quit(1 if falhas > 0 else 0)
+
+
+func _loja(ramo: String) -> LojaVarejo:
+	Laboratorio.comecar(ramo)
+	var l := Negocio.nova_loja() as LojaVarejo
+	add_child(l)
+	await robo.q(4)
+	return l
+
+
+func _servicos(ramo: String) -> void:
+	var l := await _loja(ramo)
+	var b := l.bancada_servico()
+	checar(b != null, ramo + ": a loja já vem com a bancada")
+	if b == null:
+		l.free()
+		return
+	var so := OS.get_cmdline_user_args()
+	l.process_mode = Node.PROCESS_MODE_DISABLED  # só a bancada anda: o teste termina em bem menos tempo
+	b.process_mode = Node.PROCESS_MODE_ALWAYS
+	for id: String in Servicos.do_ramo(ramo).keys().filter(func(i): return not so.has("so") or so.has(i)):
+		for d in ([0.0] if OS.get_cmdline_user_args().has("facil") else ([1.0] if OS.get_cmdline_user_args().has("mestre") else [0.0, 1.0])):
+			var t := Servicos.criar(id, d)
+			for p: Array in t["passos"]:
+				for c: String in ([str(p[1]["conjunto"])] if p[1].has("conjunto") else []):
+					checar(not MontagemOficina.conjunto(c)["pecas"].is_empty(), "%s: conjunto %s existe" % [id, c])
+			for k in ["", "_desc"]:
+				checar(Dados.textos.has("sv_%s%s" % [id, k]), "texto sv_%s%s" % [id, k])
+			var antes := Servicos.feitos(id)
+			var q0 := Engine.get_process_frames()
+			robo.tela = b.abrir(null, t)
+			robo.tela.process_mode = Node.PROCESS_MODE_ALWAYS
+			var fim: bool = await robo.jogar()
+			print("  %s dif %.0f: %s em %.1f s, notas %s" % [id, d, "ok" if fim else "PAROU", (Engine.get_process_frames() - q0) / 60.0, t["notas"]])
+			checar(fim, "%s (%s): chega ao fim%s" % [id, "fácil" if d == 0.0 else "mestre", "" if robo.falhou == "" else ", parou em " + robo.falhou])
+			if not fim:
+				robo.falhou = ""
+				l.fechar_tela()
+				continue
+			if d == 0.0:
+				checar(MiniJogo.NOTAS.find(Servicos.nota(t)) >= 1 and not (t["notas"] as Array).has("torto"), "%s: jogando bem, nota boa (%s %s)" % [id, Servicos.nota(t), t["notas"]])
+			if Servicos.servico(id)["quem"] == "usado":
+				checar(robo.tela._neg != null, id + ": chega na negociação")
+				robo.tela._oferta = robo.tela._neg.pede
+				robo.tela._oferecer()
+			checar(Servicos.feitos(id) == antes + 1, id + ": conta na prática")
+			l.fechar_tela()
+			await robo.q(2)
+			checar(get_viewport().get_camera_3d() != null and b.find_children("*", "MiniJogo", true, false).filter(func(x): return not x.is_queued_for_deletion()).is_empty(), id + ": limpa a bancada")
+	remove_child(l)
+	l.free()
+	Laboratorio.sair()
+
+
+func _cliente() -> void:
+	var l := await _loja("esportes")
+	Jogo.funcionarios.clear()
+	l.abrir_loja()
+	for quem in ["limpar_tenis", "skate_usado"]:
+		CmdOficina.chamar(l, quem)
+		var c := l.clientes[-1] as ClienteServico
+		checar(c != null and c.servico == quem, quem + ": entra um cliente de bancada")
+		for k in 1500:
+			await robo.q()
+			if c.estado == "esperando_servico" and c.chegou():
+				break
+		checar(c.estado == "esperando_servico" and c.chegou(), quem + ": chega na bancada")
+		var b := l.bancada_servico()
+		await robo.espera(1.0)
+		checar(b.esperando() == c and b._item != null, quem + ": o que ele trouxe aparece no tampo")
+		var antes: int = Jogo.registro["atendidos"]
+		l.jogador.esvaziar_mao()
+		b.interagir(l.jogador)
+		var t := l._tela_aberta as TelaOficina
+		checar(t != null and t.cliente == c and c.reservado, quem + ": a tela abre com ele")
+		(t.find_child("Aceitar", true, false) as Button).pressed.emit()
+		await robo.q(2)
+		robo.tela = t
+		checar(await robo.jogar(), quem + ": serviço feito")
+		if quem == "skate_usado":
+			t._oferta = 5.0
+			t._oferecer()
+			checar(not t._neg.fechou, "oferta de R$ 5 não cola")
+			var pedia := t._neg.pede
+			if t._neg.argumentos > 0:
+				t._neg.mostrar_defeito()
+				checar(t._neg.pede < pedia, "mostrar o defeito baixa o preço")
+			t._oferta = t._neg.pede
+			var caixa := Jogo.dinheiro
+			var u := Servicos.usados().size()
+			t._oferecer()
+			checar(Jogo.dinheiro < caixa and Servicos.usados().size() == u + 1, "comprou: sai dinheiro, entra o usado")
+		checar(int(Jogo.registro["atendidos"]) == antes + 1 and c.estado == "saindo", quem + ": conta como atendido e vai embora")
+		l.fechar_tela()
+		await robo.q(3)
+	Jogo.salvar()
+	var feitos := Servicos.feitos("limpar_tenis")
+	Jogo.carregar()
+	checar(Servicos.feitos("limpar_tenis") == feitos and Servicos.usados().size() >= 1, "prática e usados voltam do save")
+	# desiste se ninguém atende
+	CmdOficina.chamar(l, "encordoar")
+	var d := l.clientes[-1] as ClienteServico
+	d.global_position = l.bancada_servico().to_global(Vector3(0, 0, 1.4))
+	d.proximo()
+	d._rota.clear()
+	d.paciencia = -d.queda + 0.01
+	await robo.espera(0.4)
+	checar(d.estado == "saindo", "cansou de esperar: vai embora")
+	remove_child(l)
+	l.free()
+	Laboratorio.sair()
+
+
+func _regras() -> void:
+	Jogo.novo_jogo("mina", false, "esportes", {"preparo": "pronta"})
+	var e := Servicos.encomendas()
+	checar(e.size() == Servicos.POR_DIA and e == Servicos.encomendas(), "três encomendas, as mesmas o dia todo")
+	checar(e.all(func(x): return Servicos.liberado(x["id"])), "só as que ele já pode fazer")
+	checar(not Servicos.liberado("kit_time"), "o kit do time espera a prática")
+	var fraco := Servicos.valor("encher_bolas")
+	for k in 10:
+		Servicos.terminar({"id": "encher_bolas", "notas": ["bom"], "passos": []})
+	checar(Servicos.valor("encher_bolas") > fraco and Servicos.estrelas("encher_bolas") == 3, "prática paga mais")
+	checar(Servicos.liberado("kit_time"), "e abre os outros")
+	checar(Servicos.criar("encher_bolas")["passos"][0][1]["dif"] > 0.5, "e o minijogo fica mais esperto")
+	Jogo.dia += 1
+	checar(Servicos.encomendas().all(func(x): return not x["feito"]), "dia novo, encomendas novas")
+	var rng := RandomNumberGenerator.new()
+	var fechou := 0
+	for k in 300:
+		var n := PechinchaUsado.nova(200.0, 0.7, 2, rng)
+		checar(n.minimo < n.pede, "mínimo abaixo do pedido") if n.minimo >= n.pede else null
+		while not n.fechou and not n.foi_embora:
+			if n.argumentos > 0:
+				n.mostrar_defeito()
+			n.oferecer(n.pede * 0.86)
+		fechou += int(n.fechou)
+	checar(fechou > 150, "oferta razoável fecha na maioria das vezes (%d de 300)" % fechou)

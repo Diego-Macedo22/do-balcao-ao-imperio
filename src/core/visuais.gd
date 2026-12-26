@@ -3,6 +3,7 @@ extends Node
 ## Se o arquivo não existe, devolve um placeholder e anota o caminho em `faltando`.
 
 const CAMINHOS := {
+	"oficina": "res://assets/modelos/oficina/{id}.glb",
 	"produto": "res://assets/modelos/produtos/{ramo}/{id}.glb",
 	"loja": "res://assets/modelos/loja/{ramo}/{id}.glb",
 	"prop": "res://assets/modelos/props/{id}.glb",

@@ -17,6 +17,9 @@ const ACERTO := 0.9  # s do "Isso!" antes do próximo passo
 
 var loja: Loja
 var passo := 0
+var passos: Array = PASSOS
+var icones: Dictionary = ICONES
+var _agir: Button  # atalho do passo (abre a obra, o computador...)
 var _icone: TextureRect
 var _ok: Label
 var _pular: Button
@@ -94,6 +97,12 @@ func _montar_cartao() -> void:
 	v.add_child(_texto)
 	_ok = Tema.rotulo("", 17, Tema.SUCESSO.darkened(0.35))
 	v.add_child(_ok)
+	_agir = Tema.botao("", func(): atalho(id_passo()), Vector2(0, 52))
+	_agir.name = "Agir"
+	Tema.pintar_botao(_agir, Tema.SUCESSO.darkened(0.12))
+	_agir.focus_mode = Control.FOCUS_NONE
+	_agir.visible = false
+	v.add_child(_agir)
 	# embaixo: em que passo está (bolinhas) e a saída
 	var pe := HBoxContainer.new()
 	pe.add_theme_constant_override("separation", 5)
@@ -103,7 +112,7 @@ func _montar_cartao() -> void:
 	_bolinhas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_bolinhas.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pe.add_child(_bolinhas)
-	for i in PASSOS.size() - 1:
+	for i in passos.size() - 1:
 		_bolinhas.add_child(_Bolinha.new())
 	_pular = Tema.botao(Dados.t("tut_pular"), pular_tutorial, Vector2(0, 52))
 	_pular.name = "Pular"
@@ -115,7 +124,7 @@ func _montar_cartao() -> void:
 
 
 func id_passo() -> String:
-	return PASSOS[mini(passo, PASSOS.size() - 1)]
+	return passos[mini(passo, passos.size() - 1)]
 
 
 func _mostrar() -> void:
@@ -136,15 +145,18 @@ func _escrever() -> void:
 	for i in _bolinhas.get_child_count():
 		(_bolinhas.get_child(i) as _Bolinha).definir(1 if i < passo else (0 if i > passo else 2))
 	if _festa > 0.0:
+		_agir.visible = false
 		_titulo.text = Dados.t("dica_feito")
 		_icone.texture = Visuais.icone("certo")
 		return
 	_titulo.text = Dados.t("tut_%s_t" % id)
-	_icone.texture = Visuais.icone(ICONES[id])
+	_icone.texture = Visuais.icone(icones[id])
 	var chave := "tut_" + id
 	_texto.text = Dados.t(chave + "_toque") if Jogo.usar_toque() and Dados.textos.has(chave + "_toque") else Dados.t(chave)
 	_ok.visible = id != "fim"
 	_ok.text = "✔ " + Dados.t("tut_%s_ok" % id)
+	_agir.visible = Dados.textos.has("tut_%s_agir" % id)
+	_agir.text = Dados.t("tut_%s_agir" % id) if _agir.visible else ""
 	_cartao.offset_top = loja.hud.topo_dos_cartoes()
 	_cartao.size = Vector2.ZERO
 
@@ -240,6 +252,11 @@ func _process(delta: float) -> void:
 	if alvo != null:
 		_seta.global_position = alvo + Vector3.UP * (0.12 * absf(sin(_t * 4.0)))
 	_cartao.visible = loja._tela_aberta == null or loja._tela_aberta is TelaComputador
+
+
+## O botão do cartão (só alguns passos têm).
+func atalho(_id: String) -> void:
+	pass
 
 
 func pular_tutorial() -> void:

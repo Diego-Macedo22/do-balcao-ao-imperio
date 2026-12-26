@@ -1,0 +1,377 @@
+class_name TelaOficina
+extends TelaBase
+## A tela da bancada de serviço: escolhe a encomenda (ou atende quem está esperando), joga os passos no PalcoMini e recebe.
+## Usado: examina, testa e negocia o preço.
+
+var bancada: BancadaServico
+var cliente: ClienteServico
+var trabalho: Dictionary = {}
+var palco: PalcoMini
+var _ui: Dictionary = {}
+var _camera: Camera3D
+var _barra: HFlowContainer
+var _n_op := -1
+var _neg: PechinchaUsado
+var _oferta := 0.0
+var _resposta := ""
+var _usado: Dictionary = {}  # restaurando este
+
+
+func montar() -> void:
+	_fundo.color = Color(0, 0, 0, 0.0)
+	conteudo.custom_minimum_size.x = 760
+	var lado := VBoxContainer.new()
+	add_child(lado)
+	_ui = {"lado": lado}
+	_barra = HFlowContainer.new()
+	_barra.name = "Opcoes"
+	_barra.alignment = FlowContainer.ALIGNMENT_CENTER
+	_barra.add_theme_constant_override("h_separation", 12)
+	_barra.add_theme_constant_override("v_separation", 10)
+	_barra.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_barra.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_barra.offset_left = 40
+	_barra.offset_right = -40
+	_barra.offset_bottom = -18
+	_barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_barra)
+
+
+func _ready() -> void:
+	super._ready()
+	_camera = PalcoMini.de_verdade(get_viewport().get_camera_3d())
+	if not trabalho.is_empty():
+		_jogar()
+	elif cliente != null:
+		_recado_do_cliente()
+	else:
+		_lista()
+
+
+# --- Escolher -------------------------------------------------------------------------------------
+
+func _painel(sim: bool) -> void:
+	_centro.visible = sim
+	_encaixar.call_deferred()
+
+
+func _estrelas(n: int) -> String:
+	return "★".repeat(n) + "☆".repeat(4 - n)
+
+
+func _lista() -> void:
+	_painel(true)
+	limpar_conteudo()
+	titulo.text = Dados.t("of_titulo")
+	var rol := AppKit.rolagem(conteudo)
+	(rol.get_parent() as Control).custom_minimum_size = Vector2(760, 460)
+	var enc := Servicos.encomendas()
+	if enc.all(func(e): return e["feito"]):
+		rol.add_child(AppKit.paragrafo(Dados.t("of_sem_encomenda"), 20))
+	for e: Dictionary in enc:
+		_cartao(rol, e)
+	for u: Dictionary in Servicos.usados():
+		if u["novo"]:
+			continue
+		var c := AppKit.cartao(rol, Color("#E7F0E2"))
+		var h := AppKit.linha(c, 12)
+		var v := AppKit.coluna(h, 2)
+		v.add_child(AppKit.rot(Dados.t("of_restaurar", {"nome": Dados.t(str(u["nome"]))}), 22))
+		v.add_child(AppKit.paragrafo(Dados.t("of_restaurar_sub", {"v": Dados.reais(float(u["vale"]))}), 16, Tema.fraco(0.8)))
+		AppKit.botao(h, Dados.t("of_fazer"), _restaurar.bind(u), Tema.SUCESSO, Vector2(150, 58), 20)
+
+
+func _cartao(pai: Control, e: Dictionary) -> void:
+	var id := str(e["id"])
+	var s := Servicos.servico(id)
+	var c := AppKit.cartao(pai)
+	var h := AppKit.linha(c, 12)
+	var v := AppKit.coluna(h, 2)
+	v.add_child(AppKit.rot(Servicos.nome(id), 22, Tema.DESTAQUE if not e["feito"] else Tema.fraco(0.5)))
+	v.add_child(AppKit.paragrafo(Dados.t("sv_%s_desc" % id), 16, Tema.fraco(0.85)))
+	v.add_child(AppKit.rot("%s   %s" % [_estrelas(Servicos.estrelas(id)), "R$ " + Dados.reais(Servicos.valor(id)) if s["quem"] != "usado" else Dados.t("of_negociar")], 17, AppKit.VERDE))
+	var b := AppKit.botao(h, Dados.t("of_feito" if e["feito"] else "of_fazer"), func():
+		trabalho = Servicos.criar(id)
+		trabalho["encomenda"] = e
+		_jogar(), Tema.SUCESSO, Vector2(150, 58), 20)
+	b.name = "Fazer_" + id
+	b.disabled = e["feito"]
+
+
+func _recado_do_cliente() -> void:
+	_painel(true)
+	limpar_conteudo()
+	var id := cliente.servico
+	titulo.text = "#%d · %s" % [cliente.numero, cliente.nome_perfil()]
+	var c := AppKit.cartao(conteudo)
+	c.add_child(AppKit.paragrafo("“%s”" % cliente.fala_do_servico(), 24, Tema.DESTAQUE))
+	c.add_child(AppKit.paragrafo(Dados.t("sv_%s_desc" % id), 18, Tema.fraco(0.85)))
+	if not cliente.quer_vender():
+		c.add_child(AppKit.rot("%s   R$ %s" % [_estrelas(Servicos.estrelas(id)), Dados.reais(Servicos.valor(id))], 20, AppKit.VERDE))
+	var h := AppKit.linha(conteudo, 12)
+	AppKit.botao(h, Dados.t("of_aceitar"), func():
+		trabalho = Servicos.criar(id)
+		_jogar(), Tema.SUCESSO, Vector2(300, 70), 24).name = "Aceitar"
+	AppKit.botao(h, Dados.t("of_ver_encomendas"), func():
+		cliente.reservado = false
+		cliente = null
+		_lista(), Tema.CREME, Vector2(300, 70), 20)
+
+
+func _restaurar(u: Dictionary) -> void:
+	_usado = u
+	trabalho = {"id": "", "passos": [["esfregar", {"n": 7, "ferramenta": "pano", "cor": "#6B5A48", "base": str(u.get("modelo", "caixa_presente"))}]], "notas": [], "i": 0, "dif": 0.4}
+	_jogar()
+
+
+# --- Jogar ----------------------------------------------------------------------------------------
+
+func _jogar() -> void:
+	_painel(false)
+	bancada.livre(true)
+	if loja.hud != null:
+		loja.hud.mostrar_tickets(false)
+		var mods := loja.hud.get_node_or_null("BotaoMods") as Control
+		if mods != null:
+			mods.visible = false
+	_seguir()
+
+
+func _seguir() -> void:
+	var i := int(trabalho["i"])
+	if i >= trabalho["passos"].size():
+		_acabou()
+		return
+	var p: Array = trabalho["passos"][i]
+	var m := Servicos.mini(p[0])
+	m.passo = "of_" + p[0]
+	m.cfg = p[1]
+	var velho := palco
+	palco = PalcoMini.new()
+	palco.volta = _camera if is_instance_valid(_camera) else null
+	palco.iniciar(self, _ui, bancada, m)
+	m.tapete()
+	if velho != null:
+		velho.sair()
+	palco.acabou.connect(_passou)
+
+
+func _passou(nota: String) -> void:
+	if _fechando:
+		return
+	trabalho["notas"].append(nota)
+	trabalho["i"] = int(trabalho["i"]) + 1
+	_seguir()
+
+
+func _process(_delta: float) -> void:
+	var ops: Array = palco.mini.opcoes() if palco != null and is_instance_valid(palco) and is_instance_valid(palco.mini) and palco.mini is MiniOficina else []
+	if ops.size() == _n_op:
+		return
+	_n_op = ops.size()
+	Forma.remover_filhos(_barra)
+	for i in ops.size():
+		var b := Tema.botao(str(ops[i][0]), func(): palco.mini.escolher(i), Vector2(190, 68))
+		Tema.letra(b, 21)
+		Tema.pintar_botao(b, Tema.DESTAQUE)
+		b.focus_mode = Control.FOCUS_NONE
+		b.name = "Op_%d" % i
+		_barra.add_child(b)
+
+
+## Fecha o palco e volta a mostrar a loja (o painel do fim fica por cima dela).
+func _tirar_palco() -> void:
+	if palco != null and is_instance_valid(palco):
+		palco.sair()
+	palco = null
+
+
+func _acabou() -> void:
+	_tirar_palco()
+	if not _usado.is_empty():
+		Servicos.restaurar(_usado, Servicos.nota(trabalho))
+		Eventos.avisar(Dados.t("of_restaurou", {"nome": Dados.t(str(_usado["nome"])), "v": Dados.reais(float(_usado["vale"]))}), "bom")
+		_usado = {}
+		_lista()
+		return
+	if str(Servicos.servico(trabalho["id"]).get("quem", "")) == "usado":
+		_negociar()
+		return
+	var n := Servicos.nota(trabalho)
+	var paga := Servicos.terminar(trabalho)
+	if cliente != null and is_instance_valid(cliente):
+		cliente.servico_pronto(n, paga)
+		cliente = null
+	else:
+		Jogo.receber(paga)
+		if trabalho.has("encomenda") and not Jogo.demo:
+			trabalho["encomenda"]["feito"] = true
+	Visuais.tocar("caixa_registradora", -4.0)
+	_resultado(n, paga)
+
+
+func _resultado(n: String, paga: float) -> void:
+	_painel(true)
+	limpar_conteudo()
+	titulo.text = Dados.t("chef_nota_" + n)
+	var id := str(trabalho["id"])
+	var c := AppKit.cartao(conteudo)
+	c.add_child(AppKit.rot(Servicos.nome(id), 24, Tema.DESTAQUE))
+	for i in trabalho["passos"].size():
+		AppKit.par(c, Dados.t("mini_of_" + str(trabalho["passos"][i][0])), Dados.t("mira_" + str(trabalho["notas"][i])), Tema.TEXTO, 19)
+	AppKit.par(c, Dados.t("of_recebeu"), "R$ " + Dados.reais(paga), AppKit.VERDE, 24)
+	AppKit.par(c, Dados.t("of_sua_pratica"), _estrelas(Servicos.estrelas(id)), Tema.DESTAQUE, 22)
+	var h := AppKit.linha(conteudo, 12)
+	AppKit.botao(h, Dados.t("of_outra"), _lista, Tema.CREME, Vector2(300, 66), 22).name = "Outra"
+	AppKit.botao(h, Dados.t("fechar"), fechar, Tema.SUCESSO, Vector2(300, 66), 22).name = "Pronto"
+
+
+# --- Negociar -------------------------------------------------------------------------------------
+
+## O estado de verdade do usado (0 a 1) e quantos argumentos o jogador juntou examinando.
+func _estado_do_usado() -> Array:
+	var e := 1.0
+	var achou := 0
+	for p: Array in trabalho["passos"]:
+		var cfg: Dictionary = p[1]
+		match p[0]:
+			"lupa":
+				e -= 0.09 * int(cfg.get("marcas", 0))
+				achou += int(cfg.get("achou", 0))
+			"teste":
+				e -= {"perfeito": 0.0, "chiado": 0.35, "trava": 0.5, "nao_liga": 0.7}[cfg["boot"]]
+				achou += int(cfg["boot"] != "perfeito" and cfg.get("veredito", "") == cfg["boot"]) * 2
+			"conferir":
+				e -= 0.0 if cfg["resposta"] == "completo" else 0.18
+				achou += int(cfg["resposta"] != "completo" and cfg.get("veredito", "") == cfg["resposta"])
+	return [clampf(e, 0.15, 1.0), achou]
+
+
+func _negociar() -> void:
+	var s := Servicos.servico(trabalho["id"])
+	var est := _estado_do_usado()
+	_neg = PechinchaUsado.nova(float(s.get("vale", 100)), est[0], est[1], loja._rng)
+	_oferta = snappedf(_neg.pede * 0.6, 5.0)
+	_resposta = Dados.t("of_neg_pede", {"v": Dados.reais(_neg.pede)})
+	_tela_negocio()
+
+
+func _tela_negocio() -> void:
+	_painel(true)
+	limpar_conteudo()
+	titulo.text = Dados.t("of_neg_titulo")
+	var c := AppKit.cartao(conteudo)
+	c.add_child(AppKit.paragrafo("“%s”" % _resposta, 24, Tema.DESTAQUE))
+	c.add_child(AppKit.rot("%s   %s" % [Dados.t("of_neg_jeito_" + _neg.jeito), "❤".repeat(maxi(_neg.paciencia, 0))], 18, Tema.fraco(0.8)))
+	var a := AppKit.cartao(conteudo, Color("#DCEBF7"))
+	for i in trabalho["passos"].size():
+		AppKit.par(a, Dados.t("mini_of_" + str(trabalho["passos"][i][0])), _laudo(trabalho["passos"][i]), Tema.TEXTO, 18)
+	# quem examinou bem sabe quanto vale; quem passou batido vê uma faixa larga
+	var folga: float = {"perfeito": 0.05, "bom": 0.16, "torto": 0.32}[Servicos.nota(trabalho)]
+	AppKit.par(a, Dados.t("of_neg_vale"), "R$ %s a %s" % [Dados.reais(roundf(_neg.vale * (1.0 - folga))), Dados.reais(roundf(_neg.vale * (1.0 + folga)))], AppKit.VERDE, 20)
+	if _neg.fechou or _neg.foi_embora:
+		AppKit.botao(conteudo, Dados.t("fechar"), fechar, Tema.SUCESSO, Vector2(300, 66), 22).name = "Pronto"
+		return
+	var h := AppKit.linha(conteudo, 10)
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	for d in [-25.0, -5.0, 0.0, 5.0, 25.0]:
+		if d == 0.0:
+			var l := AppKit.rot("R$ " + Dados.reais(_oferta), 32, Tema.DESTAQUE)
+			l.custom_minimum_size.x = 200
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			h.add_child(l)
+		else:
+			AppKit.botao(h, "%+d" % int(d), func():
+				_oferta = clampf(_oferta + d, 5.0, _neg.pede)
+				_tela_negocio(), Tema.CREME, Vector2(92, 62), 24)
+	var h2 := AppKit.linha(conteudo, 10)
+	AppKit.botao(h2, Dados.t("of_neg_oferecer"), _oferecer, Tema.SUCESSO, Vector2(230, 66), 22).name = "Oferecer"
+	var b := AppKit.botao(h2, Dados.t("of_neg_defeito", {"n": _neg.argumentos}), func():
+		_neg.mostrar_defeito()
+		_oferta = minf(_oferta, _neg.pede)
+		_resposta = Dados.t("of_neg_viu", {"v": Dados.reais(_neg.pede)})
+		_tela_negocio(), Tema.DESTAQUE, Vector2(280, 66), 19)
+	b.name = "Defeito"
+	b.disabled = _neg.argumentos <= 0
+	AppKit.botao(h2, Dados.t("of_neg_nao"), func(): _fim_negocio(false), Tema.CREME, Vector2(220, 66), 19).name = "Recusar"
+
+
+func _laudo(p: Array) -> String:
+	var cfg: Dictionary = p[1]
+	match p[0]:
+		"lupa": return Dados.t("of_achados", {"n": int(cfg.get("achou", 0))})
+		"teste": return Dados.t("of_boot_" + str(cfg.get("veredito", "perfeito")))
+		"conferir": return Dados.t("of_caixa_" + str(cfg.get("veredito", "completo")))
+	return ""
+
+
+func _oferecer() -> void:
+	if Jogo.dinheiro < _oferta:
+		Eventos.avisar(Dados.t("sem_dinheiro"), "ruim")
+		return
+	var r := _neg.oferecer(_oferta)
+	_resposta = Dados.t("of_neg_" + r, {"v": Dados.reais(_neg.pede)})
+	if r == "aceitou":
+		_fim_negocio(true)
+	elif r == "embora":
+		_fim_negocio(false)
+	else:
+		Visuais.tocar("resmungo_bravo" if r == "ofendido" else "resmungo_medio", -6.0)
+	_tela_negocio()
+
+
+func _fim_negocio(comprou: bool) -> void:
+	if comprou:
+		Jogo.gastar(_oferta)
+		Servicos.guardar_usado("sv_%s_item" % trabalho["id"], _neg.vale)
+		Servicos.terminar(trabalho)
+		Visuais.tocar("caixa_registradora", -4.0)
+	else:
+		_neg.foi_embora = true
+		_resposta = Dados.t("of_neg_embora")
+	if cliente != null and is_instance_valid(cliente):
+		cliente.negocio_fechado(4.2 if comprou else 3.2)
+		cliente = null
+	_tela_negocio()
+
+
+# --- Entrada e saída ------------------------------------------------------------------------------
+
+func _sobre_opcao(p: Vector2) -> bool:
+	return _barra.get_children().any(func(b): return not b.is_queued_for_deletion() and (b as Control).get_global_rect().has_point(p))
+
+
+func _input(event: InputEvent) -> void:
+	if palco == null or _fechando or (event is InputEventMouseButton and event.pressed and _sobre_opcao(event.position)):
+		return
+	if palco.entrada(event):
+		get_viewport().set_input_as_handled()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pausa"):
+		get_viewport().set_input_as_handled()
+		fechar()
+
+
+func fechar() -> void:
+	_guardar()
+	super.fechar()
+
+
+func _guardar() -> void:
+	_tirar_palco()
+	if loja != null and is_instance_valid(loja) and loja.hud != null:
+		loja.hud.mostrar_tickets(true)
+		var mods := loja.hud.get_node_or_null("BotaoMods") as Control
+		if mods != null:
+			mods.visible = true
+	if is_instance_valid(bancada):
+		bancada.livre(false)
+	if cliente != null and is_instance_valid(cliente):
+		cliente.reservado = false
+	cliente = null
+
+
+func _exit_tree() -> void:
+	_guardar()

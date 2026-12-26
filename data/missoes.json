@@ -1,0 +1,1170 @@
+{
+ "_doc": "Gerado por fontes_dados/mundo.py (mude lá). Ver src/mundo/missoes.gd.",
+ "numeros": {
+  "ativas_max": 3,
+  "ofertas_max": 4,
+  "ofertas_cidade": 2,
+  "repete_dias": 3,
+  "perto": [
+   14,
+   45,
+   70
+  ],
+  "entrega": [
+   45,
+   110
+  ],
+  "achar": [
+   18,
+   60
+  ],
+  "pontos": [
+   16,
+   80
+  ],
+  "folga_entrega": 1.9,
+  "evento_dia": 2,
+  "evento_chance": 0.7,
+  "evento_janela": [
+   0.12,
+   0.62
+  ]
+ },
+ "gente": {
+  "cida": {
+   "nome": "Dona Cida",
+   "modelo": "cliente_normal_30"
+  },
+  "tunico": {
+   "nome": "Seu Tunico",
+   "modelo": "cliente_normal_14"
+  },
+  "jorge": {
+   "nome": "Jorge",
+   "modelo": "cliente_normal_25"
+  },
+  "lia": {
+   "nome": "Lia",
+   "modelo": "cliente_normal_13"
+  },
+  "nina": {
+   "nome": "Nina",
+   "modelo": "cliente_normal_28"
+  },
+  "ze": {
+   "nome": "Capitão Zé",
+   "modelo": "cliente_normal_10"
+  },
+  "rafa": {
+   "nome": "Rafa",
+   "modelo": "cliente_normal_26"
+  },
+  "dante": {
+   "nome": "Dante",
+   "modelo": "cliente_normal_18"
+  },
+  "mel": {
+   "nome": "Mel",
+   "modelo": "cliente_normal_23"
+  },
+  "teco": {
+   "nome": "Teco",
+   "modelo": "cliente_normal_22"
+  },
+  "elias": {
+   "nome": "Professor Elias",
+   "modelo": "cliente_normal_8"
+  },
+  "yara": {
+   "nome": "Yara",
+   "modelo": "cliente_normal_3"
+  },
+  "bia": {
+   "nome": "Bia",
+   "modelo": "fixo"
+  },
+  "enzo": {
+   "nome": "Enzo",
+   "modelo": "fixo"
+  },
+  "bruno": {
+   "nome": "Bruno",
+   "modelo": "fixo"
+  },
+  "gabi": {
+   "nome": "Gabi",
+   "modelo": "fixo"
+  },
+  "cabo_nunes": {
+   "nome": "Cabo Nunes",
+   "modelo": "fixo"
+  },
+  "seu_otavio": {
+   "nome": "Seu Otávio",
+   "modelo": "fixo"
+  }
+ },
+ "missoes": {
+  "marmita": {
+   "cat": "entrega",
+   "ramos": [
+    "lanchonete"
+   ],
+   "nivel": 1,
+   "quem": "cida",
+   "obj": {
+    "tipo": "entrega",
+    "para": "tunico",
+    "coisa": "marmita"
+   },
+   "premio": {
+    "dinheiro": 45,
+    "xp": 20
+   }
+  },
+  "receita_vo": {
+   "cat": "achar",
+   "ramos": [
+    "lanchonete"
+   ],
+   "nivel": 1,
+   "quem": "bia",
+   "obj": {
+    "tipo": "achar",
+    "coisa": "caderno"
+   },
+   "premio": {
+    "dinheiro": 60,
+    "xp": 25,
+    "figurinha": true
+   }
+  },
+  "time_varzea": {
+   "cat": "atender",
+   "ramos": [
+    "lanchonete"
+   ],
+   "nivel": 1,
+   "quem": "bruno",
+   "obj": {
+    "tipo": "atender",
+    "meta": 5,
+    "nota": 4
+   },
+   "premio": {
+    "dinheiro": 70,
+    "xp": 30
+   }
+  },
+  "prato_limpo": {
+   "cat": "ajudar",
+   "ramos": [
+    "lanchonete"
+   ],
+   "nivel": 1,
+   "quem": "seu_otavio",
+   "obj": {
+    "tipo": "limpeza",
+    "meta": 4
+   },
+   "premio": {
+    "dinheiro": 50,
+    "xp": 20
+   }
+  },
+  "lanche_perfeito": {
+   "cat": "atender",
+   "ramos": [
+    "lanchonete"
+   ],
+   "nivel": 2,
+   "quem": "gabi",
+   "obj": {
+    "tipo": "feito",
+    "chave": "perfeitos",
+    "meta": 3
+   },
+   "premio": {
+    "dinheiro": 80,
+    "xp": 35
+   }
+  },
+  "panfleto_combo": {
+   "cat": "pontos",
+   "ramos": [
+    "lanchonete"
+   ],
+   "nivel": 1,
+   "quem": "lia",
+   "obj": {
+    "tipo": "pontos",
+    "meta": 4,
+    "coisa": "panfleto"
+   },
+   "premio": {
+    "dinheiro": 55,
+    "xp": 25
+   }
+  },
+  "bola_perdida": {
+   "cat": "achar",
+   "ramos": [
+    "esportes"
+   ],
+   "nivel": 1,
+   "quem": "teco",
+   "obj": {
+    "tipo": "achar",
+    "coisa": "bola"
+   },
+   "premio": {
+    "dinheiro": 60,
+    "xp": 25,
+    "figurinha": true
+   }
+  },
+  "uniformes": {
+   "cat": "entrega",
+   "ramos": [
+    "esportes"
+   ],
+   "nivel": 1,
+   "quem": "bruno",
+   "obj": {
+    "tipo": "entrega",
+    "para": "rafa",
+    "coisa": "uniformes"
+   },
+   "premio": {
+    "dinheiro": 60,
+    "xp": 25
+   }
+  },
+  "escolinha": {
+   "cat": "vender",
+   "ramos": [
+    "esportes"
+   ],
+   "nivel": 1,
+   "quem": "jorge",
+   "obj": {
+    "tipo": "vender",
+    "setor": "futebol",
+    "meta": 3
+   },
+   "premio": {
+    "dinheiro": 80,
+    "xp": 30
+   }
+  },
+  "corrida_bairro": {
+   "cat": "vender",
+   "ramos": [
+    "esportes"
+   ],
+   "nivel": 1,
+   "quem": "mel",
+   "obj": {
+    "tipo": "vender",
+    "setor": "corrida",
+    "meta": 3
+   },
+   "premio": {
+    "dinheiro": 80,
+    "xp": 30
+   }
+  },
+  "treino_agil": {
+   "cat": "ajudar",
+   "ramos": [
+    "esportes"
+   ],
+   "nivel": 1,
+   "quem": "rafa",
+   "obj": {
+    "tipo": "ajudar",
+    "mini": "setas"
+   },
+   "premio": {
+    "dinheiro": 50,
+    "xp": 25
+   }
+  },
+  "rota_corrida": {
+   "cat": "pontos",
+   "ramos": [
+    "esportes"
+   ],
+   "nivel": 2,
+   "quem": "dante",
+   "obj": {
+    "tipo": "pontos",
+    "meta": 4,
+    "coisa": "placa"
+   },
+   "premio": {
+    "dinheiro": 60,
+    "xp": 25
+   }
+  },
+  "fone_salvador": {
+   "cat": "entrega",
+   "ramos": [
+    "tecnologia"
+   ],
+   "nivel": 1,
+   "quem": "enzo",
+   "obj": {
+    "tipo": "entrega",
+    "para": "dante",
+    "coisa": "fone"
+   },
+   "premio": {
+    "dinheiro": 60,
+    "xp": 25
+   }
+  },
+  "senhas": {
+   "cat": "achar",
+   "ramos": [
+    "tecnologia"
+   ],
+   "nivel": 1,
+   "quem": "elias",
+   "obj": {
+    "tipo": "achar",
+    "coisa": "caderno"
+   },
+   "premio": {
+    "dinheiro": 60,
+    "xp": 25,
+    "figurinha": true
+   }
+  },
+  "noite_games": {
+   "cat": "vender",
+   "ramos": [
+    "tecnologia"
+   ],
+   "nivel": 1,
+   "quem": "teco",
+   "obj": {
+    "tipo": "vender",
+    "setor": "games",
+    "meta": 2
+   },
+   "premio": {
+    "dinheiro": 80,
+    "xp": 30
+   }
+  },
+  "cabos_soltos": {
+   "cat": "vender",
+   "ramos": [
+    "tecnologia"
+   ],
+   "nivel": 1,
+   "quem": "yara",
+   "obj": {
+    "tipo": "vender",
+    "setor": "cabos",
+    "meta": 3
+   },
+   "premio": {
+    "dinheiro": 65,
+    "xp": 25
+   }
+  },
+  "sinal_torre": {
+   "cat": "foto",
+   "ramos": [
+    "tecnologia"
+   ],
+   "nivel": 1,
+   "quem": "dante",
+   "obj": {
+    "tipo": "foto",
+    "lugar": "artdeco"
+   },
+   "premio": {
+    "dinheiro": 60,
+    "xp": 25
+   }
+  },
+  "conserto_urgente": {
+   "cat": "servico",
+   "ramos": [
+    "tecnologia"
+   ],
+   "nivel": 1,
+   "quem": "gabi",
+   "obj": {
+    "tipo": "servico",
+    "meta": 2
+   },
+   "premio": {
+    "dinheiro": 90,
+    "xp": 35
+   }
+  },
+  "caixa_colecao": {
+   "cat": "entrega",
+   "ramos": [
+    "geek"
+   ],
+   "nivel": 1,
+   "quem": "nina",
+   "obj": {
+    "tipo": "entrega",
+    "para": "elias",
+    "coisa": "colecao"
+   },
+   "premio": {
+    "dinheiro": 60,
+    "xp": 25
+   }
+  },
+  "ficha_mestre": {
+   "cat": "achar",
+   "ramos": [
+    "geek"
+   ],
+   "nivel": 1,
+   "quem": "ze",
+   "obj": {
+    "tipo": "achar",
+    "coisa": "caderno"
+   },
+   "premio": {
+    "dinheiro": 60,
+    "xp": 25,
+    "figurinha": true
+   }
+  },
+  "clube_leitura": {
+   "cat": "vender",
+   "ramos": [
+    "geek"
+   ],
+   "nivel": 1,
+   "quem": "lia",
+   "obj": {
+    "tipo": "vender",
+    "setor": "mangas",
+    "meta": 3
+   },
+   "premio": {
+    "dinheiro": 75,
+    "xp": 30
+   }
+  },
+  "ensaio_palco": {
+   "cat": "ajudar",
+   "ramos": [
+    "geek"
+   ],
+   "nivel": 1,
+   "quem": "bia",
+   "obj": {
+    "tipo": "ajudar",
+    "mini": "setas"
+   },
+   "premio": {
+    "dinheiro": 50,
+    "xp": 25
+   }
+  },
+  "cartaz_torneio": {
+   "cat": "pontos",
+   "ramos": [
+    "geek"
+   ],
+   "nivel": 1,
+   "quem": "teco",
+   "obj": {
+    "tipo": "pontos",
+    "meta": 4,
+    "coisa": "cartaz"
+   },
+   "premio": {
+    "dinheiro": 55,
+    "xp": 25
+   }
+  },
+  "vestido_festa": {
+   "cat": "entrega",
+   "ramos": [
+    "roupas"
+   ],
+   "nivel": 1,
+   "quem": "cida",
+   "obj": {
+    "tipo": "entrega",
+    "para": "yara",
+    "coisa": "vestido"
+   },
+   "premio": {
+    "dinheiro": 60,
+    "xp": 25
+   }
+  },
+  "foto_catalogo": {
+   "cat": "foto",
+   "ramos": [
+    "roupas"
+   ],
+   "nivel": 1,
+   "quem": "mel",
+   "obj": {
+    "tipo": "foto",
+    "lugar": "fonte"
+   },
+   "premio": {
+    "dinheiro": 60,
+    "xp": 25
+   }
+  },
+  "guarda_roupa_novo": {
+   "cat": "vender",
+   "ramos": [
+    "roupas"
+   ],
+   "nivel": 1,
+   "quem": "jorge",
+   "obj": {
+    "tipo": "vender",
+    "setor": "",
+    "meta": 4
+   },
+   "premio": {
+    "dinheiro": 80,
+    "xp": 30
+   }
+  },
+  "passarela": {
+   "cat": "ajudar",
+   "ramos": [
+    "roupas"
+   ],
+   "nivel": 1,
+   "quem": "bia",
+   "obj": {
+    "tipo": "ajudar",
+    "mini": "setas"
+   },
+   "premio": {
+    "dinheiro": 50,
+    "xp": 25
+   }
+  },
+  "ajuste_fino": {
+   "cat": "servico",
+   "ramos": [
+    "roupas"
+   ],
+   "nivel": 1,
+   "quem": "seu_otavio",
+   "obj": {
+    "tipo": "servico",
+    "meta": 2
+   },
+   "premio": {
+    "dinheiro": 90,
+    "xp": 35
+   }
+  },
+  "gato": {
+   "cat": "achar",
+   "ramos": [
+    "todos"
+   ],
+   "nivel": 1,
+   "quem": "nina",
+   "obj": {
+    "tipo": "achar",
+    "coisa": "gato"
+   },
+   "premio": {
+    "dinheiro": 50,
+    "xp": 25,
+    "movel": "arranjo_flores"
+   }
+  },
+  "carteira": {
+   "cat": "achar",
+   "ramos": [
+    "todos"
+   ],
+   "nivel": 1,
+   "quem": "seu_otavio",
+   "obj": {
+    "tipo": "achar",
+    "coisa": "carteira"
+   },
+   "premio": {
+    "dinheiro": 70,
+    "xp": 25
+   }
+  },
+  "pneu_murcho": {
+   "cat": "ajudar",
+   "ramos": [
+    "todos"
+   ],
+   "nivel": 1,
+   "quem": "teco",
+   "obj": {
+    "tipo": "ajudar",
+    "mini": "bomba"
+   },
+   "premio": {
+    "dinheiro": 40,
+    "xp": 20
+   }
+  },
+  "festa_rua": {
+   "cat": "pontos",
+   "ramos": [
+    "todos"
+   ],
+   "nivel": 1,
+   "quem": "lia",
+   "obj": {
+    "tipo": "pontos",
+    "meta": 4,
+    "coisa": "cartaz"
+   },
+   "premio": {
+    "dinheiro": 50,
+    "xp": 25
+   }
+  },
+  "remedio": {
+   "cat": "entrega",
+   "ramos": [
+    "todos"
+   ],
+   "nivel": 1,
+   "quem": "elias",
+   "obj": {
+    "tipo": "entrega",
+    "para": "cida",
+    "coisa": "remedio"
+   },
+   "premio": {
+    "dinheiro": 50,
+    "xp": 25
+   }
+  },
+  "foto_fonte": {
+   "cat": "foto",
+   "ramos": [
+    "todos"
+   ],
+   "nivel": 1,
+   "quem": "gabi",
+   "obj": {
+    "tipo": "foto",
+    "lugar": "fonte"
+   },
+   "premio": {
+    "dinheiro": 40,
+    "xp": 20
+   }
+  },
+  "foto_parque": {
+   "cat": "foto",
+   "ramos": [
+    "todos"
+   ],
+   "nivel": 2,
+   "quem": "gabi",
+   "obj": {
+    "tipo": "foto",
+    "lugar": "parquinho"
+   },
+   "premio": {
+    "dinheiro": 70,
+    "xp": 30
+   }
+  },
+  "foto_praia": {
+   "cat": "foto",
+   "ramos": [
+    "todos"
+   ],
+   "nivel": 2,
+   "quem": "ze",
+   "obj": {
+    "tipo": "foto",
+    "lugar": "quiosque"
+   },
+   "premio": {
+    "dinheiro": 80,
+    "xp": 35,
+    "figurinha": true
+   }
+  },
+  "foto_estadio": {
+   "cat": "foto",
+   "ramos": [
+    "todos"
+   ],
+   "nivel": 3,
+   "quem": "bruno",
+   "obj": {
+    "tipo": "foto",
+    "lugar": "estadio"
+   },
+   "premio": {
+    "dinheiro": 110,
+    "xp": 40
+   }
+  },
+  "ronda": {
+   "cat": "pontos",
+   "ramos": [
+    "todos"
+   ],
+   "nivel": 2,
+   "quem": "cabo_nunes",
+   "obj": {
+    "tipo": "pontos",
+    "meta": 5,
+    "coisa": "ronda"
+   },
+   "premio": {
+    "dinheiro": 75,
+    "xp": 35
+   }
+  }
+ },
+ "desafios": {
+  "atender": {
+   "ramos": [
+    "todos"
+   ],
+   "conta": "atender",
+   "filtro": {},
+   "meta": [
+    6,
+    12,
+    18
+   ],
+   "premio": {
+    "dinheiro": 30,
+    "xp": 15
+   }
+  },
+  "bem_feito": {
+   "ramos": [
+    "todos"
+   ],
+   "conta": "atender",
+   "filtro": {
+    "nota": 4
+   },
+   "meta": [
+    4,
+    8,
+    14
+   ],
+   "premio": {
+    "dinheiro": 40,
+    "xp": 20
+   }
+  },
+  "limpar": {
+   "ramos": [
+    "todos"
+   ],
+   "conta": "limpeza",
+   "filtro": {},
+   "meta": [
+    3,
+    4,
+    5
+   ],
+   "premio": {
+    "dinheiro": 25,
+    "xp": 10
+   }
+  },
+  "faturar": {
+   "ramos": [
+    "todos"
+   ],
+   "conta": "receber",
+   "filtro": {},
+   "meta": [
+    150,
+    400,
+    900
+   ],
+   "premio": {
+    "dinheiro": 40,
+    "xp": 15
+   }
+  },
+  "missao": {
+   "ramos": [
+    "todos"
+   ],
+   "conta": "missao",
+   "filtro": {},
+   "meta": [
+    1,
+    1,
+    2
+   ],
+   "premio": {
+    "dinheiro": 40,
+    "xp": 20
+   }
+  },
+  "figurinha": {
+   "ramos": [
+    "todos"
+   ],
+   "conta": "figurinha",
+   "filtro": {},
+   "meta": [
+    1,
+    1,
+    1
+   ],
+   "premio": {
+    "dinheiro": 35,
+    "xp": 15
+   }
+  },
+  "perfeitos": {
+   "ramos": [
+    "lanchonete"
+   ],
+   "conta": "feito",
+   "filtro": {
+    "id": "perfeitos"
+   },
+   "meta": [
+    1,
+    3,
+    5
+   ],
+   "premio": {
+    "dinheiro": 40,
+    "xp": 20
+   }
+  },
+  "louca": {
+   "ramos": [
+    "lanchonete"
+   ],
+   "conta": "feito",
+   "filtro": {
+    "id": "louca_lavada"
+   },
+   "meta": [
+    3,
+    5,
+    8
+   ],
+   "premio": {
+    "dinheiro": 30,
+    "xp": 15
+   }
+  },
+  "vender": {
+   "ramos": [
+    "varejo"
+   ],
+   "conta": "vender",
+   "filtro": {},
+   "meta": [
+    5,
+    9,
+    14
+   ],
+   "premio": {
+    "dinheiro": 40,
+    "xp": 15
+   }
+  },
+  "setor": {
+   "ramos": [
+    "varejo"
+   ],
+   "conta": "vender",
+   "filtro": {
+    "setor": "*"
+   },
+   "meta": [
+    2,
+    3,
+    4
+   ],
+   "premio": {
+    "dinheiro": 45,
+    "xp": 20
+   }
+  },
+  "servico": {
+   "ramos": [
+    "varejo"
+   ],
+   "conta": "servico",
+   "filtro": {},
+   "meta": [
+    1,
+    2,
+    3
+   ],
+   "premio": {
+    "dinheiro": 45,
+    "xp": 20
+   }
+  }
+ },
+ "semanais": {
+  "sem_atender": {
+   "ramos": [
+    "todos"
+   ],
+   "conta": "atender",
+   "filtro": {},
+   "meta": [
+    35,
+    70,
+    110
+   ],
+   "premio": {
+    "dinheiro": 200,
+    "xp": 80
+   }
+  },
+  "sem_bem": {
+   "ramos": [
+    "todos"
+   ],
+   "conta": "atender",
+   "filtro": {
+    "nota": 4
+   },
+   "meta": [
+    25,
+    50,
+    80
+   ],
+   "premio": {
+    "dinheiro": 220,
+    "xp": 90
+   }
+  },
+  "sem_missoes": {
+   "ramos": [
+    "todos"
+   ],
+   "conta": "missao",
+   "filtro": {},
+   "meta": [
+    4,
+    5,
+    6
+   ],
+   "premio": {
+    "dinheiro": 250,
+    "xp": 100
+   }
+  },
+  "sem_faturar": {
+   "ramos": [
+    "todos"
+   ],
+   "conta": "receber",
+   "filtro": {},
+   "meta": [
+    900,
+    2500,
+    6000
+   ],
+   "premio": {
+    "dinheiro": 220,
+    "xp": 80
+   }
+  }
+ },
+ "eventos": {
+  "excursao": {
+   "tempo": 100,
+   "meta": [
+    3,
+    4,
+    5
+   ],
+   "premio": {
+    "dinheiro": 70,
+    "xp": 35
+   },
+   "icone": "evento_excursao"
+  },
+  "influenciador": {
+   "tempo": 90,
+   "meta": [
+    100,
+    100,
+    100
+   ],
+   "premio": {
+    "dinheiro": 60,
+    "xp": 40
+   },
+   "icone": "evento_influenciador"
+  },
+  "queda_luz": {
+   "tempo": 60,
+   "meta": [
+    1,
+    1,
+    1
+   ],
+   "premio": {
+    "dinheiro": 50,
+    "xp": 30
+   },
+   "icone": "evento_queda_luz"
+  },
+  "moedas": {
+   "tempo": 40,
+   "meta": [
+    12,
+    14,
+    16
+   ],
+   "premio": {
+    "dinheiro": 25,
+    "xp": 20
+   },
+   "icone": "evento_moedas",
+   "moeda": [
+    2,
+    3,
+    5
+   ]
+  },
+  "cachorro": {
+   "tempo": 60,
+   "meta": [
+    3,
+    3,
+    3
+   ],
+   "premio": {
+    "dinheiro": 45,
+    "xp": 30
+   },
+   "icone": "evento_cachorro"
+  },
+  "feira": {
+   "tempo": 80,
+   "meta": [
+    1,
+    1,
+    1
+   ],
+   "premio": {
+    "dinheiro": 0,
+    "xp": 25
+   },
+   "icone": "evento_feira",
+   "desconto": 0.5
+  },
+  "relampago": {
+   "tempo": 75,
+   "meta": [
+    4,
+    5,
+    6
+   ],
+   "premio": {
+    "dinheiro": 60,
+    "xp": 35
+   },
+   "icone": "evento_relampago"
+  },
+  "desafio_rua": {
+   "tempo": 75,
+   "meta": [
+    1,
+    1,
+    1
+   ],
+   "premio": {
+    "dinheiro": 60,
+    "xp": 35
+   },
+   "icone": "evento_desafio"
+  }
+ },
+ "album": [
+  {
+   "id": "bairro",
+   "itens": [
+    "fonte",
+    "farmacia",
+    "shopping",
+    "quadra",
+    "mercado"
+   ],
+   "premio": {
+    "dinheiro": 120,
+    "xp": 40,
+    "movel": "quadro_paisagem"
+   }
+  },
+  {
+   "id": "mundo",
+   "itens": [
+    "holandesa",
+    "arabe",
+    "bavara",
+    "japonesa",
+    "indiana"
+   ],
+   "premio": {
+    "dinheiro": 200,
+    "xp": 60,
+    "movel": "lanterna_pendente"
+   }
+  },
+  {
+   "id": "praia",
+   "itens": [
+    "quiosque",
+    "salva_vidas",
+    "volei",
+    "torre",
+    "artdeco"
+   ],
+   "premio": {
+    "dinheiro": 250,
+    "xp": 60,
+    "movel": "aquario"
+   }
+  },
+  {
+   "id": "postal",
+   "itens": [
+    "parquinho",
+    "igreja",
+    "estadio",
+    "motel",
+    "portaria"
+   ],
+   "premio": {
+    "dinheiro": 300,
+    "xp": 80,
+    "movel": "fonte_salao"
+   }
+  }
+ ]
+}

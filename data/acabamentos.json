@@ -33,6 +33,7 @@
 			"mostarda": {"nome": "Mostarda", "cor": "#F2B33D", "rug": 0.45},
 			"rosa": {"nome": "Rosa queimado", "cor": "#D99A93", "rug": 0.5},
 			"lavanda": {"nome": "Lavanda", "cor": "#A99AC9", "rug": 0.5},
+			"pitaya": {"nome": "Pitaya", "cor": "#B8328C", "rug": 0.45},
 			"terracota": {"nome": "Terracota", "cor": "#B9623F", "rug": 0.6},
 			"grafite": {"nome": "Grafite", "cor": "#44474D", "rug": 0.55}
 		},

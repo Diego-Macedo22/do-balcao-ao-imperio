@@ -127,8 +127,11 @@ func _corpo_e_nome(lote: Node3D, id: String, larg: float, andares: int, onde: Ve
 	cs.position = Vector3(0, 1.6 * andares, 1.0)
 	corpo.add_child(cs)
 	lote.add_child(corpo)
-	var nome := _letra(lote, Imperio.nome(id), 0.62, onde, Color("#FFF4E0"))
-	nome.visibility_range_end = 160.0
+	var placa := Fachada.so_letreiro(Identidade.da_unidade(id), Imperio.nome(id), minf(larg - 1.2, 7.0))
+	placa.position = onde + Vector3(0, 0.1, 0.12)
+	lote.add_child(placa)
+	for g in placa.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).visibility_range_end = 160.0
 	_porta(lote, id, Vector3(0, 0, 7.1))
 
 

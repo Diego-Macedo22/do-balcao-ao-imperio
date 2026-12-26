@@ -1,0 +1,101 @@
+class_name ClienteServico
+extends ClienteVarejo
+## Quem vem por causa da bancada: traz um aparelho pra arrumar, uma peça pra ajustar ou um usado pra vender. Vai direto pra bancada,
+## espera, paga (ou recebe) e vai embora.
+
+var servico := ""
+var bancada: BancadaServico
+
+
+func trazer(p_servico: String, p_bancada: BancadaServico, p_f: Dictionary) -> void:
+	servico = p_servico
+	bancada = p_bancada
+	comecar(p_f)
+
+
+func quer_vender() -> bool:
+	return str(Servicos.servico(servico).get("quem", "")) == "usado"
+
+
+## Entrou: direto pra bancada, cada um do lado do outro.
+func proximo() -> void:
+	if not is_instance_valid(bancada):
+		sair("vfala_nada")
+		return
+	estado = "esperando_servico"
+	_olha = bancada.global_position
+	var lugar := 0
+	for c in loja.clientes:
+		if c != self and is_instance_valid(c) and c is ClienteServico and c.estado == "esperando_servico":
+			lugar += 1
+	ir_para(loja.ponto_livre_perto(bancada.to_global(Vector3([-0.55, 0.65, -1.25][lugar % 3], 0, 1.05 + 0.3 * (lugar / 3)))))
+
+
+func fala_do_servico() -> String:
+	return Dados.t("sv_%s_fala" % servico)
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	if estado == "esperando_servico" and chegou() and not has_meta("falou"):
+		set_meta("falou", true)
+		falar(fala_do_servico(), 5.0)
+
+
+func _atualizar_paciencia(delta: float) -> void:
+	if estado != "esperando_servico" or reservado or not chegou():
+		return
+	paciencia -= delta * 0.5
+	if paciencia < 0.0 and not Cara.esta_zangado(_corpo):
+		Cara.zangar(_corpo, true)
+		resmungar("bravo")
+	if paciencia <= -queda:
+		Jogo.registrar_perda()
+		Eventos.avisar(Dados.t("of_desistiu"), "ruim")
+		sair("vfala_ninguem_atende")
+
+
+func _atualizar_textos(delta: float) -> void:
+	super(delta)
+	if estado != "esperando_servico":
+		return
+	if _tempo_fala <= 0.0:
+		_balao.text = ("💰 " if quer_vender() else "🔧 ") + Servicos.nome(servico)
+	_anel.visible = chegou()
+	_anel.mostrar(coracoes, paciencia / maxf(paciencia_max, 0.01), paciencia < 0.0, nota_espera())
+
+
+func acao(j: Jogador) -> String:
+	return Dados.t("of_acao_atender") if estado == "esperando_servico" and chegou() and not reservado and j.mao_vazia() else ""
+
+
+func interagir(j: Jogador) -> void:
+	if acao(j) != "" and is_instance_valid(bancada):
+		bancada.abrir(self)
+
+
+## Serviço entregue: paga na hora e deixa a nota.
+func servico_pronto(nota_mini: String, paga: float) -> void:
+	reservado = false
+	var gorjeta := snappedf(paga * (0.15 if nota_mini == "perfeito" else 0.0) * maxf(nota_espera(), 0.0), 0.5)
+	loja.guardar_dinheiro(paga + gorjeta, 0.0)
+	Mercadoria.hoje()["clientes"] = int(Mercadoria.hoje()["clientes"]) + 1
+	_despedir({"perfeito": 4.9, "bom": 4.1, "torto": 2.8}[nota_mini])
+
+
+func negocio_fechado(nota_dele: float) -> void:
+	reservado = false
+	_despedir(nota_dele)
+
+
+func _despedir(base: float) -> void:
+	var nota := clampf(base - (1.0 - clampf(nota_espera(), 0.0, 1.0)) * 0.8, 0.5, 5.0)
+	Jogo.registrar_atendimento(nota)
+	Jogo.contar("atendidos")
+	(Jogo.registro.get("clientes", []) as Array).append({"nome": "#%d %s" % [numero, nome_perfil()], "nota": snappedf(nota, 0.1), "gorjeta": 0.0,
+		"texto": Servicos.nome(servico)})
+	Cara.zangar(_corpo, false)
+	if nota >= 4.0:
+		Efeitos.coracoes(loja, global_position + Vector3.UP * 2.1)
+	falar(Dados.t("vfala_obrigado_%d" % (1 + randi() % 3)), 2.5, "feliz" if nota >= 4.0 else "")
+	sair()

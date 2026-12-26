@@ -55,6 +55,15 @@ func _rotina(andando: bool) -> void:
 				_largar_tudo()
 			elif _tempo <= 0.0:
 				_resolver()
+		"indo_bancada":
+			if not _cliente_valido(["esperando_servico"]) or (not andando and _tempo <= -8.0):
+				_largar_tudo()
+		"consertando":
+			_rotulo.text = _titulo() + "\n🔧 " + (Servicos.nome((cliente as ClienteServico).servico) if is_instance_valid(cliente) else "")
+			if not _cliente_valido(["esperando_servico"]):
+				_largar_tudo()
+			elif _tempo <= 0.0:
+				_consertou()
 		"indo_estoque", "procurando", "voltando":
 			_rotulo.text = _titulo() + ("\n" + Mercadoria.nome(Mercadoria.abrir(_k)[0]) if _k != "" else "\n…")
 			if not _cliente_valido(["buscando"]):
@@ -95,13 +104,13 @@ func _procurar_trabalho() -> void:
 	var ok := false
 	match funcao():
 		"vendedor", "especialista":
-			ok = _ir_atender() or (not _aberta() and _ir_repor_movel())
+			ok = _ir_atender() or (funcao() == "especialista" and _ir_consertar()) or (not _aberta() and _ir_repor_movel())
 		"repositor":
 			ok = _ir_repor_movel() or (not loja.tem_funcao("estoquista") and _ir_buscar_caixa())
 		"estoquista":
 			ok = _ir_buscar_caixa() or _ir_repor_movel()
 		"supervisor":
-			ok = loja.quantos_chamando() > 1 and _ir_atender()
+			ok = (loja.quantos_chamando() > 1 and _ir_atender()) or _ir_consertar()
 		"gerente":
 			var c: ClienteVarejo = loja.chamando(global_position)
 			ok = c != null and c.paciencia < c.paciencia_max * 0.5 and _ir_atender()
@@ -143,6 +152,34 @@ func _escolher_cliente() -> ClienteVarejo:
 					and (str(Mercadoria.tipo(c.op["p"]).get("categoria", "")) == "calcados" or int(Mercadoria.produto(c.op["p"]).get("qual", 1)) >= 3):
 				return c
 	return loja.chamando(global_position)
+
+
+## Especialista e supervisor também cuidam da bancada, mas deixam uns segundos pro jogador pegar o serviço primeiro.
+func _ir_consertar() -> bool:
+	var b: BancadaServico = loja.bancada_servico()
+	var c: ClienteServico = b.esperando() if b != null else null
+	if c == null or c.quer_vender() or c.paciencia > c.paciencia_max * 0.75:
+		return false
+	cliente = c
+	c.reservado = true
+	estado = "indo_bancada"
+	_tempo = 0.0
+	_ir(loja.ponto_livre_perto(b.to_global(Vector3(0, 0, 0.85))), func():
+		if _cliente_valido(["esperando_servico"]):
+			_olhar(b.global_position)
+			estado = "consertando"
+			_tempo = 9.0 - Carreira.atributo(dados, "produto") / 25.0)
+	return true
+
+
+func _consertou() -> void:
+	var c := cliente as ClienteServico
+	var n := "bom" if _rng.randf() * 100.0 < 45.0 + Carreira.atributo(dados, "produto") * 0.5 else "torto"
+	var paga := Servicos.valor(c.servico, n)
+	Eventos.servico_feito.emit(c.servico, n)
+	c.servico_pronto(n, paga)
+	Carreira.fez(dados, "vender")
+	_solta_cliente()
 
 
 func _na_frente(c: Node3D) -> Vector3:

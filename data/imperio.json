@@ -38,7 +38,16 @@
 		"esp_bairro": {"ramo": "esportes", "nivel": 5, "ampliacao": 0, "preco": 6400, "capital": 900, "estoque": 5200, "dias": 1, "lugares": 40, "manutencao": 52, "luz": 26, "pecas": []},
 		"esp_avenida": {"ramo": "esportes", "nivel": 7, "ampliacao": 1, "preco": 12800, "capital": 1300, "estoque": 8800, "dias": 2, "lugares": 70, "manutencao": 150, "luz": 52, "atrai": 1.2, "pecas": []},
 		"esp_mega": {"ramo": "esportes", "nivel": 9, "ampliacao": 2, "preco": 22000, "capital": 2000, "estoque": 14500, "dias": 3, "lugares": 110, "manutencao": 250, "luz": 100, "andar2": true, "atrai": 1.4, "equipe": 2, "pecas": []},
-		"esp_arena": {"ramo": "esportes", "nivel": 13, "ampliacao": 2, "preco": 33000, "capital": 3000, "estoque": 20500, "dias": 4, "lugares": 150, "manutencao": 310, "luz": 160, "andar2": true, "andar3": true, "atrai": 1.55, "equipe": 3, "pecas": []}
+		"esp_arena": {"ramo": "esportes", "nivel": 13, "ampliacao": 2, "preco": 33000, "capital": 3000, "estoque": 20500, "dias": 4, "lugares": 150, "manutencao": 310, "luz": 160, "andar2": true, "andar3": true, "atrai": 1.55, "equipe": 3, "pecas": []},
+		"tec_bairro": {"ramo": "tecnologia", "nivel": 4, "ampliacao": 0, "preco": 6200, "capital": 900, "estoque": 7000, "dias": 1, "lugares": 40, "manutencao": 52, "luz": 34, "pecas": []},
+		"tec_avenida": {"ramo": "tecnologia", "nivel": 6, "ampliacao": 1, "preco": 12600, "capital": 1300, "estoque": 15000, "setores": ["portateis"], "dias": 2, "lugares": 70, "manutencao": 150, "luz": 64, "atrai": 1.28, "pecas": []},
+		"tec_mega": {"ramo": "tecnologia", "nivel": 9, "ampliacao": 2, "preco": 22500, "capital": 2000, "estoque": 25000, "setores": ["portateis", "monitores"], "dias": 3, "lugares": 110, "manutencao": 250, "luz": 115, "andar2": true, "atrai": 1.35, "equipe": 2, "pecas": []},
+		"geek_bairro": {"ramo": "geek", "nivel": 4, "ampliacao": 0, "preco": 5800, "capital": 900, "estoque": 4600, "dias": 1, "lugares": 46, "manutencao": 48, "luz": 28, "pecas": []},
+		"geek_avenida": {"ramo": "geek", "nivel": 6, "ampliacao": 1, "preco": 11800, "capital": 1300, "estoque": 7800, "dias": 2, "lugares": 78, "manutencao": 140, "luz": 54, "atrai": 1.2, "pecas": []},
+		"geek_mega": {"ramo": "geek", "nivel": 9, "ampliacao": 2, "preco": 21000, "capital": 2000, "estoque": 13500, "dias": 3, "lugares": 120, "manutencao": 240, "luz": 104, "andar2": true, "atrai": 1.4, "equipe": 2, "pecas": []},
+		"roupa_bairro": {"ramo": "roupas", "nivel": 4, "ampliacao": 0, "preco": 6000, "capital": 900, "estoque": 4800, "dias": 1, "lugares": 48, "manutencao": 50, "luz": 28, "pecas": []},
+		"roupa_avenida": {"ramo": "roupas", "nivel": 6, "ampliacao": 1, "preco": 12400, "capital": 1300, "estoque": 8400, "dias": 2, "lugares": 80, "manutencao": 146, "luz": 56, "atrai": 1.2, "pecas": []},
+		"roupa_mega": {"ramo": "roupas", "nivel": 9, "ampliacao": 2, "preco": 22500, "capital": 2000, "estoque": 15500, "dias": 3, "lugares": 124, "manutencao": 252, "luz": 108, "andar2": true, "atrai": 1.4, "equipe": 2, "pecas": []}
 	},
 	"pinturas": ["menta", "creme_cozy", "ceu", "pessego"],
 	"simulacao": {

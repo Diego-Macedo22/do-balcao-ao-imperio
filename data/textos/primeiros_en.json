@@ -1,0 +1,22 @@
+{
+  "tut_v_moveis_t": "Set up your shop",
+  "tut_v_moveis": "The floor is yours. Pick shelves, racks and displays and place them wherever you like.",
+  "tut_v_moveis_ok": "3 displays in place",
+  "tut_v_moveis_agir": "Choose furniture",
+  "tut_v_comprar_t": "Buy your first stock",
+  "tut_v_comprar": "Pick what you'll sell. Today the truck is at the door: it arrives right away, straight to the shelves.",
+  "tut_v_comprar_ok": "12 items on the shelves",
+  "tut_v_comprar_agir": "See suppliers",
+  "tut_v_abrir_t": "Open the shop",
+  "tut_v_abrir": "Go to the door and open up. The day starts when you say so.",
+  "tut_v_abrir_ok": "The day's clock starts running",
+  "tut_v_vender_t": "Make your first sale",
+  "tut_v_vender": "Talk to anyone with a bubble over their head, help them choose and ring them up.",
+  "tut_v_vender_ok": "A customer leaves with a bag",
+  "tut_v_bancada_t": "Meet the workbench",
+  "tut_v_bancada": "Here are the day's orders and whatever people bring to be fixed. Each job is a minigame.",
+  "tut_v_bancada_ok": "You opened the workbench",
+  "tut_v_computador_t": "Meet the computer",
+  "tut_v_computador": "Stock, prices, staff and your shop's look are all in it.",
+  "tut_v_computador_ok": "The Balcão-PC screen opens"
+}

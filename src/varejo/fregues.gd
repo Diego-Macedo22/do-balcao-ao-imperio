@@ -22,7 +22,7 @@ static func sortear(rng: RandomNumberGenerator, quem := "") -> Dictionary:
 	var grades: Dictionary = Mercadoria.dados().get("grades", {})
 	for g: String in grades:
 		tam[g] = _sorte(grades[g], rng)
-	var f := {"perfil": perfil, "verba": rng.randf_range(90.0, 260.0) * float(p["gosto"]), "gosto": clampf(float(p["gosto"]) + rng.randf_range(-0.5, 0.5), 1.0, 3.0),
+	var f := {"perfil": perfil, "verba": rng.randf_range(90.0, 260.0) * float(p["gosto"]) * float(p.get("verba", 1.0)), "gosto": clampf(float(p["gosto"]) + rng.randf_range(-0.5, 0.5), 1.0, 3.0),
 		"preco": float(p["preco"]), "ajuda": rng.randf() < float(p["ajuda"]), "itens": maxi(1, roundi(float(p["itens"]) + rng.randf_range(-0.7, 0.8))),
 		"paciencia": float(p["paciencia"]), "tam": tam, "time": "", "levou": []}
 	if bool(p.get("time", false)):

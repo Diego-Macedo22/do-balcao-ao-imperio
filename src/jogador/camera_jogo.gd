@@ -275,8 +275,7 @@ func _process(delta: float) -> void:
 func _montar_corpo() -> void:
 	if _corpo != null:
 		return
-	var id := "funcionario_atendente" + ("_m" if Jogo.personagem == "masculino" else "")
-	_corpo = Visuais.modelo("personagem", id, "", Vector3(0.5, 1.4, 0.5), {"forma": "capsula", "cor": Color("#E4572E")})
+	_corpo = Aparencia.boneco()
 	_corpo.name = "Corpo"
 	_escala_corpo = _corpo.scale.x * ESCALA_CORPO
 	_proporcao_do_corpo()  # já nasce do tamanho certo, sem esperar o próximo quadro
@@ -333,7 +332,7 @@ func _altura_da_peca(o: ObjetoLoja) -> float:
 	return CORTE
 
 
-const DA_FRENTE := ["parede_frente_verga", "letreiro", "letreiro_esportes"]  # em cima da porta da rua
+const DA_FRENTE := ["parede_frente_verga", "letreiro", "letreiro_esportes", "letreiro_tecnologia", "letreiro_geek", "letreiro_roupas"]  # em cima da porta da rua
 
 
 ## A parede de fora que olha pra `fora` tapa a vista? Está do lado da câmera, ou o jogador saiu e está logo atrás dela.

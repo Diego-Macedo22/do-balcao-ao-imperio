@@ -269,6 +269,8 @@ func receber(valor: float, tipo: String = "vendas") -> void:
 	registro[tipo] = float(registro.get(tipo, 0.0)) + valor
 	lancar(tipo, valor)
 	Eventos.dinheiro_mudou.emit(dinheiro)
+	if tipo in ["vendas", "gorjetas"]:
+		Missoes.contar("receber", {"n": valor})
 
 
 func gastar(valor: float, tipo: String = "compras") -> bool:
@@ -380,6 +382,7 @@ func registrar_atendimento(nota: float) -> void:
 	if int(registro["atendidos"]) == meta_do_dia():
 		Eventos.marco.emit("meta")
 	ganhar_xp(int(round(nota * float(Dados.progressao.get("xp_por_nota", 10)))))
+	Missoes.contar("atender", {"nota": nota})
 
 
 ## Cliente fixo veio hoje (chegando) ou foi atendido (com nota): o histórico decide se ele volta e o que lembra.
@@ -880,6 +883,7 @@ func calcular_balanco() -> Dictionary:
 ## Conta um feito (lanche perfeito, pizza, louça...) e entrega a conquista quando bate a meta.
 func contar(chave: String, n: int = 1) -> void:
 	contadores[chave] = int(contadores.get(chave, 0)) + n
+	Missoes.contar("feito", {"id": chave, "n": n})
 	for c in Dados.progressao.get("conquistas", []):
 		var id := str(c["id"])
 		if conquistas.has(id) or str(c["contador"]) != chave:

@@ -39,13 +39,21 @@ func _ready() -> void:
 	amb.environment.ambient_light_color = Color("#FFE9D2")
 	amb.environment.ambient_light_energy = 0.8
 	vp.add_child(amb)
-	var sexo := "m" if Jogo.personagem == "masculino" else "f"
-	_corpo = Visuais.modelo("personagem", Jogo.modelo_funcionario("cozinheiro", sexo), "", Vector3(0.6, 1.6, 0.6),
-		{"forma": "capsula", "cor": Color("#F4E6D0")})
-	_corpo.rotation.y = 0.0  # o modelo vem de costas (girado pro mundo): aqui fica de frente pra câmera
+	vestir(Jogo.personagem, Jogo.aparencia, Jogo.chapeu)
+
+
+## Troca a pessoa e as cores na hora (criação do personagem e vestiário).
+func vestir(personagem: String, aparencia: Dictionary, chapeu_id := "", gesto := "feliz") -> void:
+	var giro := 0.0  # o modelo vem de costas (girado pro mundo): aqui fica de frente pra câmera
+	if _corpo != null:
+		giro = _corpo.rotation.y
+		_corpo.free()
+	_chapeu_no = null
+	_corpo = Aparencia.boneco(personagem, aparencia)
+	_corpo.rotation.y = giro
 	_palco.add_child(_corpo)
-	Visuais.animar(_corpo, "feliz", "parado")
-	mostrar(Jogo.chapeu)
+	Visuais.animar(_corpo, gesto, "parado")
+	mostrar(chapeu_id)
 
 
 func mostrar(id_chapeu: String) -> void:

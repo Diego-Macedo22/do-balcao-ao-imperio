@@ -18,6 +18,7 @@ static func configurar() -> void:
 	_acao("receitas", [KEY_R, KEY_TAB], [], [], [JOY_BUTTON_BACK])
 	_acao("ajuda", [KEY_H, KEY_F1], [], [])
 	_acao("obra", [KEY_O], [], [])
+	_acao("missoes", [KEY_J], [], [])
 	_acao("camera", [KEY_C], [], [], [JOY_BUTTON_RIGHT_STICK])  # inclinada <-> de cima
 	_acao("camera_primeira", [KEY_X], [], [], [JOY_BUTTON_LEFT_STICK])
 	_acao("olhar_esquerda", [], [], [[JOY_AXIS_RIGHT_X, -1.0]])

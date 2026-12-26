@@ -89,9 +89,10 @@ static func _lista(pc: TelaComputador, pai: Control, titulo: String, ids: Array,
 		var n := AppKit.paragrafo(Mercadoria.nome(id), 16)
 		h.add_child(n)
 		h.add_child(AppKit.rot(texto.call(id), 16, cor))
+		var setor := str(Mercadoria.produto(id)["setor"])
 		AppKit.botao(h, Dados.t("vven_ver"), func():
 			AppMercadoria.produto = id
-			AppMercadoria.setor = str(Mercadoria.dados(Campeonato.RAMO)["produtos"][id]["setor"])
+			AppMercadoria.setor = setor
 			AppMercadoria.categoria = ""
 			pc._mostrar_aba("mercadoria"), Tema.CREME, Vector2(64, 38), 15)
 

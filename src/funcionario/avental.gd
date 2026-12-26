@@ -81,6 +81,14 @@ static func vestir_cargo(corpo: Node3D, funcao: String) -> void:
 		av.mesh = _malha(funcao, av.skin, esqueletos[0])
 
 
+## O avental do jogador, na cor que ele escolheu.
+static func trocar_cor(corpo: Node3D, funcao: String, cor: Color) -> void:
+	var av := corpo.find_child("Avental", true, false) as MeshInstance3D
+	var esqueletos := corpo.find_children("*", "Skeleton3D", true, false)
+	if av != null and MODELOS.has(funcao) and not esqueletos.is_empty():
+		av.mesh = _malha(funcao, av.skin, esqueletos[0], cor)
+
+
 static func _prender_enfeites(corpo: Node3D, sk: Skeleton3D) -> void:
 	if sk.find_bone("torso") < 0:
 		return
@@ -113,9 +121,10 @@ static func _ate(no: Node3D, raiz: Node3D) -> Transform3D:
 
 
 ## A malha do estúdio com ossos, pesos e a cor da função, numa superfície só.
-static func _malha(funcao: String, skin: Skin, sk: Skeleton3D) -> ArrayMesh:
-	if _malhas.has(funcao):
-		return _malhas[funcao]
+static func _malha(funcao: String, skin: Skin, sk: Skeleton3D, cor_pano := Color.TRANSPARENT) -> ArrayMesh:
+	var chave := funcao if cor_pano.a == 0.0 else funcao + cor_pano.to_html()
+	if _malhas.has(chave):
+		return _malhas[chave]
 	var liga := {}  # nome do osso -> índice na skin do corpo
 	for b in skin.get_bind_count():
 		var nome := str(skin.get_bind_name(b))
@@ -129,7 +138,10 @@ static func _malha(funcao: String, skin: Skin, sk: Skeleton3D) -> ArrayMesh:
 	for no in cena.find_children("*", "MeshInstance3D", true, false):
 		var m := (no as MeshInstance3D).mesh
 		for s in m.get_surface_count():
-			var pano: Color = MODELOS[funcao][2 if m.surface_get_material(s).resource_name.ends_with("_detalhe") else 1]
+			var detalhe := m.surface_get_material(s).resource_name.ends_with("_detalhe")
+			var pano: Color = MODELOS[funcao][2 if detalhe else 1]
+			if cor_pano.a > 0.0:
+				pano = cor_pano.darkened(0.3) if detalhe else cor_pano
 			var arr := m.surface_get_arrays(s)
 			var base := pos.size()
 			var lods := _aparar(arr, Visuais._lods_da_peca(m, s, Vector3.ONE))
@@ -160,7 +172,7 @@ static func _malha(funcao: String, skin: Skin, sk: Skeleton3D) -> ArrayMesh:
 	var malha := ArrayMesh.new()
 	malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados, [], Visuais._lods_mesclados(pecas, ind))
 	malha.surface_set_material(0, _pano())
-	_malhas[funcao] = malha
+	_malhas[chave] = malha
 	return malha
 
 

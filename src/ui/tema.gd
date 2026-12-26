@@ -203,6 +203,16 @@ static func criar() -> Theme:
 	t.set_stylebox("fill", "ProgressBar", barra)
 	t.set_color("font_color", "ProgressBar", TEXTO)
 
+	for e in ["normal", "focus", "read_only"]:
+		var cx := _caixa(FUNDO if e != "read_only" else CREME, 12, DESTAQUE if e == "focus" else BORDA, 3)
+		cx.set_content_margin_all(10)
+		t.set_stylebox(e, "LineEdit", cx)
+	t.set_color("font_color", "LineEdit", TEXTO)
+	t.set_color("font_placeholder_color", "LineEdit", Color(TEXTO, 0.5))
+	t.set_color("caret_color", "LineEdit", DESTAQUE)
+	t.set_color("selection_color", "LineEdit", Color(DESTAQUE, 0.35))
+	t.set_color("font_selected_color", "LineEdit", TEXTO)
+
 	t.set_stylebox("slider", "HSlider", _caixa(CREME.darkened(0.08), 6, Color.TRANSPARENT, 0))
 	t.set_stylebox("grabber_area", "HSlider", _caixa(DESTAQUE, 6, Color.TRANSPARENT, 0))
 	t.set_stylebox("grabber_area_highlight", "HSlider", _caixa(DESTAQUE, 6, Color.TRANSPARENT, 0))

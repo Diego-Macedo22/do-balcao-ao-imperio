@@ -1525,12 +1525,27 @@ func comprar(id: String) -> bool:
 		_baixar(obj)
 	_selecionar(obj, true)
 	_arrastar_peca(centro)
+	if not _sel_ok and id != "escada" and id != "elevador":
+		_procurar_lugar(centro)
 	if _sel_ok:
 		_confirmar_peca()
 		_sel_nova = true  # ainda dá pra desistir com reembolso enquanto estiver escolhida
 	_mostrar_acoes(true)
 	Visuais.tocar("comprou")
 	return true
+
+
+## O meio da tela está ocupado: a peça nova vai pro lugar livre mais perto (em voltas de 0,5 m), em vez de nascer vermelha.
+func _procurar_lugar(centro: Vector3) -> void:
+	for volta in range(1, 13):
+		var r := volta * 0.5
+		var n := volta * 4
+		for k in n:
+			var a := TAU * k / n
+			_arrastar_peca(centro + Vector3(snappedf(cos(a) * r, PASSO), 0, snappedf(sin(a) * r, PASSO)))
+			if _sel_ok:
+				return
+	_arrastar_peca(centro)
 
 
 # --- Paredes e cômodos --------------------------------------------------------------------
@@ -2013,7 +2028,7 @@ func escolher(f: String) -> void:
 	_passar(Vector2(-1, -1))
 	match f:
 		"comprar":
-			_catalogo("salao")
+			_catalogo("varejo" if Negocio.atual().eh_varejo() else "salao")
 			aconteceu.emit("ferramenta")
 			return
 		"missoes":
@@ -2234,7 +2249,8 @@ func _catalogo(grupo: String) -> void:
 	var abas := HBoxContainer.new()
 	abas.add_theme_constant_override("separation", 8)
 	v.add_child(abas)
-	var grupos := ["cozinha", "salao", "decoracao", "obra"]
+	var fora: Array = Negocio.atual().dados.get("fora_grupos", [])
+	var grupos := ["varejo", "cozinha", "salao", "decoracao", "obra"].filter(func(g): return not fora.has(g))
 	if Obra.liberado("varanda"):
 		grupos.append("varanda")
 	for g in grupos:

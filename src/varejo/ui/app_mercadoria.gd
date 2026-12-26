@@ -9,7 +9,13 @@ static var ordem := "giro"
 static var produto := ""
 static var cor := 0
 
-const CATEGORIAS := ["", "calcados", "roupas", "acessorios", "bolas", "equipamentos"]
+## "" (tudo) e as categorias dos tipos que este ramo vende, na ordem do catálogo.
+static func categorias() -> Array:
+	var r := [""]
+	for t: Dictionary in Mercadoria.dados().get("tipos", {}).values():
+		if not r.has(t["categoria"]):
+			r.append(t["categoria"])
+	return r
 
 
 static func montar(pc: TelaComputador, area: VBoxContainer) -> void:
@@ -24,7 +30,7 @@ static func _catalogo(pc: TelaComputador, area: VBoxContainer) -> void:
 		setor = s
 		de_novo.call())
 	var topo := AppKit.linha(area, 8)
-	AppKit.escolha(topo, CATEGORIAS.map(func(c): return [c, Dados.t("vapp_tudo" if c == "" else "vcat_" + c)]), categoria, Color("#F2C04A"), func(c):
+	AppKit.escolha(topo, categorias().map(func(c): return [c, Dados.t("vapp_tudo" if c == "" else "vcat_" + c)]), categoria, Color("#F2C04A"), func(c):
 		categoria = c
 		de_novo.call(), 100)
 	var vao := Control.new()

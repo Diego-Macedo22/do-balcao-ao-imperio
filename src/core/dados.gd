@@ -30,6 +30,7 @@ var acabamentos: Dictionary = {}  # madeiras, metais, tintas... que o jogador es
 var negociacao: Dictionary = {}
 var progressao: Dictionary = {}
 var imperio: Dictionary = {}  # filiais, terrenos, banco e o nível de cada sistema (Imperio, Banco)
+var identidade: Dictionary = {}  # fachada, letreiro e emblema de cada ramo (Identidade)
 var negocios: Dictionary = {}  # os ramos da empresa (Negocio)
 var varejo: Dictionary = {}  # ramo de varejo -> produtos, marcas, fornecedores, setores... (data/varejo/<ramo>.json)
 var mundo: Dictionary = {}  # Cozinhas do Mundo: estações, ingredientes e pratos (entram no cardápio em _juntar_mundo)
@@ -53,6 +54,7 @@ func carregar() -> void:
 	mundo = _ler("res://data/pratos_mundo.json")
 	imperio = _ler("res://data/imperio.json")
 	negocios = _ler("res://data/negocios.json")
+	identidade = _ler("res://data/identidade.json")
 	var compartilha := {}
 	for id: String in negocios:
 		if not id.begins_with("_") and str(negocios[id].get("motor", "")) == "varejo":
@@ -128,7 +130,7 @@ func _traduzir_conteudo(novo: Dictionary) -> void:
 
 
 ## Instrução que manda esperar o "verde" diz a cor que está mesmo na tela. Cheiro-verde e caldo verde são comida.
-const INSTRUCOES := ["mini_", "chef_", "tut_", "dica_", "ajuda_", "receitas_pass", "obra_dica", "aula_", "corte_"]
+const INSTRUCOES := ["mini_", "mv_mini_", "chef_", "tut_", "dica_", "ajuda_", "receitas_pass", "obra_dica", "aula_", "corte_"]
 
 
 func _cor_na_tela(chave: String, texto: String) -> String:

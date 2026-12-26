@@ -255,7 +255,9 @@ func pagar(capricho := 0.5) -> void:
 	for s: Dictionary in sacola:
 		Mercadoria.soltar(str(s["k"]), false)
 		Mercadoria.registrar_venda(str(s["p"]), float(s["preco"]))
+		Missoes.contar("vender", {"id": str(s["p"]), "setor": str(Mercadoria.produto(str(s["p"])).get("setor", ""))})
 	var valor := total()
+	valor += Servicos.vender_usado(loja._rng)
 	loja.guardar_dinheiro(valor, 0.0)
 	var espera := nota_espera()
 	var soma := 0.0

@@ -1,0 +1,11 @@
+{
+  "montar_figura": {"quem": "encomenda", "precisa": 0, "paga": 44, "sorteia": {"qual": ["figura", "figura2"]}, "passos": [["pecas", {"conjunto": "$qual"}]]},
+  "ordenar_manga": {"quem": "encomenda", "precisa": 0, "paga": 34, "passos": [["ordenar", {"modelo": "manga_volume", "n": 6}]]},
+  "separar_cartas": {"quem": "encomenda", "precisa": 0, "paga": 36, "passos": [["separar", {"modelo": "carta_frente", "n": 9}]]},
+  "conferir_tabuleiro": {"quem": "cliente", "precisa": 0, "paga": 34, "item": {"modelo": "tab_caixa", "largura": 0.3}, "passos": [["conferir", {"cena": "tabuleiro"}]]},
+  "restaurar_figura": {"quem": "cliente", "precisa": 3, "paga": 62, "item": {"conjunto": "figura", "largura": 0.2}, "sorteia": {"qual": ["figura", "figura2"]}, "passos": [["esfregar", {"base": "caixa_figura", "n": 6, "ferramenta": "pano", "cor": "#6B5A48", "largura": 0.36}], ["pecas", {"conjunto": "$qual"}]]},
+  "costurar_cosplay": {"quem": "cliente", "precisa": 5, "paga": 70, "item": {"roupa": "vestido"}, "passos": [["traco", {"desenho": "costura", "cores": ["#8C4FB0", "#F2B33D"]}], ["dobra", {"roupas": ["vestido"]}]]},
+  "presente_fa": {"quem": "ambos", "precisa": 6, "paga": 78, "item": {"modelo": "caixa_presente", "cores": ["#8C4FB0", "#F2B33D"]}, "passos": [["pecas", {"conjunto": "figura"}], ["traco", {"desenho": "laco", "cores": ["#8C4FB0", "#F2B33D"]}]]},
+  "figura_usada": {"quem": "usado", "precisa": 2, "vale": 210, "item": {"conjunto": "figura2", "largura": 0.2}, "sorteia": {"marcas": [0, 1, 2, 3, 4]}, "passos": [["lupa", {"modelo": "caixa_figura", "cores": ["#8C4FB0", "#F2B33D"], "marcas": "$marcas"}]]},
+  "colecao_cartas": {"quem": "usado", "precisa": 4, "vale": 160, "item": {"modelo": "pacote_cartas", "largura": 0.2}, "sorteia": {"marcas": [0, 1, 2, 3]}, "passos": [["separar", {"modelo": "carta_frente", "n": 7}], ["lupa", {"modelo": "pacote_cartas", "marcas": "$marcas"}]]}
+}

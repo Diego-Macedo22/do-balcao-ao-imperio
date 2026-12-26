@@ -63,7 +63,7 @@ static func _cartao(nome: String, sub: String, icone: String, cor: Color, id: St
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(v)
 	for par in [[nome, 23], [sub, 15]]:
-		var l := Tema.rotulo(par[0], par[1], Tema.TEXTO_CLARO)
+		var l := Tema.rotulo(par[0], par[1], Tema.TEXTO if cor.get_luminance() > 0.6 else Tema.TEXTO_CLARO)
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL

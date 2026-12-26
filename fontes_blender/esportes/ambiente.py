@@ -72,10 +72,10 @@ def piso():
 
 
 # --- a frente da loja: módulo de 1 m com vidro -----------------------------------------------------
-def vitrine():
+def vitrine(ramo="esportes", fora=None, dentro=None):
     """Rodapé, vidro de 0,35 a 2,35 m e testeira; +Z é a rua. O material não pode ter "vitrine" no nome:
-    o Visuais deixaria transparente. A textura vai de V 0 (3 m) a 1 (chão), como o jogo espera na parede em pé."""
-    fora, dentro = textura(2.47, 2.88, .35, junta=2.0, furos=()), tex_parede()
+    o Visuais deixaria transparente. A textura vai de V 0 (3 m) a 1 (chão), como o jogo espera na parede em pé. fora e dentro: texturas de outro ramo."""
+    fora, dentro = fora or textura(2.47, 2.88, .35, junta=2.0, furos=()), dentro or tex_parede()
     S = {k: dict(P=[], N=[], U=[], I=[]) for k in ("frente", "fundo", "metal", "vidro")}
 
     def face(s, P, n):
@@ -119,21 +119,21 @@ def vitrine():
         aces.append(dict(bufferView=poe(np.array(b["I"], "<u2").tobytes(), 34963), componentType=5123, count=len(b["I"]), type="SCALAR"))
         prims.append(dict(attributes=dict(POSITION=ids[0], NORMAL=ids[1], TEXCOORD_0=ids[2]), indices=len(aces) - 1, material=i))
     imgs = []
-    for nome, im in (("frente_esportes", fora), ("parede_esportes", dentro)):
+    for nome, im in ((f"frente_{ramo}", fora), (f"parede_{ramo}", dentro)):
         f = io.BytesIO()
         im.save(f, "PNG", optimize=True)
         imgs.append(dict(name=nome, mimeType="image/png", bufferView=poe(f.getvalue())))
     dados.extend(b"\0" * (-len(dados) % 4))
     mat = lambda nome, rug, **kw: dict(name=nome, pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=rug, **kw))
-    g = dict(asset=dict(version="2.0", generator="ambiente.py"), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0, name="frente_esportes")],
-             meshes=[dict(name="frente_esportes", primitives=prims)],
-             materials=[mat("frente_esportes", .8, baseColorTexture=dict(index=0)), mat("parede_esportes", .85, baseColorTexture=dict(index=1)),
+    g = dict(asset=dict(version="2.0", generator="ambiente.py"), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0, name=f"frente_{ramo}")],
+             meshes=[dict(name=f"frente_{ramo}", primitives=prims)],
+             materials=[mat(f"frente_{ramo}", .8, baseColorTexture=dict(index=0)), mat(f"parede_{ramo}", .85, baseColorTexture=dict(index=1)),
                         mat("frente_metal", .4, baseColorFactor=[*linear("#565D66").tolist(), 1]),
-                        {**mat("vidro_loja_esportes", .08, baseColorFactor=[*linear("#CFE3EA").tolist(), .18]), "alphaMode": "BLEND"}],
+                        {**mat(f"vidro_loja_{ramo}", .08, baseColorFactor=[*linear("#CFE3EA").tolist(), .18]), "alphaMode": "BLEND"}],
              textures=[dict(sampler=0, source=0), dict(sampler=0, source=1)], samplers=[dict(magFilter=9729, minFilter=9987, wrapS=10497, wrapT=10497)],
              images=imgs, accessors=aces, bufferViews=vistas, buffers=[dict(byteLength=len(dados))])
-    grava(OBRA / "parede_vitrine_esportes.glb", g, bytes(dados))
-    print("parede_vitrine_esportes:", sum(len(b["I"]) // 3 for b in S.values()), "triângulos,", len(dados) // 1024, "KB")
+    grava(OBRA / f"parede_vitrine_{ramo}.glb", g, bytes(dados))
+    print(f"parede_vitrine_{ramo}:", sum(len(b["I"]) // 3 for b in S.values()), "triângulos,", len(dados) // 1024, "KB")
 
 
 # --- teto e caixa ----------------------------------------------------------------------------------

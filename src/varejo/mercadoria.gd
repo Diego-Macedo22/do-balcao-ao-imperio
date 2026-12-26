@@ -20,11 +20,22 @@ static func num(chave: String, padrao := 1.0) -> float:
 
 
 static func produto(id: String) -> Dictionary:
-	return (dados().get("produtos", {}) as Dictionary).get(id, {})
+	var p: Dictionary = (dados().get("produtos", {}) as Dictionary).get(id, {})
+	return p if not p.is_empty() else _de_outro_ramo("produtos", id)
+
+
+## Administrando de longe, a foto e o nome são da loja administrada, não da que está em volta do jogador.
+static func _de_outro_ramo(grupo: String, id: String) -> Dictionary:
+	for r: String in Dados.varejo:
+		if (Dados.varejo[r].get(grupo, {}) as Dictionary).has(id):
+			return Dados.varejo[r][grupo][id]
+	return {}
 
 
 static func tipo(id: String) -> Dictionary:
-	return (dados().get("tipos", {}) as Dictionary).get(str(produto(id).get("tipo", "")), {})
+	var t := str(produto(id).get("tipo", ""))
+	var d: Dictionary = (dados().get("tipos", {}) as Dictionary).get(t, {})
+	return d if not d.is_empty() else _de_outro_ramo("tipos", t)
 
 
 ## Peça de roupa de time: "Timão Paulista · Camisa"; o resto já tem nome próprio.

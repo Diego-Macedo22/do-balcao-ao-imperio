@@ -68,7 +68,7 @@ func _mostrar_menu(animar := true) -> void:
 	var botoes: Array[Control] = []
 	if Jogo.carregar():
 		botoes.append(Tema.botao(Dados.t("menu_continuar", {"dia": Jogo.dia}), _iniciar_loja, Vector2(300, 72)))
-	botoes.append(Tema.botao(Dados.t("menu_novo"), _escolher_personagem.bind(caixa), Vector2(300, 72)))
+	botoes.append(Tema.botao(Dados.t("menu_novo"), _nova_carreira.bind(camada), Vector2(300, 72)))
 	var bt_demo := Tema.botao(Dados.t("menu_demo"), _abrir_laboratorio.bind(camada), Vector2(320, 72))
 	bt_demo.name = "Demo"
 	Tema.pintar_botao(bt_demo, Tema.DESTAQUE)
@@ -214,43 +214,11 @@ func _plaquinha(conteudo: Control) -> PanelContainer:
 	return p
 
 
-func _escolher_personagem(caixa: VBoxContainer) -> void:
-	for filho in caixa.get_children():
-		filho.queue_free()
-	var cartao := PanelContainer.new()  # painel do tema, por cima da ilustração
-	caixa.add_child(cartao)
-	var dentro := VBoxContainer.new()
-	dentro.add_theme_constant_override("separation", 18)
-	cartao.add_child(dentro)
-	var pergunta := Tema.rotulo(Dados.t("menu_escolha_personagem"), 40, Tema.DESTAQUE)
-	pergunta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	dentro.add_child(pergunta)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 24)
-	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	dentro.add_child(h)
-	# Mina e o protagonista masculino com o mesmo peso (direção do Diego)
-	for id in ["mina", "masculino"]:
-		h.add_child(Tema.botao(Dados.t("personagem_" + id), _intro.bind(caixa, id), Vector2(290, 160)))
-	dentro.add_child(_bt_voltar_menu())
-
-
-func _intro(caixa: VBoxContainer, personagem: String) -> void:
-	Jogo.novo_jogo(personagem, bool(Dados.cfg("dia_zero", true)))
-	for filho in caixa.get_children():
-		filho.queue_free()
-	var cartao := PanelContainer.new()
-	caixa.add_child(cartao)
-	var dentro := VBoxContainer.new()
-	dentro.add_theme_constant_override("separation", 18)
-	cartao.add_child(dentro)
-	var texto := Tema.rotulo(Dados.t("intro"), 26)
-	texto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	texto.custom_minimum_size.x = 620
-	dentro.add_child(texto)
-	dentro.add_child(Tema.botao(Dados.t("intro_botao"), _iniciar_loja, Vector2(0, 80)))
-	dentro.add_child(_bt_voltar_menu())
+## Nova carreira: personagem, negócio, fachada e como começar (TelaInicio). Nada é gravado antes do último passo.
+func _nova_carreira(camada: CanvasLayer) -> void:
+	var t := TelaInicio.new()
+	t.comecar.connect(_iniciar_loja)
+	camada.add_child(t)
 
 
 func _iniciar_loja() -> void:
@@ -263,13 +231,3 @@ func _iniciar_loja() -> void:
 	_loja = await carga.carregar_loja(self)
 	carga.fechar()
 	_carregando = false
-
-
-## Volta pro menu do começo (escolha de personagem e história têm saída).
-func _bt_voltar_menu() -> Button:
-	var b := Tema.botao(Dados.t("menu_voltar"), func():
-		if _menu != null and is_instance_valid(_menu):
-			_menu.get_parent().queue_free()
-		_mostrar_menu(), Vector2(0, 64))
-	b.name = "VoltarMenu"
-	return b

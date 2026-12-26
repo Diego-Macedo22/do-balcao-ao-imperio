@@ -554,9 +554,10 @@ func _montar_reforma() -> void:
 		var titulo_l := Tema.rotulo(Dados.t("pc_reforma_" + tipo), 24, Tema.TEXTO)
 		titulo_l.add_theme_font_override("font", Tema.fonte(true))
 		_area.add_child(titulo_l)
-		var fileira := HBoxContainer.new()
+		var fileira := HFlowContainer.new()  # cada ramo traz a cor dele: quebra em linhas quando não cabe
 		fileira.name = "Fileira_" + tipo
-		fileira.add_theme_constant_override("separation", 10)
+		fileira.add_theme_constant_override("h_separation", 10)
+		fileira.add_theme_constant_override("v_separation", 10)
 		_area.add_child(fileira)
 		var tabela: Dictionary = reforma.get("pinturas" if tipo == "pintura" else "pisos", {})
 		for id in tabela:
@@ -748,6 +749,8 @@ const ORDEM_APPS := ["rede", "imoveis", "banco", "equipe", "feira", "mercadoria"
 ## cozinha; mercadoria, em qualquer computador da empresa que já tem uma loja de prateleira (dá pra administrar de longe).
 static func apps() -> Array:
 	return ORDEM_APPS.filter(func(id):
+		if id == "campeonato" and Jogo.ramo != Campeonato.RAMO and not AppVarejo.lojas().any(func(u): return Imperio.negocio(u).ramo == Campeonato.RAMO):
+			return false  # a Liga é da loja de esportes
 		match str(APPS[id].get("motor", "")):
 			"varejo": return Negocio.atual().eh_varejo() or not AppVarejo.lojas().is_empty()
 			"restaurante": return not Negocio.atual().eh_varejo()

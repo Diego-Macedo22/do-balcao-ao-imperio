@@ -154,11 +154,51 @@ func _no_idioma() -> void:
 ## Onde começam os cartões da esquerda (tutorial e dicas): no toque, colados no quadro do dia, longe do joystick.
 func topo_dos_cartoes() -> float:
 	var q := get_node("Estado") as Control
+	var c := get_node_or_null("CartaoMundo") as Control
+	if c != null and c.visible:
+		q = c  # a missão que se está seguindo fica logo embaixo do quadro
 	return maxf(q.position.y + q.size.y + 14.0, 216.0 if Jogo.usar_toque() else 318.0)
 
 
 func _texto_camera() -> String:
 	return Dados.t("camera_" + loja.camera_jogo.modo) + ("" if Jogo.usar_toque() else " [C]")
+
+
+# --- Botão de missões --------------------------------------------------------------------
+
+var _bt_missoes: Button
+
+
+## Do lado do Obra: abre missões, desafios de hoje e álbum. O número é de quanta gente está pedindo ajuda na rua.
+func montar_missoes(mundo: MundoVivo) -> void:
+	_bt_missoes = Tema.botao_icone("missoes", mundo.abrir_missoes, 72.0)
+	_bt_missoes.name = "BotaoMissoes"
+	_bt_missoes.focus_mode = Control.FOCUS_NONE
+	_ancorar(_bt_missoes, Control.PRESET_TOP_RIGHT, Rect2(-274, 122, 72, 64))
+	add_child(_bt_missoes)
+	var n := Tema.rotulo("", 17, Color.WHITE)
+	n.autowrap_mode = TextServer.AUTOWRAP_OFF
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color("#D93A7C")
+	s.set_corner_radius_all(12)
+	n.add_theme_stylebox_override("normal", s)
+	n.position = Vector2(50, -8)
+	n.size = Vector2(26, 24)
+	_bt_missoes.add_child(n)
+	var tecla := Tema.rotulo("[J]", 15, Tema.fraco(0.85))
+	tecla.autowrap_mode = TextServer.AUTOWRAP_OFF
+	tecla.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tecla.position = Vector2(4, -6)
+	_bt_missoes.add_child(tecla)
+	var contar := func():
+		var q := Missoes.ofertas().size() if loja.cidade != null else 0
+		n.text = str(q)
+		n.visible = q > 0
+		tecla.visible = not Jogo.usar_toque()
+	Eventos.mundo_mudou.connect(contar)
+	loja.montada.connect(contar)
 
 
 # --- Botão de câmera --------------------------------------------------------------------
@@ -266,7 +306,9 @@ func mostrar_controles(visivel: bool) -> void:
 func _process(_delta: float) -> void:
 	if botao_obra != null and loja != null:
 		botao_obra.visible = Jogo.fase in ["fechada", "aberta", "fechando", "balanco"] and loja.modo_obra == null and loja.jogador.moto == null and _acao.visible
-		_tickets.offset_top = 186.0 if botao_obra.visible else 126.0  # os pedidos descem pra não ficar embaixo do botão
+		if _bt_missoes != null:
+			_bt_missoes.visible = botao_obra.visible and Missoes.ligado()
+		_tickets.offset_top = (196.0 if _bt_missoes != null and _bt_missoes.visible else 186.0) if botao_obra.visible else 126.0  # os pedidos descem pra não ficar embaixo do botão
 		_fase.visible = loja.jogador.moto == null and not loja.jogador.bloqueado and not _balao.visible
 		_dica_teclado.modulate.a = 0.0 if loja.jogador.moto != null else 1.0  # o canto é do velocímetro
 		botao_obra.text = Dados.t("obra_botao") if Jogo.usar_toque() else "[O] " + Dados.t("obra_botao")

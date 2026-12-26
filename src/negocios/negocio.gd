@@ -31,7 +31,7 @@ static func atual() -> Negocio:
 
 
 static func todos() -> Array:
-	return Dados.negocios.keys().filter(func(k): return not str(k).begins_with("_"))
+	return Dados.negocios.keys().filter(func(k): return not str(k).begins_with("_") and not Dados.negocios[k].get("em_obras", false))
 
 
 ## A loja jogável da unidade em que o jogador está.

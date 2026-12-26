@@ -1,0 +1,183 @@
+class_name Servicos
+extends RefCounted
+## O trabalho de bancada das lojas de prateleira: encomendas do dia, aparelhos que o freguês traz e usados pra comprar.
+## Cada ramo tem os seus em data/servicos/<ramo>.json: {id: {quem, precisa, paga, item, passos: [[passo, cfg], ...], sorteia}}.
+## quem: "encomenda" (lista da bancada), "cliente" (alguém traz), "ambos" ou "usado" (alguém quer vender). precisa: quantos serviços o
+## jogador já fez nesse ramo pra este aparecer. A prática em cada um (0 a 4 estrelas) paga mais e deixa o minijogo mais esperto.
+
+const PRATICA := [2, 5, 10, 18]
+const POR_DIA := 3
+const NOTA_PAGA := {"perfeito": 1.3, "bom": 1.0, "torto": 0.6}
+
+static var _dados: Dictionary = {}
+
+
+static func do_ramo(ramo := "") -> Dictionary:
+	if ramo == "":
+		ramo = Jogo.ramo
+	if not _dados.has(ramo):
+		var cam := "res://data/servicos/%s.json" % ramo
+		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(cam)) if FileAccess.file_exists(cam) else {}
+		_dados[ramo] = j if j is Dictionary else {}
+	return _dados[ramo]
+
+
+static func servico(id: String, ramo := "") -> Dictionary:
+	return do_ramo(ramo).get(id, {})
+
+
+static func nome(id: String) -> String:
+	return Dados.t("sv_" + id)
+
+
+static func estado() -> Dictionary:
+	var e := Jogo.extra("oficina")
+	e.merge({"feitos": {}, "encomendas": {}, "usados": {}})
+	return e
+
+
+## Quantas vezes já fez este serviço.
+static func feitos(id: String) -> int:
+	return int(estado()["feitos"].get(id, 0))
+
+
+static func feitos_no_ramo() -> int:
+	var n := 0
+	for id: String in do_ramo():
+		n += feitos(id)
+	return n
+
+
+static func estrelas(id: String) -> int:
+	return PRATICA.filter(func(m): return feitos(id) >= m).size()
+
+
+static func liberado(id: String) -> bool:
+	return Jogo.demo or feitos_no_ramo() >= int(servico(id).get("precisa", 0))
+
+
+static func lista(quem: String) -> Array:
+	return do_ramo().keys().filter(func(id): return liberado(id) and (servico(id)["quem"] == quem or (servico(id)["quem"] == "ambos" and quem in ["encomenda", "cliente"])))
+
+
+static func _unidade() -> String:
+	return str(Imperio.atual())
+
+
+## As encomendas de hoje desta loja: [{id, feito}]. Troca todo dia; no Demo & Testes ficam todas à mão.
+static func encomendas() -> Array:
+	if Jogo.demo:
+		return do_ramo().keys().map(func(id): return {"id": id, "feito": false})
+	var e: Dictionary = estado()["encomendas"]
+	var meu: Dictionary = e.get(_unidade(), {})
+	if int(meu.get("dia", -1)) != Jogo.dia or str(meu.get("ramo", "")) != Jogo.ramo:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash("%d|%s|%s" % [Jogo.dia, _unidade(), Jogo.ramo])
+		var ids := lista("encomenda")
+		var r: Array = []
+		while r.size() < POR_DIA and not ids.is_empty():
+			var id: String = ids[rng.randi() % ids.size()]
+			ids.erase(id)
+			r.append({"id": id, "feito": false})
+		meu = {"dia": Jogo.dia, "ramo": Jogo.ramo, "lista": r}
+		e[_unidade()] = meu
+	return meu["lista"]
+
+
+# --- Um trabalho ----------------------------------------------------------------------------------
+
+## Sorteia os detalhes ("$defeito", "$cor"...) e devolve o trabalho pronto pra jogar.
+static func criar(id: String, dificuldade := -1.0) -> Dictionary:
+	var s := servico(id)
+	var sorte := {}
+	for k: String in s.get("sorteia", {}):
+		sorte[k] = (s["sorteia"][k] as Array).pick_random()
+	var dif := estrelas(id) / 4.0 if dificuldade < 0.0 else dificuldade
+	var passos: Array = []
+	for p: Array in s.get("passos", []):
+		var cfg: Dictionary = _trocar((p[1] if p.size() > 1 else {}), sorte)
+		cfg["dif"] = dif
+		passos.append([str(p[0]), cfg])
+	return {"id": id, "passos": passos, "sorte": sorte, "notas": [], "i": 0, "dif": dif, "fala": 1 + randi() % 2}
+
+
+static func _trocar(v: Variant, sorte: Dictionary) -> Variant:
+	if v is String and v.begins_with("$"):
+		return sorte.get(v.trim_prefix("$"), v)
+	if v is Array:
+		return v.map(func(x): return _trocar(x, sorte))
+	if v is Dictionary:
+		var r := {}
+		for k in v:
+			r[k] = _trocar(v[k], sorte)
+		return r
+	return v
+
+
+static func mini(passo: String) -> MiniOficina:
+	match passo:
+		"encher": return MiniEncher.new()
+		"parafusos": return MiniParafusos.new()
+		"pecas": return MiniPecas.new()
+		"defeito": return MiniDefeito.new()
+		"esfregar": return MiniEsfregar.new()
+		"dobra": return MiniDobra.new()
+		"ordenar": return MiniOrdenar.new()
+		"separar": return MiniSeparar.new()
+		"traco": return MiniTraco.new()
+		"lupa": return MiniLupa.new()
+		"teste": return MiniTesteJogo.new()
+		"conferir": return MiniConferir.new()
+	push_error("Servicos: passo desconhecido " + passo)
+	return null
+
+
+static func nota(t: Dictionary) -> String:
+	return MiniJogo.media(t["notas"]) if not t["notas"].is_empty() else "torto"
+
+
+static func valor(id: String, n := "bom") -> float:
+	return snappedf(float(servico(id).get("paga", 20)) * (1.0 + 0.12 * estrelas(id)) * float(NOTA_PAGA[n]), 0.5)
+
+
+## Terminou o serviço: prática, experiência e aviso pra quem quiser contar (missões). Devolve quanto vale.
+static func terminar(t: Dictionary) -> float:
+	var id := str(t["id"])
+	var n := nota(t)
+	var antes := estrelas(id)
+	var paga := valor(id, n)
+	estado()["feitos"][id] = feitos(id) + 1
+	Jogo.contar("servicos")
+	Jogo.ganhar_xp(int(servico(id).get("xp", 18)) + (8 if n == "perfeito" else 0))
+	Eventos.servico_feito.emit(id, n)
+	if estrelas(id) > antes:
+		Eventos.avisar(Dados.t("of_pratica", {"nome": nome(id), "n": estrelas(id)}), "bom")
+	return paga
+
+
+# --- Usados ---------------------------------------------------------------------------------------
+
+static func usados() -> Array:
+	var u: Dictionary = estado()["usados"]
+	if not u.has(_unidade()):
+		u[_unidade()] = []
+	return u[_unidade()]
+
+
+static func guardar_usado(nome_item: String, vale: float) -> void:
+	usados().append({"nome": nome_item, "vale": vale, "novo": false})
+
+
+## Um freguês que está pagando pode levar um usado junto. Devolve o que ele pagou por ele (0 = não levou).
+static func vender_usado(rng: RandomNumberGenerator) -> float:
+	if usados().is_empty() or rng.randf() > 0.35:
+		return 0.0
+	var u: Dictionary = usados().pop_at(rng.randi() % usados().size())
+	Eventos.avisar(Dados.t("of_usado_vendido", {"nome": Dados.t(str(u["nome"])), "v": Dados.reais(float(u["vale"]))}), "bom")
+	return float(u["vale"])
+
+
+## Restaurar vale um quarto a mais: usa os mesmos minijogos de limpeza.
+static func restaurar(u: Dictionary, n: String) -> void:
+	u["novo"] = true
+	u["vale"] = snappedf(float(u["vale"]) * {"perfeito": 1.35, "bom": 1.22, "torto": 1.08}[n], 1.0)

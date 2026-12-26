@@ -47,6 +47,18 @@
       "esportes": {
         "preco": 180,
         "charme": 8
+      },
+      "geek": {
+        "preco": 180,
+        "charme": 8
+      },
+      "roupas": {
+        "preco": 180,
+        "charme": 8
+      },
+      "tecnologia": {
+        "preco": 180,
+        "charme": 8
       }
     },
     "pisos": {
@@ -55,6 +67,18 @@
         "charme": 0
       },
       "esportes": {
+        "preco": 260,
+        "charme": 8
+      },
+      "geek": {
+        "preco": 260,
+        "charme": 8
+      },
+      "roupas": {
+        "preco": 260,
+        "charme": 8
+      },
+      "tecnologia": {
         "preco": 260,
         "charme": 8
       },
@@ -197,6 +221,7 @@
       "caixa": "alta",
       "grupo": "cozinha"
     },
+    "bancada_servico": {"categoria": "loja", "ramos": ["esportes", "tecnologia", "geek", "roupas"], "grupo": "varejo", "movel": true, "bloqueia": true, "tamanho": [1.8, 1.25, 0.8], "preco": 240, "caixa": "g", "script": "bancada_servico", "rotulo": "obj_bancada_servico", "papel": "servico", "pontos": {"ponto_uso": [0, 0, 0.85]}},
     "mesa_computador": {
       "categoria": "loja",
       "tamanho": [

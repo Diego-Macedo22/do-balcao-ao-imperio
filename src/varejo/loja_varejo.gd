@@ -45,6 +45,7 @@ func _nova_peca(script: String) -> ObjetoLoja:
 		"placa_setor": return PlacaSetor.new()
 		"placar": return PlacarLoja.new()
 		"letreiro": return LetreiroLoja.new()
+		"bancada_servico": return BancadaServico.new()
 	return super(script)
 
 
@@ -95,7 +96,7 @@ func _noticia_do_campeonato() -> void:
 	var lider := str(Campeonato.classificacao()[0])
 	if int(e.get("festa", 0)) == Campeonato.FESTA and str(e.get("campeao", "")) != "":
 		Eventos.avisar(Dados.t("liga_campeao", {"time": Campeonato.time(str(e["campeao"])).get("nome", "")}), "bom")
-	elif Dados.varejo.has(Jogo.ramo):
+	elif Jogo.ramo == Campeonato.RAMO:
 		Eventos.avisar(Dados.t("liga_rodada", {"n": int(e["rodada"]), "time": Campeonato.time(lider).get("nome", "")}))
 
 
@@ -140,12 +141,37 @@ func _process(delta: float) -> void:
 
 # --- Fregueses ------------------------------------------------------------------------------------
 
+var proximo_servico := ""  # o próximo a entrar traz este serviço (Laboratorio)
 var proximo_perfil := ""  # o próximo a entrar tem este perfil (Laboratorio)
+
+
+## A bancada de serviço da loja (null = ainda não comprou uma).
+func bancada_servico() -> BancadaServico:
+	for o in pecas:
+		if is_instance_valid(o) and o is BancadaServico and not o.is_queued_for_deletion():
+			return o
+	return null
+
+
+## De vez em quando quem entra vem pela bancada: um conserto, um ajuste, um usado pra vender.
+func _sorteia_servico() -> String:
+	var b := bancada_servico()
+	if b == null:
+		return ""
+	if proximo_servico != "":
+		var p := proximo_servico
+		proximo_servico = ""
+		return p
+	if _rng.randf() > 0.2 or clientes.filter(func(c): return is_instance_valid(c) and c is ClienteServico).size() >= 2:
+		return ""
+	var ids := Servicos.lista("cliente") + Servicos.lista("usado")
+	return str(ids[_rng.randi() % ids.size()]) if not ids.is_empty() else ""
 
 
 func _novo_cliente() -> void:
 	_numero_cliente += 1
-	var c := ClienteVarejo.new()
+	var sv := _sorteia_servico()
+	var c := ClienteVarejo.new() if sv == "" else ClienteServico.new()
 	c.name = "Cliente%d" % _numero_cliente
 	add_child(c)
 	var p := Pedido.new()
@@ -156,7 +182,10 @@ func _novo_cliente() -> void:
 	if proximo_perfil != "":
 		f = Fregues.sortear(_rng, proximo_perfil)
 		proximo_perfil = ""
-	c.comecar(f)
+	if sv != "":
+		(c as ClienteServico).trazer(sv, bancada_servico(), f)
+	else:
+		c.comecar(f)
 	c.paciencia_max *= Charme.mult_paciencia(charme_estrelas())
 	c.paciencia = c.paciencia_max
 
@@ -323,10 +352,10 @@ func ponto_da_prova(o: ObjetoLoja, c: ClienteVarejo) -> Vector3:
 	return o.to_global(Vector3(-0.3 if _na_prova(o).find(c) == 0 else 0.3, 0, o.tamanho.z / 2.0 + 0.4))
 
 
-## Mini gol, esteira ou tabela pro setor do produto, sem ninguém usando.
+## Mini gol, esteira, fliperama ou mesa gamer pro setor do produto, sem ninguém usando.
 func zona_de_teste(id: String, c: ClienteVarejo) -> ObjetoLoja:
 	var p := Mercadoria.produto(id)
-	if not str(Mercadoria.tipo(id).get("onde", "")) in ["calcado", "bola"]:
+	if not str(Mercadoria.tipo(id).get("onde", "")) in ["calcado", "bola", "tela", "console", "jogo"]:
 		return null
 	for o in pecas:
 		if is_instance_valid(o) and (Dados.peca(o.id_peca).get("testa", []) as Array).has(str(p.get("setor", ""))) \

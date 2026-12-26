@@ -76,7 +76,7 @@ static func separar_demo_antiga() -> void:
 # --- Comandos -------------------------------------------------------------------------------------
 
 static func modulos() -> Array:
-	return [CmdGerais, CmdLoja, CmdMinijogos, CmdMundo]
+	return [CmdGerais, CmdLoja, CmdMinijogos, CmdOficina, CmdMundo, CmdMundoVivo]
 
 
 static func comandos(loja: Loja) -> Array:

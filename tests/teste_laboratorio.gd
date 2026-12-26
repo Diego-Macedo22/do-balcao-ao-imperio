@@ -78,6 +78,8 @@ func _ready() -> void:
 			if c["id"] in ["personagem", "tamanho", "ramo", "servico", "minijogo"]:
 				continue
 			var lista: Array = [[c["id"], "", c["acao"]]] if c.has("acao") else c["opcoes"].call()
+			if c["id"] == "ir" and not bool(Dados.config["cidade"]["ligada"]):
+				continue  # ir a um lugar só existe com a cidade ligada (rodar com `-- cidade`)
 			checar(not lista.is_empty(), "%s tem opções" % c["id"])
 			if lista.is_empty():
 				continue

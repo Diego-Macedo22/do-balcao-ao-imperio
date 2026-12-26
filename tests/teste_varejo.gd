@@ -141,7 +141,7 @@ func _dados() -> void:
 	var faltam: Array = []
 	for id: String in Dados.construcao["pecas"]:
 		var p := Dados.peca(id)
-		if p.has("expo"):
+		if p.has("expo") and (not p.has("ramos") or (p["ramos"] as Array).has(Jogo.ramo)):  # móvel de outro ramo: o teste dele confere
 			for a in p["expo"]["aceita"]:
 				if a != "dobrado" and not d["tipos"].values().any(func(t): return t["onde"] == a):
 					faltam.append("%s/%s" % [id, a])

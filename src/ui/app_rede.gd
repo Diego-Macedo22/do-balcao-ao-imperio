@@ -86,6 +86,8 @@ static func _detalhe(v: VBoxContainer, id: String, pc: TelaComputador, refazer: 
 		h.add_child(campo)
 		var ok := func(_t := ""):
 			Imperio.renomear(id, campo.text)
+			if id == Imperio.atual() and pc.loja != null:
+				pc.loja.refazer_fachada()
 			_renomeando = false
 			refazer.call()
 		campo.text_submitted.connect(ok)
@@ -98,6 +100,9 @@ static func _detalhe(v: VBoxContainer, id: String, pc: TelaComputador, refazer: 
 		AppKit.botao(h, Dados.t("rede_renomear"), func():
 			_renomeando = true
 			refazer.call(), Tema.CREME, Vector2(120, 42), 16)
+		if id == Imperio.atual() and pc.loja != null:
+			var marca := AppKit.botao(h, Dados.t("ident_abrir"), func(): TelaFachada.abrir(pc.loja), Tema.SUCESSO.darkened(0.15), Vector2(190, 46), 17)
+			marca.name = "FachadaMarca"
 		if id != Imperio.atual() and pc.loja != null:
 			var ir := AppKit.botao(h, Dados.t("rede_visitar"), func(): Viagem.ir(pc.loja, id), Tema.SUCESSO.darkened(0.15), Vector2(170, 46))
 			ir.name = "Visitar"

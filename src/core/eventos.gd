@@ -25,5 +25,8 @@ signal xp_mudou(xp: int, nivel: int)
 signal nivel_subiu(nivel: int)
 signal marco(id: String)  # momentos de vinheta: "meta" (bateu a meta do dia), "primeiro" (primeiro cliente do jogo)
 signal desbloqueio(tipo: String, id: String)  # tipo: "ingrediente" ou "equipamento"
+signal servico_feito(id: String, nota: String)  # serviço de bancada entregue (Servicos)
+signal mundo_mudou()  # missão, desafio, álbum ou evento da cidade (Missoes)
+signal mundo_contou(tipo: String, dados: Dictionary)  # o que aconteceu, pra quem está contando (Missoes.contar)
 signal imperio_mudou()  # terreno, obra, filial ou equipe de outra unidade
 signal unidade_mudou(id: String)  # o jogador foi pra outra unidade: a loja tem que ser montada de novo

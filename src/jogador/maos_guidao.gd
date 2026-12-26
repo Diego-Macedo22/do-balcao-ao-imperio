@@ -18,7 +18,11 @@ static var _material: StandardMaterial3D
 static func criar(punhos: Dictionary) -> MaosGuidao:
 	var m := MaosGuidao.new()
 	m.name = "Maos"
-	var cor: Dictionary = CORES["masculino" if Jogo.personagem == "masculino" else "feminino"]
+	var cor: Dictionary = (CORES["masculino" if Jogo.personagem == "masculino" else "feminino"] as Dictionary).duplicate()
+	if Jogo.aparencia.has("pele"):
+		cor["pele"] = Color(str(Jogo.aparencia["pele"]))
+	if Jogo.aparencia.has("camisa"):
+		cor["manga"] = Color(str(Jogo.aparencia["camisa"]))
 	for lado in punhos:
 		var s := -1.0 if lado == "esquerdo" else 1.0
 		var mao := m._peca(_malha_mao(s, cor["pele"]), "Mao_" + lado, m)

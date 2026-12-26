@@ -16,5 +16,32 @@
     "essenciais": ["vendedor", "caixa", "repositor", "zelador"],
     "portes": ["esp_bairro", "esp_avenida", "esp_mega", "esp_arena"],
     "fora_grupos": ["cozinha"]
+  },
+  "tecnologia": {
+    "motor": "varejo", "cor": "#6A4BD8", "nivel": 4, "icone": "ramo_tecnologia",
+    "fachada": "parede_fachada_tecnologia", "vitrine": "parede_vitrine_tecnologia", "predio": "predio_tecnologia",
+    "cargos": ["vendedor", "especialista", "caixa", "repositor", "estoquista", "zelador", "supervisor", "gerente"],
+    "compra_por_tamanho": [6.0, 5.0],
+    "essenciais": ["vendedor", "caixa", "repositor", "zelador"],
+    "portes": ["tec_bairro", "tec_avenida", "tec_mega"],
+    "fora_grupos": ["cozinha"]
+  },
+  "geek": {
+    "motor": "varejo", "cor": "#B8328C", "nivel": 4, "icone": "ramo_geek",
+    "fachada": "parede_fachada_geek", "vitrine": "parede_vitrine_geek", "predio": "predio_geek",
+    "cargos": ["vendedor", "especialista", "caixa", "repositor", "estoquista", "zelador", "supervisor", "gerente"],
+    "compra_por_tamanho": [6.0, 5.0],
+    "essenciais": ["vendedor", "caixa", "repositor", "zelador"],
+    "portes": ["geek_bairro", "geek_avenida", "geek_mega"],
+    "fora_grupos": ["cozinha"]
+  },
+  "roupas": {
+    "em_obras": true, "motor": "varejo", "cor": "#5FA08A", "nivel": 4, "icone": "ramo_roupas",
+    "fachada": "parede_fachada_roupas", "vitrine": "parede_vitrine_roupas", "predio": "predio_roupas",
+    "cargos": ["vendedor", "especialista", "caixa", "repositor", "estoquista", "zelador", "supervisor", "gerente"],
+    "compra_por_tamanho": [6.0, 5.0],
+    "essenciais": ["vendedor", "caixa", "repositor", "zelador"],
+    "portes": ["roupa_bairro", "roupa_avenida", "roupa_mega"],
+    "fora_grupos": ["cozinha"]
   }
 }

@@ -90,6 +90,7 @@ const ENERGIA_LAMPADA := 0.62  # à noite sobe, ao meio-dia quase some (Ceu.lamp
 var _luzes_teto: Array = []  # [OmniLight3D, MeshInstance3D da lâmpada]
 var _pocas: PocasDeLuz  # o claro das lâmpadas nos perfis sem luz de verdade
 var tutorial: Tutorial  # só na primeira partida
+var mundo_vivo: MundoVivo  # missões na rua, figurinhas e o evento do dia
 var dicas: Dicas  # as de depois: aparecem na hora em que cada coisa acontece
 var piso: ObjetoLoja  # chão de dentro (o módulo vem da reforma: piso_<id>)
 
@@ -153,6 +154,9 @@ func _ready() -> void:
 	Dados.idioma_mudou.connect(_no_idioma)
 	_preparar_dia()
 	_retomar_dia()
+	mundo_vivo = MundoVivo.new()
+	mundo_vivo.loja = self
+	add_child(mundo_vivo)
 	if Jogo.dia == 0:
 		dia_zero = DiaZero.new()
 		add_child(dia_zero)
@@ -187,7 +191,7 @@ func avisar_comodo_fechado() -> void:
 
 func _comecar_tutorial() -> void:
 	if not Jogo.tutorial_feito and bool(Dados.cfg("tutorial", true)) and tutorial == null:
-		tutorial = Tutorial.new()
+		tutorial = TutorialVarejo.new() if Negocio.atual().eh_varejo() else Tutorial.new()
 		tutorial.loja = self
 		add_child(tutorial)
 
@@ -227,6 +231,7 @@ func concluir_dia_zero() -> void:
 		dz.sair()
 		Jogo.layout = layout
 		Jogo.concluir_dia_zero()
+		refazer_fachada()
 		acender_luzes(true)
 		_preparar_dia(),
 		[], _comecar_tutorial)
@@ -300,6 +305,7 @@ func _montar_loja() -> void:
 	for i in lista.size():
 		colocar_peca(lista[i])
 		await respiro(0.5 * i / lista.size())
+	refazer_fachada()
 	_montar_teto()  # depois das peças: o vão das escadas sai da laje
 	_completar_parede_cozinha()
 	Paredes.ajustar_pontas(self)
@@ -522,6 +528,7 @@ func ampliar() -> bool:
 	Paredes.seguir(self, nas_bordas[1].filter(func(e): return not e["obj"] in _fileira_cozinha()), antes.end.x, depois.end.x)
 	Paredes.seguir(self, nas_bordas[2].filter(func(e): return e["na_b"] and absf(dz) > 0.01), z_cozinha() + dz, z_cozinha())
 	Paredes.ajustar_pontas(self)
+	refazer_fachada()
 	reconstruir_navegacao()
 	Visuais.tocar("estrela_charme")
 	Eventos.avisar(Dados.t("aviso_ampliou"), "bom")
@@ -1966,6 +1973,24 @@ func hora_do_dia() -> String:
 
 var _hora_luz := -1.0
 var _luz_fachada: OmniLight3D
+var fachada: Fachada
+
+
+## A frente da loja com a identidade da unidade. No Dia 0 ela ainda não tem nome na porta.
+func refazer_fachada() -> void:
+	if fachada != null:
+		fachada.free()
+		fachada = null
+	if Jogo.dia == 0:
+		return
+	var r := retangulo_lote()
+	var ident := Identidade.atual()
+	fachada = Fachada.criar(ident, Imperio.nome(Imperio.atual()), r.position.x - 0.2, r.end.x + 0.2, Negocio.atual().dados.has("vitrine"))
+	fachada.position = Vector3(0, 0, r.end.y + 0.2)
+	add_child(fachada)
+	if _luz_fachada != null:
+		_luz_fachada.light_color = Color(str(ident["luz"]))
+	_hora_luz = -1.0
 
 
 ## Céu e lâmpadas seguem o relógio. Refaz só quando a hora anda um pouquinho (1 min do jogo), não a cada quadro.
@@ -1985,9 +2010,11 @@ func _atualizar_luz() -> void:
 		_luz_fachada = OmniLight3D.new()
 		_luz_fachada.name = "LuzFachada"
 		_luz_fachada.omni_range = 7.0
-		_luz_fachada.light_color = Color("#FFC27A")
+		_luz_fachada.light_color = Color(str(Identidade.atual()["luz"]))
 		add_child(_luz_fachada)
 	_luz_fachada.position = Vector3(0, 2.7, retangulo_lote().end.y + 1.5)
+	if fachada != null:
+		fachada.noite(float(ceu.estado.get("noite", 0.0)))
 	_luz_fachada.light_energy = 4.0 * float(ceu.estado.get("noite", 0.0)) * (0.35 if ceu.escuro > 0.5 else 1.0)
 
 
@@ -2184,6 +2211,9 @@ func _novo_cliente() -> void:
 
 
 func _atualizar_filas() -> void:
+	for k in range(fila_pedido.size() - 1, -1, -1):  # quem sumiu da loja no meio da fila (troca de loja, Mod Menu)
+		if not is_instance_valid(fila_pedido[k]):
+			fila_pedido.remove_at(k)
 	var g := guiches()
 	var vagos: Array = range(g.size())
 	for c: Cliente in fila_pedido:  # quem já está sendo atendido não troca de guichê
@@ -2734,6 +2764,7 @@ func criar_sujeira() -> void:
 ## "esfregada" (a mancha some no pano).
 func sujeira_limpa(s: Sujeira, j: Node3D, modo := "voando") -> void:
 	sujeiras.erase(s)
+	Missoes.contar("limpeza")
 	if modo == "pa" or modo == "esfregada":
 		s.collision_layer = 0
 		var tw := s.create_tween()
@@ -2956,6 +2987,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("obra"):  # no computador o mouse fica preso na câmera: o botão Obra só vai pela tecla
 		get_viewport().set_input_as_handled()
 		abrir_obra()
+	elif event.is_action_pressed("missoes"):
+		get_viewport().set_input_as_handled()
+		mundo_vivo.abrir_missoes()
 	elif event is InputEventMouseButton and event.pressed and not Jogo.usar_toque() \
 			and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

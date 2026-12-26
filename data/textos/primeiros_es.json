@@ -1,0 +1,22 @@
+{
+  "tut_v_moveis_t": "Monta tu tienda",
+  "tut_v_moveis": "El salón es tuyo. Elige estantes, percheros y vitrinas y ponlos donde quieras.",
+  "tut_v_moveis_ok": "3 exhibidores en su lugar",
+  "tut_v_moveis_agir": "Elegir muebles",
+  "tut_v_comprar_t": "Compra el primer lote",
+  "tut_v_comprar": "Elige qué vas a vender. Hoy el camión está en la puerta: llega al instante y va directo al estante.",
+  "tut_v_comprar_ok": "12 piezas en los estantes",
+  "tut_v_comprar_agir": "Ver proveedores",
+  "tut_v_abrir_t": "Abre la tienda",
+  "tut_v_abrir": "Ve a la puerta y abre. El día empieza cuando tú quieras.",
+  "tut_v_abrir_ok": "El reloj del día empieza a correr",
+  "tut_v_vender_t": "Haz la primera venta",
+  "tut_v_vender": "Habla con quien tenga un globo sobre la cabeza, ayúdale a elegir y cobra en la caja.",
+  "tut_v_vender_ok": "Un cliente sale con su bolsa",
+  "tut_v_bancada_t": "Conoce el banco de trabajo",
+  "tut_v_bancada": "Aquí están los encargos del día y lo que traen a reparar. Cada trabajo es un minijuego.",
+  "tut_v_bancada_ok": "Abriste el banco",
+  "tut_v_computador_t": "Conoce la computadora",
+  "tut_v_computador": "Compras, precios, equipo y la cara de tu tienda están ahí.",
+  "tut_v_computador_ok": "Se abre la pantalla del Balcão-PC"
+}

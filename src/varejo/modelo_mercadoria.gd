@@ -26,11 +26,20 @@ static func _chave(tipo: String, c1: Color, c2: Color) -> String:
 	return "%s|%s|%s" % [tipo, c1.to_html(false), c2.to_html(false)]
 
 
+## O ramo que vende esse tipo: o de agora ou, no computador de outra loja da rede, o dono dele.
+static func _ramo_do_tipo(tipo: String) -> String:
+	if not Dados.varejo.get(Jogo.ramo, {}).get("tipos", {}).has(tipo):
+		for r: String in Dados.varejo:
+			if (Dados.varejo[r]["tipos"] as Dictionary).has(tipo):
+				return r
+	return Jogo.ramo if Dados.varejo.has(Jogo.ramo) else Campeonato.RAMO
+
+
 static func malha_tipo(tipo: String, c1: Color, c2: Color) -> Mesh:
 	var chave := _chave(tipo, c1, c2)
 	if _malhas.has(chave):
 		return _malhas[chave]
-	var base := Visuais.modelo("produto", tipo, Jogo.ramo if Negocio.atual().eh_varejo() else Campeonato.RAMO, VAZIO, {"cor": c1})
+	var base := Visuais.modelo("produto", tipo, _ramo_do_tipo(tipo), VAZIO, {"cor": c1})
 	var mi := base.get_node_or_null("Mesh") as MeshInstance3D
 	if mi == null:
 		for x in base.find_children("*", "MeshInstance3D", true, false):

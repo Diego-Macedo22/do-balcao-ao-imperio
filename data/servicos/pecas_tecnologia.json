@@ -1,0 +1,31 @@
+{
+  "_doc": "Gerado por fontes_blender/tecnologia/oficina.py. Peças de cada conjunto na ordem de montar; pos = centro da base da peça, com a base do conjunto no zero; parafusos = em cima da tampa.",
+  "pc": {"base": "pc_gabinete", "pecas": [
+    {"id": "pc_placa_mae", "pos": [-0.092, 0.014, -0.04], "giro": 0},
+    {"id": "pc_processador", "pos": [-0.112, 0.026, -0.092], "giro": 0},
+    {"id": "pc_cooler", "pos": [-0.112, 0.034, -0.092], "giro": 0},
+    {"id": "pc_memoria", "pos": [-0.018, 0.026, -0.092], "giro": 0},
+    {"id": "pc_placa_video", "pos": [-0.088, 0.034, 0.048], "giro": 0},
+    {"id": "pc_ssd", "pos": [0.122, 0.02, -0.024], "giro": 0},
+    {"id": "pc_fonte", "pos": [0.122, 0.014, 0.098], "giro": 0},
+    {"id": "pc_tampa", "pos": [0, 0.112, 0], "giro": 0, "tampa": true, "mede": false}], "parafusos": [[-0.211, 0.1224, -0.166], [0.211, 0.1224, -0.166], [0.211, 0.1224, 0.166], [-0.211, 0.1224, 0.166]]},
+  "console": {"base": "console_base", "pecas": [
+    {"id": "console_placa", "pos": [-0.078, 0.01, 0], "giro": 0},
+    {"id": "console_ventoinha", "pos": [-0.088, 0.022, -0.05], "giro": 0},
+    {"id": "console_fonte", "pos": [0.086, 0.01, -0.076], "giro": 0},
+    {"id": "console_leitor", "pos": [0.086, 0.01, 0.042], "giro": 0},
+    {"id": "console_tampa", "pos": [0, 0.056, 0], "giro": 0, "tampa": true, "mede": false}], "parafusos": [[-0.155, 0.0784, -0.112], [0.155, 0.0784, -0.112], [0.155, 0.0784, 0.112], [-0.155, 0.0784, 0.112]]},
+  "celular": {"base": "celular_base", "pecas": [
+    {"id": "celular_placa", "pos": [0.024, 0.008, -0.092], "giro": 0},
+    {"id": "celular_camera", "pos": [-0.044, 0.008, -0.104], "giro": 0},
+    {"id": "celular_bateria", "pos": [0, 0.008, 0.04], "giro": 0},
+    {"id": "celular_tela", "pos": [0, 0.022, 0], "giro": 0, "tampa": true}]},
+  "notebook": {"base": "notebook_base", "pecas": [
+    {"id": "notebook_ventoinha", "pos": [-0.12, 0.01, -0.052], "giro": 0},
+    {"id": "notebook_memoria", "pos": [0.092, 0.012, -0.05], "giro": 0},
+    {"id": "notebook_bateria", "pos": [0, 0.01, 0.07], "giro": 0},
+    {"id": "notebook_teclado", "pos": [0, 0.028, 0], "giro": 0, "tampa": true}]},
+  "jogo": {"base": "caixa_jogo_aberta", "pecas": [
+    {"id": "manual_jogo", "pos": [-0.133, 0.01, 0], "giro": 0},
+    {"id": "disco_jogo", "pos": [0.133, 0.013, 0], "giro": 0}]}
+}

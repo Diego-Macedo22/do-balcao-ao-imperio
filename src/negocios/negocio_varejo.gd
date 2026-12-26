@@ -65,7 +65,11 @@ func lucro(r: Dictionary) -> float:
 
 ## A loja nova abre com a primeira compra feita: a grade básica dos setores do começo, já arrumada nos móveis.
 func estado_inicial(p: Dictionary) -> Dictionary:
-	return {"mercadoria": {"verba_inicial": float(p.get("estoque", (Dados.varejo.get(ramo, {}).get("inicial", {}) as Dictionary).get("verba", 1500)))}}
+	var ini: Dictionary = Dados.varejo.get(ramo, {}).get("inicial", {})
+	var m := {"verba_inicial": float(p.get("estoque", ini.get("verba", 1500)))}
+	if p.has("setores"):  # o porte grande já vem com mais setores abertos
+		m["setores"] = (ini.get("setores", []) as Array) + (p["setores"] as Array)
+	return {"mercadoria": m}
 
 
 ## O que já vem no ponto vazio: o resto o jogador compra do jeito dele, com o orçamento.
@@ -110,6 +114,12 @@ func preparar_unidade() -> void:
 	if verba <= 0.0:
 		return
 	Jogo.mercadoria.erase("verba_inicial")
+	var teto := verba * 0.15
+	for id: String in (Mercadoria.dados().get("inicial", {}) as Dictionary).get("vitrine", []):  # o que é caro e chama gente vem primeiro
+		var custo := Mercadoria.custo(id)
+		if Mercadoria.liberado(id) and custo <= teto:
+			Mercadoria.por(Fornecedores.grade_de_compra(id, 1)[0])
+			verba -= custo
 	for passo in 3:  # em voltas: primeiro um pouco de tudo, depois reforça
 		var caixa := Jogo.dinheiro
 		Jogo.dinheiro = verba

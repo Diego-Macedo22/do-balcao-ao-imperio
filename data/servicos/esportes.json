@@ -1,0 +1,12 @@
+{
+  "encher_bolas": {"quem": "encomenda", "precisa": 0, "paga": 34, "passos": [["encher", {"n": 2}]]},
+  "dobrar_uniformes": {"quem": "encomenda", "precisa": 0, "paga": 36, "passos": [["dobra", {"roupas": ["camiseta", "camiseta", "short"]}]]},
+  "limpar_tenis": {"quem": "cliente", "precisa": 0, "paga": 32, "item": {"modelo": "tipo:tenis_casual", "cores": ["#F5F5F5", "#2F6FD6"], "largura": 0.28}, "passos": [["esfregar", {"base": "tipo:tenis_casual", "cores": ["#F5F5F5", "#2F6FD6"], "largura": 0.4, "n": 7, "ferramenta": "escova", "cor": "#6B4A2E"}]]},
+  "montar_skate": {"quem": "ambos", "precisa": 2, "paga": 58, "item": {"conjunto": "skate"}, "sorteia": {"cores": [["#2F6FD6", "#FFD23F"], ["#D9382E", "#F5F5F5"], ["#1F7A4D", "#F2B33D"], ["#8C4FB0", "#4BE0C4"]]}, "passos": [["pecas", {"conjunto": "skate", "cores": "$cores"}], ["parafusos", {"conjunto": "skate", "cores": "$cores", "modo": "por", "n": 4}]]},
+  "travas_chuteira": {"quem": "cliente", "precisa": 3, "paga": 50, "item": {"conjunto": "chuteira"}, "passos": [["pecas", {"conjunto": "chuteira", "modo": "tirar", "ate": 4}], ["esfregar", {"conjunto": "chuteira", "inteiro": true, "sem": ["trava_1", "trava_2", "trava_3", "trava_4"], "n": 5, "ferramenta": "escova", "cor": "#6B4A2E"}], ["pecas", {"conjunto": "chuteira", "ate": 4}]]},
+  "montar_barra": {"quem": "encomenda", "precisa": 4, "paga": 54, "passos": [["pecas", {"conjunto": "barra"}]]},
+  "encordoar": {"quem": "cliente", "precisa": 5, "paga": 72, "item": {"modelo": "tipo:raquete_tenis", "cores": ["#D9382E", "#F5F5F5"], "largura": 0.32}, "passos": [["traco", {"desenho": "raquete", "cores": ["#D9382E", "#FFD23F"], "escala": 1.25}]]},
+  "separar_camisas": {"quem": "encomenda", "precisa": 0, "paga": 44, "passos": [["separar", {"modelo": "roupa", "n": 8, "caixas": [["p", "#4BA3E0", "P"], ["m", "#F2B33D", "M"], ["g", "#D9382E", "G"]]}]]},
+  "kit_time": {"quem": "encomenda", "precisa": 9, "paga": 98, "passos": [["encher", {"n": 1}], ["dobra", {"roupas": ["camiseta", "short"]}], ["traco", {"desenho": "laco", "cores": ["#2F6FD6", "#F2B33D"]}]]},
+  "skate_usado": {"quem": "usado", "precisa": 3, "vale": 170, "item": {"conjunto": "skate"}, "sorteia": {"cores": [["#2F6FD6", "#FFD23F"], ["#D9382E", "#F5F5F5"], ["#1F7A4D", "#F2B33D"], ["#8C4FB0", "#4BE0C4"]], "marcas": [0, 1, 2, 3]}, "passos": [["lupa", {"conjunto": "skate", "cores": "$cores", "marcas": "$marcas"}]]}
+}

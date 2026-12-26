@@ -1,0 +1,23 @@
+{
+  "_doc": "Identidade visual de cada negócio (src/loja/identidade.gd): o padrão de fábrica por ramo e o que dá pra escolher. A escolha do jogador fica em unidade.identidade (só o que mudou). parede = [textura, cor]; toldo = [forma, cor 1, cor 2]; letreiro = estilo; placa e letra = cores do letreiro; marca = [forma do emblema, ícone]; luz = cor da luz de fora; enfeite = o que fica na calçada. nomes = sugestões de nome.",
+  "padrao": {
+    "lanchonete": {"parede": ["pastilha", "#F3E3C3"], "toldo": ["listrado", "#E4572E", "#FFF6E6"], "letreiro": "luminoso", "placa": "#C8402F", "letra": "#FFF6E6", "marca": ["redondo", "hamburguer"], "luz": "#FFC27A", "enfeite": "cavalete",
+      "mostra": ["fogao_retro", "forno_cupula", "geladeira_retro"], "nomes": ["Sabor da Esquina", "Cantinho Bom", "Chapa Quente", "Fome Zero Hora"]},
+    "esportes": {"parede": ["reboco", "#E8EEF5"], "toldo": ["listrado", "#2F7FD6", "#FFC93C"], "letreiro": "caixa", "placa": "#1F4E8C", "letra": "#FFFFFF", "marca": ["escudo", "ramo_esportes"], "luz": "#FFE2B0", "enfeite": "bandeirinhas",
+      "mostra": ["mini_gol", "esteira_teste", "tabela_basquete"], "nomes": ["Arena do Bairro", "Craque Total", "Suor & Glória", "Camisa Dez"]},
+    "tecnologia": {"parede": ["chapa", "#3A3D55"], "toldo": ["reto", "#6A4BD8", "#35D0C8"], "letreiro": "neon", "placa": "#1D1B30", "letra": "#5BE7DF", "marca": ["hexagono", "ramo_tecnologia"], "luz": "#8FB8FF", "enfeite": "vasos",
+      "mostra": ["fliperama", "mesa_gamer", "robo_lata"], "nomes": ["Byte & Reparo", "Doutor Chip", "Tomada Um", "Pixel Vivo"]},
+    "geek": {"parede": ["tijolo", "#7A3A8C"], "toldo": ["listrado", "#B8328C", "#FFD34D"], "letreiro": "neon", "placa": "#2A1038", "letra": "#FF7AD0", "marca": ["balao", "ramo_geek"], "luz": "#FF9BE0", "enfeite": "cavalete",
+      "mostra": ["maquina_brindes", "totem_quindim", "mesa_rpg"], "nomes": ["Toca do Dado", "Capa & Dragão", "Fase Secreta", "Clube do Gibi"]},
+    "roupas": {"parede": ["madeira", "#E9D3C0"], "toldo": ["ondas", "#D9698A", "#FFF6F0"], "letreiro": "madeira", "placa": "#8A5A3C", "letra": "#FFF3E4", "marca": ["redondo", "ramo_roupas"], "luz": "#FFD9B0", "enfeite": "vasos",
+      "mostra": ["manequim", "espelho_loja", "provador"], "nomes": ["Ateliê da Praça", "Linha & Botão", "Vista-se Bem", "Casa Cetim"]}
+  },
+  "paredes": ["reboco", "tijolo", "pastilha", "madeira", "chapa", "pedra"],
+  "toldos": ["listrado", "reto", "ondas", "nenhum"],
+  "letreiros": ["caixa", "luminoso", "neon", "madeira", "letras"],
+  "formas": ["redondo", "escudo", "hexagono", "quadrado", "balao"],
+  "enfeites": ["nenhum", "vasos", "cavalete", "bandeirinhas", "baloes"],
+  "icones": ["hamburguer", "chapeu_chef", "ramo_esportes", "ramo_tecnologia", "ramo_geek", "ramo_roupas", "estrela", "flor", "acao_fogao", "cafe", "acao_forno", "prato_pizza_calabresa", "setor_futebol", "setor_skate", "setor_consoles", "setor_computadores", "setor_figuras", "setor_mangas", "setor_tabuleiro", "setor_moda", "moeda", "donut", "pf", "lampada"],
+  "cores": ["#FFFFFF", "#F3E3C3", "#E9D3C0", "#F2C94C", "#FFC93C", "#F08A24", "#E4572E", "#C8402F", "#D9698A", "#B8328C", "#7A3A8C", "#6A4BD8", "#2F7FD6", "#1F4E8C", "#5BE7DF", "#35A0A0", "#3E8A5E", "#8BC46A", "#8A5A3C", "#4A4F5C", "#1D1B30"],
+  "luzes": ["#FFC27A", "#FFFFFF", "#8FB8FF", "#FF9BE0", "#9BFFB0"]
+}

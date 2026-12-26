@@ -103,6 +103,12 @@ static func pedir(id: String, itens: Dictionary) -> bool:
 		var novo := preco(id, p)
 		m["custo"][p] = snappedf((Mercadoria.custo(p) * tem + novo * int(itens[k])) / float(tem + int(itens[k])), 0.01)
 	m["parceria"][id] = float(m["parceria"].get(id, 0.0)) + valor
+	if Jogo.extra("preparo").get("abrindo", false):  # montando a primeira loja: o caminhão está na porta e a equipe dele arruma
+		for k: String in itens:
+			Mercadoria.por(k, int(itens[k]))
+		Mercadoria.organizar()
+		Mercadoria.repor_tudo()
+		return true
 	(m["pedidos"] as Array).append({"forn": id, "dia": Jogo.dia + int(de(id).get("prazo", 1)), "itens": itens.duplicate(), "total": valor})
 	return true
 

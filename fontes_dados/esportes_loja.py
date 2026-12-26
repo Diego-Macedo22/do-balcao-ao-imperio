@@ -109,7 +109,7 @@ def planta(x0, x1, z0, ordem):
 P0 = {"porta": 3.0, "pecas": [
     ("balcao_esportes", 3.3, 2.7, -90), ("caixa_registradora", 3.3, 3.1, -90),
     ("parede_calcados", -3.4, -1.5), ("parede_calcados", -1.3, -1.5), ("painel_camisas", .9, -1.5),
-    ("banco_prova", -3.0, .55, 180), ("medidor_pe", -1.7, .5),
+    ("banco_prova", -3.0, .55, 180), ("medidor_pe", -1.7, .5), ("bancada_servico", 1.6, .4),
     ("painel_camisas", -4.3, 2.0, 90), ("expositor_ganchos", -4.33, 3.9, 90), ("arara", -4.15, 5.6, 90),
     ("gondola", -1.7, 2.6), ("mesa_dobrados", -1.7, 4.7), ("cesto_bolas", 4.2, .3, -90),
     ("provador", 3.9, 5.2, -90), ("manequim", 2.1, 6.3), ("manequim", -2.1, 6.3),
@@ -118,7 +118,7 @@ P0 = {"porta": 3.0, "pecas": [
 P1 = {"porta": 4.0, "pecas": [
     ("balcao_esportes", 4.3, 2.9, -90), ("caixa_registradora", 4.3, 3.3, -90),
     ("parede_calcados", -4.4, -1.5), ("parede_calcados", -2.3, -1.5), ("painel_camisas", -.1, -1.5), ("painel_camisas", 2.0, -1.5),
-    ("banco_prova", -4.0, .55, 180), ("banco_prova", -2.4, .55, 180), ("medidor_pe", -1.2, .5),
+    ("banco_prova", -4.0, .55, 180), ("banco_prova", -2.4, .55, 180), ("medidor_pe", -1.2, .5), ("bancada_servico", 1.8, .5),
     ("painel_camisas", -5.3, 2.2, 90), ("expositor_ganchos", -5.33, 4.1, 90), ("expositor_ganchos", -5.33, 5.7, 90),
     ("arara", -2.9, 6.1), ("gondola", -2.6, 2.7), ("gondola", -.2, 2.7), ("mesa_dobrados", -2.6, 4.6), ("cesto_bolas", 5.2, .1, -90),
     ("rack_halteres", .1, 5.4, 180), ("provador", 4.9, 5.1, -90), ("provador", 4.9, 6.35, -90), ("manequim", 2.0, 6.3), ("manequim", 2.9, 6.3), ("espelho_loja", 3.6, 5.0, -90),
@@ -128,7 +128,7 @@ P2 = {"porta": 6.0, "pecas": [
     ("balcao_esportes", 6.2, 2.4, -90), ("caixa_registradora", 6.2, 2.8, -90), ("caixa_expresso", 6.2, 4.6, -90),
     ("parede_calcados", -6.4, -1.5), ("parede_calcados", -4.3, -1.5), ("parede_calcados", -2.2, -1.5),
     ("painel_camisas", .0, -1.5), ("painel_camisas", 2.1, -1.5), ("painel_camisas", 4.2, -1.5),
-    ("banco_prova", -5.9, .6, 180), ("banco_prova", -4.2, .6, 180), ("banco_prova", -2.5, .6, 180), ("medidor_pe", -1.2, .5),
+    ("banco_prova", -5.9, .6, 180), ("banco_prova", -4.2, .6, 180), ("banco_prova", -2.5, .6, 180), ("medidor_pe", -1.2, .5), ("bancada_servico", .5, .5),
     ("painel_camisas", -7.3, 2.2, 90), ("expositor_ganchos", -7.33, 4.1, 90), ("expositor_ganchos", -7.33, 5.7, 90),
     ("gondola", -4.8, 2.8), ("gondola", -2.4, 2.8), ("gondola", 0, 2.8), ("mesa_dobrados", -4.8, 4.7), ("mesa_dobrados", -2.4, 4.7),
     ("arara", .1, 4.6), ("arara", 2.4, 1.4), ("cesto_bolas", 7.2, -.2, -90), ("rack_halteres", 2.4, 3.0),

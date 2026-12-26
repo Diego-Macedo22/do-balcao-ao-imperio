@@ -1,0 +1,20 @@
+{
+  "figura": {"base": "figura_base", "pecas": [
+    {"id": "figura_pernas", "pos": [0.0, 0.018, 0.004], "giro": 0},
+    {"id": "figura_tronco", "pos": [0.0, 0.1175, 0.0013], "giro": 0},
+    {"id": "figura_braco_e", "pos": [0.0496, 0.1175, 0.0038], "giro": 0},
+    {"id": "figura_braco_d", "pos": [-0.0585, 0.1668, 0.0145], "giro": 0},
+    {"id": "figura_cabeca", "pos": [0.0, 0.207, 0.002], "giro": 0},
+    {"id": "figura_capa", "pos": [-0.001, 0.0425, -0.0431], "giro": 0},
+    {"id": "figura_espada", "pos": [-0.119, 0.1819, 0.0428], "giro": 0}
+  ]},
+  "figura2": {"base": "figura2_base", "pecas": [
+    {"id": "figura2_pernas", "pos": [0.0, 0.018, 0.0], "giro": 0},
+    {"id": "figura2_tronco", "pos": [0.0, 0.119, 0.0012], "giro": 0},
+    {"id": "figura2_braco_e", "pos": [0.0553, 0.148, 0.0092], "giro": 0},
+    {"id": "figura2_braco_d", "pos": [-0.0527, 0.1647, 0.0152], "giro": 0},
+    {"id": "figura2_cabeca", "pos": [0.0, 0.1797, -0.0001], "giro": 0},
+    {"id": "figura2_capa", "pos": [-0.0001, 0.137, -0.046], "giro": 0},
+    {"id": "figura2_espada", "pos": [-0.1116, 0.1487, 0.0403], "giro": 0}
+  ]}
+}

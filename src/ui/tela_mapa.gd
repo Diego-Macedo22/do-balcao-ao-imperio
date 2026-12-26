@@ -109,6 +109,10 @@ class _Pinos:
 		draw_circle(loja_px, 12.0, Tema.DESTAQUE)
 		draw_arc(loja_px, 12.0, 0, TAU, 24, Color.WHITE, 3.0)
 		draw_string(fonte, loja_px + Vector2(16, 6), Dados.t("mapa_sua_loja"), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Tema.TEXTO)
+		if mapa.loja != null and mapa.loja.mundo_vivo != null:  # missões: quem pede e pra onde ir
+			for m: Array in mapa.loja.mundo_vivo.no_mapa():
+				var ponta := mapa.no_mapa(m[0])
+				draw_texture_rect(Visuais.icone(m[1]), Rect2(ponta - Vector2(17, 43), Vector2(34, 44)), false)
 		if d == null:
 			return
 		var pulso := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 180.0)
