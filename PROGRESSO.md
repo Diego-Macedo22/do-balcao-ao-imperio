@@ -6,14 +6,14 @@ Legenda: **I** implementado, **T** passou em teste automático, **V** visto roda
 
 ## Como ver as novidades
 
-Menu → **Demo & Testes** → escolha o negócio (ou "Rede de lojas"). Dentro da loja, botão **Mods**:
+Menu → **Demo & Testes** → escolha o negócio (ou "Rede completa"). Dentro da loja, botão **Mods**:
 
 | Quero ver | Onde |
 |---|---|
-| Qualquer serviço ou minijogo da bancada | Mods → Minigames → Serviço / Minijogo (normal ou difícil) |
-| Cada etapa da pizza | Mods → Minigames → Pizza: treinar uma etapa (na lanchonete) |
-| Freguês com conserto ou usado pra vender | Mods → Fregueses → Cliente da bancada |
-| Missão, evento, figurinha | Mods → Eventos |
+| Qualquer serviço ou minijogo da bancada | Mods → Minijogos |
+| Cada etapa da pizza | Mods → Minijogos (dentro do restaurante) |
+| Freguês com conserto ou usado pra vender | Mods → Pessoas → Cliente da bancada |
+| Missão, evento, figurinha | Mods → Missões e eventos |
 | Outro ramo, filial, dinheiro, nível | Mods → Negócios, Economia, Progressão |
 | Fachada e marca | Computador → Minha Rede → Fachada e marca |
 | Começo da carreira | Menu → Novo jogo |
