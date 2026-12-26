@@ -6,7 +6,7 @@ extends RefCounted
 
 
 ## {perfil, verba, gosto, preco, ajuda, itens, paciencia, tam: {grade: tamanho}, time, usado: [tipos que já olhou]}
-static func sortear(rng: RandomNumberGenerator) -> Dictionary:
+static func sortear(rng: RandomNumberGenerator, quem := "") -> Dictionary:
 	var perfis: Dictionary = Mercadoria.dados().get("perfis", {})
 	var pesos := {}
 	for id: String in perfis:
@@ -16,7 +16,7 @@ static func sortear(rng: RandomNumberGenerator) -> Dictionary:
 			quer += float(perfis[id]["setores"][s])
 			tem += float(perfis[id]["setores"][s]) if Mercadoria.setor_aberto(s) else 0.0
 		pesos[id] = float(perfis[id]["peso"]) * maxf(tem / maxf(quer, 0.01), 0.03)
-	var perfil: String = _sorte(pesos, rng)
+	var perfil: String = _sorte(pesos, rng) if quem == "" else quem
 	var p: Dictionary = perfis[perfil]
 	var tam := {}
 	var grades: Dictionary = Mercadoria.dados().get("grades", {})

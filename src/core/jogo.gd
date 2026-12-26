@@ -1,7 +1,8 @@
 extends Node
 ## Estado do jogo (dinheiro, dia, estoque, equipe), economia do dia e save.
 
-var caminho_save: String = "user://save.json"
+const CARREIRA := "user://save.json"  # só a carreira grava aqui; os testes têm o save deles (Laboratorio)
+var caminho_save: String = CARREIRA
 
 var ramo: String = "lanchonete"
 var personagem: String = "mina"
@@ -34,6 +35,10 @@ var gestos_vistos: Dictionary = {}  # gesto de minijogo que a mão fantasma já 
 var aulas_obra: Dictionary = {}  # aula do modo Obra (TutorialObra) -> true (feita) ou "pulada"; "_desligadas": não aparecem sozinhas
 var dicas_vistas: Dictionary = {}  # dica contextual (Dicas) -> true
 var tutorial_feito := false  # passou (ou pulou) o tutorial da primeira partida
+var ramo_inicial := "lanchonete"  # o negócio em que a carreira começou (nivel_aqui)
+var nome_jogador := ""
+var aparencia: Dictionary = {}  # cores da roupa e do cabelo que o jogador escolheu (Aparencia)
+var extras: Dictionary = {}  # sistema -> estado dele no save (extra)
 var demo := false  # partida de demonstração: começa com dinheiro e nível pra testar tudo
 var fixos: Dictionary = {}  # cliente fixo -> {visitas, dia (última vinda), ultima_nota}
 var fase: String = "fechada"  # fechada, aberta, fechando, balanco
@@ -63,9 +68,15 @@ func _ready() -> void:
 
 
 ## com_dia_zero: o jogo novo começa no Dia 0 (loja abandonada pra limpar e mobiliar; ver DiaZero).
-func novo_jogo(p_personagem: String, com_dia_zero := false) -> void:
+## `p_ramo`: o negócio da matriz. `opcoes`: {nome (do jogador), loja (nome da loja), aparencia, identidade, preparo}; preparo "montar"
+## começa com o ponto vazio e um orçamento pra mobiliar do seu jeito (só varejo; o restaurante tem o Dia 0 dele).
+func novo_jogo(p_personagem: String, com_dia_zero := false, p_ramo := "lanchonete", opcoes := {}) -> void:
 	var r := Dados.ramo("lanchonete")
-	ramo = "lanchonete"
+	ramo = p_ramo if Dados.negocios.has(p_ramo) else "lanchonete"
+	ramo_inicial = ramo
+	nome_jogador = str(opcoes.get("nome", ""))
+	aparencia = (opcoes.get("aparencia", {}) as Dictionary).duplicate(true)
+	extras = {}
 	personagem = p_personagem
 	dia = 1
 	dinheiro = float(Dados.cfg("dinheiro_inicial", 100))
@@ -110,10 +121,31 @@ func novo_jogo(p_personagem: String, com_dia_zero := false) -> void:
 	banco = {}
 	Cidade.definir_origem("loja")
 	EspecialDaCasa.aplicar()
-	if com_dia_zero:
+	var matriz: Dictionary = Imperio.unidade(Imperio.MATRIZ)
+	matriz["nome"] = str(opcoes.get("loja", ""))
+	matriz["ramo"] = ramo
+	if opcoes.has("identidade"):
+		matriz["identidade"] = (opcoes["identidade"] as Dictionary).duplicate(true)
+	var neg := Negocio.de(ramo)
+	if neg.eh_varejo():
+		(neg as NegocioVarejo).comecar_carreira(str(opcoes.get("preparo", "pronta")))
+	elif com_dia_zero:
 		preparar_dia_zero()
 	iniciar_dia()
 	salvar()
+
+
+## O nível que vale pras coisas do ramo de agora. Quem começou a vida numa loja de esportes não espera o nível 5, que é o de
+## quem chega nela como filial: no ramo em que a carreira nasceu, tudo abre a partir do nível 1.
+func nivel_aqui() -> int:
+	return nivel + (int(Dados.negocios.get(ramo, {}).get("nivel", 1)) - 1 if ramo == ramo_inicial else 0)
+
+
+## Estado de um sistema que não é da cozinha nem da loja (missões, álbum, serviços...): vai no save sem mexer aqui.
+func extra(id: String) -> Dictionary:
+	if not extras.has(id):
+		extras[id] = {}
+	return extras[id]
 
 
 ## Dia 0: a loja começa só com paredes, balcão, caixa e o canto da limpeza; os móveis do inventário
@@ -155,6 +187,14 @@ func aplicar_demo(da_rede := false) -> void:
 	nivel = nivel_de_xp(xp)
 	# demo é pra testar: as obras já vêm liberadas (cômodo, pátio e 2º andar)
 	obra = {"feitas": cfg.get("obra_feitas", []).duplicate(), "liberados": cfg.get("obra_liberados", []).duplicate()}
+	if Negocio.atual().eh_varejo():  # prateleiras cheias, setores abertos e a loja no segundo tamanho
+		(Negocio.atual() as NegocioVarejo).montar_demo()
+		tutorial_feito = true
+		extras.erase("preparo")
+		if float(cfg.get("conta", 0)) > 0.0:
+			Banco.lancar("aporte", float(cfg["conta"]))
+		salvar()
+		return
 	for ing in cfg.get("ingredientes", []):
 		if not liberados.has(ing):
 			liberados.append(ing)
@@ -611,7 +651,7 @@ func movel_liberado(id_peca: String) -> bool:
 	var obra_pede := str(Dados.peca(id_peca).get("precisa_obra", ""))  # escada: só com o 2º andar
 	if obra_pede != "" and not Obra.liberado(obra_pede):
 		return false
-	return nivel >= nivel_movel(id_peca)
+	return (nivel_aqui() if Dados.peca(id_peca).has("ramos") else nivel) >= nivel_movel(id_peca)
 
 
 ## O maior valor de `chave` entre os equipamentos comprados (ou `padrao`).
@@ -770,7 +810,7 @@ func remanejar(d: Dictionary, cargo: String) -> bool:
 	if str(d.get("funcao", "")) == cargo or Carreira.em_treino(d) or not funcionarios.any(func(f): return is_same(f, d)):
 		return false
 	var turno := turno_com_vaga(cargo)
-	if turno == "" or nivel < int(Dados.cfg("nivel_funcao", {}).get(cargo, 1)):
+	if turno == "" or nivel_aqui() < int(Dados.cfg("nivel_funcao", {}).get(cargo, 1)):
 		return false
 	Eventos.funcionario_saiu.emit(d)
 	if turno != "dia" and Operacao.turno(d) != turno:
@@ -901,6 +941,7 @@ func para_dict() -> Dictionary:
 		"xp": xp, "liberados": liberados, "equipamentos": equipamentos, "novidades": novidades,
 		"fixos": fixos, "tutorial_feito": tutorial_feito, "cardapio_fora": cardapio_fora, "maestria": maestria, "selos": selos, "tema_amanha": tema_amanha, "tema_dia": tema_dia,
 		"dicas_ligadas": dicas_ligadas, "gestos_vistos": gestos_vistos, "dicas_vistas": dicas_vistas, "aulas_obra": aulas_obra, "demo": demo,
+		"ramo_inicial": ramo_inicial, "nome_jogador": nome_jogador, "aparencia": aparencia, "extras": extras,
 		"receitas_vistas": receitas_vistas, "contadores": contadores, "conquistas": conquistas,
 		"precortado": precortado, "chapeu": chapeu,
 		"evento_dia": evento_dia, "rival": rival, "especial": especial, "extrato": extrato,
@@ -949,6 +990,10 @@ func de_dict(d: Dictionary) -> void:
 	aulas_obra = d.get("aulas_obra", {})
 	tutorial_feito = bool(d.get("tutorial_feito", true))  # save antigo: já sabe jogar
 	demo = bool(d.get("demo", false))
+	ramo_inicial = str(d.get("ramo_inicial", "lanchonete"))
+	nome_jogador = str(d.get("nome_jogador", ""))
+	aparencia = d.get("aparencia", {})
+	extras = d.get("extras", {})
 	receitas_vistas = d.get("receitas_vistas", [])
 	contadores = d.get("contadores", {})
 	conquistas = d.get("conquistas", {})
@@ -973,6 +1018,9 @@ func de_dict(d: Dictionary) -> void:
 
 
 func salvar() -> void:
+	if demo and caminho_save == CARREIRA:
+		push_error("Save: a partida de testes tentou gravar em cima da carreira")
+		return
 	var arquivo := FileAccess.open(caminho_save, FileAccess.WRITE)
 	if arquivo == null:
 		push_error("Save: não conseguiu gravar")

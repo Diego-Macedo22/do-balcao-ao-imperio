@@ -16,6 +16,9 @@ func _ready() -> void:
 	(Negocio.atual() as NegocioVarejo).preparar_unidade()
 	Campeonato.atualizar()
 	super()
+
+
+func _depois_de_montar() -> void:
 	jogador.global_position = _atras_do_balcao()
 	jogador.rotation.y = atan2(-frente_balcao.x, -frente_balcao.z)
 
@@ -137,6 +140,9 @@ func _process(delta: float) -> void:
 
 # --- Fregueses ------------------------------------------------------------------------------------
 
+var proximo_perfil := ""  # o próximo a entrar tem este perfil (Laboratorio)
+
+
 func _novo_cliente() -> void:
 	_numero_cliente += 1
 	var c := ClienteVarejo.new()
@@ -146,7 +152,11 @@ func _novo_cliente() -> void:
 	c.preparar(self, _numero_cliente, "apressado" if _rng.randf() < 0.2 else ("exigente" if _rng.randf() < 0.2 else "normal"), p, _rng)
 	c.global_position = nascer + Vector3(_rng.randf_range(-2, 2), 0, 0)
 	clientes.append(c)
-	c.comecar(Fregues.sortear(_rng))
+	var f := Fregues.sortear(_rng)
+	if proximo_perfil != "":
+		f = Fregues.sortear(_rng, proximo_perfil)
+		proximo_perfil = ""
+	c.comecar(f)
 	c.paciencia_max *= Charme.mult_paciencia(charme_estrelas())
 	c.paciencia = c.paciencia_max
 

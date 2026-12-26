@@ -105,7 +105,7 @@ static func setor(s: String) -> Dictionary:
 static func motivo_setor(s: String) -> String:
 	if setor_aberto(s):
 		return "ja"
-	if Jogo.nivel < int(setor(s).get("nivel", 1)):
+	if Jogo.nivel_aqui() < int(setor(s).get("nivel", 1)):
 		return "nivel"
 	return "dinheiro" if Jogo.dinheiro < float(setor(s).get("preco", 0)) else ""
 
@@ -121,7 +121,7 @@ static func abrir_setor(s: String) -> bool:
 ## Dá pra comprar e vender: a casa trabalha com o setor e a empresa já chegou no nível dele.
 static func liberado(id: String) -> bool:
 	var p := produto(id)
-	return not p.is_empty() and Jogo.nivel >= int(p.get("nivel", 1)) and setor_aberto(str(p.get("setor", "")))
+	return not p.is_empty() and Jogo.nivel_aqui() >= int(p.get("nivel", 1)) and setor_aberto(str(p.get("setor", "")))
 
 
 static func produtos(so_liberados := true) -> Array:
@@ -394,7 +394,7 @@ static func organizar(trocar := false) -> int:
 			ordem.append([passo + float(i) / vs.size(), ordem.size(), e, i])
 	if ordem.is_empty():
 		return 0
-	var agora := [Jogo.ramo, Jogo.nivel, estado()["setores"].hash(), estado()["reserva"].hash(), ordem.map(func(x): return [x[2].get("id", ""), x[3]]).hash()]
+	var agora := [Jogo.ramo, Jogo.nivel_aqui(), estado()["setores"].hash(), estado()["reserva"].hash(), ordem.map(func(x): return [x[2].get("id", ""), x[3]]).hash()]
 	if not trocar and agora == _nada_cabia:
 		return 0  # as mesmas vagas vazias e o mesmo estoque da última vez, quando nada servia
 	ordem.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))

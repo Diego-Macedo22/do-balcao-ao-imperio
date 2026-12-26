@@ -1,0 +1,254 @@
+class_name Carregamento
+extends CanvasLayer
+## A tela de carregamento, com o andamento de verdade: a barra anda pelo que já foi feito, nunca pelo relógio.
+##   1. lê os modelos em segundo plano (metade da barra: arquivos lidos / arquivos que a loja usa);
+##   2. monta a loja e a cidade um pedaço por quadro (Loja.respiro), sem o quadro de vários segundos que parecia travamento;
+##   3. desenha a loja pronta por trás da tela até os quadros estabilizarem: é quando a placa de vídeo prepara os materiais.
+## Quem usa: o menu (main.gd), a ida pra outra unidade (Viagem) e o laboratório (Laboratorio).
+
+const FATIA_MS := 24  # quanto se trabalha antes de deixar a tela respirar
+const PESO := {"ler": 0.45, "montar": 0.47, "aquecer": 0.08}
+const DICAS := 14  # carga_dica_1 ... carga_dica_14
+const TROCA_DICA := 6.0
+const ARTE := "res://assets/ui/carga/%s.jpg"
+
+var ramo := ""
+var valor := 0.0  # 0 a 1, só cresce
+var etapa := ""
+var tempos: Dictionary = {}  # etapa -> ms, pra medir
+var _barra: ProgressBar
+var _pct: Label
+var _texto: Label
+var _dica: Label
+var _icone: TextureRect
+var _fundo: Control
+var _ultimo := 0
+var _relogio := 0.0
+var _n_dica := 0
+var _mostrado := 0.0
+
+
+static func abrir(arvore: SceneTree, p_ramo: String, titulo: String, linhas: Array = []) -> Carregamento:
+	var c := Carregamento.new()
+	c.layer = 95
+	c.process_mode = Node.PROCESS_MODE_ALWAYS
+	c.ramo = p_ramo
+	arvore.root.add_child(c)
+	c._montar_tela(titulo, linhas)
+	return c
+
+
+func _montar_tela(titulo: String, linhas: Array) -> void:
+	var neg := Negocio.de(ramo)
+	var cor := neg.cor()
+	_fundo = ColorRect.new()
+	(_fundo as ColorRect).color = Color("#2A1C16").lerp(cor, 0.18)
+	_fundo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fundo.theme = Tema.criar()
+	add_child(_fundo)
+	var arte := ARTE % ramo
+	if ResourceLoader.exists(arte):
+		var foto := TextureRect.new()
+		foto.texture = load(arte)
+		foto.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		foto.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		foto.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_fundo.add_child(foto)
+		if not Acesso.calma:  # a foto chega devagarinho pra perto
+			foto.pivot_offset = get_viewport().get_visible_rect().size / 2.0
+			foto.create_tween().tween_property(foto, "scale", Vector2.ONE * 1.06, 14.0)
+	var faixa := PanelContainer.new()
+	var e := StyleBoxFlat.new()
+	e.bg_color = Color(0.14, 0.09, 0.07, 0.88)
+	e.border_color = cor
+	e.border_width_top = 6
+	e.content_margin_left = 48
+	e.content_margin_right = 48
+	e.content_margin_top = 18
+	e.content_margin_bottom = 26
+	faixa.add_theme_stylebox_override("panel", e)
+	faixa.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	faixa.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_fundo.add_child(faixa)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 26)
+	faixa.add_child(h)
+	_icone = TextureRect.new()
+	_icone.texture = Visuais.icone(str(neg.dados.get("icone", "acao_servir")))
+	_icone.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_icone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_icone.custom_minimum_size = Vector2(120, 120)
+	_icone.pivot_offset = Vector2(60, 60)
+	h.add_child(_icone)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 6)
+	h.add_child(v)
+	var topo := HBoxContainer.new()
+	v.add_child(topo)
+	var nome := Tema.titulo(titulo, 38, Color("#FFF4E0"))
+	nome.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nome.autowrap_mode = TextServer.AUTOWRAP_OFF
+	nome.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	topo.add_child(nome)
+	_pct = Tema.titulo("0%", 38, cor.lightened(0.35))
+	_pct.autowrap_mode = TextServer.AUTOWRAP_OFF
+	topo.add_child(_pct)
+	for l: String in linhas:
+		if l != "":
+			v.add_child(Tema.rotulo(l, 19, Color("#F3E2C7")))
+	_barra = ProgressBar.new()
+	_barra.show_percentage = false
+	_barra.max_value = 1.0
+	_barra.step = 0.0
+	_barra.custom_minimum_size.y = 22
+	var trilho := StyleBoxFlat.new()
+	trilho.bg_color = Color(1, 1, 1, 0.16)
+	trilho.set_corner_radius_all(11)
+	var cheio := StyleBoxFlat.new()
+	cheio.bg_color = cor.lightened(0.12)
+	cheio.set_corner_radius_all(11)
+	_barra.add_theme_stylebox_override("background", trilho)
+	_barra.add_theme_stylebox_override("fill", cheio)
+	v.add_child(_barra)
+	_texto = Tema.rotulo(Dados.t("carga_ler"), 18, Color("#D9B98E"))
+	v.add_child(_texto)
+	_n_dica = randi() % DICAS
+	_dica = Tema.rotulo("", 21, Color("#FFF4E0"))
+	_dica.custom_minimum_size.y = 58
+	v.add_child(_dica)
+	_nova_dica()
+
+
+func _nova_dica() -> void:
+	var propria := "carga_dica_%s_%d" % [ramo, _n_dica % 3 + 1]
+	var usa_propria := _n_dica % 2 == 0 and Dados.t(propria) != propria
+	_dica.text = Dados.t("carga_dica", {"d": Dados.t(propria if usa_propria else "carga_dica_%d" % (_n_dica % DICAS + 1))})
+	_n_dica += 1
+
+
+func _process(delta: float) -> void:
+	if _barra == null:
+		return
+	_mostrado = maxf(_mostrado, lerpf(_mostrado, valor, minf(delta * 9.0, 1.0)))
+	_barra.value = _mostrado
+	_pct.text = "%d%%" % roundi(_mostrado * 100.0)
+	if not Acesso.calma:
+		_icone.rotation = sin(Time.get_ticks_msec() / 380.0) * 0.09
+	_relogio += delta
+	if _relogio > TROCA_DICA:
+		_relogio = 0.0
+		_nova_dica()
+
+
+## Um pedaço ficou pronto. `f`: quanto da etapa já foi (0 a 1). Só espera um quadro quando a fatia de tempo acabou.
+func passo(p_etapa: String, f: float) -> void:
+	var base := 0.0
+	for k: String in PESO:
+		if k == p_etapa:
+			break
+		base += float(PESO[k])
+	valor = maxf(valor, base + float(PESO.get(p_etapa, 0.0)) * clampf(f, 0.0, 1.0))
+	if p_etapa != etapa:
+		etapa = p_etapa
+		tempos[etapa] = Time.get_ticks_msec()
+		_texto.text = Dados.t("carga_" + etapa)
+	if Time.get_ticks_msec() - _ultimo >= FATIA_MS:
+		await get_tree().process_frame
+		_ultimo = Time.get_ticks_msec()
+
+
+## Lê, monta e aquece. Devolve a loja pronta, já na árvore e parada até a tela sair.
+func carregar_loja(pai: Node) -> Loja:
+	await get_tree().process_frame  # a tela aparece antes do primeiro trabalho
+	await get_tree().process_frame
+	await _ler(recursos())
+	var loja := Negocio.nova_loja()
+	loja.carga = self
+	loja.process_mode = Node.PROCESS_MODE_DISABLED  # ninguém anda numa loja pela metade
+	pai.add_child(loja)
+	if not loja.pronta:
+		await loja.montada
+	loja.carga = null
+	loja.process_mode = Node.PROCESS_MODE_INHERIT
+	await _aquecer()
+	return loja
+
+
+## Os arquivos grandes que a loja da vez usa. O que faltar aqui não quebra nada: é lido na hora, como sempre.
+func recursos() -> Array:
+	var r := {}
+	var guardar := func(c: String) -> void:
+		if c != "" and ResourceLoader.exists(c):
+			r[c] = true
+	if bool(Dados.cfg("cidade", {}).get("ligada", true)) and Cidade.disponivel():
+		for c in [Cidade.CHAO, Cidade.LOJAS, Cidade.NIVEIS, Cidade.ATLAS, Cidade.COLISAO_CHAO] + Cidade.arquivos():
+			guardar.call(c)
+	var lay: Dictionary = Jogo.layout
+	if lay.is_empty():
+		lay = Dados.layout_inicial(Jogo.ramo)
+	for e: Dictionary in lay.get("pecas", []):
+		var cat := Dados.peca(str(e.get("id", "")))
+		if not cat.is_empty():
+			guardar.call(Visuais.caminho(str(cat.get("categoria", "loja")), str(cat.get("modelo", e["id"])), Jogo.ramo))
+	guardar.call(Visuais.caminho("personagem", Jogo.personagem))
+	for f in Jogo.funcionarios:
+		guardar.call(Visuais.caminho("personagem", str(f.get("modelo", ""))))
+	return r.keys()
+
+
+func _ler(lista: Array) -> void:
+	await passo("ler", 0.0)
+	var falta: Array = lista.filter(func(c): return not Visuais.tem_cena(c) and not ResourceLoader.has_cached(c))
+	var total := maxi(falta.size(), 1)
+	var fora: Array = falta.duplicate()
+	var lendo: Array = []
+	var feitos := 0
+	while not fora.is_empty() or not lendo.is_empty():
+		while lendo.size() < 6 and not fora.is_empty():
+			var c: String = fora.pop_front()
+			if ResourceLoader.load_threaded_request(c) == OK:
+				lendo.append(c)
+			else:
+				feitos += 1
+		for c: String in lendo.duplicate():
+			var como := ResourceLoader.load_threaded_get_status(c)
+			if como == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				continue
+			lendo.erase(c)
+			feitos += 1
+			if como == ResourceLoader.THREAD_LOAD_LOADED:
+				var res := ResourceLoader.load_threaded_get(c)
+				if res is PackedScene:
+					Visuais.guardar_cena(c, res)
+				else:
+					_segura.append(res)
+		valor = maxf(valor, float(PESO["ler"]) * feitos / total)
+		await get_tree().process_frame
+	_ultimo = Time.get_ticks_msec()
+
+
+var _segura: Array = []  # o que foi lido e a loja ainda vai usar
+
+
+## A loja pronta é desenhada por trás: os materiais compilam aqui. Sai quando três quadros seguidos ficam leves (ou em 40).
+func _aquecer() -> void:
+	await passo("aquecer", 0.0)
+	var bons := 0
+	for k in 40:
+		var t := Time.get_ticks_msec()
+		await get_tree().process_frame
+		bons = bons + 1 if Time.get_ticks_msec() - t < 60 else 0
+		valor = maxf(valor, 1.0 - float(PESO["aquecer"]) * (1.0 - maxf(k / 40.0, bons / 3.0)))
+		if bons >= 3:
+			break
+	valor = 1.0
+
+
+func fechar() -> void:
+	_mostrado = 1.0
+	_segura.clear()
+	var tw := create_tween()
+	tw.tween_interval(0.12)
+	tw.tween_property(_fundo, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(queue_free)

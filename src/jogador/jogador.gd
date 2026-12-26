@@ -26,6 +26,7 @@ var acao_atual: String = ""
 var alvo_mover: ObjetoLoja = null  # móvel na mira que dá pra levantar (tecla F / botão Mover)
 var acao_mover: String = ""
 var bloqueado: bool = false
+var turbo := 1.0  # Mod Menu do Demo & Testes
 var mover_toque: Vector2 = Vector2.ZERO
 var moto: MotoJogador = null  # pilotando a moto (MotoJogador)
 var olhar_moto := Vector2.ZERO  # x: pra onde a cabeça está virada em cima da moto (rad); a moto não vira junto
@@ -168,8 +169,8 @@ func _physics_process(delta: float) -> void:
 		dir = loja.camera_jogo.direcao(dir2)
 		if dir2.length() > 0.1:
 			rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), minf(1.0, VIRAR * delta))
-	velocity.x = dir.x * VELOCIDADE
-	velocity.z = dir.z * VELOCIDADE
+	velocity.x = dir.x * VELOCIDADE * turbo
+	velocity.z = dir.z * VELOCIDADE * turbo
 	if moto != null:
 		moto.pilotar(self, dir2, delta)
 		dir2 = Vector2.ZERO  # sem balanço de passos em cima da moto

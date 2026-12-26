@@ -1,15 +1,13 @@
 class_name Viagem
-extends CanvasLayer
-## A ida de uma unidade pra outra: a tela fecha, o Imperio troca a unidade, a loja velha sai da árvore e a nova é
+extends Node
+## A ida de uma unidade pra outra: a tela de carregamento entra, o Imperio troca a unidade, a loja velha sai da árvore e a nova é
 ## montada com a cidade encaixada em volta do terreno dela. O jogador aparece na calçada, de frente pra porta.
 ## Com o dia andando a loja de lá já está aberta (DiaUnidade) e a de cá fica com a equipe. Ir pelo computador gasta o tempo do
 ## caminho; quem foi a pé ou de moto já gastou.
 
 signal chegou(loja: Loja)
 
-var _fundo: ColorRect
-var _texto: Label
-
+static var _indo: Viagem = null  # dois toques em "Ir" abriam duas viagens: a segunda pegava a loja já desmontada
 
 ## null se não dá pra ir agora (o motivo já apareceu na tela).
 static func ir(loja: Loja, id: String, ja_andou := false) -> Viagem:
@@ -19,8 +17,10 @@ static func ir(loja: Loja, id: String, ja_andou := false) -> Viagem:
 	if motivo != "":
 		Eventos.avisar(motivo, "ruim")
 		return null
+	if is_instance_valid(_indo) or not loja.is_inside_tree():
+		return null
 	var v := Viagem.new()
-	v.layer = 90
+	_indo = v
 	v.process_mode = Node.PROCESS_MODE_ALWAYS
 	loja.get_tree().root.add_child(v)
 	v._comecar(loja, id, 0.0 if ja_andou else Imperio._sim("viagem", 0.028))
@@ -28,32 +28,12 @@ static func ir(loja: Loja, id: String, ja_andou := false) -> Viagem:
 
 
 func _comecar(loja: Loja, id: String, caminho: float) -> void:
-	_fundo = ColorRect.new()
-	_fundo.color = Color("#3A2418")
-	_fundo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_fundo.theme = Tema.criar()
-	_fundo.modulate.a = 0.0
-	add_child(_fundo)
-	var centro := CenterContainer.new()
-	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_fundo.add_child(centro)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	centro.add_child(v)
-	for par in [[Dados.t("viagem_indo"), 24, Color("#F3BE7A")], [Imperio.nome(id), 54, Color("#FFF4E0")], [_recado(id), 22, Color("#F3E2C7")],
-			[_quem_fica() if Jogo.fracao_dia > 0.0 else "", 20, Color("#D9B98E")]]:
-		var l := Tema.rotulo(par[0], par[1], par[2])
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.autowrap_mode = TextServer.AUTOWRAP_OFF
-		v.add_child(l)
-		if par[1] == 22:
-			_texto = l
+	var linhas := [_recado(id), _quem_fica() if Jogo.fracao_dia > 0.0 else ""]
 	loja.jogador.bloqueado = true
 	Visuais.tocar("moto_ligar", -8.0)
-	var tw := create_tween()
-	tw.tween_property(_fundo, "modulate:a", 1.0, 0.35)
-	await tw.finished
-	await get_tree().process_frame
+	var carga := Carregamento.abrir(get_tree(), Imperio.ramo_de(id), Dados.t("carga_indo", {"nome": Imperio.nome(id)}), linhas)
+	for k in 3:
+		await get_tree().process_frame
 	var pai := loja.get_parent()
 	loja.fechar_tela()
 	if loja.jogador.moto != null:
@@ -62,22 +42,19 @@ func _comecar(loja: Loja, id: String, caminho: float) -> void:
 	loja.guardar_soltos()
 	if not Imperio.trocar(id, ficou, caminho):
 		loja.jogador.bloqueado = false
+		carga.fechar()
 		_sair()
 		return
 	var no_meio := not Jogo.retomar.is_empty()
 	var aberta := bool(Jogo.retomar.get("aberta", false))
 	var ate_agora := resumo(int(Jogo.registro["atendidos"]), float(Jogo.registro["vendas"]) + float(Jogo.registro["gorjetas"]))
-	if no_meio:
-		_texto.text = ate_agora if aberta else Dados.t("viagem_fechada")
 	pai.remove_child(loja)
 	loja.queue_free()
 	await get_tree().process_frame
-	var nova := Negocio.nova_loja()
-	pai.add_child(nova)
+	var nova: Loja = await carga.carregar_loja(pai)
 	nova.jogador.global_position = Vector3(0.0, 0.05, nova.retangulo_lote().end.y + 2.6)
 	nova.jogador.rotation.y = 0.0  # de frente pra porta
-	for k in 3:
-		await get_tree().process_frame
+	carga.fechar()
 	chegou.emit(nova)
 	_sair()
 	if no_meio:
@@ -110,6 +87,5 @@ func _recado(id: String) -> String:
 
 
 func _sair() -> void:
-	var tw := create_tween()
-	tw.tween_property(_fundo, "modulate:a", 0.0, 0.45)
-	tw.tween_callback(queue_free)
+	_indo = null
+	queue_free()

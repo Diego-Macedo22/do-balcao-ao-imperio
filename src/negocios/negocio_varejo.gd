@@ -68,6 +68,42 @@ func estado_inicial(p: Dictionary) -> Dictionary:
 	return {"mercadoria": {"verba_inicial": float(p.get("estoque", (Dados.varejo.get(ramo, {}).get("inicial", {}) as Dictionary).get("verba", 1500)))}}
 
 
+## O que já vem no ponto vazio: o resto o jogador compra do jeito dele, com o orçamento.
+const KIT_MINIMO := ["porta", "balcao", "caixa", "mesa_computador", "suporte_vassoura", "estante_estoque"]
+
+
+## A carreira começa neste ramo. "pronta": a loja montada e com mercadoria. "montar": só a casca, o balcão, o caixa e um estoque,
+## com dinheiro pra escolher móveis e produtos.
+func comecar_carreira(preparo: String) -> void:
+	var ini: Dictionary = Dados.varejo.get(ramo, {}).get("inicial", {})
+	Jogo.layout = Dados.layout_inicial(ramo)
+	if preparo != "montar":
+		Jogo.dinheiro = float(ini.get("caixa", 400))
+		Jogo.mercadoria = {"verba_inicial": float(ini.get("verba", 1500))}
+		return
+	Jogo.dinheiro = float(ini.get("orcamento", 4200))
+	Jogo.mercadoria = {}
+	var tem := {}
+	Jogo.layout["pecas"] = (Jogo.layout["pecas"] as Array).filter(func(e):
+		var id := str(e["id"])
+		var p := Dados.peca(id)
+		if id.begins_with("parede") and not p.has("expo") or id.begins_with("letreiro") or str(p.get("script", "")) == "letreiro":
+			return true
+		for k in KIT_MINIMO:
+			if (id == k or str(p.get("papel", "")) == k or str(p.get("script", "")) == k) and not tem.has(k):
+				tem[k] = true
+				return true
+		return false)
+	Jogo.extra("preparo")["abrindo"] = true  # a loja nova tem a lista de primeiros passos (PrimeirosPassos)
+
+
+## A matriz deste ramo pronta pra testar: segundo tamanho de loja, todos os setores e um caixa cheio.
+func montar_demo() -> void:
+	Jogo.layout = Jogo.layout_ampliado(1)
+	Jogo.mercadoria = {"setores": (Mercadoria.dados().get("setores", {}) as Dictionary).keys(),
+		"verba_inicial": float((Mercadoria.dados().get("inicial", {}) as Dictionary).get("demo", 9000))}
+
+
 ## Primeira vez que a unidade abre (com os campos dela no Jogo): transforma a verba inicial em mercadoria nas prateleiras.
 func preparar_unidade() -> void:
 	var verba := float(Mercadoria.estado().get("verba_inicial", 0.0))

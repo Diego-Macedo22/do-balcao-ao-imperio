@@ -521,7 +521,7 @@ func _montar_reforma() -> void:
 				if loja.ampliar():
 					_mostrar_aba("reforma"), Vector2(520, 60))
 		b_amp.name = "Ampliar"
-		if Jogo.nivel < int(prox.get("nivel", 1)):
+		if Jogo.nivel_aqui() < int(prox.get("nivel", 1)):
 			b_amp.disabled = true
 			b_amp.text = Dados.t("pc_ampliar_nivel", {"n": int(prox.get("nivel", 1))})
 		elif Jogo.dinheiro < float(prox.get("preco", 0)):

@@ -4,6 +4,7 @@ extends Node
 ## Idiomas: o português (data/textos_ptbr.json) é a referência. Cada outro idioma tem dois arquivos:
 ## - data/textos_<id>.json: as mesmas chaves do português. Chave que faltar aparece em português, nunca vazia;
 ## - data/conteudo_<id>.json: o que tem texto fora dali (falas dos clientes, cores e materiais, ruas do delivery).
+## - data/textos/<modulo>_<ptbr|en|es>.json: textos de um sistema novo no arquivo dele, juntados aos de cima.
 ## Texto novo: ponha nos três arquivos e rode fontes_dados/conferir_idiomas.py. Quem guarda texto num nó que
 ## fica na tela (HUD, etiqueta 3D) escuta `idioma_mudou` e escreve de novo.
 
@@ -45,7 +46,6 @@ func carregar() -> void:
 	clientes = _ler("res://data/clientes.json")
 	clientes_fixos = _ler("res://data/clientes_fixos.json")
 	funcionarios = _ler("res://data/funcionarios.json")
-	textos = _ler("res://data/textos_ptbr.json")
 	construcao = _ler("res://data/construcao.json")
 	acabamentos = _ler("res://data/acabamentos.json")
 	negociacao = _ler("res://data/negociacao.json")
@@ -53,12 +53,19 @@ func carregar() -> void:
 	mundo = _ler("res://data/pratos_mundo.json")
 	imperio = _ler("res://data/imperio.json")
 	negocios = _ler("res://data/negocios.json")
+	var compartilha := {}
 	for id: String in negocios:
 		if not id.begins_with("_") and str(negocios[id].get("motor", "")) == "varejo":
 			varejo[id] = _ler("res://data/varejo/%s.json" % id)
 			var moveis := _ler("res://data/varejo/moveis_%s.json" % id)  # os móveis do ramo entram no catálogo
 			(construcao["pecas"] as Dictionary).merge(moveis.get("pecas", {}), true)
 			(progressao["moveis"] as Dictionary).merge(moveis.get("niveis", {}), true)
+			compartilha[id] = moveis.get("compartilha", [])
+	for id: String in compartilha:  # gôndola, arara, provador...: o móvel de um ramo que serve pra outro
+		for peca_id: String in compartilha[id]:
+			var p: Dictionary = construcao["pecas"].get(peca_id, {})
+			if p.has("ramos") and not (p["ramos"] as Array).has(id):
+				(p["ramos"] as Array).append(id)
 	_juntar_mundo()
 	var cfg := ConfigFile.new()
 	cfg.load(arquivo_opcoes)
@@ -73,9 +80,11 @@ func definir_idioma(id: String, salvar := true) -> void:
 		id = IDIOMA_PADRAO
 	idioma = id
 	textos = _ler("res://data/textos_ptbr.json")
+	_juntar_modulos("ptbr")
 	var outro := {}
 	if id != IDIOMA_PADRAO:
 		textos.merge(_ler("res://data/textos_%s.json" % id), true)
+		_juntar_modulos(id)
 		outro = _ler("res://data/conteudo_%s.json" % id)
 	_traduzir_conteudo(outro)
 	if salvar:
@@ -84,6 +93,12 @@ func definir_idioma(id: String, salvar := true) -> void:
 		cfg.set_value("geral", "idioma", id)
 		cfg.save(arquivo_opcoes)
 	idioma_mudou.emit()
+
+
+func _juntar_modulos(id: String) -> void:
+	for arq in DirAccess.get_files_at("res://data/textos"):
+		if arq.ends_with("_%s.json" % id):
+			textos.merge(_ler("res://data/textos/" + arq), true)
 
 
 ## Falas, nomes de cor e ruas: volta pro português do arquivo e põe a tradução por cima ({} = fica o português).

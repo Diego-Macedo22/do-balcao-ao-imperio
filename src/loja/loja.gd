@@ -94,14 +94,26 @@ var dicas: Dicas  # as de depois: aparecem na hora em que cada coisa acontece
 var piso: ObjetoLoja  # chão de dentro (o módulo vem da reforma: piso_<id>)
 
 
+signal montada
+var carga: Carregamento = null  # montando aos poucos, atrás da tela de carregamento (null: tudo de uma vez, como nos testes)
+var pronta := false
+
+
+## Um pedaço da montagem acabou: com a tela de carregamento, a barra anda e o quadro respira. Sem ela, não espera nada.
+func respiro(f: float) -> void:
+	if carga != null and is_instance_valid(carga):
+		await carga.passo("montar", f)
+
+
 func _ready() -> void:
 	_rng.randomize()
 	child_entered_tree.connect(_sombra_da_pessoa)
 	add_child(SombraContato.Prancha.new())
 	_montar_ambiente()
-	_montar_loja()
-	_montar_cidade()
+	await _montar_loja()
+	await _montar_cidade()
 	avaliar_fluxo(false)
+	await respiro(0.9)
 	construcao = Construcao.new()
 	construcao.name = "Construcao"
 	construcao.loja = self
@@ -131,9 +143,12 @@ func _ready() -> void:
 	var atendimento := Atendimento.new()  # atender por cima do balcão (e a marca de quem chama)
 	atendimento.loja = self
 	add_child(atendimento)
+	await respiro(0.92)
 	for f in Jogo.funcionarios:
 		_criar_funcionario(f)
+		await respiro(0.94)
 	_montar_ui()
+	await respiro(0.97)
 	Eventos.funcionario_contratado.connect(_on_contratado)
 	Dados.idioma_mudou.connect(_no_idioma)
 	_preparar_dia()
@@ -149,6 +164,14 @@ func _ready() -> void:
 		add_child(Aquecedor.new().iniciar(self))
 	if ModoTeste.ligado():
 		add_child(ModoTeste.new().iniciar(self))
+	_depois_de_montar()
+	pronta = true
+	montada.emit()
+
+
+## O que o ramo ainda arruma com a loja inteira no lugar.
+func _depois_de_montar() -> void:
+	pass
 
 
 var _avisou_comodo := -100000  # ms
@@ -157,7 +180,7 @@ var _avisou_comodo := -100000  # ms
 ## Cômodo sem porta (feito numa versão antiga, ou a porta foi vendida): os clientes não entram, e sem o aviso ninguém sabe por quê.
 func avisar_comodo_fechado() -> void:
 	var agora := Time.get_ticks_msec()
-	if modo_obra == null and agora - _avisou_comodo > 20000 and not Comodos.fechados(self).is_empty():
+	if is_inside_tree() and modo_obra == null and agora - _avisou_comodo > 20000 and not Comodos.fechados(self).is_empty():
 		_avisou_comodo = agora
 		Eventos.avisar(Dados.t("aviso_comodo_fechado"), "ruim")
 
@@ -273,8 +296,10 @@ func _montar_loja() -> void:
 	mundo.add_child(cs_mundo)
 	mundo.position.y = -0.2
 	add_child(mundo)
-	for dados_peca in layout.get("pecas", []):
-		colocar_peca(dados_peca)
+	var lista: Array = layout.get("pecas", [])
+	for i in lista.size():
+		colocar_peca(lista[i])
+		await respiro(0.5 * i / lista.size())
 	_montar_teto()  # depois das peças: o vão das escadas sai da laje
 	_completar_parede_cozinha()
 	Paredes.ajustar_pontas(self)
@@ -467,7 +492,7 @@ func proxima_ampliacao() -> Dictionary:
 ## Compra a próxima ampliação: as paredes de fora andam pros lados, o piso e o forro crescem.
 func ampliar() -> bool:
 	var prox := proxima_ampliacao()
-	if prox.is_empty() or Jogo.nivel < int(prox.get("nivel", 1)) or not Jogo.gastar(float(prox.get("preco", 0)), "compras"):
+	if prox.is_empty() or Jogo.nivel_aqui() < int(prox.get("nivel", 1)) or not Jogo.gastar(float(prox.get("preco", 0)), "compras"):
 		return false
 	var antes := retangulo_lote()
 	var nas_bordas := [Paredes.encostadas(self, false, antes.position.x), Paredes.encostadas(self, false, antes.end.x), Paredes.encostadas(self, true, z_cozinha())]
@@ -523,7 +548,7 @@ func _montar_cidade() -> void:
 		return
 	cidade = Cidade.new()
 	add_child(cidade)
-	cidade.montar()
+	await cidade.montar()
 	for r in rua:
 		(r as ObjetoLoja).visual.visible = false  # o chão continua (o caminhão conta com ele)
 	ceu.aumentar(float(Dados.cfg("cidade", {}).get("ceu", 16.0)))
@@ -1636,6 +1661,8 @@ func _montar_ui() -> void:
 	hud.add_child(obra)
 	hud.botao_obra = obra
 	hud.montar_camera()
+	if Laboratorio.ativo():
+		TelaMods.por_botao(self)
 	ui.add_child(LegendaSom.new())
 	dicas = Dicas.new()
 	dicas.loja = self
@@ -2088,6 +2115,9 @@ func proximo_dia(balanco: Dictionary) -> void:
 
 # --- Clientes -----------------------------------------------------------------
 
+var proximo_fixo := ""  # o próximo a entrar é este cliente fixo (Laboratorio)
+
+
 func _novo_cliente() -> void:
 	_numero_cliente += 1
 	var tipos: Dictionary = Dados.clientes["tipos"]
@@ -2105,7 +2135,8 @@ func _novo_cliente() -> void:
 	for outro in clientes:
 		if is_instance_valid(outro) and not outro.fixo.is_empty():
 			presentes.append(str(outro.fixo.get("id", "")))
-	var fixo := ClientesFixos.sortear(_rng, Jogo.nivel, Jogo.dia, Jogo.fixos, presentes)
+	var fixo := ClientesFixos.sortear(_rng, Jogo.nivel, Jogo.dia, Jogo.fixos, presentes) if proximo_fixo == "" else ClientesFixos.por_id(proximo_fixo)
+	proximo_fixo = ""
 	var pedido: Pedido
 	if fixo.is_empty():
 		pedido = Pedido.gerar(Dados.ramo(Jogo.ramo), _rng, Dados.clientes, fritadeira != null,

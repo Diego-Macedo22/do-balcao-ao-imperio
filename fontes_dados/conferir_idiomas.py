@@ -32,6 +32,17 @@ def ler(p):
     return json.loads(Path(p).read_text(encoding="utf-8"), object_pairs_hook=sem_repetir)
 
 
+def textos(idioma):
+    """Os textos do idioma: o arquivo principal e os dos módulos (data/textos/<modulo>_<idioma>.json)."""
+    d = ler(DATA / f"textos_{idioma}.json")
+    for p in sorted((DATA / "textos").glob(f"*_{idioma}.json")):
+        for k, v in ler(p).items():
+            if k in d:
+                print(f"{p}: chave repetida {k}")
+            d[k] = v
+    return d
+
+
 def conteudo_pt():
     """O que tem texto fora do textos_ptbr.json, no formato dos conteudo_<id>.json."""
     cli = ler(DATA / "clientes.json")
@@ -95,11 +106,11 @@ def comparar(nome, idioma, pt, tr, longos):
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")] or ["en", "es"]
     longos = "--longos" in sys.argv
-    pt = ler(DATA / "textos_ptbr.json")
+    pt = textos("ptbr")
     cpt = dict(folhas(conteudo_pt()))
     erros = 0
     for i in args:
-        erros += comparar(f"textos_{i}", i, pt, ler(DATA / f"textos_{i}.json"), longos)
+        erros += comparar(f"textos_{i}", i, pt, textos(i), longos)
         erros += comparar(f"conteudo_{i}", i, cpt, dict(folhas(ler(DATA / f"conteudo_{i}.json"))), longos)
     print("idiomas: tudo certo" if erros == 0 else f"idiomas: {erros} erro(s)")
     return 1 if erros else 0

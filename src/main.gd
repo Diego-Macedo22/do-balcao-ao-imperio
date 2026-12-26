@@ -7,9 +7,12 @@ const MENU_FUNDO := "res://assets/ui/menu_fundo.png"
 
 var _menu: Control
 var _loja: Loja
+var _carregando := false
 
 
 func _ready() -> void:
+	Laboratorio.sair()  # voltou pro menu: o save que vale é o da carreira
+	Laboratorio.separar_demo_antiga()
 	_mostrar_menu()
 
 
@@ -66,14 +69,11 @@ func _mostrar_menu(animar := true) -> void:
 	if Jogo.carregar():
 		botoes.append(Tema.botao(Dados.t("menu_continuar", {"dia": Jogo.dia}), _iniciar_loja, Vector2(300, 72)))
 	botoes.append(Tema.botao(Dados.t("menu_novo"), _escolher_personagem.bind(caixa), Vector2(300, 72)))
-	var bt_demo := Tema.botao(Dados.t("menu_demo"), _escolher_personagem.bind(caixa, true), Vector2(260, 72))
+	var bt_demo := Tema.botao(Dados.t("menu_demo"), _abrir_laboratorio.bind(camada), Vector2(320, 72))
 	bt_demo.name = "Demo"
 	Tema.pintar_botao(bt_demo, Tema.DESTAQUE)
+	Tema.por_icone(bt_demo, "acao_mexer", 48)
 	botoes.append(bt_demo)
-	var bt_imperio := Tema.botao(Dados.t("menu_demo_imperio"), _escolher_personagem.bind(caixa, true, true), Vector2(300, 72))
-	bt_imperio.name = "DemoImperio"
-	Tema.pintar_botao(bt_imperio, AppRede.COR)
-	botoes.append(bt_imperio)
 	var bt_graficos := Tema.botao(Dados.t("pausa_graficos", {"qual": Graficos.nome()}), func(): pass, Vector2(250, 72))
 	bt_graficos.pressed.connect(func():
 		Graficos.definir(Graficos.proxima())
@@ -112,6 +112,13 @@ func _refazer_menu() -> void:
 	if is_instance_valid(_menu):
 		_menu.get_parent().queue_free()
 	_mostrar_menu(false)
+
+
+## Demo & Testes: o único botão de testes do jogo (TelaLaboratorio escolhe o que abrir).
+func _abrir_laboratorio(camada: CanvasLayer) -> void:
+	var t := TelaLaboratorio.new()
+	t.abriu.connect(_iniciar_loja)
+	camada.add_child(t)
 
 
 func _abrir_opcoes(camada: CanvasLayer) -> void:
@@ -207,7 +214,7 @@ func _plaquinha(conteudo: Control) -> PanelContainer:
 	return p
 
 
-func _escolher_personagem(caixa: VBoxContainer, demo := false, imperio := false) -> void:
+func _escolher_personagem(caixa: VBoxContainer) -> void:
 	for filho in caixa.get_children():
 		filho.queue_free()
 	var cartao := PanelContainer.new()  # painel do tema, por cima da ilustração
@@ -224,14 +231,12 @@ func _escolher_personagem(caixa: VBoxContainer, demo := false, imperio := false)
 	dentro.add_child(h)
 	# Mina e o protagonista masculino com o mesmo peso (direção do Diego)
 	for id in ["mina", "masculino"]:
-		h.add_child(Tema.botao(Dados.t("personagem_" + id), _intro.bind(caixa, id, demo, imperio), Vector2(290, 160)))
+		h.add_child(Tema.botao(Dados.t("personagem_" + id), _intro.bind(caixa, id), Vector2(290, 160)))
 	dentro.add_child(_bt_voltar_menu())
 
 
-func _intro(caixa: VBoxContainer, personagem: String, demo := false, imperio := false) -> void:
-	Jogo.novo_jogo(personagem, not demo and bool(Dados.cfg("dia_zero", true)))
-	if demo:
-		Jogo.aplicar_demo(imperio)
+func _intro(caixa: VBoxContainer, personagem: String) -> void:
+	Jogo.novo_jogo(personagem, bool(Dados.cfg("dia_zero", true)))
 	for filho in caixa.get_children():
 		filho.queue_free()
 	var cartao := PanelContainer.new()
@@ -239,7 +244,7 @@ func _intro(caixa: VBoxContainer, personagem: String, demo := false, imperio := 
 	var dentro := VBoxContainer.new()
 	dentro.add_theme_constant_override("separation", 18)
 	cartao.add_child(dentro)
-	var texto := Tema.rotulo(Dados.t("intro_demo_imperio" if imperio else ("intro_demo" if demo else "intro")), 26)
+	var texto := Tema.rotulo(Dados.t("intro"), 26)
 	texto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	texto.custom_minimum_size.x = 620
@@ -249,9 +254,15 @@ func _intro(caixa: VBoxContainer, personagem: String, demo := false, imperio := 
 
 
 func _iniciar_loja() -> void:
+	if _carregando:
+		return
+	_carregando = true
+	var unidade := str(Imperio.unidade(Imperio.atual()).get("nome", ""))
+	var carga := Carregamento.abrir(get_tree(), Jogo.ramo, Imperio.nome(Imperio.atual()) if unidade != "" else Dados.t("titulo_jogo"))
 	_menu.get_parent().queue_free()
-	_loja = Negocio.nova_loja()
-	add_child(_loja)
+	_loja = await carga.carregar_loja(self)
+	carga.fechar()
+	_carregando = false
 
 
 ## Volta pro menu do começo (escolha de personagem e história têm saída).

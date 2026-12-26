@@ -78,6 +78,7 @@ func montar() -> void:
 	marcadores = _ler_marcadores(chao, transform)
 	var niveis: Resource = load(NIVEIS)
 	_montar_chao(chao, niveis)
+	await _respiro(0.55)
 	var dados: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DADOS))
 	if ResourceLoader.exists(LOJAS):
 		var lojas: Node3D = (load(LOJAS) as PackedScene).instantiate()
@@ -96,11 +97,25 @@ func montar() -> void:
 			_solidos(corpo, mi.transform, str(mi.name))
 			_montar_loja(mi, niveis)
 		lojas.add_child(corpo)
-	_montar_pedacos(dados, niveis.get_meta("leve"), niveis.get_meta("contato", {}))
+	await _respiro(0.6)
+	await _montar_pedacos(dados, niveis.get_meta("leve"), niveis.get_meta("contato", {}))
+	await _respiro(0.87)
 	mobiliario.montar(self)
 	definir_perto(perto)
 	if not RenderingServer.frame_pre_draw.is_connected(_antes_de_desenhar):
 		RenderingServer.frame_pre_draw.connect(_antes_de_desenhar)
+
+
+func _respiro(f: float) -> void:
+	var loja := get_parent() as Loja
+	if loja != null:
+		await loja.respiro(f)
+
+
+## Os modelos das casas e árvores, pra ler antes de montar.
+static func arquivos() -> Array:
+	var d = JSON.parse_string(FileAccess.get_file_as_string(DADOS))
+	return (d.get("modelos", {}) as Dictionary).values().filter(func(c): return not _malhas.has(c))
 
 
 ## O tempo de quadro de agora conta pro detalhe adaptativo? (tela aberta e modo obra desenham outra coisa)
@@ -507,7 +522,10 @@ func _montar_pedacos(dados: Dictionary, leves: Dictionary, contatos: Dictionary)
 		var das_lojas := _leve("ContatoLojas", contatos["lojas"], _material_do_chao(), AABB())
 		add_child(das_lojas)
 		_portal.abrir(global_transform * (contatos["lojas"] as Mesh).get_aabb(), [das_lojas])
+	var feitos := 0
 	for id_pedaco in pedacos:
+		feitos += 1
+		await _respiro(0.6 + 0.27 * feitos / pedacos.size())
 		var pedaco: Dictionary = pedacos[id_pedaco]
 		var centro := centro_do_pedaco(pedaco)
 		var no_pedaco := Node3D.new()
