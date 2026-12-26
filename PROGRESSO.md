@@ -94,7 +94,7 @@ Vídeos: `tests/video_universo.tscn -- <parte>`, sete partes, jogadas por um rob
 |---|---|
 | `tests/rodar.sh 8` | 2448/2448 |
 | Dia 0 nas três câmeras | 74/74 cada |
-| `teste_oficina` (esportes, tecnologia, geek, roupas; fácil e mestre; regras) | 545/545 |
+| `teste_oficina` (esportes, tecnologia, geek, roupas; fácil e mestre; regras) | 547/547 |
 | `teste_inicio` (peças e cinco ramos) | 306/306 |
 | `teste_filial_viva` | 633/633 |
 | `teste_mundo_vivo` | 5012/5012 |
