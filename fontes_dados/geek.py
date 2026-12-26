@@ -315,7 +315,7 @@ for k, v in {
     "carga_dica_geek_1": ("quem levou o volume 1 volta pelo 2: nunca deixe faltar o próximo mangá.", "whoever took volume 1 comes back for 2: never run out of the next manga.", "quien llevó el tomo 1 vuelve por el 2: que nunca falte el próximo manga."),
     "carga_dica_geek_2": ("pacotinho de carta perto do caixa vende sozinho.", "card packs near the register sell themselves.", "los sobres de cartas cerca de la caja se venden solos."),
     "carga_dica_geek_3": ("estátua no pedestal custa caro, mas chama gente da rua inteira.", "a statue on the pedestal is pricey, but it draws people from the whole street.", "la estatua en el pedestal es cara, pero atrae a toda la calle."),
-    "lab_ramo_geek": ("Loja geek", "Geek store", "Tienda geek"),
+    "lab_ramo_geek": ("Montar figuras, separar cartas e restaurar", "Build figures, sort cards and restore", "Montar figuras, separar cartas y restaurar"),
 }.items():
     R.texto(k, v)
 

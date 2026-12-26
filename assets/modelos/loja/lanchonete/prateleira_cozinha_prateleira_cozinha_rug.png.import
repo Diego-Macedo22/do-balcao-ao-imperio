@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dsefp8ef44hlf"
-path="res://.godot/imported/prateleira_cozinha_prateleira_cozinha_rug.png-4eb3abf15ca9577d3c4ab1795f51ca89.ctex"
+path.s3tc="res://.godot/imported/prateleira_cozinha_prateleira_cozinha_rug.png-4eb3abf15ca9577d3c4ab1795f51ca89.s3tc.ctex"
+path.etc2="res://.godot/imported/prateleira_cozinha_prateleira_cozinha_rug.png-4eb3abf15ca9577d3c4ab1795f51ca89.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8ffb89ec7cb5a4b86aee6c811289a2fb"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/loja/lanchonete/prateleira_cozinha_prateleira_cozinha_rug.png"
-dest_files=["res://.godot/imported/prateleira_cozinha_prateleira_cozinha_rug.png-4eb3abf15ca9577d3c4ab1795f51ca89.ctex"]
+dest_files=["res://.godot/imported/prateleira_cozinha_prateleira_cozinha_rug.png-4eb3abf15ca9577d3c4ab1795f51ca89.s3tc.ctex", "res://.godot/imported/prateleira_cozinha_prateleira_cozinha_rug.png-4eb3abf15ca9577d3c4ab1795f51ca89.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

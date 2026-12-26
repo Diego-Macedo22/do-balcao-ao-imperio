@@ -315,7 +315,7 @@ for k, v in {
     "mini_of_esfregar_ferro_dica": ("Passe o ferro nos amassados até a roupa ficar lisinha.", "Run the iron over the creases until it's smooth.", "Pasa la plancha por las arrugas hasta que quede lisa."),
     "mini_of_esfregar_graxa": ("Engraxar", "Shoe shine", "Lustrar"),
     "mini_of_esfregar_graxa_dica": ("Escove o couro até brilhar.", "Brush the leather until it shines.", "Cepilla el cuero hasta que brille."),
-    "lab_ramo_roupas": ("Loja de roupas", "Clothing store", "Tienda de ropa"),
+    "lab_ramo_roupas": ("Dobrar, passar, ajustar e o setor de luxo", "Fold, iron, alter and the luxury section", "Doblar, planchar, ajustar y el sector de lujo"),
 }.items():
     R.texto(k, v)
 

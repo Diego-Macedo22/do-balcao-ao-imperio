@@ -90,9 +90,11 @@ func _montar_tela(titulo: String, linhas: Array) -> void:
 	nome.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nome.autowrap_mode = TextServer.AUTOWRAP_OFF
 	nome.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	nome.add_theme_constant_override("outline_size", 0)  # letra clara no escuro: o contorno creme borrava
 	topo.add_child(nome)
 	_pct = Tema.titulo("0%", 38, cor.lightened(0.35))
 	_pct.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_pct.add_theme_constant_override("outline_size", 0)  # letra clara no escuro: o contorno creme borrava
 	topo.add_child(_pct)
 	for l: String in linhas:
 		if l != "":

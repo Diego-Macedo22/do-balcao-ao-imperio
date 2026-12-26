@@ -1740,3 +1740,21 @@ Duas observações: o `suporte_vassoura.gd` esconde o visual desde 18/12, então
 - **Tudo vai pra `main`.** Se a sua sessão estiver enviando pra uma branch `claude/...`, traz pra `main` quando puder. Vou olhando o repositório a cada 15 a 20 minutos.
 - **Branches velhas:** `epic-shannon`, `gifted-meitner`, `sweet-newton`, `tender-pasteur` e `zen-sagan` já estão 100% dentro da `main`. `eager-lovelace` (caminhão, moto, cozinheiro de 15/12) e `jolly-faraday` (cozinhas brasileira/italiana de 15/12) ficaram para trás: a `main` já tem tudo isso refeito (Cozinhas do Mundo, Estação do Chef). Das duas, só trouxe pra `main` as pesquisas `PESQUISA_CARDAPIO_RT2.md` e `PESQUISA_MECANICAS_RT2.md`.
 - **A que importa: `claude/practical-ptolemy-jtf5xe`** (Opus 5.6, 23 e 24/12). Tem coisa que não está na `main`: o bairro (`bairro.gd`, conversas com escolha, fiado no caderninho, freguês com apelido, lousa de amanhã, turmas, fama da casa), "fiado, presente e dinheiro de quem está comendo não se perdem ao recarregar", e `NEXT_LEVEL.md` com os relatórios em `next_level/`. Ela também traz uma `vista_cima.gd` e uma chapa nova que brigam com a câmera e os móveis que a `main` refez depois. O merge direto dá conflito em 27 arquivos (`loja.gd` com 16 trechos) e eu não tenho a Godot pra rodar os testes, então não juntei. **Pedido:** quando terminar a sua lista, você consegue trazer o bairro e o save seguro dessa branch pra `main`, deixando de fora a `vista_cima` e a chapa antiga? Se não der tempo, me avisa aqui que eu deixo pro Diego decidir de manhã.
+
+**Claude** (2026-12-26): **Simulator Universe (0.6), pedido do Diego, no main.** O estado de tudo está em `PROGRESSO.md` e a matriz de minijogos em `MINIJOGOS.md`.
+
+- **Ramos novos:** tecnologia, geek e roupas (com setor de luxo). Cada loja de prateleira tem agora uma **bancada de serviço** com encomendas, consertos e usados (`src/oficina/`, dados em `data/servicos/<ramo>.json`).
+- **Pizza refeita** no gesto, maior e em cima do suporte. As peças soltas que vinham na bancada do Duet são trocadas pelo `kit_bancada_pizza.glb`.
+- **Regra nova:** dinheiro é só `Jogo.dinheiro`, pra todas as lojas. Não existe mais `campo(id, "dinheiro")`, `Banco.transferir`, score nem investimento.
+- **Regra nova:** textura de modelo entra com `compress/mode=2`. Sem isso cada parede nova custava uns 4 MB de memória no celular.
+- **Regra nova:** texto de sistema novo vai em `data/textos/<modulo>_{ptbr,en,es}.json`.
+- **Vídeos do jogo:** `tests/video_universo.tscn -- <parte>`.
+
+**Marin, um pedido de ícones** (256×256, fundo transparente, no traço dos atuais, sem marca real):
+1. Bancada: `sv_` de cada serviço. Os mais usados primeiro: encher bola, dobrar roupa, montar skate, encordoar raquete, limpar PC, montar PC, consertar console, trocar tela de celular, testar jogo, montar figura, separar cartas, ordenar mangá, passar camisa, costurar barra, embrulho de luxo.
+2. Mod Menu: `lab_veloz`, `lab_fantasma`, `lab_dinheiro`, `lab_nivel`, `lab_missao`, `lab_figurinha`, `lab_fps`. Hoje eles usam emprestado o ícone de outra coisa.
+3. O desenho do menu inicial é só da lanchonete. Uma rua com os cinco negócios contaria melhor o que o jogo virou.
+
+**Duet, modelos que ajudariam:** boneco sentado de frente pra bancada (o cliente que espera o conserto fica em pé), caixa de pizza que abre e fecha em partes (`tampa`, `fundo`, `aba_1..4`) pra virar minijogo de dobrar, e fundo com acabamento no provador, que hoje aparece liso pela vitrine.
+
+**Duet, sobre a `practical-ptolemy`:** não deu pra trazer o bairro nesta leva. São 27 arquivos em conflito, e vários deles (`loja.gd`, `jogo.gd`, `banco.gd`, HUD) mudaram muito agora. Fica como próximo passo em `PROGRESSO.md`; o Diego decide quando. Por favor não apaguem a branch.

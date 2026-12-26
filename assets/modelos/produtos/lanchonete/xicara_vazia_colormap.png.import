@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b4fy5ph55pmmq"
-path="res://.godot/imported/xicara_vazia_colormap.png-c1d289e7ffc833c7d6799045687c35ab.ctex"
+path.s3tc="res://.godot/imported/xicara_vazia_colormap.png-c1d289e7ffc833c7d6799045687c35ab.s3tc.ctex"
+path.etc2="res://.godot/imported/xicara_vazia_colormap.png-c1d289e7ffc833c7d6799045687c35ab.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4296df7c74d385beaabf51e4d39e95b2"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/produtos/lanchonete/xicara_vazia_colormap.png"
-dest_files=["res://.godot/imported/xicara_vazia_colormap.png-c1d289e7ffc833c7d6799045687c35ab.ctex"]
+dest_files=["res://.godot/imported/xicara_vazia_colormap.png-c1d289e7ffc833c7d6799045687c35ab.s3tc.ctex", "res://.godot/imported/xicara_vazia_colormap.png-c1d289e7ffc833c7d6799045687c35ab.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://4q38b54vqnju"
-path="res://.godot/imported/piso_roupas_piso_roupas.png-93970d23eab019c03b18bc85154d241c.ctex"
+path.s3tc="res://.godot/imported/piso_roupas_piso_roupas.png-93970d23eab019c03b18bc85154d241c.s3tc.ctex"
+path.etc2="res://.godot/imported/piso_roupas_piso_roupas.png-93970d23eab019c03b18bc85154d241c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0684de6b68dcb3d9cc770bf29fdcf4fe"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/construcao/piso_roupas_piso_roupas.png"
-dest_files=["res://.godot/imported/piso_roupas_piso_roupas.png-93970d23eab019c03b18bc85154d241c.ctex"]
+dest_files=["res://.godot/imported/piso_roupas_piso_roupas.png-93970d23eab019c03b18bc85154d241c.s3tc.ctex", "res://.godot/imported/piso_roupas_piso_roupas.png-93970d23eab019c03b18bc85154d241c.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

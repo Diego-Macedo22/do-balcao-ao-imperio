@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://0ao5lto0mplh"
-path="res://.godot/imported/parede_creme_cozy_parede_cozy.png-55db1cbe308074c6bb3c887dd05937ba.ctex"
+path.s3tc="res://.godot/imported/parede_creme_cozy_parede_cozy.png-55db1cbe308074c6bb3c887dd05937ba.s3tc.ctex"
+path.etc2="res://.godot/imported/parede_creme_cozy_parede_cozy.png-55db1cbe308074c6bb3c887dd05937ba.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1348ca04d058b5849e513465acd5c207"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/construcao/parede_creme_cozy_parede_cozy.png"
-dest_files=["res://.godot/imported/parede_creme_cozy_parede_cozy.png-55db1cbe308074c6bb3c887dd05937ba.ctex"]
+dest_files=["res://.godot/imported/parede_creme_cozy_parede_cozy.png-55db1cbe308074c6bb3c887dd05937ba.s3tc.ctex", "res://.godot/imported/parede_creme_cozy_parede_cozy.png-55db1cbe308074c6bb3c887dd05937ba.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

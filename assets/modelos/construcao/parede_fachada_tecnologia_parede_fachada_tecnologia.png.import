@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://7t6hhnmynea8"
-path="res://.godot/imported/parede_fachada_tecnologia_parede_fachada_tecnologia.png-f13dcdb4a6038ae1179407c8f693cbb4.ctex"
+path.s3tc="res://.godot/imported/parede_fachada_tecnologia_parede_fachada_tecnologia.png-f13dcdb4a6038ae1179407c8f693cbb4.s3tc.ctex"
+path.etc2="res://.godot/imported/parede_fachada_tecnologia_parede_fachada_tecnologia.png-f13dcdb4a6038ae1179407c8f693cbb4.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ff04a6b0c16d58dc5997d35c208f11b4"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/construcao/parede_fachada_tecnologia_parede_fachada_tecnologia.png"
-dest_files=["res://.godot/imported/parede_fachada_tecnologia_parede_fachada_tecnologia.png-f13dcdb4a6038ae1179407c8f693cbb4.ctex"]
+dest_files=["res://.godot/imported/parede_fachada_tecnologia_parede_fachada_tecnologia.png-f13dcdb4a6038ae1179407c8f693cbb4.s3tc.ctex", "res://.godot/imported/parede_fachada_tecnologia_parede_fachada_tecnologia.png-f13dcdb4a6038ae1179407c8f693cbb4.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

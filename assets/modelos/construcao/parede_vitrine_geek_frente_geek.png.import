@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dphglkq76oq37"
-path="res://.godot/imported/parede_vitrine_geek_frente_geek.png-b23362dc72cbe067aad18a2703b26e21.ctex"
+path.s3tc="res://.godot/imported/parede_vitrine_geek_frente_geek.png-b23362dc72cbe067aad18a2703b26e21.s3tc.ctex"
+path.etc2="res://.godot/imported/parede_vitrine_geek_frente_geek.png-b23362dc72cbe067aad18a2703b26e21.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "69bb898a897e644a0bc810a911d2ef0d"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/construcao/parede_vitrine_geek_frente_geek.png"
-dest_files=["res://.godot/imported/parede_vitrine_geek_frente_geek.png-b23362dc72cbe067aad18a2703b26e21.ctex"]
+dest_files=["res://.godot/imported/parede_vitrine_geek_frente_geek.png-b23362dc72cbe067aad18a2703b26e21.s3tc.ctex", "res://.godot/imported/parede_vitrine_geek_frente_geek.png-b23362dc72cbe067aad18a2703b26e21.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://43cm7yfe5arj"
-path="res://.godot/imported/catupiry_catupiry_cru_rug.png-f4ce5bcb295fc731099f0da0d069eb58.ctex"
+path.s3tc="res://.godot/imported/catupiry_catupiry_cru_rug.png-f4ce5bcb295fc731099f0da0d069eb58.s3tc.ctex"
+path.etc2="res://.godot/imported/catupiry_catupiry_cru_rug.png-f4ce5bcb295fc731099f0da0d069eb58.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b2ed223cc7ef80bb33a2f950620bb89c"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/produtos/lanchonete/catupiry_catupiry_cru_rug.png"
-dest_files=["res://.godot/imported/catupiry_catupiry_cru_rug.png-f4ce5bcb295fc731099f0da0d069eb58.ctex"]
+dest_files=["res://.godot/imported/catupiry_catupiry_cru_rug.png-f4ce5bcb295fc731099f0da0d069eb58.s3tc.ctex", "res://.godot/imported/catupiry_catupiry_cru_rug.png-f4ce5bcb295fc731099f0da0d069eb58.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

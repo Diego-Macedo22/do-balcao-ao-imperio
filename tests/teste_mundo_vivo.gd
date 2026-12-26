@@ -221,6 +221,12 @@ func _rua(ramo: String) -> void:
 	mv.passo(0.25)
 	checar(mv._coisas.size() == Missoes.ofertas().size() and mv._coisas.size() >= 2, "%s: um pino pra cada pessoa (%d)" % [ramo, mv._coisas.size()])
 	checar(mv.no_mapa().size() == mv._coisas.size(), "os mesmos pinos no mapa")
+	var t0 := Time.get_ticks_usec()
+	for k in 400:
+		mv.passo(0.0)
+	var cada := (Time.get_ticks_usec() - t0) / 400.0
+	print("  relógio parado: %.0f us por passo (4 por segundo)" % cada)
+	checar(cada < 2000.0, "o relógio é leve (%.0f us)" % cada)
 	# conversa: recusar e aceitar
 	var o: Dictionary = Missoes.ofertas()[0]
 	var c := _coisa("oferta", o["id"])

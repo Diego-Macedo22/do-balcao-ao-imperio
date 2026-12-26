@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://di5b3hmip5h1d"
-path="res://.godot/imported/milho_milho_cru_rug.png-db0bffd55a822e54c0d3cfeb5cac8631.ctex"
+path.s3tc="res://.godot/imported/milho_milho_cru_rug.png-db0bffd55a822e54c0d3cfeb5cac8631.s3tc.ctex"
+path.etc2="res://.godot/imported/milho_milho_cru_rug.png-db0bffd55a822e54c0d3cfeb5cac8631.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "eb8115bad039926f8fec5c9518379e55"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/produtos/lanchonete/milho_milho_cru_rug.png"
-dest_files=["res://.godot/imported/milho_milho_cru_rug.png-db0bffd55a822e54c0d3cfeb5cac8631.ctex"]
+dest_files=["res://.godot/imported/milho_milho_cru_rug.png-db0bffd55a822e54c0d3cfeb5cac8631.s3tc.ctex", "res://.godot/imported/milho_milho_cru_rug.png-db0bffd55a822e54c0d3cfeb5cac8631.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

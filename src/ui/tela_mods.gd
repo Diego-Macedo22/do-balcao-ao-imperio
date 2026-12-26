@@ -22,11 +22,11 @@ static func por_botao(loja: Loja) -> void:
 	Tema.pintar_botao(b, Color("#7B4BB7"))
 	Tema.por_icone(b, "acao_mexer", 38)
 	b.focus_mode = Control.FOCUS_NONE
-	b.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)  # entre o cartão do dia e as dicas, que cobriam o botão
 	b.offset_left = 14
 	b.offset_right = 164
-	b.offset_top = -52
-	b.offset_bottom = 8
+	b.offset_top = 190
+	b.offset_bottom = 250
 	loja.hud.add_child(b)
 	var olho := Timer.new()  # com uma tela aberta ele só atrapalharia (e não abre)
 	olho.wait_time = 0.12

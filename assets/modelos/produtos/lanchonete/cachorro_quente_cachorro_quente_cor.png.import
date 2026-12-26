@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cwu35t8kk7dbg"
-path="res://.godot/imported/cachorro_quente_cachorro_quente_cor.png-76fed464a1959b9c85972772af40898b.ctex"
+path.s3tc="res://.godot/imported/cachorro_quente_cachorro_quente_cor.png-76fed464a1959b9c85972772af40898b.s3tc.ctex"
+path.etc2="res://.godot/imported/cachorro_quente_cachorro_quente_cor.png-76fed464a1959b9c85972772af40898b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a089bfd3dc97fdd7357fed29ce8c7e67"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/produtos/lanchonete/cachorro_quente_cachorro_quente_cor.png"
-dest_files=["res://.godot/imported/cachorro_quente_cachorro_quente_cor.png-76fed464a1959b9c85972772af40898b.ctex"]
+dest_files=["res://.godot/imported/cachorro_quente_cachorro_quente_cor.png-76fed464a1959b9c85972772af40898b.s3tc.ctex", "res://.godot/imported/cachorro_quente_cachorro_quente_cor.png-76fed464a1959b9c85972772af40898b.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

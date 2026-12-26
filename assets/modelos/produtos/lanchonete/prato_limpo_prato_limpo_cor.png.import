@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bqefqsk2x0176"
-path="res://.godot/imported/prato_limpo_prato_limpo_cor.png-2651f8a61786e3508e1579021dc07022.ctex"
+path.s3tc="res://.godot/imported/prato_limpo_prato_limpo_cor.png-2651f8a61786e3508e1579021dc07022.s3tc.ctex"
+path.etc2="res://.godot/imported/prato_limpo_prato_limpo_cor.png-2651f8a61786e3508e1579021dc07022.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "eebb3afec2d2fa91b9f67a1d216bd87f"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/produtos/lanchonete/prato_limpo_prato_limpo_cor.png"
-dest_files=["res://.godot/imported/prato_limpo_prato_limpo_cor.png-2651f8a61786e3508e1579021dc07022.ctex"]
+dest_files=["res://.godot/imported/prato_limpo_prato_limpo_cor.png-2651f8a61786e3508e1579021dc07022.s3tc.ctex", "res://.godot/imported/prato_limpo_prato_limpo_cor.png-2651f8a61786e3508e1579021dc07022.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

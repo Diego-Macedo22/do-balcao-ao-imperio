@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d0ra0cfdyvplm"
-path="res://.godot/imported/bancada_montagem_bancada_montagem_rug.png-75966a7c1aa402267dd8020769f31084.ctex"
+path.s3tc="res://.godot/imported/bancada_montagem_bancada_montagem_rug.png-75966a7c1aa402267dd8020769f31084.s3tc.ctex"
+path.etc2="res://.godot/imported/bancada_montagem_bancada_montagem_rug.png-75966a7c1aa402267dd8020769f31084.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "03b0401bfa2b44c61c5c193ca216d595"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/loja/lanchonete/bancada_montagem_bancada_montagem_rug.png"
-dest_files=["res://.godot/imported/bancada_montagem_bancada_montagem_rug.png-75966a7c1aa402267dd8020769f31084.ctex"]
+dest_files=["res://.godot/imported/bancada_montagem_bancada_montagem_rug.png-75966a7c1aa402267dd8020769f31084.s3tc.ctex", "res://.godot/imported/bancada_montagem_bancada_montagem_rug.png-75966a7c1aa402267dd8020769f31084.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b0w2oi74vggux"
-path="res://.godot/imported/parede_vitrine_tecnologia_parede_tecnologia.png-7fec2095152863d1894a135494461d83.ctex"
+path.s3tc="res://.godot/imported/parede_vitrine_tecnologia_parede_tecnologia.png-7fec2095152863d1894a135494461d83.s3tc.ctex"
+path.etc2="res://.godot/imported/parede_vitrine_tecnologia_parede_tecnologia.png-7fec2095152863d1894a135494461d83.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "88e92d556a6669fd3c7ce81ca366a832"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/construcao/parede_vitrine_tecnologia_parede_tecnologia.png"
-dest_files=["res://.godot/imported/parede_vitrine_tecnologia_parede_tecnologia.png-7fec2095152863d1894a135494461d83.ctex"]
+dest_files=["res://.godot/imported/parede_vitrine_tecnologia_parede_tecnologia.png-7fec2095152863d1894a135494461d83.s3tc.ctex", "res://.godot/imported/parede_vitrine_tecnologia_parede_tecnologia.png-7fec2095152863d1894a135494461d83.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

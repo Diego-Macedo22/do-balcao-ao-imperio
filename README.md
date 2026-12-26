@@ -41,12 +41,19 @@ No Godot: **Editor → Gerenciar modelos de exportação → Baixar**, configura
 - **Acessibilidade:** letra maior (três tamanhos), alto contraste, cores para daltônicos, menos movimento, legendas de sons com direção, velocidade da câmera e botões de toque maiores.
 - **Moto pra passear pela cidade**, com velocímetro.
 
-- **Império** (`IMPERIO.md`): comprar terreno no computador ou na placa da rua, erguer filiais e viajar entre elas; gerente que toca a unidade com as ordens que você deixou; Banco Ameixa com empréstimo, financiamento, aplicação e extrato; projetos da empresa (central de compras, propaganda, academia, sociedade com o rival, sede); níveis até o 15, com o que cada um libera em **Minha Rede → Caminho**. **Demo: o império** no menu pula direto pra lá.
+- **Império** (`IMPERIO.md`): comprar terreno no computador ou na placa da rua, erguer filiais e viajar entre elas; gerente que toca a unidade com as ordens que você deixou; Banco Ameixa com um cofre só, empréstimo simples e extrato; projetos da empresa (central de compras, propaganda, academia, sociedade com o rival, sede); níveis até o 15, com o que cada um libera em **Minha Rede → Caminho**. **Demo: o império** no menu pula direto pra lá.
 - **Quatro andares**, escada e elevador; os clientes sobem pra comer e o garçom leva o prato, cada um pelo caminho mais rápido.
 - **Mais de uma pessoa por cargo**, conforme o tamanho da loja: dois guichês, cozinha em dupla, várias motos na rua. Cada equipamento a mais abre vaga; dá pra marcar turno, posto fixo, trocar de cargo e comparar quem rende mais em **Vagas & Cia → Operação**.
 - **Equipe com ficha**: habilidades que mudam o serviço, prática, cursos, características e comparação de candidatos.
 - **Loja de artigos esportivos** (`VAREJO.md`): o primeiro negócio que não é restaurante. 127 produtos com cor e tamanho, 12 setores, provador, medidor de pé, estoque, fornecedores e um campeonato que mexe na venda das camisas. No nível 5, escolha o ramo na hora de construir.
 - **Empinar a moto** (puxe pra trás andando) e **Asfalto Neon** no Fliperama do computador.
+
+- **Loja de tecnologia, loja geek e loja de roupas com setor de luxo**, cada uma com produtos, móveis, fregueses e **bancada de serviço** própria: 40 trabalhos de mão (montar PC, consertar console, dobrar cada tipo de peça, encordoar raquete, avaliar usado e pechinchar).
+- **Começo da carreira** com personagem, cores, nome, ramo e fachada, tudo visto em 3D antes de abrir.
+- **Mundo vivo:** gente que pede ajuda na rua, eventos do dia, desafios e figurinhas escondidas (tecla J).
+- **Demo & Testes** no menu, com o **Mod Menu**. Grava num arquivo separado da carreira.
+
+O estado de cada sistema e o que falta: `PROGRESSO.md`. Como escolher o próximo minijogo: `MINIJOGOS.md`.
 
 ### Registrado para versões futuras (não implementar ainda)
 - Rede social do jogo, com postagens pra divulgar o restaurante.

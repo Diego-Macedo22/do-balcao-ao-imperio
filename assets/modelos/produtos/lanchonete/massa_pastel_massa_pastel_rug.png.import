@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://wwwlb6y6c147"
-path="res://.godot/imported/massa_pastel_massa_pastel_rug.png-e27b9625537eebd6981bed9ae6ce3905.ctex"
+path.s3tc="res://.godot/imported/massa_pastel_massa_pastel_rug.png-e27b9625537eebd6981bed9ae6ce3905.s3tc.ctex"
+path.etc2="res://.godot/imported/massa_pastel_massa_pastel_rug.png-e27b9625537eebd6981bed9ae6ce3905.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "16ed4c0d36d253f3df839dc5459ac239"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/produtos/lanchonete/massa_pastel_massa_pastel_rug.png"
-dest_files=["res://.godot/imported/massa_pastel_massa_pastel_rug.png-e27b9625537eebd6981bed9ae6ce3905.ctex"]
+dest_files=["res://.godot/imported/massa_pastel_massa_pastel_rug.png-e27b9625537eebd6981bed9ae6ce3905.s3tc.ctex", "res://.godot/imported/massa_pastel_massa_pastel_rug.png-e27b9625537eebd6981bed9ae6ce3905.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

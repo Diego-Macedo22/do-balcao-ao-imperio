@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b7p8p2a7284pn"
-path="res://.godot/imported/forno_cupula_forno_cupula_cor.png-5886b48b11184c8527fe9e360efbd0ce.ctex"
+path.s3tc="res://.godot/imported/forno_cupula_forno_cupula_cor.png-5886b48b11184c8527fe9e360efbd0ce.s3tc.ctex"
+path.etc2="res://.godot/imported/forno_cupula_forno_cupula_cor.png-5886b48b11184c8527fe9e360efbd0ce.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ccdd8672ffff9ab9c060a13e255e1e55"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/pizzaria/forno_cupula_forno_cupula_cor.png"
-dest_files=["res://.godot/imported/forno_cupula_forno_cupula_cor.png-5886b48b11184c8527fe9e360efbd0ce.ctex"]
+dest_files=["res://.godot/imported/forno_cupula_forno_cupula_cor.png-5886b48b11184c8527fe9e360efbd0ce.s3tc.ctex", "res://.godot/imported/forno_cupula_forno_cupula_cor.png-5886b48b11184c8527fe9e360efbd0ce.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

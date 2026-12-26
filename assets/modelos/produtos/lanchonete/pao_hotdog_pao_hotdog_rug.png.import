@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d1ok00amu2p5f"
-path="res://.godot/imported/pao_hotdog_pao_hotdog_rug.png-b92c1f3c6ff6736ff03dbe9b2b716ac7.ctex"
+path.s3tc="res://.godot/imported/pao_hotdog_pao_hotdog_rug.png-b92c1f3c6ff6736ff03dbe9b2b716ac7.s3tc.ctex"
+path.etc2="res://.godot/imported/pao_hotdog_pao_hotdog_rug.png-b92c1f3c6ff6736ff03dbe9b2b716ac7.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "15e798f297ad2cf175e5e7fb2c3c75e9"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/produtos/lanchonete/pao_hotdog_pao_hotdog_rug.png"
-dest_files=["res://.godot/imported/pao_hotdog_pao_hotdog_rug.png-b92c1f3c6ff6736ff03dbe9b2b716ac7.ctex"]
+dest_files=["res://.godot/imported/pao_hotdog_pao_hotdog_rug.png-b92c1f3c6ff6736ff03dbe9b2b716ac7.s3tc.ctex", "res://.godot/imported/pao_hotdog_pao_hotdog_rug.png-b92c1f3c6ff6736ff03dbe9b2b716ac7.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

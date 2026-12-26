@@ -18,12 +18,12 @@ com gerente, quatro andares e uma loja de esportes cheia no terreno do Centro ma
 3. **Viagem.** Pela porta da filial ou por **Minha Rede → Ir pra lá**, **a qualquer hora do dia** e com as mãos vazias. Você chega
    com a loja funcionando: gente na fila e nas mesas, equipe trabalhando, o caixa e o estoque do dia até ali. A loja que
    você deixou continua com a equipe. Só não dá pra sair com o fiscal dentro ou com a loja fechando. Cada unidade é uma
-   loja de verdade: planta, móveis, equipe, caixa, estoque, reputação e obras só dela.
+   loja de verdade: planta, móveis, equipe, estoque, reputação e obras só dela; o dinheiro é um só.
 4. **Gerente.** As unidades sem o jogador trabalham sozinhas o dia todo; Minha Rede mostra o "Hoje" de cada uma. O gerente repõe só o que falta, até o
    limite que você der, contrata, demite e manda consertar **se você deixar** (Minha Rede → Ordens). Quem não tem gerente
    abre no improviso e perde freguês.
-5. **Banco Ameixa.** Conta da empresa, caixa de cada unidade, transferências, empréstimos com simulação, quitação
-   antecipada, aplicação e extrato.
+5. **Banco Ameixa.** Um cofre só pra todas as lojas (`Jogo.dinheiro`), um empréstimo simples com o total escrito antes de
+   assinar, quitação antecipada e uma lista do que entrou e saiu. Sem transferência, multa, nome sujo nem investimento.
 6. **Projetos** (Minha Rede → Projetos): investimentos da empresa inteira, do nível 9 em diante.
 7. **Caminho** (Minha Rede → Caminho): o que cada nível libera, do 1 ao 15.
 
@@ -84,9 +84,9 @@ Números em `data/imperio.json` (sistemas, bairros, portes, simulação, banco) 
 - **`Imperio.simular`**: um dia sem o jogador (`DiaUnidade.fechar`), com o cardápio, o estoque e a equipe de verdade daquela loja. Demanda =
   movimento do bairro × reputação × preço × nível da unidade; capacidade = notas da equipe × liderança. Cada prato gasta
   as porções dele. Tudo vira relatório: `{clientes, perdidos, vendas, compras, salarios, fixo, lucro, fatos}`.
-- **`Banco`** (`src/core/banco.gd`, estado em `Jogo.banco`): Tabela Price com uma parcela por dia e débito automático
-  (conta → aplicação → caixas). Atraso: multa de 2%, mora de 1% ao dia, score cai; 3 seguidos cortam o crédito, 5 fazem o
-  banco tomar o terreno dado em garantia. A aplicação rende sempre menos do que o crédito cobra.
+- **`Banco`** (`src/core/banco.gd`, estado em `Jogo.banco`): `lancar`, `pagar`, `contratar`, `quitar`. O empréstimo sai em
+  parcelas diárias iguais, com o total escrito antes de assinar. Faltou dinheiro no dia: a parcela fica pra amanhã, sem multa.
+  Save antigo com caixa por loja junta tudo no primeiro carregamento (`Banco.juntar_caixas`).
 - **`Projetos`** (`src/core/projetos.gd`, estado em `Jogo.imperio.projetos` e `.campanhas`): cada projeto muda um sistema que
   já existia. `custo_caixa` é o preço de ingrediente do jogador e dos gerentes; `Imperio.atracao(id)` (porte × campanha ×
   sede) vale na filial simulada e na loja aberta; `Carreira` consulta a Academia; `DiaEspecial` consulta a sociedade.
@@ -180,7 +180,7 @@ mãos, nem em celular: **nada aqui está validado por uma pessoa**.
 | Filiais: obra, inauguração, viagem, estado próprio, save | Implementado | `teste_imperio` | sim |
 | Filial ao vivo: chegar, sair e salvar no meio do dia, "Hoje" em Minha Rede | Implementado | `teste_filial_viva` | sim |
 | Gerente: repor, contratar, demitir, consertar, relatório | Implementado | `teste_imperio`, `teste_equipe` | sim |
-| Banco: conta, extrato, transferência, crédito, atraso, aplicação | Implementado | `teste_imperio` | sim |
+| Banco: cofre único, extrato, empréstimo, parcela adiada, quitação | Implementado | `teste_imperio` | sim |
 | Níveis 1 a 15 e o app Caminho | Implementado | `teste_imperio`, `testes` | sim |
 | Projetos (Central, campanha, Academia, sociedade, Sede) | Implementado | `teste_imperio` | sim |
 | Assinar a sociedade no trono do Bigode | Implementado | `teste_cidade_lod` | sim |

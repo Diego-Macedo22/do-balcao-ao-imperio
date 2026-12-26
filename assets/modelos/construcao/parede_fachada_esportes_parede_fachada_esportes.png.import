@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dlpieac2sj0kp"
-path="res://.godot/imported/parede_fachada_esportes_parede_fachada_esportes.png-6ffd8f848ca736fcf676ef66c7a058e0.ctex"
+path.s3tc="res://.godot/imported/parede_fachada_esportes_parede_fachada_esportes.png-6ffd8f848ca736fcf676ef66c7a058e0.s3tc.ctex"
+path.etc2="res://.godot/imported/parede_fachada_esportes_parede_fachada_esportes.png-6ffd8f848ca736fcf676ef66c7a058e0.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "11fcdaf5076b51f8eb03b4faf59b1357"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/construcao/parede_fachada_esportes_parede_fachada_esportes.png"
-dest_files=["res://.godot/imported/parede_fachada_esportes_parede_fachada_esportes.png-6ffd8f848ca736fcf676ef66c7a058e0.ctex"]
+dest_files=["res://.godot/imported/parede_fachada_esportes_parede_fachada_esportes.png-6ffd8f848ca736fcf676ef66c7a058e0.s3tc.ctex", "res://.godot/imported/parede_fachada_esportes_parede_fachada_esportes.png-6ffd8f848ca736fcf676ef66c7a058e0.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ib6dc50vqq27"
-path="res://.godot/imported/piso_madeira_clara_piso_madeira_clara.png-c920e71ef0a6443a2f89d7c0546f2447.ctex"
+path.s3tc="res://.godot/imported/piso_madeira_clara_piso_madeira_clara.png-c920e71ef0a6443a2f89d7c0546f2447.s3tc.ctex"
+path.etc2="res://.godot/imported/piso_madeira_clara_piso_madeira_clara.png-c920e71ef0a6443a2f89d7c0546f2447.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0683dcf6e31423f788f0c2f70365ab02"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/construcao/piso_madeira_clara_piso_madeira_clara.png"
-dest_files=["res://.godot/imported/piso_madeira_clara_piso_madeira_clara.png-c920e71ef0a6443a2f89d7c0546f2447.ctex"]
+dest_files=["res://.godot/imported/piso_madeira_clara_piso_madeira_clara.png-c920e71ef0a6443a2f89d7c0546f2447.s3tc.ctex", "res://.godot/imported/piso_madeira_clara_piso_madeira_clara.png-c920e71ef0a6443a2f89d7c0546f2447.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

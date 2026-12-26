@@ -1,0 +1,88 @@
+# Progresso: Simulator Universe
+
+Última atualização: 26/12/2026, versão 0.6.0. Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
+
+Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Nada aqui foi visto num celular de verdade.
+
+## Como ver as novidades
+
+Menu → **Demo & Testes** → escolha o negócio (ou "Rede de lojas"). Dentro da loja, botão **Mods**:
+
+| Quero ver | Onde |
+|---|---|
+| Qualquer serviço ou minijogo da bancada | Mods → Minigames → Serviço / Minijogo (normal ou difícil) |
+| Cada etapa da pizza | Mods → Minigames → Pizza: treinar uma etapa (na lanchonete) |
+| Freguês com conserto ou usado pra vender | Mods → Fregueses → Cliente da bancada |
+| Missão, evento, figurinha | Mods → Eventos |
+| Outro ramo, filial, dinheiro, nível | Mods → Negócios, Economia, Progressão |
+| Fachada e marca | Computador → Minha Rede → Fachada e marca |
+| Começo da carreira | Menu → Novo jogo |
+
+O Demo & Testes grava em `user://laboratorio.json`, nunca no arquivo da carreira. Os comandos do Mod Menu conferem `Laboratorio.ativo()` na hora de executar, não só na hora de mostrar o botão.
+
+## O que existe agora
+
+| Sistema | I | T | V | Onde |
+|---|---|---|---|---|
+| Cinco ramos: restaurante, esportes, tecnologia, geek, roupas com setor de luxo | x | x | x | `src/negocios/`, `data/negocios.json`, `data/varejo/` |
+| Bancada de serviço: encomendas, consertos, usados com pechincha, prática por serviço | x | x | x | `src/oficina/`, `data/servicos/` |
+| Doze motores de minijogo, 40 serviços | x | x | x | `src/oficina/mini/`, matriz em `MINIJOGOS.md` |
+| Dobra com técnica por peça (camiseta, short, calça, cueca, calcinha, camisa social, vestido, casaco) | x | x | x | `mini_dobra.gd` |
+| Pizza na mão: abrir, molho, queijo, pá, forno, corte, suporte | x | x | x | `src/minijogos/`, `src/ramos/pizzaria/` |
+| Começo da carreira: Mina ou Marco, cores, nome, ramo, fachada, preparo | x | x | x | `src/ui/tela_inicio.gd` |
+| Fachadas: letreiro, cores, marca, enfeite, dia e noite; troca depois | x | x | x | `src/loja/fachada.gd`, `identidade.gd` |
+| Mundo vivo: 39 missões, 8 eventos, desafios do dia e da semana, 20 figurinhas | x | x | x | `src/mundo/`, `data/missoes.json` |
+| Carregamento real por etapas, com foto do ramo e dicas | x | x | x | `src/ui/carregamento.gd`, `assets/ui/carga/` |
+| Demo & Testes com Mod Menu e save separado | x | x | x | `src/laboratorio/` |
+| Um cofre só, empréstimo simples, parcelas sem multa | x | x | x | `src/core/banco.gd` |
+
+## Auditoria: as sete listas
+
+**1. Já funcionava e ficou como estava:** 52 pratos do mundo e Estação do Chef, chapa e montagem, equipe com ficha e turnos, modo Obra com aulas, filiais ao vivo, moto e cidade, campeonato de esportes, três idiomas, acessibilidade.
+
+**2. Tinha problema e foi consertado**
+- Comprar terreno, abrir filial e entrar no jogo congelavam: o maior quadro da abertura caiu de 1380 para 249 ms e o da viagem de 742 a 975 para 329 ms (medido neste computador, sem placa de vídeo).
+- Texturas novas de parede e loja estavam sem compressão: até 359 MB de memória de vídeo viraram cerca de 60 MB.
+- Botão escondido engolia o corte da pizza; pizza cortada em 4 às vezes não contava.
+- Prédio do Bigode ia pro lugar errado nas filiais; placa de rua não trocava de idioma.
+- Sons chamados pelo código que não existiam.
+
+**3. Estava pela metade e foi completado:** varejo só vendia (ganhou bancada), pizza pequena e sem transferência, demo espalhada em vários botões.
+
+**4. Conversado e ainda não feito:** rede social do jogo; bairro com fiado e fregueses de apelido (está em outra branch, ver `COMUNICACAO.md`); caixa de pizza e entrega pra viagem (o jogo ainda não tem pedido pra viagem).
+
+**5. Oportunidades:** papelaria, bicicletaria, pet shop e ótica reaproveitam os motores que já existem (`MINIJOGOS.md`).
+
+**6. Desempenho e tela:** ver "Problemas conhecidos".
+
+**7. Dependências:** ramo novo = `data/negocios.json` + `data/varejo/<ramo>.json` + `data/servicos/<ramo>.json` + planta em `data/layouts/`. `"em_obras": true` esconde um ramo inacabado. Minijogo novo herda `MiniOficina`.
+
+## Decisões técnicas
+
+- **Menos burocracia.** Antes: caixa por loja, conta da empresa, transferência, repasse, score, multa, nome sujo, tomada de terreno, investimento. Agora: `Jogo.dinheiro` paga e recebe por todas as lojas. Uma linha de empréstimo com o total escrito antes de assinar. Faltou dinheiro: a parcela fica pra amanhã. Aluguel e luz viraram "Contas da casa". Save antigo junta tudo sozinho (`Banco.juntar_caixas`). IPTU e CNPJ nunca existiram no jogo e não vão existir.
+- **Dificuldade cresce com prática, não com espera:** minijogo de quem já tem estrelas fica mais esperto, nunca mais comprido, e paga mais.
+- **Sem marca real:** todas as marcas, personagens e jogos nas prateleiras são inventados.
+- **Textos novos** em `data/textos/<modulo>_{ptbr,en,es}.json`.
+
+## Testes
+
+`tests/rodar.sh 8` roda a suíte grande. Os sistemas novos têm o seu: `teste_oficina`, `teste_tecnologia`, `teste_geek_roupas`, `teste_mundo_vivo`, `teste_inicio`, `teste_pizza`, `teste_laboratorio`, `teste_imperio`, `teste_filial_viva`, `teste_varejo`. `teste_laboratorio` e `teste_mundo_vivo -- viagem` rodam **sem** `--fixed-fps` (o carregamento é em tempo real). Resultados da última rodada no fim deste arquivo.
+
+Vídeos: `tests/video_universo.tscn -- <parte>`, sete partes, jogadas por um robô com mouse e teclado.
+
+## Problemas conhecidos
+
+- Nada foi medido em celular de verdade: FPS, toque e temperatura estão por conferir. A loja cheia desenha de 270 a 410 chamadas por quadro sem contar a cidade.
+- O APK tem uns 280 MB. A maior parte são texturas.
+- A caixa jogada pelo caminhão às vezes para perto da porta em vez da calçada (1 em 7 no teste, com a máquina cheia). Dá pra pegar do mesmo jeito.
+- `barra_calca`: a linha de costura passa pelo vão entre as pernas.
+- O interior da loja de roupas é verde e latão, e a fachada padrão é rosé.
+- O fundo do provador aparece pela vitrine nas lojas de roupas maiores.
+
+## Próximos passos
+
+1. Testar o APK num celular e anotar FPS por ramo.
+2. Pedido pra viagem: caixa de pizza, dobrar a caixa (o motor `dobra` serve) e moto.
+3. Trazer o bairro da branch `claude/practical-ptolemy-jtf5xe` com calma: são 27 arquivos em conflito.
+4. Ícones próprios pros comandos do Mod Menu e pros serviços (pedido à Marin em `COMUNICACAO.md`).
+5. Um ramo novo só com motores prontos: papelaria ou bicicletaria.

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bqhx5mmv4arpa"
-path="res://.godot/imported/janela_entrega_rosa_pastel_parede_rosa_pastel.png-68247a1bc53205d332939b00c194f8da.ctex"
+path.s3tc="res://.godot/imported/janela_entrega_rosa_pastel_parede_rosa_pastel.png-68247a1bc53205d332939b00c194f8da.s3tc.ctex"
+path.etc2="res://.godot/imported/janela_entrega_rosa_pastel_parede_rosa_pastel.png-68247a1bc53205d332939b00c194f8da.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "65a67411a46577b11276b45a9ecb6309"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/construcao/janela_entrega_rosa_pastel_parede_rosa_pastel.png"
-dest_files=["res://.godot/imported/janela_entrega_rosa_pastel_parede_rosa_pastel.png-68247a1bc53205d332939b00c194f8da.ctex"]
+dest_files=["res://.godot/imported/janela_entrega_rosa_pastel_parede_rosa_pastel.png-68247a1bc53205d332939b00c194f8da.s3tc.ctex", "res://.godot/imported/janela_entrega_rosa_pastel_parede_rosa_pastel.png-68247a1bc53205d332939b00c194f8da.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

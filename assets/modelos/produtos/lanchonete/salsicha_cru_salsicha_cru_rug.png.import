@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bya7vgytf3epp"
-path="res://.godot/imported/salsicha_cru_salsicha_cru_rug.png-e5d6ea8167c71a746bc6274db4e6069d.ctex"
+path.s3tc="res://.godot/imported/salsicha_cru_salsicha_cru_rug.png-e5d6ea8167c71a746bc6274db4e6069d.s3tc.ctex"
+path.etc2="res://.godot/imported/salsicha_cru_salsicha_cru_rug.png-e5d6ea8167c71a746bc6274db4e6069d.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4fc71540efdb80131749c073e9880d26"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/produtos/lanchonete/salsicha_cru_salsicha_cru_rug.png"
-dest_files=["res://.godot/imported/salsicha_cru_salsicha_cru_rug.png-e5d6ea8167c71a746bc6274db4e6069d.ctex"]
+dest_files=["res://.godot/imported/salsicha_cru_salsicha_cru_rug.png-e5d6ea8167c71a746bc6274db4e6069d.s3tc.ctex", "res://.godot/imported/salsicha_cru_salsicha_cru_rug.png-e5d6ea8167c71a746bc6274db4e6069d.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

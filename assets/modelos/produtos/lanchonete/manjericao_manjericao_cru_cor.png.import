@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://q6as6khtkrqy"
-path="res://.godot/imported/manjericao_manjericao_cru_cor.png-2cb1014b85def1fdf92742aafbdbe436.ctex"
+path.s3tc="res://.godot/imported/manjericao_manjericao_cru_cor.png-2cb1014b85def1fdf92742aafbdbe436.s3tc.ctex"
+path.etc2="res://.godot/imported/manjericao_manjericao_cru_cor.png-2cb1014b85def1fdf92742aafbdbe436.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "47af6b6c0311eb6bfa9f2e3904ece39b"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/produtos/lanchonete/manjericao_manjericao_cru_cor.png"
-dest_files=["res://.godot/imported/manjericao_manjericao_cru_cor.png-2cb1014b85def1fdf92742aafbdbe436.ctex"]
+dest_files=["res://.godot/imported/manjericao_manjericao_cru_cor.png-2cb1014b85def1fdf92742aafbdbe436.s3tc.ctex", "res://.godot/imported/manjericao_manjericao_cru_cor.png-2cb1014b85def1fdf92742aafbdbe436.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

@@ -104,6 +104,8 @@ func interagir(j: Jogador) -> void:
 	elif j.segura("pizza"):
 		if pizza.is_empty():
 			receber(j.esvaziar_mao())
+			if assada():  # daqui o próximo passo é sempre cortar e servir
+				loja.abrir_pizza(self)
 	elif j.segura("bebida"):
 		if bebida == "":
 			por_bebida(str(j.esvaziar_mao().get("sabor", "")))

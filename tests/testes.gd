@@ -3599,6 +3599,15 @@ func _clique(pos: Vector2, apertou: bool) -> InputEventMouseButton:
 	return e
 
 
+## Espera a animação da bancada acabar (até 3 s de jogo: mais que isso ela travou, e o teste seguinte acusa).
+func _bancada_parar(bp: BancadaPizza) -> void:
+	var t := 0.0
+	while bp.animando and t < 3.0:
+		t += get_process_delta_time()
+		await get_tree().process_frame
+	await _esperar(0.3)
+
+
 func _teste_pizza() -> void:
 	print("Pizza montável (peças do Duet): bancada, forno, carretilha e entrega")
 	Jogo.novo_jogo("mina")
@@ -3624,10 +3633,10 @@ func _teste_pizza() -> void:
 	checar(bp.escolher("massa"), "abre a massa")
 	checar(int(Jogo.estoque_estacao.get("massa", 0)) == massa_antes - 1, "gasta uma massa do estoque")
 	checar(not bp.escolher("molho_tomate"), "durante a animação, espera")
-	await _esperar(1.2)
+	await _bancada_parar(bp)
 	for ing in ["molho_tomate", "queijo", "calabresa"]:
 		checar(bp.escolher(ing), "põe " + ing)
-		await _esperar(1.4)
+		await _bancada_parar(bp)
 	checar(not bp.pode("queijo"), "queijo é uma camada só")
 	checar(bp.pizza["coberturas"] == ["massa", "molho_tomate", "queijo", "calabresa"], "a pizza guarda o que entrou, na ordem")
 	var rodada := bp.find_child("Rodada0", true, false) as MultiMeshInstance3D

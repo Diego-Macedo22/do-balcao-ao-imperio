@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://pptnndjmg7d8"
-path="res://.godot/imported/parede_rosa_pastel_parede_rosa_pastel.png-a9af79592653d4dde2a3ed31b90257b2.ctex"
+path.s3tc="res://.godot/imported/parede_rosa_pastel_parede_rosa_pastel.png-a9af79592653d4dde2a3ed31b90257b2.s3tc.ctex"
+path.etc2="res://.godot/imported/parede_rosa_pastel_parede_rosa_pastel.png-a9af79592653d4dde2a3ed31b90257b2.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "65a67411a46577b11276b45a9ecb6309"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/construcao/parede_rosa_pastel_parede_rosa_pastel.png"
-dest_files=["res://.godot/imported/parede_rosa_pastel_parede_rosa_pastel.png-a9af79592653d4dde2a3ed31b90257b2.ctex"]
+dest_files=["res://.godot/imported/parede_rosa_pastel_parede_rosa_pastel.png-a9af79592653d4dde2a3ed31b90257b2.s3tc.ctex", "res://.godot/imported/parede_rosa_pastel_parede_rosa_pastel.png-a9af79592653d4dde2a3ed31b90257b2.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

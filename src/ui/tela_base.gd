@@ -129,6 +129,7 @@ func linha() -> HBoxContainer:
 func limpar_conteudo() -> void:
 	for filho in conteudo.get_children():
 		if filho != titulo:
+			filho.name = "_saindo"  # o nome fica livre pra quem entra no lugar dele agora
 			filho.queue_free()
 
 

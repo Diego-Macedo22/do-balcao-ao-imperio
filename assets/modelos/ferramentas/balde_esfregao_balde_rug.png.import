@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://mcnwlued326d"
-path="res://.godot/imported/balde_esfregao_balde_rug.png-656042921749dc59a168e3d8ccc250fd.ctex"
+path.s3tc="res://.godot/imported/balde_esfregao_balde_rug.png-656042921749dc59a168e3d8ccc250fd.s3tc.ctex"
+path.etc2="res://.godot/imported/balde_esfregao_balde_rug.png-656042921749dc59a168e3d8ccc250fd.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6ad3b677a4f977d23594a684350e0366"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/ferramentas/balde_esfregao_balde_rug.png"
-dest_files=["res://.godot/imported/balde_esfregao_balde_rug.png-656042921749dc59a168e3d8ccc250fd.ctex"]
+dest_files=["res://.godot/imported/balde_esfregao_balde_rug.png-656042921749dc59a168e3d8ccc250fd.s3tc.ctex", "res://.godot/imported/balde_esfregao_balde_rug.png-656042921749dc59a168e3d8ccc250fd.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

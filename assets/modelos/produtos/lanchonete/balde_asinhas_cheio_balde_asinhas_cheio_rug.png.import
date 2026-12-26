@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cup3uaxmvobvv"
-path="res://.godot/imported/balde_asinhas_cheio_balde_asinhas_cheio_rug.png-65b3b3d0f937f8478c935798a88be4dc.ctex"
+path.s3tc="res://.godot/imported/balde_asinhas_cheio_balde_asinhas_cheio_rug.png-65b3b3d0f937f8478c935798a88be4dc.s3tc.ctex"
+path.etc2="res://.godot/imported/balde_asinhas_cheio_balde_asinhas_cheio_rug.png-65b3b3d0f937f8478c935798a88be4dc.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1129a27e783ac6920079a9567b6d422f"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/produtos/lanchonete/balde_asinhas_cheio_balde_asinhas_cheio_rug.png"
-dest_files=["res://.godot/imported/balde_asinhas_cheio_balde_asinhas_cheio_rug.png-65b3b3d0f937f8478c935798a88be4dc.ctex"]
+dest_files=["res://.godot/imported/balde_asinhas_cheio_balde_asinhas_cheio_rug.png-65b3b3d0f937f8478c935798a88be4dc.s3tc.ctex", "res://.godot/imported/balde_asinhas_cheio_balde_asinhas_cheio_rug.png-65b3b3d0f937f8478c935798a88be4dc.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

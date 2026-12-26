@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://kmla8djfp7eo"
-path="res://.godot/imported/asinha_queimado_asinha_queimado_rug.png-0ff29f9fa2479c57a7ddff51b1a0d101.ctex"
+path.s3tc="res://.godot/imported/asinha_queimado_asinha_queimado_rug.png-0ff29f9fa2479c57a7ddff51b1a0d101.s3tc.ctex"
+path.etc2="res://.godot/imported/asinha_queimado_asinha_queimado_rug.png-0ff29f9fa2479c57a7ddff51b1a0d101.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1e423c9ca59970d67449c471eab76c0b"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/produtos/lanchonete/asinha_queimado_asinha_queimado_rug.png"
-dest_files=["res://.godot/imported/asinha_queimado_asinha_queimado_rug.png-0ff29f9fa2479c57a7ddff51b1a0d101.ctex"]
+dest_files=["res://.godot/imported/asinha_queimado_asinha_queimado_rug.png-0ff29f9fa2479c57a7ddff51b1a0d101.s3tc.ctex", "res://.godot/imported/asinha_queimado_asinha_queimado_rug.png-0ff29f9fa2479c57a7ddff51b1a0d101.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

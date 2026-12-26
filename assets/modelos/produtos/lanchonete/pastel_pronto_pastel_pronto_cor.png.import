@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c0cb3opcct82c"
-path="res://.godot/imported/pastel_pronto_pastel_pronto_cor.png-feccf8864a956426f405998149334f13.ctex"
+path.s3tc="res://.godot/imported/pastel_pronto_pastel_pronto_cor.png-feccf8864a956426f405998149334f13.s3tc.ctex"
+path.etc2="res://.godot/imported/pastel_pronto_pastel_pronto_cor.png-feccf8864a956426f405998149334f13.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2e3202606a4c57a573f85798e9fd2f5e"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/produtos/lanchonete/pastel_pronto_pastel_pronto_cor.png"
-dest_files=["res://.godot/imported/pastel_pronto_pastel_pronto_cor.png-feccf8864a956426f405998149334f13.ctex"]
+dest_files=["res://.godot/imported/pastel_pronto_pastel_pronto_cor.png-feccf8864a956426f405998149334f13.s3tc.ctex", "res://.godot/imported/pastel_pronto_pastel_pronto_cor.png-feccf8864a956426f405998149334f13.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

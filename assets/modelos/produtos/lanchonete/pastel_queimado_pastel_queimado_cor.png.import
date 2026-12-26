@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://2qp3ek7m4frf"
-path="res://.godot/imported/pastel_queimado_pastel_queimado_cor.png-ba88acbbae23125eafa4864275a1a73e.ctex"
+path.s3tc="res://.godot/imported/pastel_queimado_pastel_queimado_cor.png-ba88acbbae23125eafa4864275a1a73e.s3tc.ctex"
+path.etc2="res://.godot/imported/pastel_queimado_pastel_queimado_cor.png-ba88acbbae23125eafa4864275a1a73e.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8655df2f7b0f71964e28d510e5a12d04"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/produtos/lanchonete/pastel_queimado_pastel_queimado_cor.png"
-dest_files=["res://.godot/imported/pastel_queimado_pastel_queimado_cor.png-ba88acbbae23125eafa4864275a1a73e.ctex"]
+dest_files=["res://.godot/imported/pastel_queimado_pastel_queimado_cor.png-ba88acbbae23125eafa4864275a1a73e.s3tc.ctex", "res://.godot/imported/pastel_queimado_pastel_queimado_cor.png-ba88acbbae23125eafa4864275a1a73e.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

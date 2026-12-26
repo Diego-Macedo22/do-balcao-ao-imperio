@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b62dpmq2jtuaw"
-path="res://.godot/imported/recheio_queijo_recheio_queijo_rug.png-2e376a047fb178750f768aace7e407a1.ctex"
+path.s3tc="res://.godot/imported/recheio_queijo_recheio_queijo_rug.png-2e376a047fb178750f768aace7e407a1.s3tc.ctex"
+path.etc2="res://.godot/imported/recheio_queijo_recheio_queijo_rug.png-2e376a047fb178750f768aace7e407a1.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e8a6a02840a00c541929e039cc5f0256"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/produtos/lanchonete/recheio_queijo_recheio_queijo_rug.png"
-dest_files=["res://.godot/imported/recheio_queijo_recheio_queijo_rug.png-2e376a047fb178750f768aace7e407a1.ctex"]
+dest_files=["res://.godot/imported/recheio_queijo_recheio_queijo_rug.png-2e376a047fb178750f768aace7e407a1.s3tc.ctex", "res://.godot/imported/recheio_queijo_recheio_queijo_rug.png-2e376a047fb178750f768aace7e407a1.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

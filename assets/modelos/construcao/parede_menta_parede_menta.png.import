@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cw5rq4a7sferr"
-path="res://.godot/imported/parede_menta_parede_menta.png-c69cb3431c6d52f7edce0eac2e8a2a3c.ctex"
+path.s3tc="res://.godot/imported/parede_menta_parede_menta.png-c69cb3431c6d52f7edce0eac2e8a2a3c.s3tc.ctex"
+path.etc2="res://.godot/imported/parede_menta_parede_menta.png-c69cb3431c6d52f7edce0eac2e8a2a3c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5504f3b5992144819d9d14265afa0c2e"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/construcao/parede_menta_parede_menta.png"
-dest_files=["res://.godot/imported/parede_menta_parede_menta.png-c69cb3431c6d52f7edce0eac2e8a2a3c.ctex"]
+dest_files=["res://.godot/imported/parede_menta_parede_menta.png-c69cb3431c6d52f7edce0eac2e8a2a3c.s3tc.ctex", "res://.godot/imported/parede_menta_parede_menta.png-c69cb3431c6d52f7edce0eac2e8a2a3c.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

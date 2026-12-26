@@ -87,6 +87,8 @@ func _nome(raiz: Node3D, c: Cidade, xf: Transform3D, bairro: String) -> void:
 	l.modulate = Color("#FFF4E0")
 	l.pixel_size = minf(0.0032, 1.2 / (64.0 * 0.6 * maxf(1.0, l.text.length())))
 	l.visibility_range_end = VISTA_NOME
+	l.set_meta("bairro", bairro)
+	l.add_to_group("placa_bairro")
 	raiz.add_child(l)
 	l.transform = xf * Transform3D(Basis(), Vector3(0, 2.42, 0.045))
 	c.no_portal(l)

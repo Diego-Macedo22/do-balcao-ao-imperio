@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://w4gqpj3ogt56"
-path="res://.godot/imported/pao_hotdog_cortado_pao_hotdog_cortado_cor.png-68fd6c23a78487faf6acf2c4ee2a463a.ctex"
+path.s3tc="res://.godot/imported/pao_hotdog_cortado_pao_hotdog_cortado_cor.png-68fd6c23a78487faf6acf2c4ee2a463a.s3tc.ctex"
+path.etc2="res://.godot/imported/pao_hotdog_cortado_pao_hotdog_cortado_cor.png-68fd6c23a78487faf6acf2c4ee2a463a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2678b9b4ab7db520243065c6a1beb60d"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/produtos/lanchonete/pao_hotdog_cortado_pao_hotdog_cortado_cor.png"
-dest_files=["res://.godot/imported/pao_hotdog_cortado_pao_hotdog_cortado_cor.png-68fd6c23a78487faf6acf2c4ee2a463a.ctex"]
+dest_files=["res://.godot/imported/pao_hotdog_cortado_pao_hotdog_cortado_cor.png-68fd6c23a78487faf6acf2c4ee2a463a.s3tc.ctex", "res://.godot/imported/pao_hotdog_cortado_pao_hotdog_cortado_cor.png-68fd6c23a78487faf6acf2c4ee2a463a.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://em5ulmughlrt"
-path="res://.godot/imported/parede_porta_creme_parede_creme.png-1f6bcd58fe1bdf3fc66c844cd49ba40f.ctex"
+path.s3tc="res://.godot/imported/parede_porta_creme_parede_creme.png-1f6bcd58fe1bdf3fc66c844cd49ba40f.s3tc.ctex"
+path.etc2="res://.godot/imported/parede_porta_creme_parede_creme.png-1f6bcd58fe1bdf3fc66c844cd49ba40f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0161cd6a9f3fbf2215a67d4e10c72c03"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/construcao/parede_porta_creme_parede_creme.png"
-dest_files=["res://.godot/imported/parede_porta_creme_parede_creme.png-1f6bcd58fe1bdf3fc66c844cd49ba40f.ctex"]
+dest_files=["res://.godot/imported/parede_porta_creme_parede_creme.png-1f6bcd58fe1bdf3fc66c844cd49ba40f.s3tc.ctex", "res://.godot/imported/parede_porta_creme_parede_creme.png-1f6bcd58fe1bdf3fc66c844cd49ba40f.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

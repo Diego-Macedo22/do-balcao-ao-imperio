@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b8ymc65d52kew"
-path="res://.godot/imported/massa_pastel_massa_pastel_cor.png-6f438f16a5a4cc6a346b924e9ae80765.ctex"
+path.s3tc="res://.godot/imported/massa_pastel_massa_pastel_cor.png-6f438f16a5a4cc6a346b924e9ae80765.s3tc.ctex"
+path.etc2="res://.godot/imported/massa_pastel_massa_pastel_cor.png-6f438f16a5a4cc6a346b924e9ae80765.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e98f4140eb2407985136d8610761d029"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/produtos/lanchonete/massa_pastel_massa_pastel_cor.png"
-dest_files=["res://.godot/imported/massa_pastel_massa_pastel_cor.png-6f438f16a5a4cc6a346b924e9ae80765.ctex"]
+dest_files=["res://.godot/imported/massa_pastel_massa_pastel_cor.png-6f438f16a5a4cc6a346b924e9ae80765.s3tc.ctex", "res://.godot/imported/massa_pastel_massa_pastel_cor.png-6f438f16a5a4cc6a346b924e9ae80765.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

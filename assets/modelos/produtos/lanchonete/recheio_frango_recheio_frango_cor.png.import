@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://drrclb32qoamt"
-path="res://.godot/imported/recheio_frango_recheio_frango_cor.png-caf36018c5f32cdc6c12754f7df271f8.ctex"
+path.s3tc="res://.godot/imported/recheio_frango_recheio_frango_cor.png-caf36018c5f32cdc6c12754f7df271f8.s3tc.ctex"
+path.etc2="res://.godot/imported/recheio_frango_recheio_frango_cor.png-caf36018c5f32cdc6c12754f7df271f8.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6fc67b742b80501b4b3a8044b1c6b03e"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/produtos/lanchonete/recheio_frango_recheio_frango_cor.png"
-dest_files=["res://.godot/imported/recheio_frango_recheio_frango_cor.png-caf36018c5f32cdc6c12754f7df271f8.ctex"]
+dest_files=["res://.godot/imported/recheio_frango_recheio_frango_cor.png-caf36018c5f32cdc6c12754f7df271f8.s3tc.ctex", "res://.godot/imported/recheio_frango_recheio_frango_cor.png-caf36018c5f32cdc6c12754f7df271f8.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

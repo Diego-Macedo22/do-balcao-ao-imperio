@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c540y6xkeywyg"
-path="res://.godot/imported/pastel_pronto_pastel_pronto_rug.png-e684679e9d26e7a3e0e93dccc52b5466.ctex"
+path.s3tc="res://.godot/imported/pastel_pronto_pastel_pronto_rug.png-e684679e9d26e7a3e0e93dccc52b5466.s3tc.ctex"
+path.etc2="res://.godot/imported/pastel_pronto_pastel_pronto_rug.png-e684679e9d26e7a3e0e93dccc52b5466.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4be24c71601c311e42e73845398d666e"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/produtos/lanchonete/pastel_pronto_pastel_pronto_rug.png"
-dest_files=["res://.godot/imported/pastel_pronto_pastel_pronto_rug.png-e684679e9d26e7a3e0e93dccc52b5466.ctex"]
+dest_files=["res://.godot/imported/pastel_pronto_pastel_pronto_rug.png-e684679e9d26e7a3e0e93dccc52b5466.s3tc.ctex", "res://.godot/imported/pastel_pronto_pastel_pronto_rug.png-e684679e9d26e7a3e0e93dccc52b5466.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bfbm0md83vxti"
-path="res://.godot/imported/massa_massa_bola_cor.png-5bd6f96a9b5a21f95ee4886197a25dca.ctex"
+path.s3tc="res://.godot/imported/massa_massa_bola_cor.png-5bd6f96a9b5a21f95ee4886197a25dca.s3tc.ctex"
+path.etc2="res://.godot/imported/massa_massa_bola_cor.png-5bd6f96a9b5a21f95ee4886197a25dca.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "66542feda86411e33ec0d848b73050e5"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/produtos/lanchonete/massa_massa_bola_cor.png"
-dest_files=["res://.godot/imported/massa_massa_bola_cor.png-5bd6f96a9b5a21f95ee4886197a25dca.ctex"]
+dest_files=["res://.godot/imported/massa_massa_bola_cor.png-5bd6f96a9b5a21f95ee4886197a25dca.s3tc.ctex", "res://.godot/imported/massa_massa_bola_cor.png-5bd6f96a9b5a21f95ee4886197a25dca.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cw6fvo7t1jkxc"
-path="res://.godot/imported/salsicha_queimado_salsicha_queimado_rug.png-82a49f6e8b5e684c253236cb7d4342c2.ctex"
+path.s3tc="res://.godot/imported/salsicha_queimado_salsicha_queimado_rug.png-82a49f6e8b5e684c253236cb7d4342c2.s3tc.ctex"
+path.etc2="res://.godot/imported/salsicha_queimado_salsicha_queimado_rug.png-82a49f6e8b5e684c253236cb7d4342c2.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "72e8dd39805eba0c7f1af52b078daee8"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/produtos/lanchonete/salsicha_queimado_salsicha_queimado_rug.png"
-dest_files=["res://.godot/imported/salsicha_queimado_salsicha_queimado_rug.png-82a49f6e8b5e684c253236cb7d4342c2.ctex"]
+dest_files=["res://.godot/imported/salsicha_queimado_salsicha_queimado_rug.png-82a49f6e8b5e684c253236cb7d4342c2.s3tc.ctex", "res://.godot/imported/salsicha_queimado_salsicha_queimado_rug.png-82a49f6e8b5e684c253236cb7d4342c2.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

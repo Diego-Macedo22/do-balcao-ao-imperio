@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://tm8e0e3dx74d"
-path="res://.godot/imported/asinha_cru_asinha_cru_cor.png-dba23ae53395a686d5f86a04719b9df0.ctex"
+path.s3tc="res://.godot/imported/asinha_cru_asinha_cru_cor.png-dba23ae53395a686d5f86a04719b9df0.s3tc.ctex"
+path.etc2="res://.godot/imported/asinha_cru_asinha_cru_cor.png-dba23ae53395a686d5f86a04719b9df0.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1bbeb2ab70134f7090d3c0fc578b8b74"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/produtos/lanchonete/asinha_cru_asinha_cru_cor.png"
-dest_files=["res://.godot/imported/asinha_cru_asinha_cru_cor.png-dba23ae53395a686d5f86a04719b9df0.ctex"]
+dest_files=["res://.godot/imported/asinha_cru_asinha_cru_cor.png-dba23ae53395a686d5f86a04719b9df0.s3tc.ctex", "res://.godot/imported/asinha_cru_asinha_cru_cor.png-dba23ae53395a686d5f86a04719b9df0.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

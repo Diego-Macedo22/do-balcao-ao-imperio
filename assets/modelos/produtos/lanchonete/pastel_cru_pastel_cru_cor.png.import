@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://djgvc2je2uvup"
-path="res://.godot/imported/pastel_cru_pastel_cru_cor.png-a94fc0d7e992e4d96aa7080ec981a5b7.ctex"
+path.s3tc="res://.godot/imported/pastel_cru_pastel_cru_cor.png-a94fc0d7e992e4d96aa7080ec981a5b7.s3tc.ctex"
+path.etc2="res://.godot/imported/pastel_cru_pastel_cru_cor.png-a94fc0d7e992e4d96aa7080ec981a5b7.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2054fcf74cc843519415d37f7d4b10f3"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/produtos/lanchonete/pastel_cru_pastel_cru_cor.png"
-dest_files=["res://.godot/imported/pastel_cru_pastel_cru_cor.png-a94fc0d7e992e4d96aa7080ec981a5b7.ctex"]
+dest_files=["res://.godot/imported/pastel_cru_pastel_cru_cor.png-a94fc0d7e992e4d96aa7080ec981a5b7.s3tc.ctex", "res://.godot/imported/pastel_cru_pastel_cru_cor.png-a94fc0d7e992e4d96aa7080ec981a5b7.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

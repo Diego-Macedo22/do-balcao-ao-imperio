@@ -1678,6 +1678,8 @@ func _montar_ui() -> void:
 
 ## Trocou o idioma no meio do dia: quem já está na fila repete o pedido na língua nova, e a placa do rival também.
 func _no_idioma() -> void:
+	for l: Label3D in get_tree().get_nodes_in_group("placa_bairro"):
+		l.text = Dados.t(str(l.get_meta("bairro")))
 	for c in get_children():
 		if c is Cliente and c.pedido != null:
 			c.pedido.fala = c.pedido._montar_fala(_rng, Dados.clientes)
@@ -1756,8 +1758,6 @@ func _montar_rival() -> void:
 		rival = Rival.new()
 		add_child(rival)
 		rival.montar()
-		if cidade != null:  # o Bigode fica em frente à MATRIZ; da filial ele é só mais um prédio no lugar dele
-			rival.transform = Cidade.da_matriz() * rival.transform
 	rival.atualizar()
 
 

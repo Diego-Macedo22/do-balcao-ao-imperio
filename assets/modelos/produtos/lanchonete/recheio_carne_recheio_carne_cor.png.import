@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cxfi80xj1ctnr"
-path="res://.godot/imported/recheio_carne_recheio_carne_cor.png-b68edbae887baedff3c7b0edd576e7c1.ctex"
+path.s3tc="res://.godot/imported/recheio_carne_recheio_carne_cor.png-b68edbae887baedff3c7b0edd576e7c1.s3tc.ctex"
+path.etc2="res://.godot/imported/recheio_carne_recheio_carne_cor.png-b68edbae887baedff3c7b0edd576e7c1.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2e803bc600e220e1bcf28146150c7f1c"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/produtos/lanchonete/recheio_carne_recheio_carne_cor.png"
-dest_files=["res://.godot/imported/recheio_carne_recheio_carne_cor.png-b68edbae887baedff3c7b0edd576e7c1.ctex"]
+dest_files=["res://.godot/imported/recheio_carne_recheio_carne_cor.png-b68edbae887baedff3c7b0edd576e7c1.s3tc.ctex", "res://.godot/imported/recheio_carne_recheio_carne_cor.png-b68edbae887baedff3c7b0edd576e7c1.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

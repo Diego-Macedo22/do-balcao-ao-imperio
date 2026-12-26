@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bwdrwgtbercmg"
-path="res://.godot/imported/parede_porta_esportes_parede_esportes.png-257fb03f270e7b6122a6708c9bd9a1ee.ctex"
+path.s3tc="res://.godot/imported/parede_porta_esportes_parede_esportes.png-257fb03f270e7b6122a6708c9bd9a1ee.s3tc.ctex"
+path.etc2="res://.godot/imported/parede_porta_esportes_parede_esportes.png-257fb03f270e7b6122a6708c9bd9a1ee.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "3714cfe8876ed8963d63f377dda4af97"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/construcao/parede_porta_esportes_parede_esportes.png"
-dest_files=["res://.godot/imported/parede_porta_esportes_parede_esportes.png-257fb03f270e7b6122a6708c9bd9a1ee.ctex"]
+dest_files=["res://.godot/imported/parede_porta_esportes_parede_esportes.png-257fb03f270e7b6122a6708c9bd9a1ee.s3tc.ctex", "res://.godot/imported/parede_porta_esportes_parede_esportes.png-257fb03f270e7b6122a6708c9bd9a1ee.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

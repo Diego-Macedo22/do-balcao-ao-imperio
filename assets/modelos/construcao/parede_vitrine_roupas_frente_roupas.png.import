@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b1u3btxs3tqbw"
-path="res://.godot/imported/parede_vitrine_roupas_frente_roupas.png-1c87c416af00a58c962dd47362ccc75f.ctex"
+path.s3tc="res://.godot/imported/parede_vitrine_roupas_frente_roupas.png-1c87c416af00a58c962dd47362ccc75f.s3tc.ctex"
+path.etc2="res://.godot/imported/parede_vitrine_roupas_frente_roupas.png-1c87c416af00a58c962dd47362ccc75f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "aa801265cee16c67d9f7a14330ea463a"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/construcao/parede_vitrine_roupas_frente_roupas.png"
-dest_files=["res://.godot/imported/parede_vitrine_roupas_frente_roupas.png-1c87c416af00a58c962dd47362ccc75f.ctex"]
+dest_files=["res://.godot/imported/parede_vitrine_roupas_frente_roupas.png-1c87c416af00a58c962dd47362ccc75f.s3tc.ctex", "res://.godot/imported/parede_vitrine_roupas_frente_roupas.png-1c87c416af00a58c962dd47362ccc75f.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

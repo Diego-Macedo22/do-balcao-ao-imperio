@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ov8x6qsk7i7b"
-path="res://.godot/imported/parede_fachada_roupas_parede_fachada_roupas.png-c37d33bb00a369be8f9cc01cbc456b21.ctex"
+path.s3tc="res://.godot/imported/parede_fachada_roupas_parede_fachada_roupas.png-c37d33bb00a369be8f9cc01cbc456b21.s3tc.ctex"
+path.etc2="res://.godot/imported/parede_fachada_roupas_parede_fachada_roupas.png-c37d33bb00a369be8f9cc01cbc456b21.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c98e7382cb273d1a2b772c63350771e8"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/modelos/construcao/parede_fachada_roupas_parede_fachada_roupas.png"
-dest_files=["res://.godot/imported/parede_fachada_roupas_parede_fachada_roupas.png-c37d33bb00a369be8f9cc01cbc456b21.ctex"]
+dest_files=["res://.godot/imported/parede_fachada_roupas_parede_fachada_roupas.png-c37d33bb00a369be8f9cc01cbc456b21.s3tc.ctex", "res://.godot/imported/parede_fachada_roupas_parede_fachada_roupas.png-c37d33bb00a369be8f9cc01cbc456b21.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
