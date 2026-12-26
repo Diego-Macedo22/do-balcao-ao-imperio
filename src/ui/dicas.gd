@@ -169,6 +169,7 @@ func _process(delta: float) -> void:
 		_acertou()
 		return
 	_cartao.visible = livre
+	_cartao.position.y = loja.hud.topo_dos_cartoes()  # a missão pode chegar com a dica já aberta
 	_resta -= delta
 	if _resta <= 0.0 or (_guia == "" and not ligadas()):
 		_fechar(25.0)

@@ -525,8 +525,11 @@ func _cliente(id: String, b: BancadaServico) -> void:
 
 func _atender() -> void:
 	diz("Fregueses olham, provam, levam ao caixa")
-	for k in 3:
+	for k in 3:  # três que sabem o que querem: o vídeo mostra a compra inteira, não a espera
 		loja._novo_cliente()
+		var c: Node = loja.clientes[-1]
+		if c is ClienteVarejo and not c is ClienteServico:
+			c.f.merge({"itens": 1, "verba": 5000.0, "ajuda": false}, true)
 		await s(1.2)
 	var t := 0.0
 	while t < 45.0:

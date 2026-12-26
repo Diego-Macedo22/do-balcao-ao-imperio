@@ -103,9 +103,13 @@ func _fechar() -> void:
 func noite(v: float) -> void:
 	if _mat_luz != null:
 		_mat_luz.emission_energy_multiplier = lerpf(0.1, 1.5, v)
-	if _nome_no != null:  # letra sem luz própria escurece junto com a rua
+	if _nome_no != null:
 		var letra := Color(str(ident["letra"]))
-		_nome_no.modulate = letra * (1.2 + 0.35 * v) if str(ident["letreiro"]) in ["neon", "luminoso"] else letra * (1.2 - 0.5 * v)
+		if str(ident["letreiro"]) in ["neon", "luminoso"]:  # letra escura de dia acende na cor da luz: de noite é ela que se lê
+			var acesa := letra if letra.get_luminance() > 0.45 else Color(str(ident["luz"])).lightened(0.35)
+			_nome_no.modulate = letra.lerp(acesa, v) * (1.2 + 0.35 * v)
+		else:  # sem luz própria: só a da arandela
+			_nome_no.modulate = letra * (1.2 - 0.2 * v)
 	if _mat_vidro != null:
 		_mat_vidro.emission_energy_multiplier = lerpf(0.0, 0.9, v)
 
