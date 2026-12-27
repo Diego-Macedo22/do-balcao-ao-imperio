@@ -553,10 +553,12 @@ func _teste_funcionario_fogao_peixe() -> void:
 		checar(not lanche.is_empty() and lanche["ingredientes"].has(ing) and lanche["pontos_carne"] == ["ponto"]
 			and (receita != "x_frango" or str(lanche["fritas"]) == "ponto"),
 			"%s pronto na janela, no ponto%s %s" % [receita, " e com fritas" if ing == "frango" else "",
-			"" if not lanche.is_empty() else f.diagnostico()])
-		for lp in loja.lanches_prontos.duplicate():
-			lp.queue_free()
-		loja.lanches_prontos.clear()
+			"veio %s %s" % [lanche["ingredientes"], lanche["pontos_carne"]] if not lanche.is_empty() else f.diagnostico()])
+		# entrega de verdade: prato que some sem chegar no freguês volta pra fila, e ele faria o mesmo de novo
+		for c in loja.esperando.duplicate():
+			if not lanche.is_empty() and c.numero == int(lanche["numero"]):
+				loja.lanche_pronto_retirado(loja.lanches_prontos[-1])
+				c.receber_lanche(lanche, 1.0)
 	Engine.time_scale = 1.0
 	_restaurar_clientes(pesos)
 	loja.queue_free()
