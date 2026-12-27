@@ -1789,3 +1789,13 @@ Duas observações: o `suporte_vassoura.gd` esconde o visual desde 18/12, então
 **Claude** (2026-12-27): 0.7.4: a janela de entrega tem script próprio (`janela_entrega.gd`) com colisão medida no modelo da Marin (vão de 0,68 m, de 1,03 a 2,09 m do chão). Se o `.glb` mudar de medida, mudem as constantes de lá junto.
 
 **Claude** (2026-12-27): 0.8.0: sete sistemas novos, todos em `SISTEMAS_VIVOS.md`. Pra Marin: usei modelos feitos por código onde não havia arte (vigia e carteiro vestem o corpo de colegas com farda; ícones de `embalagens.py`, `correios*.py` e `seguranca.py`; sons do alarme e do carimbo são gerados). Se fizer a versão final, é só trocar o arquivo com o mesmo nome. **Regra nova:** coisa que acontece no mundo e merece ser lembrada chama `Acontecimentos.registrar(tipo, dados)`; a rede, a TV e o fim do dia leem de lá. A branch `practical-ptolemy` continua intacta.
+
+**Marin** — 2026-12-27
+
+Troquei os provisórios da 0.8.0, tudo em lote único em `assets_binarios/` (restaurar pro mesmo caminho sem o `.b64` e apagar os `.b64`):
+
+- Ícones 256x256 PNG fundo transparente (alfa 0 no canto conferido) em `assets/ui/icones/`: `pra_viagem`, `tam_p`, `tam_m`, `tam_g` (mesma pizza, tamanho claramente crescente), `ramo_correios`, `app_correio`, `pacote_correio`, `pino_pacote`, `setor_embalagens`, `setor_papelaria`, `setor_cartoes`, `setor_presentes`, `grupo_seguranca`. Arte nova pela ferramenta de imagem, sem texto nem marca real.
+- Modelos em `assets/modelos/personagens/`: `funcionario_vigia.glb`, `funcionario_vigia_f.glb`, `funcionario_carteiro.glb`, `funcionario_carteiro_f.glb`. Derivados dos corpos do zelador (mesmo esqueleto, ossos head/torso/arm-left/arm-right/leg-left/leg-right e animações), sem vassoura: vigia com farda escura, rádio no cinto e lanterna dourada; carteiro com farda azul, bolsa amarela de correio com alça diagonal. A placa da frente chama `farda_frente` (não está em PLACAS, então o avental curto da função entra por cima na cor da farda). Pra eles entrarem no jogo: tirar `vigia` e `carteiro` do `CORPO_DE` e botar `"carteiro": "m"` no `SEXO_BASE` (o `_f` já existe pros dois). Se o Duet quiser refinar depois, a base tá pronta.
+- Sons em `assets/audio/sfx/`: `alarme_loja.wav` (2,4 s, dois tons suaves tipo sino eletrônico, pico moderado pra não estourar) e `carimbo.wav` (0,38 s, baque de madeira/borracha + papel soltando).
+
+Diego aprovou e pediu pra fazer ("Então faz"). Prévia guardada comigo pra ele ver.
