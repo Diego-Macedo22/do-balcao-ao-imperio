@@ -14,6 +14,7 @@ var _estrelas: HBoxContainer
 var _topo_grade: GridContainer
 var _barras_pedidos: Array = []  # [[pedido, barra]]
 var _tickets: VBoxContainer
+var minimapa: Minimapa  # na rua
 var _acao: Label
 var _mover: Label
 var _mira: Mira2D
@@ -232,6 +233,27 @@ func montar_missoes(mundo: MundoVivo) -> void:
 	loja.montada.connect(contar)
 
 
+## O mapinha da rua. Fica atrás das vinhetas e dos avisos, como o resto da HUD.
+func montar_minimapa() -> void:
+	minimapa = Minimapa.new()
+	minimapa.loja = loja
+	add_child(minimapa)
+	move_child(minimapa, _toque.get_index())
+
+
+## Na rua o canto direito é do mapinha: no computador as comandas descem pra baixo dele; no celular, onde embaixo é o botão
+## de ação, elas ficam menores e do lado.
+func _comandas_na_rua() -> void:
+	var mapa := minimapa != null and minimapa.visible
+	var toque := Jogo.usar_toque()
+	var lado := mapa and toque
+	_tickets.scale = Vector2.ONE * (0.7 if lado else 1.0)
+	_tickets.offset_left = -352.0 if not lado else -(Minimapa.LARGURA + 40.0 + 336.0 * 0.7)
+	_tickets.offset_right = _tickets.offset_left + 336.0
+	if mapa and not toque:
+		_tickets.offset_top = minimapa.pe() + 12.0
+
+
 # --- Botão de câmera --------------------------------------------------------------------
 
 var _bt_camera: Button
@@ -346,6 +368,7 @@ func _process(_delta: float) -> void:
 		if _bt_missoes != null:
 			_bt_missoes.visible = botao_obra.visible and Missoes.ligado()
 		_tickets.offset_top = (204.0 if _bt_missoes != null and _bt_missoes.visible else 186.0) if botao_obra.visible else 126.0  # os pedidos descem pra não ficar embaixo do botão
+		_comandas_na_rua()
 		_fase.visible = loja.professor() == null and loja.jogador.moto == null and not loja.jogador.bloqueado and not _balao.visible
 		_dica_teclado.modulate.a = 0.0 if loja.jogador.moto != null else 1.0  # o canto é do velocímetro
 		botao_obra.text = Dados.t("obra_botao") if Jogo.usar_toque() else "[O] " + Dados.t("obra_botao")

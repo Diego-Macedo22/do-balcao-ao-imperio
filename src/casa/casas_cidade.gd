@@ -154,6 +154,7 @@ func _ler_bilhete(_j: Jogador) -> void:
 	Visuais.tocar("sacola_papel")
 	Eventos.avisar(Dados.t("casa_bilhete"), "bom")
 	atualizar()
+	loja.guia.definir("casa:" + Casa.atual(), false)  # a kitnet fica a duas esquinas: sem o caminho ninguém achava a porta
 
 
 func _novo_pino(alto: float) -> Sprite3D:
@@ -169,17 +170,6 @@ func _novo_pino(alto: float) -> Sprite3D:
 	p.offset = Vector2(0, 124)
 	p.position.y = alto
 	return p
-
-
-## No mapa da cidade: a casa dele com o nome, e um ponto nas que ele pode ter.
-func desenhar_no_mapa(tela: Control, mapa: TelaMapa) -> void:
-	for id: String in portas:
-		var p := mapa.no_mapa((portas[id] as Node3D).global_position)
-		var minha := id == Casa.atual()
-		tela.draw_circle(p, 10.0 if minha else 6.0, Color("#D9483B") if minha else Color("#D98A4B"))
-		tela.draw_arc(p, 10.0 if minha else 6.0, 0, TAU, 20, Color.WHITE, 2.0)
-		if minha:
-			tela.draw_string(ThemeDB.fallback_font, p + Vector2(14, 6), Dados.t("casa_mapa"), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Tema.TEXTO)
 
 
 # --- Entrar e sair -----------------------------------------------------------------------------------------------
@@ -248,6 +238,7 @@ func entrar(j: Jogador) -> void:
 		atualizar()
 		Acontecimentos.registrar("casa_nova", {"moradia": Casa.atual(), "nome": Casa.nome(), "primeira": true})
 		Eventos.avisar(Dados.t("casa_bem_vindo"), "bom")
+	loja.guia.entrou_em_casa()
 
 
 func _por_la_dentro(j: Jogador) -> void:

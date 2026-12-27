@@ -20,6 +20,10 @@ static func configurar() -> void:
 	_acao("ajuda", [KEY_H, KEY_F1], [], [])
 	_acao("obra", [KEY_O], [], [])
 	_acao("missoes", [KEY_J], [], [])
+	_acao("mapa", [KEY_M], [], [], [JOY_BUTTON_DPAD_UP])
+	_acao("mapa_mais", [KEY_EQUAL, KEY_KP_ADD, KEY_PAGEUP], [], [], [JOY_BUTTON_DPAD_RIGHT])
+	_acao("mapa_menos", [KEY_MINUS, KEY_KP_SUBTRACT, KEY_PAGEDOWN], [], [], [JOY_BUTTON_DPAD_LEFT])
+	_acao("mapa_zoom", [KEY_Z], [], [], [JOY_BUTTON_DPAD_DOWN])
 	_acao("camera", [KEY_C], [], [], [JOY_BUTTON_RIGHT_STICK])  # inclinada <-> de cima
 	_acao("camera_primeira", [KEY_X], [], [], [JOY_BUTTON_LEFT_STICK])
 	_acao("olhar_esquerda", [], [], [[JOY_AXIS_RIGHT_X, -1.0]])

@@ -94,6 +94,7 @@ var tutorial: Tutorial  # só na primeira partida
 var arremesso: Arremesso  # jogar coisas, bater com a vassoura e o taco
 var seguranca: Seguranca  # ladrões, arruaceiros, o Seu Bigode, câmeras e o vigia
 var casas: CasasCidade  # onde o personagem mora: portas na cidade e o interior
+var guia: Guia  # o navegador: destino, rota pelas ruas, facho e setas no chão
 var mundo_vivo: MundoVivo  # missões na rua, figurinhas e o evento do dia
 var dicas: Dicas  # as de depois: aparecem na hora em que cada coisa acontece
 var piso: ObjetoLoja  # chão de dentro (o módulo vem da reforma: piso_<id>)
@@ -166,6 +167,10 @@ func _ready() -> void:
 	mundo_vivo.loja = self
 	add_child(mundo_vivo)
 	casas = CasasCidade.new().montar(self)
+	guia = Guia.new()
+	guia.loja = self
+	add_child(guia)
+	hud.montar_minimapa()
 	if Jogo.dia == 0:
 		dia_zero = DiaZero.new()
 		add_child(dia_zero)
@@ -3275,6 +3280,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("obra"):  # no computador o mouse fica preso na câmera: o botão Obra só vai pela tecla
 		get_viewport().set_input_as_handled()
 		abrir_obra()
+	elif event.is_action_pressed("mapa"):
+		get_viewport().set_input_as_handled()
+		TelaMapa.abrir(self)
 	elif event.is_action_pressed("missoes"):
 		get_viewport().set_input_as_handled()
 		mundo_vivo.abrir_missoes()

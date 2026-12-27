@@ -1,144 +1,306 @@
 class_name TelaMapa
 extends TelaBase
-## Mapa da cidade: a cidade 2 vista de cima (uma foto tirada na hora, por uma câmera ortográfica que
-## enxerga só o chão e as casas), com a loja, os endereços de delivery, os pedidos com o prazo correndo
-## e a motinha do entregador indo e voltando. Abre falando com o entregador ou pela pausa.
+## O mapa da cidade, grande: abre com M, tocando no minimapa, pela pausa ou falando com o entregador.
+## À esquerda o mapa (VistaMapa: arrasta, aproxima, toca). À direita, o que se tocou, com "Me leva lá", e a lista dos
+## lugares da categoria, do mais perto pro mais longe. A rota de verdade é do Guia: esta tela só escolhe.
 
-const TAMANHO := Vector2(900, 470)
-const METROS := 1250.0  # largura do mapa em metros (os endereços vão até uns 550 m da loja)
-const CENTRO := Vector3(40, 0, 140)  # no meio dos endereços, não da loja
-const CAMADA_CEU := 20  # a cúpula do céu sai da foto
+const LADO := 300.0
 
-var _foto: SubViewport
-var _desenho: Control
+static var filtro := ""
+
+var vista: VistaMapa
+var _ficha: VBoxContainer
+var _lista: VBoxContainer
+var _fichas_topo: HBoxContainer
+var _legenda: Control
+var _nada: Label
+
+
+static func abrir(p_loja: Loja, ref := "") -> TelaMapa:
+	var t := TelaMapa.new()
+	t.loja = p_loja
+	p_loja.get_tree().paused = true  # olhar o mapa não gasta o dia nem deixa a moto andando sozinha
+	p_loja.abrir_tela(t)
+	if ref != "":
+		var l := LugaresMapa.achar(ref, p_loja)
+		if not l.is_empty():
+			t.vista.marcar(l)
+			t.vista.ir_para(MapaCidade.para_o_mapa(l["pos"], p_loja), 2.0, false)
+	return t
 
 
 func montar() -> void:
 	titulo.text = Dados.t("mapa_titulo")
+	Tema.letra(titulo, 28)
+	conteudo.add_theme_constant_override("separation", 8)
 	Visuais.tocar("mapa_abrir")
-	var caixa := Control.new()
-	caixa.custom_minimum_size = TAMANHO
-	caixa.clip_contents = true
-	conteudo.add_child(caixa)
-	_foto = fotografar(loja, TAMANHO)
-	caixa.add_child(_foto)
-	var tela := TextureRect.new()
-	tela.texture = _foto.get_texture()
-	tela.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	tela.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if loja == null or loja.cidade == null:
-		tela.visible = false  # sem a cidade: fundo liso com os pinos
-		var fundo := ColorRect.new()
-		fundo.color = Color("#CDE7B0")
-		fundo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		caixa.add_child(fundo)
-	caixa.add_child(tela)
-	_desenho = _Pinos.new()
-	_desenho.set("mapa", self)
-	_desenho.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_desenho.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	caixa.add_child(_desenho)
-	var legenda := Tema.rotulo(Dados.t("mapa_legenda"), 18, Tema.fraco(0.75))
-	legenda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	conteudo.add_child(legenda)
+	var tela := get_viewport_rect().size
+	var corpo := Vector2(clampf(tela.x - 110.0, 900.0, 1500.0), clampf(tela.y - 190.0, 440.0, 900.0))
+	_fichas_topo = AppKit.linha(conteudo, 6)
+	_fichas_topo.name = "Filtros"
+	_fichas_topo.alignment = BoxContainer.ALIGNMENT_CENTER
+	var h := AppKit.linha(conteudo, 12)
+	var moldura := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Tema.BORDA
+	sb.set_corner_radius_all(12)
+	sb.set_content_margin_all(3)
+	moldura.add_theme_stylebox_override("panel", sb)
+	h.add_child(moldura)
+	vista = VistaMapa.new()
+	vista.loja = loja
+	vista.filtro = filtro
+	vista.custom_minimum_size = Vector2(corpo.x - LADO - 12.0, corpo.y)
+	vista.size = vista.custom_minimum_size
+	moldura.add_child(vista)
+	vista.escolheu.connect(func(_l: Dictionary): _mostrar_ficha())
+	_botoes()
+	var lado := AppKit.coluna(h, 8, false)
+	lado.custom_minimum_size = Vector2(LADO, corpo.y)
+	_ficha = AppKit.coluna(lado, 6, false)
+	_ficha.name = "Ficha"
+	_lista = AppKit.rolagem(lado)
+	_lista.name = "Lista"
+	_filtros()
+	_abrir_vista()
+	_mostrar_ficha()
+	_mostrar_lista()
 
 
-## A cidade vista de cima, uma foto só. O norte é sempre o da matriz, mesmo com a cidade girada em volta de uma filial.
-static func fotografar(p_loja: Loja, tam: Vector2) -> SubViewport:
-	var foto := SubViewport.new()
-	foto.size = Vector2i(tam)
-	foto.render_target_update_mode = SubViewport.UPDATE_ONCE
-	foto.own_world_3d = false
-	var cam := Camera3D.new()
-	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.keep_aspect = Camera3D.KEEP_WIDTH
-	cam.size = METROS
-	cam.near = 1.0
-	cam.far = 900.0
-	cam.cull_mask = 0xFFFFF & ~(1 << (CAMADA_CEU - 1))
-	if p_loja != null and p_loja.ceu != null:
-		# sem a névoa da distância (a câmera fica a 450 m) e com o chão do horizonte em volta da cidade
-		if p_loja.ceu._ambiente != null:
-			var env := p_loja.ceu._ambiente.duplicate() as Environment
-			env.fog_enabled = false
-			env.background_mode = Environment.BG_COLOR
-			env.background_color = Color("#A9C982")
-			cam.environment = env
-		for g in p_loja.ceu.find_children("*", "VisualInstance3D", true, false):
-			if g.name != "ChaoHorizonte":
-				(g as VisualInstance3D).layers = 1 << (CAMADA_CEU - 1)
-	foto.add_child(cam)
-	cam.transform = Cidade.da_matriz() * Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), CENTRO + Vector3(0, 450, 0))
-	return foto
+## Começa em quem joga; com destino, com os dois na tela.
+func _abrir_vista() -> void:
+	vista.ver_tudo()
+	if loja == null or not is_instance_valid(loja.jogador):
+		return
+	var eu := MapaCidade.para_o_mapa(loja.jogador.global_position, loja)
+	var d: Dictionary = loja.guia.destino if is_instance_valid(loja.guia) else {}
+	if d.is_empty():
+		vista.ir_para(eu, 1.35, false)
+		return
+	vista.marcado = d
+	vista.enquadrar([eu, MapaCidade.para_o_mapa(d["pos"], loja)])
 
 
-## Metro do mundo (espaço da loja) -> pixel num mapa de tamanho `tam`.
-static func ponto_no_mapa(p: Vector3, tam: Vector2) -> Vector2:
-	var q := Cidade.da_matriz().affine_inverse() * p
-	return tam / 2.0 + Vector2(q.x - CENTRO.x, q.z - CENTRO.z) * tam.x / METROS
+func _botoes() -> void:
+	var col := VBoxContainer.new()
+	col.name = "Zoom"
+	col.add_theme_constant_override("separation", 8)
+	vista.add_child(col)
+	for b: Array in [["Mais", "aumentar", func(): vista.zoom(1.6)], ["Menos", "diminuir", func(): vista.zoom(1.0 / 1.6)], ["Eu", "pino_missao_visita", centrar_em_mim], ["Tudo", "obra_ver_tudo", func(): vista.ver_tudo()]]:
+		var bt := Tema.botao_icone(b[1], b[2], 64.0)
+		bt.name = b[0]
+		bt.tooltip_text = Dados.t("mapa_bt_" + str(b[0]).to_lower())
+		bt.focus_mode = Control.FOCUS_NONE
+		col.add_child(bt)
+	for par: Array in [["Mais", "+"], ["Menos", "−"]]:
+		var bt := col.get_node(par[0]) as Button
+		bt.icon = null
+		bt.text = par[1]
+		Tema.letra(bt, 38)
+	(col.get_node("Eu") as Button).icon = PinoMapa.fazer("m_frente", PintorMapa.COR_EU, false)
+	col.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 10)
+	var leg := Tema.botao_icone("info", _alternar_legenda, 56.0)
+	leg.name = "BotaoLegenda"
+	leg.focus_mode = Control.FOCUS_NONE
+	leg.tooltip_text = Dados.t("mapa_bt_legenda")
+	vista.add_child(leg)
+	leg.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 10)
 
 
+func centrar_em_mim() -> void:
+	vista.ir_para(MapaCidade.para_o_mapa(loja.jogador.global_position, loja), maxf(vista.p.escala, 1.8))
+
+
+# --- Filtros e lista --------------------------------------------------------------------------------
+
+func _filtros() -> void:
+	for c in _fichas_topo.get_children():
+		_fichas_topo.remove_child(c)
+		c.queue_free()
+	for cat: String in [""] + LugaresMapa.CATEGORIAS:
+		var b := AppKit.botao(_fichas_topo, Dados.t("mapa_cat_" + (cat if cat != "" else "tudo")), func(): filtrar(cat),
+			(LugaresMapa.CORES[cat] if cat != "" else Tema.DESTAQUE) if cat == filtro else Tema.CREME, Vector2(0, 48), 15)
+		b.name = "Filtro_" + (cat if cat != "" else "tudo")
+		b.focus_mode = Control.FOCUS_NONE
+		if cat != "":
+			b.icon = PinoMapa.fazer(LugaresMapa.ICONE_CAT[cat], LugaresMapa.CORES[cat], false)
+			b.add_theme_constant_override("icon_max_width", 26)
+			b.add_theme_constant_override("h_separation", 5)
+
+
+func filtrar(cat: String) -> void:
+	filtro = cat
+	vista.filtro = cat
+	_filtros()
+	_mostrar_lista()
+
+
+func _mostrar_lista() -> void:
+	for c in _lista.get_children():
+		_lista.remove_child(c)
+		c.queue_free()
+	if loja == null:
+		return
+	var eu := loja.jogador.global_position
+	var lista := vista.lugares.filter(func(l: Dictionary) -> bool: return l["cat"] == filtro if filtro != "" else int(l["peso"]) >= 2)
+	lista.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return eu.distance_squared_to(a["pos"]) < eu.distance_squared_to(b["pos"]))
+	if lista.is_empty():
+		_lista.add_child(AppKit.paragrafo(Dados.t("mapa_lista_vazia"), 17, Tema.fraco(0.75)))
+	for l: Dictionary in lista.slice(0, 40):
+		var b := AppKit.botao(_lista, "", func():
+			vista.marcar(l)
+			vista.ir_para(MapaCidade.para_o_mapa(l["pos"], loja), maxf(vista.p.escala, 1.8)), Tema.CREME, Vector2(LADO - 18.0, 58))
+		b.name = "Lugar_" + str(l["ref"]).validate_node_name()
+		b.clip_contents = true
+		_linha_de_lugar(b, l, eu.distance_to(l["pos"]))
+
+
+func _linha_de_lugar(b: Button, l: Dictionary, metros: float) -> void:
+	var h := HBoxContainer.new()
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_theme_constant_override("separation", 8)
+	b.add_child(h)
+	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
+	var ic := TextureRect.new()
+	ic.texture = PinoMapa.bola(l)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	ic.custom_minimum_size = Vector2(34, 34)
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(ic)
+	var v := AppKit.coluna(h, 0)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	for par: Array in [[l["nome"], 17, Tema.TEXTO], [l["sub"], 14, Tema.fraco(0.75)]]:
+		if str(par[0]) == "":
+			continue
+		var r := AppKit.rot(str(par[0]), par[1], par[2])
+		r.clip_text = true
+		r.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(r)
+	var d := AppKit.rot(Guia.distancia_curta(metros), 15, Color(l["cor"]).darkened(0.25))
+	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(d)
+
+
+# --- O que se tocou -----------------------------------------------------------------------------------
+
+func _mostrar_ficha() -> void:
+	for c in _ficha.get_children():
+		_ficha.remove_child(c)
+		c.queue_free()
+	if loja == null or not is_instance_valid(loja.guia):
+		return
+	var guia := loja.guia
+	var l := vista.marcado
+	if l.is_empty():
+		_ficha.add_child(AppKit.paragrafo(Dados.t("mapa_toque"), 17, Tema.fraco(0.8)))
+		return
+	var c := AppKit.cartao(_ficha, Tema.LANCHONETE_CREME, 12)
+	var nome := AppKit.paragrafo(str(l["nome"]), 22, Color(l["cor"]).darkened(0.2))
+	nome.name = "Nome"
+	c.add_child(nome)
+	var linhas := [str(l["sub"]), LugaresMapa.endereco(l, loja)]
+	for s: String in linhas:
+		if s != "" and not (s == linhas[0] and linhas[1].contains(s)):
+			c.add_child(AppKit.paragrafo(s, 15, Tema.fraco(0.8)))
+	var e_destino: bool = guia.destino.get("ref", "") == l["ref"]
+	var m := guia.falta() if e_destino else _metros_ate(l)
+	c.add_child(AppKit.rot(Dados.t("mapa_pelo_caminho", {"d": Guia.distancia_curta(m)}) if m > 0.0 else Dados.t("mapa_sem_caminho"), 17))
+	if e_destino:
+		AppKit.botao(c, Dados.t("mapa_cancelar"), func():
+			guia.cancelar()
+			_mostrar_ficha(), Tema.CREME, Vector2(0, 50), 18).name = "Cancelar"
+	else:
+		AppKit.botao(c, Dados.t("mapa_me_leva"), func(): _me_leva(l), Tema.SUCESSO.darkened(0.15), Vector2(0, 56), 20).name = "MeLeva"
+
+
+func _me_leva(l: Dictionary) -> void:
+	loja.guia.definir(str(l["ref"]))
+	fechar()
+
+
+## Quanto dá pelo caminho, sem mudar o destino de ninguém.
+func _metros_ate(l: Dictionary) -> float:
+	var r := RuasCidade.rota(MapaCidade.para_o_mapa(loja.guia._eu(), loja), MapaCidade.para_o_mapa(l["pos"], loja), Guia.lotes_no_mapa(loja))
+	return float(r["m"]) if not r.is_empty() else 0.0
+
+
+# --- Legenda ---------------------------------------------------------------------------------------------
+
+func _alternar_legenda() -> void:
+	if is_instance_valid(_legenda):
+		_legenda.queue_free()
+		_legenda = null
+		return
+	var p := PanelContainer.new()
+	p.name = "Legenda"
+	p.add_theme_stylebox_override("panel", Tema.cartao(12))
+	_legenda = p
+	vista.add_child(p)
+	var v := AppKit.coluna(p, 5, false)
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override("h_separation", 16)
+	g.add_theme_constant_override("v_separation", 5)
+	v.add_child(g)
+	for cat: String in LugaresMapa.CATEGORIAS:
+		_item(g, PinoMapa.fazer(LugaresMapa.ICONE_CAT[cat], LugaresMapa.CORES[cat], false), Dados.t("mapa_leg_" + cat))
+	_item(g, PinoMapa.fazer("moto", Color("#1F6FB5"), false), Dados.t("mapa_moto"))
+	_item(g, PinoMapa.fazer("ponto", LugaresMapa.CORES["ponto"], false), Dados.t("mapa_ponto"))
+	var cores := GridContainer.new()
+	cores.columns = 2
+	cores.add_theme_constant_override("h_separation", 16)
+	v.add_child(cores)
+	for par: Array in [["#F2BE8E", "casas"], ["#E4A67C", "predios"], ["#F08A5D", "comercio"], ["#E8C36A", "mansoes"]]:
+		var q := ColorRect.new()
+		q.color = Color(par[0])
+		_item(cores, null, Dados.t("mapa_leg_" + str(par[1])), q)
+	var t := AppKit.paragrafo(Dados.t("mapa_legenda"), 14, Tema.fraco(0.8))
+	t.custom_minimum_size.x = 380
+	v.add_child(t)
+	var h := AppKit.linha(v, 8)
+	_liga(h, "setas", "mapa_bt_setas", true)
+	_liga(h, "norte", "mapa_bt_norte", false)
+	p.reset_size()
+	p.position = Vector2(10, vista.size.y - p.get_combined_minimum_size().y - 76.0)
+
+
+## Liga e desliga uma preferência do guia. `certo` = o valor que acende o botão.
+func _liga(pai: Control, chave: String, texto: String, certo: bool) -> void:
+	var b := AppKit.botao(pai, Dados.t(texto), func(): pass, Tema.CREME, Vector2(0, 46), 14)
+	b.name = "Liga_" + chave
+	var pintar := func(): Tema.pintar_botao(b, Tema.SUCESSO.darkened(0.15) if bool(Guia.estado()[chave]) == certo else Tema.CREME)
+	pintar.call()
+	b.pressed.connect(func():
+		Guia.estado()[chave] = not bool(Guia.estado()[chave])
+		pintar.call())
+
+
+func _item(pai: Control, tex: Texture2D, texto: String, quadro: Control = null) -> void:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	pai.add_child(h)
+	if quadro == null:
+		quadro = TextureRect.new()
+		(quadro as TextureRect).texture = tex
+		(quadro as TextureRect).expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		quadro.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	quadro.custom_minimum_size = Vector2(26, 26) if tex != null else Vector2(26, 16)
+	quadro.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(quadro)
+	h.add_child(AppKit.rot(texto, 15))
+
+
+## Onde um ponto do mundo está no mapa agora (px do quadro).
 func no_mapa(p: Vector3) -> Vector2:
-	return ponto_no_mapa(p, TAMANHO)
+	return vista.p.na_tela(MapaCidade.para_o_mapa(p, loja))
 
 
-func _process(_delta: float) -> void:
-	if _desenho != null:
-		_desenho.queue_redraw()
-
-
-class _Pinos:
-	extends Control
-	var mapa: TelaMapa
-
-	func _draw() -> void:
-		var d: Delivery = mapa.loja.delivery if mapa.loja != null else null
-		var fonte := ThemeDB.fallback_font
-		var cores := {"perto": Color("#3DAA5C"), "medio": Color("#E8A33A"), "longe": Color("#D9534F")}
-		if d != null:
-			for e in d.enderecos():
-				draw_circle(mapa.no_mapa(e["pos"]), 4.0, Color(cores.get(e["faixa"], Color.GRAY), 0.8))
-		for id: String in Imperio.unidades():  # as outras unidades da rede
-			var marca := str(Imperio.unidade(id)["terreno"])
-			if id != Imperio.atual() and mapa.loja != null and mapa.loja.cidade != null and mapa.loja.cidade.marcadores.has(marca):
-				var u := mapa.no_mapa(mapa.loja.cidade.marcadores[marca]["pos"])
-				draw_circle(u, 9.0, Color("#7B4BB7"))
-				draw_arc(u, 9.0, 0, TAU, 20, Color.WHITE, 2.0)
-				draw_string(fonte, u + Vector2(12, 6), Imperio.nome(id), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Tema.TEXTO)
-		var loja_px := mapa.no_mapa(Vector3(0, 0, 7))
-		draw_circle(loja_px, 12.0, Tema.DESTAQUE)
-		draw_arc(loja_px, 12.0, 0, TAU, 24, Color.WHITE, 3.0)
-		draw_string(fonte, loja_px + Vector2(16, 6), Dados.t("mapa_sua_loja"), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Tema.TEXTO)
-		if mapa.loja != null and mapa.loja.mundo_vivo != null:  # missões: quem pede e pra onde ir
-			for m: Array in mapa.loja.mundo_vivo.no_mapa():
-				var ponta := mapa.no_mapa(m[0])
-				draw_texture_rect(Visuais.icone(m[1]), Rect2(ponta - Vector2(17, 43), Vector2(34, 44)), false)
-		if mapa.loja != null and mapa.loja.casas != null and mapa.loja.cidade != null:
-			mapa.loja.casas.desenhar_no_mapa(self, mapa)
-		if d == null:
-			return
-		var pulso := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 180.0)
-		for e in d.pedidos:
-			if e["estado"] == "feito":
-				continue
-			var px := mapa.no_mapa(e["endereco"]["pos"])
-			var cor: Color = cores.get(e["endereco"]["faixa"], Color.GRAY)
-			draw_circle(px, 9.0 + 4.0 * pulso, Color(cor, 0.35))
-			draw_circle(px, 8.0, cor)
-			draw_arc(px, 8.0, 0, TAU, 20, Color.WHITE, 2.0)
-			var resto := d.restante(e)
-			var texto := "#%d  %s" % [(e["pedido"] as Pedido).numero, e["endereco"]["nome"]]
-			if e["estado"] == "cozinha":
-				texto += "  " + (Dados.t("mapa_prazo", {"s": int(ceil(resto))}) if resto > 0 else Dados.t("mapa_atrasado"))
-			draw_string(fonte, px + Vector2(12, -8), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
-		for m in d.motoboys:
-			var v := m.viagem
-			if v.is_empty():
-				continue
-			var a := loja_px
-			var b := mapa.no_mapa(v["endereco"]["pos"])
-			draw_dashed_line(a, b, Color(1, 1, 1, 0.7), 2.0, 8.0)
-			var moto := a.lerp(b, m.progresso())
-			draw_circle(moto, 11.0, Color("#3A78C8"))
-			draw_arc(moto, 11.0, 0, TAU, 20, Color.WHITE, 2.5)
-			draw_string(fonte, moto + Vector2(-7, 6), "M", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+func _unhandled_input(ev: InputEvent) -> void:
+	if ev.is_action_pressed("mapa") or ev.is_action_pressed("pausa"):
+		get_viewport().set_input_as_handled()
+		fechar()

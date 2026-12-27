@@ -65,13 +65,7 @@ static func _mapa(loja: Loja, ids: Array, refazer: Callable) -> Control:
 	c.add_child(fundo)
 	if loja == null or loja.cidade == null:
 		return c
-	var foto := TelaMapa.fotografar(loja, tam)
-	c.add_child(foto)
-	var img := TextureRect.new()
-	img.texture = foto.get_texture()
-	img.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	img.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c.add_child(img)
+	c.add_child(MapaCidade.foto(tam))
 	var marcas: Dictionary = loja.cidade.marcadores
 	var cores := {"livre": Color("#E4572E"), "meu": Color("#2E8B80"), "obra": Color("#F2B632"), "filial": AppRede.COR}
 	var pinos := Control.new()
@@ -79,13 +73,13 @@ static func _mapa(loja: Loja, ids: Array, refazer: Callable) -> Control:
 	pinos.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.add_child(pinos)
 	pinos.draw.connect(func():
-		var eu := TelaMapa.ponto_no_mapa(loja.jogador.global_position, tam)
+		var eu := MapaCidade.ponto_na_foto(loja.jogador.global_position, tam, loja)
 		pinos.draw_circle(eu, 9, Color.WHITE)
 		pinos.draw_circle(eu, 6, Color("#3D8FC4")))
 	for i in ids:
 		if not marcas.has(i):
 			continue
-		var p := TelaMapa.ponto_no_mapa(marcas[i]["pos"], tam)
+		var p := MapaCidade.ponto_na_foto(marcas[i]["pos"], tam, loja)
 		var b := Button.new()
 		b.name = "Pino_" + i
 		b.flat = true

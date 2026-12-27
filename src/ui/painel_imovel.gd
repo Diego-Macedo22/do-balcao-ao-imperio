@@ -46,7 +46,7 @@ static func montar(v: VBoxContainer, id: String, loja: Loja, refazer: Callable) 
 		var onde: Vector3 = loja.cidade.marcadores[id]["pos"]
 		if loja.jogador.global_position.distance_to(onde) > 25.0:
 			AppKit.botao(v, Dados.t("imovel_rota", {"d": int(loja.jogador.global_position.distance_to(onde))}), func():
-				Rota.tracar(loja, Imperio.nome_terreno(id), onde)
+				loja.guia.definir("terreno:" + id)
 				loja.fechar_tela(), Tema.CREME, Vector2(0, 46)).name = "Rota"
 
 

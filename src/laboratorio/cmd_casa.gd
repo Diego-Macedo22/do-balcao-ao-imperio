@@ -6,7 +6,7 @@ extends RefCounted
 static func comandos(loja: Loja) -> Array:
 	var r := []
 	for c: Array in [["porta", "icone_mapa", func(): porta(loja, Casa.atual())], ["entrar", "pino_missao_visita", func(): entrar(loja)],
-			["convite", "pino_missao_visita", func(): convite(loja)], ["caixas", "grupo_moveis", func(): caixas()], ["encher", "grupo_decoracao", func(): encher()],
+			["convite", "pino_missao_visita", func(): convite(loja)], ["bilhete", "pino_missao_visita", func(): bilhete(loja)], ["caixas", "grupo_moveis", func(): caixas()], ["encher", "grupo_decoracao", func(): encher()],
 			["horta", "flor", func(): Casa.estado()["horta"] = -9], ["zerar", "obra_desfazer", func(): zerar(loja)]]:
 		r.append({"id": "casa_" + c[0], "cat": "mundo", "icone": c[1], "nome": "casa_lab_" + c[0], "acao": c[2], "fecha": true})
 	r.append({"id": "casa_mudar", "cat": "mundo", "icone": "grupo_obra", "nome": "casa_lab_mudar", "opcoes": func():
@@ -36,6 +36,17 @@ static func dar(id: String) -> void:
 static func convite(loja: Loja) -> void:
 	Casa.estado().merge({"conheceu": false, "bilhete": true}, true)
 	loja.casas.atualizar()
+
+
+## O caso da chave da kitnet do começo: o bilhete na calçada, com o jogador na frente dele.
+static func bilhete(loja: Loja) -> void:
+	Jogo.dia = maxi(Jogo.dia, int(Casa.dados()["convite_dia"]))
+	Jogo.tutorial_feito = true
+	Casa.estado().merge({"conheceu": false, "bilhete": false}, true)
+	Guia.estado().merge({"destino": "", "calados": []}, true)
+	loja.casas.atualizar()
+	CmdMundo.levar(loja, Vector3(0.8, 0.2, loja.retangulo_lote().end.y + 3.2))
+	loja.jogador.rotation.y = 0.0
 
 
 static func caixas() -> void:

@@ -312,9 +312,7 @@ func _lanche_da_bandeja(j: Jogador, tirar: bool) -> Dictionary:
 
 
 func abrir_mapa() -> void:
-	var t := TelaMapa.new()
-	t.loja = loja
-	loja.abrir_tela(t)
+	TelaMapa.abrir(loja)
 
 
 ## O lanche vai pro pedido que ele mais acerta (empate: o mais antigo) e a moto sai.
