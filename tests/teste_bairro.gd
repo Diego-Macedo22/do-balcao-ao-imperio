@@ -408,6 +408,7 @@ func _apelido() -> void:
 	# amizade: a barra passa do degrau e vem o agrado
 	Bairro.pessoa(id)["v"] = 6.8
 	Jogo.dia += 1
+	Bairro.estado()["fiado_dia"] = Jogo.dia  # hoje já teve fiado: ele paga na hora e o agrado vem junto
 	c = await _chega(id)
 	_anotar(c)
 	_servir(c)

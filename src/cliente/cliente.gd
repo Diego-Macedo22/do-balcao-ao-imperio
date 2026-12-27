@@ -771,8 +771,9 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 func _levar_pacote(lanche: Dictionary) -> void:
 	var v := LancheVisual.criar_do(lanche)
 	v.name = "Pacote"
-	v.scale = Vector3.ONE * 0.8
-	v.position = Vector3(0, 0.62, -0.36)
+	v.basis = (Basis(Vector3.RIGHT, -0.32) * Basis(Vector3.UP, PI)).scaled(Vector3.ONE * 0.8)  # a tampa virada pra quem vê
+	v.position = Vector3(0, 0.6, -0.42)
+	set_meta("pacote", true)  # AnimadorCliente põe os braços embaixo
 	add_child(v)
 	Perspectiva.marcar(v, 1.2)
 

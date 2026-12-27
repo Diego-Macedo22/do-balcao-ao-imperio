@@ -72,6 +72,7 @@ func _ready() -> void:
 	c.receber_lanche(l, 1.0)
 	c.set_process(false)
 	c.set_physics_process(false)
+	loja.ui.visible = false
 	var cam := Camera3D.new()
 	cam.fov = 50
 	loja.add_child(cam)
@@ -83,6 +84,9 @@ func _ready() -> void:
 
 
 func _foto(nome: String) -> void:
+	RenderingServer.render_loop_enabled = false  # só desenha na hora da foto
 	await esperar(0.55)
-	await RenderingServer.frame_post_draw
+	RenderingServer.render_loop_enabled = true
+	for k in 4:
+		await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(_saida + "/" + nome + ".png")

@@ -84,7 +84,9 @@ func _process(delta: float) -> void:
 	_t += delta
 	_pose.zerar()
 	_expressoes(delta)
-	if cliente.has_meta("selfie") and not is_instance_valid(_copo):
+	if cliente.has_meta("pacote"):
+		_maos_juntas(-34.0, 0.0, 0.13)  # leva o pacote com as duas mãos
+	elif cliente.has_meta("selfie") and not is_instance_valid(_copo):
 		_fazer_selfie()
 	elif cliente.estado == "comendo" and cliente.sentado:
 		if not _comendo:
