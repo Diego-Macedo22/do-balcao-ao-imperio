@@ -1,0 +1,28 @@
+{
+  "_doc": "Pedido pra viagem e caixas de pizza (src/embalagem). tamanhos: escala da massa, quanto pesa no sorteio e no preço. tipos: dentro = diâmetro que cabe (m, na escala do jogo), custo por unidade. Só vale com o Balcão de Embalagem montado na loja.",
+  "tamanhos": {
+    "p": {"escala": 0.78, "peso": 3, "preco": 0.8},
+    "m": {"escala": 1.0, "peso": 5, "preco": 1.0},
+    "g": {"escala": 1.2, "peso": 3, "preco": 1.3}
+  },
+  "tipos": {
+    "caixa_p": {"familia": "pizza", "dentro": 0.300, "custo": 0.8},
+    "caixa_m": {"familia": "pizza", "dentro": 0.385, "custo": 1.2},
+    "caixa_g": {"familia": "pizza", "dentro": 0.460, "custo": 1.6},
+    "caixinha": {"familia": "lanche", "custo": 0.6},
+    "saco": {"familia": "lanche", "tudo": true, "custo": 0.8},
+    "pote": {"familia": "prato", "custo": 0.9}
+  },
+  "chance_viagem": 0.3,
+  "taxa": 2.0,
+  "bem_embalado": 0.12,
+  "nota": {
+    "sem_embalagem": 1.0,
+    "aberta": 0.6,
+    "dobrada": 1.6,
+    "sobra": 0.25,
+    "menor": 1.0,
+    "maior": 0.25
+  },
+  "_nota": "sobra = a pizza dança na caixa (por tamanho de folga); menor/maior = tamanho da pizza diferente do pedido, por tamanho de diferença; bem_embalado = gorjeta a mais de quem recebeu certinho."
+}
