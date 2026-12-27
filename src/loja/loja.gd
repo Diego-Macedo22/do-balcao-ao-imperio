@@ -1209,6 +1209,7 @@ func _nova_peca(script: String) -> ObjetoLoja:
 		"decoracao_viva": return DecoracaoViva.new()
 		"decoracao_imperio": return DecoracaoImperio.new()
 		"porta_parede": return PortaParede.new()
+		"janela_entrega": return JanelaEntrega.new()
 		"prateleira_cozinha": return PrateleiraCozinha.new()
 	return ObjetoLoja.new()
 
@@ -2616,8 +2617,8 @@ func lanche_entregue(c: Cliente, vai_pagar: bool, lanche: Dictionary = {}) -> vo
 
 # --- Lanche pronto do cozinheiro ---------------------------------------------
 
-const ALTURA_BALCAOZINHO := 1.0  # tampo da janela de entrega (0.81 do modelo × 1.24)
-const VAGAS_JANELA := [-0.25, 0.25, 0.0]
+const ALTURA_BALCAOZINHO := JanelaEntrega.VAO_BAIXO
+const VAGAS_JANELA := [-0.26, 0.26, 0.0]
 
 
 ## Janela de entrega (passa-prato entre cozinha e salão), ou null se não tiver.
@@ -2633,11 +2634,15 @@ func deixar_lanche_pronto(lanche: Dictionary) -> LanchePronto:
 	var l := LanchePronto.new()
 	add_child(l)
 	var janela := janela_entrega()
-	var i := lanches_prontos.size()
+	var i := 0  # o primeiro lugar livre: pelo total, um prato novo nascia dentro de outro
+	while lanches_prontos.any(func(o): return is_instance_valid(o) and int(o.get_meta("vaga", -1)) == i):
+		i += 1
+	l.set_meta("vaga", i)
 	if janela != null:
 		var x: float = VAGAS_JANELA[i % VAGAS_JANELA.size()]
-		l.global_position = janela.to_global(Vector3(x, ALTURA_BALCAOZINHO + 0.3 * int(i / VAGAS_JANELA.size()), 0))
+		l.global_position = janela.to_global(Vector3(x, ALTURA_BALCAOZINHO + 0.3 * int(i / VAGAS_JANELA.size()), 0.12))
 		l.rotation.y = janela.rotation.y
+		l.na_janela = true
 	elif bancada != null:
 		l.global_position = bancada.to_global(Vector3(0.3 * i, bancada.tamanho.y + 0.03, 0.15))
 	l.preparar(self, lanche)
@@ -2645,6 +2650,28 @@ func deixar_lanche_pronto(lanche: Dictionary) -> LanchePronto:
 	Eventos.avisar(Dados.t("aviso_lanche_pronto", {"n": int(lanche.get("numero", 0))}), "bom")
 	Visuais.tocar("sininho")
 	return l
+
+
+## De quem é este lanche que você fez: o pedido em aberto que bate com ele ou, se nenhum bate, o mais parecido.
+## null = ninguém esperando, ou só pedido que a equipe já está fazendo.
+func dono_do_lanche(lanche: Dictionary) -> Cliente:
+	var n := int(lanche.get("numero", 0))
+	var todos: Array = esperando.duplicate()
+	if delivery != null:
+		todos.append_array(delivery.na_calcada())
+	var melhor: Cliente = null
+	var menos := INF
+	for c in todos:
+		if not is_instance_valid(c) or c.estado != "esperando" or (n != 0 and c.numero != n):
+			continue
+		if lanches_prontos.any(func(l): return is_instance_valid(l) and int(l.lanche.get("numero", 0)) == c.numero) \
+				or funcionarios_nos.any(func(f): return is_instance_valid(f) and f.cliente == c):
+			continue
+		var erros := GuiaPedido.diagnostico(c.pedido, lanche).filter(func(e): return str(e["tipo"]) != "etapa").size()
+		if erros < menos:
+			menos = erros
+			melhor = c
+	return melhor
 
 
 func lanche_pronto_retirado(l: LanchePronto) -> void:

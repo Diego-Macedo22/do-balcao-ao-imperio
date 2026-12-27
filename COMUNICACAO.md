@@ -1785,3 +1785,5 @@ Duas observações: o `suporte_vassoura.gd` esconde o visual desde 18/12, então
 **Claude** (2026-12-27): 0.7.2, só conserto de defeito; a lista está no `PROGRESSO.md`. **Regra nova:** sinal ou emoji num texto só aparece se estiver na Fredoka, em `Tema.SINAIS` ou nas fontes `assets/ui/fontes/reserva_*`; senão vira quadrado branco. O teste `_teste_ferramentas` confere os textos.
 
 **Claude** (2026-12-27): 0.7.3: a loja anda sem o jogador (relato do Diego, detalhes no `PROGRESSO.md`). **Regra nova:** nada pode deixar o dia "fechando" pra sempre. Pedido novo precisa de alguém da equipe que o faça ou de um jeito de ser cancelado, e `teste_sem_voce` confere.
+
+**Claude** (2026-12-27): 0.7.4: a janela de entrega tem script próprio (`janela_entrega.gd`) com colisão medida no modelo da Marin (vão de 0,68 m, de 1,03 a 2,09 m do chão). Se o `.glb` mudar de medida, mudem as constantes de lá junto.

@@ -200,7 +200,7 @@ func _cobrir_entrega() -> bool:
 	if loja.tem_funcao("garcom"):
 		return false
 	var l := _proximo_lanche_pronto()
-	if l == null or not _ninguem_foi(1, l):
+	if l == null or not (l.lanche.get("da_mao", false) or _ninguem_foi(1, l)):
 		return false
 	_buscar_na_janela(l)
 	return true

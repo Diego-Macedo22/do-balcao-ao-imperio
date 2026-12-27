@@ -1,6 +1,6 @@
 # Progresso: Simulator Universe
 
-Última atualização: 27/12/2026, versão 0.7.3 (a loja anda sem você). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
+Última atualização: 27/12/2026, versão 0.7.4 (a janelinha da cozinha vira atalho). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
 
 Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Nada aqui foi visto num celular de verdade.
 
@@ -88,6 +88,13 @@ Vídeos: `tests/video_universo.tscn -- <parte>`, sete partes, jogadas por um rob
   - Como reconhecer: `The caller thread can't call the function propagate_notification()` seguido de `Program crashed with signal 11`. A primeira linha é só efeito da queda e aparece em qualquer queda fora da thread principal; o que confirma é a pilha, com `+539cb88`, `+4462360` e `+4465b55` no Godot 4.8 oficial de Linux.
   - O que fazer: com essa pilha, repetir o teste. Qualquer outra queda precisa ser investigada. Quando o Godot corrigir, atualizar o motor e gerar outro APK.
 - O interior da loja de roupas é verde e latão, e a fachada padrão é rosé.
+
+## Novo na 0.7.4
+
+- **Janelinha entre a cozinha e o salão** (`src/loja/janela_entrega.gd`, teste `teste_janela`): era um bloco maciço com o vão só no desenho. Agora peitoril, laterais, verga e balcãozinho são sólidos e o vão é livre.
+- Com o lanche na mão ou na bandeja, dos dois lados, dá pra **passar o pedido pela janela**. `Loja.dono_do_lanche` acha de quem é; o garçom leva na hora, e sem garçom vai a recepcionista ou o gerente.
+- Cabem três pratos, cada um no lugar dele (`LanchePronto.na_janela`); antes um nascia dentro do outro.
+- Tirar dois itens seguidos da bandeja quebrava a animação da mão.
 
 ## Consertado na 0.7.3
 

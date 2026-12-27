@@ -98,6 +98,8 @@ func _por_itens(itens: Array) -> void:
 func atualizar_itens(itens: Array) -> void:
 	if tipo == "bandeja" and ferramenta != null:
 		_por_itens(itens)
+		if _tw != null:
+			_tw.kill()  # dois itens seguidos: o pulinho começa de novo (não dá pra emendar num que já está andando)
 		_pulinho()
 
 

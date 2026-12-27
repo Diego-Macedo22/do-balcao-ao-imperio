@@ -6,6 +6,7 @@ extends StaticBody3D
 var loja: Node = null
 var lanche: Dictionary = {}
 var _rotulo: Label3D
+var na_janela := false  # três cabem no vão: a bandeja fica de comprido e cada um só ocupa (e só se toca) o lugar dele
 
 
 func preparar(p_loja: Node, p_lanche: Dictionary) -> void:
@@ -15,7 +16,7 @@ func preparar(p_loja: Node, p_lanche: Dictionary) -> void:
 	collision_mask = 0
 	var forma := CollisionShape3D.new()
 	var caixa := BoxShape3D.new()
-	caixa.size = Vector3(0.42, 0.3, 0.5)
+	caixa.size = Vector3(0.25, 0.3, 0.5) if na_janela else Vector3(0.42, 0.3, 0.5)
 	forma.shape = caixa
 	forma.position.y = 0.15
 	add_child(forma)
@@ -27,7 +28,7 @@ func preparar(p_loja: Node, p_lanche: Dictionary) -> void:
 	_rotulo.outline_size = 9
 	_rotulo.no_depth_test = true
 	_rotulo.modulate = Color("#FFC94A")
-	_rotulo.position = Vector3(0, 0.32, 0)
+	_rotulo.position = Vector3(0, 0.32 + (0.09 * int(get_meta("vaga", 0)) if na_janela else 0.0), 0)
 	_rotulo.text = Dados.t("lanche_pronto_rotulo", {"n": int(lanche.get("numero", 0))})
 	Dados.idioma_mudou.connect(func(): _rotulo.text = Dados.t("lanche_pronto_rotulo", {"n": int(lanche.get("numero", 0))}))
 	add_child(_rotulo)
@@ -45,7 +46,8 @@ func _montar_visual() -> void:
 		_visual.queue_free()
 	if LancheVisual.eh_combo(lanche):
 		_visual = LancheVisual.combo(lanche, 0.75 / 1.25)
-		_visual.scale = Vector3.ONE * 1.25
+		_visual.scale = Vector3.ONE * (0.95 if na_janela else 1.25)
+		_visual.rotation.y = PI / 2.0 if na_janela else 0.0
 	else:
 		_visual = LancheVisual.criar_do(lanche)
 		_visual.scale = Vector3.ONE * 0.75
