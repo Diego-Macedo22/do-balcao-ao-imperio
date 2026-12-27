@@ -106,7 +106,7 @@ Vídeos: `tests/video_universo.tscn -- <parte>`, sete partes, jogadas por um rob
 
 - O mapa antigo era uma foto 3D sem ruas, lugares nem zoom, e a rota era só uma seta em linha reta. O bilhete da kitnet não marcava destino nenhum.
 - Os marcadores, as portas das quatro casas e os lotes já estavam certos no mundo. Faltava a conta do mapa ser a mesma da cidade, também nas filiais, onde ela gira.
-- Uma árvore fica bem na emenda de duas ruas do Bairro Americano: a rota desvia dela.
+- Uma árvore fica bem na emenda de duas ruas a oeste do Centro: a rota desvia dela.
 
 | Teste (27/12/2026) | Resultado |
 |---|---|
