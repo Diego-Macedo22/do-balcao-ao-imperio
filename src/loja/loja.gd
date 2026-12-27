@@ -2067,7 +2067,7 @@ func _atualizar_luz() -> void:
 
 # --- Você longe da loja --------------------------------------------------------------------------------
 
-const LONGE_M := 6.0  # da calçada pra lá
+const LONGE_M := 12.0  # do outro lado da rua ainda é perto
 const LONGE_S := 4.0  # passar na esquina não conta
 var _fora_ha := 0.0
 var _rever_pedidos := 0.0
@@ -2093,10 +2093,10 @@ func _acudir_pedidos() -> void:
 	var todos: Array = esperando.duplicate()
 	if delivery != null:
 		todos.append_array(delivery.na_calcada())
-	for c: Cliente in todos:
+	for c in todos:  # sem tipo: pode ter um que já foi embora
 		if not is_instance_valid(c) or c.estado != "esperando":
 			continue
-		var de_quem := c.pedido.responsavel
+		var de_quem: String = c.pedido.responsavel
 		if not (de_quem == "funcionario" or (de_quem == "jogador" and voce_longe() and tem_funcao("cozinheiro"))) or _com_alguem(c):
 			continue
 		c.reservado = false
@@ -2138,27 +2138,37 @@ func pendentes() -> int:
 	return clientes.filter(_falta_atender).size() + (delivery.na_cozinha().size() if delivery != null else 0)
 
 
-func _falta_atender(c: Cliente) -> bool:
+func _falta_atender(c: Variant) -> bool:
 	return is_instance_valid(c) and not c.estado in ["saindo", "comendo"]
 
 
-## Depois do horário, quem não tem mais como ser atendido desiste: um pedido impossível (falta ingrediente, gente ou
-## entregador) não segura o dia aberto pra sempre.
+## Depois do horário e com você longe, quem não tem mais como ser atendido desiste: um pedido impossível (falta
+## ingrediente, gente ou entregador) não segura o dia aberto pra sempre. Com você na loja ninguém é dispensado:
+## dá pra atender com calma ou fechar pela porta.
 func _fim_do_expediente(delta: float) -> void:
 	_fechando_ha += delta
-	var ocupado := funcionarios_nos.any(func(f): return is_instance_valid(f) and f.ocupado()) \
-		or (jogador != null and (jogador.segura("lanche") or montagem_aberta()))
+	if not voce_longe():
+		_parado_ha = 0.0
+		if delivery != null and delivery.sem_entregador():
+			for e: Dictionary in delivery.na_cozinha():
+				delivery.cancelar(e)
+		return
+	if so_falta_a_moto():
+		delivery.encerrar_viagens()
+		return
+	var ocupado := funcionarios_nos.any(func(f): return is_instance_valid(f) and f.ocupado())
 	_parado_ha = 0.0 if ocupado else _parado_ha + delta
 	if professor() != null or (_parado_ha < PARADO_S and _fechando_ha < 240.0):
 		return
-	var sozinhos := voce_longe() and _fechando_ha > 45.0
-	for c: Cliente in clientes.duplicate():
+	if clientes.is_empty() and delivery != null and delivery.na_rua():
+		delivery.encerrar_viagens()  # só falta levar o que está pronto: a moto já volta pra buscar
+		_parado_ha = 0.0
+		return
+	var sozinhos := _fechando_ha > 45.0
+	for c in clientes.duplicate():
 		if _falta_atender(c) and (sozinhos or c.nota_espera() <= 0.0):
 			_desiste_no_fim(c)
-	if delivery != null and delivery.na_rua():  # a moto volta e leva o próximo; sem mais nenhum, não faz ninguém esperar
-		if sozinhos and pendentes() == 0:
-			delivery.encerrar_viagens()
-	elif delivery != null:
+	if delivery != null and not delivery.na_rua():  # com moto na rua, ela volta e leva o próximo
 		for e: Dictionary in delivery.na_cozinha():
 			if sozinhos or delivery.sem_entregador() or delivery.restante(e) - _fechando_ha < -0.5 * Delivery.prazo(e):
 				delivery.cancelar(e)
@@ -2181,7 +2191,7 @@ func fechar_assim_mesmo() -> void:
 		Eventos.avisar(Dados.t("aviso_fechar_assim", {"n": pendentes()}), "ruim")
 		return
 	_pediu_fechar = -99.0
-	for c: Cliente in clientes.duplicate():
+	for c in clientes.duplicate():
 		if _falta_atender(c):
 			_mandar_embora(c)
 	if delivery != null:

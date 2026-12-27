@@ -80,7 +80,7 @@ func _pessoa(funcao: String) -> Dictionary:
 
 
 ## Abre, deixa o dia passar sem o jogador e espera fechar. Devolve {fechou, extra: s depois do horário}.
-func _passar_o_dia(limite := 200.0) -> Dictionary:
+func _passar_o_dia(limite := 300.0) -> Dictionary:
 	await get_tree().process_frame
 	loja.abrir_loja()
 	var extra := 0.0

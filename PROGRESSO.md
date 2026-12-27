@@ -94,9 +94,9 @@ Vídeos: `tests/video_universo.tscn -- <parte>`, sete partes, jogadas por um rob
 Relato do Diego: com equipe contratada, sair pra longe deixava pedidos sem fazer, clientes zangados e um dia que não fechava. O teste é `teste_sem_voce` (`-- <número>` sorteia equipe, turnos, estoque e idas e vindas).
 
 - **Delivery:** o pedido nascia no nome do jogador e ninguém da equipe cozinhava. Com entregador contratado, o dia nunca fechava sem você. Agora o cozinheiro faz e o garçom (ou quem cobre) leva até a moto. Com você na loja, os primeiros 25 s são seus.
-- **`Loja.voce_longe()`**, 4 s a mais de 6 m do lote: a equipe assume o que você anotou, o cozinheiro busca caixa na geladeira se não há gerente e leva o prato se não há quem leve. Só entra pedido que a equipe sabe e tem como fazer.
+- **`Loja.voce_longe()`**, 4 s a mais de 12 m do lote: a equipe assume o que você anotou, o cozinheiro busca caixa na geladeira se não há gerente e leva o prato se não há quem leve. Só entra pedido que a equipe sabe e tem como fazer.
 - **Pedido sem dono** volta pro quadro (`Loja._acudir_pedidos`).
-- **Fim do dia:** quem não tem mais como ser atendido desiste, e a porta oferece "Fechar assim mesmo", com confirmação. O entregador faz hora extra se tem pedido na cozinha.
+- **Fim do dia:** com você longe, quem não tem mais como ser atendido desiste; com você na loja ninguém é dispensado, e a porta oferece "Fechar assim mesmo", com confirmação. O entregador faz hora extra se tem pedido na cozinha.
 
 ## Consertado na 0.7.2
 
