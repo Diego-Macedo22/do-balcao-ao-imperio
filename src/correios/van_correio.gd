@@ -11,6 +11,7 @@ const VEL := 8.5
 var loja: Node
 var estado := "parada"  # parada, saindo, fora, voltando
 var _modelo := ""
+var _visual: Node3D  # corpo, rodas e carga: o que voa quando leva uma vassourada
 var _corpo: Node3D
 var _rodas: Array = []
 var _carga: MeshInstance3D
@@ -30,8 +31,10 @@ func _ready() -> void:
 	_forma = CollisionShape3D.new()
 	_forma.shape = BoxShape3D.new()
 	add_child(_forma)
+	_visual = Node3D.new()
+	add_child(_visual)
 	_carga = MeshInstance3D.new()
-	add_child(_carga)
+	_visual.add_child(_carga)
 	_placa = MiniJogo.letreiro("", 44)
 	_placa.pixel_size = 0.004
 	_placa.no_depth_test = false
@@ -65,13 +68,13 @@ func _montar() -> void:
 		var xf := Visuais._transform_ate(r, cru)
 		r.get_parent().remove_child(r)
 		r.owner = null
-		add_child(r)
+		_visual.add_child(r)
 		r.transform = xf
 		_rodas.append(r)
 	_corpo = MeshInstance3D.new()
 	(_corpo as MeshInstance3D).mesh = Visuais._mesclar(cru)["mesh"]
 	cru.free()
-	add_child(_corpo)
+	_visual.add_child(_corpo)
 	var t := Vector3(4.1, 1.5, 1.35) if grande else Vector3(3.3, 1.2, 1.2)
 	(_forma.shape as BoxShape3D).size = t
 	_forma.position.y = t.y / 2.0 + 0.08
@@ -80,7 +83,7 @@ func _montar() -> void:
 
 
 func parada() -> bool:
-	return estado == "parada"
+	return estado == "parada" and not has_meta("voando")
 
 
 func novo_dia() -> void:
@@ -205,6 +208,15 @@ func sair() -> int:
 	_motor.play()
 	Visuais.tocar_em("buzina", global_position, -10.0, 1.2)
 	return n
+
+
+## Vassourada: sobe, vira estrelinha e volta de paraquedas pra vaga. A carga vai junto e chega inteira (ninguém sabe explicar).
+func voar(f: Vector3, l: Dictionary) -> void:
+	_placa.visible = false
+	_forma.set_deferred("disabled", true)
+	VooVeiculo.e_volta(loja, self, _visual, f, l, func():
+		_placa.visible = true
+		_forma.set_deferred("disabled", false))
 
 
 func aceita_arremesso(item: Dictionary) -> bool:

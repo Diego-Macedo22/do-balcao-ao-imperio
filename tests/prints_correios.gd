@@ -19,7 +19,7 @@ func foto(nome: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/cor_%s.png" % [pasta, nome])
 	RenderingServer.render_loop_enabled = false
-	print("foto ", nome)
+	print("foto ", nome, " desenhos ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " triângulos ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 
 
 func _ready() -> void:

@@ -55,6 +55,9 @@ static func na_frente(j: Jogador, c: Dictionary) -> Array:
 			for m: Motoboy in loja.delivery.motoboys:
 				if m.moto.visible and m._parada.visible and not m._chegando and not m._parada.has_meta("voando"):
 					ver.call(m.moto, "moto", 0.8)
+		var van: Variant = loja.get("van")
+		if van is VanCorreio and is_instance_valid(van) and van.parada():
+			ver.call(van, "van", 1.6)
 		for cam in loja.entregas.caminhoes:
 			ver.call(cam["no"], "caminhao", 2.2)
 	r.sort_custom(func(a, b): return a[0] < b[0])
@@ -85,7 +88,7 @@ static func acertar(j: Jogador, tipo: String, c: Dictionary) -> int:
 				cx.linear_velocity = v
 				cx.angular_velocity = Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 8.0
 				Acontecimentos.registrar("coisa_voou", {"o_que": "caixa", "com": tipo})
-			"moto", "caminhao":
+			"moto", "caminhao", "van":
 				_lancar_veiculo(loja, no, str(par[2]), f, j, tipo)
 			_:
 				if no.has_method("ser_lancado"):
@@ -121,11 +124,13 @@ static func _lancar_item(loja: Node, s: ItemSolto, f: Vector3, forca: float, j: 
 
 
 static func _lancar_veiculo(loja: Node, no: Node3D, cat: String, f: Vector3, j: Jogador, com: String) -> void:
-	var l: Dictionary = Arremessaveis.cfg()["lancaveis"][cat]
+	var l: Dictionary = Arremessaveis.cfg()["lancaveis"]["moto" if cat == "van" else cat]
 	var o_que := cat
 	if cat == "caminhao":
 		loja.entregas.caminhao_voou(no)  # as caixas que faltavam caem antes: ninguém perde encomenda
 		VooVeiculo.embora(loja, no, f, l)
+	elif no is VanCorreio:
+		no.voar(f, l)
 	elif no is MotoJogador:
 		no.collision_layer = 0
 		VooVeiculo.e_volta(loja, no, no._inclina, f, l, func():

@@ -448,7 +448,7 @@ const SEXO_BASE := {"cozinheiro": "f", "atendente": "f", "garcom": "m", "zelador
 
 ## Cargos que usam o corpo de outro (a farda e a cor quem põe é o Funcionario.montar_corpo).
 const CORPO_DE := {"gerente": "atendente", "vigia": "zelador", "vendedor": "atendente", "especialista": "atendente", "caixa": "atendente", "supervisor": "atendente",
-	"repositor": "zelador", "estoquista": "zelador"}
+	"repositor": "zelador", "estoquista": "zelador", "separador": "atendente", "carteiro": "zelador"}
 
 
 ## Modelo do funcionário: o da função ou, se o sexo for o outro e o modelo existir, funcionario_<funcao>_<sexo>.

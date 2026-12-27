@@ -24,7 +24,9 @@ const MODELOS := {
 	"caixa": ["avental_curto", Color("#2F7FD6"), Color("#FFC93C")],
 	"supervisor": ["avental_curto", Color("#1F7A4D"), Color("#FFFFFF")],
 	"repositor": ["avental_curto", Color("#F08A24"), Color("#2A2E3A")],
-	"estoquista": ["avental_curto", Color("#4A4F5C"), Color("#F08A24")]}
+	"estoquista": ["avental_curto", Color("#4A4F5C"), Color("#F08A24")],
+	"separador": ["avental_curto", Color("#FFC93C"), Color("#1F4E9C")],
+	"carteiro": ["avental_curto", Color("#1F4E9C"), Color("#FFC93C")]}
 
 static var _malhas: Dictionary = {}
 static var _material: StandardMaterial3D
