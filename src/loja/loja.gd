@@ -599,9 +599,8 @@ func altura_rua() -> float:
 func altura_do_chao(p: Vector3) -> float:
 	if not is_inside_tree():
 		return 0.0
-	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, 1.2, p.z), Vector3(p.x, -3.0, p.z), 1)
-	var r := get_world_3d().direct_space_state.intersect_ray(q)
-	return (r["position"] as Vector3).y if not r.is_empty() else 0.0
+	var y := Chao.altura(get_world_3d().direct_space_state, p, 1.2, -3.0)
+	return y if not is_nan(y) else 0.0
 
 
 func _montar_cidade() -> void:

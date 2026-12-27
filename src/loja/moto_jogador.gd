@@ -9,7 +9,11 @@ extends StaticBody3D
 ## do gás (ou devagar, ou com parede perto) continua sendo o freio; Espaço / gatilho esquerdo freia sempre. A conta e
 ## o porquê estão no GrauMoto.
 ##
-## Cada coisa no seu nó: a direção da moto é o giro do corpo do jogador; `_inclina` deita na curva; `_empina` levanta
+## Três estados: PILOTADA (vai presa no corpo do jogador, que é quem colide), ASSENTANDO (acabou de ser largada: gravidade em
+## cada roda, mola, o embalo que sobrou e o descanso lateral) e ESTACIONADA (quieta, só confere de vez em quando se o chão
+## continua lá). As rodas e a mola são da SuspensaoMoto; o corpo do jogador nunca conta como chão (Chao).
+##
+## Cada coisa no seu nó: a direção da moto é o giro do corpo do jogador; `_apoio` segue a rua (altura e rampa); `_inclina` deita na curva; `_empina` levanta
 ## a frente em volta do eixo da roda de trás; `_direcao` é o guidão com a roda da frente; cada roda gira no próprio pivô; a câmera (olhos ou CameraJogo) só acompanha.
 
 const PARADA := Vector3(-5.6, 0, 11.7)  # calçada, do outro lado da porta (a do entregador fica à direita)
@@ -25,6 +29,11 @@ const GUIDAO := ["guidao", "manopla_", "farol", "roda_frente", "paralama_frente"
 const TEMPO_SUBIR := 0.5
 const APOIO := Vector3(0, 0.204, 0.49)  # eixo da roda de trás: o grau gira aqui, e o pneu continua encostado no chão
 const FREIO := "freio_moto"
+const DESCANSO := 0.085  # rad: parada, ela deita um tiquinho pra esquerda, em cima do descanso
+const PE_DO_DESCANSO := Vector3(-0.27, 0, 0.1)  # onde o descanso pisa
+const DOBRA_DO_DESCANSO := Vector3(-0.1, 0.2, 0.06)  # onde ele prende na moto
+
+enum Estado { PILOTADA, ASSENTANDO, ESTACIONADA }
 
 var loja: Node = null
 var piloto: Jogador = null
@@ -37,7 +46,16 @@ var _giro := 0.0  # rad/s, positivo = virando pra direita
 var _vel_inclina := 0.0
 var _gas := 0.0
 var _parada_re := 0.0  # s segurando pra trás depois de parar: aí engata a ré
+var estado := Estado.ASSENTANDO
+var suspensao := SuspensaoMoto.new()
+var _embalo := 0.0  # m/s que sobraram quando desceu andando
+var _vigia := 0.0  # s até conferir o chão de novo
+var _quieta := 0.0  # s sossegada
+var _voava := false
+var _descanso: MeshInstance3D
 var _visual: Node3D
+var _apoio: Node3D
+var _escora: Node3D  # a deitadinha de quem está no descanso
 var _inclina: Node3D
 var _empina: Node3D
 var _direcao: Node3D
@@ -47,6 +65,7 @@ var _quica := 0.0  # 0 a 1: a batida da roda da frente nos olhos
 var _no_ar := 0.0  # s sem encostar no chão
 var _roda_solta := 0.0  # m/s da roda da frente no ar
 var _rodas: Array = []
+var _eixo_y: Array[float] = []  # altura do eixo de cada roda no modelo
 var _punhos := {}  # "esquerdo"/"direito" -> Node3D no guidão
 var _maos: MaosGuidao  # as mãos no guidão, só nos olhos
 var _forma: CollisionShape3D
@@ -69,9 +88,15 @@ func _ready() -> void:
 	_forma.shape = b
 	_forma.position.y = 0.55
 	add_child(_forma)
+	_apoio = Node3D.new()
+	_apoio.name = "Apoio"
+	add_child(_apoio)
+	_escora = Node3D.new()
+	_escora.name = "Escora"
+	_apoio.add_child(_escora)
 	_inclina = Node3D.new()  # o ponto de apoio é o chão: deita em cima do pneu
 	_inclina.name = "Inclina"
-	add_child(_inclina)
+	_escora.add_child(_inclina)
 	var c := "res://assets/modelos/veiculos/moto.glb"
 	_visual = (load(c) as PackedScene).instantiate() if ResourceLoader.exists(c) \
 		else Visuais.placeholder(Vector3(0.63, 1.06, 1.48), {"cor": Color("#E4572E")})
@@ -86,6 +111,20 @@ func _ready() -> void:
 	_direcao.position = EIXO_GUIDAO
 	_visual.add_child(_direcao)
 	_montar_partes()
+	for r: Node3D in _rodas:
+		_eixo_y.append(r.position.y)
+	_descanso = MeshInstance3D.new()
+	_descanso.name = "Descanso"
+	var haste := CylinderMesh.new()
+	haste.top_radius = 0.013
+	haste.bottom_radius = 0.02
+	haste.height = 1.0
+	haste.radial_segments = 8
+	haste.rings = 0
+	_descanso.mesh = haste
+	_descanso.material_override = Visuais.material(Color("#4A4A55"))
+	_descanso.visible = false
+	add_child(_descanso)
 	for lado in {"esquerdo": -1.0, "direito": 1.0}:
 		var p := Node3D.new()
 		p.name = "Punho_" + lado
@@ -170,6 +209,9 @@ func estacionar() -> void:
 	position = PARADA
 	rotation = Vector3(0, -PI / 2.0, 0)
 	_zerar()
+	suspensao.por_em(global_position.y if is_inside_tree() else PARADA.y)
+	_escora.rotation.z = DESCANSO
+	_largar(0.0)
 
 
 func _zerar() -> void:
@@ -202,12 +244,18 @@ func interagir(j: Jogador) -> void:
 func subir(j: Jogador) -> void:
 	piloto = j
 	j.moto = self
+	estado = Estado.PILOTADA
 	collision_layer = 0
+	_descanso.visible = false
+	inclinacao = -_escora.rotation.z  # sai do descanso com a mola da inclinação, sem pulo
+	_escora.rotation.z = 0.0
+	_inclina.rotation.z = -inclinacao
 	var olho_antes := j.camera.global_position
 	var giro_antes := j.rotation.y
 	_de_onde = j.global_transform
 	var na_moto := global_transform * Transform3D(Basis(), -NA_FRENTE)
-	j.global_position = Vector3(na_moto.origin.x, j.global_position.y, na_moto.origin.z)
+	# na altura das rodas: com a moto na calçada e o jogador na rua, ele não entra no meio-fio
+	j.global_position = Vector3(na_moto.origin.x, maxf(j.global_position.y, suspensao.altura() + 0.02), na_moto.origin.z)
 	j.rotation.y = rotation.y
 	# a moto vai junto, embaixo da câmera: dá pra ver o guidão
 	get_parent().remove_child(self)
@@ -249,11 +297,15 @@ func descer() -> void:
 	var assento := j.global_transform
 	j.remove_child(self)
 	loja.add_child(self)
-	global_transform = Transform3D(Basis(Vector3.UP, xf.basis.get_euler().y), Vector3(xf.origin.x, loja.altura_do_chao(xf.origin), xf.origin.z))
 	piloto = null
 	j.moto = null
 	if is_instance_valid(_corpo_no_piloto):
 		_corpo_no_piloto.free()
+	# sai exatamente de onde estava andando: quem põe no chão é a gravidade, roda por roda (_repousar)
+	global_transform = Transform3D(Basis(Vector3.UP, xf.basis.get_euler().y), xf.origin)
+	if absf(xf.origin.y - suspensao.altura()) > 0.35:  # largada no ar: cai dali
+		suspensao.por_em(xf.origin.y)
+	var embalo := velocidade
 	# a frente de quem olhava pro lado continua sendo pra onde olhava
 	j.rotation.y += j.olhar_moto.x
 	j.olhar_moto = Vector2.ZERO
@@ -261,13 +313,13 @@ func descer() -> void:
 	j.camera.fov = Jogador.FOV
 	var olho_antes := j.camera.global_position
 	_zerar()
+	_escora.rotation.z = -inclinacao
 	_inclina.rotation.z = 0.0
 	inclinacao = 0.0
-	_direcao.rotation.y = 0.0
 	guidao = 0.0
 	_maos.visible = false
-	collision_layer = 2
 	transicao = 1.0
+	_largar(embalo)
 	for s in _sons.values():
 		(s as Node).queue_free()
 	_sons.clear()
@@ -280,7 +332,126 @@ func descer() -> void:
 		loja.camera_jogo.desceu_da_moto(assento)
 
 
-## Do lado esquerdo; se ali não cabe (parede, poste, carro), do direito, atrás ou na frente.
+# --- Parada: o mundo segura a moto ---------------------------------------------------------------
+
+## Ninguém mais manda nela: daqui pra frente é gravidade, chão e descanso.
+func _largar(embalo: float) -> void:
+	estado = Estado.ASSENTANDO
+	_embalo = clampf(embalo, -3.0, 3.0)
+	_quieta = 0.0
+	collision_layer = 2
+	_mostrar_apoio(0.0)
+
+
+func _physics_process(delta: float) -> void:
+	if piloto != null or not is_inside_tree():
+		return
+	if has_meta("voando"):  # uma vassourada mandou ela pro céu (VooVeiculo): volta sozinha, de paraquedas
+		_descanso.visible = false
+		_voava = true
+		return
+	if _voava:
+		_voava = false
+		_largar(0.0)
+	if estado == Estado.ESTACIONADA:
+		_vigia -= delta
+		if _vigia <= 0.0:
+			_vigia = 0.4
+			_conferir()
+		return
+	_repousar(delta)
+
+
+func _repousar(delta: float) -> void:
+	var espaco := get_world_3d().direct_space_state
+	if absf(_embalo) > 0.01:
+		var anda := -global_basis.z * _embalo * delta
+		var livre := _cabe_andar(espaco, anda)
+		global_position += anda * livre
+		for r: Node3D in _rodas:
+			girar_roda(r, _embalo * delta * livre)
+		_embalo = move_toward(_embalo, 0.0, 7.0 * delta) if livre > 0.99 else 0.0
+	suspensao.assentar(espaco, global_transform, _fora(), delta)
+	global_position.y = suspensao.altura()
+	_escora.rotation.z = lerpf(_escora.rotation.z, DESCANSO, 1.0 - exp(-7.0 * delta))
+	_direcao.rotation.y = lerpf(_direcao.rotation.y, 0.0, 1.0 - exp(-9.0 * delta))
+	_mostrar_apoio(0.0)
+	_por_descanso(espaco)
+	_quieta = _quieta + delta if suspensao.sossegada() and is_zero_approx(_embalo) and absf(_escora.rotation.z - DESCANSO) < 0.002 else 0.0
+	if _quieta > 0.2:
+		estado = Estado.ESTACIONADA
+		_vigia = 0.0
+
+
+## De tempos em tempos: o chão mudou debaixo dela (a cidade acabou de montar, uma obra)? Volta a assentar. E, com o jogador
+## fora de cima dela, passa a ser sólida pra ele.
+func _conferir() -> void:
+	var espaco := get_world_3d().direct_space_state
+	for i in 2:
+		var y := suspensao.chao_da_roda(espaco, global_transform, i, _fora())
+		if not is_nan(y) and absf(y - suspensao.roda[i]) > 0.01:
+			_largar(0.0)
+			return
+	var j: Jogador = loja.jogador if loja != null else null
+	if j != null and collision_layer == 2:
+		var onde := to_local(j.global_position)
+		if absf(onde.x) > 0.68 or absf(onde.z) > 1.08 or absf(onde.y) > 2.0:
+			collision_layer = 2 | Loja.LIMITE_JOGADOR
+
+
+func _fora() -> Array[RID]:
+	var r: Array[RID] = [get_rid()]
+	return r
+
+
+## Quanto (0 a 1) deste passo cabe sem encostar em parede, poste ou carro. Quem acabou de descer não atrapalha.
+func _cabe_andar(espaco: PhysicsDirectSpaceState3D, anda: Vector3) -> float:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.24
+	cap.height = 1.4
+	q.shape = cap
+	q.transform = Transform3D(global_basis * Basis(Vector3.RIGHT, PI / 2.0), global_position + Vector3(0, 0.46, 0))
+	q.motion = anda
+	q.collision_mask = 1
+	var fora := _fora()
+	if loja != null and loja.jogador != null:
+		fora.append(loja.jogador.get_rid())
+	q.exclude = fora
+	var r := espaco.cast_motion(q)
+	return r[0] if not r.is_empty() else 1.0
+
+
+## Passa a conta da suspensão pros nós: altura e rampa no `_apoio`, a mola em cada roda. No grau quem manda é a roda de trás.
+func _mostrar_apoio(empinada: float) -> void:
+	var k := clampf(1.0 - empinada / 0.2, 0.0, 1.0)
+	_apoio.position.y = lerpf(suspensao.corpo[1], suspensao.altura(), k) - (global_position.y if is_inside_tree() else position.y)
+	_apoio.rotation.x = suspensao.rampa() * k
+	for i in mini(_rodas.size(), 2):
+		(_rodas[i] as Node3D).position.y = _eixo_y[i] + suspensao.curso(i) * k
+
+
+## O descanso desce da moto até o chão que tiver ali do lado (na ladeira ou na beira da calçada ele estica o que precisa).
+func _por_descanso(espaco: PhysicsDirectSpaceState3D) -> void:
+	var pe := global_transform * PE_DO_DESCANSO
+	var y := Chao.altura(espaco, pe, global_position.y + 0.3, global_position.y - 0.5, _fora())
+	pe.y = global_position.y if is_nan(y) else maxf(y, global_position.y - 0.2)
+	var dobra := _escora.global_transform * DOBRA_DO_DESCANSO
+	var haste := dobra - pe
+	_descanso.visible = haste.length() > 0.02
+	if _descanso.visible:
+		var cima := haste.normalized()
+		var lado := cima.cross(global_basis.z).normalized()
+		_descanso.global_transform = Transform3D(Basis(lado, cima * haste.length(), lado.cross(cima)), (pe + dobra) / 2.0)
+
+
+## As duas rodas no chão e tudo parado?
+func parada_no_chao() -> bool:
+	return piloto == null and estado == Estado.ESTACIONADA and suspensao.no_chao()
+
+
+## Do lado esquerdo; se ali não cabe (parede, poste, carro), do direito, atrás ou na frente. Sempre em cima do chão dali: do
+## lado da calçada ele já desce na calçada, não dentro do meio-fio.
 func _onde_descer(j: Jogador, xf: Transform3D) -> Vector3:
 	var lados := [xf.basis.x * -0.8, xf.basis.x * 0.8, xf.basis.z * 1.25, xf.basis.z * -1.35]
 	var forma := CapsuleShape3D.new()
@@ -291,10 +462,16 @@ func _onde_descer(j: Jogador, xf: Transform3D) -> Vector3:
 	q.collision_mask = 1
 	q.exclude = [j.get_rid()]
 	if is_inside_tree():
+		var espaco := get_world_3d().direct_space_state
 		for l in lados:
-			q.transform = Transform3D(Basis(), xf.origin + l + Vector3(0, 0.85, 0))
-			if get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
-				return xf.origin + l + Vector3(0, 0.1, 0)
+			var p: Vector3 = xf.origin + l
+			var y := Chao.altura(espaco, p, xf.origin.y + 0.6, xf.origin.y - 1.0, _fora())
+			if is_nan(y):
+				continue
+			p.y = y
+			q.transform = Transform3D(Basis(), p + Vector3(0, 0.85, 0))
+			if espaco.intersect_shape(q, 1).is_empty():
+				return p + Vector3(0, 0.04, 0)
 	return xf.origin + lados[0] + Vector3(0, 0.1, 0)
 
 
@@ -470,6 +647,10 @@ func depois_de_andar(j: Jogador, delta: float) -> void:
 		girar_roda(r, (_roda_solta if r.get_parent() == _direcao else andou) * delta)
 	_quica = move_toward(_quica, 0.0, delta * 4.0)
 	tempo_recorde = maxf(0.0, tempo_recorde - delta)
+	var fora := _fora()
+	fora.append(j.get_rid())
+	suspensao.seguir(j.get_world_3d().direct_space_state, global_transform, fora, j.global_position.y, _no_ar < 0.1, delta)
+	_mostrar_apoio(grau.angulo)
 	_empina.rotation.x = grau.angulo
 	_inclina.rotation.z = -inclinacao
 	_direcao.rotation.y = -guidao
