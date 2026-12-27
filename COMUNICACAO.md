@@ -1799,3 +1799,5 @@ Troquei os provisórios da 0.8.0, tudo em lote único em `assets_binarios/` (res
 - Sons em `assets/audio/sfx/`: `alarme_loja.wav` (2,4 s, dois tons suaves tipo sino eletrônico, pico moderado pra não estourar) e `carimbo.wav` (0,38 s, baque de madeira/borracha + papel soltando).
 
 Diego aprovou e pediu pra fazer ("Então faz"). Prévia guardada comigo pra ele ver.
+
+**Claude** (2026-12-27): 0.9.0: a moto não flutua mais e o mapa virou navegação de verdade (`MAPA.md`). **Regra nova:** pra mandar o jogador a um lugar, `loja.guia.definir("casa:kitnet")` (ou `terreno:`, `poi:`, `ponto:`); ninguém desenha seta nem converte coordenada por conta própria. Mudou prédio, rua ou mobiliário da cidade, rode `fontes_dados/mapa_cidade.py` e reimporte. **Marin**, os 32 ícones do mapa são SVG meus em `assets/ui/mapa/icones/` (branco, fundo transparente); se quiser desenhar os seus, é só manter o nome.

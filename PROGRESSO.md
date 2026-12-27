@@ -1,6 +1,6 @@
 # Progresso: Simulator Universe
 
-Última atualização: 27/12/2026, versão 0.8.0 (sistemas vivos, ver `SISTEMAS_VIVOS.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
+Última atualização: 27/12/2026, versão 0.9.0 (moto no chão e mapa com navegação, ver `MAPA.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
 
 Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Nada aqui foi visto num celular de verdade.
 
@@ -43,6 +43,7 @@ O Demo & Testes grava em `user://laboratorio.json`, nunca no arquivo da carreira
 | Fachadas: letreiro, cores, marca, enfeite, dia e noite; troca depois | x | x | x | `src/loja/fachada.gd`, `identidade.gd` |
 | Mundo vivo: 39 missões, 8 eventos, desafios do dia e da semana, 20 figurinhas | x | x | x | `src/mundo/`, `data/missoes.json` |
 | Carregamento real por etapas, com foto do ramo e dicas | x | x | x | `src/ui/carregamento.gd`, `assets/ui/carga/` |
+| Mapa: minimapa, mapa grande com zoom, 12 bairros, 52 ruas, lugares e rota até a porta | x | x | x | `src/mapa/`, `MAPA.md` |
 | Demo & Testes com Mod Menu e save separado | x | x | x | `src/laboratorio/` |
 | Um cofre só, empréstimo simples, parcelas sem multa | x | x | x | `src/core/banco.gd` |
 
@@ -96,6 +97,27 @@ Vídeos: `tests/video_universo.tscn -- <parte>`, sete partes, jogadas por um rob
   - Como reconhecer: `The caller thread can't call the function propagate_notification()` seguido de `Program crashed with signal 11`. A primeira linha é só efeito da queda e aparece em qualquer queda fora da thread principal; o que confirma é a pilha, com `+539cb88`, `+4462360` e `+4465b55` no Godot 4.8 oficial de Linux.
   - O que fazer: com essa pilha, repetir o teste. Qualquer outra queda precisa ser investigada. Quando o Godot corrigir, atualizar o motor e gerar outro APK.
 - O interior da loja de roupas é verde e latão, e a fachada padrão é rosé.
+
+## Novo na 0.9.0
+
+**Moto no chão.** O raio que mede a altura do chão batia na cápsula do próprio piloto, e a moto parava uns 68 cm no ar. Agora `Chao.altura` ignora quem não é chão, cada roda acha o seu apoio (`suspensao_moto.gd`), e descer corta o comando, freia e só então solta o piloto.
+
+**Mapa e navegação**, em `MAPA.md`. O que a auditoria mundo × mapa achou:
+
+- O mapa antigo era uma foto 3D sem ruas, lugares nem zoom, e a rota era só uma seta em linha reta. O bilhete da kitnet não marcava destino nenhum.
+- Os marcadores, as portas das quatro casas e os lotes já estavam certos no mundo. Faltava a conta do mapa ser a mesma da cidade, também nas filiais, onde ela gira.
+- Uma árvore fica bem na emenda de duas ruas do Bairro Americano: a rota desvia dela.
+
+| Teste (27/12/2026) | Resultado |
+|---|---|
+| `tests/rodar.sh` | 2453 de 2453. Dia 0: 74/74 nas três câmeras |
+| `teste_mapa` | 123, sem falha |
+| `teste_moto_chao`, casa, arremesso, correios com cidade | 138, 96, 42 e 25, sem falha |
+| mundo vivo, bairro, império, varejo, cidade, laboratório e os outros curtos | sem falha |
+
+`teste_laboratorio` só vale em tempo real: com `--fixed-fps` ele falha porque espera pelo relógio de verdade.
+
+APK 0.9.0 (código 20, arm64, assinatura de depuração) gerado com build-tools 36.1.0. Assinatura, alinhamento e zip conferidos; os arquivos de dentro dele abriram no Linux até o menu e traçaram uma rota. **Não foi instalado em Android:** o ambiente não tem emulador nem aparelho.
 
 ## Novo na 0.8.0
 

@@ -12,7 +12,7 @@ Comece pelo `DESIGN.md` (a ideia completa do jogo) e pelo `PESQUISA.md` (pesquis
 2. Abra o Godot → **Importar** → escolha o arquivo `project.godot` desta pasta.
 3. Aperte **F5** (ou o botão ▶).
 
-Controles no computador: **WASD** anda, **mouse** olha (clique na tela para prender o mouse), **E**/clique age, **Q**/botão direito solta o item, **O** abre o modo Obra (a qualquer hora, até com a loja aberta), **C** alterna a câmera inclinada e de cima, **X** volta pra 1ª pessoa, **H** abre Como jogar, **Esc** pausa. Controle de videogame também funciona (analógico direito olha, **R3** e **L3** trocam a câmera).
+Controles no computador: **WASD** anda, **mouse** olha (clique na tela para prender o mouse), **E**/clique age, **Q**/botão direito solta o item, **O** abre o modo Obra (a qualquer hora, até com a loja aberta), **C** alterna a câmera inclinada e de cima, **M** abre o mapa, **X** volta pra 1ª pessoa, **H** abre Como jogar, **Esc** pausa. Controle de videogame também funciona (analógico direito olha, **R3** e **L3** trocam a câmera).
 No celular: joystick na esquerda, arrastar na direita para olhar, botão grande de ação, **Soltar** e **II** (pausa). O botão do lado do livro mostra a câmera de agora e alterna inclinada e de cima; o dos olhos volta pra 1ª pessoa.
 
 ### Testar no celular (Android)
@@ -42,6 +42,7 @@ No Godot: **Editor → Gerenciar modelos de exportação → Baixar**, configura
 - **Três idiomas:** português (padrão), inglês e espanhol, trocados na hora no menu ou na pausa.
 - **Acessibilidade:** letra maior (três tamanhos), alto contraste, cores para daltônicos, menos movimento, legendas de sons com direção, velocidade da câmera e botões de toque maiores.
 - **Moto pra passear pela cidade**, com velocímetro.
+- **Mapa com navegação** (`MAPA.md`): minimapa na rua, mapa grande com zoom, bairros, ruas e lugares, e rota até a porta com setas no asfalto.
 
 - **Império** (`IMPERIO.md`): comprar terreno no computador ou na placa da rua, erguer filiais e viajar entre elas; gerente que toca a unidade com as ordens que você deixou; Banco Ameixa com um cofre só, empréstimo simples e extrato; projetos da empresa (central de compras, propaganda, academia, sociedade com o rival, sede); níveis até o 15, com o que cada um libera em **Minha Rede → Caminho**. **Demo: o império** no menu pula direto pra lá.
 - **Quatro andares**, escada e elevador; os clientes sobem pra comer e o garçom leva o prato, cada um pelo caminho mais rápido.
