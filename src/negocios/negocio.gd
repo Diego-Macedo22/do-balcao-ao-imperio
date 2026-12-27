@@ -19,7 +19,11 @@ static func de(id: String) -> Negocio:
 	if not Dados.negocios.has(id):
 		id = PADRAO
 	if not _feitos.has(id):
-		var n: Negocio = NegocioVarejo.new() if str(Dados.negocios[id].get("motor", "")) == "varejo" else NegocioRestaurante.new()
+		var n: Negocio
+		match str(Dados.negocios[id].get("motor", "")):
+			"varejo": n = NegocioVarejo.new()
+			"correios": n = NegocioCorreios.new()
+			_: n = NegocioRestaurante.new()
 		n.ramo = id
 		n.dados = Dados.negocios[id]
 		_feitos[id] = n

@@ -279,6 +279,9 @@ func atualizar() -> void:
 	_ajustar_tamanho(_nome)
 	var j := DiaEspecial.jogada_rival()
 	_placa.text = Dados.t("rival_placa_socio" if Projetos.socio_do_bigode() else "rival_placa_" + j) if j != "" else ""
+	var copia := Bigode.copias()
+	if not copia.is_empty() and j != "fechado" and not Projetos.socio_do_bigode():
+		_placa.text = Dados.t("big_placa", {"receita": Dados.nome_receita(str(copia[0]["receita"])).to_upper()})
 	_ajustar_tamanho(_placa)
 	var fechado := j == "fechado"
 	for f in _folhas:

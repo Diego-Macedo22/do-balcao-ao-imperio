@@ -253,9 +253,9 @@ static func saldo_do_dia(r: Dictionary) -> float:
 
 # --- Obra da filial -------------------------------------------------------------------------------
 
-## Quanto a casa chama a mais de gente: o tamanho do prédio e a campanha no ar.
+## Quanto a casa chama a mais de gente: o tamanho do prédio, a campanha no ar e a rede do bairro (Varal).
 static func atracao(id: String) -> float:
-	return float(porte(str(unidade(id).get("porte", ""))).get("atrai", 1.0)) * Projetos.mult_movimento(id)
+	return float(porte(str(unidade(id).get("porte", ""))).get("atrai", 1.0)) * Projetos.mult_movimento(id) * RedeVaral.mult_movimento(id)
 
 
 static func porte(id: String) -> Dictionary:

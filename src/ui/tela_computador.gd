@@ -6,7 +6,7 @@ extends TelaBase
 ## Reforma troca a pintura das paredes e o piso da loja inteira, na hora, e mostra o charme da loja.
 
 ## Ícone de cada aba e grupo (renders dos modelos, fontes_blender/estudio/icones.py).
-const ICONE_ABA := {"tudo": "grupo_tudo", "cozinha": "grupo_cozinha", "salao": "grupo_salao", "decoracao": "grupo_decoracao",
+const ICONE_ABA := {"tudo": "grupo_tudo", "cozinha": "grupo_cozinha", "salao": "grupo_salao", "decoracao": "grupo_decoracao", "seguranca": "grupo_seguranca",
 	"obra": "grupo_obra", "moveis": "grupo_moveis", "reforma": "paleta", "melhorias": "estrela", "estoque": "acao_servir", "equipe": "paciencia"}
 const COLUNAS := 4
 const TAM_FOTO := Vector2(150, 118)
@@ -79,12 +79,16 @@ func _mostrar_aba(aba: String) -> void:
 		"caminho": AppRede.montar_caminho(self, _area)
 		"jogos": AppJogos.montar(self, _area)
 		"navegador": AppNavegador.montar(self, _area)
+		"varal": AppVaral.montar(self, _area)
 		"equipe": AppEquipe.montar(self, _area)
 		"mercadoria": AppMercadoria.montar(self, _area)
 		"setores": AppMercadoria.montar_setores(self, _area)
 		"fornecedores": AppFornecedores.montar(self, _area)
 		"vendas": AppVendas.montar(self, _area)
 		"campeonato": AppCampeonato.montar(self, _area)
+		"correio": AppCorreio.montar(self, _area)
+		"casa": AppCasa.montar(self, _area)
+		"casa_moveis": AppCasa.montar_moveis(self, _area)
 
 
 func _rolavel(pai: Control) -> VBoxContainer:
@@ -108,7 +112,7 @@ func _comprar_ingrediente(ing: String) -> void:
 		Jogo.comprar_caixa(ing)
 
 
-const GRUPOS_MOVEIS := ["cozinha", "varejo", "salao", "decoracao", "obra"]
+const GRUPOS_MOVEIS := ["cozinha", "varejo", "salao", "decoracao", "seguranca", "obra"]
 const CARD_MELHORIA := Vector2(196, 228)
 
 
@@ -474,6 +478,10 @@ func _escolher(id: String) -> void:
 	var charme := Charme.da_peca(id)
 	if charme > 0.0:
 		_det_info.text += "\n" + Dados.t("pc_charme_peca", {"pontos": int(round(charme))})
+	if EstacaoEmbalagem.eh_daqui(id):
+		_det_info.text += "\n" + Dados.t("emb_dica")
+	if PecaSeguranca.eh_daqui(id):
+		_det_info.text += "\n%s\n%s" % [Dados.t("seg_dica_" + id), Dados.t("seg_protecao", {"n": roundi(Seguranca.protecao())})]
 	_det_comprar.visible = true
 	_det_comprar.text = Dados.t("pc_encomendar_botao", {"preco": "%.0f" % float(cat["preco"])})
 
@@ -736,15 +744,18 @@ const APPS := {
 	"mercadoria": {"abas": ["mercadoria", "setores"], "cor": Color("#2F7FD6"), "glifo": "cesta", "motor": "varejo"},
 	"fornecedores": {"abas": ["fornecedores"], "cor": Color("#D9822B"), "glifo": "casa", "motor": "varejo"},
 	"vendas": {"abas": ["vendas"], "cor": Color("#3E8A5E"), "glifo": "rede", "motor": "varejo"},
+	"correio": {"abas": ["correio"], "cor": Color("#159A8C"), "glifo": "casa", "motor": "correios"},
 	"campeonato": {"abas": ["campeonato"], "cor": Color("#C99A1C"), "glifo": "moeda", "motor": "varejo"},
 	"equipe": {"abas": ["equipe"], "cor": Color("#3D8FC4"), "glifo": "gente"},
 	"rede": {"abas": ["rede", "projetos", "caminho"], "cor": Color("#B5532E"), "glifo": "rede"},
 	"imoveis": {"abas": ["imoveis"], "cor": Color("#2E8B80"), "glifo": "casa"},
+	"casa": {"abas": ["casa", "casa_moveis"], "cor": Color("#D98A4B"), "glifo": "casa"},
 	"banco": {"abas": ["banco", "extrato"], "cor": Color("#7B4BB7"), "glifo": "moeda"},
 	"jogos": {"abas": ["jogos"], "cor": Color("#2B2F5B"), "glifo": "controle"},
+	"varal": {"abas": ["varal"], "cor": Color("#7B4BB7"), "glifo": "varal"},
 	"navegador": {"abas": ["navegador"], "cor": Color("#F2A541"), "glifo": "globo"},
 }
-const ORDEM_APPS := ["rede", "imoveis", "banco", "equipe", "feira", "mercadoria", "fornecedores", "vendas", "campeonato", "moveis", "cardapio", "navegador", "jogos"]
+const ORDEM_APPS := ["rede", "imoveis", "banco", "equipe", "feira", "mercadoria", "fornecedores", "vendas", "correio", "campeonato", "moveis", "casa", "cardapio", "varal", "navegador", "jogos"]
 
 
 ## Os da empresa toda (rede, banco, equipe...) aparecem sempre. Os de um tipo de negócio, só onde servem: cozinha, na loja que
@@ -756,6 +767,7 @@ static func apps() -> Array:
 		match str(APPS[id].get("motor", "")):
 			"varejo": return Negocio.atual().eh_varejo() or not AppVarejo.lojas().is_empty()
 			"restaurante": return not Negocio.atual().eh_varejo()
+			"correios": return Negocio.atual() is NegocioCorreios
 		return true)
 
 
@@ -893,7 +905,7 @@ func _barra_tarefas() -> void:
 	barra.size = Vector2(_tela_pc.size.x, 62)
 	_tela_pc.add_child(barra)
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 14)
+	h.add_theme_constant_override("separation", 14 if apps().size() < 14 else 5)  # rede grande: todos cabem ao lado do relógio
 	barra.add_child(h)
 	var desligar := Tema.botao(Dados.t("pc_desligar"), fechar, Vector2(170, 48))
 	desligar.name = "Fechar"
@@ -918,6 +930,7 @@ func _barra_tarefas() -> void:
 		b.add_child(ic)
 		b.pressed.connect(abrir_app.bind(id))
 		h.add_child(b)
+	atualizar_selo_varal()
 	var vao := Control.new()
 	vao.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(vao)
@@ -953,6 +966,31 @@ func _icone_app(id: String) -> Control:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(l)
 	return b
+
+
+## O número de posts novos no ícone do Varal (área de trabalho e barra). É o único aviso da rede: nada interrompe o serviço.
+func atualizar_selo_varal() -> void:
+	var n := RedeVaral.novas()
+	for nome in ["Icone_varal", "Tarefa_varal"]:
+		var b := _tela_pc.find_child(nome, true, false) as Button if _tela_pc != null else null
+		if b == null:
+			continue
+		var s := b.get_node_or_null("Selo") as Label
+		if s == null:
+			s = _rot("", 17, Color.WHITE)
+			s.name = "Selo"
+			s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			s.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			var bola := StyleBoxFlat.new()
+			bola.bg_color = Tema.ALERTA
+			bola.set_corner_radius_all(14)
+			s.add_theme_stylebox_override("normal", bola)
+			b.add_child(s)
+			s.size = Vector2(28, 28)
+			s.position = Vector2(88, 4) if nome == "Icone_varal" else Vector2(30, -6)
+		s.text = str(n) if n < 10 else "9+"
+		s.visible = n > 0
 
 
 ## No computador abre com dois cliques (como um PC de verdade); no celular, um toque basta.
@@ -1187,6 +1225,12 @@ static func icone_app(id: String) -> Texture2D:
 			img.fill_rect(Rect2i(36, 18, 24, 20), b)
 			for px in [18, 39, 60]:
 				img.fill_rect(Rect2i(px, 58, 18, 16), b)
+		"varal":  # a corda e três folhas penduradas
+			img.fill_rect(Rect2i(8, 28, 80, 4), b)
+			for f: Array in [[15, 30, 18, 26], [39, 30, 18, 36], [63, 30, 18, 22]]:
+				img.fill_rect(Rect2i(f[0], f[1], f[2], f[3]), b)
+				img.fill_rect(Rect2i(f[0] + 7, f[1] - 7, 4, 13), Color("#FFC83D"))
+				img.fill_rect(Rect2i(f[0] + 4, f[1] + 11, 10, 3), cor)
 		"controle":
 			_circulo(img, Vector2(32, 52), 16, b)
 			_circulo(img, Vector2(64, 52), 16, b)

@@ -245,6 +245,7 @@ func novo_pedido(endereco := {}) -> Dictionary:
 	p.numero = loja._numero_cliente
 	p.responsavel = "jogador"
 	p.delivery = str(endereco["nome"])
+	Embalagens.ajustar(loja, p, _rng, true)
 	var viagem: Dictionary = cfg().get("viagem", {})
 	var e := {"pedido": p, "endereco": endereco, "estado": "cozinha", "criado": loja.tempo_dia,
 		"previsto": float(viagem.get(str(endereco["faixa"]), 45.0)), "cozinha": float(cfg().get("tempo_cozinha", 75.0))}
@@ -398,11 +399,12 @@ func _chegou(m: Motoboy, e: Dictionary) -> void:
 	var antes := float(cfg().get("bonus_antes", 1.3)) if str(e["resultado"]) == "antes" else 1.0
 	var trait_mult := Carreira.trait_mult(m.dados, "gorjeta_mult") * Carreira.mult_gorjeta(m.dados)
 	e["pagamento"] = Pedido.calcular_pagamento((e["pedido"] as Pedido).preco(e["lanche"], Dados.ramo(Jogo.ramo)),
-		float(av["nota"]), espera, antes * trait_mult * Jogo.efeito("gorjeta_mult", 1.0))
+		float(av["nota"]), espera, antes * trait_mult * Embalagens.mult_gorjeta(e["pedido"], e["lanche"]) * Jogo.efeito("gorjeta_mult", 1.0))
 	var nota := Pedido.nota_final(float(av["nota"]), espera)
 	e["nota"] = nota
 	Jogo.registrar_atendimento(nota)
 	Jogo.contar("delivery")
+	Embalagens.recebeu(e["pedido"], e["lanche"], str(e["endereco"]["nome"]))
 	Cardapio.serviu((e["pedido"] as Pedido).receita, float(av["nota"]))
 	var chave := "aviso_delivery_antes" if str(e["resultado"]) == "antes" else \
 		("aviso_delivery_prazo" if espera >= 1.0 else "aviso_delivery_atrasou")

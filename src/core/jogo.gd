@@ -64,6 +64,7 @@ var banco: Dictionary = {}  # conta da empresa, empréstimos, score e aplicaçã
 
 func _ready() -> void:
 	Controles.configurar()
+	Eventos.aconteceu.connect(RedeVaral.ouviu)  # a rede do bairro comenta o que acontece
 	iniciar_dia()
 
 
@@ -302,7 +303,7 @@ func lancar(tipo: String, valor: float) -> void:
 func preco_receita(id_receita: String) -> float:
 	var cardapio: Dictionary = Dados.ramo(ramo).get("cardapio", {})
 	var base := float(cardapio.get(id_receita, {}).get("preco", 0))
-	return snappedf(base * preco_mult * Cardapio.mult_preco(id_receita), 0.5)
+	return snappedf(base * preco_mult * Cardapio.mult_preco(id_receita) * RedeVaral.mult_preco(id_receita), 0.5)
 
 
 # --- Estoque ------------------------------------------------------------------
@@ -438,15 +439,15 @@ func max_clientes() -> int:
 
 # --- Equipe -------------------------------------------------------------------
 
-const FUNCOES := ["cozinheiro", "atendente", "garcom", "zelador", "entregador", "gerente"]
+const FUNCOES := ["cozinheiro", "atendente", "garcom", "zelador", "entregador", "gerente", "vigia"]
 
 
 ## Sexo do modelo-base de cada função (a Marin fez a versão do outro sexo de cada um).
-const SEXO_BASE := {"cozinheiro": "f", "atendente": "f", "garcom": "m", "zelador": "m", "entregador": "m", "gerente": "f"}
+const SEXO_BASE := {"cozinheiro": "f", "atendente": "f", "garcom": "m", "zelador": "m", "entregador": "m", "gerente": "f", "vigia": "m"}
 
 
 ## Cargos que usam o corpo de outro (a farda e a cor quem põe é o Funcionario.montar_corpo).
-const CORPO_DE := {"gerente": "atendente", "vendedor": "atendente", "especialista": "atendente", "caixa": "atendente", "supervisor": "atendente",
+const CORPO_DE := {"gerente": "atendente", "vigia": "zelador", "vendedor": "atendente", "especialista": "atendente", "caixa": "atendente", "supervisor": "atendente",
 	"repositor": "zelador", "estoquista": "zelador"}
 
 
@@ -873,7 +874,8 @@ func calcular_balanco() -> Dictionary:
 		"luz": luz,
 		"salarios": salarios,
 		"contas": contas,
-		"lucro": entradas - float(registro["compras"]) - contas,
+		"roubo": float(registro.get("roubo", 0.0)),
+		"lucro": entradas - float(registro["compras"]) - contas - float(registro.get("roubo", 0.0)),
 		"caixa_final": dinheiro - contas,
 		"atendidos": int(registro["atendidos"]),
 		"perdidos": int(registro["perdidos"]),
@@ -915,6 +917,8 @@ func fechar_dia(balanco: Dictionary) -> void:
 	if bool(balanco.get("bateu_meta", false)):
 		contar("metas")
 	Ritmo.fechar_dia(registro)
+	Bairro.fechar_dia(registro)
+	RedeVaral.fechar_dia(registro)
 	precortado = {}  # o preparo é do dia: não vira pro outro
 	dinheiro -= float(balanco["contas"])
 	lancar("contas", -float(balanco["contas"]))
@@ -931,6 +935,8 @@ func fechar_dia(balanco: Dictionary) -> void:
 	dia += 1
 	DiaEspecial.sortear(dia, rng, receitas_disponiveis().filter(Cardapio.ativo))
 	Cardapio.virou_o_dia()
+	Bairro.novo_dia(rng)
+	RedeVaral.novo_dia()
 	if placar != "":
 		evento_dia["placar_rival"] = placar
 	iniciar_dia()

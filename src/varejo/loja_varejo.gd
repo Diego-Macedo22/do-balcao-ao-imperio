@@ -453,7 +453,7 @@ func _atualizar_filas() -> void:
 ## Quem está cobrando neste caixa agora.
 func operador_de(cx: CaixaRegistradora) -> EquipeVarejo:
 	for x in funcionarios_nos:
-		if is_instance_valid(x) and (x as EquipeVarejo).meu_caixa == cx and not x.em_curso:
+		if is_instance_valid(x) and x is EquipeVarejo and x.meu_caixa == cx and not x.em_curso:  # o vigia não é da equipe de venda
 			return x
 	return null
 

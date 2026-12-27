@@ -30,3 +30,4 @@ signal mundo_mudou()  # missão, desafio, álbum ou evento da cidade (Missoes)
 signal mundo_contou(tipo: String, dados: Dictionary)  # o que aconteceu, pra quem está contando (Missoes.contar)
 signal imperio_mudou()  # terreno, obra, filial ou equipe de outra unidade
 signal unidade_mudou(id: String)  # o jogador foi pra outra unidade: a loja tem que ser montada de novo
+signal aconteceu(fato: Dictionary)  # um fato de verdade: furto, elogio, moto voando... (Acontecimentos.registrar)

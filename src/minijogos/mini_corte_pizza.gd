@@ -4,7 +4,9 @@ extends MiniJogo
 ## pizza inteira naquela reta e os pedaços se separam de verdade. Repete até ter o número que o cliente pediu.
 ## Mouse/dedo: arrasta por cima da pizza. Teclado/controle: ←→ anda pela borda, ↑↓ gira a direção, Espaço/A corta.
 
-const R := CortePizza.RAIO * PizzaVisual.ESCALA
+const R := CortePizza.RAIO * PizzaVisual.ESCALA  # da pizza média
+var raio: float:  # a da vez: P, M ou G
+	get: return R * (Embalagens.fator(bancada.pizza) if bancada != null else 1.0)
 const COR_RETA := Color("#FFF8EE")
 
 var bancada: BancadaPizza
@@ -76,7 +78,7 @@ func comecar() -> void:
 		bancada._visual_pizza.visible = false
 	_pedacos = Node3D.new()
 	_pedacos.position = BancadaPizza.LUGAR_PIZZA
-	_pedacos.scale = Vector3.ONE * PizzaVisual.ESCALA
+	_pedacos.scale = Vector3(PizzaVisual.escala(bancada.pizza), PizzaVisual.ESCALA, PizzaVisual.escala(bancada.pizza))
 	add_child(_pedacos)
 	var barra := BoxMesh.new()
 	barra.size = Vector3(1, 0.0008, 0.0035)
@@ -103,12 +105,12 @@ func comecar() -> void:
 	car.scale = Vector3.ONE * PizzaVisual.ESCALA
 	_roda.add_child(car)
 	add_child(_roda)
-	_roda.position = BancadaPizza.LUGAR_PIZZA + Vector3(R + 0.06, 0.012, 0)
+	_roda.position = BancadaPizza.LUGAR_PIZZA + Vector3(raio + 0.06, 0.012, 0)
 	_marcas = Node3D.new()
 	_marcas.position = BancadaPizza.LUGAR_PIZZA + Vector3(0, 0.008, 0)
 	add_child(_marcas)
 	_conta = letreiro("", 34)
-	_conta.position = BancadaPizza.LUGAR_PIZZA + Vector3(0, 0.03, R + 0.035)
+	_conta.position = BancadaPizza.LUGAR_PIZZA + Vector3(0, 0.03, raio + 0.035)
 	add_child(_conta)
 	_por_pedacos({})
 
@@ -155,18 +157,18 @@ func _por_marcas() -> void:
 		var b := BoxMesh.new()
 		b.size = Vector3(0.018, 0.001, 0.005)
 		var m := marca(b, Mira.COR_PERFEITO, 4)
-		m.position = Vector3(d.x, 0, d.y) * (R + 0.018)
+		m.position = Vector3(d.x, 0, d.y) * (raio + 0.018)
 		m.rotation.y = -ang
 		_marcas.add_child(m)
 
 
 func _em_raios(p: Vector3) -> Vector2:
 	var c := BancadaPizza.LUGAR_PIZZA
-	return Vector2(p.x - c.x, p.z - c.z) / R
+	return Vector2(p.x - c.x, p.z - c.z) / raio
 
 
 func _no_tampo(p: Vector2) -> Vector3:
-	return BancadaPizza.LUGAR_PIZZA + Vector3(p.x * R, 0.022, p.y * R)
+	return BancadaPizza.LUGAR_PIZZA + Vector3(p.x * raio, 0.022, p.y * raio)
 
 
 func teclas(v: Vector2, delta: float) -> bool:
@@ -230,7 +232,7 @@ func andar(delta: float) -> void:
 	for m in [_linha, _arrastado, _bola, _seta]:
 		m.visible = ativa and not _reta.is_empty()
 	_bola.visible = ativa
-	var descanso := BancadaPizza.LUGAR_PIZZA + Vector3(R + 0.06, 0.012, 0)
+	var descanso := BancadaPizza.LUGAR_PIZZA + Vector3(raio + 0.06, 0.012, 0)
 	if not ativa:
 		_roda.position = _roda.position.lerp(descanso, 1.0 - exp(-10.0 * delta))
 		return
@@ -315,7 +317,7 @@ func confirmar() -> void:
 	var ordem := range(lista.size())
 	ordem.sort_custom(func(i, k): return (lista[i]["meio"] as Vector2).angle() < (lista[k]["meio"] as Vector2).angle())
 	for i in ordem.size():
-		var m: Vector2 = lista[ordem[i]]["meio"] * PizzaVisual.ESCALA * 1.1
+		var m: Vector2 = lista[ordem[i]]["meio"] * PizzaVisual.escala(bancada.pizza) * 1.1
 		var l := letreiro(str(i + 1), 34)
 		l.position = BancadaPizza.LUGAR_PIZZA + Vector3(m.x, 0.025, m.y)
 		l.scale = Vector3.ONE * 0.01

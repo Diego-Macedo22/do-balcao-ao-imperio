@@ -172,8 +172,8 @@ func _physics_process(delta: float) -> void:
 		dir = loja.camera_jogo.direcao(dir2)
 		if dir2.length() > 0.1:
 			rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), minf(1.0, VIRAR * delta))
-	velocity.x = dir.x * VELOCIDADE * turbo
-	velocity.z = dir.z * VELOCIDADE * turbo
+	velocity.x = dir.x * VELOCIDADE * turbo * Casa.disposicao()
+	velocity.z = dir.z * VELOCIDADE * turbo * Casa.disposicao()
 	if moto != null:
 		moto.pilotar(self, dir2, delta)
 		dir2 = Vector2.ZERO  # sem balanço de passos em cima da moto
@@ -361,7 +361,7 @@ func segurar(item: Dictionary) -> void:
 # --- Pilha de caixas (só as caixas de estoque empilham na mão) ---------------------
 
 const PILHA_CAIXAS := 3
-const SOLTAVEIS := ["carne", "lanche", "fritas", "batata_palito", "bebida", "extra", "pizza", "asinhas", "pastel_cru", "caixa"]
+const SOLTAVEIS := ["carne", "lanche", "fritas", "batata_palito", "bebida", "extra", "pizza", "asinhas", "pastel_cru", "caixa", "embalagem"]
 
 
 ## Todas as caixas na mão, a de cima primeiro.
@@ -514,8 +514,22 @@ func _montar_visual_mao() -> void:
 		mao.add_child(ferramenta_mao)
 		return
 	match t:
+		"embalagem":  # vazia, fechada: dá pra arremessar
+			var vz := EmbalagemVisual.criar(str(segurando.get("id", "caixa_m")))
+			vz.position = Vector3(-0.16, -0.05, -0.05)
+			vz.rotation_degrees.x = 14.0
+			mao.add_child(vz)
+			vz.scale = Vector3.ONE * 0.4
+			create_tween().tween_property(vz, "scale", Vector3.ONE * 0.86, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		"lanche":
-			if LancheVisual.eh_combo(segurando):
+			if segurando.has("embalagem"):
+				var eb := EmbalagemVisual.do_lanche(segurando)
+				eb.position = Vector3(-0.18, -0.03, -0.1)
+				eb.rotation_degrees.x = 12.0
+				mao.add_child(eb)
+				eb.scale = Vector3.ONE * 0.4
+				create_tween().tween_property(eb, "scale", Vector3.ONE * 0.86, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			elif LancheVisual.eh_combo(segurando):
 				# combo: tudo junto na bandeja, segurada com as duas mãos na frente
 				var cb := LancheVisual.combo(segurando)
 				cb.position = Vector3(0.0, -0.1, 0.02)

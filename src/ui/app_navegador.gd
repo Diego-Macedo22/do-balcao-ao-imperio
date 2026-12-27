@@ -32,7 +32,7 @@ static func montar(pc: TelaComputador, area: VBoxContainer) -> void:
 	match p:
 		"guia": _guia(pc, area)
 		"noticias": _noticias(pc, area)
-		"rede": _rede(area)
+		"rede": _rede(pc, area)
 		_: _inicio(pc, area)
 
 
@@ -133,7 +133,7 @@ static func _inicio(pc: TelaComputador, area: VBoxContainer) -> void:
 	var sites := AppKit.linha(centro, 18)
 	sites.alignment = BoxContainer.ALIGNMENT_CENTER
 	var resumo := {"guia": Dados.t("nav_resumo_guia", {"n": posicao_no_guia(), "t": ranking().size()}),
-		"noticias": str(manchetes()[0]["titulo"]), "rede": Dados.t("nav_resumo_rede", {"n": posts().size()})}
+		"noticias": str(manchetes()[0]["titulo"]), "rede": Dados.t("nav_resumo_rede", {"n": posts().size() + RedeVaral.posts().size()})}
 	for s in SITES:
 		var c := AppKit.cartao(sites, (CORES_SITE[s] as Color).lerp(Color.WHITE, 0.82))
 		(c.get_parent() as Control).custom_minimum_size = Vector2(330, 150)
@@ -353,27 +353,10 @@ static func _fala(fixo: Dictionary, nota: float) -> String:
 	return str(falas[0]) if not falas.is_empty() else ""
 
 
-static func _rede(area: VBoxContainer) -> void:
+## O site é o próprio Varal (o aplicativo da rede): o mesmo mural, com estas avaliações no meio.
+static func _rede(pc: TelaComputador, area: VBoxContainer) -> void:
 	_cabecalho(area, "rede")
-	var v := AppKit.rolagem(area)
-	var l := posts()
-	if l.is_empty():
-		var vazio := AppKit.cartao(v)
-		var t := AppKit.paragrafo(Dados.t("nav_rede_vazia"), 20)
-		t.name = "RedeVazia"
-		vazio.add_child(t)
-	for i in l.size():
-		var p: Dictionary = l[i]
-		var c := AppKit.cartao(v)
-		(c.get_parent() as Control).name = "Post%d" % i
-		var h := AppKit.linha(c, 14)
-		h.add_child(_avatar(p))
-		var meio := AppKit.coluna(h, 2)
-		meio.add_child(AppKit.paragrafo("%s  ·  %s" % [p["nome"], p["quando"]], 20, (CORES_SITE["rede"] as Color).darkened(0.2)))
-		meio.add_child(AppKit.paragrafo(str(p["texto"]), 18))
-		var e := Tema.estrelas(float(p["nota"]), 24)
-		e.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(e)
+	AppVaral.montar(pc, area)
 
 
 ## Retrato do cliente fixo, ou uma bolinha com a carinha da nota.

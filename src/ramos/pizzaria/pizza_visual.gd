@@ -108,7 +108,13 @@ static func criar(pizza: Dictionary, estagio := "") -> Node3D:
 ## A massa aberta na mão nunca é um círculo de compasso: "oval" [x, z] vem de como o jogador esticou.
 static func forma(pizza: Dictionary) -> Vector3:
 	var o: Array = pizza.get("oval", [1.0, 1.0])
-	return Vector3(ESCALA * float(o[0]), ESCALA, ESCALA * float(o[1]))
+	var e := escala(pizza)
+	return Vector3(e * float(o[0]), ESCALA, e * float(o[1]))
+
+
+## Escala em volta: a de sempre vezes o tamanho da pizza (P, M ou G).
+static func escala(pizza: Dictionary) -> float:
+	return ESCALA * Embalagens.fator(pizza)
 
 
 ## Como a pizza chega no freguês (na mão e na mesa): em cima do suporte de madeira. Origem na base do suporte.

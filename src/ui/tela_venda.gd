@@ -31,6 +31,18 @@ func montar() -> void:
 	var baixo := linha()
 	baixo.alignment = BoxContainer.ALIGNMENT_CENTER
 	baixo.add_child(Tema.botao(Dados.t("venda_cancelar"), fechar, Vector2(240, 60)))
+	if Casa.aceita(construcao.id):
+		var pra_casa := Tema.botao(Dados.t("casa_mandar"), _mandar_pra_casa, Vector2(280, 60))
+		pra_casa.name = "MandarPraCasa"
+		baixo.add_child(pra_casa)
+
+
+func _mandar_pra_casa() -> void:
+	var motivo := Casa.mandar_da_loja(construcao, jogador)
+	if motivo == "":
+		fechar()
+	else:
+		Eventos.avisar(motivo, "ruim")
 
 
 func _montar_negociacao() -> void:

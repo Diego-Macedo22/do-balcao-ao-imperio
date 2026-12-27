@@ -127,6 +127,8 @@ func acao(j: Jogador) -> String:
 		if ing == "":
 			return Dados.t("acao_estacao_cheia", {"ing": Dados.nome_ingrediente(str(j.segurando["ingrediente"]))})
 		return Dados.t("acao_repor", {"ing": Dados.nome_ingrediente(ing).to_lower()})
+	if _cru_na_mao(j):
+		return Dados.t("acao_chapa_cheia") if lugar_livre() < 0 else Dados.t("arr_por_cru")
 	if not j.mao_vazia():
 		return Dados.t("acao_mao_cheia")
 	var c := mais_urgente()
@@ -156,7 +158,7 @@ func interagir(j: Jogador) -> void:
 			Jogo.repor_estacao(ing)
 			Visuais.tocar("repor")
 		return
-	if not j.mao_vazia():
+	if _por_cru_da_mao(j) or not j.mao_vazia():
 		return
 	var c := mais_urgente()
 	if not c.is_empty():
@@ -166,6 +168,15 @@ func interagir(j: Jogador) -> void:
 			j.segurar(tirar(c))
 		return
 	colocar_carne()
+
+
+## Peça crua que o jogador pegou pra arremessar (Arremesso): de perto também dá pra só pôr.
+func _cru_na_mao(j: Jogador) -> bool:
+	return Arremessaveis.eh_cru(j.segurando) and Arremessaveis._da_loja(loja, self, j.segurando, "carne")
+
+
+func _por_cru_da_mao(j: Jogador) -> bool:
+	return _cru_na_mao(j) and Arremessaveis.entregar(loja, self, j.esvaziar_mao(), global_position, j).is_empty()
 
 
 # --- Ações (jogador, testes e quem mais usar) --------------------------------------

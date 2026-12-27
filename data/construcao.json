@@ -105,6 +105,12 @@
     }
   },
   "pecas": {
+    "camera_seguranca": {"movel": true, "grupo": "seguranca", "preco": 180, "caixa": "p", "categoria": "decoracao", "script": "peca_seguranca", "visual_proprio": true, "interagivel": true, "bloqueia": false, "tamanho": [0.2, 0.3, 0.3], "na_parede": true, "elevar": 1.75},
+    "alarme_loja": {"movel": true, "grupo": "seguranca", "preco": 220, "caixa": "p", "categoria": "decoracao", "script": "peca_seguranca", "visual_proprio": true, "interagivel": true, "bloqueia": false, "tamanho": [0.3, 0.34, 0.14], "na_parede": true, "elevar": 1.7},
+    "antena_porta": {"movel": true, "grupo": "seguranca", "preco": 380, "caixa": "alta", "categoria": "decoracao", "script": "peca_seguranca", "visual_proprio": true, "interagivel": true, "bloqueia": false, "tamanho": [1.4, 1.25, 0.34]},
+    "espelho_curvo": {"movel": true, "grupo": "seguranca", "preco": 70, "caixa": "p", "categoria": "decoracao", "script": "peca_seguranca", "visual_proprio": true, "interagivel": true, "bloqueia": false, "tamanho": [0.52, 0.5, 0.2], "na_parede": true, "elevar": 1.7},
+    "cofre_loja": {"movel": true, "grupo": "seguranca", "preco": 260, "caixa": "m", "categoria": "decoracao", "script": "peca_seguranca", "visual_proprio": true, "interagivel": true, "bloqueia": true, "tamanho": [0.56, 0.62, 0.52]},
+    "estacao_embalagem": {"movel": true, "grupo": "cozinha", "preco": 420, "caixa": "g", "categoria": "cozinha", "script": "estacao_embalagem", "visual_proprio": true, "interagivel": true, "bloqueia": true, "tamanho": [1.5, 0.8, 0.7], "rotulo": "obj_estacao_embalagem", "ramos": ["lanchonete", "pizzaria"], "pontos": {"ponto_uso": [0, 0, 0.75]}},
     "fonte_salao": {"movel": true, "grupo": "decoracao", "preco": 1800, "caixa": "g", "categoria": "decoracao", "script": "decoracao_imperio", "visual_proprio": true, "interagivel": false, "bloqueia": true, "tamanho": [1.4, 1.32, 1.4]},
     "estatua_ouro": {"movel": true, "grupo": "decoracao", "preco": 5000, "caixa": "g", "categoria": "decoracao", "script": "decoracao_imperio", "visual_proprio": true, "interagivel": false, "bloqueia": true, "tamanho": [0.86, 2.3, 0.86]},
     "escada": {"movel": true, "grupo": "obra", "preco": 450, "caixa": "g", "categoria": "construcao", "script": "escada", "visual_proprio": true, "interagivel": false, "tamanho": [1.0, 3.18, 4.0], "folga_nav": 0.1, "precisa_obra": "andar2"},

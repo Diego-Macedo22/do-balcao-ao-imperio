@@ -230,6 +230,8 @@ func _nome(ing: String) -> String:
 func acao(j: Jogador) -> String:
 	if j.segura("caixa"):
 		return super.acao(j)
+	if _cru_na_mao(j):
+		return Dados.t("arr_por_cru")
 	if not j.mao_vazia():
 		return Dados.t("acao_mao_cheia")
 	var c := mais_urgente()
@@ -252,7 +254,7 @@ func interagir(j: Jogador) -> void:
 	if j.segura("caixa"):
 		super.interagir(j)
 		return
-	if not j.mao_vazia():
+	if _por_cru_da_mao(j) or not j.mao_vazia():
 		return
 	var c := mais_urgente()
 	if not c.is_empty():

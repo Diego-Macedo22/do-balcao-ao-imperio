@@ -18,6 +18,8 @@ const ASSENTAR := 0.22
 
 ## Lanche pronto (mão, bandeja, balcão, mesa): hambúrguer fechado ou a pizza (PizzaVisual).
 static func criar_do(lanche: Dictionary) -> Node3D:
+	if lanche.has("embalagem"):
+		return EmbalagemVisual.do_lanche(lanche)
 	if PizzaVisual.eh_lanche_pizza(lanche):
 		return PizzaVisual.criar(lanche)
 	if PratosChef.eh_lanche(lanche):
@@ -140,6 +142,8 @@ const NA_BANDEJA := {"lanche": Vector2(-0.075, 0.01), "fritas": Vector2(0.11, -0
 
 
 static func eh_combo(lanche: Dictionary) -> bool:
+	if lanche.has("embalagem"):  # vai tudo no pacote, sem bandeja
+		return false
 	return str(lanche.get("fritas", "")) != "" or str(lanche.get("bebida", "")) != "" or str(lanche.get("extra", "")) != ""
 
 

@@ -37,6 +37,7 @@ func montar(p_rival: Rival) -> InteriorRival:
 	_retrato(Vector3(-4.6, 2.1, -4.93))
 	_trofeus()
 	_porta()
+	_copia()
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = _m[0]
@@ -264,6 +265,41 @@ func _gente() -> void:
 # --- O que dá pra fazer aqui ---------------------------------------------------------------------
 
 ## Nível 14: a proposta de sociedade é no trono dele. O primeiro toque é a conversa; o segundo assina.
+# --- A receita copiada ---------------------------------------------------------------------------
+
+var _prato: Node3D
+var _cartaz: Label3D
+
+## O que ele fotografou na sua loja fica num pedestal, com cartaz e tudo. Dá pra trocar o sal pelo açúcar (Bigode.estragar_copias).
+func _copia() -> void:
+	var c := Bigode.copias()
+	if c.is_empty() or Projetos.socio_do_bigode():
+		return
+	var p := Vector3(-1.9, 0, -1.6)
+	_bloco(p + Vector3(0, 0.4, 0), Vector3(0.7, 0.8, 0.7), ROXO_ESCURO, true)
+	_bloco(p + Vector3(0, 0.83, 0), Vector3(0.82, 0.06, 0.82), OURO)
+	_prato = LancheVisual.criar_do({"tipo": "lanche", "ingredientes": Dados.ramo(Jogo.ramo).get("cardapio", {}).get(str(c[0]["receita"]), {}).get("ingredientes", []), "pontos_carne": ["ponto"]})
+	_prato.position = p + Vector3(0, 0.88, 0)
+	add_child(_prato)
+	_cartaz = _texto(p + Vector3(0, 1.55, 0), 0.13, Dados.t("big_cartaz", {"receita": Dados.nome_receita(str(c[0]["receita"]))}), OURO)
+	_cartaz.outline_size = 14
+	PontoToque.criar(self, Vector3(0.95, 1.5, 0.95), p + Vector3(0, 0.8, 0), func() -> String: return Dados.t("big_acao_trocar") if not Bigode.copias().is_empty() else "", _trocar_sal)
+
+
+func _trocar_sal(_j: Jogador) -> void:
+	var c := Bigode.estragar_copias()
+	if c.is_empty():
+		return
+	Visuais.tocar_em("ingrediente_agua", _prato.global_position, 2.0)
+	Efeitos.rajada(self, _prato.position + Vector3(0, 0.3, 0), Color.WHITE, 16, 0.05, 1.6)
+	_cartaz.text = Dados.t("big_cartaz_ruim")
+	dizer(Dados.t("big_fala_trocou"))
+	Acontecimentos.registrar("copia_estragada", {"receita": c[0]["receita"]})
+	Jogo.ganhar_xp(8)
+	if rival != null:
+		rival.atualizar()
+
+
 func _texto_sociedade() -> String:
 	if Projetos.socio_do_bigode() or not Imperio.liberado("bigode"):
 		return ""

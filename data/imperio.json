@@ -47,7 +47,10 @@
 		"geek_mega": {"ramo": "geek", "nivel": 9, "ampliacao": 2, "preco": 21000, "capital": 2000, "estoque": 13500, "setores": ["quadrinhos", "colecao", "tabuleiro", "cosplay", "miniaturas"], "dias": 3, "lugares": 120, "manutencao": 240, "luz": 104, "andar2": true, "atrai": 1.4, "equipe": 2, "pecas": []},
 		"roupa_bairro": {"ramo": "roupas", "nivel": 4, "ampliacao": 0, "preco": 6000, "capital": 900, "estoque": 4800, "dias": 1, "lugares": 48, "manutencao": 50, "luz": 28, "pecas": []},
 		"roupa_avenida": {"ramo": "roupas", "nivel": 6, "ampliacao": 1, "preco": 12400, "capital": 1300, "estoque": 8400, "setores": ["vestidos", "passos"], "dias": 2, "lugares": 80, "manutencao": 146, "luz": 56, "atrai": 1.2, "pecas": []},
-		"roupa_mega": {"ramo": "roupas", "nivel": 9, "ampliacao": 2, "preco": 25500, "capital": 2000, "estoque": 20000, "setores": ["vestidos", "passos", "social", "casacos", "premium"], "dias": 3, "lugares": 124, "manutencao": 252, "luz": 108, "andar2": true, "atrai": 1.4, "equipe": 2, "pecas": []}
+		"roupa_mega": {"ramo": "roupas", "nivel": 9, "ampliacao": 2, "preco": 25500, "capital": 2000, "estoque": 20000, "setores": ["vestidos", "passos", "social", "casacos", "premium"], "dias": 3, "lugares": 124, "manutencao": 252, "luz": 108, "andar2": true, "atrai": 1.4, "equipe": 2, "pecas": []},
+		"cor_bairro": {"ramo": "correios", "nivel": 6, "ampliacao": 0, "preco": 6400, "capital": 900, "estoque": 900, "dias": 1, "lugares": 46, "manutencao": 48, "luz": 26, "pecas": []},
+		"cor_avenida": {"ramo": "correios", "nivel": 8, "ampliacao": 1, "preco": 13200, "capital": 1300, "estoque": 1600, "setores": ["cartoes"], "dias": 2, "lugares": 96, "manutencao": 96, "luz": 42, "atrai": 1.45, "pecas": []},
+		"cor_central": {"ramo": "correios", "nivel": 10, "ampliacao": 2, "preco": 23800, "capital": 2000, "estoque": 3200, "setores": ["cartoes", "presentes"], "dias": 3, "lugares": 170, "manutencao": 178, "luz": 76, "atrai": 2.0, "equipe": 2, "pecas": []}
 	},
 	"pinturas": ["menta", "creme_cozy", "ceu", "pessego"],
 	"simulacao": {

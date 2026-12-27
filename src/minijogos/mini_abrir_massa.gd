@@ -3,7 +3,9 @@ extends MiniJogo
 ## Abrir a massa da pizza na mão: a bola está no meio da tábua; aperta, puxa a beirada pra fora e dá a volta até encostar
 ## no anel. Esticou demais num lado só, fica fina e torta. No fim ela voa girando e cai aberta.
 
-const R := CortePizza.RAIO * PizzaVisual.ESCALA
+const R := CortePizza.RAIO * PizzaVisual.ESCALA  # da pizza média
+var raio: float:  # a da vez: P, M ou G
+	get: return R * (Embalagens.fator(bancada.pizza) if bancada != null else 1.0)
 const LADOS := 28
 const ANEIS := [0.0, 0.35, 0.65, 0.84, 0.94, 1.0]
 const COMECO := 0.44
@@ -29,7 +31,7 @@ func largura() -> float:
 
 func limites() -> Rect2:
 	var c := BancadaPizza.LUGAR_PIZZA
-	return Rect2(c.x - R * 1.15, c.z - R * 1.15, R * 2.3, R * 2.3)
+	return Rect2(c.x - raio * 1.15, c.z - raio * 1.15, raio * 2.3, raio * 2.3)
 
 
 func vista() -> Array:
@@ -75,7 +77,7 @@ func comecar() -> void:
 	_malha.material_override = mat
 	_malha.position = BancadaPizza.LUGAR_PIZZA
 	add_child(_malha)
-	_anel = anel(R + 0.003, 0.005, Color(1, 1, 1, 0.75), 4)
+	_anel = anel(raio + 0.003, 0.005, Color(1, 1, 1, 0.75), 4)
 	_anel.position = BancadaPizza.LUGAR_PIZZA + Vector3(0, 0.003, 0)
 	add_child(_anel)
 	_desenhar()
@@ -105,7 +107,7 @@ func andar(delta: float) -> void:
 	_pulso += delta
 	pintar(_anel, Color(1, 1, 1, 0.55 + 0.25 * sin(_pulso * 4.0)))
 	if apertado:
-		_puxar(Vector2(ponta.x - BancadaPizza.LUGAR_PIZZA.x, ponta.z - BancadaPizza.LUGAR_PIZZA.z) / R, delta)
+		_puxar(Vector2(ponta.x - BancadaPizza.LUGAR_PIZZA.x, ponta.z - BancadaPizza.LUGAR_PIZZA.z) / raio, delta)
 	if _mudou:
 		_desenhar()
 	if _menor() >= 0.93:
@@ -153,7 +155,7 @@ func _desenhar() -> void:
 		var y := alto * lerpf(cupula, borda, aberta)
 		for k in LADOS:
 			var t := k * TAU / LADOS
-			st.add_vertex(Vector3(cos(t) * _r[k] * f * R, y, sin(t) * _r[k] * f * R))
+			st.add_vertex(Vector3(cos(t) * _r[k] * f * raio, y, sin(t) * _r[k] * f * raio))
 	for a in ANEIS.size() - 1:
 		for k in LADOS:
 			var p := a * LADOS + k
@@ -193,4 +195,4 @@ func largar() -> void:
 
 func demo() -> Array:
 	var c := BancadaPizza.LUGAR_PIZZA + Vector3(0, 0.012, 0)
-	return demo_passar([c + Vector3(R * 0.4, 0, 0)] + range(17).map(func(k): return c + Vector3(cos(k * TAU / 16.0), 0, sin(k * TAU / 16.0)) * R), 2.6)
+	return demo_passar([c + Vector3(raio * 0.4, 0, 0)] + range(17).map(func(k): return c + Vector3(cos(k * TAU / 16.0), 0, sin(k * TAU / 16.0)) * raio), 2.6)

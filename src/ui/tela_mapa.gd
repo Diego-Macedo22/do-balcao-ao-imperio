@@ -113,6 +113,8 @@ class _Pinos:
 			for m: Array in mapa.loja.mundo_vivo.no_mapa():
 				var ponta := mapa.no_mapa(m[0])
 				draw_texture_rect(Visuais.icone(m[1]), Rect2(ponta - Vector2(17, 43), Vector2(34, 44)), false)
+		if mapa.loja != null and mapa.loja.casas != null and mapa.loja.cidade != null:
+			mapa.loja.casas.desenhar_no_mapa(self, mapa)
 		if d == null:
 			return
 		var pulso := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 180.0)

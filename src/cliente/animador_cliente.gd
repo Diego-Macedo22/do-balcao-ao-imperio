@@ -84,7 +84,9 @@ func _process(delta: float) -> void:
 	_t += delta
 	_pose.zerar()
 	_expressoes(delta)
-	if cliente.estado == "comendo" and cliente.sentado:
+	if cliente.has_meta("selfie") and not is_instance_valid(_copo):
+		_fazer_selfie()
+	elif cliente.estado == "comendo" and cliente.sentado:
 		if not _comendo:
 			_comecar_a_comer()
 		_comer()
@@ -463,6 +465,24 @@ func _acabou() -> void:
 		a["cab_x"] = 13.0
 		a["cab_y"] = 14.0 * sin(_t * 6.0) * exp(-_t * 1.2)
 		_maos_juntas(-20.0 + 10.0 * minf(_t * 2.0, 1.0), 0.0, 0.08)
+
+
+## Braço esticado com o celular (Selfie), cabeça tombada pra caber na foto. A comida volta pro prato e depois ele continua.
+func _fazer_selfie() -> void:
+	if acao != "selfie":
+		_devolver_comida()
+		_fila.clear()
+		_nova("selfie", 0.0)
+	_dur = _t  # acabou a foto, acabou o gesto
+	_uma("d", 34.0, -0.03, 0.06)
+	_pose.alvo["cab_z"] = 9.0
+	_pose.alvo["cab_x"] = -7.0
+	_pose.alvo["tronco_x"] = -5.0
+
+
+## Onde está a mão direita agora (Vector3.INF = corpo sem esqueleto).
+func mao_direita() -> Vector3:
+	return _pose.get_skeleton().to_global(_pose.maos["d"]) if _pose != null and _pose.get_skeleton() != null else Vector3.INF
 
 
 # --- Esperar ----------------------------------------------------------------------

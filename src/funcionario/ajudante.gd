@@ -382,12 +382,12 @@ func _mostrar_na_mao() -> void:
 		var lv := LancheVisual.criar_do(_lanche)
 		lv.scale = Vector3.ONE * 0.42
 		_na_mao.add_child(lv)
-		if str(_lanche.get("bebida", "")) != "":
+		if str(_lanche.get("bebida", "")) != "" and not _lanche.has("embalagem"):
 			var cbb := MaquinaBebida.copo(str(_lanche["bebida"]))
 			cbb.scale = Vector3.ONE * 0.42
 			cbb.position = Vector3(0.11, 0, 0.04)
 			_na_mao.add_child(cbb)
-		if str(_lanche.get("extra", "")) != "":
+		if str(_lanche.get("extra", "")) != "" and not _lanche.has("embalagem"):
 			var exb := Extras.visual(str(_lanche["extra"]))
 			exb.scale = Vector3.ONE * 0.5
 			exb.position = Vector3(-0.11, 0, 0.04)
@@ -401,12 +401,12 @@ func _mostrar_na_mao() -> void:
 	var v := LancheVisual.criar_do(_lanche)
 	v.scale = Vector3.ONE * 0.5
 	_na_mao.add_child(v)
-	if str(_lanche.get("bebida", "")) != "":
+	if str(_lanche.get("bebida", "")) != "" and not _lanche.has("embalagem"):
 		var cb := MaquinaBebida.copo(str(_lanche["bebida"]))
 		cb.scale = Vector3.ONE * 0.5
 		cb.position = Vector3(0.16, 0, 0)
 		_na_mao.add_child(cb)
-	if str(_lanche.get("extra", "")) != "":
+	if str(_lanche.get("extra", "")) != "" and not _lanche.has("embalagem"):
 		var ex := Extras.visual(str(_lanche["extra"]))
 		ex.scale = Vector3.ONE * 0.6
 		ex.position = Vector3(-0.16, 0, 0)

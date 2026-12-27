@@ -12,6 +12,8 @@ var pedacos := 0  # pizza: em quantos pedaços ele quer (0 = não disse)
 var fala: String = ""
 var capricho := 1.0  # anotado no bloquinho: gorjeta um pouco maior (atendimento caprichado)
 var responsavel: String = ""  # "", "jogador", "funcionario"
+var tamanho := ""  # pizza: "p", "m" ou "g" ("" = a loja não trabalha com tamanhos; ver Embalagens)
+var viagem := false  # pra levar: quer embalado, não senta
 var delivery := ""  # endereço, quando é pedido de delivery (sem cliente no balcão)
 
 
@@ -162,6 +164,10 @@ func resumo() -> String:
 		texto += " " + Dados.t("pedido_com_bebida", {"bebida": MaquinaBebida.nome(bebida).to_lower()})
 	if extra != "":
 		texto += " + " + Extras.nome(extra).to_lower()
+	if tamanho != "":
+		texto += " " + Embalagens.letra(tamanho)
+	if viagem:
+		texto += " · " + Dados.t("emb_viagem").to_lower()
 	return texto
 
 
@@ -235,14 +241,17 @@ func avaliar(lanche: Dictionary, ramo_dados: Dictionary, rigoroso: bool = false)
 	# minigame de mira: ingrediente que caiu torto
 	var miras: Array = lanche.get("mira", [])
 	nota -= Mira.penalidade_nota(miras)
+	var pacote := Embalagens.avaliar(self, lanche)
+	nota -= float(pacote["perde"])
 	return {"nota": clampf(nota, 0.0, 5.0), "erros": erros, "carne": pior_carne, "ponto_pizza": ponto_pizza, "fritas": veio_fritas,
-		"bebida": veio_bebida, "extra": veio_extra, "combo": combo_completo(lanche), "mira": miras, "corte": corte}
+		"bebida": veio_bebida, "extra": veio_extra, "combo": combo_completo(lanche), "mira": miras, "corte": corte,
+		"pacote": pacote}
 
 
 ## Preço do pedido: a receita mais fritas e bebida, se pediu e vieram (a bebida só no sabor certo).
 ## Combo completo leva o desconto.
 func preco(lanche: Dictionary, ramo_dados: Dictionary) -> float:
-	var total := Jogo.preco_receita(receita)
+	var total := Embalagens.preco(self, lanche, Jogo.preco_receita(receita))
 	if fritas and str(lanche.get("fritas", "")) != "":
 		total += float(ramo_dados.get("acompanhamentos", {}).get("fritas", {}).get("preco", 0.0))
 	if bebida != "" and str(lanche.get("bebida", "")) == bebida:
@@ -284,7 +293,8 @@ static func etapas(avaliacao: Dictionary) -> Dictionary:
 		var c := str(avaliacao.get("carne", "ponto"))
 		ponto = {"ponto": 5.0, "": 5.0, "morna": 3.5, "mal_passada": 3.0, "cru": 1.0, "queimada": 1.0, "queimado": 1.0}.get(c, 3.0)
 	var montagem := clampf(5.0 - float(avaliacao.get("erros", 0)) * 1.5 - Mira.estrelas_perdidas(avaliacao.get("mira", []))
-		- CortePizza.estrelas_perdidas(avaliacao.get("corte", {})), 0.0, 5.0)
+		- CortePizza.estrelas_perdidas(avaliacao.get("corte", {}))
+		- float(avaliacao.get("pacote", {}).get("perde", 0.0)), 0.0, 5.0)
 	return {"espera": snappedf(espera, 0.5), "ponto": ponto, "montagem": snappedf(montagem, 0.5)}
 
 

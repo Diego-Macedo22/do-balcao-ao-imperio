@@ -26,6 +26,8 @@ func montar() -> void:
 	_item(grade, "balanco_casa", float(_balanco["aluguel"]) + float(_balanco["luz"]), -1)
 	if float(_balanco["salarios"]) > 0.0:
 		_item(grade, "balanco_salarios", _balanco["salarios"], -1)
+	if float(_balanco.get("roubo", 0.0)) > 0.0:
+		_item(grade, "balanco_roubo", _balanco["roubo"], -1)
 	conteudo.add_child(HSeparator.new())
 	var g2 := GridContainer.new()
 	g2.columns = 2

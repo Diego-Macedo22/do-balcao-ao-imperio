@@ -57,6 +57,7 @@ func _preencher() -> void:
 	_liga(ouvir, "legendas")
 	_barra_olhar(ouvir)
 	_escolha(ouvir, "botoes", ["opcoes_normal", "opcoes_grande"])
+	_escolha(ouvir, "confusao", ["opcoes_normal", "opcoes_pouca", "opcoes_nenhuma"])
 	if loja != null:  # o ritmo é desta carreira
 		escolha_do_ritmo(ouvir, Ritmo.modo(), func(m: String):
 			Ritmo.definir_modo(m)

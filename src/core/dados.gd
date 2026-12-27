@@ -65,6 +65,12 @@ func carregar() -> void:
 			(construcao["pecas"] as Dictionary).merge(moveis.get("pecas", {}), true)
 			(progressao["moveis"] as Dictionary).merge(moveis.get("niveis", {}), true)
 			compartilha[id] = moveis.get("compartilha", [])
+		elif not id.begins_with("_") and str(negocios[id].get("motor", "")) == "correios":  # papelaria e móveis no mesmo arquivo
+			var d := _ler("res://data/%s.json" % id)
+			varejo[id] = d.get("varejo", {})
+			(construcao["pecas"] as Dictionary).merge(d.get("pecas", {}), true)
+			(progressao["moveis"] as Dictionary).merge(d.get("niveis", {}), true)
+			compartilha[id] = d.get("compartilha", [])
 	for id: String in compartilha:  # gôndola, arara, provador...: o móvel de um ramo que serve pra outro
 		for peca_id: String in compartilha[id]:
 			var p: Dictionary = construcao["pecas"].get(peca_id, {})

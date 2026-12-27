@@ -17,6 +17,7 @@ const MODELOS := {
 	"cozinheiro": ["avental_longo", Color("#FBF6EC"), Color("#D8C6A6")],
 	"garcom": ["avental_longo", Color("#3A3134"), Color("#B9893C")],
 	"zelador": ["avental_curto", Color("#3F7583"), Color("#F2B33D")],
+	"vigia": ["avental_curto", Color("#23262E"), Color("#E0A93B")],
 	"gerente": ["avental_curto", Color("#2F3A56"), Color("#E0A93B")],
 	"vendedor": ["avental_curto", Color("#2F7FD6"), Color("#FFFFFF")],
 	"especialista": ["avental_curto", Color("#1E1E24"), Color("#FFC93C")],

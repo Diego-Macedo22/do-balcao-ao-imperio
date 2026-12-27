@@ -334,9 +334,15 @@ func mostrar_controles(visivel: bool) -> void:
 		_na_camera(loja.camera_jogo.modo)
 
 
+## O jogador está na casa dele (CasasCidade): nada de obra nem de "loja fechada".
+func _em_casa() -> bool:
+	return is_instance_valid(loja) and is_instance_valid(loja.casas) and loja.casas.dentro()
+
+
 func _process(_delta: float) -> void:
 	if botao_obra != null and loja != null:
-		botao_obra.visible = Jogo.fase in ["fechada", "aberta", "fechando", "balanco"] and loja.modo_obra == null and loja.jogador.moto == null and _acao.visible
+		botao_obra.visible = Jogo.fase in ["fechada", "aberta", "fechando", "balanco"] and loja.modo_obra == null and loja.jogador.moto == null and _acao.visible and not _em_casa()
+		_fase.visible = not _em_casa()
 		if _bt_missoes != null:
 			_bt_missoes.visible = botao_obra.visible and Missoes.ligado()
 		_tickets.offset_top = (204.0 if _bt_missoes != null and _bt_missoes.visible else 186.0) if botao_obra.visible else 126.0  # os pedidos descem pra não ficar embaixo do botão
@@ -380,6 +386,7 @@ func _process(_delta: float) -> void:
 	_desviar_dos_cartoes()
 	_toque.texto_acao = "" if a.begins_with("!") else a
 	_toque.pode_soltar = not j.mao_vazia()
+	_toque.texto_arremessar = loja.arremesso.acao() if loja.arremesso != null else ""
 	_toque.texto_soltar = Dados.t("acao_cancelar") if j.segura("movel") else Dados.t("acao_soltar")
 	var m := j.acao_mover
 	_toque.pode_vender = j.segura("movel")
@@ -392,7 +399,8 @@ func _process(_delta: float) -> void:
 		return
 	_toque.pode_mover = m != "" and not m.begins_with("!")
 	if m == "":
-		_mover.text = ""
+		_mover.text = "" if _toque.texto_arremessar == "" else "[G] " + _toque.texto_arremessar
+		_mover.modulate = Color(1, 1, 1, 0.8)
 	elif m.begins_with("!"):
 		_mover.text = m.substr(1)
 		_mover.modulate = Color(1, 1, 1, 0.55)

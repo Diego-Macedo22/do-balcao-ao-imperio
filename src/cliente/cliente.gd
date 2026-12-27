@@ -650,10 +650,12 @@ func acao(j: Jogador) -> String:
 		"esperando":
 			if j.segura("lanche") or not j.lanche_da_bandeja(numero, false).is_empty():
 				return Dados.t("acao_por_na_mesa", {"n": numero}) if not assento.is_empty() else Dados.t("acao_entregar")
-	return ""
+	return Bairro.acao_cliente(self, j)
 
 
 func interagir(j: Jogador) -> void:
+	if Bairro.tocou(self, j):
+		return  # virou uma palavrinha: o pedido segue quando ela acaba
 	match estado:
 		"balcao":
 			if pedido.responsavel == "" and chegou() and not reservado:
@@ -681,6 +683,9 @@ func _conferir(j: Jogador) -> bool:
 	if lanche.is_empty() or lanche.has("conferido"):
 		return false
 	var erros := GuiaPedido.diagnostico(pedido, lanche)
+	for m in Embalagens.avaliar(pedido, lanche)["motivos"]:
+		if str(m) in ["sem_embalagem", "aberta", "menor"]:
+			erros.append({"tipo": "etapa", "texto": Dados.t("emb_diag_" + str(m))})
 	if erros.is_empty():
 		return false
 	lanche["conferido"] = true
@@ -721,7 +726,7 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 		if bool(avaliacao.get("combo", false)) else 1.0
 	bonus_combo *= DiaEspecial.mult_gorjeta(pedido.receita, loja.fracao_do_dia() if loja != null and loja.has_method("fracao_do_dia") else 0.0)
 	pagamento = Pedido.calcular_pagamento(pedido.preco(lanche, ramo_dados), nota_lanche,
-		espera, float(dados_tipo.get("gorjeta_mult", 1.0)) * gorjeta_mult_extra * Jogo.efeito("gorjeta_mult", 1.0) * bonus_combo * pedido.capricho \
+		espera, float(dados_tipo.get("gorjeta_mult", 1.0)) * gorjeta_mult_extra * Embalagens.mult_gorjeta(pedido, lanche) * Jogo.efeito("gorjeta_mult", 1.0) * bonus_combo * pedido.capricho \
 			* (Charme.mult_gorjeta(loja.charme_estrelas()) if loja != null and loja.has_method("charme_estrelas") else 1.0) \
 			* _mult_decoracao_local())
 	if bool(avaliacao.get("combo", false)) and pagamento["paga"]:
@@ -742,6 +747,12 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 		falar(ClientesFixos.fala(fixo, "recebeu" if nota >= 3.0 else "demorou"), 3.0, humor)
 		if not fixo.has("familia"):
 			Jogo.registrar_fixo(str(fixo.get("id", "")), nota)
+	var pacote: Array = avaliacao.get("pacote", {}).get("motivos", [])
+	if not pacote.is_empty():  # diz o que estranhou no pacote (ou no tamanho)
+		falar(Dados.t("emb_recl_" + str(pacote[0])), 3.0, "surpreso")
+	Embalagens.recebeu(pedido, lanche, str(fixo.get("nome", "")))
+	if pedido.viagem and bool(pagamento["paga"]):
+		_levar_pacote(lanche)
 	Cara.zangar(_corpo, not pagamento["paga"])
 	if nota >= 4.0:
 		Efeitos.coracoes(loja, global_position + Vector3.UP * 2.1)
@@ -752,7 +763,18 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 		Visuais.animar(_corpo, "sentado")  # recebe sentado, sem levantar
 	else:
 		Visuais.animar(_corpo, "feliz" if nota >= 4.0 else ("parado" if pagamento["paga"] else "bravo"), "parado")
-	loja.lanche_entregue(self, bool(pagamento["paga"]), lanche)
+	if not Bairro.na_hora_de_pagar(self, lanche):  # pediu pra pendurar: a conta fecha quando você responder
+		loja.lanche_entregue(self, bool(pagamento["paga"]), lanche)
+
+
+## Sai da loja com o pacote nas mãos (ou com a comida mesmo, se ninguém embalou).
+func _levar_pacote(lanche: Dictionary) -> void:
+	var v := LancheVisual.criar_do(lanche)
+	v.name = "Pacote"
+	v.scale = Vector3.ONE * 0.8
+	v.position = Vector3(0, 0.62, -0.36)
+	add_child(v)
+	Perspectiva.marcar(v, 1.2)
 
 
 ## Cartão de nota por etapa em cima da cabeça + linha no resumo do dia + conquistas.
@@ -767,6 +789,7 @@ func _registrar_etapas(lanche: Dictionary, nota: float) -> void:
 	Jogo.contar("atendidos")
 	Escola.praticou(pedido)
 	Cardapio.serviu(pedido.receita, float(avaliacao.get("nota", nota)))
+	RedeVaral.provou(self, nota)
 	if str(lanche.get("prato", "")) == "pizza":
 		Jogo.contar("pizzas")
 	if not fixo.is_empty() and nota >= 4.0:

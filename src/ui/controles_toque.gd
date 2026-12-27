@@ -15,6 +15,7 @@ var ativo := false:
 var texto_acao := ""
 var pode_soltar := false
 var texto_soltar := ""
+var texto_arremessar := ""  # segura pra mirar, solta pra jogar; com ferramenta, bate
 var pode_mover := false
 var pode_vender := false
 
@@ -22,6 +23,7 @@ var _joy_idx := -1
 var _joy_centro := Vector2.ZERO
 var _joy_pos := Vector2.ZERO
 var _olhar_idx := -1
+var _arr_idx := -1
 var _brilho_acao := 0.0
 var _desenhado: Array = []  # o que está na tela agora
 var _fonte: Font
@@ -69,6 +71,10 @@ func _rect_mover() -> Rect2:
 	return _maior(Rect2(420, 240, 150, 90))
 
 
+func _rect_arremessar() -> Rect2:
+	return _maior(Rect2(420, 350, 150, 90))
+
+
 func _rect_pausa() -> Rect2:
 	return Rect2(size.x - 120, 24, 90, 70)
 
@@ -104,6 +110,9 @@ func _input(event: InputEvent) -> void:
 				loja.jogador.mover()
 			elif pode_vender and _rect_mover().has_point(p):
 				loja.jogador.vender()
+			elif texto_arremessar != "" and _arr_idx == -1 and _rect_arremessar().has_point(p):
+				_arr_idx = event.index
+				loja.arremesso.apertar()
 			elif _rect_pausa().has_point(p):
 				loja.abrir_pausa()
 			elif _rect_livro().has_point(p):
@@ -117,7 +126,10 @@ func _input(event: InputEvent) -> void:
 			elif _olhar_idx == -1:
 				_olhar_idx = event.index
 		else:
-			if event.index == _joy_idx:
+			if event.index == _arr_idx:
+				_arr_idx = -1
+				loja.arremesso.soltar()
+			elif event.index == _joy_idx:
 				_joy_idx = -1
 				loja.jogador.mover_toque = Vector2.ZERO
 			elif event.index == _olhar_idx:
@@ -129,7 +141,7 @@ func _input(event: InputEvent) -> void:
 			_joy_pos = event.position
 			var v: Vector2 = (_joy_pos - _joy_centro) / RAIO_JOY
 			loja.jogador.mover_toque = v.limit_length(1.0)
-		elif event.index == _olhar_idx:
+		elif event.index == _olhar_idx or event.index == _arr_idx:  # o dedo que mira também vira a vista
 			loja.jogador.olhar(event.relative, SENSIBILIDADE)
 		get_viewport().set_input_as_handled()
 		queue_redraw()
@@ -138,6 +150,9 @@ func _input(event: InputEvent) -> void:
 func _soltar_tudo() -> void:
 	_joy_idx = -1
 	_olhar_idx = -1
+	_arr_idx = -1
+	if loja != null and loja.arremesso != null:
+		loja.arremesso.cancelar()
 	if loja != null and loja.jogador != null:
 		loja.jogador.mover_toque = Vector2.ZERO
 	queue_redraw()
@@ -147,7 +162,7 @@ func _process(delta: float) -> void:
 	if _brilho_acao > 0.0:
 		_brilho_acao -= delta
 	# redesenha só quando muda (o toque já pede o dele): eram 60 desenhos por segundo da mesma imagem
-	var agora := [Dados.idioma, Acesso.escala_botoes, Acesso.escala_texto, Acesso.contraste, texto_acao, texto_soltar, pode_soltar, pode_mover, pode_vender, _brilho_acao > 0.0, size]
+	var agora := [Dados.idioma, Acesso.escala_botoes, Acesso.escala_texto, Acesso.contraste, texto_acao, texto_soltar, pode_soltar, pode_mover, pode_vender, texto_arremessar, _brilho_acao > 0.0, size]
 	if agora != _desenhado:
 		_desenhado = agora
 		queue_redraw()
@@ -183,6 +198,10 @@ func _draw() -> void:
 		var rm := _rect_mover()
 		_botao(rm)
 		_texto_centralizado(Dados.t("botao_mover" if pode_mover else "acao_vender"), rm.get_center(), rm.size.x - 10, Tema.TEXTO)
+	if texto_arremessar != "":
+		var ra := _rect_arremessar()
+		_botao(ra)
+		_texto_centralizado(texto_arremessar, ra.get_center(), ra.size.x - 10, Tema.TEXTO)
 	# pausa
 	var rp := _rect_pausa()
 	_botao(rp)

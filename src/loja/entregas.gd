@@ -212,6 +212,16 @@ func _andar_caminhao(c: Dictionary, delta: float) -> void:
 		caminhoes.erase(c)
 
 
+## Levou uma vassourada e vai voar (Golpe): tudo que faltava entregar cai ali mesmo. Ninguém perde encomenda.
+func caminhao_voou(no: Node3D) -> void:
+	for c in caminhoes.duplicate():
+		if c["no"] != no:
+			continue
+		for k in range(int(c["jogadas"]), (c["ids"] as Array).size()):
+			_arremessar(str(c["ids"][k]), no, clampf(no.position.x, -8.0, 8.0) + (k - int(c["jogadas"])) * 0.8)
+		caminhoes.erase(c)
+
+
 ## Detalhes de roda de verdade, presos na roda (giram junto e mostram que ela está rodando): banda de
 ## rodagem em gomos, faixa branca no pneu e, na calota, três raios, cinco porcas e o miolo. O cilindro da
 ## roda tem o eixo no Y local; o lado de fora é o do sinal do Z dela no caminhão.

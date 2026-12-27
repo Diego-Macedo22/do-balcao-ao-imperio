@@ -25,6 +25,7 @@ const ESCALA_MIRA := 2.0  # a pizza é grande: folga em dobro
 const MIRAVEIS := ["molho_tomate", "queijo"]
 var proximo_desvio := Vector2.INF
 var ultima_mira := ""
+var tamanho_massa := "m"  # P, M ou G: o tamanho da próxima massa (botão da TelaPizza, com o balcão de embalagem na loja)
 var na_mao := false  # o jogador abre a massa e espalha molho e queijo nos minijogos: nada de animação automática
 var _vapor: CPUParticles3D
 static var _malha_limpa: Mesh
@@ -166,6 +167,8 @@ func escolher(ing: String) -> bool:
 	if ing == "massa":
 		pizza = {"coberturas": ["massa"], "ponto": "cru", "fatiada": false, "oregano": false,
 			"seed": _rng.randi() % 100000, "forno_t": 0.0}
+		if tamanho_massa != "m":
+			pizza["tamanho"] = tamanho_massa
 		if na_mao:
 			_redesenhar()
 		else:
@@ -193,6 +196,21 @@ func escolher(ing: String) -> bool:
 		else:
 			_animar_cobertura(ing)
 	return true
+
+
+## Troca o tamanho: só antes da massa ou com ela pelada (depois do molho, já era).
+func pode_tamanho() -> bool:
+	return not animando and (pizza.is_empty() or (crua() and (pizza["coberturas"] as Array).size() == 1))
+
+
+func por_tamanho(t: String) -> void:
+	if not pode_tamanho():
+		return
+	tamanho_massa = t
+	if not pizza.is_empty():
+		pizza["tamanho"] = t
+		_redesenhar()
+		girar_no_ar()
 
 
 ## A nota de um minijogo da pizza (abrir, molho, queijo, servir) conta como a mira dos lanches.
@@ -273,7 +291,7 @@ func servir() -> Dictionary:
 		"coberturas": cob.duplicate(), "ponto": str(pizza.get("ponto", "pronto")), "fatiada": pizza.get("fatiada", false),
 		"cortes": (pizza.get("cortes", []) as Array).duplicate(), "mira": (pizza.get("mira", []) as Array).duplicate(),
 		"desvios": pizza.get("desvios", {}).duplicate(), "oval": pizza.get("oval", [1.0, 1.0]), "oregano": pizza.get("oregano", false),
-		"seed": pizza.get("seed", 1), "pontos_carne": [], "fritas": "",
+		"tamanho": Embalagens.tamanho(pizza), "seed": pizza.get("seed", 1), "pontos_carne": [], "fritas": "",
 		"bebida": bebida, "extra": ""}
 	_tirar_da_bancada()
 	por_bebida("")
@@ -556,8 +574,9 @@ func _animar_cobertura(ing: String) -> void:
 				c.height = 0.004
 				p.mesh = c
 				p.material_override = Visuais.material(Color(str(Dados.produtos.get(ing, {}).get("cor_placeholder", "#999999"))))
-			p.basis = xf.basis.scaled(Vector3.ONE * PizzaVisual.ESCALA)
-			var destino := LUGAR_PIZZA + Vector3(xf.origin.x * PizzaVisual.ESCALA, y_rodada, xf.origin.z * PizzaVisual.ESCALA)
+			var esc := PizzaVisual.escala(pizza)
+			p.basis = xf.basis.scaled(Vector3(esc, PizzaVisual.ESCALA, esc))
+			var destino := LUGAR_PIZZA + Vector3(xf.origin.x * esc, y_rodada, xf.origin.z * esc)
 			p.position = pedaco_de
 			p.visible = false
 			add_child(p)

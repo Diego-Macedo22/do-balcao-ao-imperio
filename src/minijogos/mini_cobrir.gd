@@ -4,7 +4,9 @@ extends MiniJogo
 ## Cobriu a massa toda, termina sozinho.
 
 const N := 34
-const RAIO := 0.137 * PizzaVisual.ESCALA  # até onde o molho e o queijo vão
+const RAIO := 0.137 * PizzaVisual.ESCALA  # até onde o molho e o queijo vão, na média
+var raio: float:  # a da vez: P, M ou G
+	get: return RAIO * (Embalagens.fator(bancada.pizza) if bancada != null else 1.0)
 const SOMBREADOR := """
 shader_type spatial;
 uniform sampler2D cor_tex : source_color, filter_linear_mipmap;
@@ -58,7 +60,7 @@ func largura() -> float:
 
 func limites() -> Rect2:
 	var c := BancadaPizza.LUGAR_PIZZA
-	return Rect2(c.x - RAIO * 1.05, c.z - RAIO * 1.05, RAIO * 2.1, RAIO * 2.1)
+	return Rect2(c.x - raio * 1.05, c.z - raio * 1.05, raio * 2.1, raio * 2.1)
 
 
 func vista() -> Array:
@@ -108,7 +110,7 @@ func comecar() -> void:
 				var m := ShaderMaterial.new()
 				m.shader = _shader
 				m.set_shader_parameter("mascara", _tex)
-				m.set_shader_parameter("raio", RAIO * 1.04)
+				m.set_shader_parameter("raio", raio * 1.04)
 				m.set_shader_parameter("centro", BancadaPizza.LUGAR_PIZZA)
 				m.set_shader_parameter("pra_bancada", bancada.global_transform.affine_inverse())
 				if base != null:
@@ -168,12 +170,12 @@ func andar(delta: float) -> void:
 		return
 	var c := BancadaPizza.LUGAR_PIZZA
 	var anda := veio.distance_to(ponta)
-	var pincel := (0.05 if _queijo() else 0.044) / RAIO
+	var pincel := (0.05 if _queijo() else 0.044) / raio
 	var passos := maxi(1, ceili(anda / 0.022))
 	var quanto := (delta * 1.7 + minf(anda, 0.09) * 24.0) / passos
 	for s in passos:
 		var p := veio.lerp(ponta, (s + 1.0) / passos) - c
-		var v := Vector2(p.x, p.z) / RAIO
+		var v := Vector2(p.x, p.z) / raio
 		for k in _vale:
 			var d := v.distance_to(_celula(k))
 			if d < pincel:
@@ -227,4 +229,4 @@ func largar() -> void:
 
 func demo() -> Array:
 	var c := BancadaPizza.LUGAR_PIZZA + Vector3(0, 0.02, 0)
-	return demo_passar(range(33).map(func(k): return c + Vector3(cos(k * TAU / 11.0), 0, sin(k * TAU / 11.0)) * RAIO * 0.92 * k / 32.0), 2.8)
+	return demo_passar(range(33).map(func(k): return c + Vector3(cos(k * TAU / 11.0), 0, sin(k * TAU / 11.0)) * raio * 0.92 * k / 32.0), 2.8)

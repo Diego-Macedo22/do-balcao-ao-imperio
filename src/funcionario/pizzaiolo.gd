@@ -90,7 +90,13 @@ func _montar() -> void:
 		f._faltou = ""
 		if ing in BancadaPizza.MIRAVEIS and f._erra():
 			b.proximo_desvio = Vector2.from_angle(f._rng.randf() * TAU) * f._rng.randf_range(0.03, 0.07)
-		b.escolher(ing)
+		if ing == "massa" and is_instance_valid(f.cliente) and f.cliente.pedido != null:
+			var seu := b.tamanho_massa  # o tamanho que o jogador deixou escolhido continua o dele
+			b.tamanho_massa = f.cliente.pedido.tamanho if f.cliente.pedido.tamanho != "" else "m"
+			b.escolher(ing)
+			b.tamanho_massa = seu
+		else:
+			b.escolher(ing)
 		_i += 1
 		_espera = float(f.funcao_dados.get("tempo_passo_pizza", 1.3)) * f._mult_oficio("preparo") * float(f.loja.fluxo.get("mult", 1.0))
 		return

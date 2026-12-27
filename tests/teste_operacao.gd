@@ -519,7 +519,7 @@ func _painel() -> void:
 	checar(gente[3]["turno"] == "manha", "mudou pra manhã")
 	_ache(pc, "Remanejar")[0].pressed.emit()
 	await _quadros(4)
-	checar(_ache(pc, "Para_").size() == 5 and _ache(pc, "Para_cozinheiro")[0].disabled and not _ache(pc, "Para_zelador")[0].disabled, "a lista mostra onde tem vaga")
+	checar(_ache(pc, "Para_").size() == Jogo.FUNCOES.size() - 1 and _ache(pc, "Para_cozinheiro")[0].disabled and not _ache(pc, "Para_zelador")[0].disabled, "a lista mostra onde tem vaga")
 	await _foto("remanejar")
 	_ache(pc, "Para_zelador")[0].pressed.emit()
 	await _quadros(4)

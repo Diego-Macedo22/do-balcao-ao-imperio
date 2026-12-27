@@ -200,6 +200,8 @@ func acao(j: Jogador) -> String:
 		var ing := str(j.segurando.get("ingrediente", "carne"))
 		if Pratos.DA_ESPERA.has(ing):
 			return Dados.t("acao_salsicha_na_bancada")
+		if str(j.segurando.get("ponto", "")) == "cru":
+			return "!" + Dados.t("arr_cru_na_bancada")
 		if str(j.segurando.get("ponto", "")) == "queimado":
 			return Dados.t("acao_carne_queimada_lixo") if ing == "carne" \
 				else Dados.t("acao_proteina_queimada_lixo", {"ing": Dados.nome_ingrediente(ing)})

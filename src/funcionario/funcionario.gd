@@ -829,6 +829,7 @@ func _preparar_chef(delta: float) -> void:
 		var janela: ObjetoLoja = loja.janela_entrega()
 		_ir(_ponto_de(janela) if janela != null else _ponto_de(loja.bancada), func():
 			if _cliente_valido(["esperando"]):
+				Embalagens.equipe(loja, _prato, cliente.pedido)
 				loja.deixar_lanche_pronto(_prato)
 				Carreira.fez(dados, "prato_chef")
 			_largar())
@@ -1148,7 +1149,9 @@ func _preparar(delta: float) -> void:
 	var destino := _ponto_de(janela) if janela != null else _ponto_de(loja.bancada)
 	_ir(destino, func():
 		if _cliente_valido(["esperando"]):
-			loja.deixar_lanche_pronto(_fazer_lanche())
+			var feito := _fazer_lanche()
+			Embalagens.equipe(loja, feito, cliente.pedido)
+			loja.deixar_lanche_pronto(feito)
 			Carreira.fez(dados, "lanche")
 			cliente.reservado = false
 		_largar())
@@ -1277,6 +1280,18 @@ func acao(_j: Jogador) -> String:
 func interagir(_j: Jogador) -> void:
 	if estado == "dormindo":
 		acordar()
+
+
+## Levou uma coisada na cabeça: para um instante, reclama e volta ao trabalho (e, se estava cochilando, acorda).
+func susto(forca: float) -> void:
+	if estado == "dormindo":
+		acordar()
+	_espera = maxf(_espera, 0.6 + 0.4 * forca)
+	Visuais.tocar_em("resmungo_surpreso", global_position + Vector3.UP * 1.4, -2.0)
+	Cara.zangar(_corpo, true)
+	get_tree().create_timer(2.5).timeout.connect(func():
+		if is_instance_valid(_corpo):
+			Cara.zangar(_corpo, false))
 
 
 func acordar() -> void:

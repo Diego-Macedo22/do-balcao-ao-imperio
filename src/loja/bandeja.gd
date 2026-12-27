@@ -83,6 +83,8 @@ static func visual_item(l: Dictionary) -> Node3D:
 	var v := LancheVisual.criar_do(l)
 	v.scale = Vector3.ONE * 0.4
 	raiz.add_child(v)
+	if l.has("embalagem"):  # o que acompanha está no pacote
+		return raiz
 	if str(l.get("fritas", "")) != "":
 		var f2 := Fritadeira.porcao_visual(str(l["fritas"]))
 		f2.scale = Vector3.ONE * 0.4

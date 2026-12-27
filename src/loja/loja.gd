@@ -56,6 +56,7 @@ var estacoes: Dictionary = {}  # id da peça -> EstacaoChef (a do Chef e as das 
 var _avisou_pizza := false
 var _avisou_estacao: Array = []
 var _avisou_chef := false
+var _avisou_viagem := false
 var maquina_bebida: MaquinaBebida  # a primeira estação de bebida (compatível com quem só usa uma)
 var maquinas_bebida: Array = []  # todas: refrigerante, café, liquidificador
 var estacoes_extras: Array = []  # VitrineExtras: estufa de salgados, vitrine de doces, freezer de sorvete
@@ -90,6 +91,9 @@ const ENERGIA_LAMPADA := 0.62  # à noite sobe, ao meio-dia quase some (Ceu.lamp
 var _luzes_teto: Array = []  # [OmniLight3D, MeshInstance3D da lâmpada]
 var _pocas: PocasDeLuz  # o claro das lâmpadas nos perfis sem luz de verdade
 var tutorial: Tutorial  # só na primeira partida
+var arremesso: Arremesso  # jogar coisas, bater com a vassoura e o taco
+var seguranca: Seguranca  # ladrões, arruaceiros, o Seu Bigode, câmeras e o vigia
+var casas: CasasCidade  # onde o personagem mora: portas na cidade e o interior
 var mundo_vivo: MundoVivo  # missões na rua, figurinhas e o evento do dia
 var dicas: Dicas  # as de depois: aparecem na hora em que cada coisa acontece
 var piso: ObjetoLoja  # chão de dentro (o módulo vem da reforma: piso_<id>)
@@ -137,6 +141,10 @@ func _ready() -> void:
 	jogador.rotation.y = PI  # olhando para o balcão
 	camera_jogo = CameraJogo.new()
 	camera_jogo.montar(self)
+	arremesso = Arremesso.new()
+	arremesso.montar(self)
+	seguranca = Seguranca.montar(self)
+	add_child(seguranca)
 	var persp := Perspectiva.new()  # tamanho das coisas em cada vista
 	persp.name = "Perspectiva"
 	persp.loja = self
@@ -157,6 +165,7 @@ func _ready() -> void:
 	mundo_vivo = MundoVivo.new()
 	mundo_vivo.loja = self
 	add_child(mundo_vivo)
+	casas = CasasCidade.new().montar(self)
 	if Jogo.dia == 0:
 		dia_zero = DiaZero.new()
 		add_child(dia_zero)
@@ -1008,6 +1017,8 @@ func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
 		estacoes[obj.id_peca] = obj
 	if obj.has_method("preparar"):
 		obj.preparar()
+	if obj is CaixaRegistradora:
+		Caderninho.por_ao_lado(obj)
 	if obj.find_children("*", "AnimationPlayer", true, false).is_empty():
 		MalhaLeve.aplicar(obj.visual)
 	return obj
@@ -1208,6 +1219,8 @@ func _nova_peca(script: String) -> ObjetoLoja:
 		"vitrine_extras": return VitrineExtras.new()
 		"decoracao_viva": return DecoracaoViva.new()
 		"decoracao_imperio": return DecoracaoImperio.new()
+		"peca_seguranca": return PecaSeguranca.new()
+		"estacao_embalagem": return EstacaoEmbalagem.new()
 		"porta_parede": return PortaParede.new()
 		"janela_entrega": return JanelaEntrega.new()
 		"prateleira_cozinha": return PrateleiraCozinha.new()
@@ -1568,7 +1581,8 @@ func ponto_espera(i: int) -> Vector3:
 func _criar_funcionario(dados_f: Dictionary) -> void:
 	if str(dados_f.get("funcao", "")) == "entregador":
 		return  # o entregador fica lá fora, com a moto (Delivery)
-	var f := novo_funcionario(str(dados_f.get("funcao", "cozinheiro")))
+	var cargo := str(dados_f.get("funcao", "cozinheiro"))
+	var f: Funcionario = Vigia.new() if cargo == "vigia" else novo_funcionario(cargo)  # o vigia é igual em toda loja
 	f.name = "Funcionario"
 	add_child(f)
 	f.preparar(self, dados_f)
@@ -1739,6 +1753,8 @@ func _no_idioma() -> void:
 func motivo_obra() -> String:
 	if modo_obra != null or tem_tela_aberta():
 		return "obra_ja_aberta"
+	if casas != null and casas.dentro():
+		return "casa_obra_aqui"
 	if jogador.moto != null:
 		return "aviso_moto_mao"
 	if not jogador.mao_vazia():
@@ -1975,6 +1991,7 @@ func _comendo_ja(k: int) -> void:
 func passar_pra_equipe() -> Dictionary:
 	if Jogo.fase != "aberta":
 		return {"sujeira": sujeiras.size()}
+	seguranca.limpar()
 	for l in lanches_prontos.duplicate():  # prato pronto na janela: entregue
 		if is_instance_valid(l):
 			for c: Cliente in esperando.duplicate():
@@ -2220,7 +2237,7 @@ func _process(delta: float) -> void:
 				_proximo_cliente = maxf(_proximo_cliente, 1.0)
 			_eventos_do_dia()
 			if _proximo_cliente <= 0.0:
-				_proximo_cliente = intervalo_clientes() * DiaEspecial.mult_intervalo(fracao_do_dia()) * _rng.randf_range(0.8, 1.2)
+				_proximo_cliente = intervalo_clientes() * DiaEspecial.mult_intervalo(fracao_do_dia()) * Bairro.mult_intervalo() * Bigode.mult_intervalo(self) * _rng.randf_range(0.8, 1.2)
 				var cabe := max_clientes()
 				if tutorial != null and is_instance_valid(tutorial):
 					cabe = 1  # no tutorial, um cliente de cada vez
@@ -2309,7 +2326,11 @@ func _terminar_dia() -> void:
 	hora_da_limpeza = false
 	if modo_obra != null:
 		modo_obra.fechar()  # o balanço vem com a loja de pé
+	seguranca.limpar()
 	recolher_dinheiro_restante()
+	var emb := Embalagens.estacao(self)
+	if emb != null:
+		emb._limpar()
 	var n := sujeiras.size()
 	if n > 0:
 		Jogo.penalizar_reputacao(n * float(Dados.cfg("penalidade_reputacao_sujeira_noite", 0.08)))
@@ -2361,7 +2382,9 @@ func _novo_cliente() -> void:
 	for outro in clientes:
 		if is_instance_valid(outro) and not outro.fixo.is_empty():
 			presentes.append(str(outro.fixo.get("id", "")))
-	var fixo := ClientesFixos.sortear(_rng, Jogo.nivel, Jogo.dia, Jogo.fixos, presentes) if proximo_fixo == "" else ClientesFixos.por_id(proximo_fixo)
+	var fixo := Bairro.quem_vem(self, _rng, presentes) if proximo_fixo == "" else Bairro.fixo(proximo_fixo)  # quem combinou de voltar
+	if fixo.is_empty():
+		fixo = ClientesFixos.sortear(_rng, Jogo.nivel, Jogo.dia, Jogo.fixos, presentes + Bairro.ausentes())
 	proximo_fixo = ""
 	if fixo.is_empty():
 		var parente := Escola.quem_volta(_rng, presentes, self)
@@ -2381,6 +2404,7 @@ func _novo_cliente() -> void:
 		var voltou := float(Jogo.fixos.get(id_fixo, {}).get("ultima_nota", 0.0)) >= 4.0
 		pedido = ClientesFixos.pedido(fixo, Dados.ramo(Jogo.ramo), _rng, fritadeira != null,
 			receitas, sabores_disponiveis(), voltou)
+		Bairro.ajustar_pedido(pedido, fixo, _rng, self, receitas)  # o costume dele e o que ele tem pra dizer
 		Jogo.registrar_fixo(id_fixo)
 		var chegou := Dados.t("aviso_fixo_chegou", {"nome": fixo.get("nome", "")})
 		Visuais.ler_sem_travar(ClientesFixos.caminho_retrato(fixo), func(t): Eventos.avisar_retrato(chegou, t as Texture2D))
@@ -2398,6 +2422,9 @@ func _novo_cliente() -> void:
 		Escola.ajustar(pedido)
 		if pedido.resumo() != antes and fixo.is_empty():
 			pedido.fala = pedido._montar_fala(_rng, Dados.clientes)
+	var da_rede := RedeVaral.quem_vem(_rng, receitas) if fixo.is_empty() and not _critico_vem else {}
+	if not da_rede.is_empty():  # leu no Varal e veio
+		pedido = RedeVaral.pedido(da_rede, self, _rng, pedido)
 	var critico := _critico_vem and fixo.is_empty()
 	if critico:
 		_critico_vem = false
@@ -2410,6 +2437,8 @@ func _novo_cliente() -> void:
 
 ## Um cliente entra na loja com esse pedido e vai pra fila.
 func _entrar(pedido: Pedido, tipo: String, fixo: Dictionary, critico := false) -> Cliente:
+	if not fixo.has("familia") and not Escola.ativa():
+		Embalagens.ajustar(self, pedido, _rng, false, not critico)
 	var c := Cliente.new()
 	c.name = "Cliente%d" % _numero_cliente
 	c.fixo = fixo
@@ -2420,6 +2449,7 @@ func _entrar(pedido: Pedido, tipo: String, fixo: Dictionary, critico := false) -
 	c.paciencia_max /= pow(Jogo.preco_mult, 1.2)
 	c.paciencia_max *= Charme.mult_paciencia(charme_estrelas())  # loja bonita: o cliente espera mais feliz
 	c.paciencia_max *= Charme.mult_paciencia_local(decoracao_balcao())  # balcão enfeitado: a fila espera com calma
+	c.paciencia_max *= Bairro.mult_paciencia(str(fixo.get("id", "")))  # amigo da casa espera melhor
 	c.paciencia_max *= DiaEspecial.mult_paciencia()  # chuva: mais paciência; boato do rival: menos
 	var ritmo := Ritmo.mult_paciencia(pedido)  # iniciante, prato comprido e prato novo: mais tempo
 	c.paciencia_max *= ritmo
@@ -2590,6 +2620,10 @@ func anotar_pedido(c: Cliente, quem: String) -> void:
 		elif PratosChef.eh_receita(c.pedido.receita) and not _avisou_chef:
 			_avisou_chef = true
 			Eventos.avisar(Dados.t("aviso_chef_novo"), "bom")
+	if c.pedido.viagem and not _avisou_viagem:  # a primeira vez: onde se embala
+		_avisou_viagem = true
+		Eventos.avisar(Dados.t("emb_aviso_primeira", {"nome": Embalagens.nome(Embalagens.certa_do_pedido(c.pedido))}), "bom")
+	Bairro.no_balcao(self, c)  # veio acertar o fiado?
 	Visuais.tocar("anotar")
 	_atualizar_filas()
 	Eventos.pedidos_mudaram.emit()
@@ -2607,7 +2641,8 @@ func lanche_entregue(c: Cliente, vai_pagar: bool, lanche: Dictionary = {}) -> vo
 	if vai_pagar:
 		Visuais.tocar_em("pedido_entregue", c.global_position + Vector3.UP, -1.0)
 		# paga deixando o dinheiro no balcão, na frente de onde recebeu, e vai embora
-		deixar_dinheiro(c.global_position, float(c.pagamento.get("valor", 0.0)), float(c.pagamento.get("gorjeta", 0.0)))
+		if not c.pagamento.has("fiado"):
+			deixar_dinheiro(c.global_position, float(c.pagamento.get("valor", 0.0)), float(c.pagamento.get("gorjeta", 0.0)))
 		if professor() == null and _rng.randf() < float(Dados.cfg("chance_sujeira_por_cliente", 0.5)):  # numa lição, a sujeira vem na hora dela
 			criar_sujeira()
 	c.sair()
@@ -2841,7 +2876,7 @@ const CHANCE_ANDAR_CIMA := 0.3
 func reservar_assento(c: Cliente) -> bool:
 	if not c.assento.is_empty():
 		return true
-	if not bool(Dados.cfg("comer_na_mesa", true)):
+	if not bool(Dados.cfg("comer_na_mesa", true)) or (c.pedido != null and c.pedido.viagem):
 		return false
 	var opcoes: Array = []
 	for o in pecas:
@@ -2924,6 +2959,9 @@ func servir_na_mesa(c: Cliente, lanche: Dictionary) -> PratoNaMesa:
 			return null
 		lanche = lanche.duplicate()
 		lanche.erase("bebida")  # só cabe o prato: a bebida fica junto, sem quadrado próprio
+	if lanche.has("embalagem"):  # veio embalado e ele come aqui: abre em cima da mesa
+		lanche = lanche.duplicate()
+		lanche.erase("embalagem")
 	var p := PratoNaMesa.new()
 	p.name = "Prato%d" % c.numero
 	add_child(p)

@@ -10,6 +10,7 @@ var modo: ModoBancada  # câmera em cima da bancada de pizza e os potinhos 3D
 var palco: PalcoMini  # cortando a pizza (MiniCortePizza)
 var _ui: Dictionary = {}  # cartões e botões em volta da bancada (LayoutBancada)
 var _bt_oregano: Button
+var _bt_tamanho: Button
 var _bt_cortar: Button
 var _bt_forno: Button
 var _bt_servir: Button
@@ -35,6 +36,7 @@ func montar() -> void:
 	_ui = LayoutBancada.criar(self, bancada, true)
 	(_ui["receita"] as PainelReceita).trocar.connect(_trocar_ticket)
 	var lado: VBoxContainer = _ui["lado"]
+	_bt_tamanho = LayoutBancada.acao("", _on_tamanho, Tema.DESTAQUE, lado, "tam_m")
 	_bt_oregano = LayoutBancada.acao(Dados.t("pizza_oregano"), func(): bancada.por_oregano(), Tema.DESTAQUE, lado, "oregano")
 	_bt_cortar = LayoutBancada.acao(Dados.t("pizza_cortar"), _on_cortar, Tema.DESTAQUE, lado, "acao_cortar")
 	_bt_lixo = LayoutBancada.acao(Dados.t("montagem_lixo"), _on_lixo, Color(), lado, "acao_lixo")
@@ -59,6 +61,12 @@ func _process(_delta: float) -> void:
 	(_ui["receita"] as PainelReceita).atualizar(tickets[_indice_ticket] if not tickets.is_empty() else null, tickets.size())
 	var forno: FornoPizza = loja.forno_pizza
 	_bt_oregano.visible = bancada.assada()
+	_bt_tamanho.visible = not bancada.assada() and Embalagens.estacao(loja) != null
+	if _bt_tamanho.visible:
+		var t := bancada.tamanho_massa if bancada.pizza.is_empty() else Embalagens.tamanho(bancada.pizza)
+		_bt_tamanho.disabled = not bancada.pode_tamanho()
+		_bt_tamanho.text = Dados.t("emb_bt_tamanho", {"t": Embalagens.letra(t)})
+		Tema.por_icone(_bt_tamanho, "tam_" + t, 56)
 	_bt_cortar.visible = bancada.assada()
 	_bt_oregano.disabled = not bancada.pode_oregano()
 	_bt_cortar.disabled = not bancada.pode_cortar()
@@ -99,6 +107,12 @@ func _trocar_ticket(d: int) -> void:
 
 func _on_ingrediente(ing: String) -> void:
 	bancada.escolher(ing)
+
+
+func _on_tamanho() -> void:
+	var t := bancada.tamanho_massa if bancada.pizza.is_empty() else Embalagens.tamanho(bancada.pizza)
+	bancada.por_tamanho(Embalagens.TAMANHOS[(Embalagens.TAMANHOS.find(t) + 1) % 3])
+	Visuais.tocar("espalha_crepe", -6.0)
 
 
 func _on_lixo() -> void:

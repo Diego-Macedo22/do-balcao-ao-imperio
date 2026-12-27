@@ -1,0 +1,78 @@
+{
+ "_doc": "O Varal, a rede do bairro (src/social/rede_varal.gd). fatos: quem publica (viu = quem estava olhando, dono = a pessoa do fato, nome = quem recebeu, vitima, viz = vizinhança, bigode, ladrao), h = humor (bom, ruim, rival, papo), peso 1 a 3 (1 só entra em dia calmo), seg = seguidores, calor = quanto a rua se anima (-1 a 1), chance, curioso = traz alguém pra ver. respostas: o que cada tom faz. Tudo tem teto por dia e esfria sozinho.",
+ "regras": {
+  "guarda": 40, "por_dia": {"1": 4, "2": 6, "3": 8}, "publicar_dia": 2, "responder_dias": 2, "seguidores_inicio": 12, "seguidores_dia": 30, "reputacao_dia": 0.05,
+  "esfria": 0.5, "calor_vale": 0.05, "fama_vale": 0.05, "fama_de": 25, "fama_cheia": 2500, "promo_vale": 0.05, "teto_mais": 0.12, "teto_menos": 0.05,
+  "descontos": [10, 20, 30], "promo_chance": 0.4, "promo_base": 2, "visita_chance": 0.4, "cansa_dias": 3,
+  "nota_otima": 4.85, "nota_ruim": 2.2, "chance_otima": 0.12, "chance_ruim": 0.6, "selfie_nota": 4.4, "selfie_base": 0.05, "selfie_por_estrela": 0.02, "bigode_copia": 0.5
+ },
+ "vizinhos": {"filo": "#B5475A", "alcides": "#4C7A9C", "val": "#C77D2E", "kombi": "#D9A514", "bloco": "#6B7280", "tonho": "#3E8A5E", "ivete": "#7B4BB7", "gato": "#5B4636"},
+ "fatos": {
+  "furto_evitado": {"quem": "viu", "h": "bom", "peso": 2, "seg": 3, "calor": 0.06},
+  "ladrao_derrubado": {"quem": "viu", "h": "bom", "peso": 3, "seg": 8, "calor": 0.15, "curioso": true},
+  "ladrao_pego": {"quem": "viu", "h": "bom", "peso": 3, "seg": 6, "calor": 0.12, "curioso": true},
+  "roubo": {"quem": "viz", "h": "papo", "peso": 2, "seg": 0, "calor": -0.08},
+  "ladrao_devolveu": {"quem": "ladrao", "h": "bom", "peso": 2, "seg": 5, "calor": 0.08},
+  "bagunca": {"quem": "viz", "h": "ruim", "peso": 1, "seg": 0, "calor": -0.05},
+  "bigode_desmascarado": {"quem": "viu", "h": "bom", "peso": 3, "seg": 8, "calor": 0.12, "curioso": true},
+  "bigode_pego": {"quem": "viu", "h": "bom", "peso": 3, "seg": 8, "calor": 0.12},
+  "bigode_recusado": {"quem": "viz", "h": "papo", "peso": 2, "seg": 3, "calor": 0.05},
+  "bigode_boato": {"quem": "bigode", "h": "rival", "peso": 3, "seg": 0, "calor": -0.05, "ref": "big"},
+  "receita_copiada": {"quem": "bigode", "h": "rival", "peso": 2, "seg": 1, "calor": 0.0},
+  "sabotagem": {"quem": "viz", "h": "papo", "peso": 2, "seg": 1, "calor": 0.0},
+  "copia_estragada": {"quem": "viz", "h": "papo", "peso": 2, "seg": 4, "calor": 0.06},
+  "pancada_inocente": {"quem": "vitima", "h": "ruim", "peso": 2, "seg": 1, "calor": -0.08},
+  "coisa_voou": {"quem": "viz", "h": "bom", "peso": 1, "seg": 2, "calor": 0.03, "chance": 0.5},
+  "veiculo_voou": {"quem": "viu", "h": "bom", "peso": 3, "seg": 8, "calor": 0.12, "curioso": true},
+  "arremesso_longo": {"quem": "viu", "h": "bom", "peso": 1, "seg": 3, "calor": 0.05, "chance": 0.6},
+  "fiado_dado": {"quem": "dono", "h": "bom", "peso": 2, "seg": 2, "calor": 0.04},
+  "fiado_pago": {"quem": "dono", "h": "bom", "peso": 1, "seg": 1, "calor": 0.03},
+  "fiado_calote": {"quem": "viz", "h": "papo", "peso": 1, "seg": 1, "calor": 0.0},
+  "apelido": {"quem": "dono", "h": "bom", "peso": 3, "seg": 3, "calor": 0.05},
+  "boato": {"quem": "viz", "h": "bom", "peso": 3, "seg": 1, "calor": 0.0},
+  "amizade": {"quem": "dono", "h": "bom", "peso": 3, "seg": 4, "calor": 0.06},
+  "casa_nova": {"quem": "viz", "h": "papo", "peso": 2, "seg": 2, "calor": 0.0},
+  "casa_decorada": {"quem": "viz", "h": "papo", "peso": 2, "seg": 3, "calor": 0.0},
+  "pacote_entregue": {"quem": "viz", "h": "bom", "peso": 1, "seg": 1, "calor": 0.03, "chance": 0.4},
+  "pacote_perdido": {"quem": "viz", "h": "ruim", "peso": 2, "seg": 0, "calor": -0.06},
+  "correio_elogio": {"quem": "viz", "h": "bom", "peso": 2, "seg": 3, "calor": 0.06},
+  "embalagem_dobrada": {"quem": "nome", "h": "ruim", "peso": 2, "seg": 0, "calor": -0.05, "chance": 0.7},
+  "embalagem_nota10": {"quem": "nome", "h": "bom", "peso": 2, "seg": 3, "calor": 0.05, "chance": 0.6}
+ },
+ "daqui": {
+  "aval_otimo": {"h": "bom", "peso": 2, "seg": 3, "calor": 0.06},
+  "aval_ruim": {"h": "ruim", "peso": 3, "seg": -1, "calor": -0.08},
+  "selfie": {"h": "bom", "peso": 3, "seg": 5, "calor": 0.08},
+  "promo_veio": {"h": "bom", "peso": 2, "seg": 2, "calor": 0.04},
+  "alta": {"h": "bom", "peso": 2, "seg": 1, "calor": 0.04},
+  "chuva": {"h": "papo", "peso": 2, "seg": 0, "calor": 0.0},
+  "rush": {"h": "papo", "peso": 2, "seg": 0, "calor": 0.0},
+  "festival": {"h": "papo", "peso": 2, "seg": 0, "calor": 0.0},
+  "rival_promocao": {"h": "rival", "peso": 2, "seg": 0, "calor": 0.0},
+  "rival_boato": {"h": "rival", "peso": 3, "seg": 0, "calor": 0.0, "ref": "jog"},
+  "rival_fechado": {"h": "rival", "peso": 2, "seg": 0, "calor": 0.0},
+  "rival_copia": {"h": "rival", "peso": 2, "seg": 0, "calor": 0.0}
+ },
+ "respostas": {
+  "papo": {
+   "simpatico": {"seg": 1, "calor": 0.03, "rep": 0.005},
+   "engracado": {"seg": 3, "calor": 0.02},
+   "atravessado": {"seg": 1, "calor": -0.04, "rep": -0.005}
+  },
+  "bom": {
+   "simpatico": {"seg": 1, "calor": 0.04, "rep": 0.01, "vinculo": 0.3},
+   "engracado": {"seg": 4, "calor": 0.03},
+   "atravessado": {"seg": 1, "calor": -0.06, "rep": -0.01, "vinculo": -0.5}
+  },
+  "ruim": {
+   "simpatico": {"seg": 1, "calor": 0.05, "rep": 0.02, "vinculo": 0.5, "boato": 0.4, "volta": true},
+   "engracado": {"seg": 4, "calor": 0.03, "boato": 0.6, "risco": 0.35},
+   "atravessado": {"seg": 3, "calor": -0.1, "rep": -0.02, "vinculo": -0.5, "boato": 1.25}
+  },
+  "rival": {
+   "simpatico": {"seg": 1, "calor": 0.03, "rep": 0.01, "rancor": -1, "boato": 0.5},
+   "engracado": {"seg": 5, "calor": 0.05, "boato": 0.6},
+   "atravessado": {"seg": 6, "calor": 0.02, "rancor": 1}
+  }
+ }
+}

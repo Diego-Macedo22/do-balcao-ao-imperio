@@ -47,6 +47,9 @@ func _textos() -> void:
 	print("Textos sem \\n escrito")
 	for arq in ["ptbr", "en", "es"]:
 		var t: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/textos_%s.json" % arq))
+		for m in DirAccess.get_files_at("res://data/textos"):  # e os dos módulos
+			if m.ends_with("_%s.json" % arq):
+				t.merge(JSON.parse_string(FileAccess.get_file_as_string("res://data/textos/" + m)))
 		var ruins := t.keys().filter(func(k): return str(t[k]).contains("\\") or str(t[k]).to_lower().contains("/n "))
 		checar(ruins.is_empty(), "%s: nenhum texto com barra-n %s" % [arq, ruins])
 		var faltam: Array = []
@@ -184,7 +187,7 @@ func _contratar_demitir() -> void:
 	var rng := RandomNumberGenerator.new()
 	for f in Jogo.FUNCOES:
 		Jogo.contratar(Jogo.gerar_candidato(rng, f))
-	checar(loja.funcionarios_nos.size() == 5 and Jogo.funcionarios.size() == 6 and loja.delivery.ativo(), "seis contratados (o entregador fica lá fora)")
+	checar(loja.funcionarios_nos.size() == Jogo.FUNCOES.size() - 1 and Jogo.funcionarios.size() == Jogo.FUNCOES.size() and loja.delivery.ativo(), "um de cada cargo contratado (o entregador fica lá fora)")
 	await _esperar(0.2)
 	for f in Jogo.funcionarios.duplicate():
 		Jogo.demitir(f)

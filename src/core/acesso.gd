@@ -7,12 +7,14 @@ extends Node
 ## - cores: para daltônicos. O "bom" vira azul (Mira, barras, balões) e as instruções passam a dizer azul (Dados);
 ## - calma: menos movimento. Sem confete, tremida, balanço nem lente que abre na corrida; as janelas só aparecem;
 ## - legendas: o que o som avisa também aparece escrito, com a direção (LegendaSom);
+## - confusao: ladrões, arruaceiros e o Seu Bigode: normal, pouca (metade dos dias) ou nenhuma (Seguranca);
 ## - botoes: tamanho dos controles de toque; olhar: velocidade da câmera (mouse, dedo e analógico).
 
 signal mudou(opcao: String)
 
-const PADRAO := {"texto": 0, "contraste": false, "cores": false, "calma": false, "legendas": false, "botoes": 0, "olhar": 1.0}
+const PADRAO := {"texto": 0, "contraste": false, "cores": false, "calma": false, "legendas": false, "botoes": 0, "confusao": 0, "olhar": 1.0}
 const TEXTOS := [1.0, 1.15, 1.3]  # normal, grande, muito grande
+const CONFUSAO := [1.0, 0.4, 0.0]  # normal, pouca, nenhuma
 const BOTOES := [1.0, 1.2]  # normais, grandes
 const OLHAR := Vector2(0.4, 2.0)
 
@@ -36,6 +38,7 @@ func _valido(k: String, v: Variant) -> Variant:
 	match k:
 		"texto": return clampi(int(v), 0, TEXTOS.size() - 1) if v is int or v is float else 0
 		"botoes": return clampi(int(v), 0, BOTOES.size() - 1) if v is int or v is float else 0
+		"confusao": return clampi(int(v), 0, CONFUSAO.size() - 1) if v is int or v is float else 0
 		"olhar": return clampf(float(v), OLHAR.x, OLHAR.y) if v is int or v is float else 1.0
 	return v if v is bool else PADRAO[k]
 
@@ -69,6 +72,8 @@ var escala_texto: float:
 	get: return TEXTOS[_valores["texto"]]
 var escala_botoes: float:
 	get: return BOTOES[_valores["botoes"]]
+var confusao: float:
+	get: return CONFUSAO[_valores["confusao"]]
 var olhar: float:
 	get: return _valores["olhar"]
 var contraste: bool:

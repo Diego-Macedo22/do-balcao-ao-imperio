@@ -178,6 +178,11 @@ static func acompanhamentos(p: Pedido, b: Node) -> Array:
 	if p.pedacos > 0:
 		saida.append({"icone": "acao_cortar", "nome": Dados.t("corte_titulo", {"n": p.pedacos}), "n": p.pedacos,
 			"feito": b is BancadaPizza and not b.pizza.is_empty() and CortePizza.contar(CortePizza.cortes(b.pizza)) == p.pedacos})
+	if p.tamanho != "":
+		saida.append({"icone": "tam_" + p.tamanho, "nome": Dados.t("emb_tam_" + p.tamanho),
+			"feito": b is BancadaPizza and not b.pizza.is_empty() and Embalagens.tamanho(b.pizza) == p.tamanho})
+	if p.viagem:
+		saida.append({"icone": "pra_viagem", "nome": Dados.t("emb_viagem"), "feito": false})
 	if p.bebida != "":
 		saida.append({"icone": MaquinaBebida.icone(p.bebida), "nome": MaquinaBebida.nome(p.bebida), "feito": b != null and b.bebida == p.bebida})
 	if p.extra != "":
