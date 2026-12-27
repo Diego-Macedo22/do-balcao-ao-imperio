@@ -11,6 +11,7 @@ extends Tutorial
 ## Enquanto ele está na loja: o relógio espera (ate_que_horas), só entra quem ele chama, a comida não queima (Escola.segura_fogo).
 
 const FIM := 6.0  # s
+const LARGO_TOQUE := 500.0
 const TRAVOU := 13.0  # s parado num passo até o professor voltar a ajudar quem está tentando sozinho
 ## passo -> [gesto, de, para] do DemoPasso ("@" = o desenho do ingrediente do passo, "&" = a cara da visita)
 const DEMOS := {"andar": ["andar"], "conhecer_bancada": ["ir", "", "hamburguer"], "conhecer_chapa": ["ir", "", "acao_chapa"], "conhecer_balcao": ["ir", "", "bloquinho"],
@@ -60,6 +61,10 @@ func _ready() -> void:
 
 func _montar_cartao() -> void:
 	super()
+	if Jogo.usar_toque():  # mais largo e mais baixo: o direcional fica embaixo dele
+		_cartao.custom_minimum_size.x = LARGO_TOQUE
+		_cartao.offset_right = _cartao.offset_left + LARGO_TOQUE
+		_pular.custom_minimum_size.y = 44.0
 	_capitulo = Tema.rotulo("", 16, Tema.fraco(0.8))
 	var topo := _titulo.get_parent()
 	var v := VBoxContainer.new()
@@ -70,9 +75,14 @@ func _montar_cartao() -> void:
 	_titulo.reparent(v)
 	_icone.custom_minimum_size = Vector2(68, 68)
 	_demo = DemoPasso.new()
+	if Jogo.usar_toque():
+		_demo.custom_minimum_size.y = 68.0
 	var corpo := _texto.get_parent()
 	corpo.add_child(_demo)
 	corpo.move_child(_demo, _texto.get_index() + 1)
+	if Jogo.usar_toque():  # do lado do retrato: duas linhas de texto não aumentam o cartão
+		_texto.custom_minimum_size.x = 380.0
+		_texto.reparent(v)
 	_ok.visible = false
 
 
@@ -159,8 +169,8 @@ func _depois_de_servir() -> Dictionary:
 	if is_instance_valid(cliente) and cliente.estado == "comendo":
 		return {"id": "comendo", "alvo": null}
 	for d in loja.dinheiros:
-		if is_instance_valid(d) and (j.mao_vazia() or j.segura("dinheiro")):
-			return {"id": "dinheiro", "alvo": d}
+		if is_instance_valid(d):  # de mão cheia, primeiro guarda o que tem nela
+			return {"id": "dinheiro", "alvo": d} if j.mao_vazia() else GuiaPedido.mao_cheia(loja)
 	if str(v.get("licao", "")) in ["mesa", "fritas"] and is_instance_valid(loja.pia):
 		if j.segura("louca"):
 			return {"id": "pia", "alvo": loja.pia}
@@ -268,7 +278,7 @@ func _mostrar_mao(alvo: Variant, livre: bool, delta: float) -> void:
 		_mao.esconder()
 		return
 	if _id == "andar":
-		var p := Vector2(190, loja.hud.size.y - 150.0)
+		var p: Vector2 = loja.hud._toque.centro_joy()
 		_mao.mostrar([p, p + Vector2(0, -80)], null, false, delta)
 		return
 	var j := loja.jogador

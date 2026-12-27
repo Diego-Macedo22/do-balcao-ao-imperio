@@ -126,7 +126,8 @@ func _recado_do_cliente() -> void:
 		trabalho = Servicos.criar(id)
 		_jogar(), Tema.SUCESSO, Vector2(300, 70), 24).name = "Aceitar"
 	AppKit.botao(h, Dados.t("of_ver_encomendas"), func():
-		cliente.reservado = false
+		if cliente != null and is_instance_valid(cliente):  # dois toques seguidos, ou ele já foi embora
+			cliente.reservado = false
 		cliente = null
 		_lista(), Tema.CREME, Vector2(300, 70), 20)
 

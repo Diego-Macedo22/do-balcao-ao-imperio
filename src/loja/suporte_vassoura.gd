@@ -69,12 +69,21 @@ func atualizar() -> void:
 	tem_vassoura = not fora.has("vassoura")
 
 
+## O suporte foi embora (vendido, trocado): o que ele pendurou fora dele vai junto.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for g in _ganchos.values():
+			if is_instance_valid(g) and not is_ancestor_of(g):
+				g.queue_free()
+
+
 ## A bandeja fica em pé no andar de cima da prateleira da cozinha (pedido do Diego); sem prateleira, no canto.
 const NA_PRATELEIRA := Vector3(0.0, 1.46, 0.0)
 
 
 func _onde(id: String) -> Node3D:
-	if id == "bandeja_garcom" and loja != null:
+	# só o suporte da loja usa a prateleira: a amostra da obra deixava uma bandeja lá, e mirar nela fechava o jogo
+	if id == "bandeja_garcom" and loja != null and (not is_instance_valid(loja.suporte_vassoura) or loja.suporte_vassoura == self):
 		for o in loja.pecas:
 			if is_instance_valid(o) and o is PrateleiraCozinha and not o.is_queued_for_deletion() and o.is_inside_tree():
 				return o

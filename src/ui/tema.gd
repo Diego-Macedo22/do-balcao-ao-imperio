@@ -98,6 +98,9 @@ static func letra(c: Control, base: int) -> void:
 
 const FONTE := "res://assets/ui/fontes/fredoka_600.woff2"
 const FONTE_TITULO := "res://assets/ui/fontes/fredoka_700.woff2"
+## Setas, lápis, notas, letras do vietnamita e os poucos emojis dos balões (🔧 📋 🚚…): a Fredoka não tem, e
+## cada celular desenhava do seu jeito, ou nem desenhava. Sinal novo num texto entra aqui também.
+const RESERVAS := ["res://assets/ui/fontes/reserva_sinais.woff2", "res://assets/ui/fontes/reserva_emoji.ttf"]
 const PROFUNDIDADE := 6  # px da "lateral" do botão; apertado ele afunda isso
 
 
@@ -114,7 +117,11 @@ static func fonte(titulo := false) -> Font:
 		return ThemeDB.fallback_font
 	var f: Font = load(c)
 	if f.fallbacks.is_empty():
-		f.fallbacks = [fonte_sinais()]
+		var reserva: Array[Font] = [fonte_sinais()]
+		for r in RESERVAS:
+			if ResourceLoader.exists(r):
+				reserva.append(load(r))
+		f.fallbacks = reserva
 	return f
 
 

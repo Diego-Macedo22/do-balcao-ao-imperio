@@ -132,6 +132,9 @@ func _aulas() -> void:
 	_detalhe.add_child(Tema.titulo(Dados.t("aulas_titulo"), 30))
 	for id: String in Escola.pra_rever(loja):
 		var b := Tema.botao("%s  ·  %s" % [Dados.t("aula_fam_" + id), Escola.nome(id)], func():
+			if not Escola.da_pra_servir(id, loja):  # sem ingrediente ela nunca começaria
+				Eventos.avisar(Dados.t("aulas_falta", {"nome": Escola.nome(id)}), "ruim")
+				return
 			loja.aula_pedida = id
 			Eventos.avisar(Dados.t("aulas_vem", {"nome": Escola.nome(id)}))
 			fechar(), Vector2(560, 58))

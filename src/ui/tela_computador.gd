@@ -342,7 +342,9 @@ func _montar_moveis() -> void:
 	_detalhe = Vitrine.new(Vector2i(300, 250))
 	_detalhe.girando = true
 	moldura.add_child(_detalhe)
-	moldura.gui_input.connect(func(e): _detalhe.arrastar(e))
+	moldura.gui_input.connect(func(e):
+		if is_instance_valid(_detalhe):  # fechando a tela, o dedo ainda pode estar aqui
+			_detalhe.arrastar(e))
 	_det_caixa = moldura
 	_det_nome = Tema.titulo("", 26, Tema.TEXTO)
 	_det_nome.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

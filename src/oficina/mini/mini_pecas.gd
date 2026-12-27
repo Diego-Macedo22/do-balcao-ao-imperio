@@ -132,6 +132,8 @@ func soltar() -> void:
 	var x: Dictionary = _fila[i]
 	var no: Node3D = x["no"]
 	var alvo := _destino(x)
+	# vale onde o dedo soltou: a peça vem atrás dele, e num arrasto rápido (ou celular lento) ainda estava no caminho
+	no.position = Vector3(ponta.x + _desvio.x, no.position.y, ponta.z + _desvio.z)
 	var d := Vector2(no.position.x - alvo.x, no.position.z - alvo.z).length()
 	var encaixe := alvo.is_equal_approx(x["casa"].origin)
 	if encaixe and d > 0.085 or (not encaixe and Vector2(no.position.x - x["casa"].origin.x, no.position.z - x["casa"].origin.z).length() < 0.12):

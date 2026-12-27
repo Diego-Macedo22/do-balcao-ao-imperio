@@ -161,12 +161,13 @@ static func pedido(id: String) -> Pedido:
 
 
 ## Depois das lições, a família volta de vez em quando como freguesa (e lembra do primeiro dia). "" = hoje não.
-static func quem_volta(rng: RandomNumberGenerator, presentes: Array) -> String:
+static func quem_volta(rng: RandomNumberGenerator, presentes: Array, loja: Node = null) -> String:
 	var cfg: Dictionary = Dados.familia.get("volta", {})
 	if not ativa() or Jogo.dia < int(cfg.get("a_partir_do_dia", 4)) or rng.randf() >= float(cfg.get("chance", 0.1)):
 		return ""
 	var vieram: Dictionary = estado().get("voltou", {})
-	var livres := visitas().map(func(v): return str(v["id"])).filter(func(id): return feita(id) and int(vieram.get(id, 0)) != Jogo.dia and not presentes.has("fam_" + id))
+	var livres := visitas().map(func(v): return str(v["id"])).filter(func(id): return feita(id) and int(vieram.get(id, 0)) != Jogo.dia and not presentes.has("fam_" + id) \
+		and (loja == null or (da_pra_servir(id, loja) and (not visita(id).has("precisa") or _tem(loja, str(visita(id)["precisa"]))))))  # nunca pede o que a loja não tem
 	if livres.is_empty():
 		return ""
 	var id: String = livres[rng.randi() % livres.size()]

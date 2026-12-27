@@ -1342,6 +1342,23 @@ func _teste_ferramentas() -> void:
 	var painel := loja.suporte_vassoura
 	checar(painel._ganchos.size() == 3 and painel._ganchos.has("vassoura") and painel._ganchos.has("balde_esfregao"), "no começo o canto de limpeza tem a vassoura e o balde com pano")
 	checar(painel._ganchos.has("bandeja_garcom") and painel._ganchos["bandeja_garcom"].get_parent() is PrateleiraCozinha, "a bandeja já vem com a loja, na prateleira da cozinha")
+	# outro suporte (a amostra da obra, um segundo comprado) não mexe na prateleira: mirar na bandeja dele fechava o jogo
+	var outro := SuporteVassoura.new()
+	outro.loja = loja
+	loja.add_child(outro)
+	outro.preparar()
+	outro.free()
+	await get_tree().process_frame
+	for g in loja.find_children("Gancho_*", "GanchoFerramenta", true, false):
+		checar(is_instance_valid(g.suporte), "todo gancho tem dono: " + g.name)
+	# sinal que nenhuma fonte do jogo tem vira quadrado branco no celular
+	var letra := Tema.fonte()
+	var sem := {}
+	for txt in Dados.textos.values():
+		for ch: String in str(txt):
+			if ch.unicode_at(0) > 126 and not letra.has_char(ch.unicode_at(0)) and not letra.fallbacks.any(func(r: Font) -> bool: return r.has_char(ch.unicode_at(0))):
+				sem[ch] = 1
+	checar(sem.is_empty(), "a fonte do jogo tem todos os sinais dos textos (faltam %s)" % str(sem.keys()))
 	checar(Jogo.situacao("equipamento", "spray_limpeza") == "bloqueado", "spray trancado no nível 1")
 	Jogo.nivel = 5
 	Jogo.dinheiro = 5000.0

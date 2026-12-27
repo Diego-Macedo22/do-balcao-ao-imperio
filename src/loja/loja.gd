@@ -205,17 +205,23 @@ func professor() -> Professor:
 
 ## Refazer uma lição (TelaAjuda): vem assim que a loja estiver aberta e vazia.
 var aula_pedida := ""
+var _espera_aula := 0.0  # s com a loja vazia, esperando o jogador ficar livre
 
 
 ## Dia 2 em diante: quando a próxima lição está na hora, a porta segura os outros clientes, a loja esvazia e a visita entra.
 ## true = segurando a porta.
 func _visita_da_familia() -> bool:
 	var id := aula_pedida if aula_pedida != "" else Escola.proxima(self) if fracao_do_dia() > 0.08 and fracao_do_dia() < 0.7 else ""
-	if id == "" or Negocio.atual().eh_varejo() or not Escola.da_pra_servir(id, self):
+	if id == "" or Negocio.atual().eh_varejo() or jogador.moto != null or not Escola.da_pra_servir(id, self):
+		_espera_aula = 0.0
 		return false
-	if clientes.is_empty() and dinheiros.is_empty() and not tem_tela_aberta() and jogador.mao_vazia():
-		aula_pedida = ""
-		comecar_aula([id])
+	if clientes.is_empty() and not tem_tela_aberta():
+		_espera_aula += get_process_delta_time()
+		# um tempinho pra guardar o dinheiro e largar o que está na mão; passou disso, a visita entra e o professor lembra
+		if (dinheiros.is_empty() and jogador.mao_vazia()) or _espera_aula > 8.0:
+			_espera_aula = 0.0
+			aula_pedida = ""
+			comecar_aula([id])
 	return true
 
 
@@ -2212,7 +2218,7 @@ func _novo_cliente() -> void:
 	var fixo := ClientesFixos.sortear(_rng, Jogo.nivel, Jogo.dia, Jogo.fixos, presentes) if proximo_fixo == "" else ClientesFixos.por_id(proximo_fixo)
 	proximo_fixo = ""
 	if fixo.is_empty():
-		var parente := Escola.quem_volta(_rng, presentes)
+		var parente := Escola.quem_volta(_rng, presentes, self)
 		if parente != "":  # a família volta como freguesa, sem lição
 			fixo = Escola.pessoa(parente)
 			var p := Escola.pedido(parente)

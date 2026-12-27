@@ -228,7 +228,7 @@ func _servir_mesa(andando: bool) -> void:
 			elif global_position.distance_to(posto()) > 0.3:
 				_ir(posto(), Callable(), true)
 		"recolhendo":
-			_rotulo.text = _titulo() + "\n🍽"
+			_rotulo.text = _titulo() + "\n🍴"
 			if not is_instance_valid(_louca) or not loja.pratos_na_mesa.has(_louca):
 				_largar_tudo()  # o jogador recolheu antes
 		"buscando":

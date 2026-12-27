@@ -166,6 +166,17 @@ func pe_do_quadro() -> float:
 	return b.position.y + b.size.y if b != null and b.visible else q.position.y + q.size.y
 
 
+## Até onde a esquerda está ocupada (quadro do dia e cartão de aula ou de dica), pra quem aparece acima de `ate_y`.
+func esquerda_livre(ate_y: float) -> float:
+	var q := get_node("Estado") as Control
+	var x := q.position.x + q.size.x if q.is_visible_in_tree() else 0.0
+	for dono in [loja.tutorial, loja.dicas]:
+		var c: Control = dono._cartao if is_instance_valid(dono) else null
+		if c != null and c.is_visible_in_tree() and c.position.y < ate_y:
+			x = maxf(x, c.position.x + c.size.x)
+	return x + 12.0
+
+
 ## O texto da ação é largo e fica no meio: com um cartão aberto na esquerda ele anda pro lado, senão começa atrás dele.
 func _desviar_dos_cartoes() -> void:
 	var livre := 0.0

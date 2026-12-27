@@ -93,6 +93,8 @@ func mostrar(sim: bool) -> void:
 
 
 func acao(j: Jogador) -> String:
+	if not is_instance_valid(suporte):
+		return ""
 	if not _visual.visible:
 		return suporte.acao(j)
 	if j.mao_vazia():
@@ -101,6 +103,8 @@ func acao(j: Jogador) -> String:
 
 
 func interagir(j: Jogador) -> void:
+	if not is_instance_valid(suporte):
+		return
 	if _visual.visible and j.mao_vazia():
 		suporte.pegar(j, id)
 	else:

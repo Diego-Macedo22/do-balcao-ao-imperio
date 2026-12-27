@@ -1,6 +1,6 @@
 # Progresso: Simulator Universe
 
-Última atualização: 27/12/2026, versão 0.7.1 (a 0.7.0 com os retratos próprios da mãe, da vó e do tio). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
+Última atualização: 27/12/2026, versão 0.7.2 (caça aos defeitos em cima da 0.7.1). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
 
 Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Nada aqui foi visto num celular de verdade.
 
@@ -83,14 +83,23 @@ Vídeos: `tests/video_universo.tscn -- <parte>`, sete partes, jogadas por um rob
 - Nada foi medido em celular de verdade: FPS, toque e temperatura estão por conferir. A loja cheia desenha de 270 a 410 chamadas por quadro sem contar a cidade.
 - As aulas foram testadas por um robô, nunca por alguém que não conhece o jogo. É o teste que mais falta: ver uma pessoa jogar o primeiro dia sem ajuda.
 - Só a cozinha tem professor. As lojas de prateleira seguem com o tutorial de cartões, já no dia mais longo.
-- No celular, o cartão da aula cobre a borda de cima do direcional.
 - O APK tem uns 280 MB. A maior parte são texturas.
 - **Queda rara no áudio, defeito do Godot 4.8** ([#124217](https://github.com/godotengine/godot/issues/124217), aberto em 27/12/2026). O motor apaga os dados de volume antigos de um som dois quadros depois da troca, sem conferir se a thread de áudio ainda está lendo. Caiu uma vez, no `teste_primeiro_dia` com quatro testes disputando o processador, e foi reproduzido num projeto mínimo, sem código nosso, segurando a thread de áudio com um depurador. No celular, a 60 quadros por segundo, a chance é muito pequena.
   - Como reconhecer: `The caller thread can't call the function propagate_notification()` seguido de `Program crashed with signal 11`. A primeira linha é só efeito da queda e aparece em qualquer queda fora da thread principal; o que confirma é a pilha, com `+539cb88`, `+4462360` e `+4465b55` no Godot 4.8 oficial de Linux.
   - O que fazer: com essa pilha, repetir o teste. Qualquer outra queda precisa ser investigada. Quando o Godot corrigir, atualizar o motor e gerar outro APK.
-- `barra_calca`: a linha de costura passa pelo vão entre as pernas.
 - O interior da loja de roupas é verde e latão, e a fachada padrão é rosé.
-- O fundo do provador aparece pela vitrine nas lojas de roupas maiores.
+
+## Consertado na 0.7.2
+
+Achado por um robô que aperta tudo sem parar, nos cinco ramos, com virada de dia, equipe e salvar e carregar no meio: `tests/teste_macaco.tscn -- <ramo> <semente> <segundos>` (com `--fixed-fps 30`). Passa se terminar sem `SCRIPT ERROR` e sem o jogo fechar; a mesma semente refaz quase o mesmo caminho.
+
+- **O jogo fechava** ao mirar na bandeja da prateleira, depois de abrir a obra e tocar no suporte de ferramentas: a amostra pendurava outra bandeja lá, e ela ficava sem dono. O teste está em `_teste_ferramentas`.
+- Erros de script no tutorial da obra, no computador, na oficina e na câmera, por usarem uma peça já apagada.
+- Sinal que a fonte não tem saía como quadrado branco (o prato no nome do garçom). Setas, lápis e emojis agora vêm em `assets/ui/fontes/reserva_*`. Sinal novo em texto precisa entrar lá; `_teste_ferramentas` confere os textos.
+- Na oficina, arrasto rápido soltava a peça antes do dedo e contava como torto.
+- A aula do dinheiro era pulada com algo na mão, e a visita da família podia segurar a porta para sempre. Parente não volta como freguês pedindo o que a loja não faz. "Refazer aula" avisa quando falta ingrediente.
+- No celular, o cartão da aula cobria o direcional, e a faixa de comemoração cobria o cartão.
+- `barra_calca` costura uma perna de cada vez, de perto.
 
 ## Próximos passos
 

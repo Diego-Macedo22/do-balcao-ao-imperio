@@ -385,7 +385,7 @@ func _adiantar_porta() -> void:
 	if modo != INCLINADA:
 		return
 	for o in _paredes:
-		if o is PortaParede and not _adiantadas.has(o.id_peca):
+		if is_instance_valid(o) and o is PortaParede and not _adiantadas.has(o.id_peca):
 			_adiantadas[o.id_peca] = true
 			for no: Node3D in o.visual.get_children():
 				CorteMalha.adiantar(no, CORTE)

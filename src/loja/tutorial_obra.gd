@@ -494,11 +494,12 @@ func _demonstrar(delta: float) -> void:
 		return
 	var pts := []
 	for p in _lugar["pontos"]:
+		# o botão pode ter sumido com o painel dele (nó apagado não aceita nem `is`): procura o lugar de novo
+		if typeof(p) == TYPE_OBJECT and (not is_instance_valid(p) or not (p as Control).is_visible_in_tree()):
+			_lugar_de = ""
+			_mao.esconder()
+			return
 		if p is Control:
-			if not is_instance_valid(p) or not (p as Control).is_visible_in_tree():
-				_lugar_de = ""
-				_mao.esconder()
-				return
 			var rb := (p as Control).get_global_rect()
 			# num canto do botão, pra dar pra ler o nome; na barra de baixo a mão vem de cima e para no desenho
 			var embaixo := rb.end.y > obra.get_viewport().get_visible_rect().size.y - 40.0

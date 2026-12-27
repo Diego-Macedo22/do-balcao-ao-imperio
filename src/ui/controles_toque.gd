@@ -46,6 +46,11 @@ func _ready() -> void:
 		add_child(_icone_livro)
 
 
+## Onde o direcional espera o dedo (ele nasce onde o dedo encosta).
+func centro_joy() -> Vector2:
+	return Vector2(190, size.y - 140)
+
+
 func _centro_acao() -> Vector2:
 	return size - Vector2(170, 170)  # maior, ele cresce no lugar: pra cima cobriria as comandas
 
@@ -150,7 +155,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	# joystick
-	var centro := _joy_centro if _joy_idx != -1 else Vector2(200, size.y - 200)
+	var centro := _joy_centro if _joy_idx != -1 else centro_joy()
 	var pino := _joy_pos if _joy_idx != -1 else centro
 	pino = centro + (pino - centro).limit_length(RAIO_JOY)
 	draw_circle(centro, RAIO_JOY, Color(Tema.FUNDO, 0.35))

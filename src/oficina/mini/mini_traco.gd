@@ -36,10 +36,13 @@ func comecar() -> void:
 		"laco":
 			_embrulho()
 		"costura":
-			var t := Tecido.peca_aberta("calca" if dif() < 0.5 else "vestido", cores()[0], cores()[1])
-			t.position = centro() + Vector3(0, 0, -0.06)
-			t.scale = Vector3(1.7, 1, 0.75)
-			add_child(t)
+			if dif() < 0.5:
+				_perna()
+			else:
+				var t := Tecido.peca_aberta("vestido", cores()[0], cores()[1])
+				t.position = centro() + Vector3(0, 0, -0.06)
+				t.scale = Vector3(1.7, 1, 0.75)
+				add_child(t)
 		"solda":
 			add_child(Forma.caixa(Vector3(0.34, 0.012, 0.24), Color("#1F7A4D"), centro() + Vector3(0, -0.004, 0), 0.4))
 			for p in [[-0.13, -0.08], [0.13, 0.07], [-0.10, 0.05], [0.09, -0.06]]:
@@ -79,6 +82,19 @@ func _raquete() -> void:
 	add_child(Forma.caixa(Vector3(0.03, 0.022, 0.22), Color("#2A2D33"), centro() + Vector3(0, 0, 0.285)))
 	for k in 7:
 		add_child(Forma.caixa(Vector3(0.0025, 0.002, 0.30 * sqrt(1.0 - pow((k - 3) / 3.9, 2.0))), Color("#F5F1E6"), centro() + Vector3((k - 3) * 0.034, 0.0, 0)))
+
+
+## A barra da calça vista de perto: uma perna só, larga o bastante pra linha inteira cair no pano (nas duas ela passava pelo vão).
+func _perna() -> void:
+	var t := Tecido.new()
+	t._por(PackedVector2Array([Vector2(-0.27, -0.24), Vector2(0.27, -0.24), Vector2(0.31, 0.17), Vector2(-0.31, 0.17)]), 0, false)
+	for faixa: Array in [[Vector2(0.215, -0.24), Vector2(0.222, -0.24), Vector2(0.254, 0.17), Vector2(0.247, 0.17)], [Vector2(-0.309, 0.153), Vector2(0.309, 0.153), Vector2(0.31, 0.160), Vector2(-0.31, 0.160)]]:
+		t._por(PackedVector2Array(faixa), 0, true)
+	var mi := MeshInstance3D.new()
+	mi.mesh = Tecido.malha(t.pedacos, cores()[0], cores()[1])
+	mi.material_override = Tecido.material()
+	mi.position = centro()
+	add_child(mi)
 
 
 func _embrulho() -> void:

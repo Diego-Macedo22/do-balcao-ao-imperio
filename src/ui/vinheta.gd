@@ -20,6 +20,7 @@ var texto_titulo := ""
 var texto_sub := ""
 var cor_titulo := Tema.LANCHONETE_VERMELHO
 var _faixa: Control
+var _lugar: Control  # leva e encolhe a faixa; a animação mexe só nela
 var _confete: Array = []  # [{pos, vel, giro, vel_giro, cor, tam}]
 
 
@@ -38,7 +39,10 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_faixa = _montar_faixa()
-	add_child(_faixa)
+	_lugar = Control.new()
+	_lugar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_lugar)
+	_lugar.add_child(_faixa)
 	_posicionar()
 	resized.connect(_posicionar)
 	# entra: cresce passando do ponto, balança e assenta
@@ -72,7 +76,11 @@ func _posicionar() -> void:
 		return
 	_faixa.size = tamanho()
 	_faixa.pivot_offset = tamanho() / 2.0
-	_faixa.position = Vector2((size.x - tamanho().x) / 2.0, size.y * 0.28 - tamanho().y / 2.0)
+	# no meio da tela; se o quadro do dia ou um cartão está na esquerda, cabe no que sobrou em vez de passar por cima
+	var de: float = get_parent().esquerda_livre(size.y * 0.28 + tamanho().y / 2.0) if get_parent() is Hud else 0.0
+	var f := minf((size.x - de - 12.0) / tamanho().x, 1.0)
+	_lugar.scale = Vector2.ONE * f
+	_lugar.position = Vector2(maxf((size.x - tamanho().x * f) / 2.0, de), size.y * 0.28 - tamanho().y * f / 2.0)
 
 
 ## A faixa da Marin é 1200×220: mantém a proporção dela; a desenhada aqui é mais alta.
@@ -165,12 +173,12 @@ func _desenhar_faixa(faixa: Control) -> void:
 
 
 func _soltar_confete() -> void:
-	var centro := _faixa.position + tamanho() / 2.0
+	var centro := _lugar.position + tamanho() * _lugar.scale / 2.0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(id + texto_titulo)
 	for i in 46:
 		var ang := rng.randf_range(-PI * 0.95, -PI * 0.05)
-		_confete.append({"pos": centro + Vector2(rng.randf_range(-tamanho().x * 0.4, tamanho().x * 0.4), 0),
+		_confete.append({"pos": centro + Vector2(rng.randf_range(-tamanho().x * 0.4, tamanho().x * 0.4) * _lugar.scale.x, 0),
 			"vel": Vector2(cos(ang), sin(ang)) * rng.randf_range(260, 620), "giro": rng.randf() * TAU,
 			"vel_giro": rng.randf_range(-9, 9), "cor": CORES_CONFETE[i % CORES_CONFETE.size()],
 			"tam": Vector2(rng.randf_range(8, 14), rng.randf_range(5, 9))})
