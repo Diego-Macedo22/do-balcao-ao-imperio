@@ -21,7 +21,10 @@ var mao: Node3D
 var ferramenta_mao: MaoFerramenta = null  # vassoura, spray, bloquinho, bandeja, taco ou saco de lixo
 var loja: Node = null
 var segurando: Dictionary = {}  # {} = mão vazia; senão {"tipo": "lanche"|"caixa"|"vassoura", ...}
-var alvo: Node = null
+## O que sumiu do mundo (cliente que foi embora, peça vendida) deixa de ser alvo na hora: lido solto, travava a mira.
+var alvo: Node = null:
+	get:
+		return alvo if is_instance_valid(alvo) else null
 var acao_atual: String = ""
 var alvo_mover: ObjetoLoja = null  # móvel na mira que dá pra levantar (tecla F / botão Mover)
 var acao_mover: String = ""

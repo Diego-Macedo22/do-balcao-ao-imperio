@@ -23,7 +23,7 @@ func _ready() -> void:
 	Dados.config["tutorial"] = false
 	Dados.config["cartao_receita_nova"] = false
 	Dados.config["cidade"] = {"ligada": false, "perto": 170.0}
-	var casos: Array[Callable] = [_dia_inteiro, _dois_entregadores, _sem_gerente, _sem_garcom, _turno_da_manha, _prato_que_ninguem_sabe, _sem_estoque, _anotou_e_saiu, _voltou_e_fechou, _delivery_com_voce_aqui]
+	var casos: Array[Callable] = [_dia_inteiro, _dois_entregadores, _sem_gerente, _sem_garcom, _turno_da_manha, _prato_que_ninguem_sabe, _sem_estoque, _anotou_e_saiu, _voltou_e_fechou, _delivery_com_voce_aqui, _mirava_quem_sumiu]
 	var so := OS.get_cmdline_user_args()
 	for a in so:
 		if a.is_valid_int():  # sorteio à parte: equipe, turnos, estoque e idas e vindas ao acaso
@@ -212,6 +212,27 @@ func _delivery_com_voce_aqui() -> void:
 	checar((e["pedido"] as Pedido).responsavel == "jogador", "os primeiros segundos são seus")
 	await _segundos(70.0)
 	checar(str(e["estado"]) != "cozinha", "depois a equipe faz e a moto sai (%s)" % e["estado"])
+
+
+## Mirava um cliente que foi embora, com um móvel na frente: a mira solta e escolhe outra coisa.
+func _mirava_quem_sumiu() -> void:
+	_montar([])
+	var j := loja.jogador
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var movel: Vector3 = loja.bancada.global_position + Vector3(0, 0.4, 0)
+	var r := j._raio_mover
+	r.global_transform = Transform3D(Basis.IDENTITY, movel + Vector3(0, 2.0, 0))
+	r.target_position = Vector3(0, -2.5, 0)
+	r.force_raycast_update()
+	checar(r.is_colliding() and j.mao_vazia() and not j.bloqueado, "um móvel na frente")
+	var some := Node3D.new()
+	add_child(some)
+	j.alvo = some
+	j.acao_atual = "de quem sumiu"
+	some.free()
+	j._atualizar_alvo()
+	checar(j.acao_atual != "de quem sumiu", "quem sumiu solta a mira: dá pra mirar e tocar em outra coisa")
 
 
 func _segundos(s: float) -> void:
