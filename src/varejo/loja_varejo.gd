@@ -210,6 +210,17 @@ func passar_pra_equipe() -> Dictionary:
 	return {"pendentes": clientes.filter(func(c): return is_instance_valid(c) and c.estado != "saindo").size(), "sujeira": sujeiras.size()}
 
 
+## Aqui o freguês já desiste sozinho quando cansa (ClienteVarejo._cansou).
+func _desiste_no_fim(_c: Cliente) -> void:
+	pass
+
+
+func _mandar_embora(c: Cliente) -> void:
+	(c as ClienteVarejo).devolver_tudo()
+	Jogo.registrar_perda()
+	c.sair("vfala_nada")
+
+
 func cliente_saiu(c: Cliente) -> void:
 	sair_da_fila(c as ClienteVarejo)
 	super(c)

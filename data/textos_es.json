@@ -369,6 +369,7 @@
  "evento_contratou": "{nome} ahora trabaja contigo.\n\nDesde hoy ya no solo trabajas aquí: aquí mandas tú.",
  "evento_ok": "¡Vamos!",
  "aviso_pedido_anotado": "Pedido #{n} anotado",
+ "acao_fechar_assim": "Cerrar igual ({n} sin atender)", "aviso_fechar_assim": "Aún hay {n} pedido(s) esperando. Toca la puerta otra vez para cerrar igual: se van y la reputación baja un poco.", "aviso_delivery_cancelado": "Delivery #{n} cancelado: no se pudo entregar.",
  "aviso_cliente_desistiu": "Un cliente se cansó de esperar",
  "aviso_calote": "¡Un cliente se fue sin pagar!",
  "aviso_recebeu": "+R$ {valor}",

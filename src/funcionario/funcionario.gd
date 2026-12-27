@@ -140,6 +140,10 @@ func _parar_tudo() -> void:
 		if not loja.tickets.has(cliente.pedido):
 			loja.tickets.append(cliente.pedido)
 		Eventos.pedidos_mudaram.emit()
+	if not _lanche_mao.is_empty() and _cliente_valido(["esperando"]):
+		loja.deixar_lanche_pronto(_lanche_mao)
+	_lanche_mao = {}
+	_soltar_caixa()
 	_rota.clear()
 	_ao_chegar = Callable()
 	_largar()
@@ -340,6 +344,12 @@ func _process(delta: float) -> void:
 	var andando := not _rota.is_empty()
 	if andando:
 		_andar(delta)
+	if _repondo != "":
+		_rotulo.text = _titulo() + "\n📦"
+		Visuais.animar(_corpo, "andando" if _com_passo() else "parado")
+		if _rota.is_empty() and not _ao_chegar.is_valid():
+			_soltar_caixa()
+		return
 	var anim := "andando" if _com_passo() else ("pegando" if estado in ["preparando", "anotando"] and _parado_fazendo() else "parado")
 	Visuais.animar(_corpo, anim)
 	match estado:
@@ -353,15 +363,19 @@ func _process(delta: float) -> void:
 					_sem_sono = 120.0  # depois de um cochilo, fica um bom tempo acordado
 					Eventos.avisar(Dados.t("aviso_funcionario_dormiu", {"nome": nome()}), "ruim")
 					return
-				# pedido que o atendente anotou e ninguém está fazendo: pega direto
+				if _levar_da_janela():
+					return
+				# pedido que o atendente anotou e ninguém está fazendo: pega direto; sem nenhum, o delivery
 				var anotado := _proximo_pedido()
+				if anotado == null and loja.delivery != null:
+					anotado = loja.delivery.pra_cozinheiro(sabe_fazer)
 				if anotado != null:
 					_pegar_pedido(anotado)
 					_tentar_cozinhar()
 					return
 				# com atendente na equipe, quem anota é ele
 				var c: Cliente = null if loja.tem_funcao("atendente") else loja.cliente_aguardando_anotacao()
-				if c != null and sabe_fazer(c.pedido):
+				if c != null and (sabe_fazer(c.pedido) or loja.voce_longe()):  # o que ele não sabe fazer fica no quadro, sem trancar a fila
 					cliente = c
 					cliente.reservado = true
 					estado = "anotando"
@@ -375,13 +389,22 @@ func _process(delta: float) -> void:
 			if not _cliente_valido(["balcao"]):
 				_largar()
 			elif _tempo <= 0.0:
+				if not sabe_fazer(cliente.pedido):
+					loja.anotar_pedido(cliente, "atendente")
+					_largar()
+					return
 				loja.anotar_pedido(cliente, "funcionario")
 				_tentar_cozinhar()
+		"entregando":
+			_rotulo.text = _titulo() + ("\n#%d" % cliente.numero if is_instance_valid(cliente) else "")
+			if not _cliente_valido(["esperando"]) or (not andando and not _ao_chegar.is_valid()):
+				_lanche_mao = {}
+				_largar()
 		"sem_estoque":
 			_rotulo.text = _titulo() + "\n!"
 			if not _cliente_valido(["esperando"]):
 				_largar()
-			elif _tempo <= 0.0:
+			elif _tempo <= 0.0 and not _buscar_caixa(_falta_no_prato(cliente.pedido)):
 				_trocar_de_pedido()
 				_tentar_cozinhar()
 		"preparando":
@@ -394,6 +417,98 @@ func _process(delta: float) -> void:
 			_rotulo.text = _titulo() + "\nZzz"
 			if _tempo <= 0.0:
 				acordar()
+
+
+## Está tocando algum pedido agora? (Loja._fim_do_expediente) Esperando ingrediente ou parado não conta.
+func ocupado() -> bool:
+	return _repondo != "" or (estado == "preparando" and _faltou == "") \
+		or estado in ["anotando", "indo_anotar", "entregando", "buscando", "servindo", "pegando_extra", "levando", "buscando_caixa", "levando_caixa", "repondo"]
+
+
+# --- Com você longe, o cozinheiro se vira ----------------------------------------------------------------
+
+var _repondo := ""  # ingrediente que ele foi buscar na geladeira
+var _caixa_na_mao := false
+var _lanche_mao: Dictionary = {}  # prato que ele mesmo está levando
+
+
+## Acabou na bancada e tem caixa guardada: sem gerente e sem você por perto, ele mesmo busca. true = foi.
+func _buscar_caixa(ing: String) -> bool:
+	if ing == "" or not loja.voce_longe() or loja.tem_funcao("gerente") or int(Jogo.estoque_reserva.get(ing, 0)) <= 0 \
+			or loja.funcionarios_nos.any(func(f): return is_instance_valid(f) and f != self and f._repondo == ing):
+		return false
+	var g: ObjetoLoja = null
+	for o in loja.pecas:
+		if is_instance_valid(o) and o is Geladeira and not o.is_queued_for_deletion():
+			g = o
+			break
+	if g == null or loja.bancada == null:
+		return false
+	_repondo = ing
+	_ir(_ponto_de(g), func():
+		_caixa_na_mao = Jogo.tirar_caixa_da_reserva(ing)
+		if _caixa_na_mao:
+			_ir(_ponto_de(loja.bancada), func():
+				Jogo.repor_estacao(ing)
+				_caixa_na_mao = false
+				_repondo = ""
+				Visuais.tocar("repor", -4.0)))
+	return true
+
+
+## Largou a caixa no caminho (acabou o turno, mudou a loja): ela volta pra geladeira.
+func _soltar_caixa() -> void:
+	if _caixa_na_mao:
+		Jogo.devolver_caixa_a_reserva(_repondo)
+	_caixa_na_mao = false
+	_repondo = ""
+
+
+## Prato pronto na janela e ninguém no salão pra levar: com você longe, ele mesmo leva. true = foi.
+func _levar_da_janela() -> bool:
+	if loja.lanches_prontos.is_empty() or not loja.voce_longe() or ["garcom", "atendente", "gerente"].any(func(f): return loja.tem_funcao(f)):
+		return false
+	for l in loja.lanches_prontos:
+		if not is_instance_valid(l) or (l.has_meta("garcom") and is_instance_valid(l.get_meta("garcom"))):
+			continue
+		var c := _quem_espera(int(l.lanche.get("numero", 0)))
+		if c == null:
+			continue
+		l.set_meta("garcom", self)
+		cliente = c
+		estado = "entregando"
+		_ir(l.global_position * Vector3(1, 0, 1) if loja.janela_entrega() == null else _ponto_de(loja.janela_entrega()), _pegou_da_janela.bind(l))
+		return true
+	return false
+
+
+func _quem_espera(numero: int) -> Cliente:
+	for c in loja.esperando:
+		if is_instance_valid(c) and c.numero == numero and c.estado == "esperando":
+			return c
+	return loja.delivery.quem_recebe(numero) if loja.delivery != null else null
+
+
+func _pegou_da_janela(l: LanchePronto) -> void:
+	if not is_instance_valid(l) or not loja.lanches_prontos.has(l) or not _cliente_valido(["esperando"]):
+		if is_instance_valid(l):
+			l.remove_meta("garcom")
+		_largar()
+		return
+	_lanche_mao = l.lanche.duplicate()
+	loja.lanche_pronto_retirado(l)
+	if cliente.pedido.bebida != "" and str(_lanche_mao.get("bebida", "")) == "" and is_instance_valid(loja.maquina_do_sabor(cliente.pedido.bebida)):
+		_lanche_mao["bebida"] = cliente.pedido.bebida
+	if cliente.pedido.extra != "" and str(_lanche_mao.get("extra", "")) == "" and is_instance_valid(loja.estacao_do_extra(cliente.pedido.extra)):
+		_lanche_mao["extra"] = str(loja.estacao_do_extra(cliente.pedido.extra).tirar(cliente.pedido.extra).get("item", ""))
+	var onde: Vector3 = cliente.assento["pos"] if not cliente.assento.is_empty() and not cliente.sentado else cliente.global_position
+	var de := (global_position - onde) * Vector3(1, 0, 1)
+	_ir(_no_chao(onde + (de.normalized() if de.length() > 0.01 else Vector3.BACK) * 0.8), func():
+		var l2 := _lanche_mao
+		_lanche_mao = {}
+		if _cliente_valido(["esperando"]):
+			cliente.receber_lanche(l2, float(l2.get("gorjeta_mult", 1.0)))
+		_largar())
 
 
 func _parado_fazendo() -> bool:
@@ -901,6 +1016,8 @@ func _tentar_cozinhar() -> void:
 ## Acabou o ingrediente no meio do preparo (outro usou o último): espera chegar mais sem largar o que já fez.
 func _esperar_ingrediente(ing: String) -> void:
 	_espera = 1.0
+	if _buscar_caixa(ing):
+		return
 	if _faltou == ing:
 		return
 	_faltou = ing

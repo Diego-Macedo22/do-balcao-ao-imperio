@@ -73,6 +73,7 @@
   "evento_ok": "Bora!",
 
   "aviso_pedido_anotado": "Pedido #{n} anotado",
+  "acao_fechar_assim": "Fechar assim mesmo ({n} sem atender)", "aviso_fechar_assim": "Ainda tem {n} pedido(s) esperando. Toque na porta de novo pra fechar assim mesmo: eles vão embora e a reputação cai um pouco.", "aviso_delivery_cancelado": "Delivery #{n} cancelado: não deu pra entregar.",
   "aviso_cliente_desistiu": "Um cliente desistiu de esperar",
   "aviso_calote": "Cliente foi embora sem pagar!",
   "aviso_recebeu": "+R$ {valor}",

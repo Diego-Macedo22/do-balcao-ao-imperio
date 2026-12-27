@@ -281,12 +281,16 @@ func _cliente_do_pedido(numero: int) -> Cliente:
 	for c in loja.esperando:
 		if is_instance_valid(c) and c.numero == numero and c.estado == "esperando":
 			return c
-	return null
+	return loja.delivery.quem_recebe(numero) if loja.delivery != null else null
 
 
 func _pegar_da_janela() -> void:
 	if not is_instance_valid(_pronto_alvo) or not loja.lanches_prontos.has(_pronto_alvo):
 		_largar_tudo()
+		return
+	var numero := int(_pronto_alvo.lanche.get("numero", 0))
+	if _cliente_do_pedido(numero) == null and loja.delivery != null and loja.delivery.tem_pedido(numero):
+		_largar_tudo()  # as motos saíram enquanto ele vinha: o prato espera na janela
 		return
 	_lanche = _pronto_alvo.lanche.duplicate()
 	loja.lanche_pronto_retirado(_pronto_alvo)

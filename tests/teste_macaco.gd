@@ -49,6 +49,11 @@ func _age() -> void:
 		anota("encerra o dia"); loja.clientes.map(func(c): c.paciencia = -99.0 if is_instance_valid(c) else 0.0); loja.encerrar_dia(); return
 	if Jogo.fase == "fechada" and rng.randf() < 0.05 and not loja.tem_tela_aberta() and loja.modo_obra == null:
 		anota("abre a loja"); loja.porta.interagir(j); return
+	if rng.randf() < 0.01 and Jogo.fase in ["aberta", "fechando"] and j.moto == null:
+		var foi: bool = j.global_position.x < 100.0
+		anota("vai pra longe" if foi else "volta pra loja")
+		j.global_position = Vector3(150, 0.5, 190) if foi else loja.porta_entrada + Vector3(0, 0.2, -1.5)
+		return
 	if rng.randf() < 0.004 and not get_tree().paused:
 		anota("salva e recarrega"); Jogo.salvar(); loja.queue_free(); await get_tree().process_frame; await get_tree().process_frame
 		anota("carregou %s" % Jogo.carregar()); loja = Negocio.nova_loja(); add_child(loja)

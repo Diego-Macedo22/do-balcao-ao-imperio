@@ -1892,6 +1892,8 @@ func abrir_loja() -> void:
 	porta.abrir()
 	Visuais.tocar("porta_enrolar")
 	_proximo_cliente = 2.0
+	_fechando_ha = 0.0
+	_parado_ha = 0.0
 	_proxima_sujeira = Ritmo.esticar() * float(Dados.cfg("intervalo_sujeira_segundos", 25))
 	Jogo.mudar_fase("aberta")
 
@@ -2063,8 +2065,137 @@ func _atualizar_luz() -> void:
 	_luz_fachada.light_energy = 4.0 * float(ceu.estado.get("noite", 0.0)) * (0.35 if ceu.escuro > 0.5 else 1.0)
 
 
+# --- Você longe da loja --------------------------------------------------------------------------------
+
+const LONGE_M := 6.0  # da calçada pra lá
+const LONGE_S := 4.0  # passar na esquina não conta
+var _fora_ha := 0.0
+var _rever_pedidos := 0.0
+
+
+## O jogador saiu pra explorar (faz uns segundos): a equipe toca a loja sozinha, sem esperar por ele.
+func voce_longe() -> bool:
+	return _fora_ha >= LONGE_S
+
+
+func _ver_se_saiu(delta: float) -> void:
+	var fora := jogador != null and is_instance_valid(jogador) and not retangulo_lote().grow(LONGE_M).has_point(Vector2(jogador.global_position.x, jogador.global_position.z))
+	_fora_ha = _fora_ha + delta if fora else 0.0
+	_rever_pedidos -= delta
+	if _rever_pedidos <= 0.0:
+		_rever_pedidos = 1.0
+		_acudir_pedidos()
+
+
+## Pedido sem dono volta pro quadro: o que você anotou e deixou pra trás, e o que era da equipe mas não está com ninguém
+## (o prato foi pro lixo, o cozinheiro saiu). Sem isto o freguês esperava pra sempre e o dia não fechava.
+func _acudir_pedidos() -> void:
+	var todos: Array = esperando.duplicate()
+	if delivery != null:
+		todos.append_array(delivery.na_calcada())
+	for c: Cliente in todos:
+		if not is_instance_valid(c) or c.estado != "esperando":
+			continue
+		var de_quem := c.pedido.responsavel
+		if not (de_quem == "funcionario" or (de_quem == "jogador" and voce_longe() and tem_funcao("cozinheiro"))) or _com_alguem(c):
+			continue
+		c.reservado = false
+		c.pedido.responsavel = "atendente"
+		if not tickets.has(c.pedido):
+			tickets.append(c.pedido)
+		Eventos.pedidos_mudaram.emit()
+
+
+## O pedido dele está sendo feito, na janela, na mão de alguém da equipe ou na sua?
+func _com_alguem(c: Cliente) -> bool:
+	if jogador != null and (jogador.segura("lanche") and int(jogador.segurando.get("numero", c.numero)) in [0, c.numero] or not jogador.lanche_da_bandeja(c.numero, false).is_empty()):
+		return true
+	return lanches_prontos.any(func(l): return is_instance_valid(l) and int(l.lanche.get("numero", 0)) == c.numero) \
+		or funcionarios_nos.any(func(f): return is_instance_valid(f) and f.cliente == c)
+
+
+## O que dá pra pedir agora: com você longe, só o que a equipe sabe fazer e ainda tem com o quê.
+func receitas_pra_pedir() -> Array:
+	var todas := receitas_possiveis()
+	if not voce_longe() or not tem_funcao("cozinheiro"):
+		return todas
+	return todas.filter(func(r):
+		if PratosChef.eh_receita(r) and not Funcionario.aprendeu(r):
+			return false
+		return (Dados.ramo(Jogo.ramo)["cardapio"][r]["ingredientes"] as Array).all(func(i): return Jogo.tem_na_estacao(i) or int(Jogo.estoque_reserva.get(i, 0)) > 0))
+
+
+# --- Fechar com gente esperando ------------------------------------------------------------------------
+
+const PARADO_S := 8.0  # sem ninguém trabalhando, não é só o intervalo entre um pedido e outro
+var _fechando_ha := 0.0
+var _parado_ha := 0.0
+var _pediu_fechar := -99.0
+
+
+## Quem ainda espera alguma coisa da loja (quem come ou já vai saindo não conta).
+func pendentes() -> int:
+	return clientes.filter(_falta_atender).size() + (delivery.na_cozinha().size() if delivery != null else 0)
+
+
+func _falta_atender(c: Cliente) -> bool:
+	return is_instance_valid(c) and not c.estado in ["saindo", "comendo"]
+
+
+## Depois do horário, quem não tem mais como ser atendido desiste: um pedido impossível (falta ingrediente, gente ou
+## entregador) não segura o dia aberto pra sempre.
+func _fim_do_expediente(delta: float) -> void:
+	_fechando_ha += delta
+	var ocupado := funcionarios_nos.any(func(f): return is_instance_valid(f) and f.ocupado()) \
+		or (jogador != null and (jogador.segura("lanche") or montagem_aberta()))
+	_parado_ha = 0.0 if ocupado else _parado_ha + delta
+	if professor() != null or (_parado_ha < PARADO_S and _fechando_ha < 240.0):
+		return
+	var sozinhos := voce_longe() and _fechando_ha > 45.0
+	for c: Cliente in clientes.duplicate():
+		if _falta_atender(c) and (sozinhos or c.nota_espera() <= 0.0):
+			_desiste_no_fim(c)
+	if delivery != null and delivery.na_rua():  # a moto volta e leva o próximo; sem mais nenhum, não faz ninguém esperar
+		if sozinhos and pendentes() == 0:
+			delivery.encerrar_viagens()
+	elif delivery != null:
+		for e: Dictionary in delivery.na_cozinha():
+			if sozinhos or delivery.sem_entregador() or delivery.restante(e) - _fechando_ha < -0.5 * Delivery.prazo(e):
+				delivery.cancelar(e)
+
+
+func _desiste_no_fim(c: Cliente) -> void:
+	cliente_desistiu(c)
+
+
+## Loja vazia, só falta a moto voltar: dá pra encerrar sem esperar a viagem.
+func so_falta_a_moto() -> bool:
+	return Jogo.fase == "fechando" and clientes.is_empty() and delivery != null and delivery.na_cozinha().is_empty() and delivery.na_rua()
+
+
+## Você decide fechar com gente esperando: a porta avisa uma vez, e na segunda manda todo mundo pra casa.
+func fechar_assim_mesmo() -> void:
+	var agora := Time.get_ticks_msec() / 1000.0
+	if agora - _pediu_fechar > 6.0:
+		_pediu_fechar = agora
+		Eventos.avisar(Dados.t("aviso_fechar_assim", {"n": pendentes()}), "ruim")
+		return
+	_pediu_fechar = -99.0
+	for c: Cliente in clientes.duplicate():
+		if _falta_atender(c):
+			_mandar_embora(c)
+	if delivery != null:
+		for e: Dictionary in delivery.na_cozinha():
+			delivery.cancelar(e)
+
+
+func _mandar_embora(c: Cliente) -> void:
+	cliente_desistiu(c)
+
+
 func _process(delta: float) -> void:
 	_atualizar_teto()
+	_ver_se_saiu(delta)
 	_atualizar_luz()
 	Jogo.fracao_dia = fracao_do_dia()
 	match Jogo.fase:
@@ -2105,6 +2236,8 @@ func _process(delta: float) -> void:
 					# tempinho depois de fechar: sem cliente nenhum, dá pra limpar com calma; a porta encerra o dia
 					hora_da_limpeza = true
 					Eventos.avisar(Dados.t("aviso_hora_limpeza"), "info")
+			elif not hora_da_limpeza:
+				_fim_do_expediente(delta)
 	_caixa_automatico(delta)
 	_ambiente_som(delta)
 
@@ -2197,6 +2330,8 @@ var proximo_fixo := ""  # o próximo a entrar é este cliente fixo (Laboratorio)
 
 
 func _novo_cliente() -> void:
+	if receitas_pra_pedir().is_empty():
+		return  # você longe e a despensa vazia: ninguém entra pra esperar o que não vem
 	_numero_cliente += 1
 	var tipos: Dictionary = Dados.clientes["tipos"]
 	var total := 0.0
@@ -2225,7 +2360,7 @@ func _novo_cliente() -> void:
 			p.fala = "%s: %s" % [fixo["nome"], Dados.t("fam_%s_voltou" % parente)]
 			_entrar(p, "normal", fixo)
 			return
-	var receitas := Escola.filtrar_receitas(receitas_possiveis())  # o que ainda não foi ensinado ninguém pede
+	var receitas := Escola.filtrar_receitas(receitas_pra_pedir())  # o que ainda não foi ensinado ninguém pede
 	var pedido: Pedido
 	if fixo.is_empty():
 		pedido = Pedido.gerar(Dados.ramo(Jogo.ramo), _rng, Dados.clientes, fritadeira != null,
@@ -2244,7 +2379,7 @@ func _novo_cliente() -> void:
 		pedido.receita = festa  # festival: muita gente pede a receita do dia
 		pedido.sem.clear()
 		pedido.fala = pedido._montar_fala(_rng, Dados.clientes)
-	var do_tema := Cardapio.pedido_do_tema(_rng, receitas_possiveis()) if fixo.is_empty() else ""
+	var do_tema := Cardapio.pedido_do_tema(_rng, receitas_pra_pedir()) if fixo.is_empty() else ""
 	if do_tema != "":  # dia temático: a freguesia veio por causa daquela cozinha
 		pedido = Pedido.gerar(Dados.ramo(Jogo.ramo), _rng, Dados.clientes, fritadeira != null, [do_tema], sabores_disponiveis(), extras_disponiveis())
 	if Escola.ativa():

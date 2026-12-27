@@ -81,11 +81,16 @@ func _carregar_moto(id: String) -> Node3D:
 
 ## Na loja e sem entrega: pode levar um lanche agora.
 func livre() -> bool:
-	return viagem.is_empty() and not Carreira.fora(dados)
+	return viagem.is_empty() and not ausente()
+
+
+## Em curso ou fora do turno. Com pedido na cozinha ele faz hora extra: espera o lanche antes de ir embora.
+func ausente() -> bool:
+	return Carreira.fora(dados) and (Carreira.em_treino(dados) or delivery.na_cozinha().is_empty())
 
 
 func atualizar_presenca() -> void:
-	fora = Carreira.fora(dados)
+	fora = ausente()
 	if fora or viagem.is_empty():
 		moto.visible = not fora
 	corpo.visible = livre() and not _chegando

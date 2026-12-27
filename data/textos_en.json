@@ -369,6 +369,7 @@
  "evento_contratou": "{nome} now works with you.\n\nFrom today on, you're not just the help: you're the boss.",
  "evento_ok": "Let's go!",
  "aviso_pedido_anotado": "Order #{n} taken",
+ "acao_fechar_assim": "Close anyway ({n} unserved)", "aviso_fechar_assim": "{n} order(s) still waiting. Tap the door again to close anyway: they leave and your reputation drops a little.", "aviso_delivery_cancelado": "Delivery #{n} cancelled: it could not be delivered.",
  "aviso_cliente_desistiu": "A customer got tired of waiting",
  "aviso_calote": "A customer left without paying!",
  "aviso_recebeu": "+R$ {valor}",

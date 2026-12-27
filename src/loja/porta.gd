@@ -56,8 +56,10 @@ func acao(j: Jogador) -> String:
 		return loja.dia_zero.acao_porta()
 	if Jogo.fase == "fechada":
 		return Dados.t("acao_abrir_loja")
-	if Jogo.fase == "fechando" and loja.hora_da_limpeza:
+	if Jogo.fase == "fechando" and (loja.hora_da_limpeza or loja.so_falta_a_moto()):
 		return Dados.t("acao_encerrar_dia")
+	if Jogo.fase == "fechando" and loja.professor() == null and loja.pendentes() > 0:
+		return Dados.t("acao_fechar_assim", {"n": loja.pendentes()})
 	return ""
 
 
@@ -76,6 +78,10 @@ func interagir(j: Jogador) -> void:
 		loja.abrir_loja()
 	elif Jogo.fase == "fechando" and loja.hora_da_limpeza:
 		loja.encerrar_dia()
+	elif loja.so_falta_a_moto():
+		loja.delivery.encerrar_viagens()
+	elif Jogo.fase == "fechando" and loja.professor() == null and loja.pendentes() > 0:
+		loja.fechar_assim_mesmo()
 
 
 ## O saco sai voando pela porta e cai na calçada (jogador ou zelador).

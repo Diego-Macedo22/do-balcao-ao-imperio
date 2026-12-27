@@ -109,8 +109,10 @@ func _process(delta: float) -> void:
 	for m: Motoboy in motoboys.duplicate():
 		if not m.viagem.is_empty():
 			_andar(m, delta)
-		elif m.fora != Carreira.fora(m.dados):  # foi pro curso ou voltou, começou ou acabou o turno
+		elif m.fora != m.ausente():  # foi pro curso ou voltou, começou ou acabou o turno
 			m.atualizar_presenca()
+	for e in na_cozinha():
+		e["parado"] = float(e.get("parado", 0.0)) + delta
 	var quantos := disponiveis().size()
 	if quantos == 0:
 		return
@@ -127,6 +129,87 @@ func _process(delta: float) -> void:
 ## Pedidos que ainda estão sendo feitos (o entregador espera o lanche).
 func na_cozinha() -> Array:
 	return pedidos.filter(func(e): return e["estado"] == "cozinha")
+
+
+# --- A equipe faz e leva -------------------------------------------------------------------------
+
+const ESPERA_VOCE := 25.0  # s: com você na loja, o pedido é seu por um tempo; depois, ou com você longe, a equipe faz
+
+
+## O freguês do delivery visto pela equipe: um Cliente sem corpo, na calçada do lado do entregador. O cozinheiro faz o pedido
+## dele e o garçom leva até lá como faria com qualquer mesa; "receber" é a moto sair.
+class NaCalcada extends Cliente:
+	var delivery: Delivery
+
+	func _process(_delta: float) -> void:
+		pass
+
+	func receber_lanche(lanche: Dictionary, _gorjeta: float) -> void:
+		if delivery.sair(lanche).is_empty():
+			loja.deixar_lanche_pronto(lanche)  # as motos saíram: volta pra janela
+
+
+## Os pedidos na cozinha, como clientes esperando.
+func na_calcada() -> Array:
+	return na_cozinha().map(func(e): return e["cliente"])
+
+
+## O pedido que a equipe pode pegar pra fazer (null = nenhum, ou ainda é a sua vez).
+func pra_cozinheiro(serve: Callable) -> Cliente:
+	for e in na_cozinha():
+		var p: Pedido = e["pedido"]
+		if p.responsavel == "funcionario" or not serve.call(p):
+			continue
+		if not loja.voce_longe() and (float(e.get("parado", 0.0)) < ESPERA_VOCE or loja.jogador.segura("lanche") or loja.montagem_aberta()):
+			continue
+		return e["cliente"]
+	return null
+
+
+func na_rua() -> bool:
+	return motoboys.any(func(m): return not m.viagem.is_empty())
+
+
+func tem_pedido(numero: int) -> bool:
+	return na_cozinha().any(func(e): return (e["pedido"] as Pedido).numero == numero)
+
+
+## Pra quem levar o prato pronto `numero`: o entregador livre (null = não é delivery, ou todos na rua).
+func quem_recebe(numero: int) -> Cliente:
+	var m := motoboy_livre()
+	if m == null:
+		return null
+	for c: Cliente in na_calcada():
+		if c.numero == numero:
+			c.global_position = m.alvo.global_position
+			return c
+	return null
+
+
+## Ninguém pra levar, nem hoje nem depois: demitido ou em curso.
+func sem_entregador() -> bool:
+	return motoboys.all(func(m): return m.ausente())
+
+
+## Não vai dar pra entregar: o cliente de casa desiste, e conta como um freguês perdido.
+func cancelar(e: Dictionary) -> void:
+	var p: Pedido = e["pedido"]
+	_tirar_da_cozinha(e, "feito")
+	pedidos.erase(e)
+	for l in loja.lanches_prontos.duplicate():
+		if is_instance_valid(l) and int(l.lanche.get("numero", 0)) == p.numero:
+			loja.lanche_pronto_retirado(l)
+	Jogo.registrar_perda()
+	Eventos.avisar(Dados.t("aviso_delivery_cancelado", {"n": p.numero}), "ruim")
+
+
+func _tirar_da_cozinha(e: Dictionary, estado: String) -> void:
+	e["estado"] = estado
+	loja.tickets.erase(e["pedido"])
+	if is_instance_valid(e.get("cliente")):
+		(e["cliente"] as Cliente).estado = "saindo"  # quem estava fazendo larga
+		(e["cliente"] as Cliente).queue_free()
+	Eventos.pedidos_mudaram.emit()
 
 
 ## Nada pendente: a loja pode fechar o dia.
@@ -151,7 +234,7 @@ func novo_dia() -> void:
 
 
 func novo_pedido(endereco := {}) -> Dictionary:
-	var possiveis := loja.receitas_possiveis()
+	var possiveis := loja.receitas_pra_pedir()
 	if possiveis.is_empty():
 		return {}
 	if endereco.is_empty():
@@ -165,6 +248,17 @@ func novo_pedido(endereco := {}) -> Dictionary:
 	var viagem: Dictionary = cfg().get("viagem", {})
 	var e := {"pedido": p, "endereco": endereco, "estado": "cozinha", "criado": loja.tempo_dia,
 		"previsto": float(viagem.get(str(endereco["faixa"]), 45.0)), "cozinha": float(cfg().get("tempo_cozinha", 75.0))}
+	var c := NaCalcada.new()
+	c.name = "Entrega%d" % p.numero
+	c.delivery = self
+	c.loja = loja
+	c.pedido = p
+	c.numero = p.numero
+	c.estado = "esperando"
+	c.collision_layer = 0
+	c.collision_mask = 0
+	add_child(c)
+	e["cliente"] = c
 	pedidos.append(e)
 	loja.tickets.append(p)
 	Eventos.avisar(Dados.t("aviso_delivery_novo", {"n": p.numero, "receita": Dados.nome_receita(p.receita),
@@ -242,9 +336,7 @@ func sair(lanche: Dictionary, quem: Motoboy = null) -> Dictionary:
 	if melhor.is_empty():
 		return {}
 	melhor["lanche"] = lanche
-	melhor["estado"] = "rua"
-	loja.tickets.erase(melhor["pedido"])
-	Eventos.pedidos_mudaram.emit()
+	_tirar_da_cozinha(melhor, "rua")
 	var ent := quem.dados
 	# rápido e organizado atrasa menos (vale até 2 níveis de rua) e volta antes
 	var extra := int(clampf((Carreira.atributo(ent, "velocidade") + Carreira.atributo(ent, "organizacao") - 80.0) / 40.0, 0.0, 2.0))
