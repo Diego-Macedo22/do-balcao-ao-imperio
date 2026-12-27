@@ -4548,7 +4548,9 @@ func _teste_delivery() -> void:
 	mapa.loja = loja
 	loja.abrir_tela(mapa)
 	await _esperar(0.3)
-	checar(mapa.no_mapa(Vector3(0, 0, 7)).x > 0 and mapa.no_mapa(longe["pos"]).x >= 0 and mapa.no_mapa(longe["pos"]).x <= TelaMapa.TAMANHO.x,
+	mapa.vista.ver_tudo()
+	var quadro := Rect2(Vector2.ZERO, mapa.vista.size)
+	checar(quadro.has_point(mapa.no_mapa(Vector3(0, 0, 7))) and quadro.has_point(mapa.no_mapa(longe["pos"])),
 		"o mapa mostra a loja e os endereços longe dentro dele")
 	loja.fechar_tela()
 	Jogo.fase = "fechando"
