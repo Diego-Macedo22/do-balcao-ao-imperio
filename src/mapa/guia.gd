@@ -340,6 +340,8 @@ func _montar_na_rua() -> void:
 	_setas.material_override = ms
 	_setas.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_setas)
+	_facho.visible = false  # nasce apagado: sem destino, _mostrar_na_rua nem chega a ser chamado
+	_placa.visible = false
 
 
 ## Um cone fino de 70 m: forte no pé, some no alto.

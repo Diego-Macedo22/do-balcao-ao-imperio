@@ -69,3 +69,9 @@ func _mapa_rota() -> void:
 	await quadros(5)
 	await foto("mapa_imoveis")
 	l.fechar_tela()
+
+
+## Dentro da loja sem destino: o guia não pode aparecer.
+func _dentro() -> void:
+	await olhar(Vector3(0, 0, 4.5), Vector3(0, 1.4, -2))
+	await foto("dentro")

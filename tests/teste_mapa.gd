@@ -7,12 +7,12 @@ const FILIAL := "terreno07"
 
 
 func provas() -> Array:
-	return [_contas, _chao, _lugares, _rotas, _bairros, _kitnet, _robo_a_pe, _robo_de_moto, _errou_o_caminho, _filial, _minimapa, _mapa_grande, _toque, _dedo_de_verdade, _salvo]
+	return [_sem_destino, _contas, _chao, _lugares, _rotas, _bairros, _kitnet, _robo_a_pe, _robo_de_moto, _errou_o_caminho, _filial, _minimapa, _mapa_grande, _toque, _dedo_de_verdade, _salvo]
 
 
-func _rua(filial := "") -> Loja:
+func _rua(filial := "", ramo := "lanchonete") -> Loja:
 	Dados.config["cidade"] = {"ligada": true, "perto": 170.0}
-	var loja := await nova_loja()
+	var loja := await nova_loja(ramo)
 	if filial != "":  # compra, constrói, espera a obra e se muda pra lá, como no jogo
 		Jogo.dinheiro = 900000.0
 		var rng := RandomNumberGenerator.new()
@@ -49,6 +49,30 @@ func _abrir_bigode(loja: Loja) -> void:
 
 func _na_calcada(loja: Loja) -> Vector3:
 	return Vector3(3.0, 0.0, loja.retangulo_lote().end.y + 2.5)
+
+
+# --- Sem destino, nada do guia aparece ---------------------------------------------------------------
+
+func _guia_na_tela(loja: Loja) -> Array:
+	return loja.guia.find_children("*", "GeometryInstance3D", true, false).filter(func(n: GeometryInstance3D) -> bool:
+		return n.is_visible_in_tree() and not (n is MultiMeshInstance3D and (n as MultiMeshInstance3D).multimesh.visible_instance_count == 0)).map(func(n): return str(n.name))
+
+
+## O facho nascia aceso no meio da loja (branco, do chão ao teto) e só sumia depois do primeiro destino.
+func _sem_destino() -> void:
+	for ramo: String in ["roupas", "lanchonete"]:
+		var loja := await _rua("", ramo)
+		checar(loja.guia.destino.is_empty() and _guia_na_tela(loja).is_empty(), "%s: abriu sem destino, nada no meio da loja %s" % [ramo, _guia_na_tela(loja)])
+		await esperar(1.0)
+		checar(_guia_na_tela(loja).is_empty(), "%s: e continua assim" % ramo)
+		loja.guia.definir("poi:estadio_1")
+		await esperar(0.4)
+		checar(loja.guia._facho.visible and loja.guia._facho.global_position.distance_to(loja.guia.destino["pos"]) < 0.5, "%s: com destino, o facho fica lá e não na loja" % ramo)
+		loja.guia.cancelar()
+		await esperar(0.4)
+		checar(_guia_na_tela(loja).is_empty(), "%s: cancelou, some tudo %s" % [ramo, _guia_na_tela(loja)])
+		loja.queue_free()
+		await get_tree().process_frame
 
 
 # --- A conta ----------------------------------------------------------------------------------------
