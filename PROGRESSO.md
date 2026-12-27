@@ -1,6 +1,6 @@
 # Progresso: Simulator Universe
 
-Última atualização: 26/12/2026, versão 0.7.0. Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
+Última atualização: 27/12/2026, versão 0.7.1 (a 0.7.0 com os retratos próprios da mãe, da vó e do tio). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
 
 Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Nada aqui foi visto num celular de verdade.
 
