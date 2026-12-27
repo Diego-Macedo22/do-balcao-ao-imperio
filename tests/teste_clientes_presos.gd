@@ -33,6 +33,8 @@ func _loja() -> Loja:
 	Jogo.dia = 2
 	Jogo.evento_dia = {}
 	Jogo.iniciar_dia()
+	# a excursão da escola entra com a turma inteira: aqui só contam os fregueses do teste
+	Missoes.evento_de_hoje().merge({"id": "", "fim": true}, true)
 	var loja := Negocio.nova_loja()
 	add_child(loja)
 	for i in 4:

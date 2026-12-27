@@ -96,20 +96,28 @@ Vídeos: `tests/video_universo.tscn -- <parte>`, sete partes, jogadas por um rob
 3. Trazer o bairro da branch `claude/practical-ptolemy-jtf5xe` com calma: são 27 arquivos em conflito.
 4. Um ramo novo só com motores prontos: papelaria ou bicicletaria.
 
-## Última rodada de testes (26/12/2026)
+## Última rodada de testes (27/12/2026, versão 0.7.0)
 
 | Teste | Resultado |
 |---|---|
-| `tests/rodar.sh 8` | 2448/2448 |
+| `tests/rodar.sh 4` | 2449/2449 |
 | Dia 0 nas três câmeras | 74/74 cada |
-| `teste_oficina` (esportes, tecnologia, geek, roupas; fácil e mestre; regras) | 547/547 |
+| `teste_primeiro_dia` (`contas`, `telas`, `novato` 6 dias, `experiente`; `--fixed-fps 30`) | 12/12, 7/7, 54/54, 8/8 |
+| O mesmo `novato`, 1 dia, com os arquivos tirados do APK | 43/43 |
+| `teste_oficina` (esportes, tecnologia, geek, roupas; fácil e mestre; regras) | 542/542 com `--fixed-fps 60`; sem isso, em máquina lenta, o robô falha em arrastos |
 | `teste_inicio` (peças e cinco ramos) | 306/306 |
 | `teste_filial_viva` | 633/633 |
-| `teste_mundo_vivo` | 5012/5012 |
+| `teste_mundo_vivo` (regras) | 4557/4557 |
 | `teste_laboratorio` | 722/722 |
 | `teste_imperio` | 195/195 |
 | `teste_varejo` | 123/123 |
 | `teste_geek_roupas` | 54/54 |
 | `teste_tecnologia` | 43/43 |
-| `teste_rolagem` (obra, computador, varejo, telas, começo) | 376/376 |
+| `teste_rolagem` (obra, computador, varejo, telas, começo) | 372/372 com `--fixed-fps 60` |
 | `teste_pizza` | 17/17 |
+| `teste_ritmo` | 18/18 |
+| `teste_andar_clientes` | 40/40 |
+| `teste_equipe` | 70/70 |
+| `teste_colegas` | 77/77 |
+| `teste_clientes_presos` | 91/91 |
+| `teste_operacao` | 163/163 |
