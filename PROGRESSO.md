@@ -103,13 +103,15 @@ Sete sistemas que conversam por um caderno de acontecimentos (`Acontecimentos`, 
 
 | Teste (27/12/2026) | Resultado |
 |---|---|
-| `tests/rodar.sh` | 2452 de 2453; faltava um som, já feito, e um nome montado no código. Dia 0: 74/74 nas três câmeras |
+| `tests/rodar.sh` | 2453 de 2453. Dia 0: 74/74 nas três câmeras |
 | arremesso, segurança, embalagem, rede | 42, 88, 62 e 88, sem falha |
 | bairro, casa, correios, correios com a cidade ligada | 126, 96, 94 e 25, sem falha |
 | laboratório, operação, equipe, varejo, começo | 1340, 175, 71, 123 e 369, sem falha |
 | primeiro dia, sem você, pizza, janela, colegas, navegador, rolagem | 81, 23, 17, 39, 80, 64 e 416, sem falha |
 | mundo vivo (regras e eventos), macaco em três sementes | sem falha |
 | filial ao vivo | **oscila:** cada pouco falha uma checagem por sorteio ou carga. A versão anterior faz igual (1 em 8 lá, 0 em 8 aqui) |
+
+APK 0.8.0 (código 19, arm64, assinatura de depuração) gerado com build-tools 36.1.0. Assinatura, alinhamento e zip conferidos; o pacote exportado abriu no Linux até o menu. **Não foi instalado em Android:** o ambiente não tem emulador nem aparelho.
 
 Desenhos por quadro nos Correios: 142 a 233 dentro da loja e na fachada, até 170 na rua.
 
