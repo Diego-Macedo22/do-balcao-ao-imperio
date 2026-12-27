@@ -1,0 +1,37 @@
+{
+  "_doc": "Furto, bagunça e proteção (src/seguranca/). Tentativas por dia = base + nível + valor à mostra + ponto da loja, vezes quanto a proteção deixa passar. Nada antes de dia_min e nivel_min.",
+  "dia_min": 4,
+  "nivel_min": 3,
+  "base": 0.18,
+  "por_nivel": 0.035,
+  "por_valor": 0.12,
+  "valor_cheio": 1500,
+  "por_atracao": 0.25,
+  "max_por_dia": 2,
+  "folga_dias": 1,
+  "corte_protecao": 0.0075,
+  "protecao_max": 100,
+  "arruaceiro_chance": 0.16,
+  "arruaceiro_dia_min": 6,
+  "mao_na_gaveta": {"fatia": 0.06, "max": 180, "com_cofre": 0.25},
+  "recupera_gravado": 0.6,
+  "ficha_dias": 6,
+  "ladroes": {
+    "mao_leve": {"modelo": "cliente_apressado", "corre": 3.95, "anda": 1.7, "calma": 0.75, "gosta": ["dinheiro", "caixa_registradora", "mercadoria"], "gorro": "#2F3A56"},
+    "dona_sacola": {"modelo": "cliente_exigente", "corre": 3.1, "anda": 1.2, "calma": 0.95, "gosta": ["mercadoria", "lanche", "caixa"], "gorro": "#8A3E6B"},
+    "larica": {"modelo": "cliente_normal_2", "corre": 3.45, "anda": 1.4, "calma": 0.5, "gosta": ["lanche", "item", "caixa"], "gorro": "#4E8F3A"},
+    "ze_fininho": {"modelo": "cliente_normal_3", "corre": 3.7, "anda": 1.5, "calma": 0.6, "gosta": ["caixa", "caixa_registradora", "mercadoria", "dinheiro"], "gorro": "#C8762B"}
+  },
+  "arruaceiros": {
+    "barulho": {"modelo": "cliente_apressado", "anda": 1.7, "corre": 3.8, "gorro": "#B02E2E"},
+    "chutador": {"modelo": "cliente_normal_4", "anda": 1.8, "corre": 3.6, "gorro": "#1E1E24"}
+  },
+  "equipamento": {
+    "camera_seguranca": {"protege": 14, "max": 3, "alcance": 7.5, "abre": 62, "dura": [14, 22], "conserto": 25},
+    "alarme_loja": {"protege": 12, "max": 1, "dura": [16, 26], "conserto": 30},
+    "antena_porta": {"protege": 16, "max": 1, "dura": [18, 28], "conserto": 35},
+    "espelho_curvo": {"protege": 6, "max": 2},
+    "cofre_loja": {"protege": 8, "max": 1}
+  },
+  "vigia": {"protege": 24, "por_ponto": 0.2, "ve": 5.0, "ve_por_ponto": 0.035, "corre": 3.3, "corre_por_ponto": 0.014}
+}

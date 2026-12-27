@@ -1,0 +1,25 @@
+{
+  "_doc": "O Seu Bigode em campo (src/seguranca/bigode.gd). Chance por dia = base + nível + reputação + rancor, vezes quanto a proteção assusta. O que deu certo ele repete; o que deu errado ele larga por um tempo.",
+  "dia_min": 6,
+  "nivel_min": 4,
+  "folga_dias": 3,
+  "vergonha_dias": 4,
+  "base": 0.12,
+  "por_nivel": 0.02,
+  "por_reputacao": 0.05,
+  "por_rancor": 0.03,
+  "chance_max": 0.5,
+  "anda": 1.35,
+  "corre": 3.35,
+  "tempo_agir": 6.0,
+  "planos": {
+    "receita": {"peso": 3.0, "dentro": true},
+    "sabotar": {"peso": 2.0, "dentro": true},
+    "recrutar": {"peso": 1.5, "dentro": true},
+    "boato": {"peso": 2.0, "dentro": false}
+  },
+  "disfarces": ["turista", "vovo", "fiscal", "planta", "caixa"],
+  "copia": {"dias": 3, "intervalo": 1.1},
+  "boato": {"dura": 34, "raio": 6.0, "intervalo": 1.35, "resto": 1.08},
+  "recrutar": {"leal": 55, "tira": 12}
+}
