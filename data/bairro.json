@@ -1,0 +1,29 @@
+{
+  "_doc": "O bairro lembra (src/bairro/bairro.gd): vínculo, fiado, apelidos, boatos e fama. Aqui só números; as falas estão em data/textos/bairro_<idioma>.json (chaves numeradas: bai_pede_1, bai_pede_2...).",
+  "regras": {
+    "_doc_dias": "dia_conversa: antes dele ninguém pede nada (os primeiros dias são da Escola). conversas_por_dia: teto de cartões na tela; fiado_por_dia e fiado_descanso: pra o caderninho nunca virar rotina.",
+    "dia_conversa": 3, "conversas_por_dia": 3, "sempre_por_dia": 2, "chance_sempre": 0.5, "sempre_visitas": 2, "sempre_gorjeta": 1.3,
+    "chance_lembrar": 0.22, "max_rostos": 3, "max_fregueses": 10, "chance_passeio": 0.12, "visitas_sem_nome": 4,
+    "_doc_fiado": "Chance de pagar no dia = palavra + 3 x vínculo + 10 se saiu contente da última vez (+15 a cada vez que você teve paciência). teto: por degrau de vínculo. abertos_max: contas abertas ao mesmo tempo.",
+    "chance_fiado": 0.4, "fiado_vinculo": 2.0, "fiado_por_dia": 1, "fiado_descanso": 2, "fiado_teto": [0, 30, 45, 60, 80], "fiado_abertos_max": 4, "fiado_dias": [2, 4], "caixa_minima": 100,
+    "sumico_dias": [3, 5], "volta_extra": 0.25, "chance_fujao": 0.35, "testemunhas_boato": 3,
+    "degraus": [0, 2, 4, 7, 10], "paciencia_degrau": [1.0, 1.0, 1.05, 1.15, 1.25], "agrado_amigo": 10.0,
+    "mov_max": 0.15, "fama_minima": 45.0, "fama_memoria": 0.75, "fatos_max": 12
+  },
+  "palavra": {"_doc": "0 a 100, escondida: o quanto a pessoa cumpre o que combina.", "bia": 70, "enzo": 65, "bruno": 50, "gabi": 100, "cabo_nunes": 90, "seu_otavio": 60},
+  "amigos": {"bia": ["enzo"], "enzo": ["bia"], "bruno": ["gabi"], "gabi": ["bruno"], "cabo_nunes": ["seu_otavio"], "seu_otavio": ["cabo_nunes"]},
+  "boatos": {
+    "_doc": "mov: traz (+) ou afasta (-) gente. pac: acalma (+) ou irrita (-). dias: quanto dura.",
+    "fogo": {"mov": 0.05, "pac": -0.03, "dias": 1},
+    "bombeiros": {"mov": 0.12, "pac": -0.06, "dias": 2},
+    "cobrou": {"mov": -0.06, "pac": 0.0, "dias": 2},
+    "coracao": {"mov": 0.06, "pac": 0.04, "dias": 2},
+    "fama": {"mov": 0.06, "pac": 0.0, "dias": 1}
+  },
+  "fama": {
+    "rapida": {"intervalo": 0.95, "paciencia": 1.0},
+    "caprichada": {"intervalo": 0.97, "paciencia": 1.05},
+    "coracao": {"intervalo": 0.98, "paciencia": 1.08},
+    "barata": {"intervalo": 0.93, "paciencia": 1.0}
+  }
+}
