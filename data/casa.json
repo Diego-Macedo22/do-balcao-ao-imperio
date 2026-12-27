@@ -1,0 +1,115 @@
+{
+	"_doc": "A casa do personagem (src/casa/). Metros. moradias: lado [x, z], porta = x da entrada (sempre na parede da frente, +Z), comodos [x0, z0, x1, z1], paredes de dentro [x0, z0, x1, z1] (os vãos são os buracos entre elas), janelas [parede n|s|l|o, onde], fixos (banheiro, horta, troféus) e predio = a construção da cidade 2 (x, y, z, rot do pedacos_cidade2.json; porta = lugar da porta no modelo). moveis: os que não existem no catálogo da loja (feitos em código, MoveisCasa). loja: o que o computador vende pra casa.",
+	"convite_dia": 2,
+	"entrega_segundos": 12,
+	"disposicao": 0.03,
+	"horta_dias": 2,
+	"ordem": ["kitnet", "apartamento", "casa", "mansao"],
+	"moradias": {
+		"kitnet": {
+			"preco": 0, "nivel": 1, "deposito": 8, "lado": [6.0, 5.0], "porta": 1.5,
+			"predio": {"tipo": "motel_kitnets", "nome": "casa_do_jogador", "x": 90.94, "y": -334.07, "z": 0.18, "rot": -1.1146, "porta": [-4.45, 0.2, -0.85], "largura": 0.9, "placa": [0.0, 1.62, 0.05]},
+			"comodos": {"quarto_sala": [-3.0, -2.5, 3.0, 2.5], "banheiro": [-3.0, -2.5, -1.0, -0.5]},
+			"paredes": [[-1.0, -2.5, -1.0, -1.45], [-3.0, -0.5, -1.0, -0.5]],
+			"janelas": [["n", 1.0], ["l", 0.5]],
+			"fixos": [["vaso", -2.55, -2.1, 0], ["pia", -1.6, -2.22, 0], ["chuveiro", -2.5, -1.0, 1]],
+			"parede": "manteiga", "piso": "madeira_mel"
+		},
+		"apartamento": {
+			"preco": 3800, "nivel": 4, "deposito": 16, "lado": [9.0, 7.0], "porta": 2.5,
+			"predio": {"tipo": "predio_faixas_rosa", "nome": "predio_faixas_rosa.054", "x": -40.24, "y": -179.65, "z": 0.16, "rot": -1.55, "porta": [0.0, 0.0, 4.21], "largura": 1.5},
+			"comodos": {"quarto": [-4.5, -3.5, -0.5, 0.5], "banheiro": [-0.5, -3.5, 1.75, -1.25], "sala_cozinha": [-4.5, 0.5, 4.5, 3.5]},
+			"paredes": [[-0.5, -3.5, -0.5, -0.9], [-0.5, 0.1, -0.5, 0.5], [-4.5, 0.5, -0.5, 0.5], [1.75, -3.5, 1.75, -1.25], [-0.5, -1.25, -0.25, -1.25], [0.75, -1.25, 1.75, -1.25]],
+			"janelas": [["n", -2.5], ["n", 3.1], ["o", 2.0], ["o", -1.5], ["l", 1.0]],
+			"fixos": [["vaso", 0.0, -3.1, 0], ["pia", 0.85, -3.22, 0], ["chuveiro", 1.25, -2.05, 3]],
+			"parede": "menta", "piso": "madeira_clara"
+		},
+		"casa": {
+			"preco": 14000, "nivel": 8, "deposito": 28, "lado": [12.0, 9.0], "porta": 1.0,
+			"predio": {"tipo": "casa_brasileira", "nome": "casa_brasileira.030", "x": 61.53, "y": -201.34, "z": 0.13, "rot": -0.57, "porta": [0.3, 0.05, 1.4], "largura": 1.1, "placa": [1.28, 1.5, 0.03], "capacho": false},
+			"comodos": {"quarto": [-6.0, -4.5, -1.5, -0.5], "escritorio": [-6.0, -0.5, -2.0, 4.5], "banheiro": [-1.5, -4.5, 1.0, -2.0], "cozinha": [1.0, -4.5, 6.0, -0.5], "sala": [-2.0, -0.5, 6.0, 4.5]},
+			"paredes": [[-1.5, -4.5, -1.5, -1.75], [-1.5, -0.75, -1.5, -0.5], [-6.0, -0.5, -1.5, -0.5], [-2.0, -0.5, -2.0, 1.0], [-2.0, 2.0, -2.0, 4.5], [-1.5, -2.0, -1.0, -2.0], [0.0, -2.0, 1.0, -2.0], [1.0, -4.5, 1.0, -2.0], [3.75, -0.5, 6.0, -0.5]],
+			"janelas": [["n", -3.75], ["n", 3.5], ["o", -2.5], ["o", 2.0], ["l", -2.5], ["l", 2.0], ["s", 4.0]],
+			"fixos": [["vaso", -1.0, -4.1, 0], ["pia", -0.1, -4.22, 0], ["chuveiro", 0.5, -2.9, 3], ["horta", 5.65, 2.0, 3]],
+			"parede": "creme", "piso": "madeira_mel"
+		},
+		"mansao": {
+			"preco": 60000, "nivel": 14, "deposito": 60, "lado": [17.0, 12.0], "porta": 0.0,
+			"predio": {"tipo": "mansao_moderna", "nome": "mansao77", "x": -75.62, "y": -699.98, "z": 0.24, "rot": 0.327, "porta": [-2.9, 0.0, 0.25], "largura": 1.7, "placa": [1.72, 1.5, 0.03]},
+			"comodos": {"suite": [-8.5, -6.0, -3.0, -1.0], "banheiro": [-3.0, -6.0, 0.0, -3.0], "hospedes": [-8.5, -1.0, -3.5, 6.0], "cozinha": [0.0, -6.0, 4.5, -2.0], "jogos": [4.5, -6.0, 8.5, 0.0], "salao": [-3.5, 0.0, 8.5, 6.0]},
+			"paredes": [[-3.0, -6.0, -3.0, -2.25], [-3.0, -1.25, -3.0, -1.0], [-8.5, -1.0, -3.0, -1.0], [-3.5, -1.0, -3.5, 1.0], [-3.5, 2.25, -3.5, 6.0], [-3.0, -3.0, -2.0, -3.0], [-1.0, -3.0, 0.0, -3.0], [0.0, -6.0, 0.0, -3.0], [4.5, -6.0, 4.5, -2.0], [4.5, -0.75, 4.5, 0.0], [4.5, 0.0, 8.5, 0.0], [2.75, -2.0, 4.5, -2.0]],
+			"janelas": [["n", -5.75], ["n", 2.25], ["n", 6.5], ["o", -3.5], ["o", 2.5], ["s", -6.0], ["s", 3.5], ["s", 6.5], ["l", -3.0]],
+			"fixos": [["vaso", -2.4, -5.6, 0], ["pia", -1.4, -5.72, 0], ["chuveiro", -0.5, -4.2, 3], ["horta", 5.0, 5.65, 2], ["trofeus", 8.2, 3.0, 3]],
+			"parede": "lavanda", "piso": "madeira_escura"
+		}
+	},
+	"mobilia_inicial": [
+		{"id": "casa_cama_solteiro", "x": 2.45, "z": -1.55, "g": 0},
+		{"id": "casa_criado", "x": 1.65, "z": -2.27, "g": 0},
+		{"id": "luminaria_mesa", "x": 1.65, "z": -2.27, "g": 0, "y": 0.5},
+		{"id": "casa_guarda_roupa", "x": 0.3, "z": -2.2, "g": 0},
+		{"id": "fogao_simples", "x": -2.45, "z": 0.05, "g": 0},
+		{"id": "geladeira_retro", "x": -1.5, "z": 0.05, "g": 0},
+		{"id": "mesa_bistro", "x": -2.0, "z": 1.75, "g": 0},
+		{"id": "casa_cafeteira", "x": -2.0, "z": 1.75, "g": 0, "y": 0.76},
+		{"id": "cadeira_madeira", "x": -1.35, "z": 1.75, "g": 3},
+		{"id": "casa_tapete_fofo", "x": 0.75, "z": 0.25, "g": 0},
+		{"id": "planta_vaso", "x": 2.6, "z": 0.75, "g": 0},
+		{"id": "casa_quadro_familia", "x": -0.5, "z": 2.4, "g": 2}
+	],
+	"moveis": {
+		"casa_cama_solteiro": {"tamanho": [1.0, 0.78, 1.75], "preco": 180, "grupo": "quarto", "uso": "dormir", "aconchego": 6},
+		"casa_cama_casal": {"tamanho": [1.55, 0.9, 1.85], "preco": 520, "grupo": "quarto", "uso": "dormir", "aconchego": 12},
+		"casa_cama_dossel": {"tamanho": [1.8, 2.1, 1.95], "preco": 2600, "grupo": "quarto", "uso": "dormir", "aconchego": 30},
+		"casa_guarda_roupa": {"tamanho": [1.2, 1.85, 0.55], "preco": 320, "grupo": "quarto", "uso": "vestir", "aconchego": 6},
+		"casa_comoda": {"tamanho": [1.0, 0.8, 0.45], "preco": 160, "grupo": "quarto", "superficie": 0.8, "aconchego": 5},
+		"casa_criado": {"tamanho": [0.45, 0.5, 0.4], "preco": 70, "grupo": "quarto", "superficie": 0.5, "aconchego": 3},
+		"casa_cesto_roupa": {"tamanho": [0.45, 0.55, 0.45], "preco": 35, "grupo": "quarto", "aconchego": 2},
+		"casa_sofa": {"tamanho": [1.7, 0.78, 0.8], "preco": 340, "grupo": "sala", "aconchego": 10},
+		"casa_poltrona": {"tamanho": [0.85, 0.82, 0.8], "preco": 190, "grupo": "sala", "aconchego": 7},
+		"casa_puff": {"tamanho": [0.6, 0.42, 0.6], "preco": 60, "grupo": "sala", "aconchego": 4},
+		"casa_mesa_centro": {"tamanho": [0.95, 0.38, 0.6], "preco": 110, "grupo": "sala", "superficie": 0.38, "aconchego": 5},
+		"casa_rack_tv": {"tamanho": [1.4, 1.2, 0.42], "preco": 480, "grupo": "sala", "uso": "tv", "aconchego": 10},
+		"casa_estante_livros": {"tamanho": [0.9, 1.7, 0.32], "preco": 210, "grupo": "sala", "uso": "ler", "aconchego": 8},
+		"casa_violao": {"tamanho": [0.42, 1.05, 0.36], "preco": 140, "grupo": "sala", "uso": "tocar", "aconchego": 8},
+		"casa_piano": {"tamanho": [1.35, 1.1, 0.6], "preco": 1800, "grupo": "sala", "uso": "tocar", "aconchego": 25},
+		"casa_fliperama": {"tamanho": [0.7, 1.65, 0.75], "preco": 950, "grupo": "sala", "uso": "jogar", "aconchego": 15},
+		"casa_cafeteira": {"tamanho": [0.28, 0.36, 0.3], "preco": 65, "grupo": "cozinha", "uso": "cafe", "camada": "mesa", "aconchego": 4},
+		"casa_tapete_fofo": {"tamanho": [1.75, 0.04, 1.25], "preco": 110, "grupo": "decoracao", "camada": "tapete", "aconchego": 7},
+		"casa_tapete_grande": {"tamanho": [2.75, 0.04, 1.75], "preco": 240, "grupo": "decoracao", "camada": "tapete", "aconchego": 12},
+		"casa_quadro_familia": {"tamanho": [0.75, 0.58, 0.06], "preco": 60, "grupo": "decoracao", "camada": "parede", "elevar": 1.2, "aconchego": 6},
+		"casa_quadro_praia": {"tamanho": [1.05, 0.65, 0.06], "preco": 90, "grupo": "decoracao", "camada": "parede", "elevar": 1.2, "aconchego": 7},
+		"casa_relogio": {"tamanho": [0.42, 0.42, 0.07], "preco": 45, "grupo": "decoracao", "camada": "parede", "elevar": 1.55, "aconchego": 4}
+	},
+	"usos": {
+		"planta_mesa": "regar", "planta_flor": "regar", "planta_vaso": "regar", "planta_grande": "regar", "vaso_branco": "regar", "vaso_suspenso": "regar", "arranjo_flores": "regar",
+		"tv_parede": "tv", "mesa_computador": "computador", "jukebox": "tocar",
+		"maquina_cafe": "cafe", "maquina_espresso": "cafe", "maquina_espresso_preta": "cafe", "dispensador_cafe": "cafe",
+		"estante": "ler", "estante_colorida": "ler", "estante_nichos": "ler"
+	},
+	"loja": {
+		"quarto": ["casa_cama_solteiro", "casa_cama_casal", "casa_cama_dossel", "casa_guarda_roupa", "casa_comoda", "casa_criado", "casa_cesto_roupa", "espelho_oval", "luminaria_mesa"],
+		"sala": ["casa_sofa", "casa_poltrona", "casa_puff", "casa_mesa_centro", "casa_rack_tv", "tv_parede", "casa_estante_livros", "mesa_computador", "poltrona_couro", "casa_violao", "jukebox", "casa_piano", "casa_fliperama", "aquario"],
+		"cozinha": ["fogao_simples", "fogao_retro", "pia_simples", "geladeira_retro", "geladeira_inox", "armario_cozinha", "armario_alto", "casa_cafeteira", "maquina_espresso", "mesa_quadrada", "mesa_madeira", "mesa_retangular", "mesa_bistro", "cadeira_madeira", "cadeira_colorida", "cadeira_fofa"],
+		"decoracao": ["casa_tapete_fofo", "casa_tapete_grande", "tapete", "tapete_listrado", "tapete_redondo", "casa_quadro_familia", "casa_quadro_praia", "quadro_paisagem", "casa_relogio", "prateleira_parede", "planta_mesa", "planta_flor", "planta_vaso", "planta_grande", "vaso_branco", "arranjo_flores", "luminaria_chao", "luminaria_parede", "candelabro", "varal_luzes", "estante"]
+	},
+	"pinturas": {
+		"manteiga": {"cor": "#F6DFA6", "baixo": "#E9B872", "preco": 0},
+		"creme": {"cor": "#F7EBD3", "baixo": "#C98F5A", "preco": 0},
+		"menta": {"cor": "#CFE8D5", "baixo": "#7FB69A", "preco": 90},
+		"pessego": {"cor": "#F9CDB0", "baixo": "#D98A6A", "preco": 90},
+		"ceu": {"cor": "#C8E1F0", "baixo": "#7FA9C6", "preco": 90},
+		"lavanda": {"cor": "#DCD0EC", "baixo": "#9A86BF", "preco": 120},
+		"terracota": {"cor": "#E6A07C", "baixo": "#A85B3C", "preco": 120},
+		"floresta": {"cor": "#8FAF8A", "baixo": "#4F7355", "preco": 150}
+	},
+	"pisos": {
+		"madeira_mel": {"tipo": "tabua", "cores": ["#D9A066", "#CF9459", "#E0AB74"], "preco": 0},
+		"madeira_clara": {"tipo": "tabua", "cores": ["#E8CBA0", "#E0C092", "#EED5AF"], "preco": 0},
+		"madeira_escura": {"tipo": "tabua", "cores": ["#8A5A3C", "#7E5135", "#956545"], "preco": 140},
+		"ladrilho_azul": {"tipo": "xadrez", "cores": ["#F4EFE2", "#9CC3D5"], "preco": 140},
+		"ladrilho_retro": {"tipo": "xadrez", "cores": ["#F7EBD3", "#E08E6D"], "preco": 140},
+		"carpete": {"tipo": "liso", "cores": ["#C9B2A3", "#C3AB9B"], "preco": 180}
+	},
+	"livros": 6
+}
