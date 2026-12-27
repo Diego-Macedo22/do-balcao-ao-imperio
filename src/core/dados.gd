@@ -23,6 +23,7 @@ var ramos: Dictionary = {}
 var produtos: Dictionary = {}
 var clientes: Dictionary = {}
 var clientes_fixos: Dictionary = {}  # da Marin: nome, modelo, corações, falas
+var familia: Dictionary = {}  # as visitas da família: quem vem, quando e o que ensina (Escola)
 var funcionarios: Dictionary = {}
 var textos: Dictionary = {}
 var construcao: Dictionary = {}
@@ -46,6 +47,7 @@ func carregar() -> void:
 	produtos = _ler("res://data/produtos.json")
 	clientes = _ler("res://data/clientes.json")
 	clientes_fixos = _ler("res://data/clientes_fixos.json")
+	familia = _ler("res://data/familia.json")
 	funcionarios = _ler("res://data/funcionarios.json")
 	construcao = _ler("res://data/construcao.json")
 	acabamentos = _ler("res://data/acabamentos.json")
@@ -130,7 +132,7 @@ func _traduzir_conteudo(novo: Dictionary) -> void:
 
 
 ## Instrução que manda esperar o "verde" diz a cor que está mesmo na tela. Cheiro-verde e caldo verde são comida.
-const INSTRUCOES := ["mini_", "mv_mini_", "chef_", "tut_", "dica_", "ajuda_", "receitas_pass", "obra_dica", "aula_", "corte_"]
+const INSTRUCOES := ["mini_", "mv_mini_", "chef_", "tut_", "dica_", "ajuda_", "prof_", "receitas_pass", "obra_dica", "aula_", "corte_"]
 
 
 func _cor_na_tela(chave: String, texto: String) -> String:

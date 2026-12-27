@@ -190,10 +190,49 @@ func avisar_comodo_fechado() -> void:
 
 
 func _comecar_tutorial() -> void:
-	if not Jogo.tutorial_feito and bool(Dados.cfg("tutorial", true)) and tutorial == null:
-		tutorial = TutorialVarejo.new() if Negocio.atual().eh_varejo() else Tutorial.new()
+	if not Jogo.tutorial_feito and bool(Dados.cfg("tutorial", true)) and not is_instance_valid(tutorial):
+		if not Negocio.atual().eh_varejo():
+			Escola.matricular()
+		tutorial = TutorialVarejo.new() if Negocio.atual().eh_varejo() else Professor.new()
 		tutorial.loja = self
 		add_child(tutorial)
+
+
+## A lição da família que está acontecendo agora (null = nenhuma).
+func professor() -> Professor:
+	return tutorial as Professor if is_instance_valid(tutorial) else null
+
+
+## Refazer uma lição (TelaAjuda): vem assim que a loja estiver aberta e vazia.
+var aula_pedida := ""
+
+
+## Dia 2 em diante: quando a próxima lição está na hora, a porta segura os outros clientes, a loja esvazia e a visita entra.
+## true = segurando a porta.
+func _visita_da_familia() -> bool:
+	var id := aula_pedida if aula_pedida != "" else Escola.proxima(self) if fracao_do_dia() > 0.08 and fracao_do_dia() < 0.7 else ""
+	if id == "" or Negocio.atual().eh_varejo() or not Escola.da_pra_servir(id, self):
+		return false
+	if clientes.is_empty() and dinheiros.is_empty() and not tem_tela_aberta() and jogador.mao_vazia():
+		aula_pedida = ""
+		comecar_aula([id])
+	return true
+
+
+func comecar_aula(visitas: Array) -> Professor:
+	var p := Professor.new()
+	p.visitas = visitas
+	p.revisao = Jogo.tutorial_feito
+	p.loja = self
+	tutorial = p
+	add_child(p)
+	return p
+
+
+## A visita da família entra na loja (Professor chama).
+func chamar_visita(id: String) -> Cliente:
+	_numero_cliente += 1
+	return _entrar(Escola.pedido(id), "normal", Escola.pessoa(id))
 
 
 ## Acende/apaga as luminárias do teto (Dia 0 começa no escuro). `piscar`: lâmpada velha piscando antes.
@@ -1717,7 +1756,7 @@ func abrir_obra() -> bool:
 
 ## Quanto do dia aberto já passou (0 a 1).
 func fracao_do_dia() -> float:
-	return clampf(tempo_dia / float(Dados.cfg("duracao_dia_segundos", 240)), 0.0, 1.0)
+	return clampf(tempo_dia / Ritmo.duracao_dia(), 0.0, 1.0)
 
 
 ## Crítico, rush e fiscal na hora certa do dia (DiaEspecial sorteou na véspera).
@@ -1733,7 +1772,7 @@ func _eventos_do_dia() -> void:
 		_rush_avisou = true
 		Eventos.avisar(Dados.t("aviso_rush"), "bom")
 	if ev.has("fiscal") and not ev.get("fiscal_veio", false):
-		var dur := float(Dados.cfg("duracao_dia_segundos", 240))
+		var dur := Ritmo.duracao_dia()
 		var chega := float(ev["fiscal"]) * dur
 		var aviso := float(DiaEspecial.cfg("fiscal").get("aviso_segundos", 20))
 		if not _fiscal_avisou and tempo_dia >= chega - aviso:
@@ -1847,7 +1886,7 @@ func abrir_loja() -> void:
 	porta.abrir()
 	Visuais.tocar("porta_enrolar")
 	_proximo_cliente = 2.0
-	_proxima_sujeira = float(Dados.cfg("intervalo_sujeira_segundos", 25))
+	_proxima_sujeira = Ritmo.esticar() * float(Dados.cfg("intervalo_sujeira_segundos", 25))
 	Jogo.mudar_fase("aberta")
 
 
@@ -1859,7 +1898,7 @@ func _retomar_dia() -> void:
 	Jogo.retomar = {}
 	if r.is_empty():
 		return
-	tempo_dia = float(r["fracao"]) * float(Dados.cfg("duracao_dia_segundos", 240))
+	tempo_dia = float(r["fracao"]) * Ritmo.duracao_dia()
 	Jogo.fracao_dia = fracao_do_dia()
 	if float(Jogo.evento_dia.get("fiscal", 2.0)) <= Jogo.fracao_dia and not Jogo.evento_dia.get("fiscal_veio", false):
 		Jogo.evento_dia["fiscal"] = Jogo.fracao_dia + 0.1  # a hora dele passou na outra loja: dá tempo de respirar
@@ -1871,7 +1910,7 @@ func _retomar_dia() -> void:
 		return
 	porta.abrir(true)
 	_proximo_cliente = _rng.randf_range(3.0, 7.0)
-	_proxima_sujeira = float(Dados.cfg("intervalo_sujeira_segundos", 25))
+	_proxima_sujeira = Ritmo.esticar() * float(Dados.cfg("intervalo_sujeira_segundos", 25))
 	Jogo.mudar_fase("aberta")
 	_encher.call_deferred(int(r.get("fila", 0)))
 
@@ -1962,7 +2001,7 @@ func motivo_sair() -> String:
 func hora_atual() -> float:
 	var abre := float(Dados.cfg("hora_abre", 8))
 	var fecha := float(Dados.cfg("hora_fecha", 20))
-	var frac := clampf(tempo_dia / float(Dados.cfg("duracao_dia_segundos", 240)), 0.0, 1.0)
+	var frac := clampf(tempo_dia / Ritmo.duracao_dia(), 0.0, 1.0)
 	return abre + (fecha - abre) * frac
 
 
@@ -2024,8 +2063,13 @@ func _process(delta: float) -> void:
 	Jogo.fracao_dia = fracao_do_dia()
 	match Jogo.fase:
 		"aberta":
-			tempo_dia += delta
-			_proximo_cliente -= delta
+			var aula := professor()
+			# numa lição o relógio espera (cada capítulo do primeiro dia leva até uma hora certa) e só entra quem o professor chama
+			tempo_dia = maxf(tempo_dia, minf(tempo_dia + delta, Ritmo.duracao_dia() * aula.ate_que_horas())) if aula != null else tempo_dia + delta
+			if aula == null:
+				_proximo_cliente -= delta
+			if aula == null and not is_instance_valid(tutorial) and _visita_da_familia():
+				_proximo_cliente = maxf(_proximo_cliente, 1.0)
 			_eventos_do_dia()
 			if _proximo_cliente <= 0.0:
 				_proximo_cliente = intervalo_clientes() * DiaEspecial.mult_intervalo(fracao_do_dia()) * _rng.randf_range(0.8, 1.2)
@@ -2033,13 +2077,14 @@ func _process(delta: float) -> void:
 				if tutorial != null and is_instance_valid(tutorial):
 					cabe = 1  # no tutorial, um cliente de cada vez
 					_proximo_cliente *= 1.5
-				if clientes.size() < cabe:
+				if clientes.size() < cabe and not (Ritmo.porta_encostada(fracao_do_dia()) and not clientes.is_empty()):
 					_novo_cliente()
-			_proxima_sujeira -= delta
+			if aula == null:
+				_proxima_sujeira -= delta
 			if _proxima_sujeira <= 0.0:
-				_proxima_sujeira = float(Dados.cfg("intervalo_sujeira_segundos", 25)) * _rng.randf_range(0.7, 1.3)
+				_proxima_sujeira = Ritmo.esticar() * float(Dados.cfg("intervalo_sujeira_segundos", 25)) * _rng.randf_range(0.7, 1.3)
 				criar_sujeira()
-			if tempo_dia >= float(Dados.cfg("duracao_dia_segundos", 240)):
+			if tempo_dia >= Ritmo.duracao_dia():
 				Jogo.mudar_fase("fechando")
 		"fechando":
 			if _baixando_porta:
@@ -2158,26 +2203,37 @@ func _novo_cliente() -> void:
 		if sorteio <= 0.0:
 			tipo = k
 			break
+	if not Ritmo.aceita_pressa(float(tipos[tipo].get("paciencia", 180))):
+		tipo = "normal"
 	var presentes: Array = []
 	for outro in clientes:
 		if is_instance_valid(outro) and not outro.fixo.is_empty():
 			presentes.append(str(outro.fixo.get("id", "")))
 	var fixo := ClientesFixos.sortear(_rng, Jogo.nivel, Jogo.dia, Jogo.fixos, presentes) if proximo_fixo == "" else ClientesFixos.por_id(proximo_fixo)
 	proximo_fixo = ""
+	if fixo.is_empty():
+		var parente := Escola.quem_volta(_rng, presentes)
+		if parente != "":  # a família volta como freguesa, sem lição
+			fixo = Escola.pessoa(parente)
+			var p := Escola.pedido(parente)
+			p.fala = "%s: %s" % [fixo["nome"], Dados.t("fam_%s_voltou" % parente)]
+			_entrar(p, "normal", fixo)
+			return
+	var receitas := Escola.filtrar_receitas(receitas_possiveis())  # o que ainda não foi ensinado ninguém pede
 	var pedido: Pedido
 	if fixo.is_empty():
 		pedido = Pedido.gerar(Dados.ramo(Jogo.ramo), _rng, Dados.clientes, fritadeira != null,
-			receitas_possiveis(), sabores_disponiveis(), extras_disponiveis())
+			receitas, sabores_disponiveis(), extras_disponiveis())
 	else:
 		var id_fixo := str(fixo.get("id", ""))
 		var voltou := float(Jogo.fixos.get(id_fixo, {}).get("ultima_nota", 0.0)) >= 4.0
 		pedido = ClientesFixos.pedido(fixo, Dados.ramo(Jogo.ramo), _rng, fritadeira != null,
-			receitas_possiveis(), sabores_disponiveis(), voltou)
+			receitas, sabores_disponiveis(), voltou)
 		Jogo.registrar_fixo(id_fixo)
 		var chegou := Dados.t("aviso_fixo_chegou", {"nome": fixo.get("nome", "")})
 		Visuais.ler_sem_travar(ClientesFixos.caminho_retrato(fixo), func(t): Eventos.avisar_retrato(chegou, t as Texture2D))
 	var festa := DiaEspecial.receita_festival()
-	if fixo.is_empty() and festa != "" and receitas_possiveis().has(festa) \
+	if fixo.is_empty() and festa != "" and receitas.has(festa) \
 			and _rng.randf() < float(DiaEspecial.cfg("eventos").get("festival_chance", 0.35)):
 		pedido.receita = festa  # festival: muita gente pede a receita do dia
 		pedido.sem.clear()
@@ -2185,29 +2241,43 @@ func _novo_cliente() -> void:
 	var do_tema := Cardapio.pedido_do_tema(_rng, receitas_possiveis()) if fixo.is_empty() else ""
 	if do_tema != "":  # dia temático: a freguesia veio por causa daquela cozinha
 		pedido = Pedido.gerar(Dados.ramo(Jogo.ramo), _rng, Dados.clientes, fritadeira != null, [do_tema], sabores_disponiveis(), extras_disponiveis())
+	if Escola.ativa():
+		var antes := pedido.resumo()
+		Escola.ajustar(pedido)
+		if pedido.resumo() != antes and fixo.is_empty():
+			pedido.fala = pedido._montar_fala(_rng, Dados.clientes)
 	var critico := _critico_vem and fixo.is_empty()
 	if critico:
 		_critico_vem = false
 		tipo = "exigente"
+	var c := _entrar(pedido, tipo, fixo, critico)
+	if critico:
+		c.falar(Dados.t("critico_fala"), 3.5)
+		Eventos.avisar(Dados.t("aviso_critico_chegou"))
+
+
+## Um cliente entra na loja com esse pedido e vai pra fila.
+func _entrar(pedido: Pedido, tipo: String, fixo: Dictionary, critico := false) -> Cliente:
 	var c := Cliente.new()
 	c.name = "Cliente%d" % _numero_cliente
 	c.fixo = fixo
 	c.critico = critico
 	add_child(c)
 	c.preparar(self, _numero_cliente, tipo, pedido, _rng)
-	if critico:
-		c.falar(Dados.t("critico_fala"), 3.5)
-		Eventos.avisar(Dados.t("aviso_critico_chegou"))
 	# paciência menor quando o preço está alto
 	c.paciencia_max /= pow(Jogo.preco_mult, 1.2)
 	c.paciencia_max *= Charme.mult_paciencia(charme_estrelas())  # loja bonita: o cliente espera mais feliz
 	c.paciencia_max *= Charme.mult_paciencia_local(decoracao_balcao())  # balcão enfeitado: a fila espera com calma
 	c.paciencia_max *= DiaEspecial.mult_paciencia()  # chuva: mais paciência; boato do rival: menos
+	var ritmo := Ritmo.mult_paciencia(pedido)  # iniciante, prato comprido e prato novo: mais tempo
+	c.paciencia_max *= ritmo
+	c.queda *= ritmo
 	c.paciencia = c.paciencia_max
 	c.global_position = nascer + Vector3(_rng.randf_range(-2, 2), 0, 0)
 	clientes.append(c)
 	fila_pedido.append(c)
 	_atualizar_filas()
+	return c
 
 
 func _atualizar_filas() -> void:
@@ -2349,7 +2419,8 @@ func anotar_pedido(c: Cliente, quem: String) -> void:
 	fila_pedido.erase(c)
 	esperando.append(c)
 	c.estado = "esperando"
-	reservar_assento(c)  # tem mesa livre? espera sentado e come lá
+	if not c.fixo.has("familia") or bool(Escola.visita(c.fixo["familia"]).get("senta", false)):
+		reservar_assento(c)  # tem mesa livre? espera sentado e come lá
 	c.devolver_coracoes(float(Dados.clientes.get("coracoes_anotar", 1)))  # atenção devolve coração
 	if not c.fixo.is_empty():
 		c.falar(ClientesFixos.fala(c.fixo, "esperando"), 3.0)
@@ -2385,7 +2456,7 @@ func lanche_entregue(c: Cliente, vai_pagar: bool, lanche: Dictionary = {}) -> vo
 		Visuais.tocar_em("pedido_entregue", c.global_position + Vector3.UP, -1.0)
 		# paga deixando o dinheiro no balcão, na frente de onde recebeu, e vai embora
 		deixar_dinheiro(c.global_position, float(c.pagamento.get("valor", 0.0)), float(c.pagamento.get("gorjeta", 0.0)))
-		if _rng.randf() < float(Dados.cfg("chance_sujeira_por_cliente", 0.5)):
+		if professor() == null and _rng.randf() < float(Dados.cfg("chance_sujeira_por_cliente", 0.5)):  # numa lição, a sujeira vem na hora dela
 			criar_sujeira()
 	c.sair()
 	_atualizar_filas()
@@ -2703,7 +2774,7 @@ func terminou_de_comer(c: Cliente) -> void:
 		d.set_meta("pegada", Vector2(Superficie.CELULA, Superficie.CELULA))
 		d.preparar(self, float(c.pagamento.get("valor", 0.0)), float(c.pagamento.get("gorjeta", 0.0)))
 		dinheiros.append(d)
-	if _rng.randf() < float(Dados.cfg("chance_sujeira_por_cliente", 0.5)) * 0.5:
+	if professor() == null and _rng.randf() < float(Dados.cfg("chance_sujeira_por_cliente", 0.5)) * 0.5:
 		criar_sujeira()
 	c.prato = null
 	liberar_assento(c)
@@ -2941,6 +3012,8 @@ func _receita_nova(receita: String, quem: String) -> void:
 	if receita == "" or Jogo.receitas_vistas.has(receita) or quem != "jogador":
 		return
 	Jogo.receitas_vistas.append(receita)
+	if professor() != null:
+		return  # a visita ensina a receita fazendo, sem abrir o livro na frente
 	if not bool(Dados.cfg("cartao_receita_nova", true)):
 		return
 	var t := TelaReceitas.new()

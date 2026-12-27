@@ -329,7 +329,7 @@ func _process(_delta: float) -> void:
 		if _bt_missoes != null:
 			_bt_missoes.visible = botao_obra.visible and Missoes.ligado()
 		_tickets.offset_top = (204.0 if _bt_missoes != null and _bt_missoes.visible else 186.0) if botao_obra.visible else 126.0  # os pedidos descem pra não ficar embaixo do botão
-		_fase.visible = loja.jogador.moto == null and not loja.jogador.bloqueado and not _balao.visible
+		_fase.visible = loja.professor() == null and loja.jogador.moto == null and not loja.jogador.bloqueado and not _balao.visible
 		_dica_teclado.modulate.a = 0.0 if loja.jogador.moto != null else 1.0  # o canto é do velocímetro
 		botao_obra.text = Dados.t("obra_botao") if Jogo.usar_toque() else "[O] " + Dados.t("obra_botao")
 	Tema.justo(_topo_grade.get_parent().get_parent())
@@ -558,7 +558,7 @@ func _on_aviso(texto: String, tipo: String, imagem: Texture2D = null) -> void:
 func _fim_fase() -> void:
 	match Jogo.fase:
 		"fechada":
-			_fase.text = "" if loja.dia_zero != null else Dados.t("hud_fechada")
+			_fase.text = "" if loja.dia_zero != null or loja.professor() != null else Dados.t("hud_fechada")  # o professor já diz
 		"fechando":
 			_fase.text = Dados.t("hud_limpeza" if loja.hora_da_limpeza else "hud_fechando")
 		_:

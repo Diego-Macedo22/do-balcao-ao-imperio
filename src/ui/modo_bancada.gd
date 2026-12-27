@@ -6,6 +6,7 @@ extends Node3D
 ## Fica como filho da bancada (coordenadas do tampo); a tela de montagem cria e cuida dos botões.
 
 signal soltou(ing: String, ok: bool)
+signal recusou(ing: String, motivo: String)  # não é deste pedido (filtro): voltou pro pote
 signal riscar(molho: String)  # molho no cachorro-quente: a tela abre a MiniBisnaga
 
 const RAIO_CLIQUE := 74.0  # px em volta do potinho/alvo que conta como clique nele
@@ -18,6 +19,7 @@ const COR_ALVO := Color("#7BD389")
 
 var bancada: Node3D  # BancadaMontagem (lanche) ou BancadaPizza
 var pizza := false
+var filtro := Callable()  # (ing) -> por que não entra no pedido ("" = entra); quem está aprendendo usa (TelaMontagem)
 var ingredientes: Array = []
 var _cam: Camera3D
 var _cam_antiga: Camera3D
@@ -545,6 +547,14 @@ func _pegar(i: int) -> void:
 
 func _soltar_em(alvo: String) -> void:
 	var ing := _segurando
+	var motivo := str(filtro.call(ing)) if filtro.is_valid() else ""
+	if motivo != "":
+		if "proximo_desvio" in bancada:
+			bancada.proximo_desvio = Vector2.INF
+		_largar()
+		Visuais.tocar("erro_pedido", -8.0)
+		recusou.emit(ing, motivo)
+		return
 	if bancada.has_method("quer_bisnaga") and bancada.quer_bisnaga(ing):
 		_largar()
 		riscar.emit(ing)

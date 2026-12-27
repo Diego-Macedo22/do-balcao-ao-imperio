@@ -118,7 +118,7 @@ func _process(delta: float) -> void:
 		_proximo -= delta
 		if _proximo <= 0.0:
 			var iv: Array = cfg().get("intervalo", [40, 70])
-			_proximo = _rng.randf_range(float(iv[0]), float(iv[1])) * DiaEspecial.mult_delivery() \
+			_proximo = _rng.randf_range(float(iv[0]), float(iv[1])) * Ritmo.esticar() * DiaEspecial.mult_delivery() \
 				/ (1.0 + float(cfg().get("por_entregador", 0.7)) * (quantos - 1))  # mais motos, mais bairro atendido
 			if na_cozinha().size() < int(cfg().get("max_ativos", 2)) * quantos:
 				novo_pedido()

@@ -35,6 +35,8 @@ No Godot: **Editor → Gerenciar modelos de exportação → Baixar**, configura
 - **Pratos com minijogo próprio:** pizza cortada à mão em 4, 6, 8 ou 12, cachorro-quente com o molho riscado na bisnaga e a **Estação do Chef** (nível 4): sopa, canja, tilápia, bacon, prato feito e asinhas barbecue. Tudo no mouse, no dedo e no teclado (setas, Espaço e Enter).
 - **Cozinhas do Mundo:** 52 pratos de 18 cozinhas em 6 estações novas (doces, chapa de discos, frituras, sushi, massas e wok), liberados do nível 4 ao 10, cada um com os seus passos. Ver `GASTRONOMIA.md`.
 - **Cardápio do dia, maestria, passaporte e dia temático** no computador; estoque em cartões com "Repor o que está acabando"; cozinheiro contratado que aprende os pratos que você domina.
+- **Primeiro dia com a família** (`PRIMEIRO_DIA.md`): mãe, vó e tio vêm como clientes e ensinam a cozinha fazendo, com animação de cada gesto. Primo, prima e sobrinho trazem as novidades nos dias seguintes.
+- **Ritmo que acompanha o jogador:** dias mais longos, movimento que cresce com a prática, e a escolha entre Relaxado, Normal e Desafiador.
 - **Dicas no momento certo** depois do tutorial, e uma mão que mostra o gesto na primeira vez de cada minijogo.
 - **Como jogar** (tecla H ou pausa): 12 assuntos com o que fazer, onde, como e como saber que deu certo. O botão "Me mostre onde" acende uma seta no lugar.
 - **Três idiomas:** português (padrão), inglês e espanhol, trocados na hora no menu ou na pausa.

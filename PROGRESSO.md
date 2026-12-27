@@ -1,6 +1,6 @@
 # Progresso: Simulator Universe
 
-Última atualização: 26/12/2026, versão 0.6.2. Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
+Última atualização: 26/12/2026, versão 0.7.0. Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
 
 Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Nada aqui foi visto num celular de verdade.
 
@@ -30,6 +30,8 @@ O Demo & Testes grava em `user://laboratorio.json`, nunca no arquivo da carreira
 | Dobra com técnica por peça (camiseta, short, calça, cueca, calcinha, camisa social, vestido, casaco) | x | x | x | `mini_dobra.gd` |
 | Pizza na mão: abrir, molho, queijo, pá, forno, corte, suporte | x | x | x | `src/minijogos/`, `src/ramos/pizzaria/` |
 | Começo da carreira: Mina ou Marco, cores, nome, ramo, fachada, preparo | x | x | x | `src/ui/tela_inicio.gd` |
+| Primeiro dia com a família: aulas jogadas, erros que ensinam, visitas nos dias seguintes | x | x | x | `src/ui/professor.gd`, `src/core/escola.gd`, `PRIMEIRO_DIA.md` |
+| Ritmo que segue a prática; Relaxado, Normal, Desafiador | x | x | x | `src/core/ritmo.gd`, bloco `ritmo` do `config.json` |
 | Fachadas: letreiro, cores, marca, enfeite, dia e noite; troca depois | x | x | x | `src/loja/fachada.gd`, `identidade.gd` |
 | Mundo vivo: 39 missões, 8 eventos, desafios do dia e da semana, 20 figurinhas | x | x | x | `src/mundo/`, `data/missoes.json` |
 | Carregamento real por etapas, com foto do ramo e dicas | x | x | x | `src/ui/carregamento.gd`, `assets/ui/carga/` |
@@ -61,6 +63,9 @@ O Demo & Testes grava em `user://laboratorio.json`, nunca no arquivo da carreira
 
 ## Decisões técnicas
 
+- **O tutorial é a cozinha de verdade.** O passo sai do estado da loja (`GuiaPedido`), não de uma lista. Quem faz fora de ordem ou erra continua sendo guiado.
+- **Prática vale mais que calendário.** A dificuldade usa `Ritmo.experiencia()`; mecânica nova entra pela visita que a ensina (`data/familia.json`).
+- **Dia maior sem mais pedidos.** Tudo o que chega por relógio multiplica por `Ritmo.esticar()`. Intervalo novo que dependa do dia deve fazer o mesmo.
 - **Menos burocracia.** Antes: caixa por loja, conta da empresa, transferência, repasse, score, multa, nome sujo, tomada de terreno, investimento. Agora: `Jogo.dinheiro` paga e recebe por todas as lojas. Uma linha de empréstimo com o total escrito antes de assinar. Faltou dinheiro: a parcela fica pra amanhã. Aluguel e luz viraram "Contas da casa". Save antigo junta tudo sozinho (`Banco.juntar_caixas`). IPTU e CNPJ nunca existiram no jogo e não vão existir.
 - **Dificuldade cresce com prática, não com espera:** minijogo de quem já tem estrelas fica mais esperto, nunca mais comprido, e paga mais.
 - **Listas que rolam com o dedo em qualquer lugar.** O autoload `Rolagem` (`src/core/rolagem.gd`) faz botão, cartão e ficha dentro de qualquer `ScrollContainer` passarem o toque adiante; tela nova não precisa fazer nada. A folga entre tocar e arrastar é `gui/common/default_scroll_deadzone` (14 px). Controle que precisa do arrasto pra si usa o meta `arrasto_proprio`.
@@ -76,6 +81,9 @@ Vídeos: `tests/video_universo.tscn -- <parte>`, sete partes, jogadas por um rob
 ## Problemas conhecidos
 
 - Nada foi medido em celular de verdade: FPS, toque e temperatura estão por conferir. A loja cheia desenha de 270 a 410 chamadas por quadro sem contar a cidade.
+- As aulas foram testadas por um robô, nunca por alguém que não conhece o jogo. É o teste que mais falta: ver uma pessoa jogar o primeiro dia sem ajuda.
+- Só a cozinha tem professor. As lojas de prateleira seguem com o tutorial de cartões, já no dia mais longo.
+- No celular, o cartão da aula cobre a borda de cima do direcional.
 - O APK tem uns 280 MB. A maior parte são texturas.
 - `barra_calca`: a linha de costura passa pelo vão entre as pernas.
 - O interior da loja de roupas é verde e latão, e a fachada padrão é rosé.
@@ -83,7 +91,7 @@ Vídeos: `tests/video_universo.tscn -- <parte>`, sete partes, jogadas por um rob
 
 ## Próximos passos
 
-1. Testar o APK num celular e anotar FPS por ramo.
+1. Ver alguém que nunca jogou fazer o primeiro dia no celular, e anotar FPS por ramo.
 2. Pedido pra viagem: caixa de pizza, dobrar a caixa (o motor `dobra` serve) e moto.
 3. Trazer o bairro da branch `claude/practical-ptolemy-jtf5xe` com calma: são 27 arquivos em conflito.
 4. Um ramo novo só com motores prontos: papelaria ou bicicletaria.

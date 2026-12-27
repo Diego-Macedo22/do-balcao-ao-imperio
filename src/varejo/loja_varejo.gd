@@ -52,7 +52,7 @@ func _nova_peca(script: String) -> ObjetoLoja:
 # --- O dia ----------------------------------------------------------------------------------------
 
 func intervalo_clientes() -> float:
-	return Mercadoria.num("ritmo", 11.0) * pow(1.35 - 0.14 * Jogo.reputacao, 1.0) / (Fregues.movimento() * Imperio.atracao(Imperio.atual()))
+	return Ritmo.esticar() * Ritmo.calma() * Mercadoria.num("ritmo", 11.0) * pow(1.35 - 0.14 * Jogo.reputacao, 1.0) / (Fregues.movimento() * Imperio.atracao(Imperio.atual()))
 
 
 func max_clientes() -> int:
@@ -186,7 +186,7 @@ func _novo_cliente() -> void:
 		(c as ClienteServico).trazer(sv, bancada_servico(), f)
 	else:
 		c.comecar(f)
-	c.paciencia_max *= Charme.mult_paciencia(charme_estrelas())
+	c.paciencia_max *= Charme.mult_paciencia(charme_estrelas()) * Ritmo.mult_paciencia()
 	c.paciencia = c.paciencia_max
 
 

@@ -57,6 +57,10 @@ func _preencher() -> void:
 	_liga(ouvir, "legendas")
 	_barra_olhar(ouvir)
 	_escolha(ouvir, "botoes", ["opcoes_normal", "opcoes_grande"])
+	if loja != null:  # o ritmo é desta carreira
+		escolha_do_ritmo(ouvir, Ritmo.modo(), func(m: String):
+			Ritmo.definir_modo(m)
+			_refazer())
 	var pe := HBoxContainer.new()
 	pe.alignment = BoxContainer.ALIGNMENT_CENTER
 	pe.add_theme_constant_override("separation", 16)
@@ -101,6 +105,23 @@ static func _marcavel(texto: String, sim: bool, ao_apertar: Callable, tam: Vecto
 	Tema.letra(b, 21)
 	Tema.pintar_botao(b, Tema.DESTAQUE if sim else Tema.CREME)
 	return b
+
+
+## Relaxado, Normal ou Desafiador, com a frase do que muda (aqui e na carreira nova).
+static func escolha_do_ritmo(pai: Control, atual: String, ao_escolher: Callable) -> void:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	pai.add_child(v)
+	v.add_child(Tema.rotulo(Dados.t("ritmo_titulo"), 21))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	v.add_child(h)
+	for m: String in Ritmo.MODOS:
+		var b := _marcavel(Dados.t("ritmo_" + m), m == atual, func(): ao_escolher.call(m), Vector2(0, 56))
+		b.name = "Ritmo_" + m
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(b)
+	v.add_child(Tema.rotulo(Dados.t("ritmo_%s_dica" % atual), 16, Tema.fraco()))
 
 
 func _coluna(pai: Control, chave: String) -> VBoxContainer:

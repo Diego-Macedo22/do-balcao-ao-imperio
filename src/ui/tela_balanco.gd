@@ -14,6 +14,7 @@ func montar() -> void:
 	titulo.text = Dados.t("balanco_titulo", {"dia": Jogo.dia})
 	painel.custom_minimum_size = Vector2(760, 0)
 	conteudo.add_theme_constant_override("separation", 6)
+	_bilhete_da_familia()
 	var grade := GridContainer.new()
 	grade.columns = 2
 	grade.add_theme_constant_override("h_separation", 40)
@@ -73,6 +74,36 @@ func montar() -> void:
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_child(Tema.botao(Dados.t("balanco_proximo"), _on_proximo, Vector2(300, 72)))
 	_coluna_clientes()
+
+
+## Nos primeiros dias a família deixa um bilhete: carinho e uma dica do que mais deu errado hoje (Escola.bilhete).
+func _bilhete_da_familia() -> void:
+	var b := Escola.bilhete()
+	if b.is_empty():
+		return
+	var papel := PanelContainer.new()
+	papel.name = "BilheteFamilia"
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#FFF3B0")
+	sb.set_corner_radius_all(10)
+	sb.set_content_margin_all(12)
+	papel.add_theme_stylebox_override("panel", sb)
+	conteudo.add_child(papel)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 14)
+	papel.add_child(h)
+	var cara := PainelReceita.imagem("mao_gesto", 72)
+	cara.texture = Escola.retrato(b["id"])
+	cara.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(cara)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(v)
+	v.add_child(Tema.rotulo(Dados.t("bilhete_titulo", {"nome": Escola.nome(b["id"])}), 17, Tema.DESTAQUE.darkened(0.2)))
+	v.add_child(Tema.rotulo(b["texto"], 20))
+	if b["dica"] != "":
+		v.add_child(Tema.rotulo(b["dica"], 18, Tema.fraco(0.9)))
 
 
 ## Loja de prateleira: o preço é por produto (computador), então aqui vai o que a mercadoria rendeu.

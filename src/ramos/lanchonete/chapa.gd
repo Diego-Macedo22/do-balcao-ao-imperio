@@ -62,7 +62,7 @@ func tempo_lado() -> float:
 
 
 func margem() -> float:
-	return float(limites().get("margem", 10.0))
+	return float(limites().get("margem", 10.0)) * Ritmo.margem_fogo()
 
 
 ## "cru" (falta algum lado), "ponto" (os dois lados prontos) ou "queimado" (algum lado passou da margem).
@@ -138,6 +138,8 @@ func acao(j: Jogador) -> String:
 				return Dados.t("acao_tirar_queimada")
 			_:
 				return Dados.t("acao_virar_carne")
+	if Escola.segura_fogo(loja) and carnes.any(func(m): return m.get("dono") == null):
+		return "!" + Dados.t("diag_cozinhando")  # numa lição, uma de cada vez
 	if lugar_livre() < 0:
 		return Dados.t("acao_chapa_cheia")
 	var n := int(Jogo.estoque_estacao.get("carne", 0))
@@ -304,6 +306,8 @@ func _process(delta: float) -> void:
 		var antes := ponto(c)
 		var antes_lado := float(c["lados"][c["baixo"]])
 		c["lados"][c["baixo"]] = float(c["lados"][c["baixo"]]) + delta
+		if c.get("dono") == null and Escola.segura_fogo(loja):
+			c["lados"][c["baixo"]] = minf(float(c["lados"][c["baixo"]]), tempo_lado() + margem() * 0.5)
 		if antes_lado < tempo_lado() and float(c["lados"][c["baixo"]]) >= tempo_lado():
 			Visuais.tocar("apito_pronto", -3.0)  # lado pronto: hora de virar (ou tirar)
 		var agora := ponto(c)

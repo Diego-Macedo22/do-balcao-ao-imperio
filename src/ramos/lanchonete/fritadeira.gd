@@ -311,7 +311,7 @@ func tempo_fritar(item := "batata") -> float:
 
 
 func margem(item := "batata") -> float:
-	return float(limites(item).get("margem", 8.0))
+	return float(limites(item).get("margem", 8.0)) * Ritmo.margem_fogo()
 
 
 static func ponto_de(s: float, tempo: float, margem_s: float) -> String:
@@ -636,6 +636,8 @@ func _process(delta: float) -> void:
 			continue
 		var antes := ponto(i)
 		c["segundos"] = float(c["segundos"]) + delta
+		if c["dono"] == null and Escola.segura_fogo(loja):
+			c["segundos"] = minf(float(c["segundos"]), tempo_fritar(c["item"]) + margem(c["item"]) * 0.4)
 		var agora := ponto(i)
 		if agora == "queimado" and antes != "queimado":
 			_queimou(i)

@@ -91,6 +91,8 @@ func preparar(p_loja: Node, p_numero: int, p_tipo: String, p_pedido: Pedido, rng
 	_voz = ["grave", "medio", "agudo"][absi(hash(_modelo_id)) % 3]
 	_tom = rng.randf_range(0.92, 1.1)
 	_corpo = Visuais.modelo("personagem", _modelo_id, "", Vector3(0.6, 1.6, 0.6), {"forma": "capsula", "cor": cor})
+	if fixo.has("familia"):
+		Escola.tingir(_corpo, fixo["familia"])
 	_animado = Visuais.animar(_corpo, "parado")
 	add_child(_corpo)
 	_animador = AnimadorCliente.new()
@@ -279,6 +281,8 @@ func _mostrar_sentado(sim: bool) -> bool:
 			return false
 		_corpo_sentado = Visuais.modelo("personagem_sentado", _modelo_id, "", Vector3(0.6, 1.0, 0.6))
 		_corpo_sentado.name = "Sentado"
+		if fixo.has("familia"):
+			Escola.tingir(_corpo_sentado, fixo["familia"])
 		add_child(_corpo_sentado)
 		Perspectiva.marcar(_corpo_sentado, Perspectiva.GENTE)
 	_corpo_sentado.position = posicao_sentado(_corpo_sentado, _modelo_id, float(assento.get("altura", 0.45)),
@@ -659,11 +663,35 @@ func interagir(j: Jogador) -> void:
 					devolver_coracoes(float(Dados.clientes.get("coracoes_bloquinho", 1)))  # atendimento caprichado
 				loja.anotar_pedido(self, "jogador")
 		"esperando":
+			if _conferir(j):
+				return
 			var da_bandeja := j.lanche_da_bandeja(numero, true)
 			if j.segura("lanche") or not da_bandeja.is_empty():
 				var lanche := j.esvaziar_mao() if da_bandeja.is_empty() else da_bandeja
 				# lanche do cozinheiro leva o capricho dele na gorjeta
 				receber_lanche(lanche, float(lanche.get("gorjeta_mult", 1.0)))
+
+
+## Quem está aprendendo (ou pediu calma, Ritmo.confere) ganha uma chance: o lanche que não bate com o pedido não é entregue
+## na primeira, e a mensagem diz o que falta. Entregando de novo, vai assim mesmo. true = segurou.
+func _conferir(j: Jogador) -> bool:
+	if fixo.has("familia") or not Ritmo.confere():
+		return false
+	var lanche: Dictionary = j.segurando if j.segura("lanche") else j.lanche_da_bandeja(numero, false)
+	if lanche.is_empty() or lanche.has("conferido"):
+		return false
+	var erros := GuiaPedido.diagnostico(pedido, lanche)
+	if erros.is_empty():
+		return false
+	lanche["conferido"] = true
+	Escola.errou(str(erros[0]["tipo"]))
+	var texto: String = erros[0]["texto"]
+	for p in loja.tickets:  # é o lanche de outra pessoa?
+		if p is Pedido and p != pedido and GuiaPedido.diagnostico(p, lanche).is_empty():
+			texto = Dados.t("diag_outro_pedido", {"n": p.numero})
+	Eventos.avisar(texto + " " + Dados.t("diag_entregar_mesmo"), "ruim")
+	Visuais.tocar("erro_pedido", -6.0)
+	return true
 
 
 ## Gorjeta pela decoração perto de onde ele comeu: a mesa dele ou, sem mesa, o balcão.
@@ -680,6 +708,13 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 	var espera := nota_espera()
 	avaliacao["espera"] = espera
 	var nota_lanche := float(avaliacao["nota"])
+	if paciencia < 0.0:  # passou da hora: conta pro ritmo de amanhã (Ritmo.fechar_dia)
+		Jogo.registro["esperaram_demais"] = int(Jogo.registro.get("esperaram_demais", 0)) + 1
+	nota_lanche = Ritmo.suavizar(nota_lanche)  # quem começou agora perde menos por erro
+	if fixo.has("familia"):
+		nota_lanche = maxf(nota_lanche, 4.0)  # família gosta de tudo o que você faz
+		avaliacao["nota"] = nota_lanche
+	avaliacao["nota_sentida"] = nota_lanche
 	if nota_lanche < 3.0:
 		Visuais.tocar("erro_pedido")  # lanche errado
 	var bonus_combo := float(ramo_dados.get("acompanhamentos", {}).get("combo", {}).get("gorjeta", 1.0)) \
@@ -705,7 +740,8 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 		falar(_sortear(chave), 2.5, humor)
 	else:
 		falar(ClientesFixos.fala(fixo, "recebeu" if nota >= 3.0 else "demorou"), 3.0, humor)
-		Jogo.registrar_fixo(str(fixo.get("id", "")), nota)
+		if not fixo.has("familia"):
+			Jogo.registrar_fixo(str(fixo.get("id", "")), nota)
 	Cara.zangar(_corpo, not pagamento["paga"])
 	if nota >= 4.0:
 		Efeitos.coracoes(loja, global_position + Vector3.UP * 2.1)
@@ -729,6 +765,7 @@ func _registrar_etapas(lanche: Dictionary, nota: float) -> void:
 	if nota >= 4.75:
 		Jogo.contar("perfeitos")
 	Jogo.contar("atendidos")
+	Escola.praticou(pedido)
 	Cardapio.serviu(pedido.receita, float(avaliacao.get("nota", nota)))
 	if str(lanche.get("prato", "")) == "pizza":
 		Jogo.contar("pizzas")

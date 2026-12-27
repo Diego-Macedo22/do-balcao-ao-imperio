@@ -10,6 +10,9 @@ var _bt_cortar: Button
 var modo: ModoBancada  # a câmera em cima da bancada e os potinhos 3D
 var _ui: Dictionary = {}  # cartões e botões em volta da bancada (LayoutBancada)
 var _bt_lixo: Button
+var _bt_sair: Button
+var guia: GuiaBancada  # a mão que demonstra e o balão do professor
+var _avisados := {}  # o que já foi avisado neste lanche: insistiu, vai assim mesmo
 var palco: PalcoMini  # riscando o molho (MiniBisnaga)
 
 
@@ -24,8 +27,9 @@ func montar() -> void:
 	_bt_cortar = LayoutBancada.acao("", _on_cortar, Tema.DESTAQUE, lado, "acao_cortar")
 	_bt_lixo = LayoutBancada.acao(Dados.t("montagem_lixo"), _on_lixo, Color(), lado, "acao_lixo")
 	_bt_embrulhar = LayoutBancada.acao(Dados.t("montagem_embrulhar"), _on_embrulhar, Tema.SUCESSO.darkened(0.15), lado, "acao_servir")
-	LayoutBancada.acao(Dados.t("montagem_sair"), fechar, Tema.ALERTA.darkened(0.15), lado, "fechar")
-	LayoutBancada.explicar("bancada_dica_preparo" if Jogo.fase == "fechada" else "bancada_dica")
+	_bt_sair = LayoutBancada.acao(Dados.t("montagem_sair"), fechar, Tema.ALERTA.darkened(0.15), lado, "fechar")
+	if Jogo.fase == "fechada" or loja == null or loja.professor() == null:
+		LayoutBancada.explicar("bancada_dica_preparo" if Jogo.fase == "fechada" else "bancada_dica")
 	var lista := Jogo.ingredientes_em_uso().filter(func(i): return not Proteina.eh(i) and not Jogo.eh_da_pizza(i) and not Jogo.eh_do_chef(i) and not Pratos.DA_ESPERA.has(i))  # carne, frango... vêm do fogo; massa e cia. são da pizza
 	if bancada != null:
 		for ing in bancada.espera:  # salsicha e asinhas fritas esperando no potinho
@@ -35,6 +39,12 @@ func montar() -> void:
 		modo = ModoBancada.new()
 		modo.iniciar(bancada, lista, _ui)
 		modo.riscar.connect(_riscar_molho)
+		if loja != null:
+			modo.filtro = _filtro
+			guia = GuiaBancada.new()
+			guia.iniciar(self)
+			add_child(guia)
+			modo.recusou.connect(func(_i, m): guia.avisar(m))
 	if loja != null and loja.hud != null:
 		loja.hud.mostrar_tickets(false)  # o pedido já está no cartão de cima (e no trilho)
 
@@ -103,10 +113,57 @@ func _on_cortar() -> void:
 
 func _on_lixo() -> void:
 	bancada.descartar()
+	_avisados.clear()
+
+
+func ticket_atual() -> Pedido:
+	return loja.tickets[clampi(_indice_ticket, 0, loja.tickets.size() - 1)] if loja != null and not loja.tickets.is_empty() else null
+
+
+## Ingrediente que não é deste pedido, ou fora de hora: volta pro pote e o motivo aparece. Numa lição, sempre; pra quem está
+## aprendendo, só na primeira vez (insistiu, vai).
+func _filtro(ing: String) -> String:
+	var aula := loja.professor() != null
+	var p := ticket_atual()
+	if p == null or bancada.preparando() or not (aula or Ritmo.confere()):
+		return ""
+	var m := ""
+	var receita: Array = p.esperado(Dados.ramo(Jogo.ramo))
+	if bancada.eh_de_fritar(ing):
+		m = "" if p.fritas else Dados.t("diag_errado")
+	else:
+		m = GuiaPedido.motivo(p, ing, bancada.montagem.count(ing))
+	if m == "" and ing != "pao" and receita.has("pao") and not bancada.montagem.has("pao") and not bancada.eh_de_fritar(ing):
+		m = Dados.t("diag_pao_primeiro")
+	if m == "" or (_avisados.has(ing) and not aula):
+		return ""
+	_avisados[ing] = true
+	Escola.errou("errado")
+	return m
+
+
+## Falta alguma coisa? O professor segura o lanche; pra quem está aprendendo, o segundo toque embrulha assim mesmo.
+func _segurar_embrulho() -> bool:
+	var aula := loja != null and loja.professor() != null
+	var p := ticket_atual()
+	if p == null or guia == null or not (aula or Ritmo.confere()) or (_avisados.has("embrulho") and not aula):
+		return false
+	var lanche := {"ingredientes": bancada.montagem, "pontos_carne": bancada.pontos_carne, "fritas": bancada.fritas, "bebida": bancada.bebida, "extra": bancada.extra}
+	for t in loja.tickets:
+		if t is Pedido and GuiaPedido.diagnostico(t, lanche).is_empty():
+			return false  # está certo pra alguém
+	var erros := GuiaPedido.diagnostico(p, lanche)
+	if erros.is_empty() or (aula and erros.all(func(e): return e["tipo"] in ["cru", "queimado"])):
+		return false
+	_avisados["embrulho"] = true
+	Escola.errou(str(erros[0]["tipo"]))
+	guia.avisar(str(erros[0]["texto"]) + ("" if aula else " " + Dados.t("diag_embrulhar_mesmo")))
+	Visuais.tocar("erro_pedido", -8.0)
+	return true
 
 
 func _on_embrulhar() -> void:
-	if bancada.montagem.is_empty():
+	if bancada.montagem.is_empty() or _segurar_embrulho():
 		return
 	var feito := bancada.embrulhar()
 	if str(feito.get("tipo", "")) == "pastel_cru":

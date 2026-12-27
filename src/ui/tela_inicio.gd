@@ -14,6 +14,8 @@ var ramo := "lanchonete"
 var idents := {}  # ramo -> identidade em edição
 var nomes := {}  # ramo -> nome da loja
 var preparo := ""
+var ritmo := "normal"  # Ritmo.MODOS
+var aprender := true  # false = "já sei jogar": sem as aulas do primeiro dia
 var nome_jogador := ""
 var palco: Palco3D
 var _lado: PanelContainer
@@ -88,6 +90,9 @@ func avancar() -> void:
 	var d := {"nome": nome_jogador.strip_edges(), "loja": nomes[ramo] if nomes[ramo] != "" else str(Identidade.padrao(ramo)["nomes"][0]), "aparencia": aparencia, "preparo": preparo}
 	Jogo.novo_jogo(personagem, preparo == "reformar", ramo, d)
 	Identidade.guardar(Imperio.MATRIZ, idents[ramo])
+	Ritmo.definir_modo(ritmo)
+	if not aprender:
+		Jogo.tutorial_feito = true
 	Jogo.salvar()
 	comecar.emit()
 
@@ -216,9 +221,22 @@ func _passo_preparo(v: VBoxContainer) -> void:
 		var b := TelaLaboratorio._cartao(Dados.t("inicio_prep_" + o), Dados.t("inicio_prep_%s_sub" % o), "acao_mexer" if o != "pronta" else "certo", Negocio.de(ramo).cor() if o == preparo else Tema.CREME, "Preparo_" + o, func():
 			preparo = o
 			mostrar(3))
-		b.custom_minimum_size = Vector2(0, 168)
+		b.custom_minimum_size = Vector2(0, 128)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.add_child(b)
+	var aulas := AppKit.linha(v, 10)
+	for sim: bool in [true, false]:
+		var b := TelaOpcoes._marcavel(Dados.t("ritmo_aprender" if sim else "ritmo_ja_sei"), sim == aprender, func():
+			aprender = sim
+			mostrar(3), Vector2(0, 58))
+		b.name = "Aulas_sim" if sim else "Aulas_nao"
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		aulas.add_child(b)
+	var dica := "ritmo_ja_sei_dica" if not aprender else ("ritmo_aprender_dica_varejo" if Negocio.de(ramo).eh_varejo() else "ritmo_aprender_dica")
+	v.add_child(AppKit.paragrafo(Dados.t(dica), 17, Tema.fraco(0.85)))
+	TelaOpcoes.escolha_do_ritmo(v, ritmo, func(m: String):
+		ritmo = m
+		mostrar(3))
 	var c := AppKit.cartao(v, Tema.LANCHONETE_CREME, 14)
 	AppKit.par(c, Dados.t("inicio_quem"), nome_jogador if nome_jogador != "" else Dados.t("personagem_" + personagem))
 	AppKit.par(c, Dados.t("inicio_loja"), nomes[ramo])

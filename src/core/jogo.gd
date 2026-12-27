@@ -244,6 +244,7 @@ func iniciar_dia() -> void:
 	fracao_dia = 0.0
 	retomar = {}
 	registro = registro_novo()
+	Ritmo.novo_dia()
 	mudar_fase("fechada")
 
 
@@ -416,7 +417,8 @@ func intervalo_clientes() -> float:
 	var base := float(Dados.cfg("intervalo_cliente_segundos", 13))
 	var fator_rep := 0.55 + reputacao / 5.0 * 0.9  # 0.55 .. 1.45
 	var fator_preco := pow(preco_mult, 1.6)
-	return base * fator_preco / fator_rep * calma_do_comeco() / Imperio.atracao(Imperio.atual())
+	var calma := 1.0 if Escola.ativa() else calma_do_comeco()  # quem está na escola segue a prática, não o calendário
+	return base * fator_preco / fator_rep * calma * Ritmo.calma() * Ritmo.esticar() / Imperio.atracao(Imperio.atual())
 
 
 ## Os primeiros dias são mais calmos (dá tempo de aprender): clientes mais espaçados.
@@ -429,6 +431,8 @@ func calma_do_comeco() -> float:
 func max_clientes() -> int:
 	var lista: Array = Dados.cfg("max_clientes_primeiros_dias", [3, 4, 5])
 	var maximo := int(Dados.cfg("max_clientes_na_loja", 7))
+	if Escola.ativa():
+		return Ritmo.max_clientes(maximo)
 	return mini(int(lista[dia - 1]), maximo) if dia >= 1 and dia <= lista.size() else maximo
 
 
@@ -910,6 +914,7 @@ func fechar_dia(balanco: Dictionary) -> void:
 		contar("dias_sem_queimar")
 	if bool(balanco.get("bateu_meta", false)):
 		contar("metas")
+	Ritmo.fechar_dia(registro)
 	precortado = {}  # o preparo é do dia: não vira pro outro
 	dinheiro -= float(balanco["contas"])
 	lancar("contas", -float(balanco["contas"]))

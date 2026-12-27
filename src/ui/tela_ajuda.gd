@@ -66,6 +66,10 @@ func montar() -> void:
 		rever.text = "✔ " + Dados.t("ajuda_rever_ok")
 		rever.disabled = true)
 	pe.add_child(rever)
+	if not Escola.pra_rever(loja).is_empty() and is_instance_valid(loja.bancada) and not Negocio.atual().eh_varejo():
+		var aulas := Tema.botao(Dados.t("aulas_botao"), _aulas, Vector2(300, 60))
+		aulas.name = "AulasFamilia"
+		pe.add_child(aulas)
 	var ok := Tema.botao(Dados.t("menu_voltar"), _on_fechar, Vector2(260, 60))
 	ok.name = "Voltar"
 	Tema.pintar_botao(ok, Tema.DESTAQUE)
@@ -114,6 +118,28 @@ func _mostrar(id: String) -> void:
 		b.name = "MeMostre"
 		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		Tema.por_icone(b, "seta_baixo", 36)
+		_detalhe.add_child(b)
+	_encaixar.call_deferred()
+
+
+## Refazer uma aula: a visita volta assim que a loja estiver aberta e vazia (Loja.aula_pedida).
+func _aulas() -> void:
+	for a in _botoes:
+		Tema.pintar_botao(_botoes[a], Tema.CREME)
+	for f in _detalhe.get_children():
+		_detalhe.remove_child(f)
+		f.queue_free()
+	_detalhe.add_child(Tema.titulo(Dados.t("aulas_titulo"), 30))
+	for id: String in Escola.pra_rever(loja):
+		var b := Tema.botao("%s  ·  %s" % [Dados.t("aula_fam_" + id), Escola.nome(id)], func():
+			loja.aula_pedida = id
+			Eventos.avisar(Dados.t("aulas_vem", {"nome": Escola.nome(id)}))
+			fechar(), Vector2(560, 58))
+		b.name = "Aula_" + id
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.icon = Escola.retrato(id)
+		b.expand_icon = true
+		b.disabled = loja.professor() != null
 		_detalhe.add_child(b)
 	_encaixar.call_deferred()
 

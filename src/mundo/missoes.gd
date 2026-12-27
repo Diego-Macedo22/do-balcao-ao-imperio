@@ -588,7 +588,8 @@ static func evento_de_hoje() -> Dictionary:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash([int(e["semente"]), Jogo.dia, "evento"])
 		var ids: Array = dados()["eventos"].keys().filter(func(i): return i != str(e["evento"].get("id", "")))  # nunca dois dias seguidos o mesmo
-		var tem: bool = Jogo.dia >= int(num("evento_dia")) and (rng.randf() < float(num("evento_chance")) or Jogo.dia == int(num("evento_dia")))
+		# excursão e companhia trazem gente de uma vez: esperam o jogador aprender
+		var tem: bool = not Escola.ainda_aprendendo() and Jogo.dia >= int(num("evento_dia")) and (rng.randf() < float(num("evento_chance")) or Jogo.dia == int(num("evento_dia")))
 		var j: Array = num("evento_janela")
 		e["evento"] = {"dia": Jogo.dia, "id": ids[rng.randi() % ids.size()] if tem else "", "hora": rng.randf_range(float(j[0]), float(j[1])), "fim": false}
 	return e["evento"]

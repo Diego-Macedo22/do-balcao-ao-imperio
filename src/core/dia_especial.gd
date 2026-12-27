@@ -22,6 +22,9 @@ static func cfg(chave: String) -> Dictionary:
 ## Sorteia o dia `n` (chamado no fim do dia anterior). `possiveis`: receitas que a loja faz (pro festival).
 static func sortear(n: int, rng: RandomNumberGenerator, possiveis: Array) -> void:
 	var ev := {}
+	if Escola.ainda_aprendendo():  # rival, fiscal e eventos esperam as lições da família e um pouco de prática
+		Jogo.evento_dia = ev
+		return
 	var c := cfg("eventos")
 	if n >= int(c.get("dia", 5)) and rng.randf() < float(c.get("chance", 0.6)):
 		ev["tipo"] = EVENTOS[rng.randi() % EVENTOS.size()]

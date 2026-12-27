@@ -1,0 +1,12 @@
+{
+  "_doc": "A família do jogador: os primeiros clientes, que também são os professores. Cada visita ensina UMA coisa nova (licao) e vem quando o jogador já teve chance de aprender a anterior: 'depois_de' (visita que precisa estar feita), 'dia' (não antes deste dia) e 'atendidos' (quantos clientes já serviu na carreira). 'hora' (só o dia 1) = até onde o relógio anda enquanto ela está na loja. 'senta': recebe na mesa. 'precisa': peça que a loja tem que ter (sem ela, a visita espera). As falas ficam em data/textos/familia_<idioma>.json (fam_<id>_<momento>). 'tinta' repinta quadrados da paleta do modelo (coluna,linha) pra bater com o retrato. Nenhuma visita dá nota ruim, vai embora nem deixa de pagar.",
+  "visitas": [
+    {"id": "mae", "modelo": "cliente_normal_6", "retrato": "priscila", "receita": "burger", "licao": "lanche", "dia": 1, "hora": 0.16, "tinta": {"0,2": "#5B3A29", "1,3": "#2F4A7A"}},
+    {"id": "vo", "modelo": "cliente_normal", "retrato": "dona_cida", "receita": "x_burger", "licao": "mesa", "dia": 1, "depois_de": "mae", "hora": 0.32, "senta": true, "tinta": {"1,3": "#D5D1DA", "7,2": "#E58FA0", "0,1": "#F0D6B0"}},
+    {"id": "tio", "modelo": "cliente_normal_9", "retrato": "seu_jorge", "receita": "burger", "licao": "limpeza", "dia": 1, "depois_de": "vo", "hora": 0.46, "sozinho": true, "migalhas": true, "tinta": {"3,3": "#B9B4BC", "4,2": "#D9512F"}},
+    {"id": "primo", "modelo": "cliente_normal_25", "retrato": "rafa", "receita": "x_salada", "licao": "x_salada", "dia": 2, "depois_de": "tio", "atendidos": 5, "tinta": {"7,3": "#FFFFFF", "4,2": "#8FD3BC"}},
+    {"id": "prima", "modelo": "cliente_normal_3", "retrato": "luna", "receita": "x_salada", "sem": ["tomate"], "licao": "sem", "dia": 3, "depois_de": "primo", "atendidos": 9},
+    {"id": "sobrinho", "modelo": "cliente_normal_20", "retrato": "theo", "receita": "burger", "fritas": true, "licao": "fritas", "dia": 3, "depois_de": "prima", "atendidos": 13, "precisa": "fritadeira", "senta": true, "tinta": {"1,2": "#6FAE4E", "0,3": "#B98A5A"}}
+  ],
+  "volta": {"chance": 0.12, "a_partir_do_dia": 4}
+}

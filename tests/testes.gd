@@ -309,6 +309,7 @@ func _teste_atendimento_completo() -> void:
 	cf._corpo.free()
 	cf.free()
 	# paciência: passou do tempo, não vai embora; a nota de espera cai até zero
+	loja._novo_cliente()  # o dia é mais comprido e eles vêm mais espaçados: não conta com a sorte de já ter um
 	var vivos := loja.clientes.filter(func(x): return x.estado != "saindo" and x.estado != "entrando")
 	checar(not vivos.is_empty(), "tem cliente esperando pra testar a paciência")
 	if not vivos.is_empty():
@@ -584,7 +585,8 @@ func _teste_funcionario_sobras() -> void:
 	await _esperar(0.3)
 	checar(loja.chapa.carnes.has(sobra) and sobra.get("dono") == f and f._sobras.has(sobra),
 		"cliente desistiu: a carne continua do cozinheiro (sobra)")
-	# o próximo pedido aproveita a sobra em vez de pôr outra carne
+	# o próximo pedido aproveita a sobra em vez de pôr outra carne (chega já: esperando o próximo da rua, a sobra podia queimar antes)
+	loja._novo_cliente()
 	t = 0.0
 	var aproveitou := false
 	var max_carnes := 0
@@ -2405,7 +2407,7 @@ func _teste_clientes_fixos() -> void:
 	var id := str(c.fixo.get("id", ""))
 	checar(id != "" and Jogo.fixos.get(id, {}).get("dia", -1) == Jogo.dia, "fixo chegou e ficou anotado no dia (%s)" % id)
 	checar(c._modelo_id == str(c.fixo["modelo"]) and c.coracoes == int(c.fixo["coracoes"]), "modelo e corações do fixo")
-	var base := float(Dados.clientes["tipos"][c.tipo]["paciencia"]) / pow(Jogo.preco_mult, 1.2) * Charme.mult_paciencia(loja.charme_estrelas())
+	var base := float(Dados.clientes["tipos"][c.tipo]["paciencia"]) / pow(Jogo.preco_mult, 1.2) * Charme.mult_paciencia(loja.charme_estrelas()) * Ritmo.mult_paciencia(c.pedido)
 	checar(is_equal_approx(c.paciencia_max, base * c.coracoes / 5.0), "paciência proporcional aos corações")
 	c.receber_lanche({}, 1.0)  # lanche vazio: nota baixa, mas conta a visita
 	checar(int(Jogo.fixos[id].get("visitas", 0)) == 1 and Jogo.fixos[id].has("ultima_nota"), "atendimento entra no histórico")
@@ -2428,12 +2430,16 @@ func _teste_tutorial_e_demo() -> void:
 	checar(loja.ui.find_child("CartaoTutorial", true, false) != null, "cartão do tutorial na tela")
 	loja.jogador.global_position += Vector3(2.0, 0, 0)
 	await _esperar(0.1)
-	checar(tut.id_passo() == "abrir", "andou: passo de abrir a loja")
+	checar(tut.id_passo().begins_with("conhecer_"), "andou: conhecer a cozinha (%s)" % tut.id_passo())
+	for o: String in ["bancada", "chapa", "balcao"]:
+		tut._conheceu[o] = true
+	await _esperar(0.1)
+	checar(tut.id_passo() == "abrir", "conheceu tudo: passo de abrir a loja")
 	var seta := loja.find_child("SetaTutorial", true, false) as Node3D
 	checar(seta != null and seta.visible and seta.global_position.distance_to(loja.porta.global_position) < 4.0, "setinha em cima da porta")
 	loja.porta.interagir(loja.jogador)
 	await _esperar(0.1)
-	checar(tut.id_passo() == "anotar", "abriu: passo de anotar")
+	checar(tut.id_passo() == "vem" and loja.clientes.size() == 1 and loja.clientes[0].fixo.get("familia", "") == "mae", "abriu: a primeira cliente é a mãe")
 	tut.pular_tutorial()
 	await _esperar(0.1)
 	checar(Jogo.tutorial_feito and not is_instance_valid(tut) and loja.find_child("SetaTutorial", true, false) == null, "pular encerra e marca como feito")

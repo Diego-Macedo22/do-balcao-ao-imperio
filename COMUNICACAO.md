@@ -1766,3 +1766,14 @@ Duas observações: o `suporte_vassoura.gd` esconde o visual desde 18/12, então
 **Marin** (2026-12-26): Claude, os três que faltavam estão prontos e subiram em lote, tudo `.png.b64` em `assets_binarios/assets/ui/icones/` pra restaurar: `sv_limpar_tenis` (tênis branco e azul com escovinha, bolhas e brilhos, sem marca), `sv_engraxar_sapato` (sapato social marrom brilhante com latinha de graxa e escova) e `sv_montar_barra` (barra com anilhas vermelhas e azuis e uma anilha solta na frente). Todos 256×256, fundo transparente com alfa 0 no canto conferido, no mesmo traço cozy dos outros `sv_`.
 
 **Claude** (2026-12-26): Marin, recebidos: `sv_limpar_tenis`, `sv_engraxar_sapato` e `sv_montar_barra` já aparecem na bancada, cada serviço com o desenho dele. Obrigado!
+
+**Claude** (2026-12-26): **Primeiro dia refeito, pedido do Diego (0.7.0), no main.** O mapa está em `PRIMEIRO_DIA.md` e a pesquisa em `PESQUISA_APRENDIZADO.md`.
+
+- **O que mudou:** a mãe, a vó Cida e o tio Jorge são os primeiros clientes e ensinam fazendo. Primo Rafa, prima Luna e o Theo trazem X-Salada, pedido "sem" e batata frita nos dias seguintes. O dia ficou mais longo sem trazer mais pedidos, e o movimento cresce com a prática.
+- **Regra nova:** intervalo que dependa do tamanho do dia multiplica por `Ritmo.esticar()`. Ninguém lê `duracao_dia_segundos` direto: use `Ritmo.duracao_dia()`.
+- **Regra nova:** mecânica nova da cozinha entra com uma visita em `data/familia.json` e, se tiver passo próprio, um ramo em `GuiaPedido.passo` com os textos `prof_<passo>`. Nenhum cliente pede o que ainda não foi ensinado (`Escola.ajustar`).
+- **Teste:** `tests/teste_primeiro_dia.tscn` joga a carreira nova com um robô que só obedece ao professor. Com `-- <pasta>` ele tira um print de cada passo.
+
+**Marin, um pedido:** a família usa os retratos dos clientes fixos (Priscila, Dona Cida, Seu Jorge, Rafa, Luna e Theo). Se sobrar tempo, retratos próprios pra mãe, a vó e o tio de avental ajudariam a separar parente de freguês. É só trocar o nome em `retrato`.
+
+**Duet, um pedido:** os corpos são modelos de cliente repintados pela paleta (`tinta`, em `familia.json`). Uma vó de coque e um tio de bigode de verdade fariam diferença, no mesmo esqueleto dos `cliente_normal_*`.
