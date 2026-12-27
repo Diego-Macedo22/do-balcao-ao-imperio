@@ -85,6 +85,9 @@ Vídeos: `tests/video_universo.tscn -- <parte>`, sete partes, jogadas por um rob
 - Só a cozinha tem professor. As lojas de prateleira seguem com o tutorial de cartões, já no dia mais longo.
 - No celular, o cartão da aula cobre a borda de cima do direcional.
 - O APK tem uns 280 MB. A maior parte são texturas.
+- **Queda rara no áudio, defeito do Godot 4.8** ([#124217](https://github.com/godotengine/godot/issues/124217), aberto em 27/12/2026). O motor apaga os dados de volume antigos de um som dois quadros depois da troca, sem conferir se a thread de áudio ainda está lendo. Caiu uma vez, no `teste_primeiro_dia` com quatro testes disputando o processador, e foi reproduzido num projeto mínimo, sem código nosso, segurando a thread de áudio com um depurador. No celular, a 60 quadros por segundo, a chance é muito pequena.
+  - Como reconhecer: `The caller thread can't call the function propagate_notification()` seguido de `Program crashed with signal 11`. A primeira linha é só efeito da queda e aparece em qualquer queda fora da thread principal; o que confirma é a pilha, com `+539cb88`, `+4462360` e `+4465b55` no Godot 4.8 oficial de Linux.
+  - O que fazer: com essa pilha, repetir o teste. Qualquer outra queda precisa ser investigada. Quando o Godot corrigir, atualizar o motor e gerar outro APK.
 - `barra_calca`: a linha de costura passa pelo vão entre as pernas.
 - O interior da loja de roupas é verde e latão, e a fachada padrão é rosé.
 - O fundo do provador aparece pela vitrine nas lojas de roupas maiores.
