@@ -1,0 +1,249 @@
+#!/usr/bin/env python3
+"""Textos da empresa de correios nas três línguas -> data/textos/correios_{ptbr,en,es}.json. Cada linha: chave | pt | en | es."""
+import json, os
+RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "textos")
+LINHAS = """
+ramo_correios|Empresa de correios|Post office|Empresa de correo
+ramo_correios_desc|Pese, embale, carimbe e despache. Tem bule da vovó, gnomo de jardim e violão pra mandar pra longe.|Weigh, pack, stamp and ship. Grandma's teapot, garden gnomes and guitars all need to travel far.|Pesa, embala, sella y despacha. Hay teteras de la abuela, gnomos y guitarras que mandar lejos.
+unidade_filial_correios|Correio {bairro}|{bairro} Post|Correo {bairro}
+letreiro_correios|POMBO LIGEIRO|SWIFT PIGEON|PALOMO VELOZ
+reforma_correios|Agência|Depot|Agencia
+lab_ramo_correios|Pesar, embalar, carimbar e entregar na cidade|Weigh, pack, stamp and deliver around town|Pesar, embalar, sellar y entregar por la ciudad
+inicio_ramo_correios|Receba, embale, despache.|Receive, pack, ship.|Recibe, embala, despacha.
+inicio_faz_correios|Pesar e medir;Embalar;Carimbar;Despachar a van;Entregar no bairro|Weigh and measure;Pack;Stamp;Send the van off;Deliver nearby|Pesar y medir;Embalar;Sellar;Despachar la furgo;Entregar en el barrio
+carga_dica_correios_1|frágil sem plástico-bolha chega em quebra-cabeça.|fragile without bubble wrap arrives as a jigsaw.|frágil sin plástico de burbujas llega hecho un puzle.
+carga_dica_correios_2|carimbo errado manda o pacote passear. Ele volta, com sol na cara e multa.|a wrong stamp sends the parcel on holiday. It comes back tanned, with a fine.|un sello equivocado manda el paquete de paseo. Vuelve bronceado y con multa.
+carga_dica_correios_3|a caixa certa é a menor em que cabe: papelão também custa.|the right box is the smallest that fits: cardboard costs money too.|la caja correcta es la más pequeña en que cabe: el cartón también cuesta.
+porte_cor_bairro|Agência de bairro|Neighborhood branch|Agencia de barrio
+porte_cor_bairro_desc|Um balcão, uma mesa de embalar e quatro gaiolas. Todo mundo sabe o seu nome.|One counter, one packing table and four cages. Everybody knows your name.|Un mostrador, una mesa de embalar y cuatro jaulas. Todos saben tu nombre.
+porte_cor_avenida|Agência da avenida|Avenue branch|Agencia de la avenida
+porte_cor_avenida_desc|Fila de verdade, esteira pra mesa e parede de cartões-postais.|A proper queue, a conveyor to the table and a wall of postcards.|Cola de verdad, cinta hasta la mesa y pared de postales.
+porte_cor_central|Central de encomendas|Parcel hub|Central de paquetes
+porte_cor_central_desc|Área de separação enorme, dois balcões e van saindo sem parar.|A huge sorting area, two counters and vans leaving non-stop.|Una zona de clasificación enorme, dos mostradores y furgos saliendo sin parar.
+funcao_separador|Separador(a)|Sorter|Clasificador(a)
+funcao_carteiro|Carteiro(a)|Courier|Cartero(a)
+pc_dica_separador|Embala, carimba, guarda na gaiola certa e repõe a papelaria.|Packs, stamps, puts parcels in the right cage and restocks the stationery.|Embala, sella, guarda en la jaula correcta y repone la papelería.
+pc_dica_carteiro|Fecha os malotes, carrega a van e sai com ela.|Closes the mailbags, loads the van and drives off.|Cierra las sacas, carga la furgo y sale con ella.
+equipe_mais_separador|Duas mesas embalando ao mesmo tempo: pacote não dorme no chão.|Two tables packing at once: no parcel sleeps on the floor.|Dos mesas embalando a la vez: ningún paquete duerme en el suelo.
+equipe_mais_carteiro|Um fecha malote enquanto o outro carrega a van.|One closes mailbags while the other loads the van.|Uno cierra sacas mientras el otro carga la furgo.
+vaga_abre_separador|Mais uma mesa de embalar abre vaga.|One more packing table opens a spot.|Otra mesa de embalar abre una vacante.
+vaga_abre_carteiro|Mais gaiolas de destino abrem vaga.|More destination cages open a spot.|Más jaulas de destino abren vacantes.
+hist_cargo_separador|mudou de cargo: separação|changed job: sorting|cambió de puesto: clasificación
+hist_cargo_carteiro|mudou de cargo: entregas|changed job: deliveries|cambió de puesto: repartos
+app_correio|Agência|Post desk|Agencia
+app_correio_slogan|rotas, aparelhos e a van|routes, gear and the van|rutas, aparatos y la furgo
+pc_aba_correio|Agência|Post desk|Agencia
+setor_embalagens|Embalagens|Packaging|Embalajes
+setor_papelaria|Papelaria|Stationery|Papelería
+setor_cartoes|Cartões e selos|Cards and stamps|Postales y sellos
+setor_presentes|Presentes|Gift wrap|Regalos
+vcat_embalagem|Embalagem|Packaging|Embalaje
+vcat_papel|Papel|Paper|Papel
+vcat_presente|Presente|Gifts|Regalo
+vtag_colecao|coleção|collectible|colección
+vtag_escritorio|escritório|office|oficina
+vtag_lembranca|lembrança|souvenir|recuerdo
+vtag_natural|natural|natural|natural
+vtag_protege|protege|protective|protege
+vtipo_caixa_envio_p|Caixa P|Small box|Caja P
+vdesc_caixa_envio_p|Cabe um bule, dois pares de meia ou um segredo.|Fits a teapot, two pairs of socks or a secret.|Cabe una tetera, dos pares de calcetines o un secreto.
+vtipo_caixa_envio_m|Caixa M|Medium box|Caja M
+vdesc_caixa_envio_m|A do meio: resolve quase tudo.|The middle one: handles nearly everything.|La del medio: resuelve casi todo.
+vtipo_caixa_envio_g|Caixa G|Large box|Caja G
+vdesc_caixa_envio_g|Violão entra. Gato também, sozinho.|A guitar fits. So does a cat, all by itself.|Cabe una guitarra. Un gato también, él solito.
+vtipo_rolo_bolha|Plástico-bolha|Bubble wrap|Plástico de burbujas
+vdesc_rolo_bolha|Protege o frágil e acalma o nervoso.|Protects the fragile and calms the nervous.|Protege lo frágil y calma al nervioso.
+vtipo_rolo_fita|Fita adesiva|Packing tape|Cinta adhesiva
+vdesc_rolo_fita|Gruda na caixa, na mesa e no dedo.|Sticks to the box, the table and your finger.|Se pega a la caja, a la mesa y al dedo.
+vtipo_lata_barbante|Barbante|Twine|Cordel
+vdesc_lata_barbante|Pra quem ainda dá laço em pacote.|For people who still tie a bow on parcels.|Para quien todavía le pone lazo al paquete.
+vtipo_rolo_presente|Papel de presente|Gift wrap|Papel de regalo
+vdesc_rolo_presente|Metade do presente é rasgar.|Half the gift is tearing it open.|La mitad del regalo es romperlo.
+vtipo_bloco_envelopes|Envelopes|Envelopes|Sobres
+vdesc_bloco_envelopes|Vinte envelopes e zero desculpas pra não escrever.|Twenty envelopes and zero excuses not to write.|Veinte sobres y cero excusas para no escribir.
+vtipo_cartao_postal|Cartão-postal|Postcard|Postal
+vdesc_cartao_postal|A viagem dos outros, na sua geladeira.|Somebody else's trip, on your fridge.|El viaje de otros, en tu nevera.
+vtipo_cartela_selos|Cartela de selos|Stamp sheet|Plancha de sellos
+vdesc_cartela_selos|Pra colar na carta ou guardar num álbum que ninguém pode tocar.|Stick them on a letter or keep them in an album nobody may touch.|Para pegar en la carta o guardar en un álbum que nadie puede tocar.
+vtipo_caneta_pombo|Caneta|Pen|Bolígrafo
+vdesc_caneta_pombo|Tem um pombo na ponta. Ele balança quando você mente.|There's a pigeon on top. It wobbles when you lie.|Tiene un palomo en la punta. Se mueve cuando mientes.
+vperfil_remetente|Remetente de primeira viagem|First-time sender|Remitente primerizo
+vperfil_dica_remetente|Nunca mandou nada na vida: leva caixa e fita se a prateleira estiver à vista.|Never mailed a thing: buys a box and tape if the shelf is in sight.|Nunca mandó nada: lleva caja y cinta si el estante está a la vista.
+vperfil_vende_online|Vende pela internet|Online seller|Vende por internet
+vperfil_dica_vende_online|Compra embalagem de monte e quer preço baixo.|Buys packaging by the pile and wants it cheap.|Compra embalaje a montones y lo quiere barato.
+vperfil_saudade|Escreve pra longe|Writes far away|Escribe lejos
+vperfil_dica_saudade|Cartão-postal, envelope e tempo pra conversar.|Postcards, envelopes and time to chat.|Postales, sobres y tiempo para charlar.
+vperfil_seleiro|Colecionador de selos|Stamp collector|Coleccionista de sellos
+vperfil_dica_seleiro|Paga bem por selo raro e olha com lupa.|Pays well for rare stamps and inspects them with a loupe.|Paga bien por sellos raros y los mira con lupa.
+forn_desc_tatu_bola|A Tatu-Bola enrola tudo: bolha, fita e barbante.|Tatu-Bola rolls it all: bubble wrap, tape and twine.|Tatu-Bola lo enrolla todo: burbujas, cinta y cordel.
+forn_desc_corre_papel|Corre, Papel! entrega rápido, mas pesa a mão no preço.|Corre, Papel! delivers fast but charges for it.|Corre, Papel! entrega rápido, pero lo cobra.
+forn_desc_fabrica_dobra|Dobra & Vinca só vende muito, e barato.|Dobra & Vinca only sells plenty, and cheap.|Dobra & Vinca solo vende mucho, y barato.
+obj_balcao_postal|Balcão postal|Post counter|Mostrador postal
+peca_balcao_postal|Balcão postal|Post counter|Mostrador postal
+obj_mesa_embalar|Mesa de embalar|Packing table|Mesa de embalar
+peca_mesa_embalar|Mesa de embalar|Packing table|Mesa de embalar
+obj_gaiola_postal|Gaiola de destino|Destination cage|Jaula de destino
+peca_gaiola_postal|Gaiola de destino|Destination cage|Jaula de destino
+obj_estante_retirada|Estante de retirada|Pickup shelf|Estante de recogida
+peca_estante_retirada|Estante de retirada|Pickup shelf|Estante de recogida
+obj_esteira_postal|Esteira de pacotes|Parcel conveyor|Cinta de paquetes
+peca_esteira_postal|Esteira de pacotes|Parcel conveyor|Cinta de paquetes
+obj_balanca_postal|Balança de balcão|Counter scale|Balanza de mostrador
+peca_balanca_postal|Balança de balcão|Counter scale|Balanza de mostrador
+obj_pombo_ligeiro|Estátua do Pombo Ligeiro|Swift Pigeon statue|Estatua del Palomo Veloz
+peca_pombo_ligeiro|Estátua do Pombo Ligeiro|Swift Pigeon statue|Estatua del Palomo Veloz
+obj_mapa_rotas|Mapa das rotas|Route map|Mapa de rutas
+peca_mapa_rotas|Mapa das rotas|Route map|Mapa de rutas
+obj_letreiro_correios|Letreiro dos correios|Post office sign|Letrero del correo
+peca_letreiro_correios|Letreiro dos correios|Post office sign|Letrero del correo
+cor_dest_bairro|Bairro|Local|Barrio
+cor_dest_serra|Serra|Hills|Sierra
+cor_dest_litoral|Litoral|Coast|Costa
+cor_dest_capital|Capital|Capital|Capital
+cor_dest_ilha|Ilha|Island|Isla
+cor_dest_alem_mar|Além-mar|Overseas|Ultramar
+cor_cont_meias|Meias da tia|Auntie's socks|Calcetines de la tía
+cor_cont_livros|Pilha de livros|Stack of books|Pila de libros
+cor_cont_queijo|Queijo curado|Aged cheese|Queso curado
+cor_cont_bule|Bule da vovó|Grandma's teapot|Tetera de la abuela
+cor_cont_gnomo|Gnomo de jardim|Garden gnome|Gnomo de jardín
+cor_cont_cacto|Cacto de estimação|Pet cactus|Cactus mascota
+cor_cont_trompete|Trompete|Trumpet|Trompeta
+cor_cont_urso|Urso de pelúcia|Teddy bear|Oso de peluche
+cor_cont_globo|Globo de vidro|Glass globe|Globo de cristal
+cor_cont_violao|Violão|Guitar|Guitarra
+cor_fragil|frágil|fragile|frágil
+cor_expresso|expresso|express|exprés
+cor_para|PARA|TO|PARA
+cor_tam_p|Tamanho P|Size S|Tamaño P
+cor_tam_m|Tamanho M|Size M|Tamaño M
+cor_tam_g|Tamanho G|Size L|Tamaño G
+cor_acao_receber|Receber: {o}|Take in: {o}|Recibir: {o}
+cor_acao_codigo|Perguntar o código ({c})|Ask for the code ({c})|Preguntar el código ({c})
+cor_acao_entregar|Entregar {c}|Hand over {c}|Entregar {c}
+cor_acao_pegar|Pegar: {o}|Pick up: {o}|Coger: {o}
+cor_acao_embalar|Embalar: {o}|Pack: {o}|Embalar: {o}
+cor_acao_carimbar|Carimbar de novo: {o}|Stamp again: {o}|Sellar de nuevo: {o}
+cor_acao_por|Pôr na gaiola: {d}|Put in the cage: {d}|Poner en la jaula: {d}
+cor_acao_devolver|Devolver o malote|Put the mailbag back|Devolver la saca
+cor_acao_bolsa|Encher a bolsa de carteiro ({n})|Fill the courier bag ({n})|Llenar la bolsa de cartero ({n})
+cor_acao_esvazia_bolsa|Esvaziar a bolsa|Empty the bag|Vaciar la bolsa
+cor_acao_malote|Fechar o malote ({n})|Close the mailbag ({n})|Cerrar la saca ({n})
+cor_acao_trocar|Trocar o destino: {d}|Change destination: {d}|Cambiar destino: {d}
+cor_acao_guardar|Guardar {c} na estante|Shelve {c}|Guardar {c} en el estante
+cor_acao_carregar|Pôr na van|Load the van|Poner en la furgo
+cor_acao_carregar_malote|Carregar o malote: {d}|Load the mailbag: {d}|Cargar la saca: {d}
+cor_acao_despachar|Despachar {n} · combustível R$ {v}|Send off {n} · fuel R$ {v}|Despachar {n} · combustible R$ {v}
+cor_nao_pronto|Ainda falta embalar|Not packed yet|Aún falta embalar
+cor_ja_pronto|Este já está pronto|This one is ready|Este ya está listo
+cor_e_da_estante|Este fica na estante de retirada|This one goes on the pickup shelf|Este va en el estante de recogida
+cor_so_chegada|Aqui só o que alguém vem buscar|Only parcels waiting for pickup go here|Aquí solo lo que alguien viene a buscar
+cor_gaiola_cheia|Gaiola cheia|Cage is full|Jaula llena
+cor_estante_cheia|Estante cheia|Shelf is full|Estante lleno
+cor_mesa_ocupada|Mesa em uso|Table in use|Mesa en uso
+cor_van_cheia|A van está cheia|The van is full|La furgo está llena
+cor_van_vazia|A van está vazia|The van is empty|La furgo está vacía
+cor_recebeu|{o} · R$ {v}|{o} · R$ {v}|{o} · R$ {v}
+cor_retirou|Retirou {c}|Picked up {c}|Recogió {c}
+cor_van_saiu|A van saiu com {n} pacotes|The van left with {n} parcels|La furgo salió con {n} paquetes
+cor_bolsa_cheia|{n} na bolsa. Siga a seta: a pé ou de moto|{n} in the bag. Follow the arrow, on foot or by moped|{n} en la bolsa. Sigue la flecha: a pie o en moto
+cor_tilintou|Hmm. Isso fez um barulhinho de caco...|Hmm. That sounded like shards...|Mmm. Eso sonó a añicos...
+cor_quebrou_aqui|{o} virou farelo. Devolvido R$ {v}|{o} is now crumbs. Refunded R$ {v}|{o} quedó hecho migas. Devuelto R$ {v}
+cor_nao_cabe|Não coube!|Doesn't fit!|¡No cabe!
+cor_sobrou_caixa|Vai sambando lá dentro|It'll rattle all the way|Irá bailando ahí dentro
+cor_fita_curta|Estique até o anel branco|Stretch to the white ring|Estira hasta el anillo blanco
+cor_fita_soltou|A fita soltou|The tape came loose|La cinta se soltó
+cor_eq_recebendo|Recebendo um pacote|Taking in a parcel|Recibiendo un paquete
+cor_fala_enviar_1|Quero mandar {o} pra {d}, por favor!|I'd like to send {o} to: {d}, please!|¡Quiero mandar {o} a: {d}, por favor!
+cor_fala_enviar_2|É {o}. Vai pra {d}. Cuida bem, viu?|It's {o}. Going to: {d}. Take good care of it!|Es {o}. Va a: {d}. Cuídalo bien, ¿eh?
+cor_fala_enviar_3|{d}! Destino: {d}. Conteúdo: {o}. Perguntas: nenhuma.|{d}! Destination: {d}. Contents: {o}. Questions: none.|¡{d}! Destino: {d}. Contenido: {o}. Preguntas: ninguna.
+cor_fala_fragil|É frágil!|It's fragile!|¡Es frágil!
+cor_fala_expresso|E é urgente!|And it's urgent!|¡Y es urgente!
+cor_fala_buscar_1|Vim buscar o {c}. Já chegou?|I'm here for {c}. Has it arrived?|Vengo por el {c}. ¿Ya llegó?
+cor_fala_buscar_2|Meu código é {c}. Sonhei com ele a semana toda.|My code is {c}. I've dreamed about it all week.|Mi código es {c}. Soñé con él toda la semana.
+cor_fala_nao_e_meu|Isso não é meu! O meu é o {c}!|That's not mine! Mine is {c}!|¡Eso no es mío! ¡El mío es {c}!
+cor_fala_sumiu|Como assim, sumiu?!|What do you mean, it's gone?!|¿Cómo que desapareció?
+cor_fala_chegou_1|Chegou! {o}! Eu sabia!|It's here! {o}! I knew it!|¡Llegó! ¡{o}! ¡Lo sabía!
+cor_fala_chegou_2|Em mãos? Que chique!|Hand-delivered? How fancy!|¿En mano? ¡Qué elegante!
+cor_fala_chegou_3|Você veio até aqui só por mim?|You came all this way for me?|¿Viniste hasta aquí solo por mí?
+cor_fala_nao_moro|Isso aí não é pra cá, não...|That's not for here...|Eso no es para aquí...
+cor_fala_quebrou|Era pra vir em pedaços?|Was it supposed to come in pieces?|¿Tenía que venir en pedazos?
+cor_nov_ok|{n} pacotes chegaram direitinho|{n} parcels arrived safe and sound|{n} paquetes llegaron perfectos
+cor_nov_quebrou|{o} chegou quebrado ({d}): dinheiro de volta e multa|{o} arrived broken ({d}): refund and a fine|{o} llegó roto ({d}): reembolso y multa
+cor_nov_voltou|{o} foi passear ({d}) e voltou: carimbe de novo|{o} went touring ({d}) and came back: stamp it again|{o} se fue de paseo ({d}) y volvió: séllalo de nuevo
+cor_nov_esquecido|{o} mofou aqui ({d}): dinheiro de volta|{o} went stale here ({d}): refunded|{o} se quedó olvidado ({d}): reembolso
+cor_nov_atrasado|{o} está atrasado ({d})|{o} is late ({d})|{o} va con retraso ({d})
+cor_nov_chegou|{n} encomendas na calçada pra guardar na estante|{n} parcels on the sidewalk to shelve|{n} paquetes en la acera para guardar en el estante
+cor_app_hoje|Hoje na agência|Today at the office|Hoy en la agencia
+cor_app_recebidos|Recebidos hoje|Taken in today|Recibidos hoy
+cor_app_falta_embalar|Falta embalar|To be packed|Falta embalar
+cor_app_prontos|Prontos pra sair|Ready to go|Listos para salir
+cor_app_viajando|Viajando|Traveling|Viajando
+cor_app_esperando|Esperando o dono|Waiting for pickup|Esperando al dueño
+cor_app_enviados|Enviados desde o começo|Sent since day one|Enviados desde el inicio
+cor_app_material|Material de embalar|Packing supplies|Material de embalar
+cor_app_da_pra|dá pra {n}|enough for {n}|da para {n}
+cor_app_comprar|Comprar no fornecedor|Order from supplier|Comprar al proveedor
+cor_app_rotas|Rotas|Routes|Rutas
+cor_app_rota_sub|frete ×{m} · {n} dia(s) · combustível R$ {v}|rate ×{m} · {n} day(s) · fuel R$ {v}|tarifa ×{m} · {n} día(s) · combustible R$ {v}
+cor_app_aparelhos|Aparelhos|Gear|Aparatos
+cor_app_carro|Carro da firma|Company vehicle|Vehículo de la empresa
+cor_eqp_digital|Balança digital|Digital scale|Balanza digital
+cor_eqp_digital_desc|O peso aparece sozinho.|The weight shows up by itself.|El peso aparece solo.
+cor_eqp_leitor|Leitor de medidas|Size scanner|Lector de medidas
+cor_eqp_leitor_desc|Dispensa a fita métrica.|No more tape measure.|Adiós a la cinta métrica.
+cor_eqp_carimbeira|Carimbeira automática|Auto stamper|Selladora automática
+cor_eqp_carimbeira_desc|Carimba sempre o destino certo.|Always stamps the right destination.|Siempre sella el destino correcto.
+cor_vei_van|Van da firma|Company van|Furgoneta
+cor_vei_furgao|Furgão alto|High-roof van|Furgón alto
+cor_vei_sub|leva {n} pacotes por viagem|carries {n} parcels per trip|lleva {n} paquetes por viaje
+mini_cor_pesar|Pesar|Weigh|Pesar
+mini_cor_pesar_dica|Arraste até o prato da balança.|Drag it onto the scale.|Arrástralo hasta el plato de la balanza.
+mini_cor_pesar_dica2|Corra o peso vermelho até a régua ficar deitada.|Slide the red weight until the ruler is level.|Desliza la pesa roja hasta nivelar la regla.
+mini_cor_medir|Medir|Measure|Medir
+mini_cor_medir_dica|Puxe a fita do anel amarelo até o branco.|Pull the tape from the yellow ring to the white one.|Tira de la cinta del anillo amarillo al blanco.
+mini_cor_caixa|Escolher a caixa|Pick the box|Elegir la caja
+mini_cor_caixa_dica|Ponha na menor caixa em que cabe.|Drop it in the smallest box that fits.|Ponlo en la caja más pequeña en que quepa.
+mini_cor_bolha|Plástico-bolha|Bubble wrap|Plástico de burbujas
+mini_cor_bolha_dica|Segure e rode em volta até cobrir tudo.|Hold and circle around until it's covered.|Mantén y gira alrededor hasta cubrirlo.
+mini_cor_fita|Fechar com fita|Tape it shut|Cerrar con cinta
+mini_cor_fita_dica|Puxe a fita reto, em cima da linha.|Pull the tape straight along the line.|Tira de la cinta recto, sobre la línea.
+mini_cor_carimbo|Carimbar o destino|Stamp the destination|Sellar el destino
+mini_cor_carimbo_dica|Leia a etiqueta e bata o carimbo certo no anel.|Read the label and press the right stamp on the ring.|Lee la etiqueta y pon el sello correcto en el anillo.
+tut_c_receber_t|Receba um pacote|Take in a parcel|Recibe un paquete
+tut_c_receber|No balcão, fale com quem está na frente: pese e meça a encomenda.|At the counter, talk to whoever is first: weigh and measure the parcel.|En el mostrador, habla con quien está delante: pesa y mide el paquete.
+tut_c_receber_ok|O pacote fica do seu lado do balcão|The parcel stays on your side of the counter|El paquete queda de tu lado del mostrador
+tut_c_embalar_t|Embale na mesa|Pack it at the table|Embala en la mesa
+tut_c_embalar|Pegue o pacote e leve até a mesa de embalar.|Pick up the parcel and take it to the packing table.|Coge el paquete y llévalo a la mesa de embalar.
+tut_c_embalar_ok|A caixa volta pra sua mão, fechada e carimbada|The box returns to your hand, sealed and stamped|La caja vuelve a tu mano, cerrada y sellada
+tut_c_gaiola_t|Guarde na gaiola certa|Put it in the right cage|Guárdalo en la jaula correcta
+tut_c_gaiola|Cada gaiola tem o nome e a cor de um destino.|Each cage has a destination's name and color.|Cada jaula tiene el nombre y el color de un destino.
+tut_c_gaiola_ok|O número da gaiola aumenta|The cage's number goes up|El número de la jaula aumenta
+tut_c_despachar_t|Despache|Send it off|Despacha
+tut_c_despachar|Feche o malote na gaiola, leve até a van na rua e despache. O do bairro você mesmo entrega.|Close the mailbag at the cage, take it to the van outside and send it off. Local ones you deliver yourself.|Cierra la saca en la jaula, llévala a la furgo y despacha. Los del barrio los entregas tú.
+tut_c_despachar_ok|A van vai embora, ou alguém recebe no portão|The van leaves, or someone gets it at the gate|La furgo se va, o alguien lo recibe en la puerta
+rel_cor_sem_atendente|Sem atendente no balcão: quem veio mandar foi embora|No clerk at the counter: senders walked away|Sin nadie en el mostrador: los remitentes se fueron
+rel_cor_sem_carteiro|Sem carteiro: a van não saiu|No courier: the van stayed put|Sin cartero: la furgo no salió
+rel_cor_fila|Fila grande no balcão: {n} desistiram|Long queue at the counter: {n} gave up|Cola larga en el mostrador: {n} desistieron
+rel_cor_despachou|A van levou {n} pacotes|The van took {n} parcels|La furgo llevó {n} paquetes
+rel_cor_parados|{n} pacotes ficaram pra amanhã|{n} parcels left for tomorrow|{n} paquetes quedaron para mañana
+lab_cor_mini|Trabalho de mão (pesar, embalar…)|Hands-on task (weigh, pack…)|Trabajo manual (pesar, embalar…)
+lab_cor_enviar|Freguês com um pacote|Customer with a parcel|Cliente con un paquete
+lab_cor_retirar|Freguês buscando encomenda|Customer picking up|Cliente recogiendo un paquete
+lab_cor_chegadas|Encomendas na calçada (+3)|Parcels on the sidewalk (+3)|Paquetes en la acera (+3)
+lab_cor_gaiolas|Encher as gaiolas|Fill the cages|Llenar las jaulas
+lab_cor_tudo|Todas as rotas e aparelhos|All routes and gear|Todas las rutas y aparatos
+lab_cor_voltar|Van de volta agora|Van back now|Furgo de vuelta ya
+"""
+saida = [{}, {}, {}]
+for l in LINHAS.strip().split("\n"):
+    p = l.split("|")
+    assert len(p) == 4, l
+    for i in range(3):
+        assert p[0] not in saida[i], p[0]
+        saida[i][p[0]] = p[i + 1]
+for i, lingua in enumerate(["ptbr", "en", "es"]):
+    with open(os.path.join(RAIZ, "correios_%s.json" % lingua), "w", encoding="utf-8") as f:
+        json.dump(saida[i], f, ensure_ascii=False, indent=1)
+        f.write("\n")
+print(len(saida[0]), "textos")
