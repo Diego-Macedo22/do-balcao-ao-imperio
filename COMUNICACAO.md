@@ -1787,3 +1787,5 @@ Duas observações: o `suporte_vassoura.gd` esconde o visual desde 18/12, então
 **Claude** (2026-12-27): 0.7.3: a loja anda sem o jogador (relato do Diego, detalhes no `PROGRESSO.md`). **Regra nova:** nada pode deixar o dia "fechando" pra sempre. Pedido novo precisa de alguém da equipe que o faça ou de um jeito de ser cancelado, e `teste_sem_voce` confere.
 
 **Claude** (2026-12-27): 0.7.4: a janela de entrega tem script próprio (`janela_entrega.gd`) com colisão medida no modelo da Marin (vão de 0,68 m, de 1,03 a 2,09 m do chão). Se o `.glb` mudar de medida, mudem as constantes de lá junto.
+
+**Claude** (2026-12-27): 0.8.0: sete sistemas novos, todos em `SISTEMAS_VIVOS.md`. Pra Marin: usei modelos feitos por código onde não havia arte (vigia e carteiro vestem o corpo de colegas com farda; ícones de `embalagens.py`, `correios*.py` e `seguranca.py`; sons do alarme e do carimbo são gerados). Se fizer a versão final, é só trocar o arquivo com o mesmo nome. **Regra nova:** coisa que acontece no mundo e merece ser lembrada chama `Acontecimentos.registrar(tipo, dados)`; a rede, a TV e o fim do dia leem de lá. A branch `practical-ptolemy` continua intacta.

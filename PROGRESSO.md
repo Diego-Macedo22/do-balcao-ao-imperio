@@ -1,6 +1,6 @@
 # Progresso: Simulator Universe
 
-Última atualização: 27/12/2026, versão 0.7.4 (a janelinha da cozinha vira atalho). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
+Última atualização: 27/12/2026, versão 0.8.0 (sistemas vivos, ver `SISTEMAS_VIVOS.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
 
 Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Nada aqui foi visto num celular de verdade.
 
@@ -15,6 +15,7 @@ Menu → **Demo & Testes** → escolha o negócio (ou "Rede completa"). Dentro d
 | Freguês com conserto ou usado pra vender | Mods → Pessoas → Cliente da bancada |
 | Missão, evento, figurinha | Mods → Missões e eventos |
 | Outro ramo, filial, dinheiro, nível | Mods → Negócios, Economia, Progressão |
+| Ladrão, Bigode, fiado, casa, correio, embalagem, rede | Mods → a categoria de cada um |
 | Fachada e marca | Computador → Minha Rede → Fachada e marca |
 | Começo da carreira | Menu → Novo jogo |
 
@@ -24,6 +25,13 @@ O Demo & Testes grava em `user://laboratorio.json`, nunca no arquivo da carreira
 
 | Sistema | I | T | V | Onde |
 |---|---|---|---|---|
+| Correios, o sexto ramo | x | x | x | `src/correios/` |
+| Arremesso, vassoura e taco | x | x | x | `src/arremesso/` |
+| Ladrões, vigia, câmera, alarme, cofre; Seu Bigode em pessoa | x | x | x | `src/seguranca/` |
+| Fiado, apelidos, amizade, boatos | x | x | x | `src/bairro/` |
+| Casa do personagem: quatro moradias | x | x | x | `src/casa/` |
+| Pra viagem, pizza P, M e G, caixas | x | x | x | `src/embalagem/` |
+| Varal, a rede do bairro | x | x | x | `src/social/` |
 | Cinco ramos: restaurante, esportes, tecnologia, geek, roupas com setor de luxo | x | x | x | `src/negocios/`, `data/negocios.json`, `data/varejo/` |
 | Bancada de serviço: encomendas, consertos, usados com pechincha, prática por serviço | x | x | x | `src/oficina/`, `data/servicos/` |
 | Doze motores de minijogo, 40 serviços | x | x | x | `src/oficina/mini/`, matriz em `MINIJOGOS.md` |
@@ -53,7 +61,7 @@ O Demo & Testes grava em `user://laboratorio.json`, nunca no arquivo da carreira
 
 **3. Estava pela metade e foi completado:** varejo só vendia (ganhou bancada), pizza pequena e sem transferência, demo espalhada em vários botões.
 
-**4. Conversado e ainda não feito:** rede social do jogo; bairro com fiado e fregueses de apelido (está em outra branch, ver `COMUNICACAO.md`); caixa de pizza e entrega pra viagem (o jogo ainda não tem pedido pra viagem).
+**4. Conversado e ainda não feito:** da branch `practical-ptolemy` ficaram lousa, turmas e histórias longas dos fixos. Rede social, bairro e pedido pra viagem entraram na 0.8.0.
 
 **5. Oportunidades:** papelaria, bicicletaria, pet shop e ótica reaproveitam os motores que já existem (`MINIJOGOS.md`).
 
@@ -89,6 +97,22 @@ Vídeos: `tests/video_universo.tscn -- <parte>`, sete partes, jogadas por um rob
   - O que fazer: com essa pilha, repetir o teste. Qualquer outra queda precisa ser investigada. Quando o Godot corrigir, atualizar o motor e gerar outro APK.
 - O interior da loja de roupas é verde e latão, e a fachada padrão é rosé.
 
+## Novo na 0.8.0
+
+Sete sistemas que conversam por um caderno de acontecimentos (`Acontecimentos`, `Eventos.aconteceu`): arremesso, segurança com o Seu Bigode, bairro, casa, Correios, embalagem e o Varal. O que cada um faz, os limites e as referências estão em `SISTEMAS_VIVOS.md`.
+
+| Teste (27/12/2026) | Resultado |
+|---|---|
+| `tests/rodar.sh` | 2452 de 2453; faltava um som, já feito, e um nome montado no código. Dia 0: 74/74 nas três câmeras |
+| arremesso, segurança, embalagem, rede | 42, 88, 62 e 88, sem falha |
+| bairro, casa, correios, correios com a cidade ligada | 126, 96, 94 e 25, sem falha |
+| laboratório, operação, equipe, varejo, começo | 1340, 175, 71, 123 e 369, sem falha |
+| primeiro dia, sem você, pizza, janela, colegas, navegador, rolagem | 81, 23, 17, 39, 80, 64 e 416, sem falha |
+| mundo vivo (regras e eventos), macaco em três sementes | sem falha |
+| filial ao vivo | **oscila:** cada pouco falha uma checagem por sorteio ou carga. A versão anterior faz igual (1 em 8 lá, 0 em 8 aqui) |
+
+Desenhos por quadro nos Correios: 142 a 233 dentro da loja e na fachada, até 170 na rua.
+
 ## Novo na 0.7.4
 
 - **Janelinha entre a cozinha e o salão** (`src/loja/janela_entrega.gd`, teste `teste_janela`): era um bloco maciço com o vão só no desenho. Agora peitoril, laterais, verga e balcãozinho são sólidos e o vão é livre.
@@ -121,8 +145,8 @@ Achado por um robô que aperta tudo sem parar, nos cinco ramos, com virada de di
 ## Próximos passos
 
 1. Ver alguém que nunca jogou fazer o primeiro dia no celular, e anotar FPS por ramo.
-2. Pedido pra viagem: caixa de pizza, dobrar a caixa (o motor `dobra` serve) e moto.
-3. Trazer o bairro da branch `claude/practical-ptolemy-jtf5xe` com calma: são 27 arquivos em conflito.
+2. Jogar uma carreira longa e acertar o dinheiro dos sistemas novos.
+3. Visita de amigos em casa e aba do caderninho no computador.
 4. Um ramo novo só com motores prontos: papelaria ou bicicletaria.
 
 ## Última rodada de testes (27/12/2026, versão 0.7.2)

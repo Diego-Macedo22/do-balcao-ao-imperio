@@ -75,3 +75,48 @@ Nada foi fundido automaticamente e a branch continua intacta.
 - **Quem pede pra viagem** não ocupa mesa e sai com o pacote nas mãos. A moto passa a levar tudo embalado. A equipe embala o que ela mesma faz.
 - **Nota:** sem embalagem −1; aberta −0,6; dobrada −1,6; tamanho menor −1 por tamanho. Certinho rende gorjeta maior e a taxa da embalagem.
 
+## Correios (`src/correios`, `data/correios.json`)
+
+- O sexto ramo, com três portes. **Por pacote:** pesar, medir, escolher a caixa, plástico-bolha se for frágil, fita e carimbo. Errar de verdade tem volta: caixa sem bolha quebra, carimbo trocado viaja pro lugar errado e o freguês volta pra reclamar.
+- Gaiola por destino, malote, van (e furgão) que roda a rota e volta, estante de retirada com código, e entregas no endereço, a pé ou de moto.
+- **Equipe:** atendente, separador, carteiro, zelador, gerente e vigia tocam a agência sozinhos.
+- Pacote e malote podem ser arremessados na gaiola e na van. Uma vassourada na van manda ela pro céu; volta de paraquedas pra vaga com a carga dentro.
+
+## Rede do bairro: o Varal (`src/social`, `data/social.json`)
+
+- **Quem publica é gente do jogo contando o que aconteceu** (`Eventos.aconteceu`): quem viu o ladrão cair, a vizinha da janela, o Bigode com perfil falso. Um post guarda a chave do texto, então trocar o idioma troca o mural.
+- **O jogador pode** publicar (até 2 por dia: foto do prato, da casa, promoção, recado pro rival, agradecer), curtir e responder em três tons. Ficar quieto não custa nada.
+- **O que ela muda na loja:** promoção baixa o preço de verdade e traz gente pedindo aquele prato; curioso aparece depois de confusão; freguês feliz tira selfie; boato bem respondido perde força.
+- **Freios:** tudo tem teto por dia e esfria pela metade a cada noite; curtir em série não rende; a mesma foto repetida em 3 dias vale metade.
+- App no computador e página na Janelinha.
+
+## Opções e acessibilidade
+
+- **Pausa → Opções → Ladrões e confusão:** normal, pouca ou nenhuma.
+- "Menos movimento" segura giro de veículo, balanço e tremida. Sons novos têm legenda.
+
+## Referências pesquisadas (só ideias; textos, arte e regras são daqui)
+
+| De onde | O que virou aqui |
+|---|---|
+| Reclamações de jogadores de Supermarket Simulator sobre ladrão frequente demais e segurança parado | opção de ligar e desligar, vigia que patrulha, mercadoria que se recupera, conta no fim do dia |
+| Overcooked 2 (entrevista em redbull.com; resenhas em pcgamer.com e gamesradar.com): arremesso de um botão só | um botão, encaixe perdoador |
+| Palestra da Monolith sobre o sistema Nemesis, GDC 2018 (80.lv, pcgamer.com) | Bigode com memória e personalidade |
+| Meg Jayanth sobre personagens com vontade própria (gamedeveloper.com) | freguês que cobra, some, perdoa e lembra |
+| Medidas de caixa de pizza (vistaprint.com/hub/pizza-boxes-sizes, webstaurantstore.com) | caixa cerca de 7% maior que a pizza |
+
+## Testes
+
+`teste_arremesso`, `teste_seguranca`, `teste_bairro`, `teste_casa`, `teste_correios`, `teste_correios_rua` (cidade ligada), `teste_embalagem`, `teste_social`. Quase todos aceitam o nome da prova: `godot --headless res://tests/teste_social.tscn -- _promocao`. Fotos: `prints_seguranca`, `prints_embalagem`, `prints_casa`, `prints_correios`.
+
+Tudo tem comando no **Mod Menu** (Demo & Testes): Segurança, Bairro, Casa, Correios, Embalagem e Rede do bairro.
+
+## Limites conhecidos
+
+- Ladrão, arruaceiro e Bigode só agem na loja em que o jogador está. Filial distante não é roubada.
+- O vigia não conserta equipamento. Embalagem não tem estoque: a taxa cobre o custo.
+- A cidade não tem trânsito de carros; a van roda sozinha até a esquina.
+- Móvel de casa (`casa_*`) não vai pra loja. Ninguém visita a casa, e não há trailer.
+- O caderninho de fiado fica no balcão, sem aba no computador.
+- O equilíbrio do dinheiro foi conferido em dias simulados, não numa carreira longa jogada por gente.
+- Nada disto foi visto num celular de verdade.

@@ -53,12 +53,10 @@ No Godot: **Editor → Gerenciar modelos de exportação → Baixar**, configura
 - **Loja de tecnologia, loja geek e loja de roupas com setor de luxo**, cada uma com produtos, móveis, fregueses e **bancada de serviço** própria: 40 trabalhos de mão (montar PC, consertar console, dobrar cada tipo de peça, encordoar raquete, avaliar usado e pechinchar).
 - **Começo da carreira** com personagem, cores, nome, ramo e fachada, tudo visto em 3D antes de abrir.
 - **Mundo vivo:** gente que pede ajuda na rua, eventos do dia, desafios e figurinhas escondidas (tecla J).
+- **Sistemas vivos** (`SISTEMAS_VIVOS.md`): arremessar objetos, ladrões e segurança, Seu Bigode em pessoa, fiado e apelidos, a sua casa, a empresa de Correios, pedidos pra viagem com caixa de pizza e o Varal, a rede do bairro.
 - **Demo & Testes** no menu, com o **Mod Menu**. Grava num arquivo separado da carreira.
 
 O estado de cada sistema e o que falta: `PROGRESSO.md`. Como escolher o próximo minijogo: `MINIJOGOS.md`.
-
-### Registrado para versões futuras (não implementar ainda)
-- Rede social do jogo, com postagens pra divulgar o restaurante.
 
 ## Pastas
 
