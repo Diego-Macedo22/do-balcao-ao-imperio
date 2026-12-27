@@ -6,7 +6,7 @@ extends Node
 var tela: Variant  # TelaOficina (ou TelaPizza, no RoboPizza): as duas têm um palco
 var capricho := 1.0
 var ritmo := 1.0  # 1 = ligeiro (teste); 0.4 = de gente (vídeo)
-var limite := 40.0  # segundos de jogo por serviço
+var limite := 60.0  # segundos de jogo por serviço (o console leva uns 45)
 var _pos := Vector2(640, 360)
 var _apertado := false
 var falhou := ""

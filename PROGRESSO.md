@@ -108,15 +108,16 @@ Achado por um robô que aperta tudo sem parar, nos cinco ramos, com virada de di
 3. Trazer o bairro da branch `claude/practical-ptolemy-jtf5xe` com calma: são 27 arquivos em conflito.
 4. Um ramo novo só com motores prontos: papelaria ou bicicletaria.
 
-## Última rodada de testes (27/12/2026, versão 0.7.0)
+## Última rodada de testes (27/12/2026, versão 0.7.2)
 
 | Teste | Resultado |
 |---|---|
-| `tests/rodar.sh 4` | 2449/2449 |
+| `tests/rodar.sh 4` | 2453/2453 |
 | Dia 0 nas três câmeras | 74/74 cada |
-| `teste_primeiro_dia` (`contas`, `telas`, `novato` 6 dias, `experiente`; `--fixed-fps 30`) | 12/12, 7/7, 54/54, 8/8 |
-| O mesmo `novato`, 1 dia, com os arquivos tirados do APK | 43/43 |
-| `teste_oficina` (esportes, tecnologia, geek, roupas; fácil e mestre; regras) | 542/542 com `--fixed-fps 60`; sem isso, em máquina lenta, o robô falha em arrastos |
+| `teste_primeiro_dia` (`contas`, `telas`, `novato` 6 dias, `experiente`; `--fixed-fps 60`) | 12/12, 7/7, 54/54, 8/8 |
+| `teste_macaco` lanchonete, semente 1, com os arquivos tirados do APK | sem erro nem queda |
+| `teste_macaco`, oito partidas nos cinco ramos, 70 s cada | 23 mil ações, sem erro nem queda |
+| `teste_oficina` (esportes, tecnologia, geek, roupas; fácil e mestre; regras) | 542/542 com `--fixed-fps 60` |
 | `teste_inicio` (peças e cinco ramos) | 306/306 |
 | `teste_filial_viva` | 633/633 |
 | `teste_mundo_vivo` (regras) | 4557/4557 |
@@ -131,5 +132,8 @@ Achado por um robô que aperta tudo sem parar, nos cinco ramos, com virada de di
 | `teste_andar_clientes` | 40/40 |
 | `teste_equipe` | 70/70 |
 | `teste_colegas` | 77/77 |
-| `teste_clientes_presos` | 91/91 |
-| `teste_operacao` | 163/163 |
+| `teste_clientes_presos` (`--fixed-fps 26`) | 91/91 |
+| `teste_operacao` (`--fixed-fps 60`) | 163/163 |
+| `teste_obra`, `teste_obra_sorte` | 308/308, 94189 checagens sem defeito |
+| `teste_andares`, `teste_elevador_gente` | 39/39, 71/71 |
+| `teste_asfalto`, `teste_cidade_lod`, `teste_grau`, `teste_navegador` | 25/25, 33/33, 24/24, 64/64 |
