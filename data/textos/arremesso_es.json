@@ -1,0 +1,22 @@
+{
+  "arr_arremessar": "Lanzar",
+  "arr_bater_vassoura": "Escobazo",
+  "arr_bater_taco": "Batazo",
+  "arr_pegar_cru": "Tomar cruda",
+  "arr_por_cru": "Poner a asar",
+  "arr_cru_na_bancada": "Está cruda: ásala antes de armar",
+  "arr_seguidos": "¡{n} lanzamientos seguidos!",
+  "arr_fala_pegou": "¡La tengo!",
+  "arr_fala_familia": "¡Oye! ¡A la familia no se le apunta!",
+  "arr_fala_embora": "¡Basta! Me voy a donde la comida no vuela.",
+  "arr_fala_bravo_1": "¡Eh! ¡Eso venía en un plato!",
+  "arr_fala_bravo_2": "Yo solo vine a almorzar...",
+  "arr_fala_bravo_3": "¡Mi camisa nueva!",
+  "arr_fala_bravo_4": "Esto va a internet.",
+  "arr_fala_susto_1": "¡¿De dónde salió eso?!",
+  "arr_fala_susto_2": "¿Está lloviendo comida?",
+  "arr_fala_susto_3": "¡Uy! Pasó cerca.",
+  "arr_fala_voou_1": "¿Eso era una... moto?",
+  "arr_fala_voou_2": "¡¿Qué escoba es esa?!",
+  "arr_fala_voou_3": "Lo grabé. Nadie me va a creer."
+}

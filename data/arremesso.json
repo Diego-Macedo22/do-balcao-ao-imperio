@@ -1,0 +1,39 @@
+{
+  "alcance": 13.0,
+  "forca_min": 5.5,
+  "forca_max": 12.5,
+  "tempo_carga": 0.7,
+  "cone_graus": 13.0,
+  "itens": {
+    "carne": {"raio": 0.09, "massa": 0.4, "som": "caixa_batendo", "cai": "fica", "susto": 0.6},
+    "lanche": {"raio": 0.12, "massa": 0.5, "cai": "fica", "susto": 0.6, "suja_gente": true},
+    "pizza": {"raio": 0.16, "massa": 0.6, "cai": "fica", "susto": 0.7, "suja_gente": true, "frisbee": true},
+    "fritas": {"raio": 0.1, "massa": 0.3, "cai": "fica", "susto": 0.4, "suja_gente": true},
+    "asinhas": {"raio": 0.1, "massa": 0.4, "cai": "fica", "susto": 0.4, "suja_gente": true},
+    "batata_palito": {"raio": 0.08, "massa": 0.2, "cai": "fica", "susto": 0.2},
+    "pastel_cru": {"raio": 0.1, "massa": 0.3, "cai": "fica", "susto": 0.4},
+    "bebida": {"raio": 0.09, "massa": 0.4, "cai": "derrama", "susto": 0.7, "suja_gente": true},
+    "extra": {"raio": 0.09, "massa": 0.3, "cai": "fica", "susto": 0.4, "suja_gente": true},
+    "caixa": {"raio": 0.16, "massa": 3.0, "cai": "fica", "susto": 1.0},
+    "caixa_mercadoria": {"raio": 0.24, "massa": 6.0, "cai": "caixa", "susto": 1.4},
+    "mercadoria": {"raio": 0.12, "massa": 0.6, "cai": "fica", "susto": 0.7},
+    "saco_lixo": {"raio": 0.2, "massa": 2.0, "cai": "fica", "susto": 1.2, "suja_gente": true},
+    "louca": {"raio": 0.12, "massa": 0.9, "cai": "quebra", "susto": 1.1},
+    "bandeja": {"raio": 0.15, "massa": 0.5, "cai": "fica", "susto": 0.9, "frisbee": true},
+    "pacote": {"raio": 0.17, "massa": 1.5, "cai": "fica", "susto": 0.9},
+    "embalagem": {"raio": 0.16, "massa": 0.4, "cai": "fica", "susto": 0.5, "frisbee": true}
+  },
+  "ferramentas": {
+    "vassoura": {"alcance": 2.3, "abre": 60, "golpe": 0.16, "lanca": 1.0, "empurra": 1.0},
+    "taco": {"alcance": 2.0, "abre": 45, "golpe": 0.27, "lanca": 1.5, "empurra": 2.0}
+  },
+  "lancaveis": {
+    "leve": {"longe": [6, 11], "alto": [2.2, 3.6], "giro": 14},
+    "caixa": {"longe": [7, 12], "alto": [2.6, 4.2], "giro": 8},
+    "movel": {"longe": [3, 5], "alto": [1.2, 1.8], "giro": 5},
+    "moto": {"longe": [14, 24], "alto": [8, 13], "giro": 7, "volta": 5.0},
+    "caminhao": {"longe": [18, 30], "alto": [12, 18], "giro": 5, "volta": 6.0}
+  },
+  "susto_vai_embora": 2.0,
+  "reputacao_por_inocente": 0.02
+}

@@ -1,0 +1,151 @@
+class_name Golpe
+extends RefCounted
+## A vassourada e a tacada: o que está na frente voa. Cada coisa entra numa categoria de data/arremesso.json "lancaveis" (leve,
+## caixa, moto, caminhao). Pra uma coisa nova voar: grupo LANCAVEL + `ser_lancado(dir: Vector3, cfg: Dictionary, forca: float, quem: Node)`,
+## com meta "lancavel" dizendo a categoria.
+
+const LANCAVEL := "lancavel"
+
+
+## Bate com a ferramenta que está na mão. O efeito vem no meio do golpe, junto com a animação.
+static func dar(j: Jogador) -> void:
+	var tipo := str(j.segurando.get("tipo", ""))
+	var c: Dictionary = (Arremessaveis.cfg()["ferramentas"] as Dictionary).get(tipo, {})
+	if c.is_empty() or (j.ferramenta_mao != null and j.ferramenta_mao.ocupada):
+		return
+	j.usar_ferramenta()
+	Visuais.tocar("whoosh", -3.0, 0.9)
+	j.get_tree().create_timer(float(c["golpe"])).timeout.connect(func():
+		if is_instance_valid(j) and j.segura(tipo):
+			acertar(j, tipo, c))
+
+
+static func frente(j: Jogador) -> Vector3:
+	var f := -(j.global_transform.basis.z if j.de_cima() else j.camera.global_transform.basis.z) * Vector3(1, 0, 1)
+	return f.normalized() if f.length() > 0.05 else -j.global_transform.basis.z
+
+
+## O que está dentro do golpe agora, do mais perto pro mais longe: [[distância, nó, categoria]].
+static func na_frente(j: Jogador, c: Dictionary) -> Array:
+	var loja := j.loja
+	var f := frente(j)
+	var r: Array = []
+	var ver := func(no: Node3D, cat: String, folga: float):
+		var d := no.global_position - j.global_position
+		if absf(d.y) > 1.7:
+			return
+		var plano := d * Vector3(1, 0, 1)
+		var dist := maxf(plano.length() - folga, 0.0)
+		if dist <= float(c["alcance"]) and (plano.length() < 0.5 or rad_to_deg(plano.angle_to(f)) <= float(c["abre"]) + rad_to_deg(atan2(folga, maxf(plano.length(), 0.3)))):
+			r.append([dist, no, cat])
+	for g in Pancada.todos(loja):
+		ver.call(g, "gente", 0.3)
+	for s in j.get_tree().get_nodes_in_group(ItemSolto.GRUPO):
+		ver.call(s, "leve", 0.15)
+	for cx in loja.entregas.caixas:
+		if is_instance_valid(cx):
+			ver.call(cx, "caixa", 0.35)
+	for n in j.get_tree().get_nodes_in_group(LANCAVEL):
+		if is_instance_valid(n) and n.is_inside_tree() and n.is_visible_in_tree():
+			ver.call(n, str(n.get_meta("lancavel", "leve")), float(n.get_meta("folga", 0.3)))
+	if str(j.segurando.get("tipo", "")) == "vassoura":  # veículo, só a vassoura (ninguém sabe explicar)
+		if loja.moto.piloto == null and not loja.moto.has_meta("voando"):
+			ver.call(loja.moto, "moto", 0.8)
+		if loja.delivery != null:
+			for m: Motoboy in loja.delivery.motoboys:
+				if m.moto.visible and m._parada.visible and not m._chegando and not m._parada.has_meta("voando"):
+					ver.call(m.moto, "moto", 0.8)
+		for cam in loja.entregas.caminhoes:
+			ver.call(cam["no"], "caminhao", 2.2)
+	r.sort_custom(func(a, b): return a[0] < b[0])
+	return r
+
+
+static func acertar(j: Jogador, tipo: String, c: Dictionary) -> int:
+	var loja := j.loja
+	var f := frente(j)
+	var n := 0
+	var gente := false
+	for par in na_frente(j, c):
+		var no: Node3D = par[1]
+		if not is_instance_valid(no):
+			continue
+		match str(par[2]):
+			"gente":
+				if gente:
+					continue  # uma pessoa por golpe
+				gente = true
+				Pancada.em(loja, no, {"tipo": tipo}, f * 6.0, float(c["empurra"]), j)
+			"leve" when no is ItemSolto:
+				_lancar_item(loja, no, f, float(c["lanca"]), j, tipo)
+			"caixa" when no is CaixaEntrega:
+				var cx := no as CaixaEntrega
+				var v := velocidade("caixa", f, float(c["lanca"]))
+				cx.sleeping = false
+				cx.linear_velocity = v
+				cx.angular_velocity = Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 8.0
+				Acontecimentos.registrar("coisa_voou", {"o_que": "caixa", "com": tipo})
+			"moto", "caminhao":
+				_lancar_veiculo(loja, no, str(par[2]), f, j, tipo)
+			_:
+				if no.has_method("ser_lancado"):
+					no.ser_lancado(f, Arremessaveis.cfg()["lancaveis"].get(str(par[2]), {}), float(c["lanca"]), j)
+		n += 1
+	if n > 0:
+		Visuais.tocar("vassoura_lancou", 0.0, 1.0 if tipo == "vassoura" else 0.8)
+		if not Acesso.calma:
+			loja.camera_jogo.tranco(0.35)
+		j.loja.arremesso.contar_golpe(tipo, n)
+	return n
+
+
+## A velocidade que leva a coisa até "longe" m, subindo "alto" m.
+static func velocidade(cat: String, dir: Vector3, forca: float) -> Vector3:
+	var l: Dictionary = Arremessaveis.cfg()["lancaveis"][cat]
+	var longe := randf_range(float(l["longe"][0]), float(l["longe"][1])) * forca
+	var alto := randf_range(float(l["alto"][0]), float(l["alto"][1])) * sqrt(forca)
+	var vy := sqrt(2.0 * 9.8 * alto)
+	return dir * (longe / (2.0 * vy / 9.8)) + Vector3(0, vy, 0)
+
+
+static func _lancar_item(loja: Node, s: ItemSolto, f: Vector3, forca: float, j: Jogador, com: String) -> void:
+	var raiz := Node3D.new()
+	var base := s.get_child(s.get_child_count() - 1) as Node3D
+	for v in base.get_children():
+		base.remove_child(v)
+		raiz.add_child(v)
+	var p := Projetil.lancar(loja, s.item, raiz, s.global_position + Vector3(0, 0.25, 0), velocidade("leve", f, forca), j)
+	p.com = com
+	s.queue_free()
+	Acontecimentos.registrar("coisa_voou", {"o_que": str(s.item.get("tipo", "")), "com": com})
+
+
+static func _lancar_veiculo(loja: Node, no: Node3D, cat: String, f: Vector3, j: Jogador, com: String) -> void:
+	var l: Dictionary = Arremessaveis.cfg()["lancaveis"][cat]
+	var o_que := cat
+	if cat == "caminhao":
+		loja.entregas.caminhao_voou(no)  # as caixas que faltavam caem antes: ninguém perde encomenda
+		VooVeiculo.embora(loja, no, f, l)
+	elif no is MotoJogador:
+		no.collision_layer = 0
+		VooVeiculo.e_volta(loja, no, no._inclina, f, l, func():
+			if is_instance_valid(no) and no.piloto == null:
+				no.collision_layer = 2)
+		no.set_meta("voando", true)
+	else:
+		o_que = "moto_entrega"
+		for m: Motoboy in loja.delivery.motoboys:
+			if m.moto == no:
+				VooVeiculo.e_volta(loja, m._parada, m._parada, f, l, Callable())
+				if m.corpo.visible:
+					Cara.zangar(m.corpo, true)
+					Pancada.cambalear(m.corpo, f, 0.8)
+					Visuais.tocar_em("resmungo_surpreso", m.alvo.global_position + Vector3.UP * 1.4)
+					loja.get_tree().create_timer(6.0).timeout.connect(func():
+						if is_instance_valid(m) and is_instance_valid(m.corpo):
+							Cara.zangar(m.corpo, false))
+	for c in loja.clientes:
+		if is_instance_valid(c) and c.global_position.distance_to(j.global_position) < 9.0:
+			c.falar(Dados.t("arr_fala_voou_%d" % (1 + randi() % 3)), 2.6, "surpreso")
+	Acontecimentos.registrar("veiculo_voou", {"o_que": o_que, "com": com}, Acontecimentos.testemunhas(loja, j.global_position, 12.0))
+	Jogo.contar("veiculos_voados")

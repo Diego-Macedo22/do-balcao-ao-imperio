@@ -1,0 +1,22 @@
+{
+  "arr_arremessar": "Arremessar",
+  "arr_bater_vassoura": "Vassourada",
+  "arr_bater_taco": "Tacada",
+  "arr_pegar_cru": "Pegar crua",
+  "arr_por_cru": "Pôr pra grelhar",
+  "arr_cru_na_bancada": "Está crua: grelhe antes de montar",
+  "arr_seguidos": "{n} arremessos certos seguidos!",
+  "arr_fala_pegou": "Peguei!",
+  "arr_fala_familia": "Ei! Na família não vale mirar!",
+  "arr_fala_embora": "Chega! Vou comer onde a comida não voa.",
+  "arr_fala_bravo_1": "Ô! Isso era pra vir num prato!",
+  "arr_fala_bravo_2": "Eu só vim almoçar...",
+  "arr_fala_bravo_3": "Minha camisa nova!",
+  "arr_fala_bravo_4": "Isso vai pra internet.",
+  "arr_fala_susto_1": "De onde veio isso?!",
+  "arr_fala_susto_2": "Tá chovendo comida?",
+  "arr_fala_susto_3": "Opa! Passou perto.",
+  "arr_fala_voou_1": "Aquilo era uma... moto?",
+  "arr_fala_voou_2": "Que vassoura é essa?!",
+  "arr_fala_voou_3": "Eu filmei. Ninguém vai acreditar."
+}

@@ -1,0 +1,22 @@
+{
+  "arr_arremessar": "Throw",
+  "arr_bater_vassoura": "Broom whack",
+  "arr_bater_taco": "Bat swing",
+  "arr_pegar_cru": "Take it raw",
+  "arr_por_cru": "Put it on the heat",
+  "arr_cru_na_bancada": "It is raw: cook it before building",
+  "arr_seguidos": "{n} good throws in a row!",
+  "arr_fala_pegou": "Got it!",
+  "arr_fala_familia": "Hey! Family is off limits!",
+  "arr_fala_embora": "Enough! I will eat where food does not fly.",
+  "arr_fala_bravo_1": "Hey! That was supposed to come on a plate!",
+  "arr_fala_bravo_2": "I just came for lunch...",
+  "arr_fala_bravo_3": "My new shirt!",
+  "arr_fala_bravo_4": "This is going online.",
+  "arr_fala_susto_1": "Where did that come from?!",
+  "arr_fala_susto_2": "Is it raining food?",
+  "arr_fala_susto_3": "Whoa! Close one.",
+  "arr_fala_voou_1": "Was that a... motorbike?",
+  "arr_fala_voou_2": "What kind of broom is that?!",
+  "arr_fala_voou_3": "I filmed it. Nobody will believe me."
+}
