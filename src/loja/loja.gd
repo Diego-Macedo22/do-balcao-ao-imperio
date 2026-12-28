@@ -367,6 +367,8 @@ func _montar_loja() -> void:
 	for i in lista.size():
 		colocar_peca(lista[i])
 		await respiro(0.5 * i / lista.size())
+	FrenteDaLoja.garantir(self)
+	Paredes.abrir_casca(self)
 	refazer_fachada()
 	_montar_teto()  # depois das peças: o vão das escadas sai da laje
 	_completar_parede_cozinha()
@@ -432,11 +434,7 @@ func pintar_piso(area: Rect2, id_piso: String) -> bool:
 			dentro = no_p
 	if dentro.get_area() < 0.2:
 		return false
-	var lista: Array = layout.get("pisos_area", [])
-	lista.append({"r": [snappedf(dentro.position.x, 0.01), snappedf(dentro.position.y, 0.01),
-		snappedf(dentro.size.x, 0.01), snappedf(dentro.size.y, 0.01)], "piso": id_piso})
-	layout["pisos_area"] = lista
-	_montar_pisos_area()
+	PisosLoja.pintar(self, PisosLoja.do_retangulo(dentro), id_piso)
 	return true
 
 
@@ -445,12 +443,15 @@ func _montar_pisos_area() -> void:
 		if is_instance_valid(n):
 			n.queue_free()
 	_pisos_area.clear()
-	var lista: Array = layout.get("pisos_area", [])
-	for i in lista.size():
-		var e: Dictionary = lista[i]
+	var paredes := Paredes.trechos(self, 0.0)
+	var por_cima := PisosLoja.juntar(PisosLoja.grade(self), self)  # save antigo tinha um retângulo por cima do outro
+	for e: Dictionary in por_cima:
 		var a: Array = e["r"]
-		var no := _peca_fixa("loja", "piso_area", Vector3(float(a[0]) + float(a[2]) / 2.0, -0.2 + 0.003 * (i + 1),
-			float(a[1]) + float(a[3]) / 2.0), Vector3(float(a[2]), 0.2, float(a[3])), Color("#A8916E"), "piso_" + str(e["piso"]))
+		var r := PisosLoja.aparar(self, Rect2(a[0], a[1], a[2], a[3]), paredes)
+		if r.size.x < 0.05 or r.size.y < 0.05:
+			continue
+		var no := _peca_fixa("loja", "piso_area", Vector3(r.get_center().x, -0.194, r.get_center().y), Vector3(r.size.x, 0.2, r.size.y),
+			Color("#A8916E"), "piso_" + str(e["piso"]))
 		no.collision_layer = 0
 		_pisos_area.append(no)
 
@@ -563,6 +564,7 @@ func ampliar() -> bool:
 	if prox.is_empty() or Progressao.nivel_de_ampliar() < int(prox.get("nivel", 1)) or not Jogo.gastar(float(prox.get("preco", 0)), "compras"):
 		return false
 	var antes := retangulo_lote()
+	var na_casca := Paredes.aberturas_da_casca(self)
 	var nas_bordas := [Paredes.encostadas(self, false, antes.position.x), Paredes.encostadas(self, false, antes.end.x), Paredes.encostadas(self, true, z_cozinha())]
 	layout["ampliacao"] = int(layout.get("ampliacao", 0)) + 1
 	layout["lote"] = (prox["lote"] as Dictionary).duplicate(true)
@@ -578,6 +580,7 @@ func ampliar() -> bool:
 			pecas.erase(obj)
 			obj.queue_free()
 			colocar_peca(obj.get_meta("dados"))
+	Paredes.levar_na_casca(self, na_casca)
 	piso.queue_free()
 	piso = _montar_piso()
 	teto.queue_free()
@@ -1206,6 +1209,8 @@ static func giro_da_entrada(dados_peca: Dictionary) -> float:
 
 
 func _nova_peca(script: String) -> ObjetoLoja:
+	if script == "janela_parede":
+		return JanelaParede.new()
 	match script:
 		"porta": return Porta.new()
 		"caixa": return CaixaRegistradora.new()
@@ -1226,6 +1231,7 @@ func _nova_peca(script: String) -> ObjetoLoja:
 		"estacao_chef": return EstacaoChef.new()  # a do Chef, a de sushi, a de massas... mudam as receitas
 		"maquina_bebida": return MaquinaBebida.new()
 		"vitrine_extras": return VitrineExtras.new()
+		"placa_funcionamento": return PlacaFuncionamento.new()
 		"decoracao_viva": return DecoracaoViva.new()
 		"decoracao_imperio": return DecoracaoImperio.new()
 		"peca_seguranca": return PecaSeguranca.new()
@@ -1642,6 +1648,11 @@ func essencial(o: ObjetoLoja) -> bool:
 func layout_mudou() -> void:
 	Jogo.layout = layout
 	Paredes.ajustar_pontas(self)
+	Paredes.abrir_casca(self)
+	Paredes.reassentar(self)
+	var frente := str(Paredes.vaos_da_frente(self))
+	if frente != _frente_vista:
+		refazer_fachada()
 	_rever_principais()
 	var assinatura := str(andares()) + str((passagens(1) + passagens(2) + passagens(3)).map(func(e): return [e.position, snappedf(e.rotation.y, 0.01)]))
 	if assinatura != _assinatura_escadas:
@@ -2040,7 +2051,11 @@ var fachada: Fachada
 
 
 ## A frente da loja com a identidade da unidade. No Dia 0 ela ainda não tem nome na porta.
+var _frente_vista := "[]"
+
+
 func refazer_fachada() -> void:
+	_frente_vista = str(Paredes.vaos_da_frente(self))
 	if fachada != null:
 		fachada.free()
 		fachada = null
@@ -2048,7 +2063,7 @@ func refazer_fachada() -> void:
 		return
 	var r := retangulo_lote()
 	var ident := Identidade.atual()
-	fachada = Fachada.criar(ident, Imperio.nome(Imperio.atual()), r.position.x - 0.2, r.end.x + 0.2, Negocio.atual().dados.has("vitrine"), Jogo.nivel)
+	fachada = Fachada.criar(ident, Imperio.nome(Imperio.atual()), r.position.x - 0.2, r.end.x + 0.2, Negocio.atual().dados.has("vitrine"), Jogo.nivel, Paredes.vaos_da_frente(self))
 	fachada.position = Vector3(0, 0, r.end.y + 0.2)
 	add_child(fachada)
 	if _luz_fachada != null:
@@ -2215,6 +2230,25 @@ func fechar_assim_mesmo() -> void:
 	if delivery != null:
 		for e: Dictionary in delivery.na_cozinha():
 			delivery.cancelar(e)
+
+
+## Dá pra parar de receber gente agora? Na aula e enquanto alguém ensina, não.
+func pode_fechar_mais_cedo() -> bool:
+	return Jogo.fase == "aberta" and dia_zero == null and professor() == null and not is_instance_valid(tutorial)
+
+
+## Virar a placa pra FECHADO: ninguém novo entra, quem está dentro termina, e o dia fecha como sempre. Pergunta uma vez.
+func fechar_mais_cedo() -> void:
+	if not pode_fechar_mais_cedo():
+		return
+	var agora := Time.get_ticks_msec() / 1000.0
+	if agora - _pediu_fechar > 6.0:
+		_pediu_fechar = agora
+		Eventos.avisar(Dados.t("aviso_fechar_cedo"), "info")
+		return
+	_pediu_fechar = -99.0
+	Visuais.tocar("pop_ui")
+	Jogo.mudar_fase("fechando")
 
 
 func _mandar_embora(c: Cliente) -> void:

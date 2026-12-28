@@ -585,6 +585,8 @@ static func amostra_reforma(tipo: String, id: String) -> Texture2D:
 	var c := "res://assets/ui/reforma/amostra_%s.png" % modulo  # amostras da Marin
 	if not ResourceLoader.exists(c):
 		c = "res://assets/modelos/construcao/%s_%s.png" % [modulo, modulo]  # a textura do módulo
+	if not ResourceLoader.exists(c) and tipo != "pintura":
+		return PisosLoja.amostra(id)
 	return load(c) if ResourceLoader.exists(c) else null
 
 

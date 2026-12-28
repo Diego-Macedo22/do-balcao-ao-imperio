@@ -61,7 +61,7 @@ var _foto_sel := {}  # o layout antes de mexer na peça escolhida
 var _valor_sel := 0.0  # quanto ela custou (recém-comprada)
 var _mudou_sel := false
 var _sel_de_onde := {}  # porta escolhida: o trecho de parede que ela ocupa
-var _previa: Node3D
+var pincel: PincelPiso  # os quadradinhos de chão escolhidos
 var _grade: MeshInstance3D
 var _escondidos: Array = []  # [nó, visível antes]
 var _baixadas: Array = []  # [visual, escala y antes]
@@ -91,8 +91,8 @@ var _bt_camera: Button
 var _tw_camera: Tween
 var _mat_ok: StandardMaterial3D
 var _mat_ruim: StandardMaterial3D
-var _mat_previa: StandardMaterial3D
 var _mat_toque: StandardMaterial3D
+var _mat_previa: StandardMaterial3D  # as marcas da aula (tutorial_obra.gd)
 
 
 static func cfg() -> Dictionary:
@@ -114,15 +114,16 @@ func abrir(p_loja: Loja) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_mat_ok = _material(Color(0.2, 0.55, 1.0, 0.4) if Acesso.cores else Color(0.4, 1.0, 0.5, 0.35))
 	_mat_ruim = _material(Color(1.0, 0.45, 0.0, 0.45) if Acesso.cores else Color(1.0, 0.3, 0.3, 0.45))
-	_mat_previa = _material(Color(1.0, 1.0, 1.0, 0.55) if Acesso.cores else Color(0.45, 0.85, 1.0, 0.5))
 	_mat_toque = _material(Color(1.0, 1.0, 1.0, 0.28))
 	cam = Camera3D.new()
 	cam.fov = 50
 	cam.far = 600
 	add_child(cam)
 	cam.current = true
-	_previa = Node3D.new()
-	add_child(_previa)
+	_mat_previa = _material(Color(1.0, 1.0, 1.0, 0.55) if Acesso.cores else Color(0.45, 0.85, 1.0, 0.5))
+	pincel = PincelPiso.new()
+	add_child(pincel)
+	pincel.preparar(loja)
 	plano = PlanoObra.new().montar(self)
 	add_child(plano)
 	_cortar_maquete(true)
@@ -484,7 +485,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_DELETE: _vender_selecao()
 			KEY_ESCAPE, KEY_O:
 				get_viewport().set_input_as_handled()  # senão a mesma tecla chega na loja: reabria a obra ou abria a pausa
-				if (e as InputEventKey).keycode == KEY_ESCAPE and (plano.existe() or _sel != null):
+				if (e as InputEventKey).keycode == KEY_ESCAPE and (plano.existe() or pincel.existe() or _sel != null):
 					cancelar()  # Esc sai primeiro do que está pela metade
 				else:
 					fechar()
@@ -619,7 +620,7 @@ func _cancelar_arraste() -> void:
 		plano.voltar()
 		_mostrar_plano()
 	_embaixo = null
-	_limpar_previa()
+	pincel.soltar()
 	_inicio_chao = Vector3.INF
 	_arrastou = true  # soltar os dedos depois do gesto não é um toque
 
@@ -663,7 +664,7 @@ func _raio_na_vista(tela: Vector2) -> Dictionary:
 ## Onde o raio acerta a parede do tamanho que ela aparece (na porta, a folha fica em pé).
 func _na_parede_baixa(p: ObjetoLoja, de: Vector3, ate: Vector3) -> Dictionary:
 	var xf := p.global_transform
-	var alto := 2.4 if p is PortaParede else p.tamanho.y * BAIXA + 0.02
+	var alto := 2.4 if p is PortaParede and not p is JanelaParede else p.tamanho.y * BAIXA + 0.02
 	var caixa := AABB(Vector3(-p.tamanho.x / 2.0, 0, -p.tamanho.z / 2.0), Vector3(p.tamanho.x, alto, p.tamanho.z))
 	var a := xf.affine_inverse() * de
 	var onde: Variant = caixa.intersects_segment(a, xf.affine_inverse() * ate)
@@ -704,8 +705,8 @@ func _alcas_na_tela() -> Array:
 ## Serve pra ferramenta de agora?
 func _serve(p: ObjetoLoja) -> bool:
 	match ferramenta:
-		"porta": return Paredes.eh_porta(p.id_peca) or (_sel != null and p.id_peca == "parede" and Paredes.eh(p))
-		"apagar": return p.id_peca == "parede" or Paredes.eh_porta(p.id_peca)
+		"porta": return Paredes.eh_vao(p.id_peca) or (_sel != null and (p.id_peca == "parede" and Paredes.eh(p) or p.id_peca in Loja.CASCA))
+		"apagar": return p.id_peca == "parede" or Paredes.eh_vao(p.id_peca)
 	return bool(Dados.peca(p.id_peca).get("movel", false))
 
 
@@ -768,7 +769,7 @@ func _agarrar() -> void:
 func _da_pra_pegar(p: ObjetoLoja) -> bool:
 	if p == null or p == _sel or p.id_peca == "parede" or not Dados.peca(p.id_peca).get("movel", false) or (_sel != null and _sel.has_meta("provisoria")):
 		return false
-	return ferramenta == "mover" or Paredes.eh_porta(p.id_peca)
+	return ferramenta == "mover" or Paredes.eh_vao(p.id_peca)
 
 
 ## Escolhe a peça e já sai arrastando.
@@ -824,7 +825,8 @@ func _mover(tela: Vector2, rel: Vector2) -> void:
 				return
 		"piso":
 			if _inicio_chao != Vector3.INF and chao != Vector3.INF:
-				_previa_retangulo(_ret_piso(_inicio_chao, chao))
+				pincel.arrastar(_inicio_chao, chao, piso)
+				_mostrar_piso()
 				return
 	_segurar_chao(_chao(tela - rel), chao)
 	aconteceu.emit("vista")
@@ -853,9 +855,9 @@ func _terminar(tela: Vector2) -> void:
 					_mostrar_plano()
 					aconteceu.emit("plano")
 			"piso":
-				if _inicio_chao != Vector3.INF and chao != Vector3.INF and piso != "":
-					_assentar_piso(_ret_piso(_inicio_chao, chao))
-	_limpar_previa()
+				if pincel.existe():
+					aconteceu.emit("piso_escolhido")
+	pincel.soltar()
 	_inicio_chao = Vector3.INF
 
 
@@ -864,8 +866,8 @@ func _tocar(tela: Vector2) -> void:
 	match ferramenta:
 		"mover", "porta":
 			var p := _peca_tocada(tela, _serve)
-			if _sel != null and p != null and p != _sel and p.id_peca == "parede" and Paredes.eh_abertura(_sel.id_peca):
-				var t := Paredes.trecho(p)
+			if _sel != null and p != null and p != _sel and (p.id_peca == "parede" or p.id_peca in Loja.CASCA) and Paredes.eh_abertura(_sel.id_peca):
+				var t := Paredes.trecho(p) if p.id_peca == "parede" else Paredes.trecho_casca(loja, p.id_peca)
 				var c := _chao(tela)
 				_arrastar_peca(Paredes.ponto(t, clampf(c.x if t["em_x"] else c.z, t["a"], t["b"])))
 				aconteceu.emit("arrastou")
@@ -881,6 +883,14 @@ func _tocar(tela: Vector2) -> void:
 				_apagar_parede(p2)
 		"tinta":
 			_pintar_no(tela)
+		"piso":
+			var c := _chao(tela)
+			if c != Vector3.INF and piso != "":
+				pincel.tocar(c, piso)
+				Visuais.tocar("pop_ui", -10.0)
+				_mostrar_piso()
+				if pincel.existe():
+					aconteceu.emit("piso_escolhido")
 		"parede", "comodo":
 			aconteceu.emit("toque")  # tocou sem arrastar: a aula explica
 
@@ -896,7 +906,7 @@ func _escolher_peca(p: ObjetoLoja) -> bool:
 	if uso != "":
 		_avisar_ocupado(p, uso)
 		return false
-	if ferramenta == "porta" and not Paredes.eh_porta(p.id_peca):
+	if ferramenta == "porta" and not Paredes.eh_vao(p.id_peca):
 		_dizer(_dica("obra_dica_porta"))
 		return false
 	_painel.visible = false
@@ -1010,11 +1020,22 @@ func _arrastar_peca(ponto: Vector3) -> void:
 		c.objeto = null
 	elif _sel is Escada or _sel is Elevador:
 		xf = loja.encaixar_escada(Transform3D(_sel.global_transform.basis, ponto), _sel.id_peca)
+	elif Dados.peca(_sel.id_peca).get("na_parede", false):
+		var r := loja.retangulo_lote()  # quadro: a parede mais perto do dedo, por dentro
+		var dentro := Vector3(clampf(ponto.x, r.position.x, r.end.x), 0, clampf(ponto.z, r.position.y, r.end.y))
+		var f := Paredes.face(loja, dentro, _sel.tamanho.x, _sel.tamanho.z, altura())
+		if f.is_empty():
+			return
+		xf = Transform3D(Basis(Vector3.UP, f["giro"]), f["pos"])
 	else:
 		ponto.x = snappedf(ponto.x, PASSO)
 		ponto.z = snappedf(ponto.z, PASSO)
 		ponto.y = altura()
-		xf = Transform3D(_sel.global_transform.basis, ponto)
+		xf = loja.construcao.encostado(_sel.id_peca, _sel.tamanho, ponto, altura(), [_sel] + _sel_apoiados)
+		if xf == Transform3D():
+			xf = Transform3D(_sel.global_transform.basis, ponto)
+		else:
+			xf.origin.y = altura()
 	if xf.is_equal_approx(antes):
 		return
 	_levar_sel(xf)
@@ -1083,7 +1104,7 @@ func _validar_sel() -> void:
 	if not _sel_ok:
 		_dizer(texto_motivo(motivo, c.culpado), "erro")
 	elif parado:
-		_dizer(_dica("obra_dica_sel_porta" if Paredes.eh_porta(_sel.id_peca) else "obra_dica_mover_sel"), "escolhido")
+		_dizer(_dica("obra_dica_sel_porta" if Paredes.eh_vao(_sel.id_peca) else "obra_dica_mover_sel"), "escolhido")
 	elif Paredes.eh_abertura(_sel.id_peca):
 		_dizer(_dica("obra_porta_cabe"), "cabe")
 	elif _sel.id_peca == "parede" and not _sel_nova:
@@ -1128,6 +1149,9 @@ func _pintar_sel(ok: bool) -> void:
 func _girar_selecao() -> void:
 	if _sel == null:
 		return
+	if Dados.peca(_sel.id_peca).get("na_parede", false):  # quadro não gira: vai pra outra face, na parede do lado
+		_virar_quadro()
+		return
 	var xf := Transform3D(_sel.global_transform.basis.rotated(Vector3.UP, PI if Paredes.eh_abertura(_sel.id_peca) else PI / 2.0), _sel.global_position)
 	if _sel.id_peca == "parede":
 		xf = Paredes.pose(loja, xf.origin, xf.basis.get_euler().y, _sel.tamanho.x, altura(), _sel)
@@ -1138,16 +1162,37 @@ func _girar_selecao() -> void:
 	aconteceu.emit("girou")
 
 
+## O quadro escolhido vai pro outro lado da mesma parede; sem outro lado, fica onde está.
+func _virar_quadro() -> void:
+	var costas := -_sel.global_basis.z
+	var f := Paredes.face(loja, _sel.global_position + costas * (_sel.tamanho.z + 0.2), _sel.tamanho.x, _sel.tamanho.z, altura(), 0.4)
+	if f.is_empty() or (f["n"] as Vector3).dot(costas) < 0.9:
+		_tremer()
+		return
+	_levar_sel(Transform3D(Basis(Vector3.UP, f["giro"]), f["pos"]))
+	_validar_sel()
+	Visuais.tocar("camera_troca", -8.0)
+	aconteceu.emit("girou")
+
+
 ## Confirmar e Cancelar valem pro que estiver pela metade: o plano de parede/cômodo ou a peça escolhida.
 func confirmar() -> void:
-	if plano.existe():
+	if pincel.existe():
+		confirmar_piso()
+	elif plano.existe():
 		confirmar_plano()
 	else:
 		confirmar_selecao()
 
 
 func cancelar() -> void:
-	if plano.existe():
+	if pincel.existe():
+		pincel.limpar()
+		_mostrar_acoes(false)
+		Visuais.tocar("obra_cancela")
+		_dizer(Dados.t("obra_cancelado"), "cancelado")
+		aconteceu.emit("cancelou")
+	elif plano.existe():
 		plano.limpar()
 		_marcar(null)
 		_mostrar_acoes(false)
@@ -1182,9 +1227,9 @@ func confirmar_selecao() -> void:
 	_soltar_selecao(false)
 	if o.visual != null and andou:
 		Efeitos.pulinho(o.visual, 0.1)
-	_dizer(Dados.t("obra_feito_porta" if Paredes.eh_porta(o.id_peca) else "obra_feito"), "feito")
+	_dizer(Dados.t("obra_feito_porta" if Paredes.eh_vao(o.id_peca) else "obra_feito"), "feito")
 	if andou:
-		aconteceu.emit("porta" if Paredes.eh_porta(o.id_peca) and nova else ("moveu_porta" if Paredes.eh_porta(o.id_peca) else ("comprou" if nova else "moveu")))
+		aconteceu.emit("porta" if Paredes.eh_vao(o.id_peca) and nova else ("moveu_porta" if Paredes.eh_vao(o.id_peca) else ("comprou" if nova else "moveu")))
 
 
 ## Botão Cancelar: volta pra onde estava quando foi escolhida (a recém-comprada devolve o dinheiro).
@@ -1355,7 +1400,15 @@ func _tirar(o: ObjetoLoja) -> void:
 
 ## Modelos à venda, do mais barato pro mais caro.
 static func modelos_de_porta() -> Array:
-	var r := (Dados.construcao["pecas"] as Dictionary).keys().filter(func(id): return Paredes.eh_porta(id))
+	return _modelos(Paredes.eh_porta)
+
+
+static func modelos_de_janela() -> Array:
+	return _modelos(Paredes.eh_janela)
+
+
+static func _modelos(vale: Callable) -> Array:
+	var r := (Dados.construcao["pecas"] as Dictionary).keys().filter(vale)
 	r.sort_custom(func(a, b): return float(Dados.peca(a).get("preco", 0)) < float(Dados.peca(b).get("preco", 0)))
 	return r
 
@@ -1364,7 +1417,7 @@ static func modelos_de_porta() -> Array:
 func escolher_porta(id: String) -> void:
 	if not Jogo.movel_liberado(id):
 		return
-	if _sel != null and Paredes.eh_porta(_sel.id_peca) and not _sel.has_meta("provisoria"):
+	if _sel != null and Paredes.eh_vao(_sel.id_peca) and not _sel.has_meta("provisoria"):
 		if trocar_porta(id):
 			_painel.visible = false
 	else:
@@ -1405,7 +1458,7 @@ func comecar_porta(id: String, perto: Variant = null) -> bool:
 
 ## Troca o modelo da porta escolhida no mesmo lugar: paga a nova e recebe metade da antiga.
 func trocar_porta(id: String) -> bool:
-	if _sel == null or not Paredes.eh_porta(_sel.id_peca) or id == _sel.id_peca:
+	if _sel == null or not Paredes.eh_vao(_sel.id_peca) or id == _sel.id_peca:
 		return false
 	_levar_sel(_sel_xf_inicio)
 	var velha := _sel
@@ -1416,7 +1469,7 @@ func trocar_porta(id: String) -> bool:
 	var enc := Paredes.encaixar(loja, velha.global_position, float(Dados.peca(id)["tamanho"][0]), altura(), velha, de)
 	if enc["motivo"] == "" and Vector2(enc["pos"].x - velha.position.x, enc["pos"].z - velha.position.z).length() > 1.05:
 		enc["motivo"] = "motivo_parede_curta"
-	var na_frente := Paredes.na_frente(loja, enc, [velha]) if enc["motivo"] == "" else null
+	var na_frente := Paredes.na_frente(loja, enc, [velha]) if enc["motivo"] == "" and Paredes.eh_porta(id) else null
 	if enc["motivo"] != "" or na_frente != null:
 		_dizer(texto_motivo(enc["motivo"] if na_frente == null else "motivo_porta_bloqueada", na_frente), "erro", 4.0)
 		_tremer()
@@ -1498,7 +1551,7 @@ func comprar(id: String) -> bool:
 	var cat := Dados.peca(id)
 	if cat.is_empty() or not Jogo.movel_liberado(id):
 		return false
-	if Paredes.eh_porta(id):
+	if Paredes.eh_vao(id):
 		_soltar_selecao(false)
 		return comecar_porta(id)
 	if not Jogo.gastar(float(cat.get("preco", 0)), "compras"):
@@ -1611,7 +1664,7 @@ func confirmar_plano() -> void:
 	if not _construir(mods, era == "comodo"):
 		return
 	Visuais.tocar("obra_confirma")
-	if era == "comodo" and not mods.any(func(t): return t.has("obj") and is_instance_valid(t["obj"]) and Paredes.eh_porta(t["obj"].id_peca)):
+	if era == "comodo" and not mods.any(func(t): return t.has("obj") and is_instance_valid(t["obj"]) and Paredes.eh_vao(t["obj"].id_peca)):
 		_dizer(Dados.t("obra_falta_porta"), "feito", 6.0)
 		_piscar_botao("F_porta")
 	else:
@@ -1686,7 +1739,7 @@ func _subir(o: ObjetoLoja, i: int) -> void:
 
 ## Demolir: a parede sai (volta metade); a porta sai e a parede fecha no lugar dela. Móvel: escolhe, pra vender.
 func _apagar_parede(p: ObjetoLoja) -> void:
-	if Paredes.eh_porta(p.id_peca) or p.id_peca == "parede":
+	if Paredes.eh_vao(p.id_peca) or p.id_peca == "parede":
 		var antes := HistoricoObra.foto(loja)
 		var valor := valor_de(p)
 		_tirar(p)
@@ -1694,7 +1747,7 @@ func _apagar_parede(p: ObjetoLoja) -> void:
 		historico.guardar(antes, -valor)
 		loja.layout_mudou()
 		Visuais.tocar("moveis_ocupado", -6.0)
-		_dizer(Dados.t("obra_tirou_porta" if Paredes.eh_porta(p.id_peca) else "obra_tirou_parede", {"v": "%.0f" % valor}), "feito")
+		_dizer(Dados.t("obra_tirou_porta" if Paredes.eh_vao(p.id_peca) else "obra_tirou_parede", {"v": "%.0f" % valor}), "feito")
 		aconteceu.emit("tirou")
 	elif Dados.peca(p.id_peca).get("movel", false):
 		escolher("mover")
@@ -1710,7 +1763,7 @@ func _apagar_parede(p: ObjetoLoja) -> void:
 
 
 func desfazer() -> void:
-	if plano.existe() or (_sel != null and _sel_nova):
+	if plano.existe() or pincel.existe() or (_sel != null and _sel_nova):
 		cancelar()
 		return
 	_soltar_selecao(false)
@@ -1727,7 +1780,7 @@ func desfazer() -> void:
 
 ## Pela metade (plano ou compra sem confirmar) não refaz: a prévia do jogador não some por engano.
 func pode_refazer() -> bool:
-	return historico.tem_desfeito() and not plano.existe() and not (_sel != null and _sel_nova)
+	return historico.tem_desfeito() and not plano.existe() and not pincel.existe() and not (_sel != null and _sel_nova)
 
 
 ## Faz de novo o que acabou de ser desfeito.
@@ -1813,40 +1866,52 @@ func _ret_piso(a: Vector3, b: Vector3) -> Rect2:
 	return Rect2(x0, z0, maxf(x1 - x0, PASSO_PISO), maxf(z1 - z0, PASSO_PISO))
 
 
-func _previa_retangulo(r: Rect2) -> void:
-	_limpar_previa()
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(r.size.x, 0.03, r.size.y)
-	mi.mesh = bm
-	mi.material_override = _mat_previa
-	mi.position = Vector3(r.get_center().x, 0.03, r.get_center().y)
-	_previa.add_child(mi)
-	_dizer(Dados.t("obra_custo_piso", {"m2": Dados.decimal(r.get_area()),
-		"v": "%.0f" % (r.get_area() * float(cfg().get("preco_piso_m2", 8)))}), "cabe")
+## O que está escolhido no chão, com o preço, esperando o Confirmar.
+func _mostrar_piso() -> void:
+	if not pincel.existe():
+		_mostrar_acoes(false)
+		_dizer_dica()
+		return
+	_mostrar_acoes(true)
+	var m2 := pincel.area_m2(piso)
+	if m2 <= 0.0:
+		_dizer(Dados.t("obra_piso_igual"), "escolhido")
+	elif pincel.jeito == "tirar":
+		_dizer(Dados.t("obra_piso_volta", {"m2": Dados.decimal(m2)}), "cabe")
+	else:
+		_dizer(Dados.t("obra_custo_piso", {"m2": Dados.decimal(m2), "v": "%.0f" % pincel.preco(piso)}), "cabe")
 
 
-func _assentar_piso(r: Rect2) -> void:
-	var preco := ceilf(r.get_area() * float(cfg().get("preco_piso_m2", 8)))
-	var antes := HistoricoObra.foto(loja)
+func confirmar_piso() -> void:
+	var preco := pincel.preco(piso)
+	if pincel.area_m2(piso) <= 0.0:
+		pincel.limpar()
+		_mostrar_piso()
+		return
 	if Jogo.dinheiro < preco:
 		_dizer(Dados.t("obra_sem_dinheiro"), "erro", 3.0)
+		_tremer()
 		return
-	Jogo.gastar(preco, "compras")
-	if not loja.pintar_piso(r, piso):
-		Jogo.receber(preco, "compras")
-		_dizer(Dados.t("motivo_fora"), "erro", 2.5)
-		return
+	var antes := HistoricoObra.foto(loja)
+	if preco > 0.0:
+		Jogo.gastar(preco, "compras")
+	PisosLoja.pintar(loja, pincel.celulas.keys(), pincel.alvo(piso))
 	historico.guardar(antes, preco)
+	pincel.limpar()
+	_mostrar_acoes(false)
 	_dizer(Dados.t("obra_feito"), "feito")
 	aconteceu.emit("piso")
 	Visuais.tocar("estrela_charme", -6.0)
 	Jogo.salvar()
 
 
-func _limpar_previa() -> void:
-	for f in _previa.get_children():
-		f.queue_free()
+## Assenta um retângulo de uma vez, sem prévia.
+func _assentar_piso(r: Rect2) -> void:
+	pincel.jeito = "area"
+	pincel.limpar()
+	for c in PisosLoja.do_retangulo(r):
+		pincel.celulas[c] = true
+	confirmar_piso()
 
 
 # --- Interface ----------------------------------------------------------------------------
@@ -2018,11 +2083,14 @@ func escolher(f: String) -> void:
 	if f == "comodo" and not Obra.liberado("comodo"):
 		_dizer(Dados.t("obra_comodo_trancado"), "erro", 3.5)
 		f = "parede"
-	if f != "mover" and not (f == "porta" and _sel != null and Paredes.eh_porta(_sel.id_peca)):
+	if f != "mover" and not (f == "porta" and _sel != null and Paredes.eh_vao(_sel.id_peca)):
 		_soltar_selecao(false)
 	if plano.existe():
 		plano.limpar()
 		_marcar(null)
+		_mostrar_acoes(false)
+	if pincel.existe():
+		pincel.limpar()
 		_mostrar_acoes(false)
 	_painel.visible = false
 	_passar(Vector2(-1, -1))
@@ -2127,10 +2195,10 @@ func _mostrar_acoes(sim: bool) -> void:
 	_acoes_sel.visible = sim
 	if not sim:
 		return
-	var peca := _sel if not plano.existe() else null
+	var peca := _sel if not plano.existe() and not pincel.existe() else null
 	var so_previa := peca != null and peca.has_meta("provisoria")
 	_bt_cores.visible = peca != null and not so_previa and not Acabamentos.componentes(peca.visual).is_empty()
-	_bt_trocar.visible = peca != null and Paredes.eh_porta(peca.id_peca)
+	_bt_trocar.visible = peca != null and Paredes.eh_vao(peca.id_peca)
 	_bt_girar.visible = peca != null
 	_bt_vender.visible = peca != null and not so_previa
 	if _bt_vender.visible:
@@ -2217,18 +2285,29 @@ func _rolo(alto: float) -> HBoxContainer:
 
 
 ## A prateleira de portas: põe uma nova ou, com uma porta escolhida, troca o modelo dela.
-func _prateleira_portas() -> void:
-	var trocando := _sel != null and Paredes.eh_porta(_sel.id_peca) and not _sel.has_meta("provisoria")
+func _prateleira_portas(janelas := false) -> void:
+	if _sel != null and Paredes.eh_vao(_sel.id_peca) and not _sel.has_meta("provisoria"):
+		janelas = Paredes.eh_janela(_sel.id_peca)  # porta troca por porta, janela por janela
+	var trocando := _sel != null and Paredes.eh_vao(_sel.id_peca) and not _sel.has_meta("provisoria")
 	var v := _limpar_painel()
 	var cab := HBoxContainer.new()
 	v.add_child(cab)
-	var tit := Tema.rotulo(Dados.t("obra_troque_porta" if trocando else "obra_escolha_porta"), 22, Tema.TEXTO)
-	tit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cab.add_child(tit)
+	cab.add_theme_constant_override("separation", 8)
+	if trocando:
+		var tit := Tema.rotulo(Dados.t("obra_troque_porta"), 22, Tema.TEXTO)
+		tit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cab.add_child(tit)
+	else:
+		for k in [["obra_aba_portas", false], ["obra_aba_janelas", true]]:
+			var b := Tema.botao(Dados.t(k[0]), _prateleira_portas.bind(k[1]), Vector2(200, 52))
+			b.name = "Aba_" + ("janelas" if k[1] else "portas")
+			b.toggle_mode = true
+			b.button_pressed = k[1] == janelas
+			cab.add_child(b)
 	cab.add_child(Tema.botao_icone("recusar", func(): _painel.visible = false, 52.0))
 	var fila := _rolo(_alto_cartao() + 12.0)
 	v.add_child(fila.get_parent())
-	var ids := modelos_de_porta()
+	var ids := modelos_de_janela() if janelas else modelos_de_porta()
 	for id in ids:
 		fila.add_child(_cartao_peca(id, escolher_porta.bind(id), trocando and _sel.id_peca == id))
 	_fotografar(ids)
@@ -2277,7 +2356,7 @@ func _pegar_do_catalogo(id: String) -> void:
 		ferramenta = "mover"
 		for b in _barra.get_children():
 			(b as Button).button_pressed = b.name == "F_mover"
-		aconteceu.emit("modelo" if Paredes.eh_porta(id) else "pegou")
+		aconteceu.emit("modelo" if Paredes.eh_vao(id) else "pegou")
 
 
 func _paleta(tabela: String) -> void:
@@ -2294,6 +2373,20 @@ func _paleta(tabela: String) -> void:
 		todo.button_pressed = lado_todo
 		todo.toggled.connect(func(s): lado_todo = s)
 		cab.add_child(todo)
+	else:
+		cab.add_theme_constant_override("separation", 8)
+		for j in PincelPiso.JEITOS:
+			var bj := Tema.botao(Dados.t("obra_piso_" + j), func():
+				pincel.jeito = j
+				pincel.trocar(piso)
+				_mostrar_piso()
+				for o in cab.get_children():
+					if o is Button:
+						(o as Button).button_pressed = o.name == "Jeito_" + j, Vector2(150, 48))
+			bj.name = "Jeito_" + j
+			bj.toggle_mode = true
+			bj.button_pressed = pincel.jeito == j
+			cab.add_child(bj)
 	var rol := ScrollContainer.new()
 	rol.custom_minimum_size = Vector2(0, 134)
 	rol.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -2308,7 +2401,8 @@ func _paleta(tabela: String) -> void:
 		b.toggle_mode = true
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
-		b.tooltip_text = Dados.t(("pintura_" if tabela == "pinturas" else "piso_") + str(id))
+		b.name = "Cor_" + str(id)
+		b.tooltip_text = Dados.t("reforma_" + str(id))
 		var amostra := TelaComputador.amostra_reforma("pintura" if tabela == "pinturas" else "piso", str(id))
 		if amostra != null:
 			b.icon = amostra
@@ -2321,6 +2415,14 @@ func _paleta(tabela: String) -> void:
 				tinta = str(id)
 			else:
 				piso = str(id)
+				pincel.jeito = "area" if pincel.jeito == "tirar" else pincel.jeito
+				for bj in cab.get_children():
+					if bj is Button:
+						(bj as Button).button_pressed = bj.name == "Jeito_" + pincel.jeito
+				pincel.trocar(piso)
+				if pincel.existe():
+					_mostrar_piso()
+				tit.text = "%s · R$ %.0f/m²" % [Dados.t("reforma_" + piso), PisosLoja.preco_m2(piso)]
 			for o in fila.get_children():
 				(o as Button).button_pressed = o == b)
 		fila.add_child(b)

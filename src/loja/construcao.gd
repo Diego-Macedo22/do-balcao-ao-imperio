@@ -280,6 +280,10 @@ func validar(xf: Transform3D) -> String:
 	var area: Array = Dados.peca(id).get("area_obra", [])
 	if not area.is_empty():  # o que aparece é maior que a colisão (canto da limpeza): vale o que aparece
 		meia = Vector2(float(area[0]), float(area[2])) / 2.0
+	if Dados.peca(id).get("na_parede", false):
+		var m := _validar_na_parede(xf)
+		if m != "":
+			return m
 	# 1) dentro da loja (e perto do jogador: não dá pra montar lá de fora, pela parede). No modo obra
 	# (visto de cima) não tem jogador no meio: vale a área construível toda (loja e, liberado, o pátio).
 	if not sem_jogador:
@@ -351,6 +355,26 @@ func validar(xf: Transform3D) -> String:
 	# (Navegacao.caminho acha o melhor caminho e, se a passagem fechar de vez, a pessoa se espreme). Com a loja
 	# aberta tem gente andando agora: não pode fechar passagem nem ocupar o lugar de quem está chegando.
 	return RegrasObra.motivo_lugar(loja, objeto, id, tamanho, xf, not em_plano)
+
+
+## Quadro: com parede inteira atrás (nem no ar, nem em cima de uma janela) e sem outro quadro no mesmo lugar.
+func _validar_na_parede(xf: Transform3D) -> String:
+	var f := Paredes.face(loja, xf.origin, tamanho.x, tamanho.z, xf.origin.y, 0.3)
+	var giro := xf.basis.get_euler().y
+	if f.is_empty() or absf(angle_difference(float(f["giro"]), giro)) > 0.1:
+		return "motivo_sem_parede"
+	var cat := Dados.peca(id)
+	var de := float(cat.get("elevar", 0.0))
+	for o in loja.pecas:
+		if o == objeto or not is_instance_valid(o) or not o.visible or not Dados.peca(o.id_peca).get("na_parede", false) \
+				or absf(o.position.y - xf.origin.y) > 0.3 or absf(angle_difference(o.rotation.y, giro)) > 0.1:
+			continue
+		var de2 := float(Dados.peca(o.id_peca).get("elevar", 0.0))
+		var rel: Vector3 = xf.affine_inverse() * o.global_position
+		if absf(rel.z) < 0.3 and absf(rel.x) < (tamanho.x + o.tamanho.x) / 2.0 - 0.06 and de < de2 + o.tamanho.y - 0.05 and de2 < de + tamanho.y - 0.05:
+			culpado = o
+			return "motivo_ocupado"
+	return ""
 
 
 ## Porta ou janela: só vale encaixada numa parede, com a passagem livre dos dois lados.
@@ -438,7 +462,7 @@ func _pose_desejada(j: Jogador) -> Transform3D:
 	if Construcao.vai_em_cima(id):
 		return _pose_em_cima(j, pos)
 	if Dados.peca(id).get("na_parede", false):
-		return _na_parede(pos)
+		return _na_parede(pos, j)
 	if Paredes.eh_abertura(id):
 		var y := loja.chao_em(j.global_position)
 		var xf := pose_abertura(pos, giro, y)
@@ -466,8 +490,24 @@ func _pose_desejada(j: Jogador) -> Transform3D:
 	elif _diferenca_mod(giro, 0.0, PI / 2.0) < PUXAR_GIRO:
 		giro = _mais_perto_mod(giro, 0.0, PI / 2.0)
 	if not encaixou_vizinho:
+		var xf := encostado(id, tamanho, pos, loja.chao_em(j.global_position), [objeto] + apoiados)
+		if xf != Transform3D():
+			return xf
 		pos = _encostar_na_parede(pos, giro)
 	return Transform3D(Basis(Vector3.UP, giro), pos)
+
+
+## Vassoura, lixeira, estante de parede: perto de uma parede (original ou construída) encosta nela, de costas. Longe, fica solta
+## onde o jogador quiser. Transform3D() = não é dessas peças ou não tem parede perto.
+func encostado(p_id: String, tam: Vector3, pos: Vector3, y: float, fora: Array) -> Transform3D:
+	var cat := Dados.peca(p_id)
+	if not cat.get("encosta", false):
+		return Transform3D()
+	var area: Array = cat.get("area_obra", [tam.x, tam.y, tam.z])
+	var f := Paredes.face(loja, pos, float(area[0]), float(area[2]), y, PUXAR_ENCOSTO, Vector3.INF, fora, true)
+	if f.is_empty():
+		return Transform3D()
+	return Transform3D(Basis(Vector3.UP, f["giro"]), (f["pos"] as Vector3) * Vector3(1, 0, 1))
 
 
 func _vizinho_igual(pos: Vector3) -> ObjetoLoja:
@@ -492,9 +532,13 @@ static func vai_em_cima(p_id: String) -> bool:
 	return bool(Dados.peca(p_id).get("em_cima", false))
 
 
-## Quadro/luminária de parede: vai pra parede do lote mais perto da mira, de costas pra ela.
+## Quadro, TV, placa: vai pra parede que o jogador está olhando, original ou construída, de costas pra ela.
 ## (a frente dos modelos é +Z: giro 0 olha pra +Z, ou seja, de costas pra parede do fundo)
-func _na_parede(pos: Vector3) -> Transform3D:
+func _na_parede(pos: Vector3, j: Jogador) -> Transform3D:
+	var y := loja.chao_em(j.global_position)
+	var f := Paredes.face(loja, pos, tamanho.x, tamanho.z, y, INF, j.global_position)
+	if not f.is_empty():
+		return Transform3D(Basis(Vector3.UP, f["giro"]), (f["pos"] as Vector3) * Vector3(1, 0, 1))
 	var r := loja.retangulo_lote()
 	var meia := tamanho.z / 2.0
 	var largura := tamanho.x / 2.0
@@ -517,6 +561,7 @@ func _na_parede(pos: Vector3) -> Transform3D:
 # --- Em cima de mesa, balcão e bancada (grade da Superficie) ------------------------------
 
 const PASSO_PAREDE := 0.25
+const PUXAR_ENCOSTO := 0.6  # a esta distância da parede, vassoura e lixeira encostam sozinhas
 const ALCANCE_EM_CIMA := 2.6
 
 

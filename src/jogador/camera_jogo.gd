@@ -319,6 +319,13 @@ func _animar_corpo() -> void:
 func _altura_da_peca(o: ObjetoLoja) -> float:
 	if not maquete():
 		return CorteMalha.INTEIRA
+	var na_casca := Paredes.casca_da(o) if o is PortaParede else ""
+	if o is JanelaParede and na_casca == "":
+		return CORTE
+	if na_casca != "":  # porta ou janela numa parede original: acompanha a parede
+		var fora_dela := o.global_position - Vector3(loja.retangulo_lote().get_center().x, 0, loja.retangulo_lote().get_center().y)
+		fora_dela = Vector3(0, 0, signf(fora_dela.z)) if na_casca in ["parede_fundo", "parede_frente_esq", "parede_frente_dir"] else Vector3(signf(fora_dela.x), 0, 0)
+		return CORTE if modo == CIMA or _entre_a_camera(fora_dela) else CorteMalha.INTEIRA
 	if o is PortaParede:
 		return CORTE if modo == CIMA or _na_frente_do_jogador(o) else CorteMalha.INTEIRA
 	if o is Porta or o.id_peca in DA_FRENTE:
@@ -395,7 +402,7 @@ func _adiantar_porta() -> void:
 ## Leva o corte da peça até `alvo`.
 func _cortar(o: ObjetoLoja, alvo: float, delta: float) -> void:
 	var v := o.visual
-	if o is PortaParede:
+	if o is PortaParede and not o is JanelaParede:
 		# em volta da porta a parede baixa com as vizinhas; a moldura e as folhas, só quando tapam o jogador
 		var parede := (o as PortaParede).nos_da_parede()
 		var cortada := maquete()
@@ -442,7 +449,7 @@ func _cortar_no(no: Node3D, alto: float, alvo: float, delta: float) -> void:
 
 func _inteira(o: ObjetoLoja) -> bool:
 	return not o.visual.has_meta("altura_corte") and not o.visual.has_meta("camera_some") \
-		and not ((o is PortaParede or o is Porta) and o.visual.get_children().any(func(n): return n.has_meta("altura_corte")))
+		and not (((o is PortaParede and not o is JanelaParede) or o is Porta) and o.visual.get_children().any(func(n): return n.has_meta("altura_corte")))
 
 
 ## Altura do pé do desenho, contada do chão da peça.

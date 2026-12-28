@@ -28,6 +28,8 @@ func montar(p_loja: Node, categoria: String, id: String, p_tamanho: Vector3, opc
 	var ramo := Jogo.ramo if categoria == "loja" or categoria == "produto" else ""
 	visual = _desenho_proprio(opcoes)
 	if visual != null:
+		visual.position.y += float(opcoes.get("elevar", 0.0))
+		forma.position.y += float(opcoes.get("elevar", 0.0))
 		add_child(visual)
 		return self
 	if opcoes.has("ladrilho"):
@@ -57,8 +59,10 @@ func montar(p_loja: Node, categoria: String, id: String, p_tamanho: Vector3, opc
 ## Troca só o desenho (pintura nova da parede, porta na cor nova). Colisão e posição ficam.
 func refazer_visual(categoria: String, id: String, opcoes: Dictionary) -> void:
 	var ramo := Jogo.ramo if categoria == "loja" or categoria == "produto" else ""
-	var novo := _desenho_proprio(opcoes)
-	if novo == null and opcoes.has("ladrilho"):
+	var novo := _desenho_proprio(opcoes) if vaos.is_empty() else PortaParede.casca_com_vaos(opcoes, tamanho, vaos)
+	if novo != null:
+		novo.position.y += float(opcoes.get("elevar", 0.0))
+	elif opcoes.has("ladrilho"):
 		novo = _ladrilho(opcoes, tamanho)
 	if novo == null:
 		novo = Visuais.modelo(categoria, id, ramo, tamanho, opcoes)
@@ -70,6 +74,44 @@ func refazer_visual(categoria: String, id: String, opcoes: Dictionary) -> void:
 	visual = novo
 	add_child(visual)
 	_esticar_pontas()
+
+
+## Parede original: as aberturas que estão nela, [x0, x1, y0, y1, é porta] contadas do meio, no eixo comprido (Paredes.abrir_casca).
+var vaos: Array = []
+
+
+## Abre (ou fecha) os vãos no desenho e na colisão. Vidro continua sólido; porta deixa passar.
+func definir_vaos(novos: Array) -> void:
+	if novos == vaos:
+		return
+	vaos = novos
+	var em_z := tamanho.z > tamanho.x
+	var comp := tamanho.z if em_z else tamanho.x
+	for c in get_children():
+		if c is CollisionShape3D:
+			remove_child(c)
+			c.queue_free()
+	var blocos := []  # [de, até, y0, y1]
+	var a := -comp / 2.0
+	for v: Array in vaos:
+		if not v[4]:
+			continue
+		blocos.append([a, v[0], 0.0, tamanho.y])
+		blocos.append([v[0], v[1], v[3], tamanho.y])
+		a = v[1]
+	blocos.append([a, comp / 2.0, 0.0, tamanho.y])
+	for b: Array in blocos:
+		if b[1] - b[0] < 0.01 or b[3] - b[2] < 0.01:
+			continue
+		var cs := CollisionShape3D.new()
+		var cx := BoxShape3D.new()
+		var l: float = b[1] - b[0]
+		cx.size = Vector3(tamanho.x, b[3] - b[2], l) if em_z else Vector3(l, b[3] - b[2], tamanho.z)
+		cs.shape = cx
+		var m: float = (b[0] + b[1]) / 2.0
+		cs.position = Vector3(0, (b[2] + b[3]) / 2.0, m) if em_z else Vector3(m, (b[2] + b[3]) / 2.0, 0)
+		add_child(cs)
+	(loja as Loja).revestir(self)
 
 
 ## Peça que monta o próprio desenho (porta na parede). null = o de sempre.
@@ -101,6 +143,8 @@ func _esticar_pontas() -> void:
 static func _ladrilho(opcoes: Dictionary, t: Vector3) -> Node3D:
 	var frente := str(opcoes["ladrilho"])
 	var tras := str(opcoes.get("ladrilho_tras", frente))
+	if PisosLoja.proprio(frente):
+		return PisosLoja.desenho(frente, t)
 	if tras == frente or t.y <= 1.0 or not ResourceLoader.exists(Visuais.caminho("construcao", tras)):
 		return Visuais.ladrilhar("construcao", frente, t)
 	var raiz := Node3D.new()

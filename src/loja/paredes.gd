@@ -40,6 +40,15 @@ static func eh_porta(id: String) -> bool:
 	return str(Dados.peca(id).get("script", "")) == "porta_parede"
 
 
+static func eh_janela(id: String) -> bool:
+	return str(Dados.peca(id).get("script", "")) == "janela_parede"
+
+
+## Porta ou janela de comprar, mover e trocar na ferramenta de portas (a janela de entrega, não).
+static func eh_vao(id: String) -> bool:
+	return eh_porta(id) or eh_janela(id)
+
+
 static func trecho_de(pos: Vector3, giro: float, comp: float) -> Dictionary:
 	var em_x := absf(sin(giro)) < 0.5
 	var c := pos.x if em_x else pos.z
@@ -49,6 +58,9 @@ static func trecho_de(pos: Vector3, giro: float, comp: float) -> Dictionary:
 static func trecho(o: ObjetoLoja) -> Dictionary:
 	var t := trecho_de(o.position, o.rotation.y, o.tamanho.x)
 	t["obj"] = o
+	var c := casca_da(o)
+	if c != "":
+		t["casca"] = c
 	return t
 
 
@@ -64,9 +76,195 @@ static func ponto(t: Dictionary, v: float) -> Vector3:
 static func trechos(loja: Loja, y: float, fora: Array = []) -> Array:
 	var r := []
 	for o in loja.pecas:
-		if eh(o) and not o in fora and absf(o.position.y - y) < 0.3:
+		if eh(o) and not o in fora and absf(o.position.y - y) < 0.3 and casca_da(o) == "":
 			r.append(trecho(o))
 	return r
+
+
+# --- Paredes originais (as de fora) --------------------------------------------------------
+# A parede de fora não é cortada em pedaços: ela é uma peça só, e a porta ou janela posta nela abre um vão no desenho e na
+# colisão (ObjetoLoja.definir_vaos). O encaixe, a prévia e a compra são os mesmos das paredes de dentro.
+
+const MARGEM_CASCA := 0.12  # da quina até a primeira abertura
+
+
+## O pedaço de uma parede original onde cabe alguma coisa, de canto a canto por dentro da loja. {} = a peça não é da casca.
+static func trecho_casca(loja: Loja, id: String) -> Dictionary:
+	var c := loja._casca(id)
+	if c.is_empty():
+		return {}
+	var r := loja.retangulo_lote()
+	var em_x: bool = c[1].x > c[1].z
+	var meio: float = c[0].x if em_x else c[0].z
+	var meia: float = (c[1].x if em_x else c[1].z) / 2.0
+	return {"em_x": em_x, "linha": c[0].z if em_x else c[0].x, "y": 0.0, "casca": id,
+		"a": maxf(meio - meia, r.position.x if em_x else r.position.y), "b": minf(meio + meia, r.end.x if em_x else r.end.y)}
+
+
+## Em que parede original esta abertura está ("" = numa parede construída).
+static func casca_da(o: ObjetoLoja) -> String:
+	if o.loja == null or not eh_abertura(o.id_peca) or o.position.y > 1.0:
+		return ""
+	var em_x := absf(sin(o.rotation.y)) < 0.5
+	for id: String in Loja.CASCA:
+		var t := trecho_casca(o.loja, id)
+		var v := o.position.x if em_x else o.position.z
+		if t["em_x"] == em_x and absf((o.position.z if em_x else o.position.x) - float(t["linha"])) < TOL and v > float(t["a"]) - 0.3 and v < float(t["b"]) + 0.3:
+			return id
+	return ""
+
+
+## As aberturas instaladas em cada parede original: {id: [objeto...]}.
+static func aberturas_da_casca(loja: Loja, fora: ObjetoLoja = null) -> Dictionary:
+	var r := {}
+	for o in loja.pecas:
+		if is_instance_valid(o) and o != fora and eh(o) and eh_abertura(o.id_peca):
+			var c := casca_da(o)
+			if c != "":
+				r[c] = (r.get(c, []) as Array) + [o]
+	return r
+
+
+## Onde ainda cabe uma abertura nas paredes originais: sem as outras aberturas e partidas onde uma parede de dentro encosta.
+static func faixas_casca(loja: Loja, y: float, fora: ObjetoLoja = null, para_porta := true) -> Array:
+	var r := []
+	if y > 1.0:
+		return r
+	var postas := aberturas_da_casca(loja, fora)
+	var dentro := trechos(loja, y)
+	for id: String in Loja.CASCA:
+		var t := trecho_casca(loja, id)
+		if t.is_empty():
+			continue
+		var tira := []  # [de, até] que não serve
+		for o: ObjetoLoja in postas.get(id, []):
+			var q := trecho(o)
+			tira.append([q["a"], q["b"]])
+		if para_porta:
+			for u: Dictionary in dentro:
+				if u["em_x"] != t["em_x"] and minf(absf(float(u["a"]) - float(t["linha"])), absf(float(u["b"]) - float(t["linha"]))) < 0.3:
+					tira.append([float(u["linha"]) - MEIA, float(u["linha"]) + MEIA])
+		tira.sort_custom(func(p, q): return p[0] < q[0])
+		var margem := MARGEM_CASCA if para_porta else 0.0
+		var a := float(t["a"]) + margem
+		var fim := float(t["b"]) - margem
+		for v: Array in tira + [[fim, fim]]:
+			if minf(v[0], fim) - a > 0.3:
+				var f := t.duplicate()
+				f["a"] = a
+				f["b"] = minf(v[0], fim)
+				r.append(f)
+			a = maxf(a, v[1])
+	return r
+
+
+## Cada parede original com os vãos das portas e janelas que estão nela, no desenho e na colisão. Chamar quando o layout muda.
+static func abrir_casca(loja: Loja) -> void:
+	var postas := aberturas_da_casca(loja)
+	for p in loja.pecas:
+		if not is_instance_valid(p) or not p.id_peca in Loja.CASCA:
+			continue
+		var t := trecho_casca(loja, p.id_peca)
+		var vaos := []  # [x0, x1, y0, y1, é porta] ao longo da parede, no sentido do mundo, contado do meio dela
+		for o: ObjetoLoja in postas.get(p.id_peca, []):
+			var cfg := PortaParede.dados_porta(o.id_peca)
+			var v: Array = cfg.get("vao", [0.9, 2.3])
+			var eixo := o.global_basis.x if o.is_inside_tree() else o.basis.x
+			var c: float = (o.position.x - p.position.x if t["em_x"] else o.position.z - p.position.z) + float(cfg.get("centro", 0.0)) * signf(eixo.x if t["em_x"] else eixo.z)
+			vaos.append([snappedf(c - float(v[0]) / 2.0, 0.001), snappedf(c + float(v[0]) / 2.0, 0.001), float(cfg.get("peitoril", 0.0)), float(v[1]), eh_porta(o.id_peca)])
+			(o as PortaParede).na_casca = true
+		vaos.sort_custom(func(m, n): return m[0] < n[0])
+		p.definir_vaos(vaos)
+	for o in loja.pecas:
+		if is_instance_valid(o) and o is PortaParede and o.na_casca and casca_da(o) == "":
+			o.na_casca = false
+
+
+## Os vãos da frente pra rua, [x0, x1, y0, y1, é porta] no x do mundo: a fachada não tapa nenhum.
+static func vaos_da_frente(loja: Loja) -> Array:
+	var r := []
+	for p in loja.pecas:
+		if is_instance_valid(p) and not p.is_queued_for_deletion() and p.id_peca in ["parede_frente_esq", "parede_frente_dir"]:
+			for v: Array in p.vaos:
+				r.append([v[0] + p.position.x, v[1] + p.position.x, v[2], v[3], v[4]])
+	return r
+
+
+## A loja cresceu: as aberturas das paredes originais vão junto com elas.
+static func levar_na_casca(loja: Loja, postas: Dictionary) -> void:
+	for id: String in postas:
+		var t := trecho_casca(loja, id)
+		for o: ObjetoLoja in postas[id]:
+			var meia := o.tamanho.x / 2.0
+			var v := clampf(o.position.x if t["em_x"] else o.position.z, float(t["a"]) + meia, float(t["b"]) - meia)
+			o.position = ponto(t, v)
+			loja._atualizar_dados_peca(o)
+
+
+# --- Encostar na parede (quadro, TV, placa, vassoura) ---------------------------------------
+
+## A face de parede mais perto de `mira`, original ou construída, dos dois lados. Quem chega olhando de `olho` pega a face que
+## vê primeiro. {} = nada a menos de `alcance`. Devolve {pos (centro do objeto no chão), giro (costas pra parede), n, d}.
+static func face(loja: Loja, mira: Vector3, larg: float, prof: float, y: float, alcance := INF, olho := Vector3.INF, fora: Array = [], janelas := false) -> Dictionary:
+	var lisas := []
+	var ts := trechos(loja, y, fora)
+	for f in _faixas(ts.filter(func(t): return (t["obj"] as ObjetoLoja).id_peca == "parede"), ts):
+		lisas.append([f, MEIA, 1.0])
+		lisas.append([f, MEIA, -1.0])
+	var r := loja.retangulo_lote()
+	var bordas := faixas_casca(loja, y, null, false) if not janelas and y < 1.0 else []
+	if bordas.is_empty():  # no andar de cima, a borda da laje; pro que fica no chão, a parede toda
+		bordas = [{"em_x": true, "linha": r.position.y - 0.1, "a": r.position.x, "b": r.end.x}, {"em_x": true, "linha": r.end.y + 0.1, "a": r.position.x, "b": r.end.x},
+			{"em_x": false, "linha": r.position.x - 0.1, "a": r.position.y, "b": r.end.y}, {"em_x": false, "linha": r.end.x + 0.1, "a": r.position.y, "b": r.end.y}]
+	for f: Dictionary in bordas:
+		var meio := r.get_center().y if f["em_x"] else r.get_center().x
+		lisas.append([f, 0.1, 1.0 if float(f["linha"]) < meio else -1.0])
+	var melhor := {}
+	var nota := INF
+	for x: Array in lisas:
+		var f: Dictionary = x[0]
+		if float(f["b"]) - float(f["a"]) < larg - 0.01:
+			continue
+		var linha_f := float(f["linha"]) + float(x[1]) * float(x[2])
+		var m := mira
+		var perp := (m.z if f["em_x"] else m.x) - linha_f
+		if olho.is_finite():
+			var de := (olho.z if f["em_x"] else olho.x) - linha_f
+			if de * float(x[2]) < 0.0:
+				continue  # deste lado o jogador não vê
+			if perp * float(x[2]) < 0.0:  # a mira passou da parede: vale onde ela cruzou
+				m = olho.lerp(mira, de / (de - perp))
+				perp = 0.0
+		elif perp * float(x[2]) < -0.3:
+			continue
+		var v := clampf(snappedf(m.x if f["em_x"] else m.z, 0.25), float(f["a"]) + larg / 2.0, float(f["b"]) - larg / 2.0)
+		var n := Vector3(0, 0, x[2]) if f["em_x"] else Vector3(x[2], 0, 0)
+		var p := (Vector3(v, 0, linha_f) if f["em_x"] else Vector3(linha_f, 0, v)) + n * prof / 2.0
+		var d := Vector2(p.x - m.x, p.z - m.z).length()
+		if olho.is_finite():  # a parede da frente ganha da que está atrás dela
+			d += 0.35 * Vector2(m.x - olho.x, m.z - olho.z).length()
+		if d < nota:
+			nota = d
+			p.y = y
+			melhor = {"pos": p, "giro": atan2(n.x, n.z), "n": n, "d": Vector2(p.x - m.x, p.z - m.z).length()}
+	return melhor if not melhor.is_empty() and float(melhor["d"]) <= alcance else {}
+
+
+## Quadro que ficou sem parede atrás (ela saiu, ou uma janela entrou ali) vai pra parede livre mais perto: nada fica no ar.
+static func reassentar(loja: Loja) -> void:
+	for o in loja.pecas:
+		if not is_instance_valid(o) or o.is_queued_for_deletion() or not bool(Dados.peca(o.id_peca).get("na_parede", false)) or o.has_meta("provisoria"):
+			continue
+		var y := roundf(o.position.y / 0.01) * 0.01
+		var f := face(loja, o.position, o.tamanho.x, o.tamanho.z, y, 0.3)
+		if not f.is_empty() and absf(angle_difference(float(f["giro"]), o.rotation.y)) < 0.1:
+			continue
+		f = face(loja, o.position, o.tamanho.x, o.tamanho.z, y)
+		if f.is_empty():
+			continue
+		o.position = f["pos"]
+		o.rotation.y = f["giro"]
+		loja._atualizar_dados_peca(o)
 
 
 ## Os quatro limites da loja no andar: no térreo a parede de fora já fica ali; em cima só tem a mureta, e a parede
@@ -238,7 +436,7 @@ static func conflito(p: Dictionary, q: Dictionary, p_abertura := false, q_abertu
 static func ajustar_pontas(loja: Loja) -> void:
 	var todos := []
 	for o in loja.pecas:
-		if eh(o):
+		if eh(o) and casca_da(o) == "":
 			todos.append(trecho(o))
 	for t: Dictionary in todos:
 		var o: ObjetoLoja = t["obj"]
@@ -410,13 +608,13 @@ static func _tem_encontro(loja: Loja, t: Dictionary, v: float) -> bool:
 static func encaixar(loja: Loja, mira: Vector3, largura: float, y: float, fora: ObjetoLoja = null, de_onde := {}) -> Dictionary:
 	var ts := trechos(loja, y, [fora])
 	var paredes := ts.filter(func(t): return (t["obj"] as ObjetoLoja).id_peca == "parede")
-	if not de_onde.is_empty():
+	if not de_onde.is_empty() and not de_onde.has("casca"):
 		paredes.append(de_onde)
 	var melhor := {"motivo": "motivo_porta_sem_parede"}
 	var melhor_d := ALCANCE_PORTA
 	var curta := {}
 	var curta_d := 0.5
-	for f in _faixas(paredes, ts):
+	for f in _faixas(paredes, ts) + faixas_casca(loja, y, fora):
 		var v := mira.x if f["em_x"] else mira.z
 		var fora_da_linha := absf((mira.z if f["em_x"] else mira.x) - float(f["linha"]))
 		var a := float(f["a"])
@@ -436,6 +634,8 @@ static func encaixar(loja: Loja, mira: Vector3, largura: float, y: float, fora: 
 		if d < melhor_d:
 			melhor_d = d
 			melhor = {"motivo": "", "em_x": f["em_x"], "linha": f["linha"], "a": na_grade, "b": na_grade + largura, "y": y}
+			if f.has("casca"):
+				melhor["casca"] = f["casca"]
 	if melhor["motivo"] != "":
 		return curta if not curta.is_empty() else melhor
 	melhor["pos"] = centro(melhor)
@@ -448,10 +648,12 @@ static func encaixar(loja: Loja, mira: Vector3, largura: float, y: float, fora: 
 static func melhor_lugar(loja: Loja, mira: Vector3, largura: float, y: float, giro := 0.0) -> Dictionary:
 	var ts := trechos(loja, y)
 	var opcoes := []
-	for f in _faixas(ts.filter(func(t): return (t["obj"] as ObjetoLoja).id_peca == "parede"), ts):
+	for f in _faixas(ts.filter(func(t): return (t["obj"] as ObjetoLoja).id_peca == "parede"), ts) + faixas_casca(loja, y):
 		var a := float(f["a"])
 		while a <= float(f["b"]) - largura + 0.02:
 			var t := {"motivo": "", "em_x": f["em_x"], "linha": f["linha"], "a": a, "b": a + largura, "y": y}
+			if f.has("casca"):
+				t["casca"] = f["casca"]
 			t["pos"] = centro(t)
 			t["giro"] = 0.0 if t["em_x"] else PI / 2.0
 			opcoes.append(t)
@@ -534,6 +736,8 @@ static func abrir_lugar(loja: Loja, enc: Dictionary, fora: ObjetoLoja = null) ->
 
 ## Fecha com parede o lugar de onde uma abertura saiu, na cor que ela tinha, e emenda com os vizinhos.
 static func fechar_lugar(loja: Loja, t: Dictionary, cor := {}) -> void:
+	if t.has("casca"):
+		return  # a parede original se fecha sozinha (abrir_casca)
 	var n := maxi(1, roundi((float(t["b"]) - float(t["a"])) / PASSO))
 	var passo := (float(t["b"]) - float(t["a"])) / n
 	for i in n:
@@ -578,7 +782,7 @@ static func pose(loja: Loja, mira: Vector3, giro: float, comp: float, y: float, 
 static func encostadas(loja: Loja, em_x: bool, l: float) -> Array:
 	var r := []
 	for o in loja.pecas:
-		if not eh(o) or o.position.y > 1.0:
+		if not eh(o) or o.position.y > 1.0 or casca_da(o) != "":
 			continue
 		var t := trecho(o)
 		if t["em_x"] == em_x:

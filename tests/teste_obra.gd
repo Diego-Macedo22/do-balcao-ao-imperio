@@ -78,11 +78,11 @@ func v(x: float, z: float) -> Vector3:
 
 
 func paredes() -> Array:
-	return loja.pecas.filter(func(o): return Paredes.eh(o))
+	return loja.pecas.filter(func(o): return Paredes.eh(o) and Paredes.casca_da(o) == "")  # sem a porta e as janelas das paredes originais
 
 
 func portas() -> Array:
-	return loja.pecas.filter(func(o): return Paredes.eh(o) and Paredes.eh_porta(o.id_peca))
+	return loja.pecas.filter(func(o): return Paredes.eh(o) and Paredes.eh_porta(o.id_peca) and Paredes.casca_da(o) == "")
 
 
 ## Fotografia das paredes: [id, x, z, giro, comprimento], pra comparar antes e depois.
@@ -331,7 +331,7 @@ func _portas_por() -> void:
 	arrastar(m._sel.global_position, v(-1.6, 4.3))
 	checar(m._sel_ok and is_equal_approx(m._sel.position.z, 4.0) and is_equal_approx(m._sel.position.x, -1.5), "arrastou: gruda na parede de baixo")
 	checar(m.plano.muda_parede(), "mostra o pedaço de parede que sai")
-	arrastar(m._sel.global_position, v(-1.6, 6.3))
+	arrastar(m._sel.global_position, v(-1.6, 9.5))
 	checar(not m._sel_ok and m.estado == "erro", "longe de qualquer parede não dá: %s" % m._info.text)
 	arrastar(m._sel.global_position, v(-1.6, 4.2))
 	m.confirmar()
@@ -489,7 +489,7 @@ func _porta_na_mao() -> void:
 	checar(c.colocar(j) and portas()[-1].id_peca == "porta_vidro" and fechado(Rect2(-3.5, 1, 4, 3)), "colocou: a parede abre pra ela, sem vão (%s)" % c.motivo)
 	var p: ObjetoLoja = portas()[-1]
 	checar(c.levantar(p, j), "levantou a porta da loja")
-	c.transform_alvo = c.pose_abertura(v(-1.5, 6.0), 0.0, 0.0)
+	c.transform_alvo = c.pose_abertura(v(-1.5, 9.5), 0.0, 0.0)
 	checar(not c.colocar(j) and c.carregando(), "longe da parede não coloca (%s)" % Dados.t(c.motivo))
 	c.transform_alvo = c.pose_abertura(v(0.0, 4.1), 0.0, 0.0)
 	checar(c.colocar(j) and is_equal_approx(p.position.x, 0.0) and fechado(Rect2(-3.5, 1, 4, 3)), "mudou de lugar: o antigo fechou")

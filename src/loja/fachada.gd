@@ -12,6 +12,7 @@ const LADO_TEX := 128
 var ident := {}
 var nome := ""
 var larg_letreiro := 0.0
+var vaos: Array = []  # portas e janelas de verdade na frente, [x0, x1, y0, y1, é porta]: nada passa por cima
 var nivel := 0  # da casa: a medalha do lado do letreiro (0 = sem ela)
 var _x_letreiro := 0.0
 var _st: SurfaceTool  # o liso, com a cor no vértice
@@ -24,12 +25,13 @@ static var _mat_liso: StandardMaterial3D
 
 
 ## `x0`..`x1`: a largura da frente. `vidro`: a loja já tem vitrine de vidro (não reveste).
-static func criar(p_ident: Dictionary, p_nome: String, x0: float, x1: float, vidro := false, p_nivel := 0) -> Fachada:
+static func criar(p_ident: Dictionary, p_nome: String, x0: float, x1: float, vidro := false, p_nivel := 0, p_vaos: Array = []) -> Fachada:
 	var f := Fachada.new()
 	f.name = "Fachada"
 	f.ident = p_ident
 	f.nome = p_nome
 	f.nivel = p_nivel
+	f.vaos = p_vaos
 	f._montar(x0, x1, vidro)
 	return f
 
@@ -131,16 +133,20 @@ func _revestir(x0: float, x1: float, parede: Color, cor2: Color) -> void:
 		var b: float = lado[1]
 		if b - a < 0.2:
 			continue
-		_quadro(st, a, b, 0.0, ALTURA, z)
-		_caixa(_st, Vector3((a + b) / 2.0, 0.19, z + 0.02), Vector3(b - a, 0.38, 0.07), cor2.darkened(0.35))  # rodapé
-		# janelas de vitrine, cada uma com até 2,6 m
-		var livre := b - a - 0.5
-		if livre < 0.9:
-			continue
-		var n := maxi(int(ceilf(livre / 2.8)), 1)
-		var w := livre / n - 0.24
-		for k in n:
-			_janela(a + 0.25 + 0.12 + w / 2.0 + k * (w + 0.24), w, z, cor2)
+		# o que o jogador abriu de verdade fica à vista; a vitrine pintada só entra no que sobra
+		var x := a
+		for v: Array in vaos.filter(func(q): return q[0] > a - 0.2 and q[1] < b + 0.2) + [[b, b, 0.0, 0.0, true]]:
+			_pano_da_frente(st, x, v[0], z, cor2)
+			if v[1] > v[0]:
+				_quadro(st, v[0], v[1], v[3], ALTURA, z)
+				if v[2] > 0.0:
+					_quadro(st, v[0], v[1], 0.0, v[2], z)
+					_caixa(_st, Vector3((v[0] + v[1]) / 2.0, 0.19, z + 0.02), Vector3(v[1] - v[0], minf(0.38, v[2] * 2.0), 0.07), cor2.darkened(0.35))
+				if v[4]:  # a sua porta: batente na cor da loja
+					for s in [v[0] - 0.05, v[1] + 0.05]:
+						_caixa(_st, Vector3(s, v[3] / 2.0, z + 0.03), Vector3(0.1, v[3], 0.1), cor2.darkened(0.2))
+					_caixa(_st, Vector3((v[0] + v[1]) / 2.0, v[3] + 0.05, z + 0.03), Vector3(v[1] - v[0] + 0.2, 0.1, 0.1), cor2.darkened(0.2))
+			x = v[1]
 	_quadro(st, -VAO, VAO, TOPO_PORTA + 0.32, ALTURA, z)
 	for s in [-1.0, 1.0]:  # batente
 		_caixa(_st, Vector3(s * (VAO + 0.02), ALTURA / 2.0, z + 0.03), Vector3(0.16, ALTURA, 0.12), cor2.darkened(0.2))
@@ -154,6 +160,21 @@ func _revestir(x0: float, x1: float, parede: Color, cor2: Color) -> void:
 	m.roughness = 0.8
 	mi.material_override = m
 	add_child(mi)
+
+
+## Um pedaço da frente sem nada aberto: revestimento, rodapé e janelas de vitrine, cada uma com até 2,6 m.
+func _pano_da_frente(st: SurfaceTool, a: float, b: float, z: float, cor2: Color) -> void:
+	if b - a < 0.02:
+		return
+	_quadro(st, a, b, 0.0, ALTURA, z)
+	_caixa(_st, Vector3((a + b) / 2.0, 0.19, z + 0.02), Vector3(b - a, 0.38, 0.07), cor2.darkened(0.35))
+	var livre := b - a - 0.5
+	if livre < 0.9:
+		return
+	var n := maxi(int(ceilf(livre / 2.8)), 1)
+	var w := livre / n - 0.24
+	for k in n:
+		_janela(a + 0.25 + 0.12 + w / 2.0 + k * (w + 0.24), w, z, cor2)
 
 
 ## Um pano de parede com UV em metros (um azulejo da textura por metro).
