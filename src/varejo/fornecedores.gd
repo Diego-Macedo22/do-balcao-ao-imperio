@@ -110,7 +110,10 @@ static func pedir(id: String, itens: Dictionary) -> bool:
 	if Jogo.extra("preparo").get("abrindo", false):  # montando a primeira loja: o caminhão está na porta e a equipe dele arruma
 		for k: String in itens:
 			Mercadoria.por(k, int(itens[k]))
-		Mercadoria.organizar()
+		Mercadoria.organizar()  # cada vaga ganha o seu produto; encher a prateleira é o passo seguinte dos primeiros passos
+		if not Jogo.tutorial_feito and bool(Dados.cfg("tutorial", true)):
+			Mercadoria.descer_da_vitrine()
+			return true
 		Mercadoria.repor_tudo()
 		return true
 	(m["pedidos"] as Array).append({"forn": id, "dia": Jogo.dia + int(de(id).get("prazo", 1)), "itens": itens.duplicate(), "total": valor})

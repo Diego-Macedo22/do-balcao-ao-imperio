@@ -135,3 +135,100 @@ func pisos() -> void:
 	olhar(Vector3(1.5, 2.2, r.end.y - 0.6), Vector3(-1.0, 0.0, r.position.y + 2.0))
 	await foto("pisos_dentro")
 	print("areas ", (loja.layout["pisos_area"] as Array).size())
+
+
+## Os seis corpos vestidos com `roupa` (4º argumento), em fila, de frente e de lado.
+func corpos() -> void:
+	var a := OS.get_cmdline_user_args()
+	var roupas: Array = a[3].split(",") if a.size() > 3 else [""]
+	olhar(Vector3(0, 0.9, 6.2), Vector3(0, 0.7, 0))
+	cam.fov = 38
+	var sol := DirectionalLight3D.new()
+	sol.rotation = Vector3(-0.7, 0.5, 0)
+	add_child(sol)
+	var amb := WorldEnvironment.new()
+	amb.environment = Environment.new()
+	amb.environment.background_mode = Environment.BG_COLOR
+	amb.environment.background_color = Color("#B9D7E8")
+	amb.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	amb.environment.ambient_light_color = Color("#FFE9D2")
+	amb.environment.ambient_light_energy = 0.8
+	add_child(amb)
+	for i in 6:
+		for lado in 2:
+			var r: String = roupas[(i + lado * 6) % roupas.size()]
+			var ap := {"corpo": i % 3, "avental_fora": true}
+			for kv in r.split("+", false):
+				ap[kv.get_slice(":", 0)] = kv.get_slice(":", 1)
+			var b := Aparencia.boneco("mina" if i < 3 else "masculino", ap)
+			add_child(b)
+			b.position = Vector3(-2.75 + i * 1.1, 0.95 - lado * 1.25, 0)
+			b.rotation.y += PI + (0.0 if roupas.size() > 6 else lado * 0.9)
+			if ap.has("chapeu"):
+				Acessorios.por_chapeu(b, str(ap["chapeu"]))
+			if roupas.size() == 1 and lado == 0:
+				var mi := b.find_child("body-mesh", true, false) as MeshInstance3D
+				var v: PackedVector3Array = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+				var s := ""
+				for y in [0.25, 0.35, 0.45, 0.55, 0.6]:
+					var zf := -9.0
+					var xl := 0.0
+					for p in v:
+						if absf(p.y - y) < 0.06:
+							if absf(p.x) < 0.08:
+								zf = maxf(zf, p.z)
+							if p.z > 0.05:
+								xl = maxf(xl, absf(p.x))
+					s += " y%.2f z%.3f x%.3f" % [y, zf, xl]
+				print(i, s, " ", mi.get_aabb())
+	await foto("corpos")
+
+
+func guarda_roupa() -> void:
+	await montar()
+	Jogo.nivel = 14
+	Jogo.dia = 9
+	Jogo.contadores["metas"] = 4
+	GuardaRoupa.usar("avental", "")
+	GuardaRoupa.usar("roupa", "colete")
+	GuardaRoupa.usar("chapeu", "boina")
+	loja.abrir_guarda_roupa()
+	var t: TelaGuardaRoupa = loja._tela_aberta
+	RenderingServer.render_loop_enabled = true
+	for a in ["roupa", "chapeu", "extra", "cores"]:
+		t.mostrar(a)
+		for i in 30:
+			await get_tree().process_frame
+		await foto("roupa_" + a)
+		RenderingServer.render_loop_enabled = true
+
+
+## Os primeiros passos montando do zero: a visita, os móveis, a compra, a vitrine e a despedida.
+func passos() -> void:
+	Dados.config["tutorial"] = true
+	Jogo.novo_jogo("mina", false, ramo, {"preparo": "montar"})
+	if OS.get_cmdline_user_args().has("toque"):
+		Jogo.controles_toque = 1
+	loja = Negocio.atual().criar_loja()
+	add_child(loja)
+	loja.camera_jogo.trocar(CameraJogo.INCLINADA)
+	var t := loja.tutorial as TutorialVarejo
+	RenderingServer.render_loop_enabled = true
+	for i in 30:
+		await get_tree().process_frame
+	RenderingServer.render_loop_enabled = false
+	await esperar(2.0)
+	await foto("p1_ver")
+	t.passo = t.passos.find("v_moveis")
+	t._mostrar()
+	await esperar(1.0)
+	await foto("p2_moveis")
+	t.arrumar_pra_mim("v_moveis")
+	await esperar(2.5)
+	t.arrumar_pra_mim("v_comprar")
+	await esperar(2.5)
+	await foto("p3_encher")
+	t.passo = t.passos.size() - 1
+	t._mostrar()
+	await esperar(1.0)
+	await foto("p4_fim")

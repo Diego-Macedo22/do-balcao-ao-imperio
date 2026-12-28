@@ -9,6 +9,7 @@ const PASSO_FILA := 0.95
 var _provas: Dictionary = {}  # peça de prova -> [ClienteVarejo...]
 var _filas: Dictionary = {}  # caixa -> [ClienteVarejo...]
 var _organiza := 0.0
+var _t_caminho := 0.0
 
 
 func _ready() -> void:
@@ -132,6 +133,10 @@ func guardar_soltos() -> void:
 
 
 func _process(delta: float) -> void:
+	_t_caminho += delta
+	if _t_caminho > 1.0:
+		_t_caminho = 0.0
+		Caminho.conferir(self)
 	super(delta)
 	_organiza -= delta
 	if _organiza <= 0.0:
@@ -156,7 +161,7 @@ func bancada_servico() -> BancadaServico:
 ## De vez em quando quem entra vem pela bancada: um conserto, um ajuste, um usado pra vender.
 func _sorteia_servico() -> String:
 	var b := bancada_servico()
-	if b == null:
+	if b == null or (tutorial is TutorialVarejo and (tutorial as TutorialVarejo).segura_servico()):
 		return ""
 	if proximo_servico != "":
 		var p := proximo_servico

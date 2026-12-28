@@ -2212,6 +2212,10 @@ func _mostrar_acoes(sim: bool) -> void:
 			b.text = ""
 			b.tooltip_text = b.get_meta("texto")
 	_acoes_sel.size = Vector2.ZERO
+	# com o mostruário de piso aberto, os botões sobem pra cima dele
+	var sobe := _painel.size.y + 10.0 if pincel.existe() and _painel.visible else 0.0
+	_acoes_sel.offset_bottom = -132.0 - sobe
+	_acoes_sel.offset_top = -202.0 - sobe
 
 
 ## Um item da prateleira: foto do modelo, nome e preço (ou o nível que libera).
@@ -2388,7 +2392,7 @@ func _paleta(tabela: String) -> void:
 			bj.button_pressed = pincel.jeito == j
 			cab.add_child(bj)
 	var rol := ScrollContainer.new()
-	rol.custom_minimum_size = Vector2(0, 134)
+	rol.custom_minimum_size = Vector2(0, 134 if tabela == "pinturas" else 104)
 	rol.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(rol)
 	var fila := HBoxContainer.new()
@@ -2397,7 +2401,7 @@ func _paleta(tabela: String) -> void:
 	var lista: Dictionary = Dados.construcao.get("reforma", {}).get(tabela, {})
 	for id in lista:
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(120, 120)
+		b.custom_minimum_size = Vector2(120, 120) if tabela == "pinturas" else Vector2(92, 92)
 		b.toggle_mode = true
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -2407,7 +2411,7 @@ func _paleta(tabela: String) -> void:
 		if amostra != null:
 			b.icon = amostra
 			b.expand_icon = true
-			b.add_theme_constant_override("icon_max_width", 100)
+			b.add_theme_constant_override("icon_max_width", 100 if tabela == "pinturas" else 76)
 		else:
 			b.text = b.tooltip_text
 		b.pressed.connect(func():

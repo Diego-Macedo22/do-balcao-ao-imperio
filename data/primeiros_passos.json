@@ -1,0 +1,47 @@
+{
+  "_doc": "Os primeiros passos de cada loja de prateleira (src/varejo/tutorial_varejo.gd) e o caminho depois deles (src/varejo/caminho.gd). mentor: quem recebe o jogador (corpo e roupa do guarda-roupa). ver: o que ele mostra na visita. moveis: o que falta comprar pra abrir, em grupos (qualquer um de 'de' serve). kit: a arrumação que o mentor sugere, tirada do layout da loja pronta. produtos: a primeira leva, por setor. caminho: as metas de crescimento, uma de cada vez (contador, nivel, setor, equipe, peca).",
+  "roupas": {
+    "mentor": {"corpo": "mina", "chapeu": "boina", "ap": {"corpo": 1, "pele": "#D9986C", "cabelo": "#C9C6CF", "roupa": "colete", "extra": "fita_metrica", "avental_fora": true}},
+    "ver": ["caixa_registradora", "arara_parede", "provador", "estante_estoque"],
+    "moveis": [{"nome": "araras", "de": ["arara_parede", "arara_redonda", "arara", "painel_camisas"], "n": 2}, {"nome": "dobrados", "de": ["gaveteiro_intima", "mesa_dobrados"], "n": 1}, {"nome": "provador", "de": ["provador"], "n": 1}],
+    "kit": ["arara_parede", "arara_parede", "gaveteiro_intima", "provador", "arara_redonda", "mesa_dobrados", "bancada_servico", "espelho_loja"],
+    "produtos": [["camisetas", 6], ["calcas", 4], ["intima", 4]],
+    "servico": "dobrar_basicas",
+    "caminho": [{"id": "vendas", "contador": "vendas_varejo", "n": 10, "premio": 80}, {"id": "servicos", "contador": "servicos", "n": 3, "premio": 90}, {"id": "nivel", "nivel": 2, "premio": 120}, {"id": "setor", "setor": "vestidos", "premio": 150}, {"id": "equipe", "equipe": 1, "premio": 150}, {"id": "peca", "peca": ["arara_luxo", "manequim_luxo", "espelho_triplo"], "premio": 250}]
+  },
+  "esportes": {
+    "mentor": {"corpo": "masculino", "chapeu": "faixa", "ap": {"corpo": 2, "pele": "#8A5138", "cabelo": "#2B2730", "roupa": "agasalho", "extra": "medalha", "avental_fora": true}},
+    "ver": ["caixa_registradora", "banco_prova", "medidor_pe", "estante_estoque"],
+    "moveis": [{"nome": "calcados", "de": ["parede_calcados"], "n": 1}, {"nome": "camisas", "de": ["painel_camisas", "arara", "mesa_dobrados"], "n": 1}, {"nome": "bolas", "de": ["cesto_bolas"], "n": 1}, {"nome": "banco", "de": ["banco_prova"], "n": 1}],
+    "kit": ["parede_calcados", "painel_camisas", "cesto_bolas", "banco_prova", "medidor_pe", "expositor_ganchos", "mesa_dobrados", "bancada_servico"],
+    "produtos": [["futebol", 8], ["corrida", 4]],
+    "servico": "encher_bolas",
+    "caminho": [{"id": "vendas", "contador": "vendas_varejo", "n": 10, "premio": 80}, {"id": "servicos", "contador": "servicos", "n": 3, "premio": 90}, {"id": "nivel", "nivel": 2, "premio": 120}, {"id": "setor", "setor": "torcida", "premio": 150}, {"id": "equipe", "equipe": 1, "premio": 150}, {"id": "peca", "peca": ["mini_gol", "esteira_teste", "tabela_basquete"], "premio": 250}]
+  },
+  "geek": {
+    "mentor": {"corpo": "mina", "chapeu": "gatinho", "ap": {"corpo": 0, "pele": "#F7D3B5", "cabelo": "#5B6BD0", "roupa": "jaqueta_faculdade", "rosto": "redondos", "avental_fora": true}},
+    "ver": ["caixa_registradora", "nicho_figuras", "mesa_rpg", "estante_estoque"],
+    "moveis": [{"nome": "figuras", "de": ["nicho_figuras"], "n": 1}, {"nome": "mangas", "de": ["estante_mangas", "cesta_gibis"], "n": 1}, {"nome": "cartas", "de": ["expositor_cartas"], "n": 1}],
+    "kit": ["nicho_figuras", "estante_mangas", "expositor_cartas", "expositor_ganchos", "bancada_servico", "mesa_rpg", "puff_leitura"],
+    "produtos": [["figuras", 4], ["mangas", 5], ["cartas", 5]],
+    "servico": "montar_figura",
+    "caminho": [{"id": "vendas", "contador": "vendas_varejo", "n": 10, "premio": 80}, {"id": "servicos", "contador": "servicos", "n": 3, "premio": 90}, {"id": "nivel", "nivel": 2, "premio": 120}, {"id": "setor", "setor": "quadrinhos", "premio": 150}, {"id": "equipe", "equipe": 1, "premio": 150}, {"id": "peca", "peca": ["pedestal_heroi", "totem_quindim", "maquina_brindes"], "premio": 250}]
+  },
+  "tecnologia": {
+    "mentor": {"corpo": "masculino", "chapeu": "fones", "ap": {"corpo": 0, "pele": "#EEB993", "cabelo": "#5B3A29", "roupa": "tecnico", "extra": "cracha", "avental_fora": true}},
+    "ver": ["caixa_registradora", "mesa_demonstracao", "bancada_servico", "estante_estoque"],
+    "moveis": [{"nome": "celulares", "de": ["mostrador_celulares"], "n": 1}, {"nome": "acessorios", "de": ["painel_acessorios"], "n": 1}, {"nome": "caixas", "de": ["prateleira_caixas", "estante_jogos"], "n": 1}],
+    "kit": ["mostrador_celulares", "painel_acessorios", "estante_jogos", "prateleira_caixas", "bancada_servico", "mesa_demonstracao"],
+    "produtos": [["celulares", 2], ["cabos", 6], ["games", 4]],
+    "servico": "montar_pc",
+    "caminho": [{"id": "vendas", "contador": "vendas_varejo", "n": 10, "premio": 80}, {"id": "servicos", "contador": "servicos", "n": 3, "premio": 90}, {"id": "nivel", "nivel": 2, "premio": 120}, {"id": "setor", "setor": "portateis", "premio": 150}, {"id": "equipe", "equipe": 1, "premio": 150}, {"id": "peca", "peca": ["mesa_gamer", "parede_telas", "fliperama"], "premio": 250}]
+  },
+  "correios": {
+    "mentor": {"corpo": "masculino", "chapeu": "quepe", "ap": {"corpo": 0, "pele": "#B5714A", "cabelo": "#C9C6CF", "roupa": "carteiro", "extra": "bolsa_carteiro", "avental_fora": true}},
+    "ver": ["balcao_postal", "mesa_embalar", "gaiola_postal", "estante_retirada"],
+    "moveis": [{"nome": "papelaria", "de": ["gondola", "expositor_ganchos", "mesa_dobrados"], "n": 1}],
+    "kit": ["gondola", "expositor_ganchos", "expositor_ganchos", "mapa_rotas"],
+    "produtos": [["", 6]],
+    "caminho": [{"id": "pacotes", "contador": "pacotes_despachados", "n": 5, "premio": 80}, {"id": "nivel", "nivel": 2, "premio": 120}, {"id": "pacotes_2", "contador": "pacotes_despachados", "n": 20, "premio": 150}, {"id": "equipe", "equipe": 1, "premio": 150}, {"id": "nivel_3", "nivel": 3, "premio": 250}]
+  }
+}

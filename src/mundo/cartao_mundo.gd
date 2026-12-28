@@ -104,13 +104,18 @@ func atualizar() -> void:
 	var e := mundo.evento
 	var a := Missoes.seguida()
 	var oferta := str(Missoes.estado()["seguindo"]) if e == null and a.is_empty() and mundo.alvo() != null else ""
-	visible = mundo.ativo() and l.modo_obra == null and l.hud._acao.visible and l.hud._tickets.visible and (e != null or not a.is_empty() or oferta != "")
+	# sem missão nem evento, a meta do caminho do ramo (depois dos primeiros passos)
+	var meta := Caminho.atual() if e == null and a.is_empty() and oferta == "" and not is_instance_valid(l.tutorial) and Negocio.atual().eh_varejo() else {}
+	visible = mundo.ativo() and l.modo_obra == null and l.hud._acao.visible and l.hud._tickets.visible and (e != null or not a.is_empty() or oferta != "" or not meta.is_empty())
 	_alvo = mundo.alvo() if visible else null
 	set_process(visible and _alvo != null)
 	if not visible:
 		return
 	if e != null:
 		_por(str(e.cfg["icone"]), Dados.t("mv_ev_" + e.id), e.texto(), e.resta / e.tempo, e.resta)
+	elif not meta.is_empty():
+		var x := Caminho.andamento(meta)
+		_por("estrela", Dados.t("caminho_titulo"), Caminho.texto(meta) + ("  %d/%d" % [mini(int(x[0]), int(x[1])), x[1]] if int(x[1]) > 1 else ""), clampf(float(x[0]) / float(x[1]), 0.0, 1.0) if int(x[1]) > 1 else -1.0)
 	elif oferta != "":
 		_por(Missoes.icone(oferta), Missoes.titulo(oferta), Dados.t("mv_obj_ajudar", {"nome": Missoes.nome_de(str(Missoes.def(oferta)["quem"]))}), -1.0)
 	else:

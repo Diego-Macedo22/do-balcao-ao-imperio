@@ -549,15 +549,10 @@ func _usar(e: Dictionary, uso: String, no: Node3D, _j: Jogador) -> void:
 					Efeitos.pulinho(n.get_child(0), 0.08)
 
 
-## O guarda-roupa passa pro próximo chapéu que ele já ganhou (o corpo aparece nas câmeras de cima).
+## O armário abre o guarda-roupa inteiro.
 func _vestir(no: Node3D) -> void:
-	var l: Array = [""] + Jogo.chapeus_liberados()
-	Jogo.chapeu = str(l[(l.find(Jogo.chapeu) + 1) % l.size()])
 	Visuais.tocar_em("cabide_arara", no.global_position)
-	var corpo := loja.jogador.get_node_or_null("Corpo") as Node3D
-	if corpo != null:
-		Acessorios.por_chapeu(corpo, Jogo.chapeu)
-	Eventos.avisar(Dados.t("casa_vestiu", {"nome": Dados.t("chapeu_" + Jogo.chapeu)}) if Jogo.chapeu != "" else Dados.t("casa_sem_chapeu"), "info")
+	loja.abrir_guarda_roupa()
 
 
 ## A notícia passa na própria tela da TV; a cada toque, a próxima.

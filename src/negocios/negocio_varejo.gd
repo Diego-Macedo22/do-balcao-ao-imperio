@@ -73,12 +73,13 @@ func estado_inicial(p: Dictionary) -> Dictionary:
 
 
 ## O que já vem no ponto vazio: o resto o jogador compra do jeito dele, com o orçamento.
-const KIT_MINIMO := ["porta", "balcao", "caixa", "mesa_computador", "suporte_vassoura", "estante_estoque"]
+const KIT_MINIMO := ["porta", "balcao", "caixa", "mesa_computador", "suporte_vassoura", "estante_estoque", "cabideiro"]
 
 
 ## A carreira começa neste ramo. "pronta": a loja montada e com mercadoria. "montar": só a casca, o balcão, o caixa e um estoque,
 ## com dinheiro pra escolher móveis e produtos.
 func comecar_carreira(preparo: String) -> void:
+	Jogo.aparencia["avental_fora"] = true  # avental é da cozinha; aqui ele fica no guarda-roupa pra quem quiser
 	var ini: Dictionary = Dados.varejo.get(ramo, {}).get("inicial", {})
 	Jogo.layout = Dados.layout_inicial(ramo)
 	if preparo != "montar":

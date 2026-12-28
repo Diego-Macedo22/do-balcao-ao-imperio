@@ -396,6 +396,17 @@ static func esvaziar_vaga(e: Dictionary, i: int) -> void:
 	vagas(e)[i] = {}
 
 
+## Tudo que está exposto volta pro estoque, e cada vaga continua sendo do produto dela: a loja nova enche a vitrine à mão.
+static func descer_da_vitrine() -> void:
+	for e: Dictionary in expositores():
+		for v: Dictionary in vagas(e):
+			if not v.has("p"):
+				continue
+			for t: String in (v.get("n", {}) as Dictionary):
+				por(chave(v["p"], v["c"], t), int(v["n"][t]))
+			v["n"] = {}
+
+
 ## Tudo que o móvel mostra volta pro estoque (vai ser vendido ou guardado).
 static func esvaziar(e: Dictionary) -> void:
 	for i in n_vagas(e):

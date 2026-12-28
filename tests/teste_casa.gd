@@ -323,7 +323,7 @@ func _deposito() -> void:
 	await _abrir()
 	var objeto: ObjetoLoja
 	for p in l.pecas:
-		if is_instance_valid(p) and p is ObjetoLoja and Casa.aceita(str(p.get_meta("dados", {}).get("id", ""))) and str(Dados.peca(str(p.get_meta("dados")["id"])).get("grupo", "")) == "decoracao":
+		if is_instance_valid(p) and p is ObjetoLoja and not p.get_meta("dados", {}).get("gratis", false) and Casa.aceita(str(p.get_meta("dados", {}).get("id", ""))) and str(Dados.peca(str(p.get_meta("dados")["id"])).get("grupo", "")) == "decoracao":
 			objeto = p
 			break
 	if objeto == null:

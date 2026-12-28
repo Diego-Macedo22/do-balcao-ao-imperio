@@ -7,7 +7,7 @@ const TRABALHO := ["c_receber", "c_embalar", "c_gaiola", "c_despachar", "v_compu
 
 func _init() -> void:
 	super()
-	passos = (["v_moveis", "v_comprar", "v_abrir"] if abrindo() else ["andar", "v_abrir"]) + TRABALHO
+	passos = (["v_ver", "v_moveis", "v_comprar", "v_encher", "v_abrir"] if abrindo() else ["v_ver", "v_abrir"]) + TRABALHO
 	icones.merge({"c_receber": "pacote_correio", "c_embalar": "setor_embalagens", "c_gaiola": "ramo_correios", "c_despachar": "app_correio"}, true)
 
 
@@ -52,8 +52,3 @@ func _alvo(id: String) -> Variant:
 			return l.van.global_position + Vector3(0, 2.3, 0)
 	return super(id)
 
-
-func _comemorar() -> void:
-	if passos[0] == "v_moveis" and passo >= 2 and abrindo():
-		Jogo.extra("preparo")["abrindo"] = false
-	super()

@@ -33,6 +33,7 @@ var _borda: Apontador
 var _inicio := Vector3.ZERO
 var _t := 0.0
 var _fim_t := 0.0
+var _fim_dura := 7.0
 var _abriu_computador := false
 var _moveu := false
 
@@ -127,6 +128,11 @@ func id_passo() -> String:
 	return passos[mini(passo, passos.size() - 1)]
 
 
+## A chave dos textos do passo.
+func chave(id: String) -> String:
+	return "tut_" + id
+
+
 func _mostrar() -> void:
 	_festa = 0.0
 	_escrever()
@@ -149,14 +155,16 @@ func _escrever() -> void:
 		_titulo.text = Dados.t("dica_feito")
 		_icone.texture = Visuais.icone("certo")
 		return
-	_titulo.text = Dados.t("tut_%s_t" % id)
+	var k := chave(id)
+	var base := "tut_" + id  # título, sinal de pronto e botão: os do ramo, se ele tiver; senão os de todo mundo
+	var de := func(fim: String) -> String: return k + fim if Dados.textos.has(k + fim) else base + fim
+	_titulo.text = Dados.t(de.call("_t"))
 	_icone.texture = Visuais.icone(icones[id])
-	var chave := "tut_" + id
-	_texto.text = Dados.t(chave + "_toque") if Jogo.usar_toque() and Dados.textos.has(chave + "_toque") else Dados.t(chave)
+	_texto.text = Dados.t(k + "_toque") if Jogo.usar_toque() and Dados.textos.has(k + "_toque") else Dados.t(k)
 	_ok.visible = id != "fim"
-	_ok.text = "✔ " + Dados.t("tut_%s_ok" % id)
-	_agir.visible = Dados.textos.has("tut_%s_agir" % id)
-	_agir.text = Dados.t("tut_%s_agir" % id) if _agir.visible else ""
+	_ok.text = "✔ " + Dados.t(de.call("_ok"))
+	_agir.visible = Dados.textos.has(de.call("_agir"))
+	_agir.text = Dados.t(de.call("_agir")) if _agir.visible else ""
 	_cartao.offset_top = loja.hud.topo_dos_cartoes()
 	_cartao.size = Vector2.ZERO
 
@@ -233,7 +241,7 @@ func _process(delta: float) -> void:
 		_seta.visible = false
 		_borda.alvo = null
 		_fim_t += delta
-		if _fim_t > 7.0:
+		if _fim_t > _fim_dura:
 			_concluir()
 		return
 	if _feito(id):

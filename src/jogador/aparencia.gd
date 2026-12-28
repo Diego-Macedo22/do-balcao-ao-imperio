@@ -35,7 +35,8 @@ static func corpo_id(personagem: String, ap: Dictionary) -> String:
 static func boneco(personagem := Jogo.personagem, ap: Dictionary = Jogo.aparencia) -> Node3D:
 	var id := corpo_id(personagem, ap)
 	var no := Visuais.modelo("personagem", id, "", Vector3(0.5, 1.4, 0.5), {"forma": "capsula", "cor": Color("#E4572E")})
-	pintar(no, id, ap)
+	pintar(no, id, GuardaRoupa.cores_da_roupa(ap))
+	GuardaRoupa.vestir(no, ap)
 	return no
 
 
@@ -45,7 +46,10 @@ static func pintar(corpo: Node3D, id: String, ap: Dictionary) -> void:
 		var no := corpo.find_child(n, true, false) as Node3D
 		if no != null:
 			no.visible = false
-	if ap.has("avental"):
+	var av := corpo.find_child("Avental", true, false) as Node3D
+	if av != null and ap.get("avental_fora", false):
+		av.visible = false
+	elif ap.has("avental"):
 		Avental.trocar_cor(corpo, id.trim_prefix("funcionario_").get_slice("_", 0), Color(str(ap["avental"])))
 	if not PARTES.has(id):
 		return

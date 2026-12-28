@@ -75,7 +75,7 @@ func mostrar(id_chapeu: String) -> void:
 		esq[0].add_child(osso)
 		osso.add_child(_chapeu_no)
 		_chapeu_no.position = Vector3(0, ALTURA_NO_OSSO, 0.01)
-		_chapeu_no.scale = Vector3.ONE * (1.15 if _chapeu_no.has_meta("modelo") else 1.4)  # cabeça grande do boneco
+		_chapeu_no.scale = Vector3.ONE * escala_do_chapeu(_chapeu_no)  # cabeça grande do boneco
 		_chapeu_no = osso  # some junto na troca
 		return
 	var topo := Vitrine.caixa_de(_corpo).end.y * _corpo.scale.y
@@ -83,8 +83,15 @@ func mostrar(id_chapeu: String) -> void:
 	_palco.add_child(_chapeu_no)
 
 
+static func escala_do_chapeu(c: Node3D) -> float:
+	return float(c.get_meta("escala", 1.15 if c.has_meta("modelo") else 1.4))
+
+
 ## Chapéu feito no código até o Duet mandar os modelos (bone, chef, dourado).
 static func chapeu(id: String) -> Node3D:
+	var do_guarda_roupa := GuardaRoupa.chapeu(id)
+	if do_guarda_roupa != null:
+		return do_guarda_roupa
 	var raiz := Node3D.new()
 	raiz.name = "Chapeu"
 	var modelo := Visuais.caminho("produto", "chapeu_" + id, "uniforme")

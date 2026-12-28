@@ -458,7 +458,7 @@ func soltar_item() -> void:
 	var item := esvaziar_mao()
 	match str(item.get("tipo", "")):
 		"vassoura", "spray", "bloquinho", "bandeja", "taco", "esfregao":
-			if loja != null:
+			if loja != null and not FerramentaEncostada.tentar(self, item):
 				loja.ferramenta_devolvida(str(item["tipo"]))
 		"movel":
 			if loja != null:

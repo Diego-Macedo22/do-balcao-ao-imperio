@@ -104,7 +104,13 @@ func _varejo(l: LojaVarejo, preparo: String) -> void:
 		return
 	checar(Mercadoria.expositores().is_empty() and Jogo.dinheiro > 3000.0, "montar: salão vazio e dinheiro na mão")
 	checar(l.porta != null and l.caixa != null, "montar: porta e caixa já estão lá")
-	checar(l.tutorial.id_passo() == "v_moveis", "o primeiro passo é escolher os móveis")
+	var t := l.tutorial as TutorialVarejo
+	checar(t.id_passo() == "v_ver", "o primeiro passo é conhecer a loja")
+	for o in t._pontos():
+		l.jogador.global_position = l.ponto_livre_perto(t._peca(o).global_position)
+		await q(110)
+	await q(70)
+	checar(t.id_passo() == "v_moveis", "depois, escolher os móveis (%s)" % t.id_passo())
 	l.tutorial.atalho("v_moveis")
 	await q(3)
 	checar(l.modo_obra != null, "o atalho abre a obra")
@@ -121,9 +127,11 @@ func _varejo(l: LojaVarejo, preparo: String) -> void:
 				await q(2)
 			x += 2.0
 		l.modo_obra.fechar()
-	await q(80)
+	await q(4)
 	checar(Mercadoria.expositores().size() >= 3, "comprar na obra põe o móvel na loja na hora, sem caixa (%d)" % Mercadoria.expositores().size())
 	checar(Jogo.encomendas.is_empty(), "nenhuma caixa largada")
+	t.arrumar_pra_mim("v_moveis")  # o que falta da lista, o mentor põe
+	await q(80)
 	checar(l.tutorial.id_passo() == "v_comprar", "segundo passo: a primeira leva (%s)" % l.tutorial.id_passo())
 	l.tutorial.atalho("v_comprar")
 	await q(4)
@@ -132,10 +140,18 @@ func _varejo(l: LojaVarejo, preparo: String) -> void:
 	var foi := false
 	for f: String in s:
 		foi = Fornecedores.pedir(f, s[f]) or foi
-	checar(foi and TutorialVarejo.expostas() >= TutorialVarejo.PECAS, "a primeira compra chega na hora e já está na prateleira (%d)" % TutorialVarejo.expostas())
+	checar(foi and TutorialVarejo.do_setor("") > 10 and TutorialVarejo.expostas() == 0, "a primeira compra chega na hora no estoque (%d)" % TutorialVarejo.do_setor(""))
 	l.fechar_tela()
+	t.arrumar_pra_mim("v_comprar")
 	await q(80)
-	checar(l.tutorial.id_passo() == "v_abrir" and not TutorialVarejo.abrindo(), "terceiro passo: abrir; o fornecedor volta ao prazo normal")
+	checar(t.id_passo() == "v_encher", "terceiro passo: encher a vitrine (%s)" % t.id_passo())
+	l.estantes()[0].interagir(l.jogador)
+	for m: Expositor in l.moveis_de_expor():
+		if l.jogador.segura("reposicao"):
+			m.interagir(l.jogador)
+	await q(80)
+	checar(TutorialVarejo.expostas() > 12 and l.jogador.mao_vazia(), "o jogador começa e o mentor termina (%d)" % TutorialVarejo.expostas())
+	checar(l.tutorial.id_passo() == "v_abrir" and not TutorialVarejo.abrindo(), "quarto passo: abrir; o fornecedor volta ao prazo normal")
 
 
 func _pecas() -> void:

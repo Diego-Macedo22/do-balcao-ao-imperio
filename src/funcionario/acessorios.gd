@@ -100,4 +100,4 @@ static func por_chapeu(corpo: Node3D, id: String) -> void:
 	c.name = "ChapeuEscolhido"
 	preso.add_child(c)
 	c.position = Vector3(0, RetratoChef.ALTURA_NO_OSSO, 0.01)
-	c.scale = Vector3.ONE * (1.15 if c.has_meta("modelo") else 1.4)
+	c.scale = Vector3.ONE * RetratoChef.escala_do_chapeu(c)

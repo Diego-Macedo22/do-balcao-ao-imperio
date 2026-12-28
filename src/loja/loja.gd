@@ -116,6 +116,8 @@ func respiro(f: float) -> void:
 
 func _ready() -> void:
 	_rng.randomize()
+	Eventos.fase_mudou.connect(func(_f: String): GuardaRoupa.conferir())
+	Eventos.nivel_subiu.connect(func(_n: int): GuardaRoupa.conferir())
 	child_entered_tree.connect(_sombra_da_pessoa)
 	add_child(SombraContato.Prancha.new())
 	_montar_ambiente()
@@ -1232,6 +1234,8 @@ func _nova_peca(script: String) -> ObjetoLoja:
 		"maquina_bebida": return MaquinaBebida.new()
 		"vitrine_extras": return VitrineExtras.new()
 		"placa_funcionamento": return PlacaFuncionamento.new()
+		"cabideiro": return Cabideiro.new()
+		"espelho": return EspelhoLoja.new()
 		"decoracao_viva": return DecoracaoViva.new()
 		"decoracao_imperio": return DecoracaoImperio.new()
 		"peca_seguranca": return PecaSeguranca.new()
@@ -1650,6 +1654,7 @@ func layout_mudou() -> void:
 	Paredes.ajustar_pontas(self)
 	Paredes.abrir_casca(self)
 	Paredes.reassentar(self)
+	FerramentaEncostada.recolher_todas(self, true)
 	var frente := str(Paredes.vaos_da_frente(self))
 	if frente != _frente_vista:
 		refazer_fachada()
@@ -1912,6 +1917,7 @@ func guardar_soltos() -> void:
 		elif str(it.get("tipo", "")) == "bandeja":
 			ferramenta_devolvida("bandeja")  # de manhã ela está de volta na prateleira
 		solto.queue_free()
+	FerramentaEncostada.recolher_todas(self)
 
 
 func abrir_loja() -> void:
@@ -3393,6 +3399,12 @@ func fechar_tela() -> void:
 	jogador.bloqueado = false
 	hud.mostrar_controles(true)
 	get_tree().paused = false  # nenhuma tela aberta: o jogo nunca fica parado sozinho
+
+
+func abrir_guarda_roupa() -> void:
+	var t := TelaGuardaRoupa.new()
+	t.loja = self
+	abrir_tela(t)
 
 
 func tem_tela_aberta() -> bool:

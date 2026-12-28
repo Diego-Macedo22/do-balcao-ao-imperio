@@ -112,7 +112,7 @@ func trocar(novo: String) -> void:
 		_foco = _ponto_do_foco()
 		_montar_corpo()
 		if _corpo != null:
-			Acessorios.por_chapeu(_corpo, Jogo.chapeu)  # o do vestiário, se escolheu um
+			_por_chapeu()
 	modo = novo
 	cam.global_transform = _de
 	cam.fov = _fov_de
@@ -282,6 +282,24 @@ func _montar_corpo() -> void:
 	jogador.add_child(_corpo)
 	var sombra := SombraContato.redonda(0.34)
 	_corpo.add_child(sombra)
+
+
+## Mudou a roupa no guarda-roupa: o corpo é montado de novo.
+func trocar_de_roupa() -> void:
+	if _corpo == null:
+		return
+	jogador.remove_child(_corpo)
+	_corpo.queue_free()
+	_corpo = null
+	_montar_corpo()
+	_por_chapeu()
+	_corpo.visible = mandando()
+
+
+## O do guarda-roupa. Sem escolher nenhum, o chapéu do uniforme só na cozinha, de avental e se ele não foi tirado.
+func _por_chapeu() -> void:
+	if Jogo.chapeu != "" or (Jogo.ramo == "lanchonete" and not Jogo.aparencia.get("avental_fora", false) and not Jogo.aparencia.get("sem_chapeu", false)):
+		Acessorios.por_chapeu(_corpo, Jogo.chapeu)
 
 
 ## Proporcional às portas a pé; na moto, do tamanho que alcança o guidão.

@@ -285,6 +285,7 @@
       "grupo": "cozinha"
     },
     "suporte_vassoura": {
+      "encosta": true,
       "categoria": "loja",
       "tamanho": [
         0.4,
@@ -467,6 +468,7 @@
       "cru": true
     },
     "lixeira": {
+      "encosta": true,
       "categoria": "cozinha",
       "tamanho": [
         0.5,
@@ -856,6 +858,7 @@
       "papel": "geladeira"
     },
     "lixeira_colorida": {
+      "encosta": true,
       "categoria": "cozinha",
       "tamanho": [
         0.52,
@@ -874,6 +877,7 @@
       "cru": true
     },
     "lixeira_inox": {
+      "encosta": true,
       "categoria": "cozinha",
       "tamanho": [
         0.52,
@@ -2004,6 +2008,7 @@
         ]
       }
     },
+    "cabideiro": {"categoria": "decoracao", "tamanho": [0.55, 1.75, 0.55], "script": "cabideiro", "rotulo": "obj_cabideiro", "interagivel": true, "bloqueia": true, "encosta": true, "movel": true, "preco": 90, "caixa": "g", "charme": 6, "grupo": "decoracao"},
     "placa_funcionamento": {"categoria": "decoracao", "tamanho": [0.62, 0.4, 0.06], "elevar": 1.42, "script": "placa_funcionamento", "rotulo": "obj_placa_funcionamento", "interagivel": true, "bloqueia": false, "na_parede": true, "movel": true, "preco": 40, "caixa": "p", "charme": 2, "grupo": "decoracao"},
     "tv_parede": {
       "categoria": "decoracao",
@@ -4095,6 +4100,8 @@
       "em_cima": true
     },
     "espelho_oval": {
+      "script": "espelho",
+      "rotulo": "obj_espelho",
       "categoria": "bar",
       "modelo": "espelho_oval",
       "tamanho": [
@@ -4108,7 +4115,7 @@
         0.85
       ],
       "grupo": "decoracao",
-      "interagivel": false,
+      "interagivel": true,
       "movel": true,
       "preco": 120,
       "caixa": "tv",

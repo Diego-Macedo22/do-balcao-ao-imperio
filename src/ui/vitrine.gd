@@ -57,6 +57,12 @@ func _init(tamanho_px := Vector2i(256, 256)) -> void:
 static func modelo_peca(id: String) -> Node3D:
 	if id.begins_with("prod:"):  # produto de loja de prateleira, na cor pedida
 		return ModeloMercadoria.da_foto(id)
+	if id.begins_with("roupa:"):  # peça do guarda-roupa
+		return GuardaRoupa.da_foto(id.trim_prefix("roupa:"))
+	if id.begins_with("mentor:"):
+		return MentorLoja.da_foto(id.trim_prefix("mentor:"))
+	if id == "cabideiro":
+		return Cabideiro.desenho()
 	if Ferramentas.MEDIDA.has(id):
 		return Ferramentas.modelo(id)  # foto das ferramentas na aba Melhorias
 	if DecoracaoImperio.eh_daqui(id):
@@ -90,6 +96,8 @@ static func modelo_peca(id: String) -> Node3D:
 
 ## Caixa que envolve tudo que aparece do nó (em coordenadas do nó).
 static func caixa_de(no: Node3D) -> AABB:
+	if no.has_meta("enquadra"):
+		return no.get_meta("enquadra")
 	var total := AABB()
 	var achou := false
 	for g in no.find_children("*", "VisualInstance3D", true, false):
