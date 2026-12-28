@@ -33,6 +33,8 @@ var s := 0.0  # onde está na pista
 var v := 0.0
 var comp := 3.0
 var cor := "vermelho"
+var modelo := "carro_compacto"
+var sombra: Carro  # o lugar dele na faixa da rua, enquanto está nela
 var na_fase := 0.0
 var parado := 0.0  # segundos com o pedido anotado e ninguém fazendo
 var barrado := 0.0  # segundos com alguém na frente
@@ -49,15 +51,16 @@ var _motor: AudioStreamPlayer3D
 var _t := 0.0
 
 
-func preparar(p_drive: DriveThru, rng: RandomNumberGenerator) -> void:
+func preparar(p_drive: DriveThru, rng: RandomNumberGenerator, p_modelo := "", p_cor := "") -> void:
 	drive = p_drive
 	name = "Carro"
 	sync_to_physics = false
 	collision_layer = 1 | 2
 	collision_mask = 0
-	var id: String = MODELOS.keys()[rng.randi() % MODELOS.size()]
+	var id: String = MODELOS.keys()[rng.randi() % MODELOS.size()] if p_modelo == "" else p_modelo
+	modelo = id
 	comp = MODELOS[id]
-	cor = CORES.keys()[rng.randi() % CORES.size()]
+	cor = CORES.keys()[rng.randi() % CORES.size()] if p_cor == "" else p_cor
 	var forma := CollisionShape3D.new()
 	var caixa := BoxShape3D.new()
 	caixa.size = Vector3(comp, 1.3, 1.5)

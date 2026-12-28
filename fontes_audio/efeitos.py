@@ -680,6 +680,16 @@ def miado(r, v):
     return (x + ruido(r, d, 900, 4000, 1) * 0.08) * curva(d, (0, 0), (0.07, 0.9), (d * 0.55, 1), (d, 0))
 
 
+def porta_carro(r, v):
+    """Porta de carro fechando: o trinco estala e a lata grave assenta, abafada pela borracha."""
+    d = 0.42
+    t = tempo(d)
+    x = np.sin(2 * np.pi * (92 - 8 * v) * t * (1 - 0.35 * t)) * curva(d, (0, 0), (0.035, 0), (0.042, 1), (0.13, 0.35), (d, 0))
+    x += np.sin(2 * np.pi * 213 * t) * 0.3 * curva(d, (0, 0), (0.035, 0), (0.04, 1), (0.1, 0.1), (d, 0))
+    x += ruido(r, d, 180, 1400, 1) * 1.3 * curva(d, (0, 0), (0.033, 0), (0.038, 1), (0.08, 0.12), (d, 0))
+    return x + ruido(r, d, 1800, 5200, 1) * 0.5 * curva(d, (0, 0), (0.004, 1), (0.014, 0.1), (0.033, 0.4), (0.05, 0), (d, 0))
+
+
 # === Laços em anel: tudo que passa do fim entra pelo começo, então não existe emenda ==================================
 
 def _anel_ruido(r, dur, lo, hi, ordem=1):
@@ -1221,7 +1231,7 @@ SONS = {
     "moto_chegando": (moto_chegando, 1, -18, False),
     "moto_saindo": (moto_saindo, 1, -18, False),
     "buzina": (buzina, 1, -18, False),
-    "latido": (latido, 3, -20, False), "miado": (miado, 2, -22, False),
+    "latido": (latido, 3, -20, False), "miado": (miado, 2, -22, False), "porta_carro": (porta_carro, 2, -22, False),
     "carne_chapa": (carne_chapa, 1, -19, True),
     "apito_fiscal": (_so_mixagem("assets/audio/sfx/apito_fiscal.mp3"), 1, -18, False),
     "sino_moto": (_so_mixagem("assets/audio/sfx/sino_moto.mp3"), 1, -18, False),

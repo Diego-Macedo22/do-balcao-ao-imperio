@@ -7,6 +7,7 @@ extends Node3D
 
 const ESPERA := 10.0  # segundos entre comprar e o caminhão passar
 const Z_RUA := 15.2
+## A mão da rua encostada na loja vai pra -x: o caminhão vem da direita. As contas aqui são em metros ANDADOS (-x do mundo).
 const X_INICIO := -26.0
 const X_FIM := 26.0
 const VELOCIDADE := 8.0
@@ -162,7 +163,8 @@ func _chamar_caminhao(ids: Array) -> void:
 	Visuais.aplicar_vidros(no)
 	_motorista(no)
 	add_child(no)
-	no.position = Vector3(X_INICIO, loja.altura_rua(), Z_RUA)
+	no.position = Vector3(-X_INICIO, loja.altura_rua(), Z_RUA)
+	no.rotation.y = PI
 	var motor := AudioStreamPlayer3D.new()
 	motor.stream = SonsGerados.som("motor")
 	motor.unit_size = 6.0
@@ -195,22 +197,35 @@ func _andar_caminhao(c: Dictionary, delta: float) -> void:
 	var no: Node3D = c["no"]
 	c["t"] += delta
 	var antes := no.position
-	if loja.drive == null or not loja.drive.fecha_a_rua(no.position.x + 2.6):  # carro virando pro drive-thru: espera ele sair da frente
-		no.position.x += VELOCIDADE * delta
+	if not _fechada(no.position.x - 2.6):  # carro entrando ou saindo do pátio: espera ele sair da frente
+		no.position.x -= VELOCIDADE * delta
+	var x := -no.position.x
 	_balancar(c, delta)
 	_girar_rodas(c, no.position - antes)
-	if not c["buzinou"] and no.position.x > X_ARREMESSO - 9.0:
+	if not c["buzinou"] and x > X_ARREMESSO - 9.0:
 		c["buzinou"] = true
 		(no.get_node("Buzina") as AudioStreamPlayer3D).play()
 		LegendaSom.ouvir("buzina", no.global_position)
 	var ids: Array = c["ids"]
-	if c["jogadas"] < ids.size() and no.position.x > X_ARREMESSO + c["jogadas"] * 1.3:
+	if c["jogadas"] < ids.size() and x > X_ARREMESSO + c["jogadas"] * 1.3:
 		# num quadro lento o caminhão pula pra frente: a caixa sai do ponto certo da rua, não de onde ele foi parar
 		_arremessar(str(ids[c["jogadas"]]), no, X_ARREMESSO + c["jogadas"] * 1.3)
 		c["jogadas"] += 1
-	if no.position.x > X_FIM:
+	if x > X_FIM:
 		no.queue_free()
 		caminhoes.erase(c)
+
+
+## Tem carro na frente do caminhão? (`x` do mundo, no para-choque dele)
+func _fechada(x: float) -> bool:
+	if loja.drive != null and loja.drive.fecha_a_rua(x):
+		return true
+	if loja.patio == null or loja.vida == null or not loja.vida.ativa() or not loja.vida.montada():
+		return false
+	if loja.patio.fecha_a_rua(x):
+		return true
+	# rua estreita: a pista dele é a dos carros
+	return loja.patio.faixa_da_rua() >= 0 and not loja.patio._tem_acostamento(clampf(x, -12.0, 12.0)) and loja.patio.carro_logo_a_frente(x)
 
 
 ## Levou uma vassourada e vai voar (Golpe): tudo que faltava entregar cai ali mesmo. Ninguém perde encomenda.
@@ -219,7 +234,7 @@ func caminhao_voou(no: Node3D) -> void:
 		if c["no"] != no:
 			continue
 		for k in range(int(c["jogadas"]), (c["ids"] as Array).size()):
-			_arremessar(str(c["ids"][k]), no, clampf(no.position.x, -8.0, 8.0) + (k - int(c["jogadas"])) * 0.8)
+			_arremessar(str(c["ids"][k]), no, clampf(-no.position.x, -8.0, 8.0) + (k - int(c["jogadas"])) * 0.8)
 		caminhoes.erase(c)
 
 
@@ -386,8 +401,8 @@ func _fumaca(caminhao: Node3D) -> void:
 
 ## Joga a caixa pela traseira, sem parar: herda a velocidade do caminhão, voa pra calçada girando.
 func _arremessar(id: String, caminhao: Node3D, x: float) -> void:
-	var origem := Vector3(x, caminhao.position.y, caminhao.position.z) + Vector3(-2.6, 1.5, -0.4)  # sai pela porta de trás do baú
-	var vel := Vector3(VELOCIDADE * 0.55 + _rng.randf_range(-0.8, 0.8), _rng.randf_range(2.6, 3.6),
+	var origem := Vector3(-x, caminhao.position.y, caminhao.position.z) + Vector3(2.6, 1.5, -0.4)  # sai pela porta de trás do baú
+	var vel := Vector3(-VELOCIDADE * 0.55 + _rng.randf_range(-0.8, 0.8), _rng.randf_range(2.6, 3.6),
 		-_rng.randf_range(5.6, 6.8))
 	var giro := Vector3(_rng.randf_range(-9, 9), _rng.randf_range(-6, 6), _rng.randf_range(-9, 9))
 	criar_caixa(id, origem, vel, giro)

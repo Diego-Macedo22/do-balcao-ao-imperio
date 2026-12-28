@@ -23,6 +23,9 @@ var m := 0.0
 var teto_v := 3.0  # velocidade máxima na rota avulsa
 var parar_em := INF  # metros: não passa daqui (fila, totem, janela)
 var re := false  # andando de ré
+var destino := -1  # a faixa da rua pra onde foi chamado
+var chamado_por: Object = null  # quem chamou (a Visita do pátio ou o DriveThru): assume o volante em `s_alvo`
+var s_alvo := 0.0
 var dono: Object = null  # quem manda (PatioCarros); null = trânsito
 
 var frente := Vector2.ZERO  # o eixo da frente

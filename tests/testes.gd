@@ -1819,7 +1819,7 @@ func _teste_entrega() -> void:
 	loja.entregas._chamar_caminhao(["mesa"])
 	loja.entregas._andar_caminhao(loja.entregas.caminhoes[-1], (Entregas.X_ARREMESSO + 17.0 - Entregas.X_INICIO) / Entregas.VELOCIDADE)
 	var lenta: CaixaEntrega = loja.entregas.caixas[-1]
-	checar(loja.entregas.caixas.size() == 2 and absf(lenta.position.x - (Entregas.X_ARREMESSO - 2.6)) < 0.5, "com quadro lento a caixa sai do ponto certo (x %.1f)" % lenta.position.x)
+	checar(loja.entregas.caixas.size() == 2 and absf(lenta.position.x + (Entregas.X_ARREMESSO - 2.6)) < 0.5, "com quadro lento a caixa sai do ponto certo (x %.1f)" % lenta.position.x)
 	lenta.position = Vector3(30, -3, 0)
 	await get_tree().physics_frame
 	await get_tree().physics_frame

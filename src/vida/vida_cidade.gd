@@ -15,7 +15,7 @@ const NIVEL := {
 	"alta": {"carros": 28, "gente": 56, "caes": 10, "gatos": 5, "modelos": 22, "raio_c": 165.0, "raio_g": 100.0, "perto_g": 38.0, "perto_c": 95.0, "praia": 42, "parados": 120.0, "vista": 230.0},
 }
 const CORPOS_GENTE := 5
-const CORPOS_CARRO := 6
+const CORPOS_CARRO := 8
 const OCUPADAS := 0.42  # das vagas de meio-fio
 
 var loja: Loja
@@ -32,6 +32,7 @@ var olho := Vector2.ZERO  # a câmera, no mapa
 var jogador_no_mapa := Vector2.ZERO
 var jogador_vel := 0.0
 var obstaculos: Array[Vector3] = []  # x, z, raio: o que um carro tem que respeitar
+var no_patio: Array[Vector3] = []  # x, z, raio: gente a pé no caminho de quem manobra (e o carro do drive-thru)
 var obstaculos_a_pe: Array[Vector3] = []  # o que atrapalha na calçada da loja
 var estacionados: Array = []  # [vaga (x, z, giro), modelo, cor, chave]
 var custo_us := 0.0  # média móvel do que a vida custa por quadro (µs)
@@ -171,6 +172,9 @@ func _montar() -> void:
 ## A cidade andou (outra unidade): a vida recomeça em volta da loja nova.
 func recomecar() -> void:
 	na_zebra.clear()
+	if loja.patio != null:
+		loja.patio.limpar()
+		loja.patio._faixa_rua = -2
 	transito.limpar()
 	povo.limpar()
 	bichos.limpar()
@@ -215,6 +219,8 @@ func passo(dt: float) -> void:
 		_tempo = 0.4
 		_ajustar(false)
 	transito.passo(dt)
+	if loja.patio != null:
+		loja.patio.passo(dt)
 	povo.passo(dt)
 	bichos.passo(dt)
 	praia.passo(dt)
@@ -262,7 +268,36 @@ func _olhar_em_volta() -> void:
 	if van is Node3D and is_instance_valid(van) and (van as Node3D).visible:
 		for dx: float in [-1.3, 0.0, 1.3]:
 			_obstaculo(inv, (van as Node3D).global_position + Vector3(dx, 0, 0), 0.75)
+	for k: Dictionary in loja.entregas.caminhoes:
+		if is_instance_valid(k["no"]):
+			for dx: float in [-1.7, 0.0, 1.7]:
+				_obstaculo(inv, (k["no"] as Node3D).global_position + Vector3(dx, 0, 0), 0.9)
+	if loja.delivery != null:
+		for m in loja.delivery.motoboys:
+			if m.moto.visible and m._andando.visible:
+				_obstaculo(inv, m.moto.global_position, 0.35)
+	no_patio.clear()
+	if loja.patio != null and not loja.patio.visitas.is_empty():
+		for c: Node3D in loja.clientes + loja.funcionarios_nos:
+			if is_instance_valid(c) and c.visible and not loja.retangulo_lote().has_point(Vector2(c.global_position.x, c.global_position.z)):
+				_no_patio(inv, c.global_position, 0.3)
+		_no_patio(inv, Vector3.INF if j == null else j.global_position, 0.45)
+		for p in povo.gente:
+			if p.dist < 60.0 and p.visivel():
+				var w := no_mundo(p.pos)
+				if absf(w.x) < 22.0 and w.z > 8.0 and w.z < 13.5:
+					no_patio.append(Vector3(p.pos.x, p.pos.y, 0.3))
+	if loja.drive != null:
+		for c: CarroDrive in loja.drive.carros:
+			for dx: float in [-0.9, 0.9]:
+				_no_patio(inv, c.to_global(Vector3(dx, 0, 0)), 0.75)
 	_noite = float(loja.ceu.estado.get("noite", 0.0)) if loja.ceu != null else 0.0
+
+
+func _no_patio(inv: Transform3D, p: Vector3, raio: float) -> void:
+	if p != Vector3.INF:
+		var q := inv * p
+		no_patio.append(Vector3(q.x, q.z, raio))
 
 
 func _obstaculo(inv: Transform3D, p: Vector3, raio: float) -> void:
@@ -328,12 +363,14 @@ func altura(q: Vector2) -> float:
 	return 0.0
 
 
-func altura_do_carro(_q: Vector2) -> float:
-	return 0.0
+## Quem sai da rua sobe a guia rebaixada até o chão do pátio.
+func altura_do_carro(q: Vector2) -> float:
+	var z := no_mundo(q).z
+	return (inverso_y(PistaDrive.altura(z, loja.altura_rua()))) if z < 15.0 else 0.0
 
 
-func no_patio(_c: Carro) -> bool:
-	return false
+func inverso_y(y: float) -> float:
+	return y - position.y
 
 
 func carro_na_faixa(_c: Carro) -> void:
@@ -345,16 +382,16 @@ func pet_do_cliente(b: Bicho, dt: float) -> float:
 
 
 # o pátio (estacionamento) entra nestas três quando existe
-func patio_traz(_c: Cliente) -> bool:
-	return false
+func patio_traz(c: Cliente) -> bool:
+	return loja.patio != null and loja.patio.quer(c)
 
 
-func patio_leva(_c: Cliente) -> bool:
-	return false
+func patio_leva(c: Cliente) -> bool:
+	return loja.patio != null and loja.patio.leva(c)
 
 
-func patio_espera(_c: Cliente) -> bool:
-	return false
+func patio_espera(c: Cliente) -> bool:
+	return loja.patio != null and loja.patio.volta(c)
 
 
 ## O gato só passeia por chão de verdade: nem parede, nem rua.

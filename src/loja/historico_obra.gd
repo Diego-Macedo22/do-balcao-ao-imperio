@@ -21,7 +21,8 @@ static func foto(loja: Loja) -> Dictionary:
 			if d.has(k):
 				c[k] = d[k].duplicate() if d[k] is Array else d[k]
 		copias.append(c)
-	return {"pecas": pecas.duplicate(), "copias": copias, "pisos": (loja.layout.get("pisos_area", []) as Array).duplicate(true)}
+	return {"pecas": pecas.duplicate(), "copias": copias, "pisos": (loja.layout.get("pisos_area", []) as Array).duplicate(true),
+		"patio": (loja.layout.get(GradePatio.CHAVE, {}) as Dictionary).duplicate(true)}
 
 
 ## `custo`: quanto a mudança tirou do caixa (negativo = entrou). `contas`: o que ela somou nos contadores.
@@ -87,6 +88,12 @@ func _trocar(loja: Loja, de: Array, para: Array, sem_dinheiro: String) -> String
 			return "obra_desfaz_ocupado"
 	if _atrapalha(loja, entra, volta, sai):
 		return "obra_desfaz_ocupado"
+	var muda_patio: bool = loja.layout.get(GradePatio.CHAVE, {}) != p["foto"]["patio"]
+	if muda_patio:
+		var g := loja.patio.grade.copia()
+		g.ler(p["foto"]["patio"])
+		if PincelPatio.em_uso(loja, g) != "":
+			return "obra_desfaz_ocupado"
 	if float(p["custo"]) < 0.0 and Jogo.dinheiro < -float(p["custo"]):
 		return sem_dinheiro
 	de.pop_back()
@@ -114,6 +121,8 @@ func _trocar(loja: Loja, de: Array, para: Array, sem_dinheiro: String) -> String
 	if loja.layout.get("pisos_area", []) != p["foto"]["pisos"]:
 		loja.layout["pisos_area"] = p["foto"]["pisos"]
 		loja._montar_pisos_area()
+	if muda_patio:
+		loja.layout[GradePatio.CHAVE] = (p["foto"]["patio"] as Dictionary).duplicate(true)
 	if float(p["custo"]) > 0.0:
 		Jogo.receber(float(p["custo"]), "moveis")
 	elif float(p["custo"]) < 0.0:

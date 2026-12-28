@@ -36,6 +36,7 @@ var lixeira: Lixeira
 var pia: Pia
 var estufa: Estufa
 var recepcao: Recepcao  # grupos que esperam mesa e VIPs
+var patio: PatioCarros  # o estacionamento e o terreno em volta (modo Obra → Pátio)
 var drive: DriveThru  # os carros da janela do drive-thru (só com ela instalada)
 var delivery: Delivery  # pedidos sem cliente, levados pelo entregador (nível 4)
 var rival: Rival  # Bigode Lanches, do outro lado da rua (a partir do dia 4)
@@ -143,6 +144,9 @@ func _ready() -> void:
 	delivery = Delivery.new()
 	delivery.loja = self
 	add_child(delivery)
+	patio = PatioCarros.new()  # antes do drive-thru: a pista dele passa pela grade do pátio
+	patio.loja = self
+	add_child(patio)
 	drive = DriveThru.new()
 	drive.loja = self
 	add_child(drive)
@@ -1680,6 +1684,8 @@ func layout_mudou() -> void:
 		_assinatura_escadas = assinatura
 		refazer_teto()  # escada nova/mudada: o vão da laje acompanha
 	reconstruir_navegacao()
+	if patio != null:
+		patio.atualizar()
 	if drive != null:
 		drive.atualizar()
 	_desencalhar_sujeiras()
@@ -1881,6 +1887,8 @@ func _preparar_dia() -> void:
 		delivery.novo_dia()
 	if drive != null:
 		drive.novo_dia()
+	if patio != null:
+		patio.limpar()
 	_critico_vem = false
 	_rush_avisou = false
 	_fiscal_avisou = false
@@ -2390,7 +2398,7 @@ func _process(delta: float) -> void:
 				ultima_hora = true
 				hud.vinheta("ultima", Dados.t("vinheta_ultima"), Dados.t("vinheta_ultima_sub"), Color("#C9762B"))
 			if _proximo_cliente <= 0.0:
-				_proximo_cliente = intervalo_clientes() * DiaEspecial.mult_intervalo(fracao_do_dia()) * Bairro.mult_intervalo() * Bigode.mult_intervalo(self) * _rng.randf_range(0.8, 1.2)
+				_proximo_cliente = intervalo_clientes() * DiaEspecial.mult_intervalo(fracao_do_dia()) * Bairro.mult_intervalo() * Bigode.mult_intervalo(self) * patio.mult_intervalo() * _rng.randf_range(0.8, 1.2)
 				var cabe := max_clientes()
 				if tutorial != null and is_instance_valid(tutorial):
 					cabe = 1  # no tutorial, um cliente de cada vez

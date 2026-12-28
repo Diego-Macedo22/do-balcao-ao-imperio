@@ -70,6 +70,7 @@
 		"reforma": {"cat": "obra", "xp": 40, "unico": true, "cheio": 2},
 		"comodo": {"cat": "obra", "xp": 100, "unico": true, "cheio": 2},
 		"obra_missao": {"cat": "obra", "xp": 200, "unico": true},
+		"obra_patio": {"cat": "obra", "xp": 120, "unico": true},
 		"ampliar": {"cat": "obra", "xp": 900, "unico": true},
 		"terreno": {"cat": "obra", "xp": 800, "unico": true},
 		"construir": {"cat": "obra", "xp": 1000, "unico": true},

@@ -33,39 +33,41 @@ func _ready() -> void:
 
 func ajustar(alvo: int, raio: float, primeira := false) -> void:
 	for c: Carro in carros.duplicate():
-		if c.dono != null:
+		if c.dono != null or c.chamado_por != null:
 			continue
 		if c.dist > raio * 1.35 or (c.dist > raio * 0.75 and carros.size() > alvo and not vida.na_vista(c.meio(), 4.0)):
 			tirar(c)
 	var tentativas := 40 if primeira else 5
-	while carros.size() < alvo and tentativas > 0:
+	var andando := carros.filter(func(c: Carro) -> bool: return c.dono == null).size()  # quem está no pátio da loja não conta
+	while andando < alvo and tentativas > 0:
 		tentativas -= 1
-		_nascer(raio, primeira)
+		andando += int(_nascer(raio, primeira))
 
 
-func _nascer(raio: float, primeira: bool) -> void:
+func _nascer(raio: float, primeira: bool) -> bool:
 	var perto := Vias.faixas_perto(vida.olho, raio)
 	if perto.is_empty():
-		return
+		return false
 	var i := perto[_rng.randi() % perto.size()]
 	var s := _rng.randf_range(3.0, maxf(3.5, Vias.m[i] - 6.0))
 	if s > Vias.m[i] - 4.0:
-		return
+		return false
 	var p := Vias.ponto(Vias.pts[i], Vias.ac[i], s)
 	var d := p.distance_to(vida.olho)
 	if d > raio or d < (24.0 if primeira else raio * 0.45):
-		return
+		return false
 	if not primeira and d < raio * 0.95 and vida.na_vista(p, 5.0):
-		return
+		return false
 	for o: Carro in _ocupa.get(i, []):
 		if absf(o.s - s) < 11.0:
-			return
+			return false
 	if vida.lugar_ocupado(p, 5.0):
-		return
+		return false
 	var c := novo()
 	entrar_na_faixa(c, i, s)
 	c.v = Vias.vel[i] * 0.8
 	c.assentar()
+	return true
 
 
 func novo(modelo := "") -> Carro:
@@ -150,9 +152,9 @@ func vem_carro(z: int, s: float, dir: int) -> bool:
 
 
 ## Dá pra entrar na faixa `i` na altura `s` sem fechar ninguém?
-func cabe_na_faixa(i: int, s: float, comp: float) -> bool:
+func cabe_na_faixa(i: int, s: float, comp: float, menos: Array = []) -> bool:
 	for o: Carro in _ocupa.get(i, []):
-		if o.s - o.comp < s + 2.0 and o.s > s - comp - 3.0 - o.v * 2.2:
+		if not o in menos and o.s - o.comp < s + 2.0 and o.s > s - comp - 3.0 - o.v * 2.2:
 			return false
 	return true
 
@@ -188,8 +190,103 @@ func passo(dt: float) -> void:
 			_andar_avulso(c, d)
 
 
+# --- Chamar um carro pra loja (estacionamento e drive-thru) -----------------------------------------------
+
+## O próximo carro que pode ir pra `faixa` e parar em `s_alvo`: um que já vem por ela, um que vai entrar nela, ou um novo,
+## fora da vista. Quando chega no ponto, `quem.assumir(carro)`. null = agora não dá (tente de novo daqui a pouco).
+func chamar(faixa: int, s_alvo: float, quem: Object, modelo := "", aceita: Array = []) -> Carro:
+	var melhor: Carro = null
+	for o: Carro in _ocupa.get(faixa, []):
+		if o in carros and _serve(o, aceita) and o.s > 1.0 and o.s < s_alvo - 13.0 and (melhor == null or o.s > melhor.s):
+			melhor = o
+	var chegam: Array[int] = []
+	for l in range(Vias.nf, Vias.nf + Vias.para.size()):
+		if Vias.para[l - Vias.nf] == faixa:
+			chegam.append(l)
+	if melhor == null and s_alvo > 2.0:
+		for l in chegam:
+			for o: Carro in _ocupa.get(l, []) + _ocupa.get(Vias.de[l - Vias.nf], []):
+				if o in carros and _serve(o, aceita) and (o.cam == l or (o.reserva < 0 and o.m - o.s > 1.0)) and (melhor == null or o.dist < melhor.dist):
+					melhor = o
+	if melhor == null and not chegam.is_empty():
+		for tentativa in 6:
+			var i := Vias.de[chegam[_rng.randi() % chegam.size()] - Vias.nf]
+			if _rng.randf() < 0.5:  # uma quadra antes
+				var antes: Array[int] = []
+				for l in range(Vias.nf, Vias.nf + Vias.para.size()):
+					if Vias.para[l - Vias.nf] == i:
+						antes.append(Vias.de[l - Vias.nf])
+				if not antes.is_empty():
+					i = antes[_rng.randi() % antes.size()]
+			var s := _rng.randf_range(4.0, maxf(4.5, Vias.m[i] - 7.0))
+			var p := Vias.ponto(Vias.pts[i], Vias.ac[i], s)
+			if p.distance_to(vida.olho) < 26.0 or (p.distance_to(vida.olho) < 90.0 and vida.na_vista(p, 5.0)) or not cabe_na_faixa(i, s, 5.0):
+				continue
+			melhor = novo(modelo)
+			entrar_na_faixa(melhor, i, s)
+			melhor.v = Vias.vel[i] * 0.7
+			melhor.assentar()
+			break
+	if melhor != null:
+		melhor.destino = faixa
+		melhor.chamado_por = quem
+		melhor.s_alvo = s_alvo
+		if melhor.cam < Vias.nf and melhor.cam != faixa and melhor.reserva < 0:
+			_escolher(melhor)
+	return melhor
+
+
+func _serve(c: Carro, aceita: Array) -> bool:
+	return c.dono == null and c.chamado_por == null and (c.modelo in aceita if not aceita.is_empty() else not c.modelo in ["bau", "van", "taxi"])
+
+
+## O pátio assume: o carro sai das contas da rua (mas continua desenhado).
+func largar(c: Carro) -> void:
+	_sair_do_caminho(c)
+	_soltar(c, true)
+	c.prox = -1
+
+
+## Quem está saindo da rua, ou voltando pra ela, por um caminho próprio ainda ocupa a faixa: os outros veem esta sombra.
+func por_sombra(o: Carro, faixa: int, c: Carro) -> Carro:
+	return por_sombra_em(o, faixa, c.frente, c.v, c.comp)
+
+
+func por_sombra_em(o: Carro, faixa: int, frente: Vector2, v: float, comp: float) -> Carro:
+	if o == null:
+		o = Carro.new()
+		o.cam = faixa
+	if not _ocupa.has(faixa):
+		_ocupa[faixa] = []
+	if not o in _ocupa[faixa]:
+		_ocupa[faixa].append(o)
+	o.s = Vias.perto(Vias.pts[faixa], Vias.ac[faixa], frente).x + 0.6
+	o.v = v
+	o.comp = comp + 0.4
+	return o
+
+
+## Metros livres na frente de `o` na faixa, até o para-choque do próximo.
+func folga_na_faixa(faixa: int, o: Carro) -> float:
+	var r := INF
+	for q: Carro in _ocupa.get(faixa, []):
+		if q != o and q.s > o.s:
+			r = minf(r, q.s - q.comp - o.s)
+	return r
+
+
+func tirar_sombra(o: Carro) -> void:
+	if o != null:
+		_sair_do_caminho(o)
+
+
 func _escolher(c: Carro) -> void:
 	var ops := Vias.saidas[c.cam]
+	if c.destino >= 0:
+		for l in ops:
+			if Vias.para[l - Vias.nf] == c.destino:
+				c.prox = l
+				return
 	var soma := 0.0
 	var pesos := []
 	for l in ops:
@@ -261,6 +358,15 @@ func _andar(c: Carro, dt: float) -> void:
 			folga = o.s - o.comp - c.s
 			v_frente = o.v
 	var resta := c.m - c.s
+	if c.chamado_por != null and i == c.destino:
+		var falta := c.s_alvo - c.s
+		v0 = minf(v0, sqrt(12.0 + 3.0 * maxf(falta, 0.0)))
+		c.seta = 1
+		if falta <= 0.0:
+			var quem := c.chamado_por
+			c.chamado_por = null
+			quem.assumir(c)
+			return
 	if i < Vias.nf:
 		if c.prox < 0:
 			_escolher(c)
@@ -285,6 +391,8 @@ func _andar(c: Carro, dt: float) -> void:
 	_acelerar(c, dt, v0, folga, v_frente)
 	if c.s >= c.m:
 		_virar_pagina(c)
+	if c.dono != null:
+		return
 	if c.atras >= 0 and c.cam < Vias.nf and c.s > c.comp - 0.4:
 		_soltar(c)
 	c.puxar(dt)
@@ -347,20 +455,23 @@ func _andar_avulso(c: Carro, dt: float) -> void:
 		c.freio = true
 		c.parado_t += dt
 		return
+	# gente andando pelo pátio: espera passar; quem ficou parado no meio, depois de um tempo o carro contorna devagar
 	var livre := INF
 	var h := (c.frente - c.tras).normalized() * (-1.0 if c.re else 1.0)
 	var bico := c.tras if c.re else c.frente
-	for o: Carro in carros:  # no pátio os caminhos se cruzam: olha quem está na frente do para-choque
-		if o == c or absf(o.frente.x - bico.x) + absf(o.frente.y - bico.y) > 12.0 or not vida.no_patio(o):
-			continue
-		if o.dono != null and o.dono.has_method("ignora") and o.dono.ignora(c, o):
-			continue
-		for q: Vector2 in [o.frente, o.meio(), o.tras]:
-			var r := q - bico
-			var f := r.dot(h)
-			if f > 0.0 and absf(r.cross(h)) < (c.larg + o.larg) * 0.5 + 0.1:
-				livre = minf(livre, f - 1.5)
-	c.travado_t = c.travado_t + dt if livre < 0.6 else 0.0
+	h = (h + Vias.rumo(c.pts, c.ac, minf(c.s + 1.2, c.m - 0.01))).normalized()
+	for o: Vector3 in vida.no_patio:
+		var r := Vector2(o.x, o.y) - bico
+		var f := r.dot(h)
+		if f > -0.5 and f < 4.5 and absf(r.cross(h)) < c.larg * 0.5 + o.z + 0.15:
+			livre = minf(livre, f - 0.9 - o.z)
+	if livre < 0.6:
+		c.travado_t += dt
+		if c.travado_t > 6.0:
+			livre = INF
+			v0 = minf(v0, 0.7)
+	else:
+		c.travado_t = maxf(0.0, c.travado_t - dt * 2.0)
 	_acelerar(c, dt, v0, livre, 0.0)
 	c.s = minf(c.s, minf(c.parar_em, c.m))
 	c.puxar(dt)

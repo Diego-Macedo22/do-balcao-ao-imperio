@@ -206,7 +206,7 @@ static func girar_roda(roda: Node3D, metros: float) -> void:
 func estacionar() -> void:
 	if piloto != null:
 		descer()
-	position = PARADA
+	position = PARADA if loja == null or loja.patio == null else loja.patio.vaga_da_moto(PARADA)
 	rotation = Vector3(0, -PI / 2.0, 0)
 	_zerar()
 	suspensao.por_em(global_position.y if is_inside_tree() else PARADA.y)

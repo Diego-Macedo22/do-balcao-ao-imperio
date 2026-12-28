@@ -133,17 +133,26 @@ func _fim_da_rua() -> float:
 	return a if vida.no_mapa(_na_calcada(a)).distance_to(vida.olho) > vida.no_mapa(_na_calcada(b)).distance_to(vida.olho) else b
 
 
-## O pedaço de calçada até onde a loja já sabe fazer caminho.
+func s_de(p: Vector3) -> float:
+	return Vias.perto(Vias.p_pts[passeio], Vias.p_ac[passeio], vida.no_mapa(p)).x
+
+
 func _caminhar(c: Cliente, s: float, lado: float) -> void:
-	c.aproximacao.clear()
+	c.aproximacao.assign(rota_da_calcada(s, lado))
+	c.seguir_aproximacao()
+
+
+## O pedaço de calçada até onde a loja já sabe fazer caminho.
+func rota_da_calcada(s: float, lado: float) -> Array[Vector3]:
+	var r: Array[Vector3] = []
 	var falta := s_porta - s
 	var fim := s_porta - signf(falta) * minf(absf(falta), 7.0)
 	var n := ceili(absf(fim - s) / 5.0)
 	for k in range(1, n + 1):
-		c.aproximacao.append(_na_calcada(lerpf(s, fim, float(k) / n), lado))
+		r.append(_na_calcada(lerpf(s, fim, float(k) / n), lado))
 	if n == 0:
-		c.aproximacao.append(_na_calcada(s, lado))
-	c.seguir_aproximacao()
+		r.append(_na_calcada(s, lado))
+	return r
 
 
 # --- Na volta ---------------------------------------------------------------------------------------------------

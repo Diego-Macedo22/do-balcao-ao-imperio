@@ -1,42 +1,40 @@
 class_name PistaDrive
 extends Node3D
-## A pista do drive-thru em volta da loja: vem da rua pela direita, contorna por trás e sai pela esquerda, com a loja sempre do
-## lado do motorista. É um caminho só, medido em metros desde o começo (`s`): os carros andam por ele e param em pontos dele.
+## A pista do drive-thru: sai da rua, passa pela faixa que o jogador construiu na grade do pátio (GradePatio, com a loja sempre
+## do lado do motorista) e volta pra rua. Sem faixa construída, vale a volta na loja, que é a que vem com a janela.
+## É um caminho só, medido em metros desde o começo (`s`): os carros andam por ele e param em pontos dele.
+## Na rua a mão encostada na loja vai pra -x: quem entra vem da direita, e na saída também vira à direita.
 
-const AFASTADA := 1.5  # do meio da pista até a face de fora da parede
-const ATRAS := 1.85  # atrás a curva é fechada dos dois lados: mais folga pro carro não raspar na quina
 const MEIA := 1.12  # metade da largura
-const RUA_Z := 14.6
-const GUIA_Z := 13.0
-const ALTO := 0.015  # acima da calçada
-const ENTRADA := {"matriz": 10.9, "filial": 7.4}  # x por onde entra (e sai, do outro lado); longe das motos da entrega
-const VEM := -36.0
-const VAI := 42.0
+const RUA_Z := 14.6  # sem cidade em volta
+const GUIA_Z := GradePatio.GUIA_Z
+const ALTO := 0.02  # acima da calçada
+const VEM := 42.0
+const VAI := -36.0
 
 var pontos := PackedVector3Array()
 var _acum := PackedFloat32Array()
 var s_entra := 0.0  # já fora da rua
 var s_sai := 0.0  # antes de voltar pra ela
+var s_beira := -INF  # o último ponto ainda na pista de rolamento, fora do caminho do caminhão da entrega
 var comprimento := 0.0
 
 
-static func _na_filial() -> bool:
-	return Cidade.origem != "loja"
-
-
-static func entrada() -> float:
-	return float(ENTRADA["filial" if _na_filial() else "matriz"])
-
-
-## A pista cabe no terreno desta unidade?
+## A volta na loja cabe no terreno desta unidade?
 static func cabe(loja: Loja) -> bool:
 	return cabe_em(loja.retangulo_lote())
 
 
 static func cabe_em(r: Rect2) -> bool:
-	var livre := Cidade.LIVRE_FILIAL if _na_filial() else Cidade.LIVRE
-	var meia := maxf(r.end.x, -r.position.x) + 0.2 + AFASTADA + MEIA
-	return meia <= minf(livre.end.x, -livre.position.x) + 0.05 and r.position.y - 0.2 - ATRAS - MEIA >= livre.position.y
+	var livre := GradePatio.terreno()
+	var meia := maxf(r.end.x, -r.position.x) + GradePatio.FOLGA_PAREDE + GradePatio.LADO
+	return meia <= minf(livre.end.x, -livre.position.x) + 0.06 and r.position.y - GradePatio.FOLGA_PAREDE - GradePatio.LADO >= livre.position.y - 0.06
+
+
+## A faixa por onde os carros passam agora: a construída, ou a volta que vem com a janela.
+static func faixa_de(loja: Loja) -> Array[Vector2i]:
+	var g := loja.patio.grade
+	return g.faixa if not g.faixa.is_empty() else g.volta()
 
 
 func montar(loja: Loja) -> void:
@@ -47,45 +45,98 @@ func montar(loja: Loja) -> void:
 
 
 func _tracar(loja: Loja) -> void:
-	var r := loja.retangulo_lote()
-	var fora := maxf(r.end.x, -r.position.x) + 0.2 + AFASTADA
-	var e := maxf(entrada(), fora)
-	var atras := r.position.y - 0.2 - ATRAS
-	var q := [Vector2(VEM, RUA_Z), Vector2(e, RUA_Z), Vector2(e, 8.0), Vector2(fora, 5.0), Vector2(fora, atras),
-		Vector2(-fora, atras), Vector2(-fora, 5.0), Vector2(-e, 8.0), Vector2(-e, RUA_Z), Vector2(VAI, RUA_Z)]
-	if e - fora < 0.6:  # quase reto: sem o S
-		q = [q[0], Vector2(fora, RUA_Z), q[4], q[5], Vector2(-fora, RUA_Z), q[9]]
-	var plano := PackedVector2Array([q[0]])
-	for i in range(1, q.size() - 1):
-		var de: Vector2 = q[i - 1] - q[i]
-		var pra: Vector2 = q[i + 1] - q[i]
-		var raio := minf(2.0, minf(de.length(), pra.length()) * 0.48)
-		var a: Vector2 = q[i] + de.normalized() * raio
-		var b: Vector2 = q[i] + pra.normalized() * raio
-		for k in 9:
-			var t := k / 8.0
-			plano.append(a.lerp(q[i], t).lerp((q[i] as Vector2).lerp(b, t), t))
-	plano.append(q[-1])
+	var g := loja.patio.grade
+	var f := faixa_de(loja)
+	if f.size() < 3:
+		return
+	var de := g.centro(f[0]).x
+	var ate := g.centro(f[-1]).x
+	var pt := loja.patio
+	var pela_rua := pt.faixa_da_rua() >= 0
+	var q := []
+	if pela_rua:  # pela faixa de rolamento de verdade, desde onde ela começa
+		var x := minf(pt.p_da_rua(0.5).x, 60.0)
+		while x > de + 11.0:
+			q.append(Vector2(x, pt.z_da_rua(x)))
+			x -= 5.0
+	if q.is_empty():
+		q.append(Vector2(VEM, pt.z_da_rua(VEM) if pela_rua else RUA_Z))
+	if pela_rua and pt._tem_acostamento(de):
+		q.append_array([Vector2(de + 7.6, pt.z_da_rua(de + 7.6)), Vector2(de + 4.6, PatioCarros.ACOSTAMENTO + 0.6), Vector2(de, PatioCarros.ACOSTAMENTO)])
+	else:
+		q.append(Vector2(de, pt.z_da_rua(de) if pela_rua else RUA_Z))
+	for i in f.size():
+		var m := g.centro(f[i])
+		var abre := Vector2.ZERO
+		if i > 0 and i < f.size() - 1:  # na quina o carro abre um pouco, pra traseira não raspar
+			var v := f[i] - f[i - 1] - (f[i + 1] - f[i])
+			for e in 2:  # menos quando o lado de fora é a parede da loja
+				var p := f[i]
+				p[e] += v[e]
+				if p.x >= 0 and p.x < g.nx and p.y < g.nz:
+					v[e] = 0
+			abre = Vector2(v.x, -v.y) * 0.24
+		q.append(Vector2(m.x, m.z) + abre)
+	q.append(Vector2(ate, pt.z_da_rua(ate) if pela_rua else RUA_Z))
+	if pela_rua:
+		var x := ate - 6.0
+		var fim := maxf(pt.p_da_rua(Vias.m[pt.faixa_da_rua()] - 1.0).x, -60.0)
+		while x > fim:
+			q.append(Vector2(x, pt.z_da_rua(x)))
+			x -= 5.0
+	else:
+		q.append(Vector2(VAI, RUA_Z))
+	var plano := arredondar(q, 1.7)
 	pontos.clear()
 	_acum.clear()
 	var s := 0.0
 	var rua := loja.altura_rua()
-	for i in plano.size():  # de meio em meio metro: a rampa da guia precisa de pontos no meio das retas
-		var n := 1 if i == 0 else maxi(ceili(plano[i - 1].distance_to(plano[i]) / 0.4), 1)
-		for k in n:
-			var p: Vector2 = plano[i] if i == 0 else plano[i - 1].lerp(plano[i], (k + 1.0) / n)
-			var ponto := Vector3(p.x, altura(p.y, rua), p.y)
-			if not pontos.is_empty():
-				s += pontos[-1].distance_to(ponto)
-			pontos.append(ponto)
-			_acum.append(s)
+	for i in plano.size():
+		var ponto := Vector3(plano[i].x, altura(plano[i].y, rua), plano[i].y)
+		if not pontos.is_empty():
+			s += pontos[-1].distance_to(ponto)
+		pontos.append(ponto)
+		_acum.append(s)
 	comprimento = s
 	s_entra = 0.0
+	s_beira = -INF
 	for i in pontos.size():
+		if s_entra == 0.0 and pontos[i].z >= Entregas.Z_RUA + 2.0:
+			s_beira = _acum[i]
 		if pontos[i].z <= GUIA_Z:
 			if s_entra == 0.0:
 				s_entra = _acum[i]
 			s_sai = _acum[i]
+
+
+## Um caminho de retas vira um caminho que um carro faz: curva em cada quina, e um ponto a cada 40 cm (a rampa da guia precisa
+## de pontos no meio das retas).
+static func arredondar(q: Array, raio_max: float) -> PackedVector2Array:
+	var limpo := [q[0]]
+	for i in range(1, q.size()):  # sem repetir ponto nem guardar o que está no meio de uma reta
+		if (q[i] as Vector2).distance_to(limpo[-1]) < 0.05:
+			continue
+		if limpo.size() > 1 and absf((limpo[-1] - limpo[-2]).normalized().cross((q[i] - limpo[-1]).normalized())) < 0.001 and (limpo[-1] - limpo[-2]).dot(q[i] - limpo[-1]) > 0.0:
+			limpo[-1] = q[i]
+		else:
+			limpo.append(q[i])
+	var plano := PackedVector2Array([limpo[0]])
+	for i in range(1, limpo.size() - 1):
+		var de: Vector2 = limpo[i - 1] - limpo[i]
+		var pra: Vector2 = limpo[i + 1] - limpo[i]
+		var raio := minf(raio_max, minf(de.length() * (0.49 if i > 1 else 0.9), pra.length() * (0.49 if i < limpo.size() - 2 else 0.9)))
+		var a: Vector2 = limpo[i] + de.normalized() * raio
+		var b: Vector2 = limpo[i] + pra.normalized() * raio
+		for k in 9:
+			var t := k / 8.0
+			plano.append(a.lerp(limpo[i], t).lerp((limpo[i] as Vector2).lerp(b, t), t))
+	plano.append(limpo[-1])
+	var r := PackedVector2Array([plano[0]])
+	for i in range(1, plano.size()):
+		var n := maxi(ceili(plano[i - 1].distance_to(plano[i]) / 0.4), 1)
+		for k in n:
+			r.append(plano[i - 1].lerp(plano[i], (k + 1.0) / n))
+	return r
 
 
 static func altura(z: float, rua: float) -> float:
@@ -93,7 +144,10 @@ static func altura(z: float, rua: float) -> float:
 
 
 func ponto(s: float) -> Vector3:
-	s = clampf(s, 0.0, comprimento)
+	if s < 0.0:  # quem ainda vem lá de trás, e quem já passou do fim: segue reto
+		return pontos[0] + (pontos[0] - pontos[1]).normalized() * -s
+	if s > comprimento:
+		return pontos[-1] + (pontos[-1] - pontos[-2]).normalized() * (s - comprimento)
 	var i := clampi(_acum.bsearch(s), 1, pontos.size() - 1)
 	return pontos[i - 1].lerp(pontos[i], clampf((s - _acum[i - 1]) / maxf(_acum[i] - _acum[i - 1], 0.0001), 0.0, 1.0))
 
@@ -106,6 +160,20 @@ func direcao(s: float) -> Vector3:
 ## O lado do motorista: o da loja.
 func esquerda(s: float) -> Vector3:
 	return Vector3.UP.cross(direcao(s))
+
+
+## O ponto da rua por onde os carros passam mais perto de `p`, antes de entrar.
+func na_rua(p: Vector3) -> float:
+	var melhor := 0.0
+	var menor := INF
+	for i in pontos.size():
+		if _acum[i] > s_entra:
+			break
+		var d := Vector2(pontos[i].x - p.x, pontos[i].z - p.z).length()
+		if d < menor:
+			menor = d
+			melhor = _acum[i]
+	return melhor
 
 
 ## O lugar da pista mais perto de `p` (só na volta da loja, nunca na rua).

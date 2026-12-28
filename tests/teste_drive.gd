@@ -285,11 +285,11 @@ func _nao_atropela() -> void:
 
 func _rua() -> void:
 	var loja := await _pronta(["entregador", "entregador", "entregador", "entregador"])
-	var livre := loja.drive.pista.entrada() - PistaDrive.MEIA - 0.3
+	var livre := loja.patio.calcada_livre().y - 0.3
 	checar(loja.delivery.motoboys.size() >= 2 and loja.delivery.motoboys.all(func(m): return m.vaga_moto().x < livre and absf(m.moto.position.x - m.vaga_moto().x) < 0.1),
 		"nenhuma moto do delivery na pista: %s" % [loja.delivery.motoboys.map(func(m): return snappedf(m.moto.position.x, 0.1))])
 	var c := loja.drive.chegar()
-	await _ate(func(): return c.global_position.x > -19.0, 20.0)
+	await _ate(func(): return c.global_position.x < 19.0, 20.0)  # a mão encostada na loja vai pra -x
 	loja.entregas._chamar_caminhao(["vaso_branco"])
 	var k: Node3D = loja.entregas.caminhoes[0]["no"]
 	var menor := INF

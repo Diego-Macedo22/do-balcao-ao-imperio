@@ -6,7 +6,7 @@ extends CanvasLayer
 
 const SONS := {
 	"sino_entrada": "chegou", "cliente_saindo": "saiu", "apito_pronto": "apito", "sino_bancada": "campainha", "apito_fiscal": "fiscal",
-	"alarme_loja": "alarme", "moto_chegando": "moto", "sino_moto": "moto_sino", "buzina": "buzina", "latido": "latido", "miado": "miado", "caixa_batendo": "caixa", "resmungo_bravo": "bravo",
+	"alarme_loja": "alarme", "moto_chegando": "moto", "sino_moto": "moto_sino", "buzina": "buzina", "latido": "latido", "miado": "miado", "porta_carro": "porta_carro", "caixa_batendo": "caixa", "resmungo_bravo": "bravo",
 	"resmungo_feliz": "feliz", "erro_pedido": "erro", "moveis_ocupado": "erro", "pedido_entregue": "entregue",
 	"caixa_dinheiro": "dinheiro", "nivel_subiu": "nivel", "chapa_chiando": "chiado", "carne_chapa": "chiado"}
 const DURA := 2.6

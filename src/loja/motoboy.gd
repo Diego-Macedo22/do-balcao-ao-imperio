@@ -3,8 +3,8 @@ extends Node3D
 ## Um entregador contratado: espera em pé na calçada, do lado da moto dele, e sai com uma entrega por vez.
 ## Quem cuida dos pedidos, dos prazos e do pagamento é o Delivery; aqui ficam o corpo, a moto e a viagem.
 
-const SAIDA_X := 48.0  # some no fim da quadra
-const RUA_Z := 14.6
+const SAIDA_X := -48.0  # some no fim da quadra, na mão da rua
+const RUA_Z := 13.95  # pelo cantinho, do lado dos carros
 const TEMPO_MANOBRA := 2.6
 const DISTANCIA := Vector3(1.9, 0, 0)  # de uma moto pra outra, ao longo da guia
 
@@ -41,7 +41,7 @@ func preparar(p_delivery: Delivery, p_dados: Dictionary, p_lugar: int) -> void:
 		if not partes.is_empty():
 			_rodas.append(MotoJogador.montar_roda(_andando, partes))
 	moto.position = vaga_moto()
-	moto.rotation.y = -PI / 2.0  # de lado, como quem estaciona na guia, com a frente (-Z) pra direita da rua
+	moto.rotation.y = PI / 2.0  # de lado, como quem estaciona na guia, com a frente (-Z) pra mão da rua
 	var a := _Alvo.new()
 	a.motoboy = self
 	alvo = a
@@ -73,8 +73,9 @@ func vaga_moto() -> Vector3:
 ## As motos param uma do lado da outra, pra direita; com drive-thru, as que ficariam na pista dos carros vão pro outro lado.
 func _ao_lado() -> Vector3:
 	var cabem := 99
-	if delivery.loja.drive != null and delivery.loja.drive.ativo():
-		cabem = 1 + maxi(floori((PistaDrive.entrada() - PistaDrive.MEIA - 0.4 - Delivery.PARADA_MOTO.x) / DISTANCIA.x), 0)
+	if delivery.loja.patio != null:
+		var livre := delivery.loja.patio.calcada_livre().y - 0.9 - Delivery.PARADA_MOTO.x
+		cabem = 0 if livre < 0.0 else 1 + floori(livre / DISTANCIA.x)
 	return DISTANCIA * lugar if lugar < cabem else Vector3(-1.2, 0, 0) * (lugar - cabem + 1)
 
 
@@ -153,7 +154,7 @@ func animar_saida() -> void:
 		_tw.kill()
 	var y := delivery.loja.altura_rua()
 	_tw = create_tween()
-	_tw.tween_property(moto, "position", Vector3(moto.position.x + 1.5, y, RUA_Z), 0.8)
+	_tw.tween_property(moto, "position", Vector3(moto.position.x - 1.5, y, RUA_Z), 0.8)
 	_tw.tween_property(moto, "position", Vector3(SAIDA_X, y, RUA_Z), TEMPO_MANOBRA).set_ease(Tween.EASE_IN)
 	_tw.tween_callback(func():
 		moto.visible = false
@@ -175,7 +176,7 @@ func animar_volta() -> void:
 	_pos_antes = moto.position
 	Visuais.tocar_em("moto_chegando", to_global(vaga_moto()))
 	_tw = create_tween()
-	_tw.tween_property(moto, "position", Vector3(vaga_moto().x - 1.5, y, RUA_Z), TEMPO_MANOBRA).set_ease(Tween.EASE_OUT)
+	_tw.tween_property(moto, "position", Vector3(vaga_moto().x + 1.5, y, RUA_Z), TEMPO_MANOBRA).set_ease(Tween.EASE_OUT)
 	_tw.tween_property(moto, "position", vaga_moto(), 0.8)
 	_tw.tween_callback(func():
 		_chegando = false

@@ -63,13 +63,15 @@ ICONES = {
     "cubas_p": u(S + "cuba1", (0, 0, 14)), "cubas_m": u(S + "cuba2", (0, 0, 14)), "cubas_refrigerada": u(S + "cuba3", (0, 0, 14)),
     # modo Obra
     "obra_porta": [("construcao/porta_madeira_moldura.glb", (0, 0, 0), (0, 0, 24), 1), ("construcao/porta_madeira_folha.glb", (-.38, -.17, 0), (0, 0, -32), 1)],
-    **{"obra_" + n: [(S + "obra_" + n, (0, 0, 0), (0, 0, g), 1)] for n, g in (("mover", 14), ("parede", 30), ("comodo", 0), ("apagar", 14), ("tinta", 14), ("piso", 0), ("desfazer", 14), ("refazer", -14), ("aulas", 14))},
+    **{"obra_" + n: [(S + "obra_" + n, (0, 0, 0), (0, 0, g), 1)] for n, g in (("mover", 14), ("parede", 30), ("comodo", 0), ("apagar", 14), ("tinta", 14), ("piso", 0), ("desfazer", 14), ("refazer", -14), ("aulas", 14), ("patio", 14))},
+    **{"patio_" + n: [(S + "patio_" + n, (0, 0, 0), (0, 0, 14), 1)] for n in ("via", "vaga", "faixa")},
+    **{"patio_" + n: [("patio/%s.glb" % n, (0, 0, 0), (0, 0, 24), 1)] for n in ("placa_patio", "poste_patio", "jardineira_patio", "painel_menu", "totem_digital")},
     # sinais
     "livro_receitas": [(S + "livro_receitas", (0, 0, 0), (-18, 0, 32), 1)],
     **{n: [(S + n, (0, 0, 0), (0, 0, 14), 1)] for n in ("certo", "fechar", "seta_esq", "seta_dir", "estrela", "estrela_vazia", "moeda", "relogio",
        "paciencia", "cadeado", "aumentar", "diminuir", "recusar", "info", "alerta", "girar", "seta_baixo", "flor", "paleta")},
 }
-COR = {"tomate": "#E4572E", "mostarda": "#F2B33D", "salvia": "#6FA27B", "petroleo": "#2F6F7E", "cafe": "#4A3428", "creme": "#FFF3DC",
+COR = {"asfalto": "#6A6670", "tomate": "#E4572E", "mostarda": "#F2B33D", "salvia": "#6FA27B", "petroleo": "#2F6F7E", "cafe": "#4A3428", "creme": "#FFF3DC",
        "inox": "#C9CED1", "cinza": "#D9CDB8", "vermelho": "#D8433A", "rosa": "#EE9A9A", "mel": "#D39A62"}
 
 
@@ -247,6 +249,18 @@ def sinal(nome):
     if nome == "obra_piso":  # quatro pisos em perspectiva
         cs = ("creme", "petroleo", "petroleo", "creme")
         return [chapa2d(arred([(x * 1.0 + z * 0, z) for x, z in ((a, b), (a + .96, b), (a + .96, b + .96), (a, b + .96))], .10), c, .34) for (a, b), c in zip(((-1, .02), (.02, .02), (-1, -1), (.02, -1)), cs)]
+    if nome in ("obra_patio", "patio_vaga"):  # a placa azul de estacionamento, e a vaga pintada no chão
+        arco = lambda r: [(.08 + r * math.cos(a), .24 + r * math.sin(a)) for a in np.linspace(-math.pi / 2, math.pi / 2, 16)]
+        pe = [chapa2d([(-.42, -.68), (-.14, -.68), (-.14, -.2)] + arco(.44) + [(-.42, .68)], "creme", .62, buracos=[[(-.14, .08)] + arco(.16) + [(-.14, .4)]])]
+        if nome == "obra_patio":
+            return [chapa2d(q4(-1, -1, 1, 1, .26), "petroleo", .4)] + pe
+        return [chapa2d(q4(-.92, -1, .92, 1, .08), "asfalto", .3)] + [chapa2d([(-.86, -.94), (-.68, -.94), (-.68, .76), (.68, .76), (.68, -.94), (.86, -.94), (.86, .94), (-.86, .94)], "mostarda", .4)] + pe
+    if nome in ("patio_via", "patio_faixa"):  # um pedaço de pista com a seta: reta no corredor, dobrando no drive-thru
+        chao = [chapa2d(q4(-.86, -1, .86, 1, .1), "asfalto" if nome == "patio_via" else "tomate", .3)]
+        if nome == "patio_via":
+            return chao + [chapa2d(arred([(-.14, -.74), (.14, -.74), (.14, .1), (.46, .1), (0, .74), (-.46, .1), (-.14, .1)], .04), "creme", .44)]
+        arc = [(-.4, -.72)] + [(-.1 + .3 * math.cos(a), .12 + .3 * math.sin(a)) for a in np.linspace(math.pi, math.pi / 2, 12)] + [(.2, .42)]
+        return chao + [chapa2d(traco(arc, .26), "creme", .44), chapa2d(arred([(.12, .02), (.12, .82), (.66, .42)], .05), "creme", .44)]
     if nome == "obra_desfazer":
         arc = [(.10 + .62 * math.cos(a), -.16 + .62 * math.sin(a)) for a in np.linspace(math.radians(-110), math.radians(90), 34)] + [(-.42, .46)]
         return [chapa2d(traco(arc, .27), "petroleo", .3), chapa2d(arred([(-1.0, .46), (-.32, 1.0), (-.32, -.08)], .08), "petroleo", .37)]

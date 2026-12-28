@@ -62,6 +62,7 @@ var _valor_sel := 0.0  # quanto ela custou (recém-comprada)
 var _mudou_sel := false
 var _sel_de_onde := {}  # porta escolhida: o trecho de parede que ela ocupa
 var pincel: PincelPiso  # os quadradinhos de chão escolhidos
+var pincel_patio: PincelPatio  # estacionamento e faixa do drive-thru, do lado de fora
 var _grade: MeshInstance3D
 var _escondidos: Array = []  # [nó, visível antes]
 var _baixadas: Array = []  # [visual, escala y antes]
@@ -124,6 +125,9 @@ func abrir(p_loja: Loja) -> void:
 	pincel = PincelPiso.new()
 	add_child(pincel)
 	pincel.preparar(loja)
+	pincel_patio = PincelPatio.new()
+	add_child(pincel_patio)
+	pincel_patio.preparar(loja)
 	plano = PlanoObra.new().montar(self)
 	add_child(plano)
 	_cortar_maquete(true)
@@ -165,6 +169,7 @@ func fechar() -> void:
 	set_process(false)  # o último quadro dela baixava as paredes de novo, e a loja ficava com elas cortadas
 	_soltar_selecao(true)
 	plano.limpar()
+	pincel_patio.abrir(false)
 	for tw: Tween in _subindo:
 		tw.kill()
 	_marcar(null)
@@ -320,7 +325,7 @@ func _material(c: Color) -> StandardMaterial3D:
 # --- Câmera: pinça, giro e arrastar ------------------------------------------------------
 
 func _atualizar_camera() -> void:
-	var r := loja.retangulo_lote().grow(6.0)
+	var r := loja.retangulo_lote().grow(6.0 if ferramenta != "patio" else 11.0)
 	alvo.x = clampf(alvo.x, r.position.x, r.end.x)
 	alvo.z = clampf(alvo.z, r.position.y, r.end.y + 4.0)
 	distancia = clampf(distancia, ZOOM_MIN, ZOOM_MAX)
@@ -485,7 +490,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_DELETE: _vender_selecao()
 			KEY_ESCAPE, KEY_O:
 				get_viewport().set_input_as_handled()  # senão a mesma tecla chega na loja: reabria a obra ou abria a pausa
-				if (e as InputEventKey).keycode == KEY_ESCAPE and (plano.existe() or pincel.existe() or _sel != null):
+				if (e as InputEventKey).keycode == KEY_ESCAPE and (plano.existe() or pincel.existe() or pincel_patio.existe() or _sel != null):
 					cancelar()  # Esc sai primeiro do que está pela metade
 				else:
 					fechar()
@@ -621,6 +626,7 @@ func _cancelar_arraste() -> void:
 		_mostrar_plano()
 	_embaixo = null
 	pincel.soltar()
+	pincel_patio.soltar()
 	_inicio_chao = Vector3.INF
 	_arrastou = true  # soltar os dedos depois do gesto não é um toque
 
@@ -828,6 +834,11 @@ func _mover(tela: Vector2, rel: Vector2) -> void:
 				pincel.arrastar(_inicio_chao, chao, piso)
 				_mostrar_piso()
 				return
+		"patio":
+			if _inicio_chao != Vector3.INF and chao != Vector3.INF:
+				pincel_patio.arrastar(_inicio_chao, chao)
+				_mostrar_patio()
+				return
 	_segurar_chao(_chao(tela - rel), chao)
 	aconteceu.emit("vista")
 
@@ -891,6 +902,12 @@ func _tocar(tela: Vector2) -> void:
 				_mostrar_piso()
 				if pincel.existe():
 					aconteceu.emit("piso_escolhido")
+		"patio":
+			var c := _chao(tela)
+			if c != Vector3.INF:
+				pincel_patio.tocar(c)
+				Visuais.tocar("pop_ui", -10.0)
+				_mostrar_patio()
 		"parede", "comodo":
 			aconteceu.emit("toque")  # tocou sem arrastar: a aula explica
 
@@ -1179,6 +1196,8 @@ func _virar_quadro() -> void:
 func confirmar() -> void:
 	if pincel.existe():
 		confirmar_piso()
+	elif pincel_patio.existe():
+		confirmar_patio()
 	elif plano.existe():
 		confirmar_plano()
 	else:
@@ -1188,6 +1207,12 @@ func confirmar() -> void:
 func cancelar() -> void:
 	if pincel.existe():
 		pincel.limpar()
+		_mostrar_acoes(false)
+		Visuais.tocar("obra_cancela")
+		_dizer(Dados.t("obra_cancelado"), "cancelado")
+		aconteceu.emit("cancelou")
+	elif pincel_patio.existe():
+		pincel_patio.limpar()
 		_mostrar_acoes(false)
 		Visuais.tocar("obra_cancela")
 		_dizer(Dados.t("obra_cancelado"), "cancelado")
@@ -1763,7 +1788,7 @@ func _apagar_parede(p: ObjetoLoja) -> void:
 
 
 func desfazer() -> void:
-	if plano.existe() or pincel.existe() or (_sel != null and _sel_nova):
+	if plano.existe() or pincel.existe() or pincel_patio.existe() or (_sel != null and _sel_nova):
 		cancelar()
 		return
 	_soltar_selecao(false)
@@ -1773,6 +1798,7 @@ func desfazer() -> void:
 		return
 	_baixar_todas()
 	_aplicar_andar()
+	pincel_patio.limpar()
 	Visuais.tocar("obra_cancela")
 	_dizer(Dados.t("obra_desfeito"), "cancelado")
 	aconteceu.emit("desfez")
@@ -1780,7 +1806,7 @@ func desfazer() -> void:
 
 ## Pela metade (plano ou compra sem confirmar) não refaz: a prévia do jogador não some por engano.
 func pode_refazer() -> bool:
-	return historico.tem_desfeito() and not plano.existe() and not pincel.existe() and not (_sel != null and _sel_nova)
+	return historico.tem_desfeito() and not plano.existe() and not pincel.existe() and not pincel_patio.existe() and not (_sel != null and _sel_nova)
 
 
 ## Faz de novo o que acabou de ser desfeito.
@@ -1795,6 +1821,7 @@ func refazer() -> void:
 		return
 	_baixar_todas()
 	_aplicar_andar()
+	pincel_patio.limpar()
 	Visuais.tocar("obra_confirma")
 	_dizer(Dados.t("obra_refeito"), "feito")
 	aconteceu.emit("refez")
@@ -1914,11 +1941,173 @@ func _assentar_piso(r: Rect2) -> void:
 	confirmar_piso()
 
 
+# --- Pátio: estacionamento e drive-thru ----------------------------------------------------
+
+## A vista abre pra caber o terreno inteiro.
+func _ver_patio() -> void:
+	var t := GradePatio.terreno()
+	var pontos := []
+	for c in [Vector2(t.position.x, t.position.y), Vector2(t.end.x, t.position.y), Vector2(t.position.x, 14.5), Vector2(t.end.x, 14.5)]:
+		pontos.append(Vector3(c.x, 0, c.y))
+	var livre := area_livre()
+	livre.size.y -= 120.0  # a prateleira fica aberta
+	enquadrar(pontos, ZOOM_MIN, true, livre)
+
+
+func _prateleira_patio() -> void:
+	var v := _limpar_painel()
+	var cab := HBoxContainer.new()
+	cab.name = "Modelos"
+	cab.add_theme_constant_override("separation", 8)
+	v.add_child(cab)
+	var tit := Tema.rotulo(Dados.t("pt_modelos"), 20, Tema.TEXTO)
+	tit.autowrap_mode = TextServer.AUTOWRAP_OFF
+	cab.add_child(tit)
+	var cozinha := DriveThru.serve_pro_ramo()
+	for m: String in ["estacionamento"] + (["volta", "volta_comprida"] if cozinha else []):
+		var b := Tema.botao(Dados.t("pt_modelo_" + m), func():
+			var ruim := pincel_patio.modelo(m)
+			if ruim != "":
+				_dizer(Dados.t(ruim), "erro", 3.0)
+				_tremer()
+			else:
+				Visuais.tocar("pop_ui", -8.0)
+				_mostrar_patio(), Vector2(0, 48))
+		b.name = "Modelo_" + m
+		b.disabled = not _patio_liberado("vaga" if m == "estacionamento" else "faixa")
+		cab.add_child(b)
+	if cozinha and not loja.drive.tem():  # a faixa só funciona com a janela
+		var j := Tema.botao(Dados.t("pt_janela", {"v": "%.0f" % DriveThru.preco()}), func():
+			var falta := loja.drive.motivo_instalar()
+			if falta != "" or not loja.drive.instalar():
+				_dizer(Dados.t(falta if falta != "" else "obra_sem_dinheiro"), "erro", 3.5)
+				_tremer()
+				return
+			historico.limpar()
+			_baixar_todas()
+			pincel_patio.limpar()
+			_prateleira_patio(), Vector2(0, 48))
+		j.name = "InstalarJanela"
+		j.disabled = not Jogo.movel_liberado(DriveThru.ID)
+		cab.add_child(j)
+	var fila := _rolo(104)
+	fila.name = "Pecas"
+	v.add_child(fila.get_parent())
+	for id: String in PincelPatio.PECAS:
+		if id in ["faixa", "totem_digital", "painel_menu"] and not cozinha:
+			continue
+		var b := Tema.botao("", func():
+			pincel_patio.peca = id
+			for o in fila.get_children():
+				(o as Button).button_pressed = o.name == "Pt_" + id
+			_dizer(Dados.t("pt_dica_" + id), "")
+			aconteceu.emit("patio_" + id), Vector2(132, 96))
+		b.name = "Pt_" + id
+		b.toggle_mode = true
+		b.button_pressed = pincel_patio.peca == id
+		var c := VBoxContainer.new()
+		c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
+		c.alignment = BoxContainer.ALIGNMENT_CENTER
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ic := PainelReceita.imagem("obra_apagar" if id == "apagar" else "patio_" + id, 42)
+		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		c.add_child(ic)
+		var livre := id == "apagar" or _patio_liberado(id)
+		var nome := Tema.rotulo(Dados.t("pt_" + id), 16, Tema.TEXTO)
+		var preco := Tema.rotulo("" if id == "apagar" else ("R$ %.0f" % GradePatio.preco_de(id) if livre else Dados.t("pt_nivel", {"n": GradePatio.nivel_de(id)})), 15, Tema.fraco(0.7))
+		for r: Label in [nome, preco]:
+			r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			r.autowrap_mode = TextServer.AUTOWRAP_OFF
+			r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			c.add_child(r)
+		b.add_child(c)
+		b.custom_minimum_size.x = maxf(132.0, nome.get_minimum_size().x + 22.0)
+		b.disabled = not livre
+		fila.add_child(b)
+
+
+func _patio_liberado(id: String) -> bool:
+	return Progressao.nivel_rede() >= GradePatio.nivel_de(id)
+
+
+func _mostrar_patio() -> void:
+	var ruim := pincel_patio.motivo
+	if not pincel_patio.existe():
+		_mostrar_acoes(false)
+		if ruim != "":
+			_dizer(Dados.t(ruim), "erro", 3.0)
+		else:
+			_dizer(Dados.t("pt_dica_" + pincel_patio.peca))
+		return
+	_mostrar_acoes(true)
+	var falta := pincel_patio.problema()
+	var v := pincel_patio.custo()
+	var g := pincel_patio.novo
+	if ruim != "":
+		_dizer(Dados.t(ruim), "erro")
+	elif falta != "":
+		_dizer(Dados.t(falta), "escolhido")
+		pincel_patio.ver_problema()
+	elif v < 0.0:
+		_dizer(Dados.t("pt_devolve", {"v": "%.0f" % -v}), "cabe")
+	elif not g.faixa.is_empty() and g.faixa != pincel_patio.antes.faixa:
+		var p := PistaDrive.new()
+		var era := loja.patio.grade
+		loja.patio.grade = g
+		p._tracar(loja)
+		loja.patio.grade = era
+		var j: JanelaDrive = loja.drive.janela if loja.drive.tem() else null
+		var s := p.mais_perto(j.global_position) if j != null else (p.s_entra + p.s_sai) * 0.6
+		var m := DriveThru.motivo_na_pista(p, j.global_position) if j != null else ""
+		var n := 2 + maxi(int((s - DriveThru.ATE_O_TOTEM - p.s_entra - 2.0) / 4.2), 0)
+		p.free()
+		if m != "":
+			_dizer(Dados.t(m) + " " + Dados.t("pt_ainda_vale", {"v": "%.0f" % v}), "escolhido")
+		else:
+			_dizer(Dados.t("pt_custo_faixa", {"v": "%.0f" % v, "n": mini(n, int(DriveThru.cfg("max_carros", 6)))}), "cabe")
+	else:
+		_dizer(Dados.t("pt_custo", {"v": "%.0f" % v, "n": g.vagas().size()}), "cabe")
+
+
+func confirmar_patio() -> void:
+	var falta := pincel_patio.problema()
+	if falta != "":
+		_dizer(Dados.t(falta), "erro", 3.5)
+		pincel_patio.ver_problema()
+		_tremer()
+		return
+	var preco := pincel_patio.custo()
+	if preco > 0.0 and Jogo.dinheiro < preco:
+		_dizer(Dados.t("obra_sem_dinheiro"), "erro", 3.0)
+		_tremer()
+		return
+	var antes := HistoricoObra.foto(loja)
+	if preco > 0.0:
+		Jogo.gastar(preco, "compras")
+	elif preco < 0.0:
+		Jogo.receber(-preco, "moveis")
+	var g := pincel_patio.novo
+	loja.layout[GradePatio.CHAVE] = g.gravar()
+	historico.guardar(antes, preco)
+	loja.layout_mudou()
+	pincel_patio.limpar()
+	_mostrar_acoes(false)
+	var aviso := ""
+	if not g.faixa.is_empty():
+		aviso = "pt_falta_janela" if not loja.drive.tem() else loja.drive.motivo_da_faixa()
+	_dizer(Dados.t("obra_feito") if aviso == "" else Dados.t(aviso), "feito" if aviso == "" else "escolhido", 0.0 if aviso == "" else 5.0)
+	aconteceu.emit("patio")
+	Visuais.tocar("estrela_charme", -6.0)
+	if g.vagas().size() > 0:
+		Progressao.ganhar("obra_patio")
+	Jogo.salvar()
+
+
 # --- Interface ----------------------------------------------------------------------------
 
-const FERRAMENTAS := ["mover", "comprar", "parede", "comodo", "porta", "apagar", "tinta", "piso", "missoes"]
+const FERRAMENTAS := ["mover", "comprar", "parede", "comodo", "porta", "apagar", "tinta", "piso", "patio", "missoes"]
 const ICONES := {"mover": "obra_mover", "comprar": "grupo_moveis", "parede": "obra_parede", "comodo": "obra_comodo", "porta": "obra_porta",
-	"apagar": "obra_apagar", "tinta": "obra_tinta", "piso": "obra_piso", "missoes": "bloquinho"}
+	"apagar": "obra_apagar", "tinta": "obra_tinta", "piso": "obra_piso", "patio": "obra_patio", "missoes": "bloquinho"}
 
 
 func _montar_ui() -> void:
@@ -2092,6 +2281,9 @@ func escolher(f: String) -> void:
 	if pincel.existe():
 		pincel.limpar()
 		_mostrar_acoes(false)
+	if pincel_patio.existe():
+		_mostrar_acoes(false)
+	pincel_patio.abrir(false)
 	_painel.visible = false
 	_passar(Vector2(-1, -1))
 	match f:
@@ -2111,6 +2303,14 @@ func escolher(f: String) -> void:
 				_dizer(Dados.t("obra_piso_terreo"), "erro", 3.0)
 				return
 			_paleta("pisos")
+		"patio":
+			if andar != 0:
+				_dizer(Dados.t("obra_piso_terreo"), "erro", 3.0)
+				return
+			ferramenta = f
+			pincel_patio.abrir(true)
+			_prateleira_patio()
+			_ver_patio()
 	ferramenta = f
 	for b in _barra.get_children():
 		(b as Button).button_pressed = b.name == "F_" + f
@@ -2195,7 +2395,7 @@ func _mostrar_acoes(sim: bool) -> void:
 	_acoes_sel.visible = sim
 	if not sim:
 		return
-	var peca := _sel if not plano.existe() and not pincel.existe() else null
+	var peca := _sel if not plano.existe() and not pincel.existe() and not pincel_patio.existe() else null
 	var so_previa := peca != null and peca.has_meta("provisoria")
 	_bt_cores.visible = peca != null and not so_previa and not Acabamentos.componentes(peca.visual).is_empty()
 	_bt_trocar.visible = peca != null and Paredes.eh_vao(peca.id_peca) and not Dados.peca(peca.id_peca).get("unica", false)
@@ -2213,7 +2413,7 @@ func _mostrar_acoes(sim: bool) -> void:
 			b.tooltip_text = b.get_meta("texto")
 	_acoes_sel.size = Vector2.ZERO
 	# com o mostruário de piso aberto, os botões sobem pra cima dele
-	var sobe := _painel.size.y + 10.0 if pincel.existe() and _painel.visible else 0.0
+	var sobe := _painel.size.y + 10.0 if (pincel.existe() or pincel_patio.existe()) and _painel.visible else 0.0
 	_acoes_sel.offset_bottom = -132.0 - sobe
 	_acoes_sel.offset_top = -202.0 - sobe
 
