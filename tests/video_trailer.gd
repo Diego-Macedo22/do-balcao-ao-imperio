@@ -176,7 +176,7 @@ func _entrega() -> void:
 	while t < 8.0:
 		var cam_alvo := Vector3(-1.5, 0.7, 11.5)
 		if not loja.entregas.caminhoes.is_empty():
-			var x: float = loja.entregas.caminhoes[0]["no"].position.x
+			var x: float = -loja.entregas.caminhoes[0]["no"].position.x  # ele vem da direita
 			lento = x > Entregas.X_ARREMESSO - 0.6 and x < Entregas.X_ARREMESSO + 4.0
 		if not loja.entregas.caixas.is_empty():
 			cam_alvo = loja.entregas.caixas[0].global_position

@@ -161,7 +161,7 @@ func bancada_servico() -> BancadaServico:
 ## De vez em quando quem entra vem pela bancada: um conserto, um ajuste, um usado pra vender.
 func _sorteia_servico() -> String:
 	var b := bancada_servico()
-	if b == null or (tutorial is TutorialVarejo and (tutorial as TutorialVarejo).segura_servico()):
+	if b == null or (is_instance_valid(tutorial) and tutorial is TutorialVarejo and (tutorial as TutorialVarejo).segura_servico()):
 		return ""
 	if proximo_servico != "":
 		var p := proximo_servico

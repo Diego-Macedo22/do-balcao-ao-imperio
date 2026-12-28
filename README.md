@@ -58,6 +58,8 @@ Para exportar no seu computador: no Godot, **Editor → Gerenciar modelos de exp
 - **Começo da carreira** com personagem, cores, nome, ramo e fachada, tudo visto em 3D antes de abrir.
 - **Mundo vivo:** gente que pede ajuda na rua, eventos do dia, desafios e figurinhas escondidas (tecla J).
 - **Sistemas vivos** (`SISTEMAS_VIVOS.md`): arremessar objetos, ladrões e segurança, Seu Bigode em pessoa, fiado e apelidos, a sua casa, a empresa de Correios, pedidos pra viagem com caixa de pizza e o Varal, a rede do bairro.
+- **Cidade viva:** trânsito, gente que passeia e vira freguês da sua loja, cachorros com dono, gatos, e uma praia pra jogar altinha e convidar a turma pra lanchar. A quantidade se escolhe em Opções → Movimento na rua.
+- **O terreno é seu** (Obra → Pátio): desenhe o estacionamento, com corredores e vagas que os fregueses usam de verdade, e a faixa do drive-thru, com totem digital, painel, postes e jardineiras.
 - **Conversas no balcão:** todo dia alguém para pra falar com você antes de pedir, e a resposta que você escolhe muda o pedido, a amizade, o que a rua comenta e quem volta dias depois.
 - **Turmas, lousa de amanhã e preço justo:** gente que chega junta e brinda, um tipo de dia escolhido por você toda noite, e um balanço que diz por que a reputação mexeu.
 - **Demo & Testes** no menu, com o **Mod Menu**. Grava num arquivo separado da carreira.

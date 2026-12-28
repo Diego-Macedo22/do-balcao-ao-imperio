@@ -8,7 +8,7 @@ D = Path(__file__).resolve().parent.parent / "data"
 
 DRIVE = {
     "_doc": "Drive-thru (src/loja/drive_thru.gd), em segundos. equipe_s: quanto cada cargo espera você antes de atender pelo fone; cozinheiro_s: só com você longe.",
-    "primeiro": 30.0, "intervalo": [45, 75], "max_carros": 3, "paciencia": 95.0, "queda": 60.0, "chuva": 0.7, "correria": 0.7,
+    "primeiro": 30.0, "intervalo": [45, 75], "max_carros": 6, "totem_digital_s": 5.0, "paciencia": 95.0, "queda": 60.0, "chuva": 0.7, "correria": 0.7,
     "equipe_s": {"atendente": 4.0, "garcom": 7.0, "gerente": 8.0}, "cozinheiro_s": 10.0,
 }
 JANELA = {"movel": True, "obra": True, "unica": True, "grupo": "obra", "caixa": "g", "categoria": "construcao", "cor": "#EFE6D2", "script": "janela_drive",
