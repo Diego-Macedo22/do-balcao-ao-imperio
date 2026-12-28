@@ -109,6 +109,8 @@ func _ticket(p: Pedido) -> Node3D:
 	var titulo := Label3D.new()
 	titulo.text = ("#%d %s" % [p.numero, Dados.nome_receita(p.receita)]) if p.delivery == "" \
 		else Dados.t("ticket_delivery", {"n": p.numero, "pedido": Dados.nome_receita(p.receita)})
+	if p.drive != "":
+		titulo.text = Dados.t("dt_ticket", {"n": p.numero, "pedido": Dados.nome_receita(p.receita)})
 	titulo.font_size = 54
 	titulo.pixel_size = 0.0007
 	titulo.modulate = Color("#3A2A1E")

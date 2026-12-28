@@ -195,7 +195,8 @@ func _andar_caminhao(c: Dictionary, delta: float) -> void:
 	var no: Node3D = c["no"]
 	c["t"] += delta
 	var antes := no.position
-	no.position.x += VELOCIDADE * delta
+	if loja.drive == null or not loja.drive.fecha_a_rua(no.position.x + 2.6):  # carro virando pro drive-thru: espera ele sair da frente
+		no.position.x += VELOCIDADE * delta
 	_balancar(c, delta)
 	_girar_rodas(c, no.position - antes)
 	if not c["buzinou"] and no.position.x > X_ARREMESSO - 9.0:

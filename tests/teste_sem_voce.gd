@@ -23,7 +23,7 @@ func _ready() -> void:
 	Dados.config["tutorial"] = false
 	Dados.config["cartao_receita_nova"] = false
 	Dados.config["cidade"] = {"ligada": false, "perto": 170.0}
-	var casos: Array[Callable] = [_dia_inteiro, _dois_entregadores, _sem_gerente, _sem_garcom, _turno_da_manha, _prato_que_ninguem_sabe, _sem_estoque, _anotou_e_saiu, _voltou_e_fechou, _delivery_com_voce_aqui, _mirava_quem_sumiu]
+	var casos: Array[Callable] = [_dia_inteiro, _dois_entregadores, _sem_gerente, _sem_garcom, _turno_da_manha, _prato_que_ninguem_sabe, _sem_estoque, _anotou_e_saiu, _voltou_e_fechou, _delivery_com_voce_aqui, _mirava_quem_sumiu, _com_drive, _drive_so_cozinheiro]
 	var so := OS.get_cmdline_user_args()
 	for a in so:
 		if a.is_valid_int():  # sorteio à parte: equipe, turnos, estoque e idas e vindas ao acaso
@@ -106,6 +106,27 @@ func _dia_inteiro() -> void:
 	checar(r["fechou"], "o dia fecha sem você (%d s depois do horário)" % r["extra"])
 	checar(int(Jogo.registro["perdidos"]) == 0, "ninguém foi embora sem comer")
 	checar(int(Jogo.funcionarios[-1].get("entregas", 0)) > 0, "o delivery saiu (%d entregas)" % int(Jogo.funcionarios[-1].get("entregas", 0)))
+
+
+func _com_drive() -> void:
+	_montar(TODOS + ["entregador"])
+	Jogo.dinheiro = 9000.0
+	await get_tree().process_frame
+	checar(loja.drive.instalar(true), "drive-thru instalado")
+	var r := await _passar_o_dia()
+	var carros := int(Jogo.contadores.get("drive", 0))
+	checar(r["fechou"], "o dia fecha com drive-thru (%d s depois do horário)" % r["extra"])
+	checar(carros >= 3, "a equipe atendeu os carros (%d)" % carros)
+	checar(int(Jogo.registro["perdidos"]) <= 2, "quase ninguém foi embora (%d)" % int(Jogo.registro["perdidos"]))
+
+
+func _drive_so_cozinheiro() -> void:
+	_montar(["cozinheiro", "cozinheiro"])
+	Jogo.dinheiro = 9000.0
+	await get_tree().process_frame
+	loja.drive.instalar(true)
+	var r := await _passar_o_dia()
+	checar(r["fechou"], "só com cozinheiros também fecha (%d carros)" % int(Jogo.contadores.get("drive", 0)))
 
 
 func _dois_entregadores() -> void:

@@ -15,6 +15,7 @@ var responsavel: String = ""  # "", "jogador", "funcionario"
 var tamanho := ""  # pizza: "p", "m" ou "g" ("" = a loja não trabalha com tamanhos; ver Embalagens)
 var viagem := false  # pra levar: quer embalado, não senta
 var delivery := ""  # endereço, quando é pedido de delivery (sem cliente no balcão)
+var drive := ""  # cor do carro, quando veio pelo drive-thru (DriveThru)
 
 
 ## com_fritas: a loja tem fritadeira (sem ela, ninguém pede fritas).

@@ -36,6 +36,7 @@ var lixeira: Lixeira
 var pia: Pia
 var estufa: Estufa
 var recepcao: Recepcao  # grupos que esperam mesa e VIPs
+var drive: DriveThru  # os carros da janela do drive-thru (só com ela instalada)
 var delivery: Delivery  # pedidos sem cliente, levados pelo entregador (nível 4)
 var rival: Rival  # Bigode Lanches, do outro lado da rua (a partir do dia 4)
 var fiscal: Fiscal
@@ -142,6 +143,9 @@ func _ready() -> void:
 	delivery = Delivery.new()
 	delivery.loja = self
 	add_child(delivery)
+	drive = DriveThru.new()
+	drive.loja = self
+	add_child(drive)
 	moto = MotoJogador.new()
 	moto.loja = self
 	add_child(moto)
@@ -1222,6 +1226,8 @@ static func giro_da_entrada(dados_peca: Dictionary) -> float:
 func _nova_peca(script: String) -> ObjetoLoja:
 	if script == "janela_parede":
 		return JanelaParede.new()
+	if script == "janela_drive":
+		return JanelaDrive.new()
 	match script:
 		"porta": return Porta.new()
 		"caixa": return CaixaRegistradora.new()
@@ -1674,6 +1680,8 @@ func layout_mudou() -> void:
 		_assinatura_escadas = assinatura
 		refazer_teto()  # escada nova/mudada: o vão da laje acompanha
 	reconstruir_navegacao()
+	if drive != null:
+		drive.atualizar()
 	_desencalhar_sujeiras()
 	_atualizar_filas()
 	for c in clientes:
@@ -1871,6 +1879,8 @@ func _preparar_dia() -> void:
 		moto.estacionar()  # de manhã a moto está na vaga
 	if delivery != null:
 		delivery.novo_dia()
+	if drive != null:
+		drive.novo_dia()
 	_critico_vem = false
 	_rush_avisou = false
 	_fiscal_avisou = false
@@ -2027,6 +2037,8 @@ func passar_pra_equipe() -> Dictionary:
 					c.receber_lanche(l.lanche, float(l.lanche.get("gorjeta_mult", 1.0)))
 					break
 	var pendentes := delivery.encerrar_viagens() if delivery != null else 0
+	if drive != null:
+		pendentes += drive.limpar()
 	var valor := 0.0
 	var gorjeta := 0.0
 	for c: Cliente in clientes:
@@ -2141,10 +2153,7 @@ func _ver_se_saiu(delta: float) -> void:
 ## Pedido sem dono volta pro quadro: o que você anotou e deixou pra trás, e o que era da equipe mas não está com ninguém
 ## (o prato foi pro lixo, o cozinheiro saiu). Sem isto o freguês esperava pra sempre e o dia não fechava.
 func _acudir_pedidos() -> void:
-	var todos: Array = esperando.duplicate()
-	if delivery != null:
-		todos.append_array(delivery.na_calcada())
-	for c in todos:  # sem tipo: pode ter um que já foi embora
+	for c in esperando + de_fora():  # sem tipo: pode ter um que já foi embora
 		if not is_instance_valid(c) or c.estado != "esperando":
 			continue
 		var de_quem: String = c.pedido.responsavel
@@ -2193,6 +2202,27 @@ func seu_pedido() -> Pedido:
 
 
 var _avisou_nao_sabe: Array = []
+
+
+## Quem espera a comida sem estar dentro da loja, como clientes: o delivery (na calçada) e os carros do drive-thru.
+func de_fora() -> Array:
+	return (delivery.na_calcada() if delivery != null else []) + (drive.esperando() if drive != null else [])
+
+
+## De fora, o pedido que a cozinha pode começar agora (null = nenhum).
+func pra_cozinhar_de_fora(serve: Callable) -> Cliente:
+	var c: Cliente = drive.pra_cozinheiro(serve) if drive != null else null  # o carro está esperando ali: vai primeiro
+	return c if c != null or delivery == null else delivery.pra_cozinheiro(serve)
+
+
+## Pra quem levar o prato `numero` de quem está fora (null = não é de fora, ou ninguém pode receber ainda).
+func quem_recebe_de_fora(numero: int) -> Cliente:
+	var c: Cliente = drive.quem_recebe(numero) if drive != null else null
+	return c if c != null or delivery == null else delivery.quem_recebe(numero)
+
+
+func tem_pedido_de_fora(numero: int) -> bool:
+	return (delivery != null and delivery.tem_pedido(numero)) or (drive != null and drive.tem_pedido(numero))
 
 
 ## O cozinheiro parado com pedido no quadro parecia defeito: se é um prato que ele não aprendeu, ele avisa (uma vez por prato).
@@ -2245,7 +2275,7 @@ var _pediu_fechar := -99.0
 
 ## Quem ainda espera alguma coisa da loja (quem come ou já vai saindo não conta).
 func pendentes() -> int:
-	return clientes.filter(_falta_atender).size() + (delivery.na_cozinha().size() if delivery != null else 0)
+	return clientes.filter(_falta_atender).size() + (delivery.na_cozinha().size() if delivery != null else 0) + (drive.pendentes().size() if drive != null else 0)
 
 
 func _falta_atender(c: Variant) -> bool:
@@ -2270,7 +2300,7 @@ func _fim_do_expediente(delta: float) -> void:
 	_parado_ha = 0.0 if ocupado else _parado_ha + delta
 	if professor() != null or (_parado_ha < PARADO_S and _fechando_ha < 240.0):
 		return
-	if clientes.is_empty() and delivery != null and delivery.na_rua():
+	if clientes.is_empty() and drive.ocioso() and delivery != null and delivery.na_rua():
 		delivery.encerrar_viagens()  # só falta levar o que está pronto: a moto já volta pra buscar
 		_parado_ha = 0.0
 		return
@@ -2278,6 +2308,9 @@ func _fim_do_expediente(delta: float) -> void:
 	for c in clientes.duplicate():
 		if _falta_atender(c) and (sozinhos or c.nota_espera() <= 0.0):
 			_desiste_no_fim(c)
+	for c: CarroDrive in drive.pendentes():
+		if sozinhos or c.cliente.nota_espera() <= 0.0:
+			drive.desistir(c)
 	if delivery != null and not delivery.na_rua():  # com moto na rua, ela volta e leva o próximo
 		for e: Dictionary in delivery.na_cozinha():
 			if sozinhos or delivery.sem_entregador() or delivery.restante(e) - _fechando_ha < -0.5 * Delivery.prazo(e):
@@ -2290,7 +2323,7 @@ func _desiste_no_fim(c: Cliente) -> void:
 
 ## Loja vazia, só falta a moto voltar: dá pra encerrar sem esperar a viagem.
 func so_falta_a_moto() -> bool:
-	return Jogo.fase == "fechando" and clientes.is_empty() and delivery != null and delivery.na_cozinha().is_empty() and delivery.na_rua()
+	return Jogo.fase == "fechando" and clientes.is_empty() and (drive == null or drive.ocioso()) and delivery != null and delivery.na_cozinha().is_empty() and delivery.na_rua()
 
 
 ## Você decide fechar com gente esperando: a porta avisa uma vez, e na segunda manda todo mundo pra casa.
@@ -2304,6 +2337,8 @@ func fechar_assim_mesmo() -> void:
 	for c in clientes.duplicate():
 		if _falta_atender(c):
 			_mandar_embora(c)
+	for c: CarroDrive in drive.pendentes():
+		drive.desistir(c)
 	if delivery != null:
 		for e: Dictionary in delivery.na_cozinha():
 			delivery.cancelar(e)
@@ -2374,7 +2409,7 @@ func _process(delta: float) -> void:
 				if not porta.mexendo():
 					_baixando_porta = false
 					_terminar_dia()
-			elif clientes.is_empty() and (delivery == null or delivery.ocioso()) and not hora_da_limpeza:
+			elif clientes.is_empty() and (delivery == null or delivery.ocioso()) and drive.ocioso() and not hora_da_limpeza:
 				var louca_suja := pia.suja if pia != null and is_instance_valid(pia) else 0
 				var limpa := sujeiras.is_empty() and louca_suja == 0
 				if limpa and voce_longe():
@@ -2935,9 +2970,7 @@ func deixar_lanche_pronto(lanche: Dictionary) -> LanchePronto:
 ## null = ninguém esperando, ou só pedido que a equipe já está fazendo.
 func dono_do_lanche(lanche: Dictionary) -> Cliente:
 	var n := int(lanche.get("numero", 0))
-	var todos: Array = esperando.duplicate()
-	if delivery != null:
-		todos.append_array(delivery.na_calcada())
+	var todos: Array = esperando + de_fora()
 	var melhor: Cliente = null
 	var menos := INF
 	for c in todos:

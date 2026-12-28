@@ -372,7 +372,7 @@ func _montar_moveis() -> void:
 ## Ids à venda do grupo ("tudo" = todos), do mais barato ao mais caro.
 static func pecas_do_grupo(grupo: String) -> Array:
 	var pecas: Dictionary = Dados.construcao.get("pecas", {})
-	var ids: Array = pecas.keys().filter(func(i): return pecas[i].has("preco") and Negocio.atual().peca_serve(i) \
+	var ids: Array = pecas.keys().filter(func(i): return pecas[i].has("preco") and not pecas[i].get("unica", false) and Negocio.atual().peca_serve(i) \
 		and (grupo == "tudo" or str(pecas[i].get("grupo", "salao")) == grupo))
 	ids.sort_custom(func(a, b):
 		var pa := float(pecas[a]["preco"])
@@ -538,6 +538,12 @@ func _montar_reforma() -> void:
 		elif Jogo.dinheiro < float(prox.get("preco", 0)):
 			b_amp.disabled = true
 		_area.add_child(b_amp)
+		if loja.drive.tem() and PistaDrive.cabe(loja) and not PistaDrive.cabe_em(Rect2(lote["x"][0], lote["z"][0], largura, float(lote["z"][1]) - float(lote["z"][0]))):
+			var perde := Tema.rotulo(Dados.t("dt_ampliar_perde"), 17, Tema.ALERTA)
+			perde.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_area.add_child(perde)
+	if DriveThru.serve_pro_ramo():
+		_montar_drive()
 	# obra: empurrar a parede da cozinha inteira (módulo a módulo é no modo construção, aba Obra)
 	var titulo_o := Tema.rotulo(Dados.t("pc_obra_titulo" if not Negocio.atual().eh_varejo() else "pc_obra_titulo_varejo"), 24, Tema.TEXTO)
 	titulo_o.add_theme_font_override("font", Tema.fonte(true))
@@ -578,6 +584,30 @@ func _montar_reforma() -> void:
 	dica.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_area.add_child(dica)
 	_atualizar_reforma()
+
+
+## Drive-thru: compra única, que já vem instalada na melhor parede livre. Depois a janela é uma peça como as outras.
+func _montar_drive() -> void:
+	var titulo := Tema.rotulo(Dados.t("dt_titulo"), 24, Tema.TEXTO)
+	titulo.add_theme_font_override("font", Tema.fonte(true))
+	_area.add_child(titulo)
+	var tem := loja.drive.tem()
+	var falta := loja.drive.motivo_instalar() if not tem else ("" if PistaDrive.cabe(loja) else "dt_sem_rua")
+	var texto := Tema.rotulo(Dados.t(falta) if falta != "" else Dados.t("dt_instalado_card" if tem else "dt_explica"), 17, Tema.fraco(0.75) if falta == "" else Tema.ALERTA)
+	texto.name = "DriveTexto"
+	texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_area.add_child(texto)
+	if tem:
+		return
+	var b := Tema.botao(Dados.t("dt_comprar", {"preco": "%.0f" % DriveThru.preco()}), func():
+		if loja.drive.instalar():
+			_mostrar_aba("reforma"), Vector2(520, 60))
+	b.name = "ComprarDrive"
+	b.disabled = falta != "" or Jogo.dinheiro < DriveThru.preco()
+	if not Jogo.movel_liberado(DriveThru.ID):
+		b.disabled = true
+		b.text = Dados.t("dt_nivel", {"n": Jogo.nivel_movel(DriveThru.ID)})
+	_area.add_child(b)
 
 
 ## Textura do módulo da Marin (parede_menta → a png que veio dentro do .glb), pra servir de amostra.

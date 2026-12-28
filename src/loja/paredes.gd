@@ -41,7 +41,7 @@ static func eh_porta(id: String) -> bool:
 
 
 static func eh_janela(id: String) -> bool:
-	return str(Dados.peca(id).get("script", "")) == "janela_parede"
+	return str(Dados.peca(id).get("script", "")) in ["janela_parede", "janela_drive"]
 
 
 ## Porta ou janela de comprar, mover e trocar na ferramenta de portas (a janela de entrega, não).

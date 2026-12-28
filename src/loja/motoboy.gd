@@ -55,7 +55,7 @@ func preparar(p_delivery: Delivery, p_dados: Dictionary, p_lugar: int) -> void:
 	forma.position.y = 0.85
 	alvo.add_child(forma)
 	add_child(alvo)
-	alvo.position = Delivery.LUGAR_ENTREGADOR + DISTANCIA * lugar
+	alvo.position = Delivery.LUGAR_ENTREGADOR + _ao_lado()
 	alvo.rotation.y = PI * 0.25  # olhando pra porta (a frente do modelo é o -Z)
 	corpo = Visuais.modelo("personagem", Jogo.modelo_funcionario("entregador", str(dados.get("sexo", ""))), "",
 		Vector3(0.6, 1.6, 0.6), {"cor": Color("#3A78C8")})
@@ -67,7 +67,22 @@ func preparar(p_delivery: Delivery, p_dados: Dictionary, p_lugar: int) -> void:
 
 
 func vaga_moto() -> Vector3:
-	return Delivery.PARADA_MOTO + DISTANCIA * lugar
+	return Delivery.PARADA_MOTO + _ao_lado()
+
+
+## As motos param uma do lado da outra, pra direita; com drive-thru, as que ficariam na pista dos carros vão pro outro lado.
+func _ao_lado() -> Vector3:
+	var cabem := 99
+	if delivery.loja.drive != null and delivery.loja.drive.ativo():
+		cabem = 1 + maxi(floori((PistaDrive.entrada() - PistaDrive.MEIA - 0.4 - Delivery.PARADA_MOTO.x) / DISTANCIA.x), 0)
+	return DISTANCIA * lugar if lugar < cabem else Vector3(-1.2, 0, 0) * (lugar - cabem + 1)
+
+
+## A pista do drive-thru nasceu ou mudou: quem está parado vai pro lugar certo.
+func mudar_de_vaga() -> void:
+	alvo.position = Delivery.LUGAR_ENTREGADOR + _ao_lado()
+	if viagem.is_empty() and moto.visible:
+		moto.position = Vector3(vaga_moto().x, moto.position.y, vaga_moto().z)
 
 
 func _carregar_moto(id: String) -> Node3D:

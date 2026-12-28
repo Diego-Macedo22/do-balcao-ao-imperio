@@ -370,8 +370,11 @@ func _process(delta: float) -> void:
 					return
 				# pedido que o atendente anotou e ninguém está fazendo: pega direto; sem nenhum, o delivery
 				var anotado := _proximo_pedido()
-				if anotado == null and loja.delivery != null:
-					anotado = loja.delivery.pra_cozinheiro(sabe_fazer)
+				var carro: Cliente = loja.drive.pra_cozinheiro(sabe_fazer) if loja.drive != null else null
+				if carro != null and anotado != null and float(carro.get_meta("anotado_em", 0.0)) <= float(anotado.get_meta("anotado_em", 0.0)):
+					anotado = carro  # o carro do drive-thru entra na ordem de chegada, junto com o salão
+				if anotado == null:
+					anotado = loja.pra_cozinhar_de_fora(sabe_fazer)
 				if anotado != null:
 					_pegar_pedido(anotado)
 					_tentar_cozinhar()
@@ -504,7 +507,7 @@ func _quem_espera(numero: int) -> Cliente:
 	for c in loja.esperando:
 		if is_instance_valid(c) and c.numero == numero and c.estado == "esperando":
 			return c
-	return loja.delivery.quem_recebe(numero) if loja.delivery != null else null
+	return loja.quem_recebe_de_fora(numero)
 
 
 func _pegou_da_janela(l: LanchePronto) -> void:

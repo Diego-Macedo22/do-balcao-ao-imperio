@@ -561,6 +561,11 @@ func _comanda(p: Pedido) -> Control:
 	l.clip_text = true
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(l)
+	if p.drive != "":  # de qual carro é
+		var carro := Tema.rotulo("DRIVE-THRU · " + Dados.t("dt_hud", {"cor": Dados.t("dt_cor_" + p.drive)}), 15, Color(CarroDrive.CORES[p.drive]).darkened(0.35))
+		carro.name = "Carro"
+		carro.autowrap_mode = TextServer.AUTOWRAP_OFF
+		v.add_child(carro)
 	var h := HFlowContainer.new()
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_theme_constant_override("h_separation", 2)
