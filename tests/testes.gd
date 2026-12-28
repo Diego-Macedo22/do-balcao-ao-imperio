@@ -610,6 +610,7 @@ func _teste_funcionario_sobras() -> void:
 			if c.pedido.responsavel == "":
 				c.pedido.receita = "burger"
 				c.pedido.sem.clear()
+		_voce_anota(loja)
 		aproveitou = aproveitou or f._carnes.has(sobra)
 		max_carnes = maxi(max_carnes, loja.chapa.carnes.size())
 		await get_tree().process_frame  # todo quadro: de 0,25 em 0,25 s o cozinheiro às vezes pegava o pedido antes da troca

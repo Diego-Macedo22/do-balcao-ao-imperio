@@ -1,6 +1,6 @@
 {
  "_doc": "Grupos que esperam mesa na entrada e VIPs. Gerado por fontes_dados/grupos.py.",
- "dia": 3,
+ "dia": 5,
  "por_dia": 3,
  "chance": 0.2,
  "chance_correria": 0.35,

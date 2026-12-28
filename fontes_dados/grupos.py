@@ -8,7 +8,7 @@ D = Path(__file__).resolve().parent.parent / "data"
 
 REGRAS = {
     "_doc": "Grupos que esperam mesa na entrada e VIPs. Gerado por fontes_dados/grupos.py.",
-    "dia": 3, "por_dia": 3, "chance": 0.2, "chance_correria": 0.35,
+    "dia": 5, "por_dia": 3, "chance": 0.2, "chance_correria": 0.35,
     "pesos": {"2": 3, "3": 4, "4": 4, "5": 3, "6": 3, "7": 1, "8": 1},  # quantas pessoas vêm (até onde a maior mesa aguenta)
     "acima_do_limite": 3,  # um grupo pode passar um pouco do máximo de clientes da loja
     "grande_demais": 0.1, "grande_demais_s": 25.0,  # às vezes vem um maior que qualquer mesa: vai embora sem raiva e deixa a dica

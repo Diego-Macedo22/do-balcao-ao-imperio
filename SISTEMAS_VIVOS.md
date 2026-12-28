@@ -144,3 +144,10 @@ Tudo tem comando no **Mod Menu** (Demo & Testes): Segurança, Bairro, Casa, Corr
 - **Sujeira nova no Dia 0** entra em `GuiaDiaZero.ferramenta_de` e em `DiaZero.ICONES`.
 - **Efeito ou material que aparece de repente** (partícula, realce, fantasma) ganha uma amostra em `Carregamento._olhar_em_volta`, senão trava o celular na primeira vez.
 - **O dia não termina sem avisar:** `Loja.ultima_hora` e `Loja.fecha_em`.
+
+## Grupos e VIP
+
+- **Uma recepção só** (`Loja.recepcao`): `sortear` chama no lugar de um freguês comum; as fases do grupo estão em `GrupoMesa` (chegando, esperando, seguindo, sentando, pedir, pediu, foi). Quem decide se cabe é `melhor_mesa`, contando cadeiras livres em volta.
+- **Mesa grande nova** é só um móvel com `tampo` e cadeiras em volta; `"vip": true` no catálogo reserva pros VIPs.
+- **Freguês VIP novo** entra em `fontes_dados/grupos.py`, com roupa em `RoupaGrupo`.
+- **Visor do caixa:** lê `Jogo.dinheiro` direto, então qualquer entrada ou saída aparece sem avisar ninguém. Outro modelo de caixa precisa sair sem número gravado e com o visor no mesmo lugar.

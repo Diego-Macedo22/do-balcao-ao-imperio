@@ -4,7 +4,7 @@ extends "res://tests/caso.gd"
 
 
 func provas() -> Array:
-	return [_moveis, _senta_e_pede, _limites, _mesa_so_vip, _vip_paga_mais, _equipe_recebe, _longe_sem_garcom, _desiste, _grande_demais, _sorteio, _fecha_com_turma, _cozinha_o_seu, _sem_fantasma, _cabeca_nua]
+	return [_moveis, _senta_e_pede, _limites, _mesa_so_vip, _vip_paga_mais, _equipe_recebe, _longe_sem_garcom, _desiste, _grande_demais, _sorteio, _fecha_com_turma, _cozinha_o_seu, _sem_fantasma, _cabeca_nua, _sem_bone, _visor_do_caixa, _caderninho_da_pausa]
 
 
 func _pronta(equipe: Array = [], nivel := 10) -> Loja:
@@ -284,6 +284,71 @@ func _cabeca_nua() -> void:
 			return no != null and no.visible)
 		checar(sobrou.is_empty(), "corpo %d sem chapéu fica de cabeça nua" % ap["corpo"])
 		corpo.queue_free()
+
+
+## O corpo do garçom vinha com um boné modelado na cabeça: no jogador ele sai (o do funcionário fica).
+func _sem_bone() -> void:
+	var malha: Mesh = null
+	for mi in (Visuais.modelo("personagem", "funcionario_garcom", "", Vector3(0.6, 1.7, 0.6)) as Node3D).find_children("head*", "MeshInstance3D", true, false):
+		malha = (mi as MeshInstance3D).mesh
+	var alto := func(m: Mesh) -> float:
+		var y := -INF
+		for su in m.get_surface_count():
+			var arr := m.surface_get_arrays(su)
+			for i in arr[Mesh.ARRAY_INDEX]:
+				y = maxf(y, arr[Mesh.ARRAY_VERTEX][i].y)
+		return y
+	var antes: float = alto.call(malha)
+	var depois: float = alto.call(Aparencia._sem_bone(malha))
+	checar(antes > depois + 0.08, "o boné do garçom sai da cabeça do jogador (%.2f -> %.2f)" % [antes, depois])
+
+
+## O visor em cima do caixa: saldo; entrou ou saiu, a quantia por 5 segundos; depois o saldo novo.
+func _visor_do_caixa() -> void:
+	var loja := await _pronta()
+	Jogo.dinheiro = 1250.0
+	await _s(6.0)
+	var v: VisorCaixa = loja.caixa.visor
+	checar(v != null and v.is_visible_in_tree() and v.texto == "1.250,00", "parado, mostra o saldo (%s)" % v.texto)
+	Jogo.receber(18.0, "vendas")
+	Jogo.receber(2.5, "gorjetas")
+	await _s(0.2)
+	checar(v.texto == "+20,50" and v.cor == VisorCaixa.COR_MAIS, "venda com gorjeta: a quantia que entrou (%s)" % v.texto)
+	await _s(4.4)
+	checar(v.texto == "+20,50", "fica uns 5 segundos")
+	await _s(0.8)
+	checar(v.texto == "1.270,50" and v.cor == VisorCaixa.COR_SALDO, "depois volta pro saldo novo (%s)" % v.texto)
+	Jogo.gastar(88.0, "compras")
+	await _s(0.2)
+	checar(v.texto == "-88,00" and v.cor == VisorCaixa.COR_MENOS, "gastou: o que saiu (%s)" % v.texto)
+	await _s(5.2)
+	checar(v.texto == "1.182,50", "e volta pro saldo (%s)" % v.texto)
+	# comprando no computador: soma tudo e só começa a contar quando você sai de lá
+	loja.abrir_computador()
+	await _s(0.6)
+	Jogo.gastar(30.0, "compras")
+	await _s(3.0)
+	Jogo.gastar(12.5, "compras")
+	await _s(6.0)
+	loja._tela_aberta.fechar()
+	await _s(1.0)
+	checar(v.texto == "-42,50", "compras no computador: aparecem somadas quando você volta (%s)" % v.texto)
+	loja.caixa.animar_cobranca()
+	await _s(0.1)
+	checar(v.is_visible_in_tree(), "com a gaveta aberta o visor continua lá")
+	await _s(6.0)
+	checar(v.texto == "1.140,00" and v.is_visible_in_tree(), "no fim, o saldo (%s)" % v.texto)
+
+
+## Pausa -> caderninho: abre, e fechar volta pra pausa.
+func _caderninho_da_pausa() -> void:
+	var loja := await _pronta()
+	loja.abrir_pausa()
+	Caderninho.abrir(loja, "", true)
+	checar(loja._tela_aberta is TelaCaderninho, "o caderninho abre pelo menu de pausa")
+	loja._tela_aberta._on_x()
+	checar(loja._tela_aberta is TelaPausa, "e o ✕ volta pra pausa")
+	get_tree().paused = false
 
 
 func _tirar(loja: Loja, o: ObjetoLoja) -> void:

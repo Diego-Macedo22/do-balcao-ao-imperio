@@ -351,7 +351,7 @@ func sentar(g: GrupoMesa, mesa: ObjetoLoja) -> bool:
 		c.ir_sentar()
 	g.mesa = mesa
 	g.mudar("sentando")
-	Visuais.tocar("confirmar", -6.0)
+	Visuais.tocar("encaixe_bom", -6.0)
 	return true
 
 

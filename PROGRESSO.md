@@ -1,6 +1,6 @@
 # Progresso: Simulator Universe
 
-Última atualização: 28/12/2026, versão 0.12.2 (o que travou quem jogou pela primeira vez no celular; na 0.12.1, vó, tio e caixa de pizza da Duet; na 0.12.0, conversas com escolha no balcão e o resto da branch `practical-ptolemy`, ver `SISTEMAS_VIVOS.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
+Última atualização: 28/12/2026, versão 0.13.0 (grupos que esperam mesa, salão VIP, cozinheiro que pega o que você anotou, telas de passagem novas e visor do caixa; na 0.12.2, o que travou quem jogou pela primeira vez no celular; na 0.12.1, vó, tio e caixa de pizza da Duet; na 0.12.0, conversas com escolha no balcão e o resto da branch `practical-ptolemy`, ver `SISTEMAS_VIVOS.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
 
 Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Só o primeiro dia foi visto num celular de verdade, na 0.10.1 (ver "Problemas conhecidos").
 
@@ -16,6 +16,7 @@ Menu → **Demo & Testes** → escolha o negócio (ou "Rede completa"). Dentro d
 | Missão, evento, figurinha | Mods → Missões e eventos |
 | Outro ramo, filial, dinheiro, nível | Mods → Negócios, Economia, Progressão |
 | Ladrão, Bigode, fiado, casa, correio, embalagem, rede | Mods → a categoria de cada um |
+| Grupo esperando mesa, freguês VIP | Mods → Pessoas |
 | Fachada e marca | Computador → Minha Rede → Fachada e marca |
 | Começo da carreira | Menu → Novo jogo |
 
@@ -32,6 +33,7 @@ O Demo & Testes grava em `user://laboratorio.json`, nunca no arquivo da carreira
 | Fiado, apelidos, amizade, boatos | x | x | x | `src/bairro/` |
 | Conversas com escolha no balcão, cafezinho, satisfação a quem espera | x | x | x | `src/bairro/conversas.gd`, `fontes_dados/conversas.py` |
 | Turmas de 2 ou 3 | x | x | x | `src/cliente/turma.gd` |
+| Grupos de até 8 que esperam você levar à mesa; mesa e fregueses VIP | x | x | x | `src/cliente/recepcao.gd`, `grupo_mesa.gd`, `fontes_dados/grupos.py` |
 | Lousa de amanhã, preço que a reputação sustenta, fim do dia explicado | x | x | x | `src/core/lousa.gd`, `src/ui/tela_balanco.gd` |
 | Cópia de segurança do save | x | x |  | `src/core/jogo.gd` |
 | Casa do personagem: quatro moradias | x | x | x | `src/casa/` |
@@ -212,6 +214,24 @@ Relato do Diego: com equipe contratada, sair pra longe deixava pedidos sem fazer
 - **Pedido sem dono** volta pro quadro (`Loja._acudir_pedidos`).
 - **Fim do dia:** com você longe, quem não tem mais como ser atendido desiste; com você na loja ninguém é dispensado, e a porta oferece "Fechar assim mesmo", com confirmação. O entregador faz hora extra se tem pedido na cozinha.
 
+## Grupos, VIP e telas de passagem (0.13.0)
+
+Pedido do Diego de 28/12, com duas fotos do celular. Conferido no computador; nada no celular ainda.
+
+- **Cozinheiro parado, "fantasma" anotando.** O pedido que o jogador anotava ficava preso no nome dele e o cozinheiro só pegava os outros; e, sem atendente, a própria equipe anotava no balcão com você na loja. Agora o cozinheiro pega o que você anotou, a não ser que você já esteja fazendo; ninguém anota no seu lugar com você na loja; se um colega cobre o balcão porque você saiu, um aviso diz quem foi. Se ele não sabe fazer o prato, avisa uma vez. O delivery espera você por 6 s (eram 25).
+- **Chapéu velho.** Sem chapéu escolhido, a cabeça fica nua. O corpo do garçom tinha um boné modelado na própria cabeça: `Aparencia._sem_bone` tira no jogador e deixa no funcionário.
+- **Grupos.** `Recepcao`: famílias, amigos, colegas de trabalho e aniversários (2 a 8 pessoas) chegam, param na entrada e dizem quantas são. Aperte nelas, elas te seguem, aperte na mesa marcada no chão; depois anote na mesa. Precisa de mesa livre com cadeira pra todos; sem isso esperam, perdem a paciência e vão embora. Começam no dia 5 (depois das visitas da família), até 3 por dia; de vez em quando vem um maior que qualquer mesa, que vai embora sem raiva e deixa a dica. Garçom ou atendente recebe se você estiver longe. O balcão continua igual.
+- **Móveis:** mesa de família (6 lugares, nível 2), mesa grande (8, nível 4), mesa VIP de mármore (4 ou 5, nível 5) e cadeira VIP.
+- **VIP:** quatro turmas (a magnata com o assessor, o artista com a equipe, uma família de 4 e uma realeza de 5), a partir do dia 5, só aceitam a mesa VIP, pedem os pratos mais caros, pagam 1,8 vez o preço, dão gorjeta maior e mexem mais na reputação.
+- **Telas de passagem:** arte nova em `fontes_blender/estudio/transicoes.py`. Placa de madeira que desce por cordas (abrir, última hora, fechar, fim, nível, meta, primeiro cliente), toldo que cobre a tela, calendário com a lanchonete em miniatura e você na calçada (`CenaLoja`), balanço em três colunas com a conta numa notinha. A arte antiga saiu de `assets/ui/transicao` e `assets/ui/vinhetas`; está no histórico do git.
+- **Visor do caixa** (`VisorCaixa`): mostra o saldo; entrou ou saiu dinheiro, mostra a quantia por 5 s e volta pro saldo novo. Compras no computador somam e aparecem quando você fecha a tela. Só no modelo da lanchonete: o caixa das lojas de prateleira tem outro desenho.
+
+- **Caderninho pelo menu de pausa** não abria (faltava uma função); achado pelo `teste_macaco`.
+
+Rodada de 28/12: `tests/rodar.sh` 2456/2456 e Dia 0 74/74 nas três câmeras; `teste_grupos` 72, `teste_equipe` 71, `teste_colegas`, `teste_ajuda`, `teste_conversas`, `teste_sem_voce` (11 casos e 2 sorteios), `teste_primeiro_dia` (6 dias, agora com o robô levando grupo à mesa), `teste_clientes_presos` 91, `teste_seguranca` 88, `teste_embalagem`, `teste_pizza` e `teste_bairro` sem falha. Do `teste_varejo`, só `_balanco` e `_telas_cabem`.
+
+Teste: `tests/teste_grupos.tscn -- <prova>`. Fotos: `tests/prints_grupos.tscn -- <pasta> [moveis|chapeus|grupo|vip|vinhetas|dia|balanco|evento|visor]`.
+
 ## O que travou quem jogou pela primeira vez (0.12.2)
 
 Do teste de 28/12 no Redmi Note 12. Tudo isto passa em `tests/teste_ajuda.tscn` (I, T, V no computador; nada no celular ainda).
@@ -235,7 +255,7 @@ Achado por um robô que aperta tudo sem parar, nos cinco ramos, com virada de di
 
 ## Próximos passos
 
-1. Repetir o primeiro dia no mesmo celular com a 0.12.2, e anotar FPS por ramo.
+1. Repetir o primeiro dia no mesmo celular com a 0.13.0, e anotar FPS por ramo (e se um grupo de 8 sentado derruba o FPS).
 2. Jogar uma carreira longa e acertar o dinheiro dos sistemas novos.
 3. Visita de amigos em casa e aba do caderninho no computador.
 4. Um ramo novo só com motores prontos: papelaria ou bicicletaria.

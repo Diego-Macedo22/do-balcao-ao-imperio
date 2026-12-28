@@ -289,3 +289,22 @@ func _ver_evento() -> void:
 	await _tempo(1.0)
 	await _print("evento")
 	loja.queue_free()
+
+
+func _ver_visor() -> void:
+	var loja := await _dia_vivido()
+	var cx: Node3D = loja.caixa
+	loja.hud.visible = false
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.fov = 40.0
+	cam.current = true
+	for d in [["saldo", 0.0, 1.0], ["mais", 20.5, 1.0], ["menos", -1288.0, -1.0]]:
+		Jogo.dinheiro += d[1]
+		await _tempo(0.3)
+		cam.global_position = cx.global_position + Vector3(0.35, 0.95, 1.5 * d[2])
+		cam.look_at(cx.global_position + Vector3(0, 0.5, 0))
+		cam.current = true
+		await _print("visor_" + d[0])
+		await _tempo(5.5)
+	loja.queue_free()

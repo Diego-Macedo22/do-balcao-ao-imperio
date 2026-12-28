@@ -383,6 +383,15 @@ func _trabalhar() -> void:
 		var chao := loja.sujeiras.filter(func(s): return is_instance_valid(s) and not s.eh_mancha())
 		alvo = chao[0] if not chao.is_empty() else loja.suporte_vassoura
 	elif j.mao_vazia():
+		var r: Recepcao = loja.recepcao
+		for g: GrupoMesa in r.grupos:  # grupo na porta: chama, leva até a mesa marcada e anota lá
+			if g == r.conduzindo:
+				alvo = r.melhor_mesa(g)
+			elif g.fase == "pedir" or (g.fase == "esperando" and not g.grande_demais and r.melhor_mesa(g) != null):
+				alvo = g.lider()
+			if alvo != null:
+				await _fazer(alvo)
+				return
 		for c: Cliente in loja.clientes:
 			if c.estado == "balcao" and c.chegou() and c.pedido.responsavel == "":
 				alvo = c
@@ -519,6 +528,8 @@ func _ir_ate(a: Node3D) -> void:
 			if not is_instance_valid(a):
 				return
 			if j.alvo == a or (j.alvo != null and a.is_ancestor_of(j.alvo)):
+				return
+			if j.alvo is Recepcao.AlvoMesa and (j.alvo as Recepcao.AlvoMesa).mesa == a:  # levando um grupo, a mira devolve a mesa por aqui
 				return
 
 
