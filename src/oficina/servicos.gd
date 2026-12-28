@@ -160,7 +160,7 @@ static func terminar(t: Dictionary) -> float:
 	var paga := valor(id, n)
 	estado()["feitos"][id] = feitos(id) + 1
 	Jogo.contar("servicos")
-	Jogo.ganhar_xp(int(servico(id).get("xp", 18)) + (8 if n == "perfeito" else 0))
+	Progressao.ganhar("servico", 1, "", float(servico(id).get("xp", 18)) * {"perfeito": 1.5, "bom": 1.1, "torto": 0.6}[n])
 	Eventos.servico_feito.emit(id, n)
 	if estrelas(id) > antes:
 		Eventos.avisar(Dados.t("of_pratica", {"nome": nome(id), "n": estrelas(id)}), "bom")

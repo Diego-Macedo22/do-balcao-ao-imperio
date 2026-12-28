@@ -238,6 +238,7 @@ func interagir(j: Jogador) -> void:
 		if ing != "":
 			j.usar_caixa(ing)
 			Jogo.repor_estacao(ing)
+			Progressao.ganhar("repor_estacao")
 			Visuais.tocar("repor")
 	elif j.segura("carne") and Pratos.DA_ESPERA.has(str(j.segurando.get("ingrediente", ""))):
 		var item := j.esvaziar_mao()  # salsicha: espera no potinho, você solta no pão lá de cima
@@ -412,6 +413,7 @@ func cortar() -> void:
 			extra += 1
 		Jogo.precortado[ing] = int(Jogo.precortado.get(ing, 0)) + 1 + extra
 		Jogo.contar("precortes")
+		Progressao.ganhar("precorte")
 		Eventos.avisar(Dados.t("aviso_precortado", {"n": 1 + extra, "ing": Dados.nome_ingrediente(ing).to_lower()}), "bom")
 	else:
 		_empilhar(ing)

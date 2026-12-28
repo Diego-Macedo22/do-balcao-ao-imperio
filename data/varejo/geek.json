@@ -24,7 +24,7 @@
     "cartas": {"nivel": 4, "preco": 0, "cor": "#F28C28"},
     "colecao": {"nivel": 5, "preco": 400, "cor": "#1FA9A6"},
     "tabuleiro": {"nivel": 6, "preco": 600, "cor": "#3F7D4E"},
-    "cosplay": {"nivel": 7, "preco": 700, "cor": "#E0408F"},
+    "cosplay": {"nivel": 6, "preco": 700, "cor": "#E0408F"},
     "miniaturas": {"nivel": 8, "preco": 800, "cor": "#8A6B4F"}
   },
   "tipos": {
@@ -119,7 +119,7 @@
     "bottons_raposa": {"nome": "Bottons Raposa-Lua", "tipo": "bottons", "marca": "caneco", "setor": "colecao", "nivel": 5, "qual": 1, "custo": 13, "preco": 22, "cores": [["#7A55D8", "#F2ECFF"]], "tags": ["presente"], "publico": "todos", "peso": 6, "lote": 6},
     "globo_vila_nevoa": {"nome": "Globo de Vila Névoa", "tipo": "globo_neve", "marca": "prateleira", "setor": "colecao", "nivel": 6, "qual": 2, "custo": 85, "preco": 129, "cores": [["#3E2E5E", "#9BE04A"]], "tags": ["presente", "suspense"], "publico": "adulto", "peso": 3, "lote": 3},
     "luminaria_raposa": {"nome": "Luminária Raposa-Lua", "tipo": "luminaria_lua", "marca": "caneco", "setor": "colecao", "nivel": 6, "qual": 2, "custo": 92, "preco": 139, "cores": [["#FFE9A8", "#7A55D8"]], "tags": ["presente", "recarregavel"], "publico": "todos", "peso": 4, "lote": 3},
-    "estatua_marola": {"nome": "Marola na Onda, 1:4", "tipo": "estatua", "marca": "prateleira", "setor": "colecao", "nivel": 7, "qual": 3, "custo": 641, "preco": 890, "cores": [["#1FA9A6", "#FF6F59"]], "tags": ["edicao_limitada", "pintado_mao"], "publico": "adulto", "peso": 2, "lote": 1},
+    "estatua_marola": {"nome": "Marola na Onda, 1:4", "tipo": "estatua", "marca": "prateleira", "setor": "colecao", "nivel": 6, "qual": 3, "custo": 641, "preco": 890, "cores": [["#1FA9A6", "#FF6F59"]], "tags": ["edicao_limitada", "pintado_mao"], "publico": "adulto", "peso": 2, "lote": 1},
     "estatua_dourada": {"nome": "Marola Dourada, 1:4", "tipo": "estatua", "marca": "prateleira", "setor": "colecao", "nivel": 10, "qual": 3, "custo": 1073, "preco": 1490, "cores": [["#E2B54A", "#26252E"]], "tags": ["edicao_limitada", "pintado_mao"], "publico": "adulto", "peso": 1, "lote": 1},
     "ilha_dos_bodes": {"nome": "Ilha dos Bodes", "tipo": "jogo_grande", "marca": "dado_doido", "setor": "tabuleiro", "nivel": 6, "qual": 2, "custo": 118, "preco": 179, "cores": [["#3F7D4E", "#F2C04A"]], "tags": ["estrategia"], "publico": "todos", "peso": 6, "lote": 3},
     "trem_da_serra": {"nome": "Trem da Serra", "tipo": "jogo_grande", "marca": "dado_doido", "setor": "tabuleiro", "nivel": 6, "qual": 2, "custo": 151, "preco": 219, "cores": [["#C0392B", "#F4EBDD"]], "tags": ["estrategia"], "publico": "todos", "peso": 5, "lote": 3},
@@ -129,8 +129,8 @@
     "dados_estelares": {"nome": "Dados Estelares", "tipo": "dados_rpg", "marca": "dado_doido", "setor": "tabuleiro", "nivel": 6, "qual": 1, "custo": 30, "preco": 49, "cores": [["#3B4FB8", "#F2C04A"], ["#C0392B", "#F7F5F0"], ["#2E9E74", "#F7F5F0"]], "tags": ["sorte"], "publico": "adulto", "peso": 5, "lote": 3},
     "regras_pedravale": {"nome": "Pedravale RPG: Livro do Mestre", "tipo": "livro_regras", "marca": "dado_doido", "setor": "tabuleiro", "nivel": 7, "qual": 2, "custo": 105, "preco": 159, "cores": [["#7C2F3A", "#E2B54A"]], "tags": ["capa_dura", "cooperativo"], "publico": "adulto", "peso": 4, "lote": 6},
     "quebra_mares": {"nome": "Quebra-cabeça Marés, 1000 peças", "tipo": "quebra_cabeca", "marca": "dado_doido", "setor": "tabuleiro", "nivel": 6, "qual": 1, "custo": 55, "preco": 89, "cores": [["#1FA9A6", "#FF6F59"]], "tags": ["pra_familia"], "publico": "todos", "peso": 4, "lote": 3},
-    "camiseta_marola": {"nome": "Camiseta Marola", "tipo": "camiseta_geek", "marca": "agulha", "setor": "cosplay", "nivel": 7, "qual": 1, "custo": 49, "preco": 79, "cores": [["#1FA9A6", "#FFE14D"], ["#26252E", "#FF6F59"]], "tags": ["algodao"], "publico": "adulto", "peso": 6, "lote": 5},
-    "camiseta_quindim": {"nome": "Camiseta Quindim", "tipo": "camiseta_geek", "marca": "agulha", "setor": "cosplay", "nivel": 7, "qual": 1, "custo": 49, "preco": 79, "cores": [["#F4B62A", "#263B73"], ["#F7F5F0", "#E8443A"]], "tags": ["algodao"], "publico": "adulto", "peso": 6, "lote": 5},
+    "camiseta_marola": {"nome": "Camiseta Marola", "tipo": "camiseta_geek", "marca": "agulha", "setor": "cosplay", "nivel": 6, "qual": 1, "custo": 49, "preco": 79, "cores": [["#1FA9A6", "#FFE14D"], ["#26252E", "#FF6F59"]], "tags": ["algodao"], "publico": "adulto", "peso": 6, "lote": 5},
+    "camiseta_quindim": {"nome": "Camiseta Quindim", "tipo": "camiseta_geek", "marca": "agulha", "setor": "cosplay", "nivel": 6, "qual": 1, "custo": 49, "preco": 79, "cores": [["#F4B62A", "#263B73"], ["#F7F5F0", "#E8443A"]], "tags": ["algodao"], "publico": "adulto", "peso": 6, "lote": 5},
     "camiseta_raposa": {"nome": "Camiseta Raposa-Lua", "tipo": "camiseta_geek", "marca": "agulha", "setor": "cosplay", "nivel": 7, "qual": 2, "custo": 59, "preco": 95, "cores": [["#7A55D8", "#F2ECFF"], ["#26252E", "#7A55D8"]], "tags": ["algodao", "estiloso"], "publico": "adulto", "peso": 5, "lote": 5},
     "capa_marola": {"nome": "Capa da Capitã", "tipo": "capa_cosplay", "marca": "agulha", "setor": "cosplay", "nivel": 7, "qual": 2, "custo": 112, "preco": 169, "cores": [["#FF6F59", "#1FA9A6"], ["#3E2E5E", "#9BE04A"]], "tags": ["estiloso"], "publico": "adulto", "peso": 4, "lote": 5},
     "jaqueta_zumbido": {"nome": "Jaqueta do Esquadrão", "tipo": "jaqueta_piloto", "marca": "agulha", "setor": "cosplay", "nivel": 8, "qual": 3, "custo": 241, "preco": 349, "cores": [["#F28C28", "#2B2A33"]], "tags": ["estiloso"], "publico": "adulto", "peso": 3, "lote": 5},

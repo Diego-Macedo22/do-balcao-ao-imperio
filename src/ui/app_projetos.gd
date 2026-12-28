@@ -60,5 +60,8 @@ static func _numeros(id: String) -> Dictionary:
 		"campanha": return {"p": roundi((float(c["movimento"]) - 1.0) * 100.0), "n": int(c["dias"])}
 		"academia": return {"p": roundi((1.0 - float(c["curso_preco"])) * 100.0), "g": roundi((float(c["curso_ganho"]) - 1.0) * 100.0)}
 		"bigode": return {"nome": Dados.t("rival_nome"), "v": AppKit.dinheiro(float(c["por_dia"]))}
+		"solar": return {"p": roundi((1.0 - float(c["luz"])) * 100.0)}
+		"transportadora": return {"p": roundi(float(c["desconto"]) * 100.0)}
+		"fidelidade": return {"p": roundi(float(c["paciencia"]) * 100.0), "g": roundi(float(c["gorjeta"]) * 100.0)}
 		"diretoria": return {"n": int(c["gerentes"]), "p": roundi((float(c["movimento"]) - 1.0) * 100.0)}
 	return {}

@@ -99,6 +99,7 @@ func interagir(j: Jogador) -> void:
 	elif j.segura("pacote"):
 		if int(j.segurando["id"]) == int(pacote["id"]):
 			j.esvaziar_mao()
+			ajudou_jogador = true
 			retirou(0.8)
 		else:
 			_notas.append(2.5)
@@ -142,7 +143,9 @@ func _despedir(capricho: float, texto: String) -> void:
 	for n in _notas:
 		base = minf(base, float(n) + 0.8)
 	var nota := clampf(base - (1.0 - clampf(nota_espera(), 0.0, 1.0)) * 1.3 + 0.1 * (loja.charme_estrelas() - 2.0), 0.5, 5.0)
-	Jogo.registrar_atendimento(nota)
+	Jogo.registrar_atendimento(nota, ajudou_jogador)
+	if ajudou_jogador:
+		Progressao.ganhar("balcao_postal")
 	Jogo.contar("atendidos")
 	Mercadoria.hoje()["clientes"] = int(Mercadoria.hoje()["clientes"]) + 1
 	(Jogo.registro.get("clientes", []) as Array).append({"nome": "#%d %s" % [numero, nome_perfil()], "nota": snappedf(nota, 0.1), "gorjeta": 0.0, "texto": texto})

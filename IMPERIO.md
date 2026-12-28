@@ -4,7 +4,7 @@ Operação World Domination (25/12/2026). Protótipo jogável: dá pra comprar u
 toca, ir até lá, voltar e ver o que aconteceu. Este arquivo diz o que existe, como as peças se ligam, o que foi testado e
 o que falta.
 
-**Pra testar rápido:** no menu, **Demo: o império** (nível 15, tudo liberado, dinheiro na conta, uma filial aberta
+**Pra testar rápido:** no menu, **Demo: o império** (nível 25, tudo liberado, dinheiro na conta, uma filial aberta
 com gerente, quatro andares e uma loja de esportes cheia no terreno do Centro mais perto da matriz).
 
 ## Como se joga
@@ -12,8 +12,8 @@ com gerente, quatro andares e uma loja de esportes cheia no terreno do Centro ma
 1. **Terreno.** No computador, **Casa Nova** mostra o mapa da cidade com um pino por lote, filtro por bairro, área, preço,
    movimento e quanto a freguesia gasta. Na rua, cada lote tem uma placa com o mesmo preço: chegando perto, o botão de
    ação abre a mesma ficha. À vista ou financiado (30% de entrada). "Traçar rota" põe a seta na tela até lá.
-2. **Obra.** Quatro portes: lanchonete (nível 5, 1 dia), restaurante (nível 6, 2 dias), casarão (nível 8, 3 dias, já com
-   o andar de cima) e palacete (nível 13, 4 dias, três andares). Prédio maior chama mais gente e custa mais por dia; casarão
+2. **Obra.** Cinco portes: lanchonete (nível 5, 1 dia), restaurante (nível 6, 2 dias), casarão (nível 8, 3 dias, já com
+   o andar de cima), palacete (nível 13, 4 dias, três andares) e imperial (nível 20, 5 dias, quatro andares). Prédio maior chama mais gente e custa mais por dia; casarão
    e palacete pedem duas pessoas na cozinha e duas no salão. O lote vira canteiro e, no dia certo, a filial abre com a fachada dela na rua.
 3. **Viagem.** Pela porta da filial ou por **Minha Rede → Ir pra lá**, **a qualquer hora do dia** e com as mãos vazias. Você chega
    com a loja funcionando: gente na fila e nas mesas, equipe trabalhando, o caixa e o estoque do dia até ali. A loja que
@@ -25,7 +25,8 @@ com gerente, quatro andares e uma loja de esportes cheia no terreno do Centro ma
 5. **Banco Ameixa.** Um cofre só pra todas as lojas (`Jogo.dinheiro`), um empréstimo simples com o total escrito antes de
    assinar, quitação antecipada e uma lista do que entrou e saiu. Sem transferência, multa, nome sujo nem investimento.
 6. **Projetos** (Minha Rede → Projetos): investimentos da empresa inteira, do nível 9 em diante.
-7. **Caminho** (Minha Rede → Caminho): o que cada nível libera, do 1 ao 15.
+7. **Caminho** (Minha Rede → Caminho): a evolução da loja em que você está, com metas, recompensas do 1 ao 25, especialidades e
+   histórico. Regras em `PROGRESSAO_XP.md`.
 
 ## Níveis
 
@@ -45,6 +46,13 @@ com gerente, quatro andares e uma loja de esportes cheia no terreno do Centro ma
 | 13 | **Palacete**: porte novo, três andares, 80% mais movimento |
 | 14 | **Sociedade com o Seu Bigode**: acabam promoção e boato, R$ 300 por dia na conta |
 | 15 | **Sede do império**: gerentes com 20 pontos a mais e 20% mais gente em toda loja; coroa, estátua de ouro, 30 filiais |
+| 16 | **Energia solar**: conta de luz pela metade em toda loja |
+| 18 | **Torre Tech, Torre Geek e Magazine**: lojas de três andares |
+| 19 | **Transportadora própria**: toda compra 8% mais barata |
+| 20 | **Imperial**: restaurante de quatro andares |
+| 22 | **Clube de fidelidade**: 10% mais paciência e 15% mais gorjeta em toda loja |
+
+O que é da empresa abre pelo melhor nível entre as unidades. Cada unidade tem o próprio XP e nível (`PROGRESSAO_XP.md`).
 
 ### Quanto rende por dia (simulado)
 
@@ -60,14 +68,14 @@ Média de 5 sortes × 30 dias, filial no terreno mais barato, gerente e equipe c
 A campanha (R$ 250) quase não ajuda loja pequena com equipe no limite: a decisão é onde anunciar. Antes desta medição o
 casarão lucrava menos que a lanchonete, porque o porte só aumentava as contas; agora ele também atrai (`atrai`).
 
-Números em `data/imperio.json` (sistemas, bairros, portes, simulação, banco) e `data/progressao.json` (XP, agora até o 15).
+Números em `data/imperio.json` (sistemas, bairros, portes, simulação, banco) e `data/progressao.json` e `data/evolucao.json` (XP e níveis, até o 25).
 
 ## Arquitetura
 
 - **`Imperio`** (`src/core/imperio.gd`, estático, estado em `Jogo.imperio`): terrenos, obras, unidades. O jogador está
   sempre em UMA unidade: os campos de `Imperio.CAMPOS` no `Jogo` (dinheiro, estoque, equipe, layout, obra...) são os dela.
   As outras ficam guardadas em `unidades[id].estado`. Por isso o resto do jogo não precisou saber que existe filial.
-  Nível, XP, receitas e conquistas são da empresa.
+  Nível, XP e histórico são de cada unidade; receitas e conquistas, da empresa.
 - **`Imperio.trocar(id)`** guarda uma e abre a outra; **`Viagem`** (`src/ui/viagem.gd`) refaz a `Loja` por trás da cortina.
 - **A loja nunca sai da origem do mundo.** É a cidade que se encaixa em volta do terreno dela (`Cidade.definir_origem`).
   Coisa medida a partir da matriz passa por `Cidade.da_matriz()` (o prédio do Bigode, o mapa).

@@ -85,6 +85,7 @@ static func abrir_rota(d: String) -> bool:
 	if rotas().has(d) or motivo(destino(d)) != "" or not Jogo.gastar(float(destino(d)["preco"]), "melhorias"):
 		return false
 	estado()["rotas"].append(d)
+	Progressao.ganhar("abrir_setor", 1, "rota_" + d)
 	return true
 
 
@@ -99,6 +100,7 @@ static func comprar_equip(id: String) -> bool:
 	if tem_equip(id) or motivo(q) != "" or not Jogo.gastar(float(q["preco"]), "melhorias"):
 		return false
 	estado()["equip"].append(id)
+	Progressao.ganhar("desbloquear", 1, "cor_" + id, Progressao.xp_de_desbloquear(float(q["preco"])))
 	return true
 
 
@@ -113,6 +115,7 @@ static func comprar_veiculo(id: String) -> bool:
 	for v: Dictionary in cfg()["veiculos"]:
 		if str(v["id"]) == id and str(estado()["veiculo"]) != id and motivo(v) == "" and Jogo.gastar(float(v["preco"]), "melhorias"):
 			estado()["veiculo"] = id
+			Progressao.ganhar("desbloquear", 1, "veiculo_" + id, Progressao.xp_de_desbloquear(float(v["preco"])))
 			return true
 	return false
 
@@ -294,6 +297,7 @@ static func despachar() -> int:
 
 
 static func _viajar(p: Dictionary, rota: String) -> void:
+	Progressao.serviu("rota_" + rota)
 	por(p, "viagem", rota)
 	p["etapa"] = "viagem"
 	p["chega"] = dia() + int(destino(rota)["dias"]) - (1 if p["expresso"] and int(destino(rota)["dias"]) > 1 else 0)

@@ -82,6 +82,7 @@ func interagir(j: Jogador) -> void:
 		var id := str(j.esvaziar_mao().get("id", ""))
 		if Fornecedores.guardar(id):
 			Visuais.tocar("repor", -2.0)
+			Progressao.ganhar("guardar_caixa")
 			Eventos.avisar(Dados.t("vj_guardou_caixa", {"n": Mercadoria.ocupado(), "t": Mercadoria.capacidade()}), "bom")
 		return
 	if j.segura("mercadoria"):

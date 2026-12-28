@@ -111,6 +111,8 @@ static func _somar_xp(d: Dictionary, qtd: int, tarefas: int, aviso: bool) -> boo
 		subiu = true
 		d["nivel"] = n
 		anotar(d, "nivel", {"n": n})
+		if Jogo.funcionarios.any(func(f): return is_same(f, d)):  # é da casa (candidato e rival não contam)
+			Progressao.ganhar("funcionario_nivel", 1, "%s_%d" % [str(d.get("id", "")), n])
 	d["xp"] = xp
 	d["nivel"] = n
 	if subiu and aviso:
@@ -329,6 +331,8 @@ static func virar_dia(lista: Array) -> void:
 				var mais := ganho_curso(d, id, str(tr["curso"]))
 				d["atributos"][id] = float(d["atributos"][id]) + mais
 				d["treinos"] = int(d.get("treinos", 0)) + 1
+				Progressao.ganhar("curso_concluido")
+				Progressao.contar("cursos")
 				d["treino"] = {}
 				anotar(d, "treino", {"hab": id, "n": int(roundf(mais))})
 				Eventos.avisar(Dados.t("aviso_func_treinou", {"nome": str(d.get("nome", "")), "hab": Dados.t("atr_" + id), "n": int(roundf(mais))}), "bom")
@@ -381,7 +385,7 @@ static func progresso(d: Dictionary) -> float:
 
 ## Multiplica o tempo de tudo que ele faz (menor = mais rápido).
 static func mult_tempo(d: Dictionary) -> float:
-	var m := 1.0 - _c("rapidez_por_nivel", 0.03) * (nivel(d) - 1)
+	var m := (1.0 - _c("rapidez_por_nivel", 0.03) * (nivel(d) - 1)) * (1.0 - Progressao.bonus("equipe"))
 	var f := felicidade(d)
 	if f >= _c("feliz_a_partir", 70.0):
 		m *= _c("mult_feliz", 0.92)

@@ -95,7 +95,7 @@ func _canteiro(lote: Node3D, id: String) -> void:
 func _predio(lote: Node3D, id: String) -> void:
 	var u := Imperio.unidade(id)
 	var porte := str(u.get("porte", "lanchonete"))
-	var larg: float = {"lanchonete": 9.4, "restaurante": 11.4, "casarao": 14.0, "palacete": 14.0}.get(porte, 9.4)
+	var larg: float = {"lanchonete": 9.4, "restaurante": 11.4, "casarao": 14.0, "palacete": 14.0, "imperial": 14.0}.get(porte, 9.4)
 	var neg := Imperio.negocio(id)
 	if neg.eh_varejo():
 		larg = 9.4 + 2.2 * neg.portes().find(porte)
@@ -114,8 +114,8 @@ func _predio(lote: Node3D, id: String) -> void:
 			(mi as GeometryInstance3D).visibility_range_end = VISTA_PREDIO
 		_corpo_e_nome(lote, id, larg, andares, Vector3(0, 2.86 * pr.scale.y, 7.36))
 		return
-	lote.add_child(_malha("predio_%s_%d_%s" % [porte, andares, tinta], _malha_predio.bind(larg, andares, cor, porte == "palacete"), VISTA_PREDIO))
-	_corpo_e_nome(lote, id, larg, andares, LETREIRO_NOBRE if porte == "palacete" else Vector3(0, 2.86, 7.36))
+	lote.add_child(_malha("predio_%s_%d_%s" % [porte, andares, tinta], _malha_predio.bind(larg, andares, cor, porte in ["palacete", "imperial"]), VISTA_PREDIO))
+	_corpo_e_nome(lote, id, larg, andares, LETREIRO_NOBRE if porte in ["palacete", "imperial"] else Vector3(0, 2.86, 7.36))
 
 
 func _corpo_e_nome(lote: Node3D, id: String, larg: float, andares: int, onde: Vector3) -> void:

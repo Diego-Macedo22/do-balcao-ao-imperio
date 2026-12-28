@@ -8,6 +8,7 @@ const PASSO := 0.25
 const VER_GENTE := 80.0  # m: mais longe que isso a pessoa é só o pino
 const VER_FIGURINHA := 45.0
 const PEGAR := 1.7
+const LUGAR_PERTO := 12.0  # da entrada: já conta como visita
 const LONGE_DA_LOJA := 40.0  # o evento espera o jogador voltar
 
 const EVENTOS := {
@@ -87,6 +88,8 @@ func passo(dt: float) -> void:
 	_conta += 1
 	if _conta % 2 == 0:
 		_passo_figurinhas(eu)
+	if _conta % 5 == 0:
+		_passo_lugares(eu)
 	cartao.atualizar()
 
 
@@ -278,6 +281,20 @@ func abrir_missoes() -> void:
 
 # --- Figurinhas -----------------------------------------------------------------------------------
 
+## Conhecer a cidade: chegar pela primeira vez na porta de um lugar do mapa (praça, estádio, praia...) vale XP.
+func _passo_lugares(eu: Vector3) -> void:
+	if loja.cidade == null:
+		return
+	for l: Dictionary in MapaCidade.dados()["lugares"]:
+		if Progressao.ja_pagou("lugar_novo", str(l["id"])):
+			continue
+		var q := MapaCidade.para_o_mundo(Vector2(l["entrada"][0], l["entrada"][1]), loja)
+		if Vector2(q.x - eu.x, q.z - eu.z).length() < LUGAR_PERTO:
+			Progressao.ganhar("lugar_novo", 1, str(l["id"]))
+			Eventos.avisar(Dados.t("evo_lugar_novo", {"nome": Dados.t("mapa_l_" + str(l["nome"]))}), "bom")
+			return
+
+
 func _passo_figurinhas(eu: Vector3) -> void:
 	if loja.cidade == null:
 		return
@@ -388,6 +405,7 @@ func terminar_evento(venceu: bool) -> void:
 		Eventos.avisar(Dados.t("mv_ev_venceu", {"nome": nome, "premio": Missoes.pagar(e.cfg["premio"])}), "bom")
 		Visuais.tocar("comemoracao", -4.0)
 		Jogo.contar("eventos_mundo")
+		Progressao.ganhar("evento_cidade")
 	elif e.avisa_fim:
 		Eventos.avisar(Dados.t("mv_ev_fim", {"nome": nome}), "info")
 	Eventos.mundo_mudou.emit()

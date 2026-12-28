@@ -22,6 +22,7 @@ func avisar(texto: String, tipo: String = "info") -> void:
 func avisar_retrato(texto: String, imagem: Texture2D) -> void:
 	aviso_imagem.emit(texto, imagem)
 signal xp_mudou(xp: int, nivel: int)
+signal xp_ganho(qtd: int, categoria: String, atividade: String)  # cada ganho, pro HUD mostrar perto da barra
 signal nivel_subiu(nivel: int)
 signal marco(id: String)  # momentos de vinheta: "meta" (bateu a meta do dia), "primeiro" (primeiro cliente do jogo)
 signal desbloqueio(tipo: String, id: String)  # tipo: "ingrediente" ou "equipamento"

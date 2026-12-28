@@ -122,7 +122,7 @@ static func vale_aqui(ramos: Array) -> bool:
 ## Pode aparecer hoje, nesta loja?
 static func pode(id: String) -> bool:
 	var m := def(id)
-	if m.is_empty() or not vale_aqui(m["ramos"]) or int(m["nivel"]) > Jogo.nivel or not ativa(id).is_empty():
+	if m.is_empty() or not vale_aqui(m["ramos"]) or int(m["nivel"]) > Progressao.nivel_rede() or not ativa(id).is_empty():
 		return false
 	var f: Dictionary = estado()["feitas"].get(id, {})
 	if not f.is_empty() and Jogo.dia - int(f["dia"]) < int(num("repete_dias")):
@@ -378,7 +378,7 @@ static func concluir(id: String) -> String:
 
 ## Quem está num nível mais alto ganha mais, pra missão nunca virar troco.
 static func _valor(premio: Dictionary) -> int:
-	return int(snappedf(float(premio.get("dinheiro", 0)) * (1.0 + 0.12 * (Jogo.nivel - 1)), 5.0))
+	return int(snappedf(float(premio.get("dinheiro", 0)) * (1.0 + 0.12 * (Progressao.nivel_rede() - 1)), 5.0))
 
 
 static func texto_premio(premio: Dictionary) -> String:
@@ -398,7 +398,7 @@ static func pagar(premio: Dictionary) -> String:
 	var texto := texto_premio(premio)
 	if int(premio.get("dinheiro", 0)) > 0:
 		Jogo.receber(float(_valor(premio)), "premios")
-	Jogo.ganhar_xp(int(premio.get("xp", 0)))
+	Progressao.ganhar("missao", 1, "", float(premio.get("xp", 0)))
 	if premio.has("figurinha"):
 		var faltam := figurinhas_que_faltam()
 		if not faltam.is_empty():
@@ -464,7 +464,7 @@ static func dias_da_semana() -> int:
 
 
 static func _meta_do_nivel(l: Array) -> int:
-	var n := float(Jogo.nivel)
+	var n := float(Progressao.nivel_rede())
 	var m := roundi(lerpf(l[0], l[1], clampf((n - 1.0) / 4.0, 0, 1)) if n <= 5.0 else lerpf(l[1], l[2], clampf((n - 5.0) / 5.0, 0, 1)))
 	return roundi(m / 10.0) * 10 if m >= 100 else (roundi(m / 5.0) * 5 if m >= 30 else m)  # meta grande é número redondo
 
@@ -567,6 +567,7 @@ static func ganhar_figurinha(id: String) -> bool:
 	if album().has(id) or not figurinhas().has(id):
 		return false
 	album().append(id)
+	Progressao.ganhar("figurinha", 1, id)
 	Eventos.avisar_retrato(Dados.t("mv_album_ganhou", {"nome": Dados.t("mv_fig_" + id)}), imagem(id))
 	Visuais.tocar("medalha" if ResourceLoader.exists(Visuais.caminho("sfx", "medalha")) else "comemoracao", -4.0)
 	contar("figurinha")

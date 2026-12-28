@@ -1281,7 +1281,7 @@
   "legenda_dinheiro": "[Dinheiro no caixa]",
   "legenda_nivel": "[Subiu de nível!]",
   "legenda_chiado": "[Comida chiando no fogo]",
-  "hud_teclas": "WASD andar · mouse olhar · E/clique agir · F mover móvel · O obra · C câmera · M mapa · Q soltar · H ajuda · Esc pausa",
+  "hud_teclas": "WASD andar · mouse olhar · E/clique agir · F mover móvel · O obra · C câmera · M mapa · N nível · Q soltar · H ajuda · Esc pausa",
   "hud_desempenho": "%d fps\n%d triângulos\n%d draw calls",
   "lista_e": " e ",
   "pedido_sem": "s/ {ing}",

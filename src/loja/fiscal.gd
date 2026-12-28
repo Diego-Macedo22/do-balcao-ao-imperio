@@ -118,6 +118,7 @@ func _julgar() -> void:
 	if bool(veredito["aprovado"]):
 		Jogo.reputacao = minf(Jogo.reputacao + float(c.get("rep_aprovado", 0.15)), 5.0)
 		Jogo.contar("fiscal_aprovou")
+		Progressao.ganhar("fiscal")
 		Eventos.avisar(Dados.t("fiscal_aprovado"), "bom")
 		Visuais.tocar("medalha")
 	else:

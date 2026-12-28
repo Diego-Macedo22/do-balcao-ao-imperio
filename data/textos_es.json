@@ -1835,7 +1835,7 @@
  "legenda_dinheiro": "[Dinero en la caja]",
  "legenda_nivel": "[¡Subiste de nivel!]",
  "legenda_chiado": "[Comida chisporroteando]",
- "hud_teclas": "WASD andar · ratón mirar · E/clic usar · F mover mueble · O obra · C cámara · M mapa · Q soltar · H ayuda · Esc pausa",
+ "hud_teclas": "WASD andar · ratón mirar · E/clic usar · F mover mueble · O obra · C cámara · M mapa · N nivel · Q soltar · H ayuda · Esc pausa",
  "hud_desempenho": "%d fps\n%d triángulos\n%d draw calls",
  "lista_e": " y ",
  "pedido_sem": "sin {ing}",

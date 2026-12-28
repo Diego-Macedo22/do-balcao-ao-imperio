@@ -69,6 +69,7 @@ func interagir(j: Jogador) -> void:
 		get_tree().create_timer(t).timeout.connect(func():
 			if j.segura("saco_lixo"):
 				j.esvaziar_mao()
+				Progressao.ganhar("lixo")
 				arremessar_saco(j.camera.global_position + Vector3(0, 0.2, 0)))
 		return
 	if loja.dia_zero != null:

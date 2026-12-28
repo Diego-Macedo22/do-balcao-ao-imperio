@@ -75,7 +75,7 @@ static func linha(id: String) -> Dictionary:
 
 
 static func linha_liberada(id: String) -> bool:
-	return Jogo.nivel >= int(linha(id).get("nivel", 1))
+	return Progressao.nivel_rede() >= int(linha(id).get("nivel", 1))
 
 
 static func taxa(id: String) -> float:
@@ -108,7 +108,7 @@ static func limite(id: String) -> float:
 	var l := linha(id)
 	if id == "imobiliario":
 		return float(l.get("max", 0))
-	var bruto := float(cfg().get("limite_base", 400)) + float(cfg().get("limite_por_nivel", 450)) * (Jogo.nivel - 1) \
+	var bruto := float(cfg().get("limite_base", 400)) + float(cfg().get("limite_por_nivel", 450)) * (Progressao.nivel_rede() - 1) \
 		+ float(cfg().get("limite_por_receita", 9.0)) * Imperio.receita_media()
 	for e in emprestimos():
 		if str(e["linha"]) != "imobiliario":

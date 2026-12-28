@@ -281,8 +281,7 @@ func _terminar(preso: bool) -> void:
 	var xp := 0
 	if andou > 800.0 and int(Jogo.contadores.get("asfalto_dia", -1)) != Jogo.dia:
 		Jogo.contadores["asfalto_dia"] = Jogo.dia
-		xp = 15
-		Jogo.ganhar_xp(xp)
+		xp = Progressao.ganhar("arcade", 1, "", 20.0)
 	Visuais.tocar("erro_pedido" if preso else "comemoracao", -6.0)
 	var linhas := [Dados.t("asfalto_pontos", {"n": milhar(total)}), Dados.t("asfalto_melhor_combo", {"n": melhor_combo})]
 	if novo:

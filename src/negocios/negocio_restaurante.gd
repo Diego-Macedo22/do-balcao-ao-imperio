@@ -163,6 +163,7 @@ func servir(ctx: Dictionary, de: float, ate: float) -> void:
 			perdidos += 1
 			continue
 		var prato := Imperio._sortear_prato(da_pra, cardapio, rng)
+		Progressao.serviu(prato, false)
 		for ing in cardapio[prato]["ingredientes"]:
 			Imperio._gastar_porcao(ing)
 		var paga := Jogo.preco_receita(prato)

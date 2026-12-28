@@ -125,6 +125,7 @@ static func abrir_setor(s: String) -> bool:
 	if motivo_setor(s) != "" or not Jogo.gastar(float(setor(s).get("preco", 0)), "compras"):
 		return false
 	(estado()["setores"] as Array).append(s)
+	Progressao.ganhar("abrir_setor", 1, s)
 	Eventos.imperio_mudou.emit()
 	return true
 
@@ -264,7 +265,7 @@ static func capacidade(layout: Dictionary = Jogo.layout) -> int:
 	var c := num("estoque_base", 40)
 	for e in layout.get("pecas", []):
 		c += float(Dados.peca(str(e.get("id", ""))).get("guarda", 0))
-	return int(c)
+	return int(c * (1.0 + Progressao.bonus("estoque")))
 
 
 static func valor_do_estoque() -> float:
@@ -552,6 +553,7 @@ static func recolher() -> void:
 # --- Venda ----------------------------------------------------------------------------------------
 
 static func registrar_venda(id: String, valor: float) -> void:
+	Progressao.serviu(id)
 	var v: Dictionary = estado()["vendas"]
 	if not v.has(id):
 		v[id] = {"n": 0, "valor": 0.0, "cmv": 0.0, "dias": []}

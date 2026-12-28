@@ -320,7 +320,7 @@ func _quando(id: String) -> bool:
 		"delivery": return loja.delivery.ativo() and not loja.delivery.na_cozinha().is_empty()
 		"pilotar": return j.moto != null
 		"obra": return Jogo.dia >= 2 and Jogo.fase == "fechada" and Jogo.dinheiro >= 250.0 and loja.motivo_obra() == ""
-		"melhoria": return Jogo.nivel >= 2 and _melhoria_a_mao() and loja.esperando.is_empty()
+		"melhoria": return Progressao.nivel_rede() >= 2 and _melhoria_a_mao() and loja.esperando.is_empty()
 		"cardapio": return Jogo.fase == "fechada" and loja.receitas_possiveis().size() >= 12
 		"tema": return Jogo.fase == "fechada" and Jogo.dia >= 3 and not Cardapio.temas_possiveis(loja).is_empty() and Jogo.dinheiro >= Cardapio.custo_tema() * 2.0
 		"equipe": return Jogo.dia >= 4 and Jogo.funcionarios.is_empty() and Jogo.dinheiro >= 400.0 and Jogo.fase == "fechada"

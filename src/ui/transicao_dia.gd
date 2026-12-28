@@ -36,6 +36,7 @@ static func tocar(p_loja: Node, p_meio: Callable, p_novidades: Array = [], p_dep
 	t.depois = p_depois
 	t.novidades = p_novidades
 	t.nivel_antes = p_nivel_antes
+	t.add_to_group("transicao_dia")
 	if p_loja != null and p_loja.get("ui") != null:
 		p_loja.ui.add_child(t)
 	else:
@@ -85,6 +86,7 @@ func _virar_dia() -> void:
 ## Nomes do que os níveis (de, ate] liberaram: ingredientes, melhorias e móveis.
 static func liberados_entre(de: int, ate: int) -> Array:
 	var r: Array = []
+	de = maxi(de, mini(Progressao.nivel_das_outras(), ate))  # o que a empresa já tinha por outra loja não é novidade
 	for n in range(de + 1, ate + 1):  # os sistemas primeiro: banco, filiais, gerente, andares...
 		r.append_array(AppRede.sistemas_do_nivel(n))
 	var prog: Dictionary = Dados.progressao

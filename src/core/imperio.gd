@@ -12,14 +12,15 @@ extends RefCounted
 ## - `simular`: um dia sem o jogador; `trocar` no meio do dia usa a mesma conta até a hora da chegada (DiaUnidade). Atende com o estoque, o cardápio e a equipe de verdade daquela loja; o gerente
 ##   repõe, conserta, contrata e resolve (ou não) conforme as habilidades e as ordens. Tudo vira um relatório.
 ## Números em data/imperio.json. Estado:
-##   {atual, unidades: {id: {nome, ramo, terreno, porte, dia, xp, condicao, ordens, relatorios, estado}}, terrenos: {id: {dia, preco, obra}}}
+##   {atual, unidades: {id: {nome, ramo, terreno, porte, dia, condicao, ordens, relatorios, estado}}, terrenos: {id: {dia, preco, obra}}}
 ##   e, com o dia andando, unidades[id].hoje: o que a equipe já fez sem o jogador.
 ## Cada unidade tem um `ramo`. O que um ramo faz diferente do outro (cargos, loja, dia sem o jogador) está em Negocio.
 
 const MATRIZ := "matriz"
-## O que é de cada unidade. O resto do Jogo (nível, receitas, maestria, conquistas) é da empresa.
+## O que é de cada unidade, inclusive XP, nível e metas. O resto do Jogo (receitas, maestria, conquistas) é da empresa.
 const CAMPOS := ["reputacao", "preco_mult", "estoque_estacao", "estoque_reserva", "funcionarios", "ingredientes_entrega",
-	"encomendas", "layout", "equipamentos", "obra", "cardapio_fora", "precortado", "extrato", "registro", "vagas", "ramo", "mercadoria"]
+	"encomendas", "layout", "equipamentos", "obra", "cardapio_fora", "precortado", "extrato", "registro", "vagas", "ramo", "mercadoria",
+	"xp", "nivel", "progresso"]
 const ORDENS := {"repor": true, "limite": 160.0, "contratar": true, "demitir": false, "consertar": true}
 
 
@@ -39,7 +40,7 @@ static func estado() -> Dictionary:
 
 
 static func _unidade(terreno: String, porte: String) -> Dictionary:
-	return {"nome": "", "ramo": str(Imperio.porte(porte).get("ramo", Negocio.PADRAO)), "terreno": terreno, "porte": porte, "dia": Jogo.dia, "xp": 0, "condicao": 100.0,
+	return {"nome": "", "ramo": str(Imperio.porte(porte).get("ramo", Negocio.PADRAO)), "terreno": terreno, "porte": porte, "dia": Jogo.dia, "condicao": 100.0,
 		"ordens": ORDENS.duplicate(), "relatorios": [], "estado": {}}
 
 
@@ -110,11 +111,11 @@ static func nivel_do_sistema(id: String) -> int:
 
 
 static func liberado(id: String) -> bool:
-	return Jogo.nivel >= nivel_do_sistema(id)
+	return Progressao.nivel_rede() >= nivel_do_sistema(id)
 
 
 static func max_filiais(nivel := -1) -> int:
-	var n := Jogo.nivel if nivel < 0 else nivel
+	var n := Progressao.nivel_rede() if nivel < 0 else nivel
 	var m := 0
 	for k in cfg().get("max_filiais", {}):
 		if n >= int(k):
@@ -123,12 +124,7 @@ static func max_filiais(nivel := -1) -> int:
 
 
 static func nivel_unidade(id: String) -> int:
-	var n := 1
-	var tabela: Array = cfg().get("simulacao", {}).get("xp_nivel", [0])
-	for i in tabela.size():
-		if int(unidade(id).get("xp", 0)) >= int(tabela[i]):
-			n = i + 1
-	return n
+	return int(campo(id, "nivel")) if campo(id, "nivel") != null else 1
 
 
 # --- Terrenos -------------------------------------------------------------------------------------
@@ -208,6 +204,7 @@ static func comprar_terreno(id: String, forma := "vista", prazo := 30) -> bool:
 		return false
 	meus_terrenos()[id] = {"dia": Jogo.dia, "preco": preco, "obra": {}}
 	Jogo.contar("terrenos")
+	Progressao.ganhar("terreno", 1, id)
 	Eventos.imperio_mudou.emit()
 	Jogo.salvar()
 	return true
@@ -255,7 +252,7 @@ static func saldo_do_dia(r: Dictionary) -> float:
 
 ## Quanto a casa chama a mais de gente: o tamanho do prédio, a campanha no ar e a rede do bairro (Varal).
 static func atracao(id: String) -> float:
-	return float(porte(str(unidade(id).get("porte", ""))).get("atrai", 1.0)) * Projetos.mult_movimento(id) * RedeVaral.mult_movimento(id)
+	return float(porte(str(unidade(id).get("porte", ""))).get("atrai", 1.0)) * Projetos.mult_movimento(id) * RedeVaral.mult_movimento(id) * (1.0 + Progressao.bonus("movimento", id))
 
 
 static func porte(id: String) -> Dictionary:
@@ -265,7 +262,7 @@ static func porte(id: String) -> Dictionary:
 static func motivo_construir(id: String, id_porte: String, forma := "vista") -> String:
 	if situacao(id) != "meu":
 		return Dados.t("imovel_motivo_sem_terreno")
-	if Jogo.nivel < int(porte(id_porte).get("nivel", 1)):
+	if Progressao.nivel_rede() < int(porte(id_porte).get("nivel", 1)):
 		return Dados.t("imovel_motivo_nivel", {"n": int(porte(id_porte)["nivel"])})
 	return _motivo_dinheiro(float(porte(id_porte).get("preco", 0)), forma)
 
@@ -276,6 +273,7 @@ static func construir(id: String, id_porte: String, forma := "vista", prazo := 3
 	if not _pagar_imovel(float(porte(id_porte)["preco"]), forma, prazo, id, "obra", nome_terreno(id)):
 		return false
 	meus_terrenos()[id]["obra"] = {"porte": id_porte, "comecou": Jogo.dia, "pronto": Jogo.dia + int(porte(id_porte).get("dias", 1))}
+	Progressao.ganhar("construir", 1, id)
 	Eventos.imperio_mudou.emit()
 	Jogo.salvar()
 	return true
@@ -290,6 +288,7 @@ static func inaugurar(id: String) -> void:
 	unidades()[id] = u
 	Banco.lancar("aporte", float(porte(p).get("capital", cfg().get("unidade_capital", 400))), nome(id))  # a verba de abertura vem no preço da obra
 	Jogo.contar("filiais")
+	Progressao.ganhar("inaugurar", 1, id)  # quem abriu a filial foi a casa em que o jogador está; a nova começa do zero
 	Eventos.imperio_mudou.emit()
 
 
@@ -315,7 +314,8 @@ static func _estado_novo(p: Dictionary, quantas: int, ramo := Negocio.PADRAO) ->
 	var e := {"reputacao": 2.4 + float(campo(MATRIZ, "reputacao")) * 0.15, "preco_mult": 1.0,
 		"estoque_estacao": {}, "estoque_reserva": {}, "funcionarios": [],
 		"ingredientes_entrega": [], "encomendas": [], "layout": layout, "equipamentos": (campo(MATRIZ, "equipamentos") as Array).duplicate(), "obra": obra,
-		"cardapio_fora": [], "precortado": {}, "extrato": [], "registro": {}, "vagas": {}, "ramo": ramo, "mercadoria": {}}
+		"cardapio_fora": [], "precortado": {}, "extrato": [], "registro": {}, "vagas": {}, "ramo": ramo, "mercadoria": {},
+		"xp": 0, "nivel": 1, "progresso": Progressao.novo()}  # a casa nova começa do nível 1 dela
 	e.merge(Negocio.de(ramo).estado_inicial(p), true)
 	return e
 
@@ -382,6 +382,7 @@ static func _tirar() -> Dictionary:
 
 
 static func _por(e: Dictionary) -> void:
+	Progressao.arrumar(e)  # uma casa sem XP guardado não herda o da outra
 	for c in CAMPOS:
 		if e.has(c):
 			Jogo.set(c, e[c])
@@ -391,13 +392,28 @@ static func _por(e: Dictionary) -> void:
 
 
 ## Roda `f` como se o jogador estivesse na unidade: as contas do Jogo (cubas, receitas, capacidade) valem pra ela.
+static var _da_vez := ""  # a unidade cujos campos estão no Jogo durante o _dentro
+
+
+## A unidade de quem são os campos do Jogo agora: a do jogador ou, num dia simulado, a que está sendo simulada.
+static func da_vez() -> String:
+	return _da_vez if _da_vez != "" else atual()
+
+
 static func _dentro(e: Dictionary, f: Callable) -> void:
+	var antes := _da_vez
+	for id: String in unidades():
+		if is_same(estado_de(id), e):
+			_da_vez = id
 	var meu := _tirar()
+	Progressao.entrar_em_outra()
 	_por(e)
 	f.call()
 	for c in CAMPOS:
 		e[c] = Jogo.get(c)
 	_por(meu)
+	Progressao.voltar_da_outra()
+	_da_vez = antes
 
 
 # --- Equipe entre unidades ------------------------------------------------------------------------
@@ -437,11 +453,12 @@ static func transferir_funcionario(f: Dictionary, de: String, para: String) -> b
 
 ## O que o lugar custa por dia: a matriz paga aluguel; a filial é própria e paga manutenção.
 static func custo_fixo(id: String) -> Dictionary:
+	var luz := (1.0 - Progressao.bonus("luz", id)) * Projetos.mult_luz()
 	if id == MATRIZ:
 		var r := Dados.ramo(Negocio.PADRAO)
-		return {"lugar": float(r.get("aluguel_dia", 0)), "luz": float(r.get("luz_dia", 0))}
+		return {"lugar": float(r.get("aluguel_dia", 0)), "luz": float(r.get("luz_dia", 0)) * luz}
 	var p := porte(str(unidade(id).get("porte", "")))
-	return {"lugar": float(p.get("manutencao", 0)), "luz": float(p.get("luz", 0))}
+	return {"lugar": float(p.get("manutencao", 0)), "luz": float(p.get("luz", 0)) * luz}
 
 
 ## Vendas por dia da empresa toda, na média dos últimos dias (o banco olha isso pra dar crédito).
@@ -462,7 +479,6 @@ static func fatos() -> Array:
 static func virar_dia(balanco: Dictionary, rng: RandomNumberGenerator) -> void:
 	var novos: Array = []
 	var aqui := unidade(atual())
-	aqui["xp"] = int(aqui.get("xp", 0)) + int(balanco.get("atendidos", 0))
 	var meu := {"dia": Jogo.dia, "jogador": true, "clientes": int(balanco.get("atendidos", 0)), "perdidos": int(balanco.get("perdidos", 0)),
 		"vendas": float(balanco.get("vendas", 0)), "gorjetas": float(balanco.get("gorjetas", 0)), "compras": float(balanco.get("compras", 0)),
 		"salarios": float(balanco.get("salarios", 0)), "fixo": float(balanco.get("aluguel", 0)) + float(balanco.get("luz", 0)),
@@ -549,7 +565,7 @@ static func demanda_do_dia(ctx: Dictionary) -> float:
 	var rng: RandomNumberGenerator = ctx["rng"]
 	var id: String = ctx["id"]
 	return _sim("demanda", 17) * float((ctx["lugar"] as Dictionary).get("fluxo", 1.0)) * (0.5 + Jogo.reputacao / 5.0) * pow(maxf(Jogo.preco_mult, 0.3), -1.4) \
-		* atracao(id) * (1.0 + _sim("por_nivel", 0.06) * (nivel_unidade(id) - 1)) * rng.randf_range(1.0 - _sim("variacao", 0.15), 1.0 + _sim("variacao", 0.15))
+		* atracao(id) * Progressao.movimento_do_nivel(nivel_unidade(id)) * rng.randf_range(1.0 - _sim("variacao", 0.15), 1.0 + _sim("variacao", 0.15))
 
 
 ## Quanto a equipe rende hoje: quem lidera, o estado do prédio e o imprevisto do dia.
@@ -560,7 +576,7 @@ static func eficiencia_do_dia(ctx: Dictionary) -> float:
 	if float(u.get("condicao", 100.0)) < _sim("condicao_ruim", 45):
 		efic *= 0.7
 		_fato(ctx["r"], "rel_condicao_ruim", "ruim", {"p": int(u["condicao"])})
-	return efic * _imprevisto(u, ctx["r"], lid, ctx["rng"])
+	return efic * (1.0 + Progressao.bonus("equipe")) * _imprevisto(u, ctx["r"], lid, ctx["rng"])
 
 
 static func gerente_em(lista: Array) -> Dictionary:

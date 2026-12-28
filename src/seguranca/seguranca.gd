@@ -334,13 +334,13 @@ func desistiu(l: Ladrao) -> void:
 
 func espantado(l: Ladrao, como: String) -> void:
 	Acontecimentos.registrar("furto_evitado", {"persona": l.persona, "nome": l.nome(), "como": como})
-	Jogo.ganhar_xp(4)
+	Progressao.ganhar("vigiar")
 
 
 func derrubou(l: Ladrao, quem: Node) -> void:
 	Acontecimentos.registrar("ladrao_derrubado", {"persona": l.persona, "nome": l.nome(), "coisa": l.saque.get("nome", ""),
 		"quem": "jogador" if quem is Jogador else "equipe"}, Acontecimentos.testemunhas(loja, l.global_position))
-	Jogo.ganhar_xp(8)
+	Progressao.ganhar("vigiar", 1, "", 8.0 if quem is Jogador else 4.0)
 	_aplaudir(l.global_position)
 
 
@@ -354,7 +354,7 @@ func pegou_ladrao(l: Ladrao, quem: String) -> void:
 	f["ate"] = Jogo.dia + int(cfg()["ficha_dias"]) * (1 + int(f["pego"]) / 2)
 	Acontecimentos.registrar("ladrao_pego", {"persona": l.persona, "nome": l.nome(), "quem": quem}, Acontecimentos.testemunhas(loja, l.global_position))
 	Jogo.contar("ladroes_pegos", 1)
-	Jogo.ganhar_xp(10)
+	Progressao.ganhar("pegar_ladrao")
 	Visuais.tocar_em("comemoracao", l.global_position, -6.0)
 	_aplaudir(l.global_position)
 
@@ -393,5 +393,5 @@ func acabou_bagunca(a: Arruaceiro, como: String) -> void:
 	if como == "cansou":
 		Jogo.penalizar_reputacao(0.03)
 	else:
-		Jogo.ganhar_xp(6)
+		Progressao.ganhar("vigiar")
 		_aplaudir(a.global_position)

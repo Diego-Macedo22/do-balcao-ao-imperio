@@ -2,7 +2,8 @@
 	"_doc": "Filiais, terrenos, banco e desbloqueios de sistemas (src/core/imperio.gd e src/core/banco.gd). Dinheiro em R$, tempo em dias do jogo.",
 	"sistemas": {
 		"credito": 2, "treino": 3, "filiais": 5, "gerente": 5, "imobiliario": 5, "elevador": 6, "andar3": 7,
-		"central": 9, "campanha": 10, "andar4": 11, "academia": 12, "bigode": 14, "diretoria": 15
+		"central": 9, "campanha": 10, "andar4": 11, "academia": 12, "bigode": 14, "diretoria": 15,
+		"solar": 16, "transportadora": 19, "fidelidade": 22
 	},
 	"_doc_projetos": "Investimentos da empresa (src/core/projetos.gd). O nível de cada um está em sistemas.",
 	"projetos": {
@@ -10,7 +11,10 @@
 		"campanha": {"preco": 250, "dias": 3, "movimento": 1.5},
 		"academia": {"preco": 4500, "curso_preco": 0.7, "curso_ganho": 1.4},
 		"bigode": {"preco": 9000, "por_dia": 300},
-		"diretoria": {"preco": 12000, "gerentes": 20, "movimento": 1.2}
+		"diretoria": {"preco": 12000, "gerentes": 20, "movimento": 1.2},
+		"solar": {"preco": 14000, "luz": 0.5},
+		"transportadora": {"preco": 18000, "desconto": 0.08},
+		"fidelidade": {"preco": 24000, "paciencia": 0.1, "gorjeta": 0.15}
 	},
 	"_doc_max": "Quantas filiais cabem no império em cada nível (a matriz não conta).",
 	"max_filiais": {"5": 1, "6": 2, "7": 3, "8": 4, "9": 6, "10": 8, "12": 12, "15": 30},
@@ -27,6 +31,10 @@
 	},
 	"_doc_portes": "ramo = que negócio funciona no prédio (sem ele, restaurante); capital = dinheiro com que a unidade abre; estoque = mercadoria inicial em R$. atrai = multiplica o movimento; equipe = pessoas por cargo na cozinha e no salão. ampliacao = tamanho em data/layouts; lugares = teto de clientes por dia; manutencao e luz por dia.",
 	"portes": {
+		"imperial": {"nivel": 20, "ampliacao": 2, "preco": 26000, "dias": 5, "lugares": 110, "manutencao": 88, "luz": 46, "andar2": true, "andar3": true, "andar4": true, "atrai": 2.25, "equipe": 3, "pecas": [{"id": "planta_grande", "pos": [-6.9, 0, 6.4]}, {"id": "planta_grande", "pos": [6.9, 0, 6.4]}, {"id": "fonte_salao", "pos": [-4.6, 0, 3.4]}, {"id": "chapa", "pos": [-5.3, 0, -5.6]}, {"id": "bancada_montagem", "pos": [-6.62, 0, -5.6]}]},
+		"tec_torre": {"ramo": "tecnologia", "nivel": 18, "ampliacao": 2, "preco": 36000, "capital": 3000, "estoque": 29000, "setores": ["portateis", "monitores"], "dias": 4, "lugares": 140, "manutencao": 330, "luz": 158, "andar2": true, "andar3": true, "atrai": 1.6, "equipe": 3, "pecas": []},
+		"geek_torre": {"ramo": "geek", "nivel": 18, "ampliacao": 2, "preco": 34000, "capital": 3000, "estoque": 17500, "setores": ["quadrinhos", "colecao", "tabuleiro", "cosplay", "miniaturas"], "dias": 4, "lugares": 150, "manutencao": 318, "luz": 146, "andar2": true, "andar3": true, "atrai": 1.65, "equipe": 3, "pecas": []},
+		"roupa_torre": {"ramo": "roupas", "nivel": 18, "ampliacao": 2, "preco": 38500, "capital": 3000, "estoque": 25000, "setores": ["vestidos", "passos", "social", "casacos", "premium"], "dias": 4, "lugares": 154, "manutencao": 330, "luz": 150, "andar2": true, "andar3": true, "atrai": 1.65, "equipe": 3, "pecas": []},
 		"lanchonete": {"nivel": 5, "ampliacao": 0, "preco": 1400, "dias": 1, "lugares": 26, "manutencao": 18, "luz": 10, "pecas": []},
 		"restaurante": {"nivel": 6, "atrai": 1.15, "ampliacao": 1, "preco": 3200, "dias": 2, "lugares": 42, "manutencao": 32, "luz": 18,
 			"pecas": [{"id": "geladeira", "pos": [4.6, 0, -1.0], "giro": -90}, {"id": "planta_vaso", "pos": [-4.9, 0, 6.4]}, {"id": "planta_vaso", "pos": [4.9, 0, 6.4]}]},
@@ -43,7 +51,7 @@
 		"tec_avenida": {"ramo": "tecnologia", "nivel": 6, "ampliacao": 1, "preco": 12600, "capital": 1300, "estoque": 15000, "setores": ["portateis"], "dias": 2, "lugares": 70, "manutencao": 150, "luz": 64, "atrai": 1.28, "pecas": []},
 		"tec_mega": {"ramo": "tecnologia", "nivel": 9, "ampliacao": 2, "preco": 22500, "capital": 2000, "estoque": 25000, "setores": ["portateis", "monitores"], "dias": 3, "lugares": 110, "manutencao": 250, "luz": 115, "andar2": true, "atrai": 1.3, "equipe": 2, "pecas": []},
 		"geek_bairro": {"ramo": "geek", "nivel": 4, "ampliacao": 0, "preco": 5800, "capital": 900, "estoque": 4600, "dias": 1, "lugares": 46, "manutencao": 48, "luz": 28, "pecas": []},
-		"geek_avenida": {"ramo": "geek", "nivel": 6, "ampliacao": 1, "preco": 11800, "capital": 1300, "estoque": 7800, "setores": ["quadrinhos", "colecao"], "dias": 2, "lugares": 78, "manutencao": 140, "luz": 54, "atrai": 1.2, "pecas": []},
+		"geek_avenida": {"ramo": "geek", "nivel": 6, "ampliacao": 1, "preco": 11800, "capital": 1300, "estoque": 7800, "setores": ["quadrinhos", "colecao", "cosplay"], "dias": 2, "lugares": 78, "manutencao": 140, "luz": 54, "atrai": 1.2, "pecas": []},
 		"geek_mega": {"ramo": "geek", "nivel": 9, "ampliacao": 2, "preco": 21000, "capital": 2000, "estoque": 13500, "setores": ["quadrinhos", "colecao", "tabuleiro", "cosplay", "miniaturas"], "dias": 3, "lugares": 120, "manutencao": 240, "luz": 104, "andar2": true, "atrai": 1.4, "equipe": 2, "pecas": []},
 		"roupa_bairro": {"ramo": "roupas", "nivel": 4, "ampliacao": 0, "preco": 6000, "capital": 900, "estoque": 4800, "dias": 1, "lugares": 48, "manutencao": 50, "luz": 28, "pecas": []},
 		"roupa_avenida": {"ramo": "roupas", "nivel": 6, "ampliacao": 1, "preco": 12400, "capital": 1300, "estoque": 8400, "setores": ["vestidos", "passos"], "dias": 2, "lugares": 80, "manutencao": 146, "luz": 56, "atrai": 1.2, "pecas": []},
@@ -55,12 +63,12 @@
 	"pinturas": ["menta", "creme_cozy", "ceu", "pessego"],
 	"simulacao": {
 		"_doc": "Um dia da filial sem o jogador (DiaUnidade). viagem: parte do dia que se gasta indo pelo computador; fila_na_chegada: quem está esperando quando se entra com a loja aberta.",
-		"demanda": 21, "por_nivel": 0.06, "variacao": 0.15,
+		"demanda": 21, "variacao": 0.15,
 		"cozinheiro_base": 9, "cozinheiro_por_nota": 0.26, "salao_base": 10, "salao_por_nota": 0.26, "gerente_atende": 7,
 		"sem_gerente": 0.5, "eficiencia_min": 0.72, "eficiencia_lideranca": 0.4,
 		"desperdicio_max": 0.09, "desgaste": [3.0, 7.0], "condicao_ruim": 45, "conserto": 60, "conserto_ganha": 35,
 		"dias_de_estoque": 1.6, "desconto_max": 0.1, "chance_esquecer": 0.3, "chance_imprevisto": 0.22,
-		"xp_por_cliente": 6, "xp_nivel": [0, 60, 160, 320, 560, 900], "guardar_relatorios": 10,
+		"guardar_relatorios": 10,
 		"viagem": 0.028, "fila_na_chegada": 4
 	},
 	"unidade_capital": 400,

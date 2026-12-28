@@ -286,6 +286,7 @@ func receber_pacote(c: ClienteCorreios) -> void:
 	t.ao_fim = func(_fez: Dictionary, notas: Array):
 		if is_instance_valid(c) and c.estado == "caixa":
 			var v := Correio.preco(c.pacote)
+			c.ajudou_jogador = true
 			c.pagar(MiniJogo.NOTAS.find(MiniJogo.media(notas)) / 2.0)
 			Eventos.avisar(Dados.t("cor_recebeu", {"o": Correio.resumo(c.pacote), "v": Dados.reais(v)}), "bom")
 	abrir_tela(t)
@@ -309,6 +310,8 @@ func embalar(j: Jogador, p: Dictionary, m: MesaEmbalar) -> void:
 		var n := MiniJogo.media(notas)
 		p["nota"] = clampf(float(p["nota"]) + {"perfeito": 0.7, "bom": 0.3, "torto": -0.4}[n], 1.0, 5.0)
 		p.erase("reservado")
+		if not p.has("voltou"):  # refazer o que voltou por erro não é trabalho novo
+			Progressao.ganhar("embalar", 1, "", {"perfeito": 15.0, "bom": 12.0, "torto": 6.0}[n])
 		p.erase("voltou")
 		if j.mao_vazia():
 			pegar_pacote(j, p)
@@ -318,6 +321,8 @@ func embalar(j: Jogador, p: Dictionary, m: MesaEmbalar) -> void:
 
 func van_saiu(n: int) -> void:
 	Jogo.contar("pacotes_despachados", n)
+	Progressao.contar("pacotes", n)
+	Progressao.ganhar("despachar", n)
 	Eventos.avisar(Dados.t("cor_van_saiu", {"n": n}), "bom")
 
 

@@ -639,6 +639,7 @@ static func _quitou(id: String, valor: float, c: Cliente, extras := {}) -> void:
 	Acontecimentos.registrar("fiado_pago", d, Acontecimentos.testemunhas(c.loja, c.global_position) if c != null and c.is_inside_tree() else [])
 	if resta <= 0.0:
 		p["pagou"] = int(p.get("pagou", 0)) + 1
+		Progressao.ganhar("caderninho")
 		_limpar_conta(id)
 	else:
 		p.merge({"deve": resta, "vence": Jogo.dia + 3, "atrasou": false, "perdido": false}, true)

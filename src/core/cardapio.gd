@@ -108,6 +108,7 @@ static func serviu(id: String, nota: float) -> void:
 			Eventos.avisar(Dados.t("aviso_cozinheiro_aprendeu", {"prato": Dados.nome_receita(id)}), "bom")
 		if agora == 3:
 			Jogo.contar("pratos_mestres")
+			Progressao.ganhar("prato_mestre", 1, id)
 	var coz := cozinha(id)
 	if coz == tema():
 		_serviu_do_tema(coz)
@@ -118,7 +119,7 @@ static func serviu(id: String, nota: float) -> void:
 	if tem_selo(coz) and not tinha:
 		var premio := float(cfg("selo_dinheiro", 60))
 		Jogo.receber(premio, "premios")
-		Jogo.ganhar_xp(int(cfg("selo_xp", 50)))
+		Progressao.ganhar("selo", 1, coz)
 		Jogo.contar("selos")
 		Eventos.avisar_retrato(Dados.t("selo_ganhou", {"cozinha": Dados.t("cozinha_" + coz), "v": "%.0f" % premio}), Visuais.icone("selo_" + coz))
 		Visuais.tocar("comemoracao", -4.0)
@@ -198,7 +199,7 @@ static func _serviu_do_tema(coz: String) -> void:
 	if n == meta_tema():
 		var premio := float(cfg("tema_premio", 120))
 		Jogo.receber(premio, "premios")
-		Jogo.ganhar_xp(int(cfg("tema_xp", 60)))
+		Progressao.ganhar("tema")
 		Jogo.contar("temas")
 		Eventos.avisar(Dados.t("tema_meta_batida", {"cozinha": Dados.t("cozinha_" + coz), "v": "%.0f" % premio}), "bom")
 		Visuais.tocar("comemoracao", -4.0)

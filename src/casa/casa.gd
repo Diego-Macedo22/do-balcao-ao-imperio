@@ -113,7 +113,7 @@ static func area(id: String) -> float:
 static func motivo_comprar(id: String) -> String:
 	if tem(id):
 		return Dados.t("casa_ja_sua")
-	if Jogo.nivel < int(moradia(id)["nivel"]):
+	if Progressao.nivel_rede() < int(moradia(id)["nivel"]):
 		return Dados.t("casa_nivel", {"n": int(moradia(id)["nivel"])})
 	if Jogo.dinheiro < float(moradia(id)["preco"]):
 		return Dados.t("sem_dinheiro")
@@ -125,6 +125,7 @@ static func comprar(id: String) -> bool:
 	if motivo_comprar(id) != "" or not Jogo.gastar(float(moradia(id)["preco"]), "moradia"):
 		return false
 	(estado()["tem"] as Array).append(id)
+	Progressao.ganhar("moradia", 1, id)
 	mudar(id)
 	Acontecimentos.registrar("casa_nova", {"moradia": id, "nome": nome(id), "valor": float(moradia(id)["preco"])})
 	Jogo.salvar()

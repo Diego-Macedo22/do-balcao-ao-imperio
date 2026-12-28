@@ -102,7 +102,7 @@ static func _abas(pc: TelaComputador, area: VBoxContainer) -> void:
 ## Trava do cargo: "" ou o texto de por que ainda não dá.
 static func _trava(funcao: String) -> String:
 	var n := int(Dados.cfg("nivel_funcao", {}).get(funcao, 1))
-	return "" if Jogo.nivel >= n else Dados.t("equipe_nivel_loja", {"n": n})
+	return "" if Progressao.nivel_rede() >= n else Dados.t("equipe_nivel_loja", {"n": n})
 
 
 static func _rolar(pai: Control, colunas := 3) -> GridContainer:
@@ -492,6 +492,7 @@ static func matricular(pc: TelaComputador, d: Dictionary, id: String, curso: Str
 	if Jogo.fase != "fechada" or not Imperio.liberado("treino") or not Carreira.pode_treinar(d, id, curso):
 		return
 	if Jogo.gastar(Carreira.custo_curso(d, curso), "treino") and Carreira.treinar(d, id, curso):
+		Progressao.ganhar("treinar")
 		Eventos.avisar(Dados.t("aviso_func_matriculou", {"nome": str(d["nome"]), "hab": Dados.t("atr_" + id)}), "bom")
 		curso_de = ""
 		Jogo.salvar()

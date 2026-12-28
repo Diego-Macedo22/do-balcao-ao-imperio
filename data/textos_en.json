@@ -1835,7 +1835,7 @@
  "legenda_dinheiro": "[Cash register]",
  "legenda_nivel": "[Level up!]",
  "legenda_chiado": "[Food sizzling]",
- "hud_teclas": "WASD move · mouse look · E/click use · F move furniture · O build · C camera · M map · Q drop · H help · Esc pause",
+ "hud_teclas": "WASD move · mouse look · E/click use · F move furniture · O build · C camera · M map · N level · Q drop · H help · Esc pause",
  "hud_desempenho": "%d fps\n%d triangles\n%d draw calls",
  "lista_e": " and ",
  "pedido_sem": "no {ing}",

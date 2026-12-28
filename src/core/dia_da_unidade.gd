@@ -108,7 +108,6 @@ static func fechar(id: String, rng: RandomNumberGenerator) -> Dictionary:
 	Imperio._dentro(u["estado"], func(): _fechar(_ctx(id, h, rng)))
 	u["estado"]["registro"] = {}
 	u.erase("hoje")
-	Jogo.ganhar_xp(int(h["clientes"]) * int(Imperio._sim("xp_por_cliente", 6)))
 	return h["r"]
 
 
@@ -123,7 +122,8 @@ static func fechar_aqui(id: String, r: Dictionary) -> void:
 		if h["r"].has(k):
 			r[k] = h["r"][k]
 			r["lucro"] = float(r["lucro"]) - float(h["r"][k])
-	Jogo.ganhar_xp(int(h["clientes"]) * int(Imperio._sim("xp_por_cliente", 6)))
+	Progressao.ganhar("cliente_equipe", int(h["clientes"]))  # o que ela atendeu sem o jogador vale pra casa, menos do que com ele
+	Progressao.contar("atendidos", int(h["clientes"]))
 
 
 ## Tem alguém trabalhando lá nessa hora? Sem ninguém, a porta está fechada quando o jogador chega.
@@ -223,9 +223,8 @@ static func _fechar(ctx: Dictionary) -> void:
 	r["lucro"] = neg.lucro(r)
 	if Jogo.dinheiro < 0.0:
 		Imperio._fato(r, "rel_no_vermelho", "ruim", {"v": Dados.reais(-Jogo.dinheiro)})
-	var antes := Imperio.nivel_unidade(id)
-	u["xp"] = int(u.get("xp", 0)) + int(r["clientes"])
-	if Imperio.nivel_unidade(id) > antes:
-		Imperio._fato(r, "rel_subiu", "bom", {"n": Imperio.nivel_unidade(id)})
+	var subiu := Progressao.dia_da_equipe(int(h["clientes"]), r, int(h["sujeira"]) == 0 and float(u.get("condicao", 100.0)) >= Imperio._sim("condicao_ruim", 45))
+	if subiu > 0:
+		Imperio._fato(r, "rel_subiu", "bom", {"n": Jogo.nivel})
 	if (r["fatos"] as Array).is_empty():
 		Imperio._fato(r, "rel_tranquilo")

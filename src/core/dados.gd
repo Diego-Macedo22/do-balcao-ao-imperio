@@ -30,6 +30,7 @@ var construcao: Dictionary = {}
 var acabamentos: Dictionary = {}  # madeiras, metais, tintas... que o jogador escolhe pros móveis
 var negociacao: Dictionary = {}
 var progressao: Dictionary = {}
+var evolucao: Dictionary = {}  # o que dá XP, metas dos marcos e recompensas de nível (Progressao)
 var imperio: Dictionary = {}  # filiais, terrenos, banco e o nível de cada sistema (Imperio, Banco)
 var identidade: Dictionary = {}  # fachada, letreiro e emblema de cada ramo (Identidade)
 var negocios: Dictionary = {}  # os ramos da empresa (Negocio)
@@ -53,6 +54,7 @@ func carregar() -> void:
 	acabamentos = _ler("res://data/acabamentos.json")
 	negociacao = _ler("res://data/negociacao.json")
 	progressao = _ler("res://data/progressao.json")
+	evolucao = _ler("res://data/evolucao.json")
 	mundo = _ler("res://data/pratos_mundo.json")
 	imperio = _ler("res://data/imperio.json")
 	negocios = _ler("res://data/negocios.json")

@@ -30,7 +30,7 @@ static func estrelas(id: String) -> int:
 
 
 static func preco(id: String, prod: String) -> float:
-	return float(Mercadoria.produto(prod).get("custo", 0)) * float(de(id).get("mult", 1.0)) * (1.0 - DESCONTO_ESTRELA * estrelas(id) - desconto(id))
+	return float(Mercadoria.produto(prod).get("custo", 0)) * float(de(id).get("mult", 1.0)) * (1.0 - DESCONTO_ESTRELA * estrelas(id) - desconto(id)) * Projetos.mult_compra()
 
 
 # --- Pechincha ------------------------------------------------------------------------------------
@@ -110,6 +110,7 @@ static func pedir(id: String, itens: Dictionary) -> bool:
 		Mercadoria.repor_tudo()
 		return true
 	(m["pedidos"] as Array).append({"forn": id, "dia": Jogo.dia + int(de(id).get("prazo", 1)), "itens": itens.duplicate(), "total": valor})
+	Progressao.ganhar("pedido_fornecedor", 1, "", Progressao.xp_do_pedido(valor))
 	return true
 
 

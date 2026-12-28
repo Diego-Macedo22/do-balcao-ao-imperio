@@ -557,7 +557,7 @@ func proxima_ampliacao() -> Dictionary:
 ## Compra a próxima ampliação: as paredes de fora andam pros lados, o piso e o forro crescem.
 func ampliar() -> bool:
 	var prox := proxima_ampliacao()
-	if prox.is_empty() or Jogo.nivel_aqui() < int(prox.get("nivel", 1)) or not Jogo.gastar(float(prox.get("preco", 0)), "compras"):
+	if prox.is_empty() or Progressao.nivel_de_ampliar() < int(prox.get("nivel", 1)) or not Jogo.gastar(float(prox.get("preco", 0)), "compras"):
 		return false
 	var antes := retangulo_lote()
 	var nas_bordas := [Paredes.encostadas(self, false, antes.position.x), Paredes.encostadas(self, false, antes.end.x), Paredes.encostadas(self, true, z_cozinha())]
@@ -591,6 +591,7 @@ func ampliar() -> bool:
 	reconstruir_navegacao()
 	Visuais.tocar("estrela_charme")
 	Eventos.avisar(Dados.t("aviso_ampliou"), "bom")
+	Progressao.ganhar("ampliar", 1, str(layout["ampliacao"]))
 	layout_mudou()
 	return true
 
@@ -1062,6 +1063,7 @@ func reformar(tipo: String, id_reforma: String) -> bool:
 	if not Jogo.gastar(float(tabela[id_reforma].get("preco", 0)), "compras"):
 		return false
 	layout[tipo] = id_reforma
+	Progressao.ganhar("reforma", 1, tipo + "_" + id_reforma)
 	if tipo == "piso":
 		var antigo := piso
 		piso = _peca_fixa("loja", "piso", antigo.position, antigo.tamanho, Color("#A8916E"), "piso_" + id_reforma)
@@ -1650,6 +1652,8 @@ func layout_mudou() -> void:
 			c.recalcular_rota()
 	for f in funcionarios_nos:
 		_funcionario_se_ajeita(f)
+	if modo_obra == null or modo_obra.is_queued_for_deletion():  # na obra, a conta é no fim: o que se desfaz não vale
+		Progressao.conferir_obra()
 	avaliar_fluxo(is_inside_tree() and Jogo.fase != "balanco" and modo_obra == null)  # na obra, quem avisa é ModoObra.fechar
 	Jogo.salvar()
 
@@ -2054,7 +2058,7 @@ func refazer_fachada() -> void:
 		return
 	var r := retangulo_lote()
 	var ident := Identidade.atual()
-	fachada = Fachada.criar(ident, Imperio.nome(Imperio.atual()), r.position.x - 0.2, r.end.x + 0.2, Negocio.atual().dados.has("vitrine"))
+	fachada = Fachada.criar(ident, Imperio.nome(Imperio.atual()), r.position.x - 0.2, r.end.x + 0.2, Negocio.atual().dados.has("vitrine"), Jogo.nivel)
 	fachada.position = Vector3(0, 0, r.end.y + 0.2)
 	add_child(fachada)
 	if _luz_fachada != null:
@@ -2341,6 +2345,7 @@ func _terminar_dia() -> void:
 	var louca := pia.suja if pia != null and is_instance_valid(pia) else 0
 	if louca > 0:
 		Jogo.penalizar_reputacao(louca * float(Dados.cfg("penalidade_louca_suja_noite", 0.03)))
+	Jogo.registro["sujeira_noite"] = n + louca
 	Jogo.mudar_fase("balanco")
 	var tela := TelaBalanco.new()
 	tela.sujeira_deixada = n
@@ -2388,7 +2393,7 @@ func _novo_cliente() -> void:
 			presentes.append(str(outro.fixo.get("id", "")))
 	var fixo := Bairro.quem_vem(self, _rng, presentes) if proximo_fixo == "" else Bairro.fixo(proximo_fixo)  # quem combinou de voltar
 	if fixo.is_empty():
-		fixo = ClientesFixos.sortear(_rng, Jogo.nivel, Jogo.dia, Jogo.fixos, presentes + Bairro.ausentes())
+		fixo = ClientesFixos.sortear(_rng, Progressao.nivel_rede(), Jogo.dia, Jogo.fixos, presentes + Bairro.ausentes())
 	proximo_fixo = ""
 	if fixo.is_empty():
 		var parente := Escola.quem_volta(_rng, presentes, self)
@@ -2610,6 +2615,8 @@ func anotar_pedido(c: Cliente, quem: String) -> void:
 	c.devolver_coracoes(float(Dados.clientes.get("coracoes_anotar", 1)))  # atenção devolve coração
 	if not c.fixo.is_empty():
 		c.falar(ClientesFixos.fala(c.fixo, "esperando"), 3.0)
+	if quem == "jogador":
+		Progressao.ganhar("anotar_pedido")
 	if quem == "jogador" or quem == "atendente":
 		tickets.append(c.pedido)  # do atendente: fica no quadro até o cozinheiro pegar (ou o jogador fazer)
 		Eventos.avisar(Dados.t("aviso_pedido_anotado", {"n": c.numero}))
@@ -2647,7 +2654,7 @@ func lanche_entregue(c: Cliente, vai_pagar: bool, lanche: Dictionary = {}) -> vo
 		# paga deixando o dinheiro no balcão, na frente de onde recebeu, e vai embora
 		if not c.pagamento.has("fiado"):
 			deixar_dinheiro(c.global_position, float(c.pagamento.get("valor", 0.0)), float(c.pagamento.get("gorjeta", 0.0)))
-		if professor() == null and _rng.randf() < float(Dados.cfg("chance_sujeira_por_cliente", 0.5)):  # numa lição, a sujeira vem na hora dela
+		if professor() == null and _rng.randf() < float(Dados.cfg("chance_sujeira_por_cliente", 0.5)) * (1.0 - Progressao.bonus("limpeza")):  # numa lição, a sujeira vem na hora dela
 			criar_sujeira()
 	c.sair()
 	_atualizar_filas()
@@ -2994,7 +3001,7 @@ func terminou_de_comer(c: Cliente) -> void:
 		d.set_meta("pegada", Vector2(Superficie.CELULA, Superficie.CELULA))
 		d.preparar(self, float(c.pagamento.get("valor", 0.0)), float(c.pagamento.get("gorjeta", 0.0)))
 		dinheiros.append(d)
-	if professor() == null and _rng.randf() < float(Dados.cfg("chance_sujeira_por_cliente", 0.5)) * 0.5:
+	if professor() == null and _rng.randf() < float(Dados.cfg("chance_sujeira_por_cliente", 0.5)) * (1.0 - Progressao.bonus("limpeza")) * 0.5:
 		criar_sujeira()
 	c.prato = null
 	liberar_assento(c)
@@ -3056,6 +3063,9 @@ func criar_sujeira() -> void:
 func sujeira_limpa(s: Sujeira, j: Node3D, modo := "voando") -> void:
 	sujeiras.erase(s)
 	Missoes.contar("limpeza")
+	Progressao.contar("limpezas")
+	if j is Jogador:
+		Progressao.ganhar("mancha" if modo == "esfregada" else "sujeira")
 	if modo == "pa" or modo == "esfregada":
 		s.collision_layer = 0
 		var tw := s.create_tween()
@@ -3283,6 +3293,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("mapa"):
 		get_viewport().set_input_as_handled()
 		TelaMapa.abrir(self)
+	elif event.is_action_pressed("evolucao"):
+		get_viewport().set_input_as_handled()
+		TelaEvolucao.abrir(self)
 	elif event.is_action_pressed("missoes"):
 		get_viewport().set_input_as_handled()
 		mundo_vivo.abrir_missoes()

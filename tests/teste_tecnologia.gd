@@ -77,6 +77,7 @@ func _empresa(porte: String, nivel: int) -> String:
 
 func _abrir(porte := "tec_bairro", nivel := 9, cargos: Array = [], todos := false) -> void:
 	Imperio.trocar(_empresa(porte, nivel))
+	Jogo.nivel = nivel - int(Dados.negocios[RAMO]["nivel"]) + 1  # o nível é de cada casa: o que dá o catálogo do nível pedido
 	Jogo.dinheiro = 4000.0
 	for c in cargos:
 		var rng := RandomNumberGenerator.new()

@@ -16,6 +16,7 @@ var paciencia := 60.0  # segundos que ainda faltam com nota de espera cheia; neg
 var paciencia_max := 60.0
 var queda := 60.0  # segundos, depois da paciência, até a nota de espera chegar a zero
 var avaliacao: Dictionary = {}
+var levou_jogador := false  # foi o jogador que entregou na mão dele
 var pagamento: Dictionary = {}
 var reservado := false  # funcionário já pegou este cliente
 var guiche := -1  # em qual ponto do balcão faz o pedido (Loja.guiches); -1 = ainda atrás, na fila
@@ -671,6 +672,7 @@ func interagir(j: Jogador) -> void:
 			if j.segura("lanche") or not da_bandeja.is_empty():
 				var lanche := j.esvaziar_mao() if da_bandeja.is_empty() else da_bandeja
 				# lanche do cozinheiro leva o capricho dele na gorjeta
+				levou_jogador = true
 				receber_lanche(lanche, float(lanche.get("gorjeta_mult", 1.0)))
 
 
@@ -733,7 +735,12 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 		Eventos.avisar(Dados.t("aviso_combo"), "bom")
 	var nota := Pedido.nota_final(nota_lanche, espera) if pagamento["paga"] else nota_lanche
 	avaliacao["nota_final"] = nota
-	Jogo.registrar_atendimento(nota)
+	var do_jogador := bool(lanche.get("do_jogador", false))
+	Jogo.registrar_atendimento(nota, do_jogador or levou_jogador or pedido.responsavel == "jogador")
+	if do_jogador:
+		Progressao.prato_entregue(Ritmo.complexidade(pedido), nota)
+	if nota >= 3.0:
+		Progressao.serviu(pedido.receita, do_jogador)
 	_registrar_etapas(lanche, nota)
 	if critico:
 		Eventos.avisar(DiaEspecial.critico_avaliou(nota), "bom" if nota >= 4.0 else "ruim")
@@ -787,6 +794,8 @@ func _registrar_etapas(lanche: Dictionary, nota: float) -> void:
 		"nota": snappedf(nota, 0.1), "gorjeta": gorjeta, "etapas": et})
 	if nota >= 4.75:
 		Jogo.contar("perfeitos")
+		if bool(lanche.get("do_jogador", false)):
+			Progressao.ganhar("prato_perfeito")
 	Jogo.contar("atendidos")
 	Escola.praticou(pedido)
 	Cardapio.serviu(pedido.receita, float(avaliacao.get("nota", nota)))
@@ -795,6 +804,7 @@ func _registrar_etapas(lanche: Dictionary, nota: float) -> void:
 		Jogo.contar("pizzas")
 	if not fixo.is_empty() and nota >= 4.0:
 		Jogo.contar("fixos_felizes")
+		Progressao.ganhar("cliente_fixo")
 	if loja == null or not is_inside_tree():
 		return
 	var cartao := Label3D.new()

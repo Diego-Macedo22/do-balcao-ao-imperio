@@ -295,7 +295,7 @@ func _trocar_sal(_j: Jogador) -> void:
 	_cartaz.text = Dados.t("big_cartaz_ruim")
 	dizer(Dados.t("big_fala_trocou"))
 	Acontecimentos.registrar("copia_estragada", {"receita": c[0]["receita"]})
-	Jogo.ganhar_xp(8)
+	Progressao.ganhar("rival")
 	if rival != null:
 		rival.atualizar()
 

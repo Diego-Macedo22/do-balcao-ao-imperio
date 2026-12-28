@@ -2109,16 +2109,16 @@ func _teste_progressao() -> void:
 		var g := Pedido.gerar(Dados.ramo(Jogo.ramo), rng, Dados.clientes, true, Jogo.receitas_disponiveis())
 		so_basico = so_basico and disp.has(g.receita)
 	checar(so_basico, "cliente só pede o que a loja consegue fazer")
-	checar(Jogo.nivel_de_xp(299) == 1 and Jogo.nivel_de_xp(300) == 2 and Jogo.nivel_de_xp(15000) == 10
-		and Jogo.nivel_de_xp(18999) == 10, "tabela de níveis da Marin (300 = nível 2, 15000 = nível 10)")
-	checar(Jogo.nivel_de_xp(19000) == 11 and Jogo.nivel_de_xp(999999) == 15, "níveis do império: do 11 ao 15")
+	checar(Jogo.nivel_de_xp(299) == 1 and Jogo.nivel_de_xp(300) == 2 and Jogo.nivel_de_xp(72999) == 9
+		and Jogo.nivel_de_xp(73000) == 10, "tabela de níveis (300 = nível 2, 73.000 = nível 10)")
+	checar(Jogo.nivel_de_xp(844999) == 24 and Jogo.nivel_de_xp(9999999) == 25, "a tabela vai até o nível 25")
 	Jogo.registrar_atendimento(4.0)
-	checar(Jogo.xp == 40, "cliente nota 4 dá 40 XP (%d)" % Jogo.xp)
+	checar(Jogo.xp == 20, "cliente nota 4 dá 20 XP (%d)" % Jogo.xp)
 	checar(Jogo.situacao("ingrediente", "bacon") == "bloqueado", "bacon bloqueado no nível 1")
 	var subiu: Array = []
 	var ao_subir := func(n): subiu.append(n)
 	Eventos.nivel_subiu.connect(ao_subir)
-	Jogo.ganhar_xp(260)
+	Jogo.ganhar_xp(280)
 	Eventos.nivel_subiu.disconnect(ao_subir)
 	checar(Jogo.nivel == 2 and subiu == [2], "300 XP: sobe pro nível 2 e avisa")
 	checar(Jogo.situacao("ingrediente", "bacon") == "a_venda", "no nível 2 o bacon fica à venda")
@@ -2128,8 +2128,10 @@ func _teste_progressao() -> void:
 	checar(Jogo.desbloquear("ingrediente", "bacon") and is_equal_approx(Jogo.dinheiro, 420.0)
 		and Jogo.receita_disponivel("x_bacon"), "libera o bacon por R$ 80 e entra o X-Bacon")
 	checar(not Jogo.desbloquear("ingrediente", "bacon"), "não compra duas vezes")
-	Jogo.ganhar_xp(15000)
-	checar(Jogo.nivel == 10 and Jogo.situacao("ingrediente", "frango") == "a_venda"
+	Jogo.ganhar_xp(73000)
+	checar(Jogo.nivel == 4 and Progressao.espera_metas(), "XP de sobra não passa do marco do nível 5 sem as metas dele")
+	Jogo.nivel = 10
+	checar( Jogo.situacao("ingrediente", "frango") == "a_venda"
 		and Jogo.movel_liberado("fritadeira_dupla"), "nível 10: frango à venda e fritadeira dupla no catálogo")
 	# cubas: 6 vagas (o pão fica no cesto); com mais ingredientes, falta cuba até comprar as M
 	Jogo.dinheiro = 99999.0
@@ -2143,11 +2145,13 @@ func _teste_progressao() -> void:
 	checar(Jogo.ingredientes_nas_cubas().size() == 9 and Jogo.sem_cuba().is_empty() and Jogo.receita_disponivel("x_egg"),
 		"cubas M: 9 vagas, todo mundo cabe")
 	# equipamentos mudam o jogo
-	checar(Jogo.efeito("gorjeta_mult", 1.0) == 1.0 and Jogo.capacidade_estacao() == 20, "sem melhoria: gorjeta normal, cuba de 20")
+	var da_casa := 1.0 + Progressao.bonus("gorjeta")  # as vantagens dos níveis entram por cima do equipamento
+	var guarda := 1.0 + Progressao.bonus("estoque")
+	checar(is_equal_approx(Jogo.efeito("gorjeta_mult", 1.0), da_casa) and Jogo.capacidade_estacao() == roundi(20.0 * guarda), "sem melhoria: gorjeta normal, cuba de 20")
 	Jogo.desbloquear("equipamento", "jarrinha_gorjeta")
 	Jogo.desbloquear("equipamento", "cubas_refrigerada")
 	Jogo.desbloquear("equipamento", "faca_aco")
-	checar(Jogo.efeito("gorjeta_mult", 1.0) == 1.25 and Jogo.capacidade_estacao() == 30 and Jogo.efeito("velocidade_corte", 1.0) == 1.3,
+	checar(is_equal_approx(Jogo.efeito("gorjeta_mult", 1.0), 1.25 * da_casa) and Jogo.capacidade_estacao() == roundi(30.0 * guarda) and Jogo.efeito("velocidade_corte", 1.0) == 1.3,
 		"jarrinha +25% gorjeta, refrigeradas guardam 30, faca 30% mais rápida")
 	checar(Jogo.efeito("cubas", 6) == 9, "cubas: vale a maior (9)")
 	# meta do dia e XP do fechamento
@@ -2157,7 +2161,7 @@ func _teste_progressao() -> void:
 	Jogo.registro["atendidos"] = 0
 	var sem_meta := Jogo.xp_do_fechamento()
 	Jogo.registro["atendidos"] = 99
-	checar(sem_meta == 25 and Jogo.xp_do_fechamento() == 75, "fechar o dia: 25 XP, +50 com a meta")
+	checar(sem_meta == 25 and Jogo.xp_do_fechamento() == 25 + Progressao.xp_da_meta() + 60, "fechar o dia: 25 XP, + a meta e + 60 com a casa limpa")
 	# save guarda tudo; save antigo continua com o bacon
 	var d := Jogo.para_dict()
 	var xp_antes := Jogo.xp
@@ -2166,7 +2170,8 @@ func _teste_progressao() -> void:
 	checar(Jogo.xp == xp_antes and Jogo.liberados == lib_antes and Jogo.equipamentos.has("cubas_m"), "save guarda XP, ingredientes e melhorias")
 	d.erase("liberados")
 	d.erase("equipamentos")
-	d.erase("xp")
+	for k in ["xp", "nivel", "progresso", "xp_versao"]:
+		d.erase(k)
 	Jogo.de_dict(d)
 	checar(Jogo.liberados.has("bacon") and Jogo.nivel == 1 and Jogo.equipamentos.has("cubas_p") and not Jogo.equipamentos.has("cubas_m"), "save de antes da progressão mantém o bacon")
 	# na loja: aba Melhorias, liberar pelo card, tela de desbloqueio e cubas remontadas
@@ -2196,6 +2201,7 @@ func _teste_progressao() -> void:
 	loja.fechar_tela()
 	# molho vira bisnaga, e caída quando acaba
 	Jogo.ganhar_xp(1500)
+	Jogo.nivel = 4
 	Jogo.dinheiro = 999.0
 	Jogo.desbloquear("ingrediente", "ketchup")
 	checar(loja.bancada._bisnagas.has("ketchup") and not loja.bancada.estacao._cubas.has("ketchup"), "ketchup em bisnaga, fora das cubas")
@@ -2233,8 +2239,8 @@ func _teste_vinhetas() -> void:
 	await _esperar(0.05)
 	checar(hud.vinheta_atual != null and hud.vinheta_atual.id == "abrir", "abrir a loja mostra a vinheta do dia")
 	Jogo.ganhar_xp(300)
-	Jogo.ganhar_xp(500)
-	checar(hud._fila_vinhetas.size() == 2 and hud.vinheta_atual.id == "abrir", "vinhetas esperam na fila, uma por vez")
+	Jogo.ganhar_xp(1500)
+	checar(hud._fila_vinhetas.size() == 1 and hud._fila_vinhetas[0].id == "nivel" and hud.vinheta_atual.id == "abrir", "vinhetas esperam na fila, uma por vez, e dois níveis seguidos viram uma só")
 	for i in Jogo.meta_do_dia():
 		Jogo.registrar_atendimento(4.0)
 	checar(hud._fila_vinhetas.any(func(v): return v.id == "meta") and hud._fila_vinhetas.any(func(v): return v.id == "primeiro"),

@@ -26,6 +26,12 @@ var _desempenho: Label
 var _nivel: Label
 var _barra_xp: ProgressBar
 var _caixa_xp: HBoxContainer
+var _cheio: StyleBox
+var _cheio_espera: StyleBox
+var _falta_meta: Label  # dentro da barra, quando o XP já deu e o nível espera as metas
+var _ganho: GanhoXp
+var _subiu := []  # [de, até]: níveis novos esperando a vez do cartão
+var cartao_nivel: CartaoNivel
 var _fila_vinhetas: Array[Vinheta] = []
 var vinheta_atual: Vinheta
 
@@ -75,7 +81,10 @@ func _ready() -> void:
 	_barra_xp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var trilho := Tema.botao_caixa(Tema.CREME.darkened(0.12), 8, true)
 	var cheio := Tema.botao_caixa(Tema.DESTAQUE, 8, true)
-	for sb in [trilho, cheio]:
+	var dourado := Tema.botao_caixa(Color("#F2C14E"), 8, true)
+	_cheio = cheio
+	_cheio_espera = dourado
+	for sb in [trilho, cheio, dourado]:
 		sb.content_margin_top = 0
 		sb.content_margin_bottom = 0
 		sb.border_width_bottom = 0
@@ -83,6 +92,22 @@ func _ready() -> void:
 	_barra_xp.add_theme_stylebox_override("background", trilho)
 	_barra_xp.add_theme_stylebox_override("fill", cheio)
 	_caixa_xp.add_child(_barra_xp)
+	_falta_meta = Tema.rotulo(Dados.t("evo_hud_metas"), 14, Color("#4A2A18"))
+	_falta_meta.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_falta_meta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_falta_meta.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_falta_meta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_falta_meta.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_falta_meta.visible = false
+	_barra_xp.add_child(_falta_meta)
+	_ganho = GanhoXp.new()
+	add_child(_ganho)
+	# o quadro inteiro abre a Evolução (no toque; no computador é a tecla N)
+	topo_esq.mouse_filter = Control.MOUSE_FILTER_STOP
+	topo_esq.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and loja != null and not loja.tem_tela_aberta() and loja.modo_obra == null:
+			topo_esq.accept_event()
+			TelaEvolucao.abrir(loja))
 
 	_tickets = VBoxContainer.new()
 	_ancorar(_tickets, Control.PRESET_TOP_RIGHT, Rect2(-352, 126, 336, 0))
@@ -147,6 +172,7 @@ func _ready() -> void:
 ## O que o HUD escreve uma vez só (o resto sai todo quadro, já no idioma novo).
 func _no_idioma() -> void:
 	_dica_teclado.text = Dados.t("hud_teclas")
+	_falta_meta.text = Dados.t("evo_hud_metas")
 	_atualizar_tickets()
 	if _bt_camera != null:
 		_nome_camera.text = _texto_camera()
@@ -386,6 +412,12 @@ func _process(_delta: float) -> void:
 		par[1].value = maxf(f, 0.0)
 		par[1].modulate = PainelReceita.cor_paciencia(f)
 	_nivel.text = Dados.t("hud_nivel", {"n": Jogo.nivel})
+	var espera := Progressao.espera_metas()
+	if espera != _falta_meta.visible:  # a barra cheia fica dourada, com o recado dentro
+		_falta_meta.visible = espera
+		_barra_xp.add_theme_stylebox_override("fill", _cheio_espera if espera else _cheio)
+	_ganho.position = _caixa_xp.global_position - global_position + Vector2(_topo_grade.get_parent().size.x + 24.0, (_caixa_xp.size.y - _ganho.size.y) / 2.0)
+	_mostrar_nivel()
 	_barra_xp.value = lerpf(_barra_xp.value, Jogo.progresso_nivel(), 0.15) if _barra_xp.value <= Jogo.progresso_nivel() \
 		else Jogo.progresso_nivel()
 	_desempenho.visible = Jogo.mostrar_desempenho
@@ -521,7 +553,7 @@ func _on_marco(id: String) -> void:
 		"meta":
 			Visuais.tocar("comemoracao")
 			Efeitos.confete_tela(self)
-			vinheta("meta", Dados.t("vinheta_meta"), Dados.t("vinheta_meta_sub", {"xp": int(Dados.progressao.get("xp_meta", 50))}),
+			vinheta("meta", Dados.t("vinheta_meta"), Dados.t("vinheta_meta_sub", {"xp": Progressao.xp_da_meta()}),
 				Color("#3E9B62"))
 		"primeiro":
 			vinheta("primeiro", Dados.t("vinheta_primeiro"), Dados.t("vinheta_primeiro_sub"), Color("#D98A2B"))
@@ -530,11 +562,31 @@ func _on_marco(id: String) -> void:
 func _on_nivel(n: int) -> void:
 	Visuais.tocar("nivel_subiu")
 	Efeitos.confete_tela(self)
-	vinheta("nivel", Dados.t("vinheta_nivel", {"n": n}), Dados.t("vinheta_nivel_sub"), Color("#D98A2B"))
+	if _subiu.is_empty():
+		_subiu = [n - 1, n]
+	else:
+		_subiu[1] = n
+	for v in _fila_vinhetas.duplicate():  # vários níveis de uma vez: uma festa só, a do último
+		if v.id == "nivel":
+			_fila_vinhetas.erase(v)
+			v.free()
+	vinheta("nivel", Dados.t("vinheta_nivel", {"n": n}), AppEvolucao.titulo_da_casa(n), Color("#D98A2B"))
+	if loja != null and loja.fachada != null:
+		loja.refazer_fachada.call_deferred()  # a medalha da frente muda com o nível
 	_caixa_xp.pivot_offset = _caixa_xp.size / 2.0
 	var tw := create_tween()
 	tw.tween_property(_caixa_xp, "scale", Vector2(1.25, 1.25), 0.15).set_trans(Tween.TRANS_BACK)
 	tw.tween_property(_caixa_xp, "scale", Vector2.ONE, 0.2)
+
+
+## Depois da vinheta (e com a tela livre), o cartão com o que o nível deu.
+func _mostrar_nivel() -> void:
+	if _subiu.is_empty() or vinheta_atual != null or is_instance_valid(cartao_nivel) or loja.tem_tela_aberta() or loja.modo_obra != null \
+			or not get_tree().get_nodes_in_group("transicao_dia").is_empty():
+		return
+	cartao_nivel = CartaoNivel.criar(loja, _subiu[0], _subiu[1])
+	_subiu = []
+	add_child(cartao_nivel)
 
 
 const LARGURA_AVISO := 580.0

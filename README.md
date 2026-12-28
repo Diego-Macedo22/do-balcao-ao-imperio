@@ -12,7 +12,7 @@ Comece pelo `DESIGN.md` (a ideia completa do jogo) e pelo `PESQUISA.md` (pesquis
 2. Abra o Godot → **Importar** → escolha o arquivo `project.godot` desta pasta.
 3. Aperte **F5** (ou o botão ▶).
 
-Controles no computador: **WASD** anda, **mouse** olha (clique na tela para prender o mouse), **E**/clique age, **Q**/botão direito solta o item, **O** abre o modo Obra (a qualquer hora, até com a loja aberta), **C** alterna a câmera inclinada e de cima, **M** abre o mapa, **X** volta pra 1ª pessoa, **H** abre Como jogar, **Esc** pausa. Controle de videogame também funciona (analógico direito olha, **R3** e **L3** trocam a câmera).
+Controles no computador: **WASD** anda, **mouse** olha (clique na tela para prender o mouse), **E**/clique age, **Q**/botão direito solta o item, **O** abre o modo Obra (a qualquer hora, até com a loja aberta), **C** alterna a câmera inclinada e de cima, **M** abre o mapa, **N** mostra a evolução da loja, **X** volta pra 1ª pessoa, **H** abre Como jogar, **Esc** pausa. Controle de videogame também funciona (analógico direito olha, **R3** e **L3** trocam a câmera).
 No celular: joystick na esquerda, arrastar na direita para olhar, botão grande de ação, **Soltar** e **II** (pausa). O botão do lado do livro mostra a câmera de agora e alterna inclinada e de cima; o dos olhos volta pra 1ª pessoa.
 
 ### Testar no celular (Android)
@@ -44,7 +44,8 @@ No Godot: **Editor → Gerenciar modelos de exportação → Baixar**, configura
 - **Moto pra passear pela cidade**, com velocímetro.
 - **Mapa com navegação** (`MAPA.md`): minimapa na rua, mapa grande com zoom, bairros, ruas e lugares, e rota até a porta com setas no asfalto.
 
-- **Império** (`IMPERIO.md`): comprar terreno no computador ou na placa da rua, erguer filiais e viajar entre elas; gerente que toca a unidade com as ordens que você deixou; Banco Ameixa com um cofre só, empréstimo simples e extrato; projetos da empresa (central de compras, propaganda, academia, sociedade com o rival, sede); níveis até o 15, com o que cada um libera em **Minha Rede → Caminho**. **Demo: o império** no menu pula direto pra lá.
+- **Império** (`IMPERIO.md`): comprar terreno no computador ou na placa da rua, erguer filiais e viajar entre elas; gerente que toca a unidade com as ordens que você deixou; Banco Ameixa com um cofre só, empréstimo simples e extrato; projetos da empresa (central de compras, propaganda, academia, sociedade com o rival, sede); até 25 níveis por loja, com o que cada um libera em **Minha Rede → Caminho**. **Demo: o império** no menu pula direto pra lá.
+- **Evolução de cada loja** (`PROGRESSAO_XP.md`): cozinhar, atender, limpar, administrar, construir e explorar dão XP; 25 níveis com metas próprias, vantagens, especialidades e medalha na fachada. Toque no quadro do nível, ou tecla **N**.
 - **Quatro andares**, escada e elevador; os clientes sobem pra comer e o garçom leva o prato, cada um pelo caminho mais rápido.
 - **Mais de uma pessoa por cargo**, conforme o tamanho da loja: dois guichês, cozinha em dupla, várias motos na rua. Cada equipamento a mais abre vaga; dá pra marcar turno, posto fixo, trocar de cargo e comparar quem rende mais em **Vagas & Cia → Operação**.
 - **Equipe com ficha**: habilidades que mudam o serviço, prática, cursos, características e comparação de candidatos.

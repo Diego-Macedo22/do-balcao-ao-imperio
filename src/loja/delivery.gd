@@ -400,7 +400,14 @@ func _chegou(m: Motoboy, e: Dictionary) -> void:
 		float(av["nota"]), espera, antes * trait_mult * Embalagens.mult_gorjeta(e["pedido"], e["lanche"]) * Jogo.efeito("gorjeta_mult", 1.0))
 	var nota := Pedido.nota_final(float(av["nota"]), espera)
 	e["nota"] = nota
-	Jogo.registrar_atendimento(nota)
+	var do_jogador := bool((e["lanche"] as Dictionary).get("do_jogador", false))
+	Jogo.registrar_atendimento(nota, do_jogador)
+	if do_jogador:
+		Progressao.prato_entregue(Ritmo.complexidade(e["pedido"]), nota)
+		Progressao.ganhar("entrega_casa")
+	if nota >= 3.0:
+		Progressao.serviu((e["pedido"] as Pedido).receita, do_jogador)
+	Progressao.contar("atendidos")
 	Jogo.contar("delivery")
 	Embalagens.recebeu(e["pedido"], e["lanche"], str(e["endereco"]["nome"]))
 	Cardapio.serviu((e["pedido"] as Pedido).receita, float(av["nota"]))

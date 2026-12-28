@@ -99,6 +99,7 @@ func interagir(j: Jogador) -> void:
 		if ing != "":
 			j.usar_caixa(ing)
 			Jogo.repor_estacao(ing)
+			Progressao.ganhar("repor_estacao")
 			Visuais.tocar("repor")
 	elif is_instance_valid(cozinheiro):
 		return

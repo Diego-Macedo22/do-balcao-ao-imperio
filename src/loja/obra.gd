@@ -31,7 +31,7 @@ static func atual() -> Dictionary:
 
 
 static func trancada(m: Dictionary) -> bool:
-	return Jogo.nivel < int(m.get("nivel", 1))
+	return Progressao.nivel_da_casa() < int(m.get("nivel", 1))
 
 
 ## Progresso de uma tarefa: [tem, precisa].
@@ -86,5 +86,7 @@ static func concluir(loja: Node, m: Dictionary) -> bool:
 	Jogo.receber(float(m.get("recompensa", 0)), "vendas")
 	Eventos.avisar(Dados.t("obra_missao_feita", {"funcao": Dados.t("obra_funcao_" + str(m.get("libera", "")))}), "bom")
 	Visuais.tocar("medalha")
+	Progressao.ganhar("obra_missao", 1, str(m["id"]), 250.0 + 70.0 * f.size())  # cada obra é maior que a outra
+	Progressao.contar("obras")
 	Jogo.salvar()
 	return true

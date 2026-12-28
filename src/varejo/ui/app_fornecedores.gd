@@ -112,6 +112,8 @@ static func _pechincha(pc: TelaComputador, pai: Control) -> void:
 	for p in [0.03, 0.06, 0.1, 0.15]:
 		AppKit.botao(h, "−%d%%" % roundi(p * 100.0), AppVarejo.fazer(pc, "fornecedores", func():
 			var foi := Fornecedores.pechinchar(forn, p, _rng)
+			if foi > 0.0:
+				Progressao.ganhar("pechincha")
 			Eventos.avisar(Dados.t("vfor_topou", {"n": roundi(foi * 100.0)}) if foi > 0.0 else Dados.t("vfor_recusou"), "bom" if foi > 0.0 else "ruim")), Tema.CREME, Vector2(72, 44), 17).name = "Pechincha_%d" % roundi(p * 100.0)
 
 

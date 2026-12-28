@@ -51,7 +51,8 @@ static func _cartao_unidade(pai: Control, id: String, refazer: Callable) -> void
 	n.clip_text = true
 	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(n)
-	h.add_child(AppKit.rot(Dados.t("rede_nivel", {"n": Imperio.nivel_unidade(id)}), 16, Tema.fraco(0.7)))
+	h.add_child(AppEvolucao.selo(Imperio.nivel_unidade(id), 34.0))
+	c.add_child(AppKit.rot(AppEvolucao.titulo_da_casa(Imperio.nivel_unidade(id)), 15, Tema.fraco(0.75)))
 	if id == Imperio.atual():
 		c.add_child(AppKit.rot(Dados.t("rede_aqui"), 16, AppKit.VERDE))
 	else:
@@ -265,27 +266,3 @@ static func sistemas_do_nivel(n: int) -> Array:
 		if int(Dados.cfg("nivel_funcao", {})[f]) == n:
 			sistemas.append(Dados.t("sistema_cargo", {"cargo": Dados.t("funcao_" + str(f))}))
 	return sistemas
-
-
-static func montar_caminho(_pc: TelaComputador, area: VBoxContainer) -> void:
-	var niveis: Array = Dados.progressao.get("niveis", [])
-	var topo := AppKit.linha(area)
-	topo.add_child(AppKit.rot(Dados.t("caminho_nivel", {"n": Jogo.nivel}), 26, COR))
-	var de := Jogo.xp_do_nivel(Jogo.nivel)
-	var ate := Jogo.xp_do_nivel(Jogo.nivel + 1)
-	AppKit.barra(topo, float(Jogo.xp - de) / (ate - de) if ate > de else 1.0, COR, 22.0)
-	topo.add_child(AppKit.rot("%d / %d XP" % [Jogo.xp, ate] if ate > de else Dados.t("caminho_topo"), 18, Tema.fraco(0.75)))
-	var v := AppKit.rolagem(area)
-	# o que vem pela frente primeiro; o que já é seu fica no fim
-	for n: int in range(Jogo.nivel + 1, niveis.size() + 1) + range(Jogo.nivel, 0, -1):
-		var grupos := do_nivel(n)
-		if grupos.is_empty():
-			continue
-		var passou := n <= Jogo.nivel
-		var c := AppKit.cartao(v, Tema.LANCHONETE_CREME.lerp(COR, 0.2) if n == Jogo.nivel + 1 else Tema.LANCHONETE_CREME, 12)
-		c.get_parent().name = "Nivel_%d" % n
-		if passou:
-			c.get_parent().modulate = Color(1, 1, 1, 0.72)
-		c.add_child(AppKit.rot(Dados.t("caminho_titulo", {"n": n}) + ("  ✓" if passou else ""), 21, AppKit.VERDE if passou else COR))
-		for g in grupos:
-			c.add_child(AppKit.paragrafo("%s: %s" % [Dados.t(g["grupo"]), ", ".join(g["itens"])], 17))

@@ -76,7 +76,7 @@ func _mostrar_aba(aba: String) -> void:
 		"imoveis": AppImoveis.montar(self, _area)
 		"rede": AppRede.montar_rede(self, _area)
 		"projetos": AppProjetos.montar(self, _area)
-		"caminho": AppRede.montar_caminho(self, _area)
+		"caminho": AppEvolucao.montar(_area, func(): _mostrar_aba("caminho"))
 		"jogos": AppJogos.montar(self, _area)
 		"navegador": AppNavegador.montar(self, _area)
 		"varal": AppVaral.montar(self, _area)
@@ -132,8 +132,8 @@ func _montar_melhorias() -> void:
 		Tema.letra(b, 20)
 		Tema.pintar_botao(b, Tema.DESTAQUE.darkened(0.1) if g == grupo_melhorias else Tema.CREME)
 		filtros.add_child(b)
-	var nivel := Tema.rotulo(Dados.t("balanco_nivel", {"n": Jogo.nivel, "xp": Jogo.xp,
-		"prox": maxi(Jogo.xp_do_nivel(Jogo.nivel + 1), Jogo.xp)}), 20, Tema.DESTAQUE)
+	var nivel := Tema.rotulo(Dados.t("balanco_nivel", {"n": Jogo.nivel, "xp": AppEvolucao.inteiro(Jogo.xp),
+		"prox": AppEvolucao.inteiro(maxi(Jogo.xp_do_nivel(Jogo.nivel + 1), Jogo.xp))}), 20, Tema.DESTAQUE)
 	nivel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nivel.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	filtros.add_child(nivel)
@@ -531,7 +531,7 @@ func _montar_reforma() -> void:
 				if loja.ampliar():
 					_mostrar_aba("reforma"), Vector2(520, 60))
 		b_amp.name = "Ampliar"
-		if Jogo.nivel_aqui() < int(prox.get("nivel", 1)):
+		if Progressao.nivel_de_ampliar() < int(prox.get("nivel", 1)):
 			b_amp.disabled = true
 			b_amp.text = Dados.t("pc_ampliar_nivel", {"n": int(prox.get("nivel", 1))})
 		elif Jogo.dinheiro < float(prox.get("preco", 0)):

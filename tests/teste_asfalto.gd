@@ -108,12 +108,12 @@ func _partidas() -> void:
 	for f in fins:
 		melhor = maxi(melhor, f["pontos"])
 	checar(int(Jogo.contadores["asfalto_recorde"]) == melhor and melhor > 1000, "o recorde é a melhor delas (%d)" % melhor)
-	checar(Jogo.xp - xp0 == 15 and fins[0]["xp"] == 15 and fins[1]["xp"] == 0, "15 de XP uma vez por dia")
+	checar(Jogo.xp - xp0 == 20 and fins[0]["xp"] == 20 and fins[1]["xp"] == 0, "20 de XP uma vez por dia")
 	Jogo.dia += 1
 	_largar(9)
 	while j.estado == "correndo":
 		_jogo.andar(_bot(), P)
-	checar(Jogo.xp - xp0 == 30, "no outro dia vale de novo")
+	checar(Jogo.xp - xp0 == 40, "no outro dia vale de novo")
 
 
 ## Dirige pro lado livre e solta o nitro quando enche.

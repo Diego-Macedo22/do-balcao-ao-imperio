@@ -526,7 +526,7 @@ func _usar(e: Dictionary, uso: String, no: Node3D, _j: Jogador) -> void:
 		"tv": _ver_tv(e, no)
 		"ler":
 			if Casa.fazer("ler"):
-				Jogo.ganhar_xp(5)
+				Progressao.ganhar("brincar")
 				Visuais.tocar_em("sacola_papel", no.global_position, -4.0)
 				Eventos.avisar(Dados.t("casa_livro_%d" % (Jogo.dia % int(Casa.dados()["livros"]) + 1)), "bom")
 		"tocar": _tocar(no, str(e["id"]) == "jukebox")

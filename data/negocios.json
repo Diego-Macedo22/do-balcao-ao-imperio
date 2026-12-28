@@ -5,7 +5,7 @@
     "cargos": ["cozinheiro", "atendente", "garcom", "zelador", "entregador", "gerente", "vigia"],
     "compra_por_tamanho": [1.25, 1.2],
     "essenciais": ["cozinheiro", "atendente", "zelador"],
-    "portes": ["lanchonete", "restaurante", "casarao", "palacete"],
+    "portes": ["lanchonete", "restaurante", "casarao", "palacete", "imperial"],
     "fora_grupos": ["varejo"]
   },
   "esportes": {
@@ -23,7 +23,7 @@
     "cargos": ["vendedor", "especialista", "caixa", "repositor", "estoquista", "zelador", "supervisor", "gerente", "vigia"],
     "compra_por_tamanho": [6.0, 5.0],
     "essenciais": ["vendedor", "caixa", "repositor", "zelador"],
-    "portes": ["tec_bairro", "tec_avenida", "tec_mega"],
+    "portes": ["tec_bairro", "tec_avenida", "tec_mega", "tec_torre"],
     "fora_grupos": ["cozinha"]
   },
   "geek": {
@@ -32,7 +32,7 @@
     "cargos": ["vendedor", "especialista", "caixa", "repositor", "estoquista", "zelador", "supervisor", "gerente", "vigia"],
     "compra_por_tamanho": [6.0, 5.0],
     "essenciais": ["vendedor", "caixa", "repositor", "zelador"],
-    "portes": ["geek_bairro", "geek_avenida", "geek_mega"],
+    "portes": ["geek_bairro", "geek_avenida", "geek_mega", "geek_torre"],
     "fora_grupos": ["cozinha"]
   },
   "roupas": {
@@ -41,7 +41,7 @@
     "cargos": ["vendedor", "especialista", "caixa", "repositor", "estoquista", "zelador", "supervisor", "gerente", "vigia"],
     "compra_por_tamanho": [6.0, 5.0],
     "essenciais": ["vendedor", "caixa", "repositor", "zelador"],
-    "portes": ["roupa_bairro", "roupa_avenida", "roupa_mega"],
+    "portes": ["roupa_bairro", "roupa_avenida", "roupa_mega", "roupa_torre"],
     "fora_grupos": ["cozinha"]
   },
   "correios": {

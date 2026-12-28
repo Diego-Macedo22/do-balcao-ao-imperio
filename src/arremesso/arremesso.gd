@@ -320,14 +320,14 @@ func _terminou(como: String, tinha_alvo: bool) -> void:
 func acertou(no: Node, item: Dictionary, onde: Vector3) -> void:
 	seguidos += 1
 	Jogo.contar("arremessos_certos")
-	Jogo.ganhar_xp(2)
+	Progressao.ganhar("arremesso")
 	var longe := onde.distance_to(j.global_position)
 	if no is Cliente:
 		(no as Cliente).falar(Dados.t("arr_fala_pegou"), 2.0, "feliz")
 	if seguidos in [3, 6, 10]:
 		Eventos.avisar(Dados.t("arr_seguidos", {"n": seguidos}), "bom")
 		Visuais.tocar("comemoracao", -6.0)
-		Jogo.ganhar_xp(5)
+		Progressao.ganhar("arremesso_certo")
 	if longe > 6.0:
 		Acontecimentos.registrar("arremesso_longo", {"item": str(item.get("tipo", "")), "m": int(longe)}, Acontecimentos.testemunhas(loja, onde))
 

@@ -42,7 +42,7 @@ static func medir() -> float:
 	var pratos := Jogo.maestria.values().filter(func(n): return int(n) >= 3).size()
 	var dominio := clampf(pratos / float(pesos.get("receitas", 5)), 0.0, 1.0)
 	var dias := clampf((Jogo.dia - 1) / float(pesos.get("dias", 10)), 0.0, 1.0)
-	var nivel := clampf((Jogo.nivel - 1) / float(pesos.get("nivel", 4)), 0.0, 1.0)
+	var nivel := clampf((Progressao.nivel_rede() - 1) / float(pesos.get("nivel", 4)), 0.0, 1.0)
 	return servidos * 0.45 + dominio * 0.25 + dias * 0.15 + nivel * 0.15
 
 
@@ -124,7 +124,7 @@ static func porta_encostada(fracao: float) -> bool:
 ## Quanto a paciência do cliente estica: iniciante tem mais, prato comprido tem mais, prato que ele nunca fez tem mais.
 static func mult_paciencia(p: Pedido = null) -> float:
 	var faixa: Array = cfg("paciencia", [1.5, 1.2])
-	var m := lerpf(float(faixa[0]), float(faixa[1]), _curva(experiencia())) * _do_modo("paciencia")
+	var m := lerpf(float(faixa[0]), float(faixa[1]), _curva(experiencia())) * _do_modo("paciencia") * (1.0 + Progressao.bonus("paciencia") + Projetos.fidelidade("paciencia"))
 	if p == null:
 		return m
 	m *= 1.0 + float(cfg("paciencia_por_etapa", 0.05)) * maxi(complexidade(p) - 3, 0)

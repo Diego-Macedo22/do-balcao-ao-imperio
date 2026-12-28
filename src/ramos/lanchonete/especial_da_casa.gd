@@ -13,7 +13,7 @@ static func cfg() -> Dictionary:
 
 
 static func liberado() -> bool:
-	return Jogo.nivel >= int(cfg().get("nivel", 3))
+	return Progressao.nivel_rede() >= int(cfg().get("nivel", 3))
 
 
 ## O que dá pra pôr no especial: o que já vai nos lanches de pão e carne e a loja já usa.
@@ -40,6 +40,7 @@ static func criar(nome: String, extras: Array) -> void:
 	if limpo == "":
 		limpo = Dados.t("especial_nome_padrao")
 	Jogo.especial = {"nome": limpo, "ingredientes": BASE + extras.slice(0, int(cfg().get("max_extras", 4))), "preco": preco(extras)}
+	Progressao.ganhar("especial_da_casa", 1, "criado")
 	aplicar()
 	Jogo.salvar()
 

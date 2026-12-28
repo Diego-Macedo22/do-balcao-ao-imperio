@@ -12,6 +12,8 @@ const LADO_TEX := 128
 var ident := {}
 var nome := ""
 var larg_letreiro := 0.0
+var nivel := 0  # da casa: a medalha do lado do letreiro (0 = sem ela)
+var _x_letreiro := 0.0
 var _st: SurfaceTool  # o liso, com a cor no vértice
 var _luz: SurfaceTool  # o que acende de noite
 var _mat_luz: StandardMaterial3D
@@ -22,11 +24,12 @@ static var _mat_liso: StandardMaterial3D
 
 
 ## `x0`..`x1`: a largura da frente. `vidro`: a loja já tem vitrine de vidro (não reveste).
-static func criar(p_ident: Dictionary, p_nome: String, x0: float, x1: float, vidro := false) -> Fachada:
+static func criar(p_ident: Dictionary, p_nome: String, x0: float, x1: float, vidro := false, p_nivel := 0) -> Fachada:
 	var f := Fachada.new()
 	f.name = "Fachada"
 	f.ident = p_ident
 	f.nome = p_nome
+	f.nivel = p_nivel
 	f._montar(x0, x1, vidro)
 	return f
 
@@ -65,7 +68,10 @@ func _montar(x0: float, x1: float, vidro: bool) -> void:
 	_caixa(_st, Vector3((x0 + x1) / 2.0, ALTURA - 0.03, 0.38), Vector3(x1 - x0 + 0.24, 0.07, 0.2), cor2)
 	_toldo(x0, x1, vidro)
 	larg_letreiro = minf(x1 - x0 - 0.8, 6.6)
-	_letreiro(Vector3(clampf(0.0, x0 + larg_letreiro / 2.0 + 0.3, x1 - larg_letreiro / 2.0 - 0.3), ALTURA + 0.63, 0.5), larg_letreiro, 1.0)
+	_x_letreiro = clampf(0.0, x0 + larg_letreiro / 2.0 + 0.3, x1 - larg_letreiro / 2.0 - 0.3)
+	_letreiro(Vector3(_x_letreiro, ALTURA + 0.63, 0.5), larg_letreiro, 1.0)
+	if nivel > 0:
+		_medalha(x1, _x_letreiro + larg_letreiro / 2.0)
 	_arandelas(x0, x1)
 	_enfeite(x0, x1)
 	_fechar()
@@ -329,6 +335,37 @@ func _prisma(pts: PackedVector2Array, c: Vector3, r: float, prof: float, cor: Co
 		var fb := meio + Vector3(b.x, b.y, 0)
 		_face(_st, [meio, fa, fb], cor)
 		_face(_st, [fa, fa - Vector3(0, 0, prof), fb - Vector3(0, 0, prof), fb], cor.darkened(0.18))
+
+
+## A medalha do nível: cresce com a casa. A cor é a do título dela e cada título ganho põe mais uma estrelinha em volta.
+## Do lado do letreiro se couber, senão em cima da ponta da fachada.
+func _medalha(x1: float, fim_letreiro: float) -> void:
+	var e := Progressao.estagio(nivel)
+	var cor := Color(str(e.get("cor", "#A9714B")))
+	var livre := x1 - fim_letreiro
+	var r := 0.4
+	var c := Vector3(fim_letreiro + livre / 2.0, ALTURA + 0.66, 0.46) if livre > 1.0 else Vector3(x1 - 0.6, ALTURA + 1.72, 0.4)
+	var ouro := Color("#F2C14E")
+	for s in [-1.0, 1.0]:  # as pontas da fita
+		_caixa(_st, c + Vector3(s * 0.15, -r - 0.05, -0.01), Vector3(0.17, 0.3, 0.05), Color("#C0392B").darkened(0.12 if s > 0.0 else 0.0))
+	_prisma(contorno(""), c, r, 0.1, cor.darkened(0.35))
+	_prisma(contorno(""), c + Vector3(0, 0, 0.03), r * 0.88, 0.1, cor)
+	_prisma(contorno(""), c + Vector3(0, 0, 0.05), r * 0.68, 0.1, Color("#FFF8EA"))
+	var n := (Dados.evolucao.get("estagios", []) as Array).find(e)
+	for k in n:  # um botão dourado por título, em arco por cima
+		var a := PI / 2.0 + (k - (n - 1) / 2.0) * 0.42
+		_prisma(contorno("hexagono"), c + Vector3(cos(a) * r * 1.02, sin(a) * r * 1.02, 0.09), 0.075, 0.06, ouro)
+	var l := Label3D.new()
+	l.name = "Nivel"
+	l.font = Tema.fonte(true)
+	l.font_size = 96
+	l.pixel_size = r * 0.0082
+	l.outline_size = 0
+	l.text = str(nivel)
+	l.modulate = cor.darkened(0.6)
+	l.position = c + Vector3(0, 0, 0.112)
+	l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(l)
 
 
 func _arandelas(x0: float, x1: float) -> void:

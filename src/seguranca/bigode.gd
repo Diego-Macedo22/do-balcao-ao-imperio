@@ -470,7 +470,7 @@ func desmascarar(quem: String) -> void:
 	olhar_pra(loja.jogador.global_position)
 	falar(Dados.t("big_fala_descoberto_%d" % (1 + randi() % 3)), 3.0, "surpreso")
 	Acontecimentos.registrar("bigode_desmascarado", {"disfarce": disfarce, "plano": plano, "quem": quem}, Acontecimentos.testemunhas(loja, global_position))
-	Jogo.ganhar_xp(10)
+	Progressao.ganhar("rival")
 	_seg._aplaudir(global_position)
 	tonto = 0.7  # o susto dá uma chance de segurar
 	anda = float(cfg()["anda"])
@@ -500,7 +500,7 @@ func segurado(quem: String) -> void:
 		Jogo.rival["prevenido"] = Jogo.dia + 1  # no bolso dele estava o plano de amanhã
 	Acontecimentos.registrar("bigode_pego", {"plano": plano, "quem": quem, "com_prova": tinha}, Acontecimentos.testemunhas(loja, global_position))
 	Jogo.contar("bigode_pego", 1)
-	Jogo.ganhar_xp(12)
+	Progressao.ganhar("pegar_ladrao")
 	_seg._aplaudir(global_position)
 	sair(false)
 

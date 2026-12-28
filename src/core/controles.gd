@@ -20,6 +20,7 @@ static func configurar() -> void:
 	_acao("ajuda", [KEY_H, KEY_F1], [], [])
 	_acao("obra", [KEY_O], [], [])
 	_acao("missoes", [KEY_J], [], [])
+	_acao("evolucao", [KEY_N], [], [])
 	_acao("mapa", [KEY_M], [], [], [JOY_BUTTON_DPAD_UP])
 	_acao("mapa_mais", [KEY_EQUAL, KEY_KP_ADD, KEY_PAGEUP], [], [], [JOY_BUTTON_DPAD_RIGHT])
 	_acao("mapa_menos", [KEY_MINUS, KEY_KP_SUBTRACT, KEY_PAGEDOWN], [], [], [JOY_BUTTON_DPAD_LEFT])

@@ -166,6 +166,7 @@ func _on_embrulhar() -> void:
 	if bancada.montagem.is_empty() or _segurar_embrulho():
 		return
 	var feito := bancada.embrulhar()
+	feito["do_jogador"] = true  # o XP de quem cozinhou sai quando o prato chega no cliente
 	if str(feito.get("tipo", "")) == "pastel_cru":
 		loja.jogador.segurar(feito)  # vai na mão pra fritadeira (não na bandeja)
 	else:

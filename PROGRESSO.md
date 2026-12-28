@@ -1,6 +1,6 @@
 # Progresso: Simulator Universe
 
-Última atualização: 27/12/2026, versão 0.9.1 (moto no chão e mapa com navegação, ver `MAPA.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
+Última atualização: 27/12/2026, versão 0.10.0 (XP, níveis e evolução de cada loja, ver `PROGRESSAO_XP.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
 
 Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Nada aqui foi visto num celular de verdade.
 
@@ -25,6 +25,7 @@ O Demo & Testes grava em `user://laboratorio.json`, nunca no arquivo da carreira
 
 | Sistema | I | T | V | Onde |
 |---|---|---|---|---|
+| XP, 25 níveis, metas, vantagens e especialidades por loja | x | x | x | `src/core/progressao.gd`, `PROGRESSAO_XP.md` |
 | Correios, o sexto ramo | x | x | x | `src/correios/` |
 | Arremesso, vassoura e taco | x | x | x | `src/arremesso/` |
 | Ladrões, vigia, câmera, alarme, cofre; Seu Bigode em pessoa | x | x | x | `src/seguranca/` |
@@ -90,6 +91,7 @@ Vídeos: `tests/video_universo.tscn -- <parte>`, sete partes, jogadas por um rob
 ## Problemas conhecidos
 
 - Nada foi medido em celular de verdade: FPS, toque e temperatura estão por conferir. A loja cheia desenha de 270 a 410 chamadas por quadro sem contar a cidade.
+- O ritmo dos 25 níveis veio de simulação. Falta ver com gente jogando.
 - As aulas foram testadas por um robô, nunca por alguém que não conhece o jogo. É o teste que mais falta: ver uma pessoa jogar o primeiro dia sem ajuda.
 - Só a cozinha tem professor. As lojas de prateleira seguem com o tutorial de cartões, já no dia mais longo.
 - O APK tem uns 280 MB. A maior parte são texturas.
@@ -97,6 +99,30 @@ Vídeos: `tests/video_universo.tscn -- <parte>`, sete partes, jogadas por um rob
   - Como reconhecer: `The caller thread can't call the function propagate_notification()` seguido de `Program crashed with signal 11`. A primeira linha é só efeito da queda e aparece em qualquer queda fora da thread principal; o que confirma é a pilha, com `+539cb88`, `+4462360` e `+4465b55` no Godot 4.8 oficial de Linux.
   - O que fazer: com essa pilha, repetir o teste. Qualquer outra queda precisa ser investigada. Quando o Godot corrigir, atualizar o motor e gerar outro APK.
 - O interior da loja de roupas é verde e latão, e a fachada padrão é rosé.
+
+## Novo na 0.10.0
+
+**Evolução de cada estabelecimento**, em `PROGRESSAO_XP.md`: o que dá XP, a curva, as metas, as recompensas, a simulação e como mexer.
+
+O que foi achado e consertado no caminho:
+
+- O XP era um só, da empresa: a filial nova nascia no nível da matriz. Agora cada loja tem o seu, e o save antigo é convertido sem perder nada.
+- Varrer, tirar o lixo, comprar, contratar, construir, abrir filial e quase toda a administração não davam XP nenhum.
+- Vender um móvel e comprar de volta, ou demitir e contratar, renderia XP pra sempre. O XP de obra olha o maior valor que a casa já teve, e o de contratar, o maior tamanho da equipe.
+- A Geek de avenida, no nível mínimo dela, abria com a arara, o manequim e o pedestal vazios. Camisetas e a primeira estátua passaram do nível 7 pro 6.
+
+| Teste (27/12/2026) | Resultado |
+|---|---|
+| `tests/rodar.sh 8` | 2454 de 2454. Dia 0: 74/74 nas três câmeras |
+| `teste_progressao` | 215, sem falha: ganhos, repetição, curva, metas, recompensas, reputação, filial, ramos, save, save antigo e telas em 1280 × 720 e no celular, nos três idiomas |
+| `teste_filial_viva`, império, equipe, operação | 638, 206, 71 e 175, sem falha |
+| esportes, tecnologia, geek e roupas, Correios | 123, 43, 60 e 94, sem falha |
+| primeiro dia, mundo vivo, laboratório, mapa e os outros curtos | sem falha |
+| `teste_macaco` em cinco ramos (aperta tudo ao acaso) | sem erro |
+
+Testes antigos que mudaram de valor, porque a regra mudou: a corrida do Fliperama paga 20 de XP (era 15), o topo é o nível 25, e a cuba e a gorjeta contam a vantagem do nível.
+
+
 
 ## Consertado na 0.9.1
 

@@ -197,6 +197,7 @@ func _on_servir() -> void:
 	var lanche := estacao.servir()
 	if lanche.is_empty():
 		return
+	lanche["do_jogador"] = true
 	loja.jogador.receber_lanche(lanche)
 	Visuais.tocar("pedido_entregue", -8.0)
 	fechar()

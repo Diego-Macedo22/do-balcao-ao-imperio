@@ -1,16 +1,19 @@
 class_name Projetos
 extends RefCounted
-## Os projetos da empresa: o que os níveis 9 a 15 abrem além de mais filiais. Cada um se paga uma vez e muda um sistema
+## Os projetos da empresa: o que os níveis 9 a 22 abrem além de mais filiais. Cada um se paga uma vez e muda um sistema
 ## que já existe, em todas as unidades (a campanha é a única que se repete, uma unidade por vez).
 ## - central: ingrediente mais barato pra todo mundo (custo_caixa).
 ## - campanha: mais movimento numa unidade por alguns dias (mult_movimento).
 ## - academia: curso mais curto, mais barato e que ensina mais (Carreira).
 ## - bigode: sociedade com o Seu Bigode. As jogadas dele acabam e ele paga a sua parte todo dia (DiaEspecial, virar_dia).
 ## - diretoria: a sede orienta os gerentes e dá fama à marca, em todas as unidades (bonus_gerente, mult_movimento).
+## - solar: conta de luz pela metade em todas (mult_luz).
+## - transportadora: a mercadoria e os ingredientes chegam mais baratos (mult_compra).
+## - fidelidade: cartão da rede, com freguês mais paciente e gorjeta maior (fidelidade).
 ## Preços e efeitos em data/imperio.json ("projetos"); o nível de cada um, em "sistemas". Estado em
 ## Jogo.imperio["projetos"] = {id: dia em que foi feito} e Jogo.imperio["campanhas"] = {unidade: último dia}.
 
-const ORDEM := ["central", "campanha", "academia", "bigode", "diretoria"]
+const ORDEM := ["central", "campanha", "academia", "bigode", "diretoria", "solar", "transportadora", "fidelidade"]
 
 
 static func cfg(id: String) -> Dictionary:
@@ -52,8 +55,10 @@ static func fazer(id: String, unidade := "") -> bool:
 		return false
 	if id == "campanha":
 		(Imperio.estado().get_or_add("campanhas", {}) as Dictionary)[unidade] = Jogo.dia + int(cfg(id).get("dias", 3)) - 1
+		Progressao.ganhar("campanha")
 	else:
 		feitos()[id] = Jogo.dia
+		Progressao.ganhar("projeto", 1, id)
 	if id == "bigode":  # assinou: a jogada de hoje já não vale
 		Jogo.rival["jogada"] = "normal"
 		Jogo.rival.erase("proxima")
@@ -67,7 +72,21 @@ static func fazer(id: String, unidade := "") -> bool:
 ## Preço da caixa de um ingrediente, pro jogador e pros gerentes.
 static func custo_caixa(ing: String, padrao := 0.0) -> float:
 	var c := float(Dados.produtos.get(ing, {}).get("custo_caixa", padrao))
-	return snappedf(c * (1.0 - float(cfg("central").get("desconto", 0.0))), 0.5) if tem("central") else c
+	var m := mult_compra() * (1.0 - float(cfg("central").get("desconto", 0.0)) if tem("central") else 1.0)
+	return snappedf(c * m, 0.5) if m < 1.0 else c
+
+
+## O que a frota própria e a casa (nível e especialidade) tiram do preço de qualquer compra.
+static func mult_compra() -> float:
+	return (1.0 - Progressao.bonus("compra")) * (1.0 - float(cfg("transportadora").get("desconto", 0.0)) if tem("transportadora") else 1.0)
+
+
+static func mult_luz() -> float:
+	return float(cfg("solar").get("luz", 1.0)) if tem("solar") else 1.0
+
+
+static func fidelidade(chave: String) -> float:
+	return float(cfg("fidelidade").get(chave, 0.0)) if tem("fidelidade") else 0.0
 
 
 static func campanha_ate(unidade: String) -> int:

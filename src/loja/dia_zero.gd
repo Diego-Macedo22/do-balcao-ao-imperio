@@ -216,6 +216,7 @@ func acender() -> void:
 func limpou(a: Abandono) -> void:
 	teias.erase(a)
 	mofos.erase(a)
+	Progressao.ganhar("faxina_inicial")
 	_conferir()
 
 

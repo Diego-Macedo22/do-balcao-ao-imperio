@@ -34,6 +34,7 @@ func interagir(j: Jogador) -> void:
 	if not j.segura("dinheiro"):
 		return
 	var item := j.esvaziar_mao()
+	Progressao.ganhar("guardar_dinheiro")
 	loja.guardar_dinheiro(float(item["valor"]), float(item["gorjeta"]))
 
 

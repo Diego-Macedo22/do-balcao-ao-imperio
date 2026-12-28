@@ -151,7 +151,7 @@ static func critico_avaliou(nota: float) -> String:
 	Jogo.evento_dia["critico_nota"] = nota
 	if nota >= float(c.get("critico_bom", 4.5)):
 		Jogo.reputacao = minf(Jogo.reputacao + float(c.get("critico_rep", 0.3)), 5.0)
-		Jogo.ganhar_xp(int(c.get("critico_xp", 40)))
+		Progressao.ganhar("dia_critico")
 		return Dados.t("aviso_critico_bom")
 	if nota < float(c.get("critico_ruim", 3.0)):
 		Jogo.penalizar_reputacao(float(c.get("critico_rep_ruim", 0.2)))

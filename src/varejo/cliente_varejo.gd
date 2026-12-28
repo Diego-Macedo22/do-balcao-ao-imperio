@@ -17,6 +17,7 @@ var tam := ""
 var sacola: Array = []  # [{p, k, preco}]
 var ajuda := 0.0  # 0 a 1: quanto o atendimento deste produto ajudou
 var na_mao := ""  # chave do produto que está experimentando
+var ajudou_jogador := false  # o jogador atendeu, indicou ou cobrou
 var responsavel := ""  # "jogador" ou "equipe": quem ficou de buscar
 var resolvido := 0  # quantas coisas da lista já resolveu
 var mediu := false
@@ -144,6 +145,7 @@ func _sabe_o_pe() -> bool:
 ## Alguém ficou de buscar o produto no estoque. `nova`: indicou outro no lugar.
 func esperar_busca(quem: String, p_ajuda: float) -> void:
 	responsavel = quem
+	ajudou_jogador = ajudou_jogador or quem == "jogador"
 	ajuda = maxf(ajuda, p_ajuda)
 	estado = "buscando"
 	devolver_coracoes(2.0)
@@ -265,9 +267,13 @@ func pagar(capricho := 0.5) -> void:
 		soma += float(n)
 	var nota := clampf((soma / maxf(_notas.size(), 1.0)) * 0.7 + 1.0 * espera + 0.5 * capricho - (0.5 if _faltou_algo else 0.0) \
 		+ 0.12 * (loja.charme_estrelas() - 2.0), 0.5, 5.0)
-	Jogo.registrar_atendimento(nota)
+	Jogo.registrar_atendimento(nota, ajudou_jogador)
+	if ajudou_jogador:
+		Progressao.ganhar("venda_ajudada")
+		Progressao.ganhar("venda_item", sacola.size())
 	Jogo.contar("atendidos")
 	Jogo.contar("vendas_varejo", sacola.size())
+	Progressao.contar("vendidos", sacola.size())
 	Mercadoria.hoje()["clientes"] = int(Mercadoria.hoje()["clientes"]) + 1
 	(Jogo.registro.get("clientes", []) as Array).append({"nome": "#%d %s" % [numero, nome_perfil()], "nota": snappedf(nota, 0.1), "gorjeta": 0.0,
 		"texto": Dados.t("vj_itens" if sacola.size() != 1 else "vj_item", {"n": sacola.size(), "v": Dados.reais(valor)})})

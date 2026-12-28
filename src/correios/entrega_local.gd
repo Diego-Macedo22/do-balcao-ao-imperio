@@ -140,6 +140,8 @@ func entregar(p: Dictionary) -> void:
 		Eventos.avisar(Dados.t("aviso_gorjeta", {"valor": Dados.reais(gorjeta)}), "bom")
 		Jogo.reputacao = minf(Jogo.reputacao + 0.03, 5.0)
 		Correio.hoje("entregas", 1)
+		Progressao.ganhar("entrega_carta", 1, "", 8.0 + 4.0 * longe)
+		Progressao.contar("pacotes")
 		fala.text = Dados.t("cor_fala_chegou_%d" % (1 + int(p["id"]) % 3), {"o": Correio.conteudo(p).to_lower()})
 		Efeitos.coracoes(loja, no.global_position + Vector3.UP * 2.0)
 		Visuais.tocar("moedas", -6.0)

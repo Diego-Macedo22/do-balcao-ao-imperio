@@ -199,6 +199,8 @@ func interagir(j: Jogador) -> void:
 			return
 		refazer()
 		Visuais.tocar("repor", -3.0)
+		if foi >= 2:  # um item só, tirado e posto de volta, não é reposição
+			Progressao.ganhar("repor_movel")
 		var resta := int(j.segurando["n"]) - foi
 		if resta > 0:
 			j.segurar({"tipo": "reposicao", "n": resta})

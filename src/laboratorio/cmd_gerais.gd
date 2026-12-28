@@ -64,7 +64,9 @@ static func nivel(n: int) -> void:
 	n = clampi(n, 1, (Dados.progressao.get("niveis", [0]) as Array).size())
 	Jogo.xp = Jogo.xp_do_nivel(n)
 	Jogo.nivel = n
+	Progressao.conferir_obra()
 	Eventos.xp_mudou.emit(Jogo.xp, n)
+	Eventos.imperio_mudou.emit()
 	Eventos.avisar(Dados.t("lab_nivel", {"n": n}), "bom")
 
 

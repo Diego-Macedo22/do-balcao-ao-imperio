@@ -120,6 +120,7 @@ func _trocar(loja: Loja, de: Array, para: Array, sem_dinheiro: String) -> String
 		Jogo.gastar(-float(p["custo"]), "compras")
 	for k in p["contas"]:
 		Jogo.contadores[k] = maxi(0, int(Jogo.contadores.get(k, 0)) - int(p["contas"][k]))
+		Progressao.contar(k, -int(p["contas"][k]))
 	loja.layout_mudou()
 	return ""
 

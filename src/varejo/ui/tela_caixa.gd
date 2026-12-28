@@ -116,5 +116,6 @@ func _cobrar() -> void:
 	_pago = true
 	Visuais.tocar("sacola_papel", -4.0)
 	cliente.reservado = false
+	cliente.ajudou_jogador = true
 	cliente.pagar(clampf(1.25 - _t / (6.0 + 3.0 * _bipados.size()) * 0.5, 0.2, 1.0))
 	fechar()

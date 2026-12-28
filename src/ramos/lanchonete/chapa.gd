@@ -156,6 +156,7 @@ func interagir(j: Jogador) -> void:
 		if ing != "":
 			j.usar_caixa(ing)
 			Jogo.repor_estacao(ing)
+			Progressao.ganhar("repor_estacao")
 			Visuais.tocar("repor")
 		return
 	if _por_cru_da_mao(j) or not j.mao_vazia():

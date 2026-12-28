@@ -20,8 +20,9 @@ var encomendas: Array = []  # ids de móveis comprados e ainda não montados (a 
 var layout: Dictionary = {}  # peças da loja; vazio = layout inicial do ramo (data/layouts)
 var controles_toque: int = -1  # -1 automático, 0 desligado, 1 ligado
 var mostrar_desempenho: bool = false  # FPS, triângulos e draw calls na tela (não é salvo)
-var xp: int = 0
-var nivel: int = 1
+var xp: int = 0  # desta unidade: só soma (Progressao)
+var nivel: int = 1  # desta unidade; o que é da empresa olha Progressao.nivel_rede()
+var progresso: Dictionary = {}  # metas, histórico e recompensas desta unidade (Progressao)
 var liberados: Array = []  # ingredientes que a loja já pode usar (data/progressao.json)
 var equipamentos: Array = []  # melhorias compradas
 var novidades: Dictionary = {}  # id -> dia em que foi comprado (selo "novo!" por um dia)
@@ -93,6 +94,7 @@ func novo_jogo(p_personagem: String, com_dia_zero := false, p_ramo := "lanchonet
 	layout = {}
 	xp = 0
 	nivel = 1
+	progresso = {}
 	liberados = liberados_iniciais()
 	equipamentos = equipamentos_iniciais()
 	novidades = {}
@@ -136,10 +138,13 @@ func novo_jogo(p_personagem: String, com_dia_zero := false, p_ramo := "lanchonet
 	salvar()
 
 
-## O nível que vale pras coisas do ramo de agora. Quem começou a vida numa loja de esportes não espera o nível 5, que é o de
-## quem chega nela como filial: no ramo em que a carreira nasceu, tudo abre a partir do nível 1.
+## O nível que vale pras coisas do ramo de agora (produtos, setores, fornecedores): o da melhor casa do ramo, contado a partir do
+## nível em que o ramo abre. Uma loja de esportes nova já entra com o que o nível 5 vendia; a segunda aproveita a primeira, e um
+## prédio grande já abre com o catálogo do nível que ele pede (senão as prateleiras dele nasciam vazias).
 func nivel_aqui() -> int:
-	return nivel + (int(Dados.negocios.get(ramo, {}).get("nivel", 1)) - 1 if ramo == ramo_inicial else 0)
+	var predio := Imperio.porte(str(Imperio.unidade(Imperio.da_vez()).get("porte", "")))
+	var do_predio := int(predio.get("nivel", 1)) if str(predio.get("ramo", Negocio.PADRAO)) == ramo else 1
+	return maxi(maxi(do_predio, Progressao.nivel_do_ramo(ramo) + int(Dados.negocios.get(ramo, {}).get("nivel", 1)) - 1), int(extras.get("legado", {}).get("nivel", 1)))
 
 
 ## Estado de um sistema que não é da cozinha nem da loja (missões, álbum, serviços...): vai no save sem mexer aqui.
@@ -313,6 +318,7 @@ func comprar_caixa(ingrediente: String) -> bool:
 	if not gastar(custo, "compras"):
 		return false
 	estoque_reserva[ingrediente] = int(estoque_reserva.get(ingrediente, 0)) + 1
+	Progressao.ganhar("comprar_caixa")
 	Eventos.estoque_mudou.emit()
 	return true
 
@@ -375,7 +381,8 @@ func repor_estacao(ingrediente: String) -> void:
 
 # --- Clientes e reputação ------------------------------------------------------
 
-func registrar_atendimento(nota: float) -> void:
+## `participou`: o jogador anotou, fez, levou ou cobrou alguma coisa desse cliente. Se foi tudo com a equipe, o XP é o dela.
+func registrar_atendimento(nota: float, participou := true) -> void:
 	registro["atendidos"] = int(registro["atendidos"]) + 1
 	(registro["notas"] as Array).append(nota)
 	_ajustar_reputacao(nota)
@@ -383,7 +390,7 @@ func registrar_atendimento(nota: float) -> void:
 		Eventos.marco.emit("primeiro")
 	if int(registro["atendidos"]) == meta_do_dia():
 		Eventos.marco.emit("meta")
-	ganhar_xp(int(round(nota * float(Dados.progressao.get("xp_por_nota", 10)))))
+	Progressao.cliente_atendido(nota, participou)
 	Missoes.contar("atender", {"nota": nota})
 
 
@@ -486,7 +493,7 @@ func gerar_candidato(rng: RandomNumberGenerator, funcao_id := "cozinheiro") -> D
 		"trait2": "",
 		"funcao": funcao_id,
 		"sexo": sexo,
-		"nivel": clampi(1 + int(rng.randf() * rng.randf() * nivel), 1, 5),
+		"nivel": clampi(1 + int(rng.randf() * rng.randf() * Progressao.nivel_rede()), 1, 5),
 		"xp": 0,
 		"atributos": {},
 	}
@@ -535,6 +542,8 @@ func contratar(candidato: Dictionary) -> void:
 	if turno in Operacao.METADES:  # só sobrou meio turno: entra nele
 		candidato["turno"] = turno
 	funcionarios.append(candidato)
+	Progressao.contratou(str(candidato.get("id", "")))
+	Progressao.contar("contratados")
 	Eventos.funcionario_contratado.emit(candidato)
 
 
@@ -576,19 +585,9 @@ func progresso_nivel() -> float:
 	return clampf(float(xp - ini) / float(fim - ini), 0.0, 1.0)
 
 
+## XP avulso. O que o jogador faz de verdade passa por Progressao.ganhar(atividade).
 func ganhar_xp(qtd: int) -> void:
-	if qtd <= 0:
-		return
-	xp += qtd
-	registro["xp"] = int(registro.get("xp", 0)) + qtd
-	var antes := nivel
-	nivel = nivel_de_xp(xp)
-	Eventos.xp_mudou.emit(xp, nivel)
-	for n in range(antes + 1, nivel + 1):
-		Eventos.nivel_subiu.emit(n)
-		for c in Dados.progressao.get("chapeus", []):
-			if int(c["nivel"]) == n:  # prêmio de nível: chapéu novo no vestiário
-				Eventos.avisar(Dados.t("aviso_chapeu_novo", {"chapeu": Dados.t("chapeu_" + str(c["id"]))}), "bom")
+	Progressao.avulso(qtd)
 
 
 static func liberados_iniciais() -> Array:
@@ -625,7 +624,7 @@ func situacao(tipo: String, id: String) -> String:
 		return "comprado"
 	if item.get("em_breve", false):
 		return "em_breve"
-	if nivel < int(item.get("nivel", 1)):
+	if Progressao.nivel_rede() < int(item.get("nivel", 1)):
 		return "bloqueado"
 	return "a_venda"
 
@@ -643,6 +642,7 @@ func desbloquear(tipo: String, id: String) -> bool:
 		return false
 	(liberados if tipo == "ingrediente" else equipamentos).append(id)
 	novidades[id] = dia
+	Progressao.ganhar("desbloquear", 1, id, Progressao.xp_de_desbloquear(preco_progressao(tipo, id)))
 	liberar_acompanhamentos()
 	Eventos.desbloqueio.emit(tipo, id)
 	Eventos.estoque_mudou.emit()
@@ -659,7 +659,7 @@ func movel_liberado(id_peca: String) -> bool:
 	var obra_pede := str(Dados.peca(id_peca).get("precisa_obra", ""))  # escada: só com o 2º andar
 	if obra_pede != "" and not Obra.liberado(obra_pede):
 		return false
-	return (nivel_aqui() if Dados.peca(id_peca).has("ramos") else nivel) >= nivel_movel(id_peca)
+	return (nivel_aqui() if Dados.peca(id_peca).has("ramos") else Progressao.nivel_rede()) >= nivel_movel(id_peca)
 
 
 ## O maior valor de `chave` entre os equipamentos comprados (ou `padrao`).
@@ -670,7 +670,8 @@ func efeito(chave: String, padrao: float) -> float:
 		var e: Dictionary = eqs.get(id, {}).get("efeito", {})
 		if e.has(chave):
 			valor = maxf(valor, float(e[chave]))
-	return padrao if valor == -INF else valor
+	valor = padrao if valor == -INF else valor
+	return valor * (1.0 + Progressao.bonus("gorjeta") + Projetos.fidelidade("gorjeta")) if chave == "gorjeta_mult" else valor
 
 
 ## Ingrediente só da pizza (massa, molho de tomate, calabresa...): fica nos potes da bancada de pizza.
@@ -818,7 +819,7 @@ func remanejar(d: Dictionary, cargo: String) -> bool:
 	if str(d.get("funcao", "")) == cargo or Carreira.em_treino(d) or not funcionarios.any(func(f): return is_same(f, d)):
 		return false
 	var turno := turno_com_vaga(cargo)
-	if turno == "" or nivel_aqui() < int(Dados.cfg("nivel_funcao", {}).get(cargo, 1)):
+	if turno == "" or maxi(nivel_aqui(), Progressao.nivel_rede()) < int(Dados.cfg("nivel_funcao", {}).get(cargo, 1)):
 		return false
 	Eventos.funcionario_saiu.emit(d)
 	if turno != "dia" and Operacao.turno(d) != turno:
@@ -840,17 +841,14 @@ func receitas_disponiveis() -> Array:
 	return Dados.ramo(ramo).get("cardapio", {}).keys().filter(receita_disponivel)
 
 
-## Clientes atendidos que valem os 50 XP da meta do dia.
+## Clientes atendidos que valem o XP da meta do dia.
 func meta_do_dia() -> int:
 	var m: Dictionary = Dados.progressao.get("meta_atendidos", {})
 	return mini(int(m.get("base", 6)) + int(m.get("por_nivel", 2)) * (nivel - 1), int(m.get("maximo", 30)))
 
 
-func xp_do_fechamento() -> int:
-	var total := int(Dados.progressao.get("xp_por_dia", 25))
-	if int(registro.get("atendidos", 0)) >= meta_do_dia():
-		total += int(Dados.progressao.get("xp_meta", 50))
-	return total
+func xp_do_fechamento(lucro := 0.0) -> int:
+	return Progressao.xp_do_fechamento(lucro)
 
 
 # --- Fim do dia ---------------------------------------------------------------
@@ -865,6 +863,7 @@ func calcular_balanco() -> Dictionary:
 	var contas := aluguel + luz + salarios
 	var moveis := float(registro.get("moveis", 0.0))  # móveis vendidos
 	var entradas := float(registro["vendas"]) + float(registro["gorjetas"]) + moveis
+	var lucro := entradas - float(registro["compras"]) - contas - float(registro.get("roubo", 0.0))
 	return {
 		"vendas": float(registro["vendas"]),
 		"gorjetas": float(registro["gorjetas"]),
@@ -875,20 +874,21 @@ func calcular_balanco() -> Dictionary:
 		"salarios": salarios,
 		"contas": contas,
 		"roubo": float(registro.get("roubo", 0.0)),
-		"lucro": entradas - float(registro["compras"]) - contas - float(registro.get("roubo", 0.0)),
+		"lucro": lucro,
 		"caixa_final": dinheiro - contas,
 		"atendidos": int(registro["atendidos"]),
 		"perdidos": int(registro["perdidos"]),
 		"meta": meta_do_dia(),
 		"bateu_meta": int(registro["atendidos"]) >= meta_do_dia(),
 		"xp_clientes": int(registro.get("xp", 0)),
-		"xp_fechamento": xp_do_fechamento(),
+		"xp_fechamento": xp_do_fechamento(lucro),
 	}
 
 
 ## Conta um feito (lanche perfeito, pizza, louça...) e entrega a conquista quando bate a meta.
 func contar(chave: String, n: int = 1) -> void:
 	contadores[chave] = int(contadores.get(chave, 0)) + n
+	Progressao.contar(chave, n)
 	Missoes.contar("feito", {"id": chave, "n": n})
 	for c in Dados.progressao.get("conquistas", []):
 		var id := str(c["id"])
@@ -898,14 +898,14 @@ func contar(chave: String, n: int = 1) -> void:
 			conquistas[id] = dia
 			Eventos.avisar(Dados.t("conquista_ganhou", {"nome": Dados.t("conquista_" + id)}), "bom")
 			Visuais.tocar("medalha" if ResourceLoader.exists(Visuais.caminho("sfx", "medalha")) else "comemoracao", -4.0)
-			ganhar_xp(int(c.get("xp", 30)))
+			Progressao.ganhar("conquista", 1, "", float(c.get("xp", 30)))
 
 
 ## Chapéus que o nível já liberou (prêmio de nível, escolhe no vestiário).
 func chapeus_liberados() -> Array:
 	var lista := []
 	for c in Dados.progressao.get("chapeus", []):
-		if nivel >= int(c["nivel"]):
+		if Progressao.nivel_rede() >= int(c["nivel"]):
 			lista.append(str(c["id"]))
 	return lista
 
@@ -923,7 +923,7 @@ func fechar_dia(balanco: Dictionary) -> void:
 	dinheiro -= float(balanco["contas"])
 	lancar("contas", -float(balanco["contas"]))
 	Eventos.dinheiro_mudou.emit(dinheiro)
-	ganhar_xp(xp_do_fechamento())
+	Progressao.fechar_dia(float(balanco.get("lucro", 0.0)))
 	var notas: Array = registro.get("notas", [])
 	var media := 0.0
 	for n in notas:
@@ -953,7 +953,7 @@ func para_dict() -> Dictionary:
 		"estoque_estacao": estoque_estacao, "estoque_reserva": estoque_reserva,
 		"funcionarios": funcionarios, "controles_toque": controles_toque, "obra": obra,
 		"layout": layout, "encomendas": encomendas, "ingredientes_entrega": ingredientes_entrega,
-		"xp": xp, "liberados": liberados, "equipamentos": equipamentos, "novidades": novidades,
+		"xp": xp, "nivel": nivel, "progresso": progresso, "xp_versao": Progressao.VERSAO, "liberados": liberados, "equipamentos": equipamentos, "novidades": novidades,
 		"fixos": fixos, "tutorial_feito": tutorial_feito, "cardapio_fora": cardapio_fora, "maestria": maestria, "selos": selos, "tema_amanha": tema_amanha, "tema_dia": tema_dia,
 		"dicas_ligadas": dicas_ligadas, "gestos_vistos": gestos_vistos, "dicas_vistas": dicas_vistas, "aulas_obra": aulas_obra, "demo": demo,
 		"ramo_inicial": ramo_inicial, "nome_jogador": nome_jogador, "aparencia": aparencia, "extras": extras,
@@ -989,6 +989,7 @@ func de_dict(d: Dictionary) -> void:
 	ingredientes_entrega = d.get("ingredientes_entrega", [])
 	xp = int(d.get("xp", 0))
 	nivel = nivel_de_xp(xp)
+	progresso = {}
 	# save de antes da progressão: fica com o que já usava (os 7 ingredientes do começo, bacon incluso)
 	liberados = d.get("liberados", liberados_iniciais() + ["bacon"])
 	equipamentos = d.get("equipamentos", equipamentos_iniciais())
@@ -1023,6 +1024,16 @@ func de_dict(d: Dictionary) -> void:
 	banco = d.get("banco", {})
 	Banco.juntar_caixas()
 	mercadoria = d.get("mercadoria", {})
+	if int(d.get("xp_versao", 1)) < Progressao.VERSAO:
+		Progressao.trazer_antigo(xp)
+	else:
+		var meu := {"xp": xp, "nivel": d.get("nivel", nivel), "progresso": d.get("progresso", {})}
+		Progressao.arrumar(meu)
+		nivel = meu["nivel"]
+		progresso = meu["progresso"]
+	for id: String in Imperio.unidades():
+		if id != Imperio.atual():
+			Progressao.arrumar(Imperio.estado_de(id))
 	Cidade.definir_origem(str(Imperio.unidade(Imperio.atual()).get("terreno", "loja")))
 	EspecialDaCasa.aplicar()
 	iniciar_dia()

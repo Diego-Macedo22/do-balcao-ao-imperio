@@ -69,6 +69,7 @@ func interagir(j: Jogador) -> void:
 		if ing != "":
 			j.usar_caixa(ing)
 			Jogo.repor_estacao(ing)
+			Progressao.ganhar("repor_estacao")
 			Visuais.tocar("repor")
 	elif j.segura("asinhas") and id_peca == PratosMundo.ESTACAO_PADRAO:
 		if asinhas.is_empty():

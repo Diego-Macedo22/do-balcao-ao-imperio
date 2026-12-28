@@ -473,6 +473,7 @@ func interagir(j: Jogador) -> void:
 		if ing != "":
 			j.usar_caixa(ing)
 			Jogo.repor_estacao(ing)
+			Progressao.ganhar("repor_estacao")
 			Visuais.tocar("repor")
 		return
 	if j.segura("batata_palito"):
@@ -621,6 +622,8 @@ func tirar(i := -1) -> Dictionary:
 		var dados: Dictionary = c.get("dados", {})
 		var lanche := {"tipo": "lanche", "ingredientes": (dados.get("ingredientes", ["massa_pastel"]) as Array).duplicate(),
 			"pontos_carne": [p], "ponto": p, "fritas": "", "bebida": "", "extra": ""}
+		if bool(dados.get("do_jogador", false)):
+			lanche["do_jogador"] = true
 		if dados.has("mira"):
 			lanche["mira"] = dados["mira"]
 		return lanche

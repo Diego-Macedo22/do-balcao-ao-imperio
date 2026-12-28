@@ -62,6 +62,7 @@ static func mudar_turno(d: Dictionary, novo: String) -> bool:
 	if not pode_mudar_turno(d, novo):
 		return false
 	d["turno"] = novo
+	Progressao.ganhar("escala")
 	Carreira.anotar(d, "turno_" + novo)
 	Eventos.equipe_mudou.emit(d)
 	return true
@@ -126,7 +127,8 @@ static func frentes_a_mais(mais: Dictionary) -> int:
 
 ## Estoque que cabe com as geladeiras e congeladores a mais (até três contam).
 static func mult_estoque(layout: Dictionary) -> float:
-	return 1.0 + cfg("estoque_por_geladeira", 0.2) * mini(int(a_mais(layout).get("frio", 0)), 3) if not layout.is_empty() else 1.0
+	return (1.0 + cfg("estoque_por_geladeira", 0.2) * mini(int(a_mais(layout).get("frio", 0)), 3) if not layout.is_empty() else 1.0) \
+		+ Progressao.bonus("estoque")
 
 
 # --- Posto fixo --------------------------------------------------------------------------------------

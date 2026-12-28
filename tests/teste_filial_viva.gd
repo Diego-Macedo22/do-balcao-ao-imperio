@@ -116,7 +116,7 @@ func _rede() -> void:
 	Jogo.receber(100.0, "vendas")
 	for k in 5:
 		Jogo.registrar_atendimento(4.0)
-	var xp := Jogo.xp
+	var xp := int((Imperio.campo(lanchonete, "progresso") as Dictionary).get("contas", {}).get("atendidos", 0))  # cada loja tem o seu
 	var la := Jogo.dinheiro
 	checar(Imperio.trocar(lanchonete, {"pendentes": 2, "sujeira": 3}, 0.03), "viaja com a loja aberta")
 	checar(_perto(Jogo.fracao_dia, 0.43, 0.0001) and _perto(float(Jogo.retomar["fracao"]), 0.43, 0.0001), "o caminho gasta tempo")
@@ -126,7 +126,7 @@ func _rede() -> void:
 	checar((Jogo.registro["notas"] as Array).size() == chegou, "cada atendimento tem nota")
 	checar(int(Jogo.retomar["fila"]) > 0 and bool(Jogo.retomar["aberta"]), "tem gente esperando lá")
 	checar(int(DiaUnidade.hoje(lanchonete)["r"]["clientes"]) == 0, "o que foi pro registro não fica contado duas vezes")
-	checar(Jogo.xp == xp, "a experiência do que a equipe fez vem no fim do dia")
+	checar(Progressao.conta("atendidos") == xp, "a experiência do que a equipe fez vem no fim do dia")
 	checar(_perto(float(DiaUnidade.hoje(Imperio.MATRIZ)["ate"]), 0.4, 0.0001) and int(DiaUnidade.hoje(Imperio.MATRIZ)["pendentes"]) == 2, "a matriz segue de onde parou, com quem ficou")
 	# o jogador atende mais 3 aqui e volta
 	Jogo.mudar_fase("aberta")
@@ -321,6 +321,7 @@ func _equipe() -> void:
 	loja._novo_cliente()
 	var c: Cliente = loja.clientes[0]
 	c.pedido.receita = "x_burger"
+	c.pedido.fritas = false  # a filial da demo pode estar sem batata
 	for i in 60 * 40:
 		await get_tree().physics_frame
 		if c.pedido.responsavel != "":

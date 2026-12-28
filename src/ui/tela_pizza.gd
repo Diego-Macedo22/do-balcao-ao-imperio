@@ -182,6 +182,7 @@ func _servir() -> void:
 	var lanche := bancada.servir()
 	if lanche.is_empty():
 		return
+	lanche["do_jogador"] = true
 	loja.jogador.receber_lanche(lanche)
 	Visuais.tocar("embrulhar_som")
 	fechar()

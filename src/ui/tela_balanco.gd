@@ -44,13 +44,14 @@ func montar() -> void:
 	var a := int(_balanco["atendidos"])
 	var m := int(_balanco["meta"])
 	if _balanco["bateu_meta"]:
-		conteudo.add_child(Tema.rotulo(Dados.t("balanco_meta_ok", {"a": a, "m": m, "xp": int(Dados.progressao.get("xp_meta", 50))}), 22, Tema.SUCESSO.darkened(0.35)))
+		conteudo.add_child(Tema.rotulo(Dados.t("balanco_meta_ok", {"a": a, "m": m, "xp": Progressao.xp_da_meta()}), 22, Tema.SUCESSO.darkened(0.35)))
 	else:
 		conteudo.add_child(Tema.rotulo(Dados.t("balanco_meta_nao", {"a": a, "m": m}), 22))
 	var xp_dia := int(_balanco["xp_clientes"]) + int(_balanco["xp_fechamento"])
-	conteudo.add_child(Tema.rotulo(Dados.t("balanco_xp", {"xp": xp_dia}) + "  ·  " + Dados.t("balanco_nivel",
-		{"n": Jogo.nivel_de_xp(Jogo.xp + int(_balanco["xp_fechamento"])), "xp": Jogo.xp + int(_balanco["xp_fechamento"]),
-		"prox": maxi(Jogo.xp_do_nivel(Jogo.nivel_de_xp(Jogo.xp + int(_balanco["xp_fechamento"])) + 1), Jogo.xp + int(_balanco["xp_fechamento"]))}), 22, Tema.DESTAQUE))
+	var xp_total := Jogo.xp + int(_balanco["xp_fechamento"])
+	conteudo.add_child(Tema.rotulo(Dados.t("balanco_xp", {"xp": AppEvolucao.inteiro(xp_dia)}) + "  ·  " + Dados.t("balanco_nivel",
+		{"n": Jogo.nivel, "xp": AppEvolucao.inteiro(xp_total), "prox": AppEvolucao.inteiro(maxi(Jogo.xp_do_nivel(Jogo.nivel + 1), xp_total))}), 22, Tema.DESTAQUE))
+	_xp_por_tipo()
 	if louca_deixada > 0:
 		conteudo.add_child(Tema.rotulo(Dados.t("balanco_louca", {"n": louca_deixada}), 22, Tema.ALERTA))
 	if sujeira_deixada > 0:
@@ -76,6 +77,30 @@ func montar() -> void:
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_child(Tema.botao(Dados.t("balanco_proximo"), _on_proximo, Vector2(300, 72)))
 	_coluna_clientes()
+
+
+## De onde veio o XP de hoje: um pontinho da cor e o nome de cada categoria que rendeu.
+func _xp_por_tipo() -> void:
+	var cat: Dictionary = Progressao.estado()["hoje"].get("cat", {}).duplicate()
+	if int(Progressao.estado()["hoje"].get("dia", -1)) != Jogo.dia:
+		cat = {}
+	for x in Progressao.do_fechamento(float(_balanco["lucro"])):
+		var k := Progressao.categoria(x[0])
+		cat[k] = int(cat.get(k, 0)) + int(float(x[2]) * int(x[1]))
+	var l := HFlowContainer.new()
+	l.name = "XpPorTipo"
+	l.add_theme_constant_override("h_separation", 16)
+	for k: String in Dados.evolucao["categorias"]:
+		if int(cat.get(k, 0)) <= 0:
+			continue
+		var h := AppKit.linha(l, 5)
+		var b := Control.new()
+		b.custom_minimum_size = Vector2(12, 12)
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		b.draw.connect(func(): b.draw_circle(Vector2(6, 6), 6.0, AppEvolucao.cor_da_categoria(k), true, -1.0, true))
+		h.add_child(b)
+		h.add_child(AppKit.rot("%s +%s" % [Dados.t("evo_cat_" + k), AppEvolucao.inteiro(int(cat[k]))], 17, Tema.fraco(0.85)))
+	conteudo.add_child(l)
 
 
 ## Nos primeiros dias a família deixa um bilhete: carinho e uma dica do que mais deu errado hoje (Escola.bilhete).

@@ -33,6 +33,9 @@ func montar() -> void:
 		b_mapa.icon = load(ICONE_MAPA)
 		b_mapa.add_theme_constant_override("icon_max_width", 44)
 	Tema.por_icone(_botao(ir, Dados.t("pausa_especial"), func(): loja.abrir_tela(_nova_especial())), "hamburguer", 44)
+	var evo := _botao(ir, Dados.t("pausa_evolucao"), func(): TelaEvolucao.abrir(loja))
+	evo.name = "Evolucao"
+	Tema.por_icone(evo, "estrela_xp", 44)
 	Tema.por_icone(_botao(ir, Dados.t("pausa_conquistas"), _on_conquistas), "estrela", 44)
 	var bt_opcoes := _botao(ir, Dados.t("pausa_opcoes"), func(): loja.abrir_tela(_novas_opcoes()))
 	bt_opcoes.name = "Opcoes"
