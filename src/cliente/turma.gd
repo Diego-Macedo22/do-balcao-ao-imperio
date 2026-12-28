@@ -65,6 +65,10 @@ func recebeu(nota: float, agora: float, da_equipe := false) -> float:
 		_primeiro = agora
 	if not completa() or notas.size() < 2:
 		return 0.0
-	var janela := float(cfg("janela_equipe", 45.0)) * notas.size() if _da_equipe else float(cfg("janela", 40.0)) * Ritmo.esticar()
 	var bom: bool = notas.all(func(n): return float(n) >= float(cfg("nota", 3.5)))
-	return float(cfg("gorjeta", 2.0)) * notas.size() if agora - _primeiro <= janela and bom else 0.0
+	return float(cfg("gorjeta", 2.0)) * notas.size() if agora - _primeiro <= janela() and bom else 0.0
+
+
+## Quanto pode passar do primeiro ao último prato e ainda valer o brinde.
+func janela() -> float:
+	return float(cfg("janela_equipe", 45.0)) * notas.size() if _da_equipe else float(cfg("janela", 40.0)) * Ritmo.esticar()

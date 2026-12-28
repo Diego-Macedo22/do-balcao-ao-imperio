@@ -1,0 +1,154 @@
+{
+ "_doc": "Grupos que esperam mesa na entrada e VIPs. Gerado por fontes_dados/grupos.py.",
+ "dia": 3,
+ "por_dia": 3,
+ "chance": 0.2,
+ "chance_correria": 0.35,
+ "pesos": {
+  "2": 3,
+  "3": 4,
+  "4": 4,
+  "5": 3,
+  "6": 3,
+  "7": 1,
+  "8": 1
+ },
+ "acima_do_limite": 3,
+ "grande_demais": 0.1,
+ "grande_demais_s": 25.0,
+ "paciencia": 1.5,
+ "ritmo": {
+  "chegando": 0.0,
+  "esperando": 0.6,
+  "seguindo": 0.15,
+  "sentando": 0.0,
+  "pedir": 0.8
+ },
+ "janela": 60.0,
+ "equipe_s": {
+  "atendente": 5.0,
+  "garcom": 5.0,
+  "gerente": 10.0
+ },
+ "criancas": [
+  "cliente_normal_12",
+  "cliente_normal_16",
+  "cliente_normal_20",
+  "cliente_normal_24",
+  "cliente_normal_28"
+ ],
+ "tipos": {
+  "familia": {
+   "peso": 4,
+   "min": 3,
+   "max": 8,
+   "criancas": 3
+  },
+  "amigos": {
+   "peso": 4,
+   "min": 2,
+   "max": 8,
+   "criancas": 0
+  },
+  "trabalho": {
+   "peso": 3,
+   "min": 2,
+   "max": 6,
+   "criancas": 0
+  },
+  "niver": {
+   "peso": 2,
+   "min": 4,
+   "max": 8,
+   "criancas": 2,
+   "chapeu": "festa"
+  }
+ },
+ "vip": {
+  "dia": 5,
+  "reputacao": 3.5,
+  "chance": 0.22,
+  "por_dia": 1,
+  "preco": 1.8,
+  "gorjeta": 2.5,
+  "reputacao_bonus": 0.15,
+  "nota": 4.0,
+  "falta_mesa_dias": 3,
+  "perfis": {
+   "magnata": [
+    {
+     "modelo": "cliente_exigente",
+     "chapeu": "aba",
+     "cor": "#7A1F35",
+     "oculos": true
+    },
+    {
+     "modelo": "cliente_normal_18",
+     "chapeu": "coco",
+     "cor": "#26222C"
+    }
+   ],
+   "artista": [
+    {
+     "modelo": "cliente_normal_21",
+     "chapeu": "aba",
+     "cor": "#F4F0E8",
+     "oculos": true
+    },
+    {
+     "modelo": "cliente_normal_18",
+     "oculos": true
+    },
+    {
+     "modelo": "cliente_normal_25",
+     "chapeu": "coco",
+     "cor": "#26222C",
+     "oculos": true
+    }
+   ],
+   "familia": [
+    {
+     "modelo": "cliente_normal_18",
+     "chapeu": "cartola",
+     "cor": "#2B2433"
+    },
+    {
+     "modelo": "cliente_normal_3",
+     "chapeu": "aba",
+     "cor": "#5B2A86"
+    },
+    {
+     "modelo": "cliente_normal_28",
+     "chapeu": "coroa"
+    },
+    {
+     "modelo": "cliente_normal_20",
+     "chapeu": "cartola",
+     "cor": "#7A1F35"
+    }
+   ],
+   "realeza": [
+    {
+     "modelo": "cliente_normal_19",
+     "chapeu": "coroa"
+    },
+    {
+     "modelo": "cliente_normal_6",
+     "chapeu": "coroa"
+    },
+    {
+     "modelo": "cliente_normal_24",
+     "chapeu": "coroa"
+    },
+    {
+     "modelo": "cliente_normal_18",
+     "oculos": true
+    },
+    {
+     "modelo": "cliente_normal_25",
+     "oculos": true
+    }
+   ]
+  }
+ }
+}

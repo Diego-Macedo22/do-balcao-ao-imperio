@@ -320,7 +320,7 @@ func pegaram(l: Ladrao) -> void:
 				tocar_alarme(l.global_position, l)
 				l.descobrir())
 		return
-	var perto := loja.clientes.filter(func(c): return is_instance_valid(c) and c.estado in ["esperando", "comendo", "fila", "balcao"] and c.global_position.distance_to(l.global_position) < 4.5)
+	var perto := loja.clientes.filter(func(c): return is_instance_valid(c) and c.estado in ["esperando", "comendo", "fila", "balcao", "grupo"] and c.global_position.distance_to(l.global_position) < 4.5)
 	if not perto.is_empty() and randf() < 0.55:
 		var c: Cliente = perto.pick_random()
 		get_tree().create_timer(0.9).timeout.connect(func():

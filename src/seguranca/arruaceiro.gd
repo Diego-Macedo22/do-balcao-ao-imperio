@@ -65,7 +65,7 @@ func _proxima() -> void:
 	_plano = opcoes.pick_random()
 	match _plano:
 		"gritar":
-			var perto := loja.clientes.filter(func(c): return is_instance_valid(c) and c.estado in ["esperando", "comendo", "fila", "balcao"])
+			var perto := loja.clientes.filter(func(c): return is_instance_valid(c) and c.estado in ["esperando", "comendo", "fila", "balcao", "grupo"])
 			_pra = (perto.pick_random() as Node3D).global_position + Vector3(0.9, 0, 0.4) if not perto.is_empty() else loja.ponto_pedido + loja.frente_balcao * 2.0
 		"chutar":
 			var l: Array = get_tree().get_nodes_in_group(ItemSolto.GRUPO) + loja.entregas.caixas.filter(func(c): return is_instance_valid(c))

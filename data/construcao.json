@@ -1161,6 +1161,9 @@
       "caixa": "alta",
       "superficie": true
     },
+    "mesa_familia": {"categoria": "decoracao", "grupo": "salao", "interagivel": false, "bloqueia": true, "movel": true, "tamanho": [2.0, 0.76, 1.0], "preco": 340, "caixa": "g", "superficie": true},
+    "mesa_grande": {"categoria": "decoracao", "grupo": "salao", "interagivel": false, "bloqueia": true, "movel": true, "tamanho": [2.6, 0.76, 1.05], "preco": 520, "caixa": "g", "superficie": true},
+    "mesa_vip": {"categoria": "decoracao", "grupo": "salao", "interagivel": false, "bloqueia": true, "movel": true, "tamanho": [1.9, 0.76, 1.1], "preco": 950, "caixa": "g", "superficie": true, "vip": true},
     "cadeira_madeira": {
       "categoria": "decoracao",
       "tamanho": [
@@ -1212,6 +1215,7 @@
         "altura": 0.5
       }
     },
+    "cadeira_vip": {"categoria": "decoracao", "grupo": "salao", "interagivel": false, "bloqueia": true, "movel": true, "tamanho": [0.5, 1.2, 0.5], "preco": 190, "caixa": "p", "assento": {"altura": 0.5}},
     "banqueta": {
       "categoria": "decoracao",
       "tamanho": [

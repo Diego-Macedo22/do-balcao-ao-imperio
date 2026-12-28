@@ -35,6 +35,7 @@ var bancada: BancadaMontagem
 var lixeira: Lixeira
 var pia: Pia
 var estufa: Estufa
+var recepcao: Recepcao  # grupos que esperam mesa e VIPs
 var delivery: Delivery  # pedidos sem cliente, levados pelo entregador (nível 4)
 var rival: Rival  # Bigode Lanches, do outro lado da rua (a partir do dia 4)
 var fiscal: Fiscal
@@ -131,6 +132,9 @@ func _ready() -> void:
 	entregas.name = "Entregas"
 	entregas.loja = self
 	add_child(entregas)
+	recepcao = Recepcao.new()
+	recepcao.loja = self
+	add_child(recepcao)
 	delivery = Delivery.new()
 	delivery.loja = self
 	add_child(delivery)
@@ -2101,6 +2105,8 @@ func _ver_se_saiu(delta: float) -> void:
 	if _rever_pedidos <= 0.0:
 		_rever_pedidos = 1.0
 		_acudir_pedidos()
+		if _voce_cozinhando():
+			_cozinhou_em = relogio
 
 
 ## Pedido sem dono volta pro quadro: o que você anotou e deixou pra trás, e o que era da equipe mas não está com ninguém
@@ -2120,6 +2126,63 @@ func _acudir_pedidos() -> void:
 		if not tickets.has(c.pedido):
 			tickets.append(c.pedido)
 		Eventos.pedidos_mudaram.emit()
+
+
+# --- Você e o cozinheiro na mesma cozinha -----------------------------------------------------------------
+# O que VOCÊ anota também vai pra cozinha: com cozinheiro na equipe, ele pega. Só fica de fora o pedido que você já está
+# fazendo com as suas mãos (um por vez), pra ninguém fazer o mesmo prato duas vezes.
+
+const SUA_VEZ_S := 3.0  # depois de anotar, o tempo de você ir pra chapa se quiser fazer esse
+const LARGOU_S := 10.0  # sem mexer em comida há tanto tempo, o prato começado não segura mais o pedido
+var _cozinhou_em := -99.0
+
+
+## Tem comida na sua mão, uma bancada aberta na tela, ou coisa sua no fogo e na tábua com você ali perto?
+func _voce_cozinhando() -> bool:
+	if jogador == null or not is_instance_valid(jogador):
+		return false
+	if montagem_aberta() or str(jogador.segurando.get("tipo", "")) in ["carne", "fritas", "batata_palito", "lanche", "pizza", "massa", "bebida", "extra"]:
+		return true
+	var perto := func(o: Variant) -> bool: return is_instance_valid(o) and (o as Node3D).global_position.distance_to(jogador.global_position) < 4.0
+	if perto.call(bancada) and (bancada.preparando() or not bancada.montagem.is_empty() or bancada.palitos):
+		return true
+	for tipo in ["chapa", "fogao"]:
+		for f: Chapa in PostosTrabalho.de(self, tipo):
+			if perto.call(f) and f.carnes.any(func(c): return c.get("dono") == null and f.ponto(c) != "queimado"):
+				return true
+	return PostosTrabalho.de(self, "fritadeira").any(func(f): return perto.call(f) and f.cestos.any(func(c): return bool(c.get("fritando", false)) and c["dono"] == null))
+
+
+## O pedido em que você está trabalhando agora (null = nenhum): o que a bancada mostra ou, sem ela aberta, o mais antigo.
+func seu_pedido() -> Pedido:
+	if relogio - _cozinhou_em > LARGOU_S:
+		return null
+	if _tela_aberta is TelaMontagem:
+		return (_tela_aberta as TelaMontagem).ticket_atual()
+	var meus := tickets.filter(func(p): return p is Pedido and p.responsavel == "jogador")
+	return meus[0] if not meus.is_empty() else null
+
+
+var _avisou_nao_sabe: Array = []
+
+
+## O cozinheiro parado com pedido no quadro parecia defeito: se é um prato que ele não aprendeu, ele avisa (uma vez por prato).
+func _ver_se_sabem(p: Pedido) -> void:
+	if _avisou_nao_sabe.has(p.receita):
+		return
+	var cozinha := funcionarios_nos.filter(func(f): return is_instance_valid(f) and str(f.dados.get("funcao", "")) == "cozinheiro" and not Carreira.fora(f.dados))
+	if cozinha.is_empty() or not PratosChef.eh_receita(p.receita) or cozinha.any(func(f): return f.aprendeu(p.receita)):
+		return
+	_avisou_nao_sabe.append(p.receita)
+	Eventos.avisar(Dados.t("coz_nao_sabe", {"quem": cozinha[0].nome(), "prato": Dados.nome_receita(p.receita)}), "info")
+
+
+## A cozinha pode começar esse?
+func _pra_cozinha(c: Cliente) -> bool:
+	if c.pedido.responsavel == "atendente":
+		return c.pedido != seu_pedido()
+	return c.pedido.responsavel == "jogador" and professor() == null and not is_instance_valid(tutorial) and not c.fixo.has("familia") \
+		and relogio - float(c.get_meta("anotado_em", -99.0)) >= SUA_VEZ_S and c.pedido != seu_pedido() and not _com_alguem(c)
 
 
 ## O pedido dele está sendo feito, na janela, na mão de alguém da equipe ou na sua?
@@ -2249,7 +2312,7 @@ func _process(delta: float) -> void:
 				if tutorial != null and is_instance_valid(tutorial):
 					cabe = 1  # no tutorial, um cliente de cada vez
 					_proximo_cliente *= 1.5
-				if clientes.size() < cabe and not (Ritmo.porta_encostada(fracao_do_dia()) and not clientes.is_empty()) and not _nova_turma(cabe - clientes.size()):
+				if clientes.size() < cabe and not (Ritmo.porta_encostada(fracao_do_dia()) and not clientes.is_empty()) and not recepcao.sortear(_rng, cabe - clientes.size()) and not _nova_turma(cabe - clientes.size()):
 					_novo_cliente()
 			if aula == null:
 				_proxima_sujeira -= delta
@@ -2464,7 +2527,7 @@ func _nova_turma(cabem: int) -> bool:
 	if _critico_vem or is_instance_valid(tutorial) or is_instance_valid(dia_zero) or receitas_pra_pedir().is_empty():
 		return false
 	var por_mesa := {}
-	for l: Dictionary in lugares_livres():
+	for l: Dictionary in lugares_livres().filter(recepcao.deixa_sentar):
 		por_mesa[l["mesa"]] = int(por_mesa.get(l["mesa"], 0)) + 1
 	var n := Turma.sortear(_rng, cabem, int(por_mesa.values().max()) if not por_mesa.is_empty() else 0, DiaEspecial.eh_rush(fracao_do_dia()))
 	if n == 0:
@@ -2502,6 +2565,8 @@ func serviu_da_turma(c: Cliente, nota: float) -> float:
 	var brinde := c.turma.recebeu(nota, relogio, c.pedido.responsavel != "jogador")
 	if brinde > 0.0:
 		_brinde(c.turma, brinde)
+	if c.turma is GrupoMesa:
+		recepcao.serviu(c.turma)
 	return brinde
 
 
@@ -2527,13 +2592,16 @@ func _entrar(pedido: Pedido, tipo: String, fixo: Dictionary, critico := false, t
 	c.paciencia_max *= ritmo
 	c.queda *= ritmo
 	if turma != null:
-		c.paciencia_max *= float(Turma.cfg("paciencia", 1.4))  # conversando, o tempo passa
+		c.paciencia_max *= float(GrupoMesa.regra("paciencia", 1.5) if turma is GrupoMesa else Turma.cfg("paciencia", 1.4))  # conversando, o tempo passa
 	c.paciencia = c.paciencia_max
 	c.global_position = nascer + Vector3(_rng.randf_range(-2, 2), 0, 0)
 	clientes.append(c)
 	if turma != null:
 		turma.membros.append(c)
-		c.global_position = nascer + Vector3(0.9 * (turma.membros.size() - 1), 0, 0)
+		c.global_position = nascer + Vector3(0.9 * ((turma.membros.size() - 1) % 4), 0, 0.9 * ((turma.membros.size() - 1) / 4))
+		if turma is GrupoMesa:  # quer mesa, não balcão (Recepcao)
+			c.estado = "grupo"
+			return c
 		if not turma.eh_lider(c):  # quem fala é o primeiro
 			c.estado = "fila"
 			return c
@@ -2680,11 +2748,11 @@ func tem_funcao(funcao: String) -> bool:
 	return false
 
 
-## Cliente cujo pedido o atendente anotou e ninguém pegou pra fazer (o cozinheiro pega daqui).
+## Cliente cujo pedido já foi anotado (por você ou pelo atendente) e ninguém está fazendo: o cozinheiro pega daqui.
 ## `serve` escolhe: sem isso, um pedido que o cozinheiro não sabe fazer trancava os que vinham atrás.
 func pedido_sem_cozinheiro(serve := Callable()) -> Cliente:
 	for c in esperando:
-		if is_instance_valid(c) and c.estado == "esperando" and c.pedido.responsavel == "atendente" and not c.reservado and (not serve.is_valid() or serve.call(c.pedido)):
+		if is_instance_valid(c) and c.estado == "esperando" and _pra_cozinha(c) and not c.reservado and (not serve.is_valid() or serve.call(c.pedido)):
 			return c
 	return null
 
@@ -2693,6 +2761,7 @@ func anotar_pedido(c: Cliente, quem: String) -> void:
 	if quem != "jogador":
 		Conversas.equipe_respondeu(c)
 	c.pedido.responsavel = quem
+	c.set_meta("anotado_em", relogio)
 	_receita_nova(c.pedido.receita, quem)
 	fila_pedido.erase(c)
 	esperando.append(c)
@@ -2706,7 +2775,8 @@ func anotar_pedido(c: Cliente, quem: String) -> void:
 		Progressao.ganhar("anotar_pedido")
 	if quem == "jogador" or quem == "atendente":
 		tickets.append(c.pedido)  # do atendente: fica no quadro até o cozinheiro pegar (ou o jogador fazer)
-		Eventos.avisar(Dados.t("aviso_pedido_anotado", {"n": c.numero}))
+		if not c.turma is GrupoMesa:  # a mesa inteira ganha um aviso só (Recepcao.anotar)
+			Eventos.avisar(Dados.t("aviso_pedido_anotado", {"n": c.numero}))
 		if PizzaVisual.eh_receita(c.pedido.receita) and not _avisou_pizza:
 			_avisou_pizza = true
 			Eventos.avisar(Dados.t("aviso_pizza_nova"), "bom")
@@ -2718,14 +2788,16 @@ func anotar_pedido(c: Cliente, quem: String) -> void:
 		elif PratosChef.eh_receita(c.pedido.receita) and not _avisou_chef:
 			_avisou_chef = true
 			Eventos.avisar(Dados.t("aviso_chef_novo"), "bom")
+	_ver_se_sabem(c.pedido)
 	if c.pedido.viagem and not _avisou_viagem:  # a primeira vez: onde se embala
 		_avisou_viagem = true
 		Eventos.avisar(Dados.t("emb_aviso_primeira", {"nome": Embalagens.nome(Embalagens.certa_do_pedido(c.pedido))}), "bom")
 	Bairro.no_balcao(self, c)  # veio acertar o fiado?
-	Visuais.tocar("anotar")
+	if not c.turma is GrupoMesa or c.turma.eh_lider(c):
+		Visuais.tocar("anotar")
 	if c.turma != null and c.turma.eh_lider(c):
 		for m in c.turma.membros:  # quem falou pediu por todo mundo
-			if is_instance_valid(m) and m != c and m.pedido.responsavel == "" and m.estado in ["fila", "balcao"]:
+			if is_instance_valid(m) and m != c and m.pedido.responsavel == "" and m.estado in ["fila", "balcao", "grupo"]:
 				m.pedido.capricho = c.pedido.capricho
 				anotar_pedido(m, "jogador" if quem == "jogador" else "atendente")
 	_atualizar_filas()
@@ -2787,6 +2859,7 @@ func deixar_lanche_pronto(lanche: Dictionary) -> LanchePronto:
 	lanches_prontos.append(l)
 	Eventos.avisar(Dados.t("aviso_lanche_pronto", {"n": int(lanche.get("numero", 0))}), "bom")
 	Visuais.tocar("sininho")
+	Eventos.pedidos_mudaram.emit()  # a comanda passa a dizer que está na janela
 	return l
 
 
@@ -2934,6 +3007,9 @@ func cliente_desistiu(c: Cliente) -> void:
 	if Conversas.so_visita(c):
 		visita_acabou(c)
 		return
+	if c.estado == "grupo":  # vão embora juntos, e é uma perda só
+		recepcao.desistir(c.turma)
+		return
 	Eventos.avisar(Dados.t("aviso_cliente_desistiu"), "ruim")
 	_tirar_da_loja(c)
 	Jogo.registrar_perda()
@@ -3006,7 +3082,7 @@ func reservar_assento(c: Cliente) -> bool:
 		return true
 	if not bool(Dados.cfg("comer_na_mesa", true)) or (c.pedido != null and c.pedido.viagem):
 		return false
-	var opcoes := lugares_livres()
+	var opcoes := lugares_livres().filter(recepcao.deixa_sentar)
 	if opcoes.is_empty():
 		return false
 	var de_cima := opcoes.filter(func(op): return op["andar"] > 0)
@@ -3018,15 +3094,24 @@ func reservar_assento(c: Cliente) -> bool:
 			var amigos: int = c.turma.membros.filter(func(m): return is_instance_valid(m) and m != c and m.assento.get("mesa") == op["mesa"]).size()
 			var vagas: int = opcoes.filter(func(o): return o["mesa"] == op["mesa"]).size()
 			op["d"] = float(op["d"]) - 100.0 * amigos - 20.0 * mini(vagas, c.turma.membros.size())
+	else:  # quem vem sozinho prefere mesa pequena: a grande fica pra quem precisa
+		for op in opcoes:
+			var t: Vector3 = (op["mesa"] as ObjetoLoja).tamanho
+			op["d"] = float(op["d"]) + (6.0 if maxf(t.x, t.z) > 1.6 else 0.0)
 	# mesa enfeitada atrai: cada 10% de gorjeta a mais "encurta" o caminho em 1 m
 	var orn := enfeites()
 	for op in opcoes:
 		var m := Charme.mult_gorjeta_local(Charme.local(orn, op["mesa"].global_position, _raio("raio_mesa", 2.0)))
 		op["d"] = float(op["d"]) - (m - 1.0) * 10.0
 	opcoes.sort_custom(func(a, b): return a["d"] < b["d"])
-	c.assento = opcoes[0]
-	_assentos[_chave_assento(opcoes[0]["obj"], opcoes[0]["k"])] = c
+	ocupar_assento(c, opcoes[0])
 	return true
+
+
+## `lugar`: um dos que `lugares_livres` devolve.
+func ocupar_assento(c: Cliente, lugar: Dictionary) -> void:
+	c.assento = lugar
+	_assentos[_chave_assento(lugar["obj"], lugar["k"])] = c
 
 
 ## Cadeiras livres com mesa e espaço pro prato: [{obj, k, mesa, pos, andar, altura, fundo, d}].

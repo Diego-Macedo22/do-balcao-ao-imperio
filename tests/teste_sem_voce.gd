@@ -165,8 +165,9 @@ func _anotou_e_saiu() -> void:
 		loja._numero_cliente += 1
 		var c := loja._entrar(p, "normal", {})
 		loja.anotar_pedido(c, "jogador")
+	checar(loja.esperando.all(func(c): return c.pedido.responsavel == "jogador"), "acabou de anotar: os dois são seus")
 	await _segundos(10.0)
-	checar(loja.esperando.all(func(c): return c.pedido.responsavel == "jogador"), "com você na loja, o que você anotou é seu")
+	checar(loja.esperando.any(func(c): return c.pedido.responsavel == "funcionario"), "com você na loja e sem cozinhar, o cozinheiro já pegou um")
 	loja.jogador.global_position = LONGE
 	await _segundos(100.0)
 	checar(int(Jogo.registro["atendidos"]) == 2, "saiu pra longe: a equipe serve os dois (%d)" % int(Jogo.registro["atendidos"]))
@@ -199,7 +200,7 @@ func _voltou_e_fechou() -> void:
 	checar(t < 40.0, "e o dia termina")
 
 
-## Com você na loja o delivery é seu por um tempo; parado, a equipe faz e leva pro entregador.
+## Com você na loja o delivery é seu por uns segundos; sem você mexer, a equipe faz e leva pro entregador.
 func _delivery_com_voce_aqui() -> void:
 	_montar(["cozinheiro", "garcom", "entregador"])
 	loja.jogador.global_position = Vector3(0, 0.1, 4.0)
@@ -208,9 +209,9 @@ func _delivery_com_voce_aqui() -> void:
 	loja._proximo_cliente = 9999.0
 	loja.delivery._proximo = 9999.0
 	var e := loja.delivery.novo_pedido()
-	await _segundos(15.0)
+	await _segundos(3.0)
 	checar((e["pedido"] as Pedido).responsavel == "jogador", "os primeiros segundos são seus")
-	await _segundos(70.0)
+	await _segundos(82.0)
 	checar(str(e["estado"]) != "cozinha", "depois a equipe faz e a moto sai (%s)" % e["estado"])
 
 

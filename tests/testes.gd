@@ -361,6 +361,13 @@ func _restaurar_clientes(antes: Dictionary) -> void:
 		Dados.clientes["tipos"][k]["peso"] = antes[k]
 
 
+## Quem anota é você: o cozinheiro pega depois (ele não anota com você na loja).
+func _voce_anota(loja: Loja) -> void:
+	var c := loja.cliente_aguardando_anotacao()
+	if c != null:
+		loja.anotar_pedido(c, "jogador")
+
+
 func _teste_funcionario() -> void:
 	print("Funcionário (simulado)")
 	var pesos := _so_clientes("normal")
@@ -374,6 +381,7 @@ func _teste_funcionario() -> void:
 	var viu_carne := false
 	var viu_virar := false
 	while t < 90.0 and loja.lanches_prontos.is_empty():
+		_voce_anota(loja)
 		for c in loja.chapa.carnes:
 			if c.get("dono") == f:
 				viu_carne = true
@@ -476,6 +484,7 @@ func _teste_cozinheiro_chef() -> void:
 		t = 0.0
 		est = loja.estacoes[PratosChef.estacao_da_receita(id)]
 		while loja.lanches_prontos.size() == antes and t < 60.0:
+			_voce_anota(loja)
 			viu = viu or (est.cozinheiro == f and est.preparo.get("receita", "") == id and est.acao(loja.jogador).contains("Tati"))
 			c.paciencia = 9999.0
 			await _esperar(0.25)
@@ -496,6 +505,7 @@ func _teste_cozinheiro_chef() -> void:
 	est = loja.estacoes["estacao_wok"]
 	var t2 := 0.0
 	while est.preparo.is_empty() and t2 < 40.0:
+		_voce_anota(loja)
 		await _esperar(0.2)
 		t2 += 0.2
 	checar(not est.preparo.is_empty(), "começou o prato de quem vai desistir")
@@ -537,6 +547,8 @@ func _teste_funcionario_fogao_peixe() -> void:
 					c.pedido.sem.clear()
 					c.pedido.fritas = receita == "x_frango"
 					ajustado = true
+			if ajustado:
+				_voce_anota(loja)
 			for c in loja.fogao.carnes:
 				if c.get("dono") == f:
 					viu_fogo = true
@@ -575,6 +587,7 @@ func _teste_funcionario_sobras() -> void:
 	loja.abrir_loja()
 	var t := 0.0
 	while t < 60.0 and f._carnes.is_empty():
+		_voce_anota(loja)
 		await _esperar(0.25)
 		t += 0.25
 	checar(not f._carnes.is_empty(), "cozinheiro pôs a carne na chapa")

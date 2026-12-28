@@ -98,7 +98,7 @@ func _process(delta: float) -> void:
 			_soltar()
 			_fila.clear()
 			_nova("nada", 0.3)
-		if cliente.estado in ["fila", "balcao", "esperando"] and not cliente._andando:
+		if cliente.estado in ["fila", "balcao", "esperando", "grupo"] and not cliente._andando:
 			_esperar()
 	_pose.alvo["tronco_x"] *= 0.68 if cliente.sentado else 1.0  # sentado dobra menos: o quadril não sai da cadeira
 	_pose.avancar(delta)
@@ -114,7 +114,7 @@ func _expressoes(delta: float) -> void:
 	if fecha != _olhos_fechados:
 		_olhos_fechados = fecha
 		Cara.fechar_olhos(_corpo, fecha)
-	var serio: bool = _nota() < 4.0 and _reagiu if _comendo else (cliente.estado in ["fila", "balcao", "esperando"] and _calma() < 0.4)
+	var serio: bool = _nota() < 4.0 and _reagiu if _comendo else (cliente.estado in ["fila", "balcao", "esperando", "grupo"] and _calma() < 0.4)
 	# olha a cara de verdade: o Cliente também mexe nela (zangar), e a zanga manda mais
 	if _cabeca != null and str(_cabeca.get_meta("humor", "normal")) == ("normal" if serio else "serio"):
 		Cara.ficar_serio(_corpo, serio)

@@ -238,6 +238,8 @@ func _atualizar_alvo() -> void:
 		var c := Atendimento.cliente_do_outro_lado(loja, self, 0.9)
 		if c != null:
 			novo = c
+	if not bloqueado and loja != null and loja.recepcao != null:  # levando uma turma, a mesa é que está na mira
+		novo = loja.recepcao.alvo(self, novo)
 	alvo = novo
 	acao_atual = str(alvo.acao(self)) if alvo != null else ""
 
