@@ -79,6 +79,8 @@ var ceu: Ceu
 var _proximo_cliente := 3.0
 var _proxima_sujeira := 20.0
 var hora_da_limpeza := false  # loja vazia depois de fechar: tempo livre pra limpar
+var ultima_hora := false  # já avisou que a porta vai fechar
+var fecha_em := 0.0  # s até o dia encerrar sozinho (loja vazia e limpa); 0 = quem encerra é a porta
 var _numero_cliente := 0
 var _rng := RandomNumberGenerator.new()
 
@@ -96,6 +98,7 @@ var seguranca: Seguranca  # ladrões, arruaceiros, o Seu Bigode, câmeras e o vi
 var casas: CasasCidade  # onde o personagem mora: portas na cidade e o interior
 var guia: Guia  # o navegador: destino, rota pelas ruas, facho e setas no chão
 var mundo_vivo: MundoVivo  # missões na rua, figurinhas e o evento do dia
+var ajuda: AjudaCozinha  # quem parou no meio de um pedido vê o próximo passo
 var dicas: Dicas  # as de depois: aparecem na hora em que cada coisa acontece
 var piso: ObjetoLoja  # chão de dentro (o módulo vem da reforma: piso_<id>)
 
@@ -1742,6 +1745,10 @@ func _montar_ui() -> void:
 	dicas = Dicas.new()
 	dicas.loja = self
 	add_child(dicas)
+	if not Negocio.atual().eh_varejo():
+		ajuda = AjudaCozinha.new()
+		ajuda.loja = self
+		add_child(ajuda)
 
 
 ## Trocou o idioma no meio do dia: quem já está na fila repete o pedido na língua nova, e a placa do rival também.
@@ -1841,6 +1848,7 @@ func _preparar_dia() -> void:
 	_critico_vem = false
 	_rush_avisou = false
 	_fiscal_avisou = false
+	ultima_hora = false
 	_montar_rival()
 	Varal.atualizar(self)  # bandeirinhas do dia temático
 	if not Lousa.carta().is_empty():
@@ -2135,6 +2143,8 @@ func receitas_pra_pedir() -> Array:
 
 # --- Fechar com gente esperando ------------------------------------------------------------------------
 
+const ULTIMA_HORA := 0.9  # fração do dia em que a loja avisa que vai fechar
+const DESPEDIDA_S := 8.0
 const PARADO_S := 8.0  # sem ninguém trabalhando, não é só o intervalo entre um pedido e outro
 var _fechando_ha := 0.0
 var _parado_ha := 0.0
@@ -2230,6 +2240,9 @@ func _process(delta: float) -> void:
 			if aula == null and not is_instance_valid(tutorial) and _visita_da_familia():
 				_proximo_cliente = maxf(_proximo_cliente, 1.0)
 			_eventos_do_dia()
+			if not ultima_hora and aula == null and fracao_do_dia() >= ULTIMA_HORA:
+				ultima_hora = true
+				hud.vinheta("ultima", Dados.t("vinheta_ultima"), Dados.t("vinheta_ultima_sub"), Color("#C9762B"))
 			if _proximo_cliente <= 0.0:
 				_proximo_cliente = intervalo_clientes() * DiaEspecial.mult_intervalo(fracao_do_dia()) * Bairro.mult_intervalo() * Bigode.mult_intervalo(self) * _rng.randf_range(0.8, 1.2)
 				var cabe := max_clientes()
@@ -2252,12 +2265,22 @@ func _process(delta: float) -> void:
 					_terminar_dia()
 			elif clientes.is_empty() and (delivery == null or delivery.ocioso()) and not hora_da_limpeza:
 				var louca_suja := pia.suja if pia != null and is_instance_valid(pia) else 0
-				if sujeiras.is_empty() and louca_suja == 0:
+				var limpa := sujeiras.is_empty() and louca_suja == 0
+				if limpa and voce_longe():
 					_baixar_porta()
 				else:
-					# tempinho depois de fechar: sem cliente nenhum, dá pra limpar com calma; a porta encerra o dia
+					# tempinho depois de fechar: sem cliente nenhum, dá pra limpar com calma; a porta encerra o dia.
+					# Com tudo limpo ele encerra sozinho, depois de uma despedida: o balanço não cai mais no meio do que se fazia
 					hora_da_limpeza = true
-					Eventos.avisar(Dados.t("aviso_hora_limpeza"), "info")
+					fecha_em = DESPEDIDA_S if limpa else 0.0
+					hud.vinheta("fim", Dados.t("vinheta_fim"), Dados.t("vinheta_fim_sub", {"dia": Jogo.dia, "n": int(Jogo.registro.get("atendidos", 0))}), Color("#3E9B62"))
+					if not limpa:
+						Eventos.avisar(Dados.t("aviso_hora_limpeza"), "info")
+			elif hora_da_limpeza and fecha_em > 0.0:
+				if not tem_tela_aberta() and modo_obra == null:  # no computador ou na obra, o dia espera
+					fecha_em -= delta
+					if fecha_em <= 0.0:
+						_baixar_porta()
 			elif not hora_da_limpeza:
 				_fim_do_expediente(delta)
 	_caixa_automatico(delta)
@@ -2311,6 +2334,7 @@ var _baixando_porta := false
 ## A porta desce e, quando ela bate no chão, vem o balanço (_process).
 func _baixar_porta() -> void:
 	hora_da_limpeza = false
+	fecha_em = 0.0
 	_baixando_porta = true
 	porta.fechar()
 	Visuais.tocar("porta_enrolar")
@@ -2318,6 +2342,7 @@ func _baixar_porta() -> void:
 
 func _terminar_dia() -> void:
 	hora_da_limpeza = false
+	fecha_em = 0.0
 	if modo_obra != null:
 		modo_obra.fechar()  # o balanço vem com a loja de pé
 	seguranca.limpar()

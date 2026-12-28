@@ -172,8 +172,7 @@ func carregar_loja(pai: Node) -> Loja:
 	if not loja.pronta:
 		await loja.montada
 	loja.carga = null
-	loja.process_mode = Node.PROCESS_MODE_INHERIT
-	await _aquecer()
+	await _aquecer(loja)
 	return loja
 
 
@@ -234,8 +233,12 @@ var _segura: Array = []  # o que foi lido e a loja ainda vai usar
 
 
 ## A loja pronta é desenhada por trás: os materiais compilam aqui. Sai quando três quadros seguidos ficam leves (ou em 40).
-func _aquecer() -> void:
+## Antes, uma câmera olha em volta de quatro lugares, com uma amostra de cada efeito na frente: a placa só prepara o que já
+## apareceu na tela, e a primeira virada de câmera travava o jogo por mais de um segundo.
+func _aquecer(loja: Loja) -> void:
 	await passo("aquecer", 0.0)
+	await _olhar_em_volta(loja)  # com a loja ainda parada: ninguém entra nem anda enquanto a tela está fechada
+	loja.process_mode = Node.PROCESS_MODE_INHERIT
 	var bons := 0
 	for k in 40:
 		var t := Time.get_ticks_msec()
@@ -245,6 +248,58 @@ func _aquecer() -> void:
 		if bons >= 3:
 			break
 	valor = 1.0
+
+
+func _olhar_em_volta(loja: Loja) -> void:
+	var de := get_viewport().get_camera_3d()
+	if de == null or not is_instance_valid(loja.jogador):
+		return
+	var palco := Node3D.new()
+	palco.name = "Aquecimento"
+	palco.process_mode = Node.PROCESS_MODE_ALWAYS
+	loja.add_child(palco)
+	var cam := Camera3D.new()
+	cam.fov = 95.0
+	cam.near = de.near
+	cam.far = de.far
+	palco.add_child(cam)
+	cam.current = true
+	var olho := loja.jogador.global_position + Vector3.UP * 1.5
+	var amostras := Node3D.new()
+	cam.add_child(amostras)
+	amostras.position = Vector3(0, 0, -2.5)
+	loja.construcao.amostra(amostras)
+	amostras.add_child(MiniJogo.anel(0.1, 0.02, Color(1, 1, 1, 0.5), 2))
+	var realce := MeshInstance3D.new()
+	realce.mesh = BoxMesh.new()
+	(realce.mesh as BoxMesh).size = Vector3.ONE * 0.1
+	realce.material_override = RealceObjeto.material()
+	amostras.add_child(realce)
+	var lugares: Array = [olho, olho] if is_instance_valid(loja.dia_zero) else [olho]
+	if is_instance_valid(loja.porta):
+		lugares.append(Vector3(loja.porta.global_position.x, olho.y, loja.porta.global_position.z + 2.5))
+		lugares.append(Vector3(loja.porta.global_position.x, olho.y, loja.porta.global_position.z + 7.0))
+		lugares.append(Vector3(loja.porta.global_position.x, olho.y, loja.porta.global_position.z - 2.0))
+	var no_breu := is_instance_valid(loja.dia_zero)  # Dia 0: a loja acesa também tem de estar pronta
+	if no_breu:
+		loja.acender_luzes(true)
+	for k in lugares.size() * 4:
+		if no_breu and k == 4:
+			loja.acender_luzes(false)
+		cam.global_position = lugares[k / 4]
+		cam.rotation = Vector3(-0.12, (k % 4) * PI / 2.0, 0)
+		if k == 0:
+			for f: Callable in [Efeitos.poeira, Efeitos.brilho, Efeitos.coracoes, Efeitos.moedas]:
+				f.call(palco, amostras.global_position)
+			for q in 3:  # a partícula só nasce no quadro seguinte
+				await get_tree().process_frame
+		if is_instance_valid(de) and not cam.current:
+			cam.current = true  # a câmera do jogo se escolheu de novo
+		await get_tree().process_frame
+		valor = maxf(valor, 1.0 - float(PESO["aquecer"]) * (1.0 - 0.6 * k / (lugares.size() * 4.0)))
+	if is_instance_valid(de):
+		de.current = true
+	palco.queue_free()
 
 
 func fechar() -> void:

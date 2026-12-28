@@ -1,6 +1,6 @@
 # Progresso: Simulator Universe
 
-Última atualização: 28/12/2026, versão 0.12.1 (vó, tio e caixa de pizza da Duet no jogo; na 0.12.0, conversas com escolha no balcão e o resto da branch `practical-ptolemy`, ver `SISTEMAS_VIVOS.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
+Última atualização: 28/12/2026, versão 0.12.2 (o que travou quem jogou pela primeira vez no celular; na 0.12.1, vó, tio e caixa de pizza da Duet; na 0.12.0, conversas com escolha no balcão e o resto da branch `practical-ptolemy`, ver `SISTEMAS_VIVOS.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
 
 Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Só o primeiro dia foi visto num celular de verdade, na 0.10.1 (ver "Problemas conhecidos").
 
@@ -94,7 +94,7 @@ Vídeos: `tests/video_universo.tscn -- <parte>`, sete partes, jogadas por um rob
 
 ## Problemas conhecidos
 
-- **Primeiro dia num Redmi Note 12, Gráficos Baixa, versão 0.10.1** (duas pessoas que nunca tinham jogado; folha completa no `COMUNICACAO.md`, Duet, 28/12): 15 a 31 FPS (o perfil Baixa limita a 30), mínimo de 9 no Dia 0, sem esquentar. O Dia 0 desenha pouco (51 a 119 chamadas por quadro), então a queda parece engasgo de momento, ainda sem causa confirmada. Travaram no interruptor e no que limpa cada sujeira do Dia 0, na mesa de montagem, chapa, fogão e louça, e acharam o fim do dia abrupto. Nada disso foi consertado ainda. Da 0.11.0 em diante, nada foi visto em celular. A loja cheia desenha de 270 a 410 chamadas por quadro sem contar a cidade.
+- **Primeiro dia num Redmi Note 12, Gráficos Baixa, versão 0.10.1** (duas pessoas que nunca tinham jogado; folha completa no `COMUNICACAO.md`, Duet, 28/12): 15 a 31 FPS (o perfil Baixa limita a 30), mínimo de 9 no Dia 0, sem esquentar. O Dia 0 desenha pouco (51 a 119 chamadas por quadro), então a queda parece engasgo de momento, ainda sem causa confirmada. Travaram no interruptor e no que limpa cada sujeira do Dia 0, na mesa de montagem, chapa, fogão e louça, e acharam o fim do dia abrupto. Os quatro pontos foram tratados na 0.12.2 (abaixo), mas **falta repetir no celular**: da 0.11.0 em diante nada foi visto num. A loja cheia desenha de 270 a 410 chamadas por quadro sem contar a cidade.
 - O ritmo dos 25 níveis veio de simulação. Falta ver com gente jogando.
 - As aulas foram testadas por um robô, nunca por alguém que não conhece o jogo. É o teste que mais falta: ver uma pessoa jogar o primeiro dia sem ajuda.
 - Só a cozinha tem professor. As lojas de prateleira seguem com o tutorial de cartões, já no dia mais longo.
@@ -212,6 +212,15 @@ Relato do Diego: com equipe contratada, sair pra longe deixava pedidos sem fazer
 - **Pedido sem dono** volta pro quadro (`Loja._acudir_pedidos`).
 - **Fim do dia:** com você longe, quem não tem mais como ser atendido desiste; com você na loja ninguém é dispensado, e a porta oferece "Fechar assim mesmo", com confirmação. O entregador faz hora extra se tem pedido na cozinha.
 
+## O que travou quem jogou pela primeira vez (0.12.2)
+
+Do teste de 28/12 no Redmi Note 12. Tudo isto passa em `tests/teste_ajuda.tscn` (I, T, V no computador; nada no celular ainda).
+
+- **Engasgos.** A placa de vídeo só prepara um material quando ele aparece na tela, e a tela de carregamento só mostrava a frente do jogador: a primeira virada de câmera travava. `Carregamento._olhar_em_volta` agora olha dos quatro lados de dentro, da porta e da rua, com uma amostra dos efeitos, do modo de montar e do realce. Medido sem placa de vídeo, com o cache vazio, maior quadro antes e depois: virar a câmera 1,80 s e 0,06 s; sair pra rua 0,46 s e 0,11 s; primeira caixa de móvel 0,31 s e 0,08 s. Sobra um tropeço de uns 0,17 s ao acender a luz e na primeira teia. O carregamento ficou uns 2 s mais longo na mesma máquina.
+- **Dia 0.** `GuiaDiaZero`: seta e frase pro próximo passo, em qualquer ordem; quem mira numa sujeira sem a ferramenta vê onde ela está. O interruptor brilha no escuro e tem área de toque maior. A lista mostra a ferramenta de cada item.
+- **Cozinha.** `AjudaCozinha`: depois das aulas, quem fica 11 s sem nada avançar vê o próximo passo (pedido, dinheiro, louça, pia, chão). Some sozinha com a prática e tem "Agora não". Dentro da bancada, a orientação também volta. As aulas mandavam pra chapa mesmo quando o prato era do fogão, e o peixe apontava pro fogão em vez da fritadeira.
+- **Fim do dia.** "Última hora!" e contagem nos 10% finais; loja vazia e limpa dá 8 s de despedida antes do balanço (a porta encerra já), e a contagem espera se houver tela aberta.
+
 ## Consertado na 0.7.2
 
 Achado por um robô que aperta tudo sem parar, nos cinco ramos, com virada de dia, equipe e salvar e carregar no meio: `tests/teste_macaco.tscn -- <ramo> <semente> <segundos>` (com `--fixed-fps 30`). Passa se terminar sem `SCRIPT ERROR` e sem o jogo fechar; a mesma semente refaz quase o mesmo caminho.
@@ -226,7 +235,7 @@ Achado por um robô que aperta tudo sem parar, nos cinco ramos, com virada de di
 
 ## Próximos passos
 
-1. Consertar o que travou o Davi e a Isabella no primeiro dia, e repetir o teste no mesmo celular, com FPS por ramo.
+1. Repetir o primeiro dia no mesmo celular com a 0.12.2, e anotar FPS por ramo.
 2. Jogar uma carreira longa e acertar o dinheiro dos sistemas novos.
 3. Visita de amigos em casa e aba do caderninho no computador.
 4. Um ramo novo só com motores prontos: papelaria ou bicicletaria.

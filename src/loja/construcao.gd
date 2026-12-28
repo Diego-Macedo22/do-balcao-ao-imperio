@@ -710,6 +710,16 @@ func _pintar(ok: bool) -> void:
 		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+## Uma peça de cada material do modo de montar, pra tela de carregamento preparar (Carregamento).
+func amostra(pai: Node3D) -> void:
+	for m in [_mat_ok, _mat_ruim]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = BoxMesh.new()
+		(mi.mesh as BoxMesh).size = Vector3.ONE * 0.1
+		mi.material_override = m
+		pai.add_child(mi)
+
+
 func _material(cor: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = cor

@@ -15,6 +15,7 @@ var _mao: MaoGuia
 var _aviso := ""
 var _aviso_t := 0.0
 var _id := ""
+var _parado := 0.0  # s sem nada mudar na bancada
 
 
 func iniciar(p_tela: TelaMontagem) -> void:
@@ -68,6 +69,17 @@ func avisar(texto: String) -> void:
 		_balao.create_tween().tween_property(_balao, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK)
 
 
+## Quem ainda está aprendendo e fica parado na bancada recebe a orientação de volta, como na primeira vez da receita.
+func _ver_se_travou(delta: float) -> void:
+	var p := tela.ticket_atual()
+	var id := str(GuiaPedido.passo(tela.loja, p)) if p != null else ""
+	_parado = _parado + delta if id == _id else 0.0
+	_id = id
+	if _parado >= AjudaCozinha.PARADO and p != null and Dicas.ligadas() and Ritmo.experiencia() < AjudaCozinha.ATE_EXPERIENCIA:
+		ligado = true
+		_id = ""
+
+
 ## O passo de agora, visto daqui de dentro.
 func passo() -> Dictionary:
 	var p := tela.ticket_atual()
@@ -78,9 +90,11 @@ func passo() -> Dictionary:
 
 func _process(delta: float) -> void:
 	_aviso_t = maxf(_aviso_t - delta, 0.0)
+	if not ligado:
+		_ver_se_travou(delta)
 	var s := passo()
 	var id := str(s.get("id", ""))
-	if id != _id:
+	if ligado and id != _id:
 		if _id != "" and id != "" and _aviso_t <= 0.0:
 			Visuais.tocar("encaixe_bom", -12.0)
 		_id = id

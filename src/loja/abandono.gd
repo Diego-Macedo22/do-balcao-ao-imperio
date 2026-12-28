@@ -43,7 +43,7 @@ func criar(p_dono: DiaZero, p_tipo: String, pos: Vector3, normal: Vector3) -> vo
 			_visual = VisualSujeira.mofo(dono.sorte(), Vector2(tam, tam * randf_range(0.85, 1.15)))
 			global_position = pos + plano * 0.012
 		"interruptor":
-			caixa.size = Vector3(0.18, 0.22, 0.1)
+			caixa.size = Vector3(0.42, 0.46, 0.1)  # bem maior que a plaquinha: no dedo, a mira não precisa ser exata
 			_visual = _placa()
 			global_position = pos + plano * 0.01
 	add_child(_visual)
@@ -56,20 +56,51 @@ func _placa() -> Node3D:
 	var raiz := Node3D.new()
 	var p := MeshInstance3D.new()
 	var b := BoxMesh.new()
-	b.size = Vector3(0.09, 0.13, 0.015)
+	b.size = Vector3(0.14, 0.2, 0.015)
 	p.mesh = b
 	p.material_override = Visuais.material(Color("#EFE2C4"))
 	raiz.add_child(p)
 	var tecla := MeshInstance3D.new()
 	tecla.name = "Tecla"
 	var bt := BoxMesh.new()
-	bt.size = Vector3(0.03, 0.05, 0.015)
+	bt.size = Vector3(0.05, 0.08, 0.02)
 	tecla.mesh = bt
 	tecla.material_override = Visuais.material(Color("#8A5A3B"))
 	tecla.position.z = 0.012
 	tecla.rotation.x = 0.25
 	raiz.add_child(tecla)
+	raiz.add_child(_halo())
 	return raiz
+
+
+## Clarão em volta da plaquinha enquanto a luz está apagada: no breu, é a primeira coisa que se vê.
+func _halo() -> MeshInstance3D:
+	var h := MeshInstance3D.new()
+	h.name = "Halo"
+	var q := QuadMesh.new()
+	q.size = Vector2(0.95, 0.95)
+	h.mesh = q
+	h.position.z = 0.004
+	h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var g := Gradient.new()
+	g.set_color(0, Color(1.0, 0.82, 0.36, 0.95))
+	g.set_color(1, Color(1.0, 0.72, 0.2, 0.0))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(0.5, 0.0)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_texture = t
+	h.material_override = m
+	if not Acesso.calma:
+		h.ready.connect(func():
+			var tw := h.create_tween().set_loops()
+			tw.tween_property(h, "scale", Vector3.ONE * 1.3, 0.8).set_trans(Tween.TRANS_SINE)
+			tw.tween_property(h, "scale", Vector3.ONE, 0.8).set_trans(Tween.TRANS_SINE))
+	return h
 
 
 func acao(j: Jogador) -> String:
@@ -93,6 +124,9 @@ func interagir(j: Jogador) -> void:
 			var tecla := _visual.find_child("Tecla", false, false) as Node3D
 			if tecla != null:
 				tecla.rotation.x = -0.25
+			var halo := _visual.get_node_or_null("Halo")
+			if halo != null:
+				halo.queue_free()
 			if not dono.luz_acesa:
 				Visuais.tocar("interruptor")
 			dono.acender()

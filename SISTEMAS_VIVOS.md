@@ -137,3 +137,10 @@ Tudo tem comando no **Mod Menu** (Demo & Testes): Segurança, Bairro, Casa, Corr
 - O caderninho de fiado fica no balcão, sem aba no computador.
 - O equilíbrio do dinheiro foi conferido em dias simulados, não numa carreira longa jogada por gente.
 - Nada disto foi visto num celular de verdade.
+
+## Ajuda na hora em que trava
+
+- **Passo novo na cozinha** entra em `GuiaPedido.passo`: o professor, a bancada e a `AjudaCozinha` leem dali. A frase é `prof_<passo>`; se muda conforme o fogo, `prof_<passo>_fogao` ou `_fritadeira` (`GuiaPedido.chave`).
+- **Sujeira nova no Dia 0** entra em `GuiaDiaZero.ferramenta_de` e em `DiaZero.ICONES`.
+- **Efeito ou material que aparece de repente** (partícula, realce, fantasma) ganha uma amostra em `Carregamento._olhar_em_volta`, senão trava o celular na primeira vez.
+- **O dia não termina sem avisar:** `Loja.ultima_hora` e `Loja.fecha_em`.

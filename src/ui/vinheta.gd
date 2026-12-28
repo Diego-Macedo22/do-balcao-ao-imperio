@@ -8,7 +8,7 @@ extends Control
 signal terminou
 
 const PASTA := "res://assets/ui/vinhetas/%s.svg"
-const ICONE_PADRAO := {"abrir": "relogio", "fechar": "relogio", "nivel": "estrela_xp", "meta": "estrela_xp",
+const ICONE_PADRAO := {"abrir": "relogio", "fechar": "relogio", "ultima": "relogio", "fim": "estrela_xp", "nivel": "estrela_xp", "meta": "estrela_xp",
 	"primeiro": "dinheiro"}
 const CORES_CONFETE := [Color("#FFB3A7"), Color("#FFE08A"), Color("#A8E6CF"), Color("#B5D8FF"), Color("#E2C2FF")]
 const TAMANHO := Vector2(780, 180)

@@ -20,11 +20,16 @@ func _ready() -> void:
 	(_aro.mesh as TorusMesh).material = chao
 	add_child(_aro)
 	_aro.visible = false
-	_brilho = StandardMaterial3D.new()
-	_brilho.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_brilho.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_brilho.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_brilho.albedo_color = Color(COR, 0.0)
+	_brilho = material()
+
+
+static func material() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.albedo_color = Color(COR, 0.0)
+	return m
 
 
 func _process(delta: float) -> void:

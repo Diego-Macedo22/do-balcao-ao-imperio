@@ -152,7 +152,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	if _saindo:
 		return
-	var livre := ligadas() and loja.dia_zero == null and Jogo.tutorial_feito and not is_instance_valid(loja.tutorial) and not loja.tem_tela_aberta() and loja.modo_obra == null
+	var livre := ligadas() and not (is_instance_valid(loja.ajuda) and loja.ajuda.aberta()) and loja.dia_zero == null and Jogo.tutorial_feito and not is_instance_valid(loja.tutorial) and not loja.tem_tela_aberta() and loja.modo_obra == null
 	if _guia != "":
 		livre = not loja.tem_tela_aberta() and loja.modo_obra == null
 	if atual == "":

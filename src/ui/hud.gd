@@ -197,7 +197,7 @@ func pe_do_quadro() -> float:
 func esquerda_livre(ate_y: float) -> float:
 	var q := get_node("Estado") as Control
 	var x := q.position.x + q.size.x if q.is_visible_in_tree() else 0.0
-	for dono in [loja.tutorial, loja.dicas]:
+	for dono in [loja.tutorial, loja.dicas, loja.ajuda]:
 		var c: Control = dono._cartao if is_instance_valid(dono) else null
 		if c != null and c.is_visible_in_tree() and c.position.y < ate_y:
 			x = maxf(x, c.position.x + c.size.x)
@@ -207,7 +207,7 @@ func esquerda_livre(ate_y: float) -> float:
 ## O texto da ação é largo e fica no meio: com um cartão aberto na esquerda ele anda pro lado, senão começa atrás dele.
 func _desviar_dos_cartoes() -> void:
 	var livre := 0.0
-	for dono in [loja.tutorial, loja.dicas]:
+	for dono in [loja.tutorial, loja.dicas, loja.ajuda]:
 		var c: Control = dono._cartao if is_instance_valid(dono) else null
 		if c != null and c.is_visible_in_tree() and c.modulate.a > 0.3 and c.position.y + c.size.y > _acao.position.y and c.position.y < _mover.position.y + _mover.size.y:
 			livre = maxf(livre, c.position.x + c.size.x + 16.0)
@@ -654,7 +654,11 @@ func _fim_fase() -> void:
 		"fechada":
 			_fase.text = "" if loja.dia_zero != null or loja.professor() != null else Dados.t("hud_fechada")  # o professor já diz
 		"fechando":
-			_fase.text = Dados.t("hud_limpeza" if loja.hora_da_limpeza else "hud_fechando")
+			_fase.text = Dados.t("hud_despedida", {"s": ceili(loja.fecha_em)}) if loja.fecha_em > 0.0 \
+				else Dados.t("hud_limpeza" if loja.hora_da_limpeza else "hud_fechando")
+		"aberta" when loja.ultima_hora and loja.professor() == null:
+			var s := ceili(maxf(Ritmo.duracao_dia() - loja.tempo_dia, 0.0))
+			_fase.text = Dados.t("hud_ultima", {"t": "%d:%02d" % [s / 60, s % 60]})
 		_:
 			_fase.text = ""
 

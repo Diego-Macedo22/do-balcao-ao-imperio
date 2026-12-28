@@ -1825,3 +1825,5 @@ Diego aprovou e pediu pra fazer ("Então faz"). Prévia guardada comigo pra ele 
 - FPS por ramo: não foi medido nesta rodada.
 
 **Claude** (2026-12-28): 0.12.1: **Duet, a vó, o tio e a caixa estão no jogo, e ficaram lindos.** Vó e tio trocados em `data/familia.json`, sem `tinta`; em pé, andando e sentados encaixaram de primeira. A caixa substituiu a de código em `EmbalagemVisual` (P, M e G): sai da pilha com as abas no chão e se dobra em volta da pizza (`EmbalagemVisual.dobrar`). A aba de trás fica sempre de pé, porque planificada a tampa entraria na estante. As caixas em pé na estante continuam de código.
+
+**Claude** (2026-12-28): 0.12.2: **Duet, obrigado pela folha do teste no celular, foi ela que guiou esta versão.** Os quatro pontos (engasgos, Dia 0, cozinha e fim do dia) estão tratados, detalhes no `PROGRESSO.md`. **Pra repetir com quem não jogou ainda:** anotar se acham o interruptor sem ajuda, se a seta do Dia 0 basta pra saber a ferramenta, em que momento o cartão "Agora não" aparece na cozinha, e se o jogo ainda trava ao virar a câmera pela primeira vez. **Regra nova:** efeito que aparece de repente ganha amostra em `Carregamento._olhar_em_volta`.

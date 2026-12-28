@@ -44,6 +44,8 @@ static func passo(loja: Loja, p: Pedido, quem: Node3D = null) -> Dictionary:
 
 
 static func _do_fogo(loja: Loja, ing: String) -> Dictionary:
+	if Proteina.onde(ing) == "fritadeira":
+		return _da_fritadeira(loja, ing)
 	var f: Chapa = loja.chapa if Proteina.onde(ing) == "chapa" else loja.fogao
 	if f == null or not is_instance_valid(f):
 		return {"id": ""}
@@ -64,6 +66,27 @@ static func _do_fogo(loja: Loja, ing: String) -> Dictionary:
 	if int(Jogo.estoque_estacao.get(ing, 0)) <= 0:
 		return {"id": "sem_estoque", "alvo": null, "ing": ing}
 	return {"id": "chapa", "alvo": f, "ing": ing}
+
+
+## O peixe vai no óleo: não tem lado pra virar.
+static func _da_fritadeira(loja: Loja, ing: String) -> Dictionary:
+	var f := loja.fritadeira
+	if f == null or not is_instance_valid(f):
+		return {"id": ""}
+	var k := f.cesto_de(null, ing)
+	if k < 0:
+		return {"id": "chapa", "alvo": f, "ing": ing} if int(Jogo.estoque_estacao.get(ing, 0)) > 0 else {"id": "sem_estoque", "alvo": null, "ing": ing}
+	match f.ponto(k):
+		"queimado": return {"id": "tirar_queimada", "alvo": f, "ing": ing}
+		"ponto": return {"id": "tirar", "alvo": f, "ing": ing}
+	return {"id": "esperar", "alvo": f, "ing": ing, "frac": clampf(float(f.cestos[k]["segundos"]) / f.tempo_fritar(ing), 0.0, 1.0)}
+
+
+## A chave do texto deste passo ("prof_chapa"): no fogão e na fritadeira a frase fala deles, não da chapa.
+static func chave(passo_: Dictionary) -> String:
+	var c := "prof_" + str(passo_.get("id", ""))
+	var onde := Proteina.onde(str(passo_.get("ing", "")))
+	return "%s_%s" % [c, onde] if Dados.textos.has("%s_%s" % [c, onde]) else c
 
 
 static func _das_fritas(loja: Loja, b: BancadaMontagem) -> Dictionary:

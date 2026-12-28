@@ -330,7 +330,7 @@ func _escrever() -> void:
 		_texto.text = Dados.t("prof_sozinho", dados)
 		_demo.mostrar("usar", Visuais.icone("prato_" + cliente.pedido.receita))
 	else:
-		var chave := "prof_" + _id
+		var chave := GuiaPedido.chave(_passo_agora)
 		if _id == "fim" and revisao:
 			chave = "prof_fim_visita"
 		elif _id in ["conversa", "comendo"] and Dados.textos.has("%s_%s" % [chave, q]):

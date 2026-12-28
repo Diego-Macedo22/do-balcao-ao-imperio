@@ -12,13 +12,17 @@ const N_MOFOS := 6
 const FORRO := 2.93
 const LONGE := 1.05  # m entre uma sujeira do chão e outra: cada uma se vê e se mira sozinha
 const LONGE_MOFO := 1.7
+const ICONES := {"luz": "lampada", "sujeira": "vassoura", "teias": "vassoura", "manchas": "esfregao", "mofo": "esfregao", "moveis": "obra_mover"}
 
 var loja: Loja
 var luz_acesa := false
 var teias: Array = []
 var mofos: Array = []
 var _cartao: PanelContainer
-var _texto: Label
+var _agora: Label  # o que fazer agora
+var _linhas := {}  # item da lista -> Label
+var _luz: Abandono
+var _guia: GuiaDiaZero
 var _relogio := 0.0
 var _avisou_pronto := false
 var _rng := RandomNumberGenerator.new()
@@ -35,6 +39,9 @@ func iniciar(p_loja: Loja) -> void:
 		a.criar(self, "teia", q[0], q[1])
 		teias.append(a)
 	_montar_cartao()
+	_guia = GuiaDiaZero.new()
+	_guia.dia = self
+	add_child(_guia)
 	Eventos.avisar(Dados.t("dia0_chegada"), "info")
 	Eventos.mao_mudou.connect(_destacar)
 	# paredes e interruptor: espera a física enxergar as paredes recém-montadas pros raios acharem a parede
@@ -228,16 +235,16 @@ func _process(delta: float) -> void:
 
 
 func _conferir() -> void:
-	if _texto == null:
+	if _cartao == null:
 		return
 	var p := pendencias()
-	var linhas: Array = []
-	for k in ["luz", "sujeira", "manchas", "teias", "mofo", "moveis"]:
+	for k: String in _linhas:
 		var n := int(p[k])
-		linhas.append(("✔ " if n == 0 else "• ") + Dados.t("dia0_item_" + k, {"n": n}))
-	var t := "\n".join(linhas)
-	if t != _texto.text:
-		_texto.text = t
+		var l: Label = _linhas[k]
+		var t := Dados.t("dz_i_" + k, {"n": n if n > 0 else "✔"}) + (" ✔" if n == 0 and k == "luz" else "")
+		if t != l.text:
+			l.text = t
+			(l.get_parent() as Control).modulate.a = 0.55 if n == 0 else 1.0
 	if pronto() and not _avisou_pronto:
 		_avisou_pronto = true
 		Visuais.tocar("comemoracao")
@@ -255,8 +262,27 @@ func _montar_cartao() -> void:
 	var v := VBoxContainer.new()
 	_cartao.add_child(v)
 	v.add_child(Tema.rotulo(Dados.t("dia0_titulo"), 20, Tema.DESTAQUE))
-	_texto = Tema.rotulo("", 18)
-	v.add_child(_texto)
+	_agora = Tema.rotulo("", 19)
+	_agora.add_theme_font_override("font", Tema.fonte(true))
+	_agora.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_agora.custom_minimum_size.x = 300.0
+	v.add_child(_agora)
+	# do lado de cada item, a ferramenta que resolve. Em duas colunas: mais alto que isto, no celular cobre os botões da direita
+	var grade := GridContainer.new()
+	grade.columns = 2
+	grade.add_theme_constant_override("h_separation", 10)
+	grade.add_theme_constant_override("v_separation", 2)
+	v.add_child(grade)
+	for k: String in ICONES:
+		var linha := HBoxContainer.new()
+		linha.custom_minimum_size.x = 145.0
+		linha.add_theme_constant_override("separation", 6)
+		linha.add_child(PainelReceita.imagem(ICONES[k], 26))
+		var l := Tema.rotulo("", 18)
+		l.autowrap_mode = TextServer.AUTOWRAP_OFF
+		linha.add_child(l)
+		_linhas[k] = l
+		grade.add_child(linha)
 	loja.hud.add_child(_cartao)
 	_cartao.offset_left = -360
 	_cartao.offset_right = -24
@@ -270,6 +296,12 @@ func sair() -> void:
 	queue_free()
 
 
+## O guia mudou de passo: a frase do alto do cartão.
+func dizer(texto: String) -> void:
+	if _agora != null and _agora.text != texto:
+		_agora.text = texto
+
+
 ## Interruptor ao lado da porta, por dentro: acende as luminárias (piscam antes, lâmpada velha).
 func _interruptor() -> void:
 	var origem := Vector3(1.6, 1.25, 5.6)
@@ -278,3 +310,4 @@ func _interruptor() -> void:
 	var pos: Vector3 = hit["position"] if not hit.is_empty() else Vector3(1.6, 1.25, 6.9)
 	var a := Abandono.new()
 	a.criar(self, "interruptor", pos, Vector3(0, 0, -1))
+	_luz = a
