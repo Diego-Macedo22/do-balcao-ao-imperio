@@ -43,6 +43,7 @@ var grade: GradePatio
 var visitas: Array[Visita] = []
 var chegaram := 0
 var foram := 0
+var certo := false  # Mod Menu: o próximo vem de carro com certeza
 var a_pe := 0  # vieram a pé porque nenhum carro apareceu
 var _reservado := {}  # quadrado -> Visita
 var _malha: MeshInstance3D
@@ -185,7 +186,7 @@ func _aberto() -> bool:
 
 ## A loja vai criar um freguês: ele vem de carro? (chamado antes de escolher a cara dele)
 func quer(c: Cliente) -> bool:
-	if not _aberto() or c.turma != null or c.critico or not c.fixo.is_empty() or _chamando() or _rng.randf() > parte():
+	if not _aberto() or c.turma != null or c.critico or not c.fixo.is_empty() or _chamando() or (not certo and _rng.randf() > parte()):
 		return false
 	_querem[c] = true
 	return true

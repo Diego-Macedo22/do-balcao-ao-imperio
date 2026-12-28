@@ -110,6 +110,11 @@ T = {
     "dt_est_pronto": ("pronto!", "ready!", "¡listo!"),
     "dt_est_liberado": ("liberado", "all set", "listo para irse"),
     "legenda_porta_carro": ("porta de carro", "car door", "puerta de auto"),
+    "lab_pt_modelo": ("Pátio pronto", "Ready-made lot", "Patio listo"),
+    "lab_pt_fregues": ("Freguês de carro", "Customer by car", "Cliente en auto"),
+    "lab_pt_limpar": ("Limpar o pátio", "Clear the lot", "Vaciar el patio"),
+    "lab_pt_fechada": ("Abra a loja primeiro.", "Open the shop first.", "Abre el local primero."),
+    "lab_vida_praia": ("Ir pra praia", "Go to the beach", "Ir a la playa"),
     # --- Bichos
     "vida_pet_bebeu_1": ("Até o cachorro foi bem atendido!", "Even the dog got good service!", "¡Hasta al perro lo atendieron bien!"),
     "vida_pet_bebeu_2": ("Tinha água pra ele! Que cuidado.", "They had water for him! How thoughtful.", "¡Tenían agua para él! Qué detalle."),

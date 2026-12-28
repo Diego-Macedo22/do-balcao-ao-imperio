@@ -281,6 +281,12 @@ func _olhar_em_volta(loja: Loja) -> void:
 				var c: Node3D = (load(CarroDrive.caminho(id)) as PackedScene).instantiate()
 				amostras.add_child(c)
 				c.scale = Vector3.ONE * 0.05
+	if loja.patio != null and loja.patio.total() > 0:  # nem o primeiro freguês que vem de carro
+		var chao := loja.patio._malha.duplicate() as MeshInstance3D
+		var luzes := loja.patio._luzes.duplicate() as MultiMeshInstance3D
+		for n: Node3D in [chao, luzes]:
+			amostras.add_child(n)
+			n.scale = Vector3.ONE * 0.03
 	var lugares: Array = [olho, olho] if is_instance_valid(loja.dia_zero) else [olho]
 	if is_instance_valid(loja.porta):
 		lugares.append(Vector3(loja.porta.global_position.x, olho.y, loja.porta.global_position.z + 2.5))

@@ -580,7 +580,7 @@ func _cuidar(c: CarroDrive, delta: float) -> void:
 
 func _parou_no_totem(c: CarroDrive) -> void:
 	Visuais.tocar_em("sininho", janela.global_position + Vector3.UP * 1.8, -2.0)
-	if precisa_de_voce() and not loja.voce_longe():
+	if precisa_de_voce() and not loja.voce_longe() and not _digital:
 		Eventos.avisar(Dados.t("dt_carro_chegou", {"cor": Dados.t("dt_cor_" + c.cor)}), "info")
 	if not Conversas.estado().has("drive_explicado"):
 		Conversas.estado()["drive_explicado"] = true

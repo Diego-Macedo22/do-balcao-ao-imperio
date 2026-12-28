@@ -231,7 +231,7 @@ func _com_dono(b: Bicho, dt: float) -> float:
 		return 0.0
 	if parado:
 		if d < 0.9:
-			if b.pose_alvo in [Bicho.EM_PE, Bicho.CHEIRA]:
+			if b.pose_alvo in [Bicho.EM_PE, Bicho.CHEIRA] or (b.pose_alvo == Bicho.BRINCA and b.t <= 0.0):
 				b.pose_alvo = Bicho.SENTADO
 				b.t = _rng.randf_range(3.0, 7.0)
 			_outro_cao(b)

@@ -75,7 +75,7 @@ func _tracar(loja: Loja) -> void:
 				p[e] += v[e]
 				if p.x >= 0 and p.x < g.nx and p.y < g.nz:
 					v[e] = 0
-			abre = Vector2(v.x, -v.y) * 0.24
+			abre = Vector2(v.x, -v.y) * 0.28
 		q.append(Vector2(m.x, m.z) + abre)
 	q.append(Vector2(ate, pt.z_da_rua(ate) if pela_rua else RUA_Z))
 	if pela_rua:

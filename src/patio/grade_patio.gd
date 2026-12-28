@@ -67,6 +67,13 @@ func copia() -> GradePatio:
 	return g
 
 
+func zerar() -> GradePatio:
+	cel.clear()
+	faixa.clear()
+	obj.clear()
+	return self
+
+
 func vazia() -> bool:
 	return cel.is_empty() and faixa.is_empty() and obj.is_empty()
 
