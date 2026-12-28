@@ -462,6 +462,7 @@ func _andar_avulso(c: Carro, dt: float) -> void:
 		return
 	# gente andando pelo pátio: espera passar; quem ficou parado no meio, depois de um tempo o carro contorna devagar
 	var livre := INF
+	var por_gente := false
 	var h := (c.frente - c.tras).normalized() * (-1.0 if c.re else 1.0)
 	var bico := c.tras if c.re else c.frente
 	h = (h + Vias.rumo(c.pts, c.ac, minf(c.s + 1.2, c.m - 0.01))).normalized()
@@ -469,8 +470,11 @@ func _andar_avulso(c: Carro, dt: float) -> void:
 		var r := Vector2(o.x, o.y) - bico
 		var f := r.dot(h)
 		if f > -0.5 and f < 4.5 and absf(r.cross(h)) < c.larg * 0.5 + o.z + 0.15:
-			livre = minf(livre, f - 0.9 - o.z)
-	if livre < 0.6:
+			if f - 0.9 - o.z < livre:
+				livre = f - 0.9 - o.z
+				por_gente = o.z < 0.6  # (os carros do drive-thru são maiores: por esses ele espera)
+	# diante de gente ele já para a uns 2 m (_acelerar): também conta como travado, senão ninguém tirava ele dali
+	if livre < 0.6 or (por_gente and livre < PARADO * 1.6 and (c.v < 0.1 or c.travado_t > 6.0)):
 		c.travado_t += dt
 		if c.travado_t > 6.0:
 			livre = INF

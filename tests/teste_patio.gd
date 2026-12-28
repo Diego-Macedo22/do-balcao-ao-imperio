@@ -8,7 +8,7 @@ var vida: VidaCidade
 
 
 func provas() -> Array:
-	return [_regras, _desenhar_faixa, _amplia, _obra, _visita, _cheio, _caminhao, _da_rua, _outros_ramos, _drive_da_rua, _formatos, _equipamentos, _filial]
+	return [_regras, _desenhar_faixa, _amplia, _obra, _visita, _cheio, _gente_parada, _caminhao, _da_rua, _outros_ramos, _drive_da_rua, _formatos, _equipamentos, _filial]
 
 
 func _so_loja(nivel := 12) -> GradePatio:
@@ -320,10 +320,45 @@ func _cheio() -> void:
 	for v in pt.visitas:
 		print("       %s %.0f s, vaga %s, v %.1f, s %.1f/%.1f parar %.1f em %s" % [v.estado, v.t, v.vaga, v.carro.v if v.carro != null else 0.0, v.carro.s if v.carro != null else 0.0, v.carro.m if v.carro != null else 0.0, v.carro.parar_em if v.carro != null else 0.0, vida.no_mundo(v.carro.meio(), 0).snapped(Vector3.ONE * 0.1) if v.carro != null else ""])
 	print("       reservas ", pt._reservado.keys())
+	if r["preso"] >= 60.0:  # quem espera quem
+		for v in pt.visitas:
+			if v.carro != null:
+				var perto := func(o: Vector3) -> bool: return Vector2(o.x, o.y).distance_to(v.carro.frente) < 7.0
+				print("       %s: travado %.0f, dist %.0f, obstáculos %s, no pátio %s, desviando %s, freguês %s" % [v.estado, v.carro.travado_t, v.carro.dist, vida.obstaculos.filter(perto), vida.no_patio.filter(perto),
+					vida.transito.carros.filter(func(q: Carro) -> bool: return q.desvio != 0.0).map(func(q: Carro): return [vida.no_mundo(q.frente, 0).snapped(Vector3.ONE * 0.1), q.v, q.travado_t]),
+					[v.cliente.estado, v.cliente.global_position.snapped(Vector3.ONE * 0.1), v.cliente.aproximacao.size()] if is_instance_valid(v.cliente) else "foi"])
+		print("       jogador ", loja.jogador.global_position.snapped(Vector3.ONE * 0.1))
 	checar(pt.chegaram >= 5 and pt.foram >= 3, "o pátio gira")
 	checar(r["dupla"] == 0 and r["max"] <= pt.total(), "nunca dois carros na mesma vaga")
 	checar(r["bat"].is_empty(), "sem batida: %s" % [r["bat"].keys().slice(0, 5)])
 	checar(r["preso"] < 60.0, "ninguém fica preso")
+
+
+## Alguém parado no meio do pátio, a qualquer distância: o carro espera, mas não pra sempre (contorna devagar).
+func _gente_parada() -> void:
+	await _cidade()
+	var tr := vida.transito
+	var presos := []
+	for k in 12:
+		var d := 1.0 + 0.2 * k
+		var c := tr.novo("popular")
+		c.dono = loja.patio
+		c.teto_v = 3.2
+		var a := vida.no_mapa(Vector3(10, 0, 14))
+		var b := vida.no_mapa(Vector3(10, 0, 2))
+		var pts := PackedVector2Array([a, a.lerp(b, 0.5), b])
+		c.na_linha(pts, Vias._acumular(pts), 0.0)
+		c.assentar()
+		vida.obstaculos.clear()
+		vida.no_patio.clear()
+		var o := a + (b - a).normalized() * d
+		vida.no_patio.append(Vector3(o.x, o.y, 0.3))
+		for q in 30 * 25:
+			tr._andar_avulso(c, 1.0 / 30.0)
+		if c.s < 6.0:
+			presos.append([snappedf(d, 0.1), snappedf(c.s, 0.1)])
+		tr.tirar(c)
+	checar(presos.is_empty(), "ninguém parado no pátio prende um carro pra sempre: %s" % [presos])
 
 
 ## O caminhão da entrega passando toda hora com o estacionamento e o drive-thru em uso: ninguém trava, ninguém atravessa.

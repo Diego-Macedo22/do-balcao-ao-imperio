@@ -590,10 +590,14 @@ func _rua_livre(v: Visita) -> bool:
 	return _livre_na_rua(x - 4.0, v.carro.comp + 3.0, v)
 
 
-## O caminhão da entrega está passando (ou quase) na altura de `x`? (parado esperando a vez dele, não conta)
+## O caminhão da entrega está passando (ou quase) na altura de `x`? Parado esperando a vez dele, só conta se estiver bem ali:
+## de longe os carros vão na frente, mas ninguém vira por dentro da lataria.
 func caminhao_perto(x: float) -> bool:
 	return loja.entregas.caminhoes.any(func(k: Dictionary) -> bool:
-		return is_instance_valid(k["no"]) and not k.get("parado", false) and (k["no"] as Node3D).position.x < x + 24.0 and (k["no"] as Node3D).position.x > x - 7.0)
+		if not is_instance_valid(k["no"]):
+			return false
+		var dx := (k["no"] as Node3D).position.x - x
+		return dx > -3.5 and dx < 7.0 if k.get("parado", false) else dx > -7.0 and dx < 24.0)
 
 
 ## Tem carro manobrando no acostamento logo à frente de quem vem em `x`? (o caminhão da entrega espera)
