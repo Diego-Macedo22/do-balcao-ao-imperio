@@ -8,7 +8,7 @@ var vida: VidaCidade
 
 
 func provas() -> Array:
-	return [_regras, _desenhar_faixa, _amplia, _obra, _visita, _cheio, _gente_parada, _caminhao, _da_rua, _outros_ramos, _drive_da_rua, _formatos, _equipamentos, _filial]
+	return [_regras, _desenhar_faixa, _amplia, _obra, _visita, _cheio, _boca_ocupada, _gente_parada, _caminhao, _da_rua, _outros_ramos, _drive_da_rua, _formatos, _equipamentos, _filial]
 
 
 func _so_loja(nivel := 12) -> GradePatio:
@@ -334,6 +334,41 @@ func _cheio() -> void:
 	checar(r["preso"] < 60.0, "ninguém fica preso")
 
 
+## O carro que sai fica preso no trânsito com a traseira ainda na boca do pátio, em qualquer ponto: quem vem entrando espera.
+func _boca_ocupada() -> void:
+	await _cidade()
+	_valer(loja.patio.grade.estacionamento())
+	_abrir()
+	var pt := loja.patio
+	var pior := []
+	var testou := 0
+	for k in 6:
+		pt.limpar()
+		pt.certo = true
+		_entra()
+		if not await _viver(func() -> bool: return not pt.visitas.is_empty() and pt.visitas[0].estado == "dentro", 110.0):
+			continue
+		var a := pt.visitas[0]
+		loja.fila_pedido.erase(a.cliente)
+		a.cliente.sair()
+		var passou := func() -> bool: return a.estado == "saindo" and not a.espera_rua and a.carro.s > a.s_espera + 1.0 + k * 1.2
+		if not await _viver(passou, 90.0):
+			continue
+		testou += 1
+		var onde := a.carro.s
+		var bat := {}
+		_entra()
+		await _viver(func() -> bool: return false, 45.0, func():
+			if a.carro != null and a.carro.dono == pt:
+				a.carro.s = onde  # preso no trânsito
+				a.carro.v = 0.0
+			_batidas(bat))
+		if not bat.is_empty():
+			pior.append([snappedf(onde - a.s_espera, 0.1), bat.keys()[0]])
+	pt.certo = false
+	checar(testou >= 4 and pior.is_empty(), "quem entra espera a boca ficar livre (%d vezes): %s" % [testou, pior])
+
+
 ## Alguém parado no meio do pátio, a qualquer distância: o carro espera, mas não pra sempre (contorna devagar).
 func _gente_parada() -> void:
 	await _cidade()
@@ -500,11 +535,19 @@ func _drive_da_rua() -> void:
 	_abrir()
 	var d := loja.drive
 	d._proximo = 0.0
-	var r := {"bat": {}, "na_rua": 0.0, "max": 0, "vieram": {}, "perto": INF}
+	var r := {"bat": {}, "na_rua": 0.0, "max": 0, "vieram": {}, "perto": INF, "chamado": 0.0, "demora": []}
 	var cada := func() -> void:
 		_batidas(r["bat"])
 		_atender()
 		d._proximo = minf(d._proximo, 9.0)
+		if d._chamado != null:
+			r["chamado"] = d._chamado_t
+			if d._chamado_t > 25.0 and fmod(d._chamado_t, 8.0) < 4.0 / 60.0:
+				var q := d._chamado
+				print("       chamado há %.0f s: cam %d (faixa %d de %d), s %.0f/%.0f, alvo %.0f, v %.1f, reserva %d, parado %.0f, em %s" % [d._chamado_t, q.cam, loja.patio.faixa_da_rua(), Vias.nf, q.s, q.m, q.s_alvo, q.v, q.reserva, q.parado_t, vida.no_mundo(q.frente, 0).snapped(Vector3.ONE)])
+		elif r["chamado"] > 0.0:
+			r["demora"].append(roundi(r["chamado"]))
+			r["chamado"] = 0.0
 		r["max"] = maxi(r["max"], d.carros.size())
 		for c in d.carros:
 			if not r["vieram"].has(c.get_instance_id()):
@@ -512,7 +555,7 @@ func _drive_da_rua() -> void:
 			if c.v < 0.05 and c.global_position.z > 16.6 and c.estado == "vindo":
 				r["na_rua"] += 4.0 / 60.0
 	await _viver(func() -> bool: return false, 200.0, cada)
-	print("     %d carros vieram, %d atendidos, até %d de uma vez, %.0f s parados na pista de rolamento" % [r["vieram"].size(), int(Jogo.registro["atendidos"]), r["max"], r["na_rua"]])
+	print("     %d carros vieram, %d atendidos, até %d de uma vez, %.0f s parados na pista de rolamento; cada um demorou %s s pra chegar" % [r["vieram"].size(), int(Jogo.registro["atendidos"]), r["max"], r["na_rua"], r["demora"]])
 	checar(r["vieram"].size() >= 5 and int(Jogo.registro["atendidos"]) >= 4, "a fila anda")
 	checar(r["bat"].is_empty(), "sem batida com a rua: %s" % [r["bat"].keys().slice(0, 5)])
 	checar(r["na_rua"] < 25.0, "a fila não fecha a rua")

@@ -17,6 +17,7 @@ const LIVRE_AZUL := Color("#3FA7E8")  # sem depender de verde e vermelho
 const MODELOS := ["popular", "seda", "suv", "picape", "popular", "seda"]
 const ACOSTAMENTO := 14.6
 const PRIMEIRO_QUEM_ENTRA := 8.0  # s de vantagem de quem espera na rua
+const FOLGA_NA_BOCA := 3.6  # m: quem sai segura a entrada até a traseira sair da frente dela (o trânsito pode parar ele ali)
 const DESISTE := 45.0  # s esperando um carro aparecer no trânsito: aí a pessoa vem a pé mesmo
 
 ## Uma visita de carro, do trânsito até o trânsito.
@@ -187,10 +188,15 @@ func _aberto() -> bool:
 
 ## A loja vai criar um freguês: ele vem de carro? (chamado antes de escolher a cara dele)
 func quer(c: Cliente) -> bool:
-	if not _aberto() or c.turma != null or c.critico or not c.fixo.is_empty() or _chamando() or (not certo and _rng.randf() > parte()):
+	if not _aberto() or c.turma != null or c.critico or not c.fixo.is_empty() or _chamando() or _engasgado() or (not certo and _rng.randf() > parte()):
 		return false
 	_querem[c] = true
 	return true
+
+
+## Tem gente esperando faz tempo pra sair: enquanto o corredor não esvazia, ninguém mais vem de carro.
+func _engasgado() -> bool:
+	return visitas.any(func(v: Visita) -> bool: return v.estado == "quer_sair" and v.t > 15.0)
 
 
 func _chamando() -> bool:
@@ -259,6 +265,8 @@ func _cuidar(v: Visita, dt: float) -> void:
 		"chamando":
 			if not is_instance_valid(v.cliente):
 				_encerrar(v)
+			elif v.carro != null and v.carro.chamado_por != v:  # perdeu-se no caminho: chama outro
+				v.carro = null
 			elif v.carro == null and faixa_da_rua() >= 0:
 				var e := grade.centro(grade.entrada_de(_boca(v)))
 				v.carro = tr.chamar(_faixa_rua, s_na_rua(Vector3(e.x + (11.5 if _tem_acostamento(e.x) else 7.0), 0, 17)), v, v.modelo)
@@ -339,7 +347,8 @@ func _soltar_tudo(v: Visita) -> void:
 
 func _soltar_passados(v: Visita) -> void:
 	for q: Vector2i in v.solta.keys():
-		if v.carro.s - v.carro.comp - 0.4 > float(v.solta[q]):
+		var folga := FOLGA_NA_BOCA if q.y == 0 and v.estado == "saindo" else 0.4
+		if v.carro.s - v.carro.comp - folga > float(v.solta[q]):
 			if _reservado.get(q) == v:
 				_reservado.erase(q)
 			v.solta.erase(q)

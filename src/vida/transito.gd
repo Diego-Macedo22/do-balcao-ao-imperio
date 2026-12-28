@@ -285,13 +285,25 @@ func tirar_sombra(o: Carro) -> void:
 		_sair_do_caminho(o)
 
 
+## A conversão que leva de `i` até `destino`, direto ou por mais uma quadra. -1 = por aqui não chega.
+func _rumo_a(i: int, destino: int) -> int:
+	for l in Vias.saidas[i]:
+		if Vias.para[l - Vias.nf] == destino:
+			return l
+	for l in Vias.saidas[i]:
+		for l2 in Vias.saidas[Vias.para[l - Vias.nf]]:
+			if Vias.para[l2 - Vias.nf] == destino:
+				return l
+	return -1
+
+
 func _escolher(c: Carro) -> void:
 	var ops := Vias.saidas[c.cam]
 	if c.destino >= 0:
-		for l in ops:
-			if Vias.para[l - Vias.nf] == c.destino:
-				c.prox = l
-				return
+		var vai := _rumo_a(c.cam, c.destino)
+		if vai >= 0:
+			c.prox = vai
+			return
 	var soma := 0.0
 	var pesos := []
 	for l in ops:
@@ -426,7 +438,7 @@ func _virar_pagina(c: Carro) -> void:
 			c.v = 0.0
 			return
 		var l := c.reserva
-		if Vias.borda[l - Vias.nf] == 1 and c.dist > 60.0 and not vida.na_vista(c.meio(), 4.0):
+		if c.chamado_por == null and Vias.borda[l - Vias.nf] == 1 and c.dist > 60.0 and not vida.na_vista(c.meio(), 4.0):
 			tirar.call_deferred(c)
 		_sair_do_caminho(c)
 		c.cam = l
@@ -443,6 +455,9 @@ func _virar_pagina(c: Carro) -> void:
 		_ocupa[c.cam] = []
 	_ocupa[c.cam].append(c)
 	if c.cam < Vias.nf:
+		if c.chamado_por != null and c.cam != c.destino and _rumo_a(c.cam, c.destino) < 0:  # errou a esquina: quem chamou, chama outro
+			c.chamado_por = null
+			c.destino = -1
 		_escolher(c)
 		vida.carro_na_faixa(c)
 
