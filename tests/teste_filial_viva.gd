@@ -342,13 +342,14 @@ func _equipe() -> void:
 		var novo: Cliente = loja.clientes[-1]
 		novo.pedido.receita = r
 		novo.pedido.fritas = false
+		novo.pedido.sem.clear()  # "sem queijo" não sentiria a falta dele
 		loja.anotar_pedido(novo, "atendente")
 		dois.append(novo)
 		if r == "x_burger":  # ele pega o único que tem; só depois chega o que dá pra fazer
 			await _quadros(60 * 3)
 	var cozinheiro: Funcionario = loja.funcionarios_nos.filter(func(f): return str(f.dados["funcao"]) == "cozinheiro")[0]
 	await _quadros(60 * 3)
-	checar(cozinheiro.cliente == dois[1] and cozinheiro.estado == "preparando", "o cozinheiro largou o pedido sem queijo e foi fazer o outro (%s)" % cozinheiro.estado)
+	checar(cozinheiro.cliente == dois[1] and cozinheiro.estado == "preparando", "o cozinheiro largou o pedido sem queijo e foi fazer o outro (%s, sem %s)" % [cozinheiro.estado, dois[0].pedido.sem])
 	checar(dois[0].pedido.responsavel == "atendente" and loja.tickets.count(dois[0].pedido) == 1, "o sem queijo voltou pro quadro, uma vez só")
 	Jogo.estoque_estacao["queijo"] = 9
 	for i in 60 * 110:
