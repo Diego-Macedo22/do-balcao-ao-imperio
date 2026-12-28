@@ -224,7 +224,7 @@ Pedido do Diego de 28/12 (operação "Living City & Restaurant Expansion"). Conf
 - **Bichos.** Cachorro com o dono (acompanha até a loja e espera), gato com jeito próprio, carinho, e dois móveis: bebedouro e casinha.
 - **Praia.** Guarda-sóis, famílias, vôlei, banho de mar, quiosque, carrinho e luau à noite. Dá pra jogar **altinha** e **convidar** uma roda pra lanchar na sua loja.
 - **Obra → Pátio.** O terreno em volta da loja virou uma grade: corredor, vaga, faixa do drive-thru, totem digital, painel do cardápio, placa de vagas, poste e jardineira. A prévia mostra verde ou vermelho e diz por que não pode. Três modelos prontos; desfazer e refazer valem.
-- **Estacionamento.** O freguês chega dirigindo, estaciona na vaga dele, desce, anda até a porta, é atendido pelo sistema de sempre, volta e vai embora. Só a vaga livre traz movimento.
+- **Estacionamento.** O freguês chega dirigindo, estaciona na vaga dele, desce, anda até a porta, é atendido pelo sistema de sempre, volta e vai embora. Só a vaga livre traz movimento, e com o corredor engasgado ninguém mais vem de carro.
 - **Drive-thru.** A janela da 0.15.0 continua; agora os carros vêm do trânsito, andam pela faixa que você desenhou e voltam pro trânsito. Quem já tinha a janela ganha a faixa pronta. O quadrinho em cima das comandas mostra cada carro, em que pé está o pedido e o tempo.
 - **Mudou de lado:** o caminhão da entrega e os motoboys agora andam na mão da rua, vindo da direita.
 - **Opções → Movimento na rua:** Automático, Baixo, Médio ou Alto.
@@ -233,7 +233,11 @@ Custo medido nos mesmos seis pontos (`tests/medir_vida.tscn`, sem placa de víde
 
 Testes: `tests/teste_vida.tscn`, `tests/teste_patio.tscn`, `tests/teste_drive.tscn -- <prova>`. Fotos: `tests/prints_vida.tscn` e `tests/prints_patio.tscn -- <pasta> <parte>`.
 
-RODADA
+Rodada de 28/12: `tests/rodar.sh 8` 2456/2456 e Dia 0 74/74 nas três câmeras; `teste_patio` 119, `teste_drive` 78, `teste_vida` 75, `teste_primeiro_dia` 87, `teste_sem_voce` 32, `teste_ramos` 326, `teste_obra` 308, `teste_operacao` 175, `teste_moto_chao` 138, `teste_varejo` 123 e o resto das suítes sem falha.
+
+Duas provas oscilam por sorteio, e já oscilavam antes desta versão: `teste_filial_viva` ("já na frente das prateleiras", "a equipe serviu quem estava lá") e `teste_conversas -- dia` ("conversa todo dia": o mínimo de 3 é também o número mais comum). O `teste_primeiro_dia` tem limite em tempo de relógio: rode com a máquina livre e com `--fixed-fps 60`.
+
+Consertado no caminho: na loja de prateleira, com o tutorial já encerrado, um freguês podia deixar de entrar (`LojaVarejo._sorteia_servico`).
 
 Falta: ver no celular (FPS nas três densidades, e se a pessoa acha a ferramenta Pátio sozinha); acertar preços jogando uma carreira longa.
 
