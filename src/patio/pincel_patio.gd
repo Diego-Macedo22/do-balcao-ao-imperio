@@ -204,7 +204,7 @@ func _mostrar(g: GradePatio) -> void:
 			if g.motivo_terreno(q) != "":
 				continue
 			var r := g.ret(q)
-			var cor := Color(1, 1, 1, 0.55)
+			var cor := Color(1, 1, 1, 0.8)
 			PatioCarros._chao(st, Rect2(r.position.x, r.position.y, r.size.x, w), 0.0, cor)
 			PatioCarros._chao(st, Rect2(r.position.x, r.position.y, w, r.size.y), 0.0, cor)
 			PatioCarros._chao(st, Rect2(r.position.x, r.end.y - w, r.size.x, w), 0.0, cor)

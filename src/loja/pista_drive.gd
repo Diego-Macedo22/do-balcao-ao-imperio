@@ -209,8 +209,14 @@ func _desenhar(rua: float) -> void:
 		var p := ponto(s)
 		var l := esquerda(s)
 		var fila := []
-		for x in [MEIA + 0.1, MEIA, -MEIA, -MEIA - 0.1]:
-			var q: Vector3 = p + l * float(x)
+		var dentro := Vector2(MEIA, MEIA)  # esquerda, direita: numa curva bem fechada a beirada de dentro não passa do centro dela
+		for w: float in [-0.7, -0.35, 0.0, 0.35, 0.7]:
+			var k := direcao(s + w - 0.35).signed_angle_to(direcao(s + w + 0.35), Vector3.UP) / 0.7
+			if absf(k) > 0.01:
+				dentro[0 if k > 0.0 else 1] = minf(dentro[0 if k > 0.0 else 1], 0.85 / absf(k))
+		for x: float in [MEIA + 0.1, MEIA, -MEIA, -MEIA - 0.1]:
+			var lim := dentro.x if x > 0.0 else dentro.y
+			var q: Vector3 = p + l * (x if lim >= MEIA else signf(x) * lim * (1.0 if absf(x) > MEIA else 0.92))
 			q.y = altura(q.z, rua) + (0.012 if absf(x) > MEIA else 0.0)
 			fila.append(q)
 		if not antes.is_empty():

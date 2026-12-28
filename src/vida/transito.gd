@@ -209,24 +209,29 @@ func chamar(faixa: int, s_alvo: float, quem: Object, modelo := "", aceita: Array
 				if o in carros and _serve(o, aceita) and (o.cam == l or (o.reserva < 0 and o.m - o.s > 1.0)) and (melhor == null or o.dist < melhor.dist):
 					melhor = o
 	if melhor == null and not chegam.is_empty():
-		for tentativa in 6:
+		var onde := Vector3(-1, 0, INF)  # faixa, s, quanto falta: o lugar escondido mais perto
+		for tentativa in 12:
 			var i := Vias.de[chegam[_rng.randi() % chegam.size()] - Vias.nf]
-			if _rng.randf() < 0.5:  # uma quadra antes
+			var falta := 0.0
+			if tentativa % 2 == 1:  # uma quadra antes
 				var antes: Array[int] = []
 				for l in range(Vias.nf, Vias.nf + Vias.para.size()):
 					if Vias.para[l - Vias.nf] == i:
 						antes.append(Vias.de[l - Vias.nf])
 				if not antes.is_empty():
+					falta = Vias.m[i]
 					i = antes[_rng.randi() % antes.size()]
 			var s := _rng.randf_range(4.0, maxf(4.5, Vias.m[i] - 7.0))
+			falta += Vias.m[i] - s
 			var p := Vias.ponto(Vias.pts[i], Vias.ac[i], s)
-			if p.distance_to(vida.olho) < 26.0 or (p.distance_to(vida.olho) < 90.0 and vida.na_vista(p, 5.0)) or not cabe_na_faixa(i, s, 5.0):
+			if falta > onde.z or p.distance_to(vida.olho) < 26.0 or (p.distance_to(vida.olho) < 90.0 and vida.na_vista(p, 5.0)) or not cabe_na_faixa(i, s, 5.0):
 				continue
+			onde = Vector3(i, s, falta)
+		if onde.x >= 0.0:
 			melhor = novo(modelo)
-			entrar_na_faixa(melhor, i, s)
-			melhor.v = Vias.vel[i] * 0.7
+			entrar_na_faixa(melhor, int(onde.x), onde.y)
+			melhor.v = Vias.vel[int(onde.x)] * 0.7
 			melhor.assentar()
-			break
 	if melhor != null:
 		melhor.destino = faixa
 		melhor.chamado_por = quem

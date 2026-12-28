@@ -1950,7 +1950,7 @@ func _ver_patio() -> void:
 	for c in [Vector2(t.position.x, t.position.y), Vector2(t.end.x, t.position.y), Vector2(t.position.x, 14.5), Vector2(t.end.x, 14.5)]:
 		pontos.append(Vector3(c.x, 0, c.y))
 	var livre := area_livre()
-	livre.size.y -= 120.0  # a prateleira fica aberta
+	livre.size.y -= 200.0  # a prateleira fica aberta
 	enquadrar(pontos, ZOOM_MIN, true, livre)
 
 
@@ -1990,7 +1990,7 @@ func _prateleira_patio() -> void:
 		j.name = "InstalarJanela"
 		j.disabled = not Jogo.movel_liberado(DriveThru.ID)
 		cab.add_child(j)
-	var fila := _rolo(104)
+	var fila := _rolo(128)
 	fila.name = "Pecas"
 	v.add_child(fila.get_parent())
 	for id: String in PincelPatio.PECAS:
@@ -2001,7 +2001,7 @@ func _prateleira_patio() -> void:
 			for o in fila.get_children():
 				(o as Button).button_pressed = o.name == "Pt_" + id
 			_dizer(Dados.t("pt_dica_" + id), "")
-			aconteceu.emit("patio_" + id), Vector2(132, 96))
+			aconteceu.emit("patio_" + id), Vector2(132, 108))
 		b.name = "Pt_" + id
 		b.toggle_mode = true
 		b.button_pressed = pincel_patio.peca == id

@@ -14,6 +14,7 @@ var _estrelas: HBoxContainer
 var _topo_grade: GridContainer
 var _barras_pedidos: Array = []  # [[pedido, barra]]
 var _tickets: VBoxContainer
+var painel_patio: PainelPatio  # vagas e carros do drive-thru, em cima das comandas
 var minimapa: Minimapa  # na rua
 var _acao: Label
 var _mover: Label
@@ -113,6 +114,9 @@ func _ready() -> void:
 	_ancorar(_tickets, Control.PRESET_TOP_RIGHT, Rect2(-352, 126, 336, 0))
 	_tickets.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_tickets)
+	painel_patio = PainelPatio.new()
+	painel_patio.loja = loja
+	_tickets.add_child(painel_patio)
 
 	_mira = Mira2D.new()
 	_ancorar(_mira, Control.PRESET_CENTER, Rect2(-20, -20, 40, 40))
@@ -478,7 +482,8 @@ var _rever_cozinha := 0.0
 ## Cada pedido é uma comanda: número, nome, a pilha em ícones (o "sem X" com o X vermelho do lado) e a paciência.
 func _atualizar_tickets() -> void:
 	for filho in _tickets.get_children():
-		filho.queue_free()
+		if filho != painel_patio:
+			filho.queue_free()
 	_barras_pedidos.clear()
 	for p in loja.tickets.slice(0, MAX_PEDIDOS):
 		_tickets.add_child(_comanda(p))

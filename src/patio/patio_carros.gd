@@ -16,6 +16,7 @@ const OCUPADA := Color("#E4573D")
 const LIVRE_AZUL := Color("#3FA7E8")  # sem depender de verde e vermelho
 const MODELOS := ["popular", "seda", "suv", "picape", "popular", "seda"]
 const ACOSTAMENTO := 14.6
+const PRIMEIRO_QUEM_ENTRA := 8.0  # s de vantagem de quem espera na rua
 const DESISTE := 45.0  # s esperando um carro aparecer no trânsito: aí a pessoa vem a pé mesmo
 
 ## Uma visita de carro, do trânsito até o trânsito.
@@ -263,7 +264,7 @@ func _cuidar(v: Visita, dt: float) -> void:
 				a_pe += 1
 				_encerrar(v)
 		"vindo":
-			if _reservar(v, _quadros_da_entrada(v)):
+			if _e_a_vez(v) and _reservar(v, _quadros_da_entrada(v)):
 				v.carro.parar_em = INF
 				_mudar(v, "entrando")
 		"entrando":
@@ -285,7 +286,7 @@ func _cuidar(v: Visita, dt: float) -> void:
 			if not is_instance_valid(v.cliente):
 				_mudar(v, "quer_sair")
 		"quer_sair":
-			if v.t > 1.0 and not _alguem_entrando(v) and _pode_dar_re(v) and _reservar(v, _quadros_da_saida(v)):
+			if v.t > 1.0 and _e_a_vez(v) and _pode_dar_re(v) and _reservar(v, _quadros_da_saida(v)):
 				_dar_re(v)
 		"re":
 			if v.carro.s >= v.carro.m - 0.05 and v.carro.v < 0.05 and v.t > 0.5:
@@ -303,8 +304,14 @@ func _cuidar(v: Visita, dt: float) -> void:
 				_devolver_ao_transito(v)
 
 
-func _alguem_entrando(quem: Visita) -> bool:
-	return visitas.any(func(v: Visita) -> bool: return v != quem and v.estado == "vindo" and v.carro.s > v.s_espera - 9.0)
+## Um de cada vez no corredor, por ordem de espera; quem vem da rua ganha uns segundos na frente, pra não segurar ninguém lá.
+func _e_a_vez(quem: Visita) -> bool:
+	var minha := _espera(quem)
+	return not visitas.any(func(v: Visita) -> bool: return v != quem and v.estado in ["vindo", "quer_sair"] and _espera(v) > minha)
+
+
+func _espera(v: Visita) -> float:
+	return v.t + (PRIMEIRO_QUEM_ENTRA if v.estado == "vindo" else 0.0)
 
 
 # --- Reservas -----------------------------------------------------------------------------------------------------------
