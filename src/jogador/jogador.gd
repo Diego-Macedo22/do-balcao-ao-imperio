@@ -240,6 +240,9 @@ func _atualizar_alvo() -> void:
 			novo = c
 	if not bloqueado and loja != null and loja.recepcao != null:  # levando uma turma, a mesa é que está na mira
 		novo = loja.recepcao.alvo(self, novo)
+		if loja.recepcao.conduzindo != null:  # com gente atrás de você, não é hora de levantar móvel
+			alvo_mover = null
+			acao_mover = ""
 	alvo = novo
 	acao_atual = str(alvo.acao(self)) if alvo != null else ""
 

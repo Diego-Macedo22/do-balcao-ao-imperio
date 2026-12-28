@@ -70,7 +70,7 @@ T = {
     "gr_chegou": ("{nome} chegou: mesa pra {n}!", "{nome}: table for {n}!", "{nome}: ¡mesa para {n}!"),
     "gr_vip_chegou": ("VIP na porta! {nome} quer a mesa VIP. Capricha!", "VIP at the door! {nome} wants the VIP table. Make it special!", "¡VIP en la puerta! {nome} quiere la mesa VIP. ¡Lúcete!"),
     "gr_primeira": ("Fale com a turma na entrada, leve até uma mesa com lugar pra todos e anote o pedido lá.", "Talk to the group at the entrance, lead them to a table with room for everyone and take their order there.", "Habla con el grupo en la entrada, llévalo a una mesa con lugar para todos y toma el pedido allí."),
-    "gr_seguindo": ("A turma está te seguindo: escolha uma mesa verde.", "The group is following you: pick a green table.", "El grupo te sigue: elige una mesa verde."),
+    "gr_seguindo": ("A turma está te seguindo: escolha uma mesa marcada no chão.", "The group is following you: pick a table marked on the floor.", "El grupo te sigue: elige una mesa marcada en el suelo."),
     "gr_sentou": ("Todos sentados! Vá até a mesa anotar o pedido.", "Everyone is seated! Go to the table and take the order.", "¡Todos sentados! Ve a la mesa a tomar el pedido."),
     "gr_anotado": ("Mesa anotada: {n} pedidos de uma vez.", "Table noted: {n} orders at once.", "Mesa anotada: {n} pedidos de una vez."),
     "gr_desistiu": ("{nome} cansou de esperar e foi embora.", "{nome} got tired of waiting and left.", "{nome} se cansó de esperar y se fue."),
@@ -81,7 +81,7 @@ T = {
     "gr_colega_anotou": ("{quem} anotou o pedido #{n} no balcão.", "{quem} took order #{n} at the counter.", "{quem} tomó el pedido #{n} en el mostrador."),
     # falas
     "gr_fala_esperando": ("Mesa pra {n}, por favor!", "Table for {n}, please!", "¡Mesa para {n}, por favor!"),
-    "gr_fala_vip": ("A mesa VIP, por gentileza. Somos {n}.", "The VIP table, if you please. We are {n}.", "La mesa VIP, por favor. Somos {n}."),
+    "gr_fala_vip": ("Mesa VIP pra {n}, por gentileza.", "VIP table for {n}, if you please.", "Mesa VIP para {n}, por favor."),
     "gr_fala_seguindo": ("Vamos lá!", "Let's go!", "¡Vamos!"),
     "gr_fala_grande": ("Somos {n}... Não tem mesa grande?", "There are {n} of us... No big table?", "Somos {n}... ¿No hay mesa grande?"),
     "gr_fala_pedir": ("Já escolhemos!", "We're ready to order!", "¡Ya elegimos!"),
@@ -98,8 +98,8 @@ T = {
     "gr_nao_quer_vip": ("!Eles querem a mesa VIP", "!They want the VIP table", "!Quieren la mesa VIP"),
     # HUD
     "gr_lugares": ("{n} lugares", "{n} seats", "{n} lugares"),
-    "gr_hud_esperando": ("{nome}: mesa pra {n}", "{nome}: table for {n}", "{nome}: mesa para {n}"),
-    "gr_hud_pedir": ("{nome}: anotar na mesa", "{nome}: take the order", "{nome}: anotar en la mesa"),
+    "gr_hud_esperando": ("Mesa pra {n}: {nome}", "Table for {n}: {nome}", "Mesa para {n}: {nome}"),
+    "gr_hud_pedir": ("Anotar na mesa: {nome}", "Take the order: {nome}", "Anotar en la mesa: {nome}"),
     "coz_fazendo": ("{quem} está fazendo", "{quem} is cooking it", "{quem} lo está haciendo"),
     "coz_falta": ("{quem}: falta {ing}", "{quem}: out of {ing}", "{quem}: falta {ing}"),
     "coz_janela": ("Na janela: leve pro cliente", "At the window: take it out", "En la ventana: llévalo"),
