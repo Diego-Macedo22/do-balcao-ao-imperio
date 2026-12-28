@@ -175,11 +175,15 @@ func _entrega(pai: Control) -> void:
 	match onde:
 		"vaga":
 			AppKit.botao(h, Dados.t("vat_entregar", {"tam": tam}), func():
+				if _resolvido:
+					return  # toque repetido enquanto a tela fecha
 				_resolvido = true
 				cliente.receber(ajuda)
 				fechar(), Tema.SUCESSO, Vector2(330, 62), 21).name = "Entregar"
 		"estoque":
 			AppKit.botao(h, Dados.t("vat_buscar", {"tam": tam, "n": Mercadoria.reserva(Mercadoria.chave(id, cliente.op["c"], cliente.tam))}), func():
+				if _resolvido:
+					return  # toque repetido enquanto a tela fecha
 				_resolvido = true
 				cliente.reservado = false
 				cliente.esperar_busca("jogador", ajuda)
@@ -187,6 +191,8 @@ func _entrega(pai: Control) -> void:
 		_:
 			h.add_child(AppKit.rot(Dados.t("vat_nao_tem", {"tam": tam}), 20, AppKit.VERMELHO))
 	AppKit.botao(h, Dados.t("vat_recusar"), func():
+		if _resolvido:
+			return  # toque repetido enquanto a tela fecha
 		_resolvido = true
 		cliente.reservado = false
 		cliente.acabou()

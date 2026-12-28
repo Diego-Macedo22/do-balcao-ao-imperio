@@ -60,7 +60,9 @@ móvel. Turnos, posto fixo e comparação são os mesmos do restaurante.
    `fontes_dados/esportes.py`; copie o gerador, não o JSON.
 3. `data/layouts/<ramo>.json` e os móveis: `fontes_dados/esportes_loja.py` é o modelo.
 4. Modelos em `assets/modelos/produtos/<ramo>/` e `assets/modelos/loja/<ramo>/`, com as regras de pivô do `ESPORTES.md`.
-5. Textos `ramo_`, `porte_`, `setor_`, `vtipo_`, `vdesc_` nos três idiomas (`fontes_dados/conferir_idiomas.py` confere).
+5. `data/primeiros_passos.json` (mentor, visita, kit de móveis, primeira compra, metas do `Caminho`), textos `tut_<ramo>_...` em
+   `data/textos/primeiros_*.json` e o canal de TV (`fontes_dados/canais_tv.py`).
+6. Textos `ramo_`, `porte_`, `setor_`, `vtipo_`, `vdesc_` nos três idiomas (`fontes_dados/conferir_idiomas.py` confere).
 
 Opcionais: `inicial.vitrine` (os produtos caros que a loja nova compra primeiro, pra abrir com o que chama gente), `setores` no
 porte (setores a mais já abertos), `verba` no perfil (quanto mais que os outros ele traz) e `compartilha` nos móveis. A loja de

@@ -251,6 +251,7 @@ func _process(delta: float) -> void:
 				if id == "v_atender" and cv.estado in ["entrando", "olhando"] and l.chamando() == null:
 					cv.f["ajuda"] = true
 				cv.ajuda = maxf(cv.ajuda, 0.9)
+				cv.decidido = true  # a primeira venda não depende de sorte
 	if _festa <= 0.0 and Engine.get_process_frames() % 20 == 0:
 		_atualizar_lista()
 	super(delta)

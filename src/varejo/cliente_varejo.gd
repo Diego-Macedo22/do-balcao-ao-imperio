@@ -16,6 +16,7 @@ var op: Dictionary = {}  # o que está olhando: {e, i, p, c}
 var tam := ""
 var sacola: Array = []  # [{p, k, preco}]
 var ajuda := 0.0  # 0 a 1: quanto o atendimento deste produto ajudou
+var decidido := false  # leva o que provar (os primeiros da loja, no tutorial)
 var na_mao := ""  # chave do produto que está experimentando
 var ajudou_jogador := false  # o jogador atendeu, indicou ou cobrou
 var responsavel := ""  # "jogador" ou "equipe": quem ficou de buscar
@@ -196,7 +197,7 @@ func receber(p_ajuda: float, ja_na_mao := false) -> void:
 func _decidir() -> void:
 	var id := str(op["p"])
 	Mercadoria.hoje()["provas"] = int(Mercadoria.hoje()["provas"]) + int(_lugar != null or _teste != null)
-	var leva: bool = loja._rng.randf() < Fregues.chance(f, id, clampf(ajuda, -0.3, 1.0))
+	var leva: bool = decidido or loja._rng.randf() < Fregues.chance(f, id, clampf(ajuda, -0.3, 1.0))
 	_notas.append(clampf(3.2 + 1.7 * ajuda, 2.0, 5.0))
 	if leva:
 		sacola.append({"p": id, "k": na_mao, "preco": Mercadoria.preco(id)})
@@ -215,6 +216,8 @@ func _decidir() -> void:
 
 ## Foram buscar e não tinha.
 func acabou() -> void:
+	if op.is_empty():
+		return
 	Mercadoria.registrar_falta(op["p"])
 	_faltou_algo = true
 	_notas.append(2.0)

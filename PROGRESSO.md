@@ -1,6 +1,6 @@
 # Progresso: Simulator Universe
 
-Última atualização: 28/12/2026, versão 0.12.2 (o que travou quem jogou pela primeira vez no celular; na 0.12.1, vó, tio e caixa de pizza da Duet; na 0.12.0, conversas com escolha no balcão e o resto da branch `practical-ptolemy`, ver `SISTEMAS_VIVOS.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
+Última atualização: 28/12/2026, versão 0.13.0 (cada loja com começo, mentor e metas próprios, guarda-roupa, sua porta, janelas, piso por quadradinhos, TVs e ambiente; na 0.12.2, o que travou quem jogou pela primeira vez no celular; na 0.12.1, vó, tio e caixa de pizza da Duet; na 0.12.0, conversas com escolha no balcão e o resto da branch `practical-ptolemy`, ver `SISTEMAS_VIVOS.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
 
 Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Só o primeiro dia foi visto num celular de verdade, na 0.10.1 (ver "Problemas conhecidos").
 
@@ -212,6 +212,20 @@ Relato do Diego: com equipe contratada, sair pra longe deixava pedidos sem fazer
 - **Pedido sem dono** volta pro quadro (`Loja._acudir_pedidos`).
 - **Fim do dia:** com você longe, quem não tem mais como ser atendido desiste; com você na loja ninguém é dispensado, e a porta oferece "Fechar assim mesmo", com confirmação. O entregador faz hora extra se tem pedido na cozinha.
 
+## Cada loja com a experiência dela (0.13.0)
+
+Sem ramo novo: os cinco de prateleira ganharam o que só o restaurante e os Correios tinham. **I e T** em `tests/teste_ramos.tscn`; **V** por foto no computador (`tests/prints_ramos.tscn`). Nada disto foi visto num celular.
+
+- **Primeiros passos** (`src/varejo/tutorial_varejo.gd`, `data/primeiros_passos.json`, `mentor_loja.gd`). Cada ramo tem alguém que recebe, anda até o que está explicando e festeja: Dona Celeste (roupas), Treinador Bira (esportes), Lila (geek), Téo (tecnologia), Seu Ari (Correios). Visita → móveis do ramo → mercadoria → encher a vitrine → abrir → atender → vender → bancada → computador. "Arrumar pra mim" faz a sugestão do mentor. A primeira compra chega na hora no estoque, e quem enche a vitrine é o jogador.
+- **Depois do tutorial**, `Caminho` (`src/varejo/caminho.gd`) dá metas próprias do ramo com prêmio, no cartão da tela.
+- **Guarda-roupa** (`src/jogador/guarda_roupa.gd`, `data/guarda_roupa.json`): 18 roupas, 13 chapéus, 4 óculos, 7 acessórios, liberados por nível, vendas, dias e nível no ramo, nunca por dinheiro. Avental e chapéu de cozinha são opcionais. Abre na pausa, no cabideiro da loja, no espelho e em casa.
+- **Sua porta** (`porta_parede.gd`) e **placa aberto/fechado** (`placa_funcionamento.gd`): entrar e sair não mexe na loja; a placa abre e fecha.
+- **Paredes originais** aceitam porta, janela, quadro, prateleira, TV e relógio, igual às construídas (`paredes.gd`). 8 modelos de janela.
+- **Piso por quadradinhos** (`pisos_loja.gd`, `pincel_piso.gd`): um, vários, área arrastada ou região inteira, com prévia e confirmar. 19 pisos.
+- **Vassoura, esfregão e taco** soltos perto da parede ficam encostados nela (`ferramenta_encostada.gd`). No meio do salão continuam soltos.
+- **TVs** (`televisao.gd`, desenhos em `fontes_dados/canais_tv.py`): 5 modelos novos, com canal próprio de cada loja.
+- **Ambiente** (`ambiente.gd`): decoração, conforto, diversão, luz, limpeza e espaço. Muda a nota do cliente em até +0,25 ou -0,2, e um pouco a paciência. Peça repetida vale metade da anterior. O painel e o conselho ficam no computador, em Reforma.
+
 ## O que travou quem jogou pela primeira vez (0.12.2)
 
 Do teste de 28/12 no Redmi Note 12. Tudo isto passa em `tests/teste_ajuda.tscn` (I, T, V no computador; nada no celular ainda).
@@ -235,7 +249,7 @@ Achado por um robô que aperta tudo sem parar, nos cinco ramos, com virada de di
 
 ## Próximos passos
 
-1. Repetir o primeiro dia no mesmo celular com a 0.12.2, e anotar FPS por ramo.
+1. Jogar o começo de cada ramo no celular com a 0.13.0 (onde a pessoa para sem saber o que fazer?), e anotar FPS por ramo.
 2. Jogar uma carreira longa e acertar o dinheiro dos sistemas novos.
 3. Visita de amigos em casa e aba do caderninho no computador.
 4. Um ramo novo só com motores prontos: papelaria ou bicicletaria.
