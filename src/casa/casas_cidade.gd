@@ -242,6 +242,7 @@ func entrar(j: Jogador) -> void:
 
 
 func _por_la_dentro(j: Jogador) -> void:
+	_montar_interior()  # pode ter sido solto durante o escurecer
 	j.velocity = Vector3.ZERO
 	j.global_position = interior.to_global(interior.entrada())
 	j.rotation.y = 0.0
