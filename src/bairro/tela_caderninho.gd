@@ -79,6 +79,14 @@ func _da_rua() -> void:
 		b.add_child(AppKit.paragrafo(Dados.t("bai_ninguem_diz"), 18, Tema.fraco(0.75)))
 	for x in l:
 		b.add_child(AppKit.paragrafo(Bairro.texto_boato(x), 19))
+	var lembrancas: Array = Conversas.estado()["lembrancas"]
+	if lembrancas.is_empty():
+		return
+	var m := AppKit.cartao(_pagina)  # o mural: o que as conversas deixaram
+	m.name = "Lembrancas"
+	m.add_child(AppKit.rot(Dados.t("cv_lembrancas"), 21, Tema.DESTAQUE))
+	for x: Dictionary in lembrancas:
+		m.add_child(AppKit.paragrafo(Dados.t("bai_linha", {"dia": int(x["dia"]), "t": Dados.t("cv_lembranca_" + str(x["k"]))}), 18))
 
 
 func _da_pessoa(id: String) -> void:

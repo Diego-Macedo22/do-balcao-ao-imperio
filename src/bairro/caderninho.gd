@@ -19,11 +19,7 @@ static func por_ao_lado(caixa: CaixaRegistradora) -> void:
 
 
 func _ready() -> void:
-	_caixinha(Vector3(0.2, 0.012, 0.27), Vector3(0, 0.006, 0), Color("#B5432F"))
-	_caixinha(Vector3(0.185, 0.022, 0.255), Vector3(0.004, 0.022, 0), Color("#FFF3DC"))
-	_caixinha(Vector3(0.2, 0.01, 0.27), Vector3(0, 0.038, 0), Color("#C9503A"))
-	_caixinha(Vector3(0.11, 0.004, 0.07), Vector3(0.01, 0.045, -0.04), Color("#FFE9C2"))
-	_caixinha(Vector3(0.014, 0.014, 0.2), Vector3(0.05, 0.05, 0.04), Color("#2F6FB5")).rotation.y = 0.5
+	add_child(Visuais.modelo("prop", "caderninho", "", Vector3(0.21, 0.05, 0.27), {"cor": Color("#C9503A")}))
 	_marca = _caixinha(Vector3(0.03, 0.004, 0.08), Vector3(-0.05, 0.03, 0.16), Color("#FFC93C"))
 	PontoToque.criar(self, Vector3(0.28, 0.16, 0.34), Vector3(0, 0.07, 0), func() -> String: return Dados.t("bai_acao_caderninho") if _tem_pagina() else "",
 		func(_j: Jogador): abrir(loja))
@@ -47,15 +43,22 @@ func _caixinha(tam: Vector3, onde: Vector3, cor: Color) -> MeshInstance3D:
 
 
 func _tem_pagina() -> bool:
-	return Bairro.ligado() and not TelaCaderninho.conhecidos().is_empty()
+	return pode(loja)
+
+
+## Já tem alguém anotado e esta loja usa caderninho?
+static func pode(p_loja: Loja) -> bool:
+	return Bairro.ligado() and not is_instance_valid(p_loja.dia_zero) and not Negocio.atual().eh_varejo() and not TelaCaderninho.conhecidos().is_empty()
 
 
 func _ver() -> void:
 	_marca.visible = not Bairro.devedores().is_empty()
 
 
-static func abrir(p_loja: Loja, quem := "") -> void:
+static func abrir(p_loja: Loja, quem := "", da_pausa := false) -> void:
 	var t := TelaCaderninho.new()
 	t.loja = p_loja
 	t.foco = quem
+	if da_pausa:
+		t.vindo_da_pausa()
 	p_loja.abrir_tela(t)

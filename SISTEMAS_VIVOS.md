@@ -60,6 +60,23 @@ A rede social e as notícias leem essa lista.
 
 Nada foi fundido automaticamente e a branch continua intacta.
 
+## Conversas no balcão (`src/bairro/conversas.gd`, 0.12.0)
+
+- **Onde se escreve:** `fontes_dados/conversas.py`, com fala, respostas e efeito nos três idiomas. Rodar o arquivo gera `data/conversas.json` e `data/textos/conversas_*.json`. Nunca editar o JSON.
+- **Como aparece:** balão amarelo em quem quer falar. Você ouve, escolhe uma de 2 ou 3 respostas, e só então o pedido é anotado. A partir do dia 2 (até 2 por dia enquanto a família ainda dá lição, e nunca com ela na loja); depois, umas 5 por dia, com respiro entre uma e outra.
+- **37 assuntos:** quem pede sugestão come o que você recomendar; quem pede favor volta dias depois com notícia; o Seu Bigode entra pra pedir pão emprestado. Nenhuma resposta é marcada como a certa.
+- **O que muda:** amizade, capricho, gorjeta, estoque, boato, trégua com o rival, presente numa caixa na calçada, lanche prometido, e a lembrança que fica no caderninho.
+- **Quem atende sem você:** a equipe espera 22 s pelo dono e depois anota com a resposta básica. Com você na rua, não espera. Nada prende o dia.
+- **Quem está esperando:** café na mão vira cafezinho da casa (um por visita). Se o prazo estourou, dá pra ir lá dar satisfação: já está saindo, hoje não vai dar, ou volta amanhã por conta da casa.
+
+**Turmas** (dia 4, até 2 por dia): um fala por todos, sentam juntos, e quem é servido quase na mesma hora brinda e deixa gorjeta. Não deu tempo: só uma piada.
+
+**Lousa de amanhã** (`src/core/lousa.gd`): depois do balanço, a previsão e três cartas, cada uma com o lado bom e o ruim. A previsão é o sorteio de verdade feito antes, então ela não mente.
+
+**Preço que a reputação sustenta:** 110% com 3 estrelas, 120% com 5. Acima disso cai nota e gorjeta, e o balanço conta quantos acharam caro.
+
+**Caderninho:** tecla B, L1, menu de pausa ou o caderno ao lado do caixa.
+
 ## Casa do personagem (`src/casa`, `data/casa.json`)
 
 - Kitnet, apartamento, casa com quintal e mansão, com porta na cidade. A mudança leva os móveis junto.
@@ -107,7 +124,7 @@ Nada foi fundido automaticamente e a branch continua intacta.
 
 ## Testes
 
-`teste_arremesso`, `teste_seguranca`, `teste_bairro`, `teste_casa`, `teste_correios`, `teste_correios_rua` (cidade ligada), `teste_embalagem`, `teste_social`. Quase todos aceitam o nome da prova: `godot --headless res://tests/teste_social.tscn -- _promocao`. Fotos: `prints_seguranca`, `prints_embalagem`, `prints_casa`, `prints_correios`.
+`teste_arremesso`, `teste_seguranca`, `teste_bairro`, `teste_conversas` (`regras`, `todas`, `balcao`, `dia`), `teste_casa`, `teste_correios`, `teste_correios_rua` (cidade ligada), `teste_embalagem`, `teste_social`. Quase todos aceitam o nome da prova: `godot --headless res://tests/teste_social.tscn -- _promocao`. Fotos: `prints_seguranca`, `prints_embalagem`, `prints_casa`, `prints_correios`.
 
 Tudo tem comando no **Mod Menu** (Demo & Testes): Segurança, Bairro, Casa, Correios, Embalagem e Rede do bairro.
 

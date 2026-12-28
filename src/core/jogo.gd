@@ -328,7 +328,7 @@ func lancar(tipo: String, valor: float) -> void:
 func preco_receita(id_receita: String) -> float:
 	var cardapio: Dictionary = Dados.ramo(ramo).get("cardapio", {})
 	var base := float(cardapio.get(id_receita, {}).get("preco", 0))
-	return snappedf(base * preco_mult * Cardapio.mult_preco(id_receita) * RedeVaral.mult_preco(id_receita), 0.5)
+	return snappedf(base * preco_mult * Lousa.mult_preco() * Cardapio.mult_preco(id_receita) * RedeVaral.mult_preco(id_receita), 0.5)
 
 
 # --- Estoque ------------------------------------------------------------------
@@ -967,9 +967,11 @@ func fechar_dia(balanco: Dictionary) -> void:
 	rng.randomize()
 	Imperio.virar_dia(balanco, rng)  # as filiais trabalharam, as obras andaram e o banco cobrou
 	dia += 1
-	DiaEspecial.sortear(dia, rng, receitas_disponiveis().filter(Cardapio.ativo))
+	DiaEspecial.sortear(dia, Lousa.dado(rng, dia), receitas_disponiveis().filter(Cardapio.ativo))
+	Lousa.virar()
 	Cardapio.virou_o_dia()
 	Bairro.novo_dia(rng)
+	Conversas.novo_dia(rng)
 	RedeVaral.novo_dia()
 	if placar != "":
 		evento_dia["placar_rival"] = placar
@@ -1084,24 +1086,54 @@ func salvar() -> void:
 	if demo and caminho_save == CARREIRA:
 		push_error("Save: a partida de testes tentou gravar em cima da carreira")
 		return
-	var arquivo := FileAccess.open(caminho_save, FileAccess.WRITE)
+	# grava do lado, confere e só então troca: se faltar bateria no meio, o jogo de antes continua inteiro
+	var novo := caminho_save + ".tmp"
+	var arquivo := FileAccess.open(novo, FileAccess.WRITE)
 	if arquivo == null:
 		push_error("Save: não conseguiu gravar")
 		return
-	arquivo.store_string(JSON.stringify(para_dict(), "\t"))
+	var ok := arquivo.store_string(JSON.stringify(para_dict(), "\t"))
+	arquivo.close()
+	if not ok:
+		push_error("Save: não conseguiu gravar (sem espaço?)")
+		DirAccess.remove_absolute(novo)
+		return
+	if not _ler_save(caminho_save).is_empty():  # a cópia só é trocada por um arquivo que presta
+		DirAccess.rename_absolute(caminho_save, copia_do_save())
+	DirAccess.rename_absolute(novo, caminho_save)
+
+
+## O save de antes do último: entra em cena se o principal estragar.
+func copia_do_save() -> String:
+	return caminho_save + ".bak"
+
+
+func apagar_save() -> void:
+	for c in [caminho_save, copia_do_save(), caminho_save + ".tmp"]:
+		if FileAccess.file_exists(c):
+			DirAccess.remove_absolute(c)
 
 
 func tem_save() -> bool:
-	return FileAccess.file_exists(caminho_save)
+	return FileAccess.file_exists(caminho_save) or FileAccess.file_exists(copia_do_save())
+
+
+## {} = não existe ou está estragado.
+static func _ler_save(caminho: String) -> Dictionary:
+	if not FileAccess.file_exists(caminho):
+		return {}
+	var j := JSON.new()  # sem gritar erro: arquivo ruim é uma resposta possível
+	return j.data if j.parse(FileAccess.get_file_as_string(caminho)) == OK and j.data is Dictionary else {}
 
 
 func carregar() -> bool:
-	if not tem_save():
-		return false
-	var arquivo := FileAccess.open(caminho_save, FileAccess.READ)
-	var d = JSON.parse_string(arquivo.get_as_text())
-	if typeof(d) != TYPE_DICTIONARY:
-		return false
+	var d := _ler_save(caminho_save)
+	if d.is_empty():
+		d = _ler_save(copia_do_save())
+		if d.is_empty():
+			return false
+		if FileAccess.file_exists(caminho_save):
+			Eventos.avisar(Dados.t("cv_save_copia"), "ruim")
 	de_dict(d)
 	return true
 

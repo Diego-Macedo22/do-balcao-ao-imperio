@@ -128,7 +128,7 @@ func _atender() -> void:
 	_rotulo.text = _titulo()
 	if not _rota.is_empty():
 		return
-	var c: Cliente = loja.cliente_aguardando_anotacao(global_position)
+	var c: Cliente = loja.cliente_aguardando_anotacao(global_position, true)
 	if c == null and _cobrir_entrega():
 		return
 	if global_position.distance_to(posto()) > 0.3:
@@ -186,7 +186,7 @@ func _ninguem_foi(k: int, alvo: Node) -> bool:
 func _cobrir_balcao() -> bool:
 	if loja.tem_funcao("atendente"):
 		return false
-	var c: Cliente = loja.cliente_aguardando_anotacao(global_position)
+	var c: Cliente = loja.cliente_aguardando_anotacao(global_position, true)
 	if c == null or not _ninguem_foi(0, c) or loja.funcionarios_nos.any(func(f): return is_instance_valid(f) and f != self and f.estado == "indo_anotar" and f.cliente == c):
 		return false
 	cliente = c

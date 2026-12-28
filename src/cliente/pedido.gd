@@ -52,21 +52,27 @@ static func gerar(ramo_dados: Dictionary, rng: RandomNumberGenerator, dados_clie
 	if not removiveis.is_empty() and rng.randf() < float(dados_clientes.get("chance_modificacao", 0.3)):
 		p.sem.append(removiveis[rng.randi() % removiveis.size()])
 	# pizza e prato da Estação do Chef vêm só com bebida
-	var eh_pizza := str(cardapio[p.receita].get("prato", "")) == "pizza"
-	var so_bebida := eh_pizza or (ramo_dados.get("chef", {}).get("passos", {}) as Dictionary).has(str(cardapio[p.receita].get("prato", "")))
-	if eh_pizza:
+	var so_bebida := not aceita_fritas(p.receita, ramo_dados)
+	if str(cardapio[p.receita].get("prato", "")) == "pizza":
 		p.pedacos = sortear_pedacos(ramo_dados, rng)
+	var leva := float(Lousa.carta().get("leva", 1.0))  # preço de amigo: o povo leva mais coisa
 	var acomp: Dictionary = ramo_dados.get("acompanhamentos", {}).get("fritas", {})
-	if not acomp.is_empty() and com_fritas and not so_bebida and rng.randf() < float(acomp.get("chance", 0.0)):
+	if not acomp.is_empty() and com_fritas and not so_bebida and rng.randf() < float(acomp.get("chance", 0.0)) * leva:
 		p.fritas = true
 	var beb: Dictionary = ramo_dados.get("acompanhamentos", {}).get("bebida", {})
-	if not beb.is_empty() and not bebidas.is_empty() and rng.randf() < float(beb.get("chance", 0.0)):
+	if not beb.is_empty() and not bebidas.is_empty() and rng.randf() < float(beb.get("chance", 0.0)) * leva:
 		p.bebida = str(bebidas[rng.randi() % bebidas.size()])
 	var ext: Dictionary = ramo_dados.get("extras", {})
 	if not ext.is_empty() and not extras.is_empty() and not so_bebida and rng.randf() < float(ext.get("chance", 0.0)):
 		p.extra = str(extras[rng.randi() % extras.size()])
 	p.fala = p._montar_fala(rng, dados_clientes)
 	return p
+
+
+## Lanche leva fritas do lado; pizza e prato da Estação do Chef, não.
+static func aceita_fritas(id: String, ramo_dados: Dictionary) -> bool:
+	var prato := str(ramo_dados.get("cardapio", {}).get(id, {}).get("prato", ""))
+	return prato != "pizza" and not (ramo_dados.get("chef", {}).get("passos", {}) as Dictionary).has(prato)
 
 
 ## Em quantos pedaços: 4, 6, 8 ou 12, com peso (ramos.json, pizza.corte.pedidos).

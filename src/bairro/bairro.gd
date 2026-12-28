@@ -134,6 +134,8 @@ static func texto_fato(f: Dictionary) -> String:
 	var a: Dictionary = (f.get("a", {}) as Dictionary).duplicate()
 	if a.has("valor"):
 		a["valor"] = Dados.reais(float(a["valor"]))
+	if a.has("t"):
+		a["t"] = Dados.t(str(a["t"]))
 	if a.has("receita"):
 		a["receita"] = Dados.nome_receita(str(a["receita"]))
 	return Dados.t(str(f["k"]), a)
@@ -141,6 +143,8 @@ static func texto_fato(f: Dictionary) -> String:
 
 ## Quem ganhou apelido (ou ainda vai ganhar), no formato dos fixos da Marin: é o que o Cliente entende.
 static func fixo(id: String) -> Dictionary:
+	if id == Conversas.RIVAL:
+		return Conversas.visita_rival()
 	if not nascido(id):
 		return ClientesFixos.por_id(id)
 	var p := _ver(id)
@@ -160,9 +164,27 @@ static func retrato(id: String, lado := 150.0) -> Control:
 	r.custom_minimum_size = Vector2(lado, lado)
 	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	r.stretch = true
-	r._corpo = Visuais.modelo("personagem", str(_ver(id).get("modelo", "cliente_normal")), "", Vector3(0.6, 1.6, 0.6))
-	r._corpo.rotation.y = 0.0  # Visuais.modelo vira a pessoa pro -Z; a câmera do retrato está no +Z
+	r._corpo = _de_frente(str(_ver(id).get("modelo", "cliente_normal")))
 	return r
+
+
+## O retrato de quem está na loja, tenha nome ou não.
+static func retrato_de(c: Cliente, lado := 150.0) -> Control:
+	var id := id_de(c)
+	if id != "":
+		return retrato(id, lado)
+	var r := RetratoGente.new()
+	r.custom_minimum_size = Vector2(lado, lado)
+	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	r.stretch = true
+	r._corpo = _de_frente(c._modelo_id)
+	return r
+
+
+static func _de_frente(modelo: String) -> Node3D:
+	var b := Visuais.modelo("personagem", modelo, "", Vector3(0.6, 1.6, 0.6))
+	b.rotation.y = 0.0  # Visuais.modelo vira a pessoa pro -Z; a câmera do retrato está no +Z
+	return b
 
 
 # --- Falas ----------------------------------------------------------------------------------------
@@ -201,6 +223,9 @@ static func quem_vem(loja: Loja, rng: RandomNumberGenerator, presentes: Array) -
 	if not ligado() or is_instance_valid(loja.tutorial):
 		return {}
 	_talvez_fujao(loja, rng)
+	var combinado := Conversas.quem_vem(loja, rng, presentes)
+	if not combinado.is_empty():
+		return combinado
 	var livres: Array = estado()["pessoas"].keys().filter(func(id): return not presentes.has(id) and not _veio_hoje(id) and not sumido(id))
 	var hora := clampf(loja.fracao_do_dia() / 0.7, 0.0, 1.0)
 	for id: String in livres:
@@ -208,7 +233,7 @@ static func quem_vem(loja: Loja, rng: RandomNumberGenerator, presentes: Array) -
 		if volta > 0 and volta <= Jogo.dia and rng.randf() < lerpf(0.3, 1.0, hora):
 			return fixo(id)
 	var passeio := livres.filter(func(id): return nascido(id) and str(_ver(id).get("nome", "")) != "")
-	if passeio.is_empty() or rng.randf() > float(regra("chance_passeio", 0.12)):
+	if passeio.is_empty() or rng.randf() > float(regra("chance_passeio", 0.12)) * float(Lousa.carta().get("vizinhos", 1.0)):
 		return {}
 	passeio.sort_custom(func(a, b): return vinculo(a) > vinculo(b))
 	return fixo(passeio[mini(rng.randi() % passeio.size(), rng.randi() % passeio.size())])
@@ -232,7 +257,7 @@ static func ajustar_pedido(p: Pedido, f: Dictionary, rng: RandomNumberGenerator,
 		p.fala = "%s: %s (%s)" % [nome(id), fala("fr_voltou" if float(Jogo.fixos.get(id, {}).get("ultima_nota", 0.0)) >= 4.0 else "fr_chegou"), p.resumo()]
 	# "o de sempre": só quando é mesmo o de sempre, e só pra quem já veio algumas vezes
 	if pode_conversar(loja) and str(pessoa(id).get("vem", "")) == "" and not _sem_nome(id) and _igual(costume, p) \
-			and (ensaio.has("sempre") or int(hoje()["sempre"]) < int(regra("sempre_por_dia", 2)) \
+			and (ensaio.has("sempre") or Conversas._devido(id).is_empty() and int(hoje()["sempre"]) < int(regra("sempre_por_dia", 2)) \
 			and int(Jogo.fixos.get(id, {}).get("visitas", 0)) >= int(regra("sempre_visitas", 2)) and rng.randf() < float(regra("chance_sempre", 0.5))):
 		ensaio.erase("sempre")
 		hoje()["sempre"] = int(hoje()["sempre"]) + 1
@@ -265,6 +290,11 @@ static func saudacao(id: String) -> String:
 	var chave := ""
 	if float(p.get("deve", 0.0)) > 0.0 and str(p.get("vem", "")) == "":
 		chave = "oi_perdido" if bool(p.get("perdido", false)) else "oi_deve"
+	var historia := Conversas.oi(id) if chave == "" else ""
+	if historia != "":
+		return historia
+	if chave != "":
+		pass
 	elif h.has("ultima_nota") and float(h["ultima_nota"]) < 2.5:
 		chave = "oi_ruim"
 	elif int(h.get("dia", Jogo.dia)) <= Jogo.dia - 6:
@@ -296,7 +326,22 @@ static func mult_paciencia(id: String) -> float:
 static func tocou(c: Cliente, j: Jogador) -> bool:
 	c.set_meta("tocou_em", Engine.get_process_frames())  # quem está atendendo é você, não a equipe
 	var id := id_de(c)
-	if id == "" or c.loja.tem_tela_aberta() or not pode_conversar(c.loja):
+	if c.loja.tem_tela_aberta():
+		return Conversas.so_visita(c)
+	if Conversas.quer_voce(c) and c.pedido.has_meta("conversa") and c.estado == "balcao" and c.chegou() and not c.reservado:
+		c.set_meta("conversou", true)
+		if Conversas.abrir(c, j) or Conversas.so_visita(c):
+			return true
+	if Conversas.pode_cafezinho(c, j):
+		Conversas.cafezinho(c, j)
+		return true
+	if id != "" and acao_cobrar(c, j) != "":
+		cobrar(c)
+		return true
+	if Conversas.pode_satisfacao(c, j):
+		Conversas.satisfacao(c)
+		return true
+	if id == "" or not pode_conversar(c.loja):
 		return false
 	if c.estado == "balcao":
 		if c.has_meta("conversou") or c.pedido.responsavel != "" or not c.chegou() or c.reservado:
@@ -311,14 +356,18 @@ static func tocou(c: Cliente, j: Jogador) -> bool:
 		if not _todas_as_do_dia("fogo").is_empty() and vinculo(id) >= 2.0 and not bool(hoje().get("fogo", false)):
 			return _contar_boato(c, j)
 		return false
-	if acao_cliente(c, j) != "":
-		cobrar(c)
-		return true
 	return false
 
 
-## O que dá pra fazer com quem já pediu, de mãos vazias: cobrar o atrasado.
+## O que dá pra fazer com quem já pediu: oferecer o café que você tem na mão, cobrar o atrasado, dar uma satisfação.
 static func acao_cliente(c: Cliente, j: Jogador) -> String:
+	if Conversas.pode_cafezinho(c, j):
+		return Dados.t("cv_acao_cafezinho")
+	var t := acao_cobrar(c, j)
+	return t if t != "" or not Conversas.pode_satisfacao(c, j) else Dados.t("cv_acao_satisfacao", {"n": c.numero})
+
+
+static func acao_cobrar(c: Cliente, j: Jogador) -> String:
 	if not c.estado in ["esperando", "comendo"] or not j.mao_vazia():
 		return ""
 	var id := id_de(c)
@@ -433,6 +482,7 @@ static func _contar_boato(c: Cliente, j: Jogador) -> bool:
 
 ## O pedido foi anotado (por você ou pela equipe): quem veio acertar a conta põe o dinheiro no balcão agora.
 static func no_balcao(loja: Loja, c: Cliente) -> void:
+	Conversas.no_balcao(c)
 	var id := id_de(c)
 	if id == "" or not ligado():
 		return
@@ -499,11 +549,14 @@ static func na_hora_de_pagar(c: Cliente, lanche: Dictionary) -> bool:
 	var nota := float(c.avaliacao.get("nota_final", 3.0))
 	if c.fixo.is_empty():
 		_talvez_lembrar(c, lanche, nota)
+		Conversas.talvez_voltar(c, lanche, nota)
 		return false
 	var id := id_de(c)
 	if id == "":
 		return false
 	_atendeu(id, c, nota)
+	if Conversas.fechar_conta(c, lanche):
+		return true
 	if int(c.get_meta("tocou_em", -1)) != Engine.get_process_frames() or c.loja.tem_tela_aberta() or not estado()["pessoas"].has(id):
 		return false
 	if not bool(c.pagamento.get("paga", false)) or not pode_conversar(c.loja) or float(pessoa(id).get("deve", 0.0)) > 0.0:
@@ -697,6 +750,7 @@ static func _atendeu(id: String, c: Cliente, nota: float) -> void:
 		mudar_vinculo(id, -1.0)
 		anotar(id, "bai_fato_ruim", {"receita": c.pedido.receita})
 	if not _sem_nome(id):
+		Conversas.atendeu(id, c)
 		return
 	var visitas := int(Jogo.fixos.get(id, {}).get("visitas", 0))
 	if nota < 2.5:
@@ -722,10 +776,14 @@ static func _talvez_lembrar(c: Cliente, lanche: Dictionary, nota: float) -> void
 		return
 	if not nascidos.is_empty() and randf() > float(regra("chance_lembrar", 0.22)):  # o primeiro não demora
 		return
-	if ClientesFixos.lista().any(func(f): return str(f.get("modelo", "")) == c._modelo_id) \
-			or nascidos.any(func(id): return str(_ver(id)["modelo"]) == c._modelo_id):
-		return  # dois iguais na mesma rua: ninguém ia reconhecer
-	lembrar(c, lanche, nota)
+	if rosto_livre(c):
+		lembrar(c, lanche, nota)
+
+
+## Dois iguais na mesma rua ninguém ia reconhecer: só entra pra história quem tem cara própria.
+static func rosto_livre(c: Cliente) -> bool:
+	return not ClientesFixos.lista().any(func(f): return str(f.get("modelo", "")) == c._modelo_id) \
+		and not estado()["pessoas"].values().any(func(p): return str(p.get("modelo", "")) == c._modelo_id)
 
 
 static func lembrar(c: Cliente, lanche: Dictionary, nota: float) -> String:
@@ -764,8 +822,13 @@ static func _pistas(c: Cliente, lanche: Dictionary) -> Array:
 # --- O que a rua diz --------------------------------------------------------------------------------
 
 ## Um boato começa a correr amanhã (quem viu precisa contar pra alguém).
-static func espalhar(k: String, extras := {}) -> void:
+static func boato_cfg(k: String) -> Dictionary:
 	var b: Dictionary = dados().get("boatos", {}).get(k, {})
+	return b if not b.is_empty() else Conversas.dados().get("boatos", {}).get(k, {})
+
+
+static func espalhar(k: String, extras := {}) -> void:
+	var b := boato_cfg(k)
 	if b.is_empty():
 		return
 	var l: Array = estado()["boatos"]
@@ -810,8 +873,11 @@ static func _da_fama(o_que: String) -> float:
 
 ## O que o dia mostrou, de 0 a 100 em cada jeito de ser conhecido.
 static func _pontos(registro: Dictionary) -> Dictionary:
-	var r := {"rapida": 0.0, "caprichada": 0.0, "coracao": minf(float(hoje()["gentileza"]) * 60.0, 100.0),
+	var r := {"rapida": 0.0, "caprichada": 0.0, "coracao": minf(float(hoje()["gentileza"]) * 60.0 + float(Conversas.hoje()["gentilezas"]) * 20.0, 100.0),
 		"barata": clampf((1.0 - Jogo.preco_mult) / 0.2, 0.0, 1.0) * 90.0}
+	var eixo := str(Lousa.carta().get("eixo", ""))  # o que você escreveu na lousa a rua lê
+	if eixo != "":
+		r[eixo] = minf(float(r[eixo]) + 25.0, 100.0)
 	var l: Array = (registro.get("clientes", []) as Array).filter(func(c): return c.has("etapas"))
 	if l.size() < 3:
 		return r
@@ -820,8 +886,8 @@ static func _pontos(registro: Dictionary) -> Dictionary:
 	for c: Dictionary in l:
 		espera += float(c["etapas"].get("espera", 3.0)) / 5.0 / l.size()
 		capricho += (float(c["etapas"].get("ponto", 3.0)) + float(c["etapas"].get("montagem", 3.0))) / 10.0 / l.size()
-	r["rapida"] = clampf((espera - 0.85) / 0.15, 0.0, 1.0) * 65.0 * clampf(l.size() / 8.0, 0.4, 1.0)
-	r["caprichada"] = clampf((capricho - 0.8) / 0.2, 0.0, 1.0) * 70.0
+	r["rapida"] += clampf((espera - 0.85) / 0.15, 0.0, 1.0) * 65.0 * clampf(l.size() / 8.0, 0.4, 1.0)
+	r["caprichada"] += clampf((capricho - 0.8) / 0.2, 0.0, 1.0) * 70.0
 	return r
 
 
@@ -843,7 +909,7 @@ static func fechar_dia(registro: Dictionary) -> void:
 		Acontecimentos.registrar("fiado_calote", {"quem": id, "nome": nome(id), "valor": float(p["deve"])})
 	if int(registro.get("queimados", 0)) > 0 and not Escola.ainda_aprendendo():
 		espalhar("fogo")
-	if int(hoje()["gentileza"]) > 0:
+	if int(hoje()["gentileza"]) > 0 or int(Conversas.hoje()["gentilezas"]) >= 3:
 		espalhar("coracao")
 	_puxar_fama(registro)
 
@@ -894,3 +960,16 @@ static func _o_que_faz(id: String, rng: RandomNumberGenerator) -> String:
 	if rng.randf() * 100.0 < chance_de_pagar(id):
 		return "paga"
 	return "adia" if int(pessoa(id).get("falhas", 0)) < 1 and rng.randf() < 0.65 else "some"
+
+
+# --- Quanto a casa pode cobrar ------------------------------------------------------------------------
+
+## O preço que a reputação sustenta (1,0 = o preço de sempre): casa querida pode cobrar mais.
+static func preco_justo() -> float:
+	var r: Dictionary = Conversas.regra("preco", {})
+	return float(r.get("base", 0.95)) + float(r.get("por_estrela", 0.05)) * Jogo.reputacao
+
+
+## Quanto o cardápio está acima disso (0 = justo). Passou, a nota e a gorjeta caem.
+static func caro() -> float:
+	return maxf(Jogo.preco_mult * Lousa.mult_preco() - preco_justo() - 0.001, 0.0) if ligado() and not Escola.ainda_aprendendo() else 0.0

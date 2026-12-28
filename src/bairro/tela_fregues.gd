@@ -4,7 +4,7 @@ extends TelaBase
 ## a tela fecha na hora da escolha e a reação acontece no salão, com ele. Fechar sem responder escolhe a opção `padrao`:
 ## nenhuma conta fica no ar e o dia nunca espera por esta tela.
 ##
-## Cada opção: {t: texto, nota: letrinha embaixo, cor: "bom", f: Callable}.
+## Cada opção: {t: texto, nota: letrinha embaixo, cor: "bom", trava: true (aparece, mas não dá agora), f: Callable}.
 
 var cliente: Cliente
 var fala := ""
@@ -32,10 +32,10 @@ func montar() -> void:
 	_centro.anchor_top = 0.42  # na metade de baixo: quem fala continua aparecendo em cima
 	fechavel = false
 	var id := str(cliente.fixo.get("id", ""))
-	titulo.text = str(cliente.fixo.get("nome", ""))
+	titulo.text = Conversas.nome_de(cliente)
 	painel.custom_minimum_size = Vector2(1040, 0)
 	var h := AppKit.linha(conteudo, 20)
-	h.add_child(Bairro.retrato(id, 150.0))
+	h.add_child(Bairro.retrato_de(cliente))
 	var col := AppKit.coluna(h, 12)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	var p := AppKit.paragrafo(fala, 25)
@@ -53,11 +53,12 @@ func montar() -> void:
 			Tema.LANCHONETE_CREME if str(o.get("cor", "")) != "bom" else Color("#CFE8C6"), Vector2(1000.0 / opcoes.size() - 12.0, 92), 20)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.disabled = bool(o.get("trava", false))
 	Visuais.tocar("pop_ui", -4.0)
 
 
 func responder(i: int) -> void:
-	if _respondeu:
+	if _respondeu or (i >= 0 and i < opcoes.size() and bool(opcoes[i].get("trava", false))):
 		return
 	_respondeu = true
 	loja.fechar_tela()

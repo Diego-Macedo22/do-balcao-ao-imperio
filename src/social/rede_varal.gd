@@ -236,7 +236,7 @@ static func ouviu(f: Dictionary) -> void:
 		ref = "bai:" + str(f.get("chave", ""))
 		if not Dados.textos.has("soc_" + k):
 			return
-		var b: Dictionary = Bairro.dados().get("boatos", {}).get(str(f.get("chave", "")), {})
+		var b: Dictionary = Bairro.boato_cfg(str(f.get("chave", "")))
 		if float(b.get("mov", 0.0)) < 0.0 or float(b.get("pac", 0.0)) < 0.0:
 			regras["h"] = "ruim"
 	var args := {}

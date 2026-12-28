@@ -25,6 +25,7 @@ func quadros(n: int) -> void:
 
 func _ready() -> void:
 	seed(11)
+	Conversas.calado = true  # as conversas com escolha têm o teste delas (teste_conversas)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Jogo.caminho_save = "user://teste_bairro.json"
 	Laboratorio.save = "user://teste_bairro_lab.json"
@@ -456,7 +457,7 @@ func _menu() -> void:
 	Laboratorio.entrar()
 	Jogo.demo = true
 	var cmds := Laboratorio.comandos(l).filter(func(c): return str(c["id"]).begins_with("bairro_"))
-	checar(cmds.size() == 11, "11 comandos no Mod Menu (%d)" % cmds.size())
+	checar(cmds.size() == 14, "14 comandos no Mod Menu (%d)" % cmds.size())
 	for c: Dictionary in cmds:
 		await _limpar()
 		Bairro.ensaio.clear()

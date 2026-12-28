@@ -374,7 +374,7 @@ func _process(delta: float) -> void:
 					_tentar_cozinhar()
 					return
 				# com atendente na equipe, quem anota é ele
-				var c: Cliente = null if loja.tem_funcao("atendente") else loja.cliente_aguardando_anotacao()
+				var c: Cliente = null if loja.tem_funcao("atendente") else loja.cliente_aguardando_anotacao(Vector3.INF, true)
 				if c != null and (sabe_fazer(c.pedido) or loja.voce_longe()):  # o que ele não sabe fazer fica no quadro, sem trancar a fila
 					cliente = c
 					cliente.reservado = true
@@ -817,7 +817,7 @@ func _soltar_estacao() -> void:
 func _falta_no_prato(pedido: Pedido) -> String:
 	var conta := Pedido.contar(pedido.esperado(Dados.ramo(Jogo.ramo)) + (["batata"] if pedido.fritas and not PratosChef.eh_receita(pedido.receita) and not PizzaVisual.eh_receita(pedido.receita) else []))
 	for ing in conta:
-		if not Jogo.tem_na_estacao(ing, int(conta[ing])):
+		if not Jogo.tem_na_estacao(ing, 1 if ing == "asinha" else int(conta[ing])):  # uma unidade de asinha enche o balde
 			return ing
 	return ""
 
@@ -980,6 +980,8 @@ func _tentar_cozinhar() -> void:
 		_peixe_quer = antes
 	if conta.has("batata") and _batata_no_oleo():
 		falta.erase("batata")
+	if falta.has("asinha"):
+		falta["asinha"] = 1  # uma unidade do estoque já é a porção do balde, igual quando você faz
 	for ing in falta:
 		if int(falta[ing]) > 0 and not Jogo.tem_na_estacao(ing, int(falta[ing])):
 			if estado != "sem_estoque":
@@ -991,7 +993,7 @@ func _tentar_cozinhar() -> void:
 	# o que vai pro fogo sai do estoque quando entra no fogo; o resto, agora
 	for ing in conta:
 		if not Proteina.eh(ing) and ing != "batata":
-			Jogo.usar_da_estacao(ing, int(conta[ing]))
+			Jogo.usar_da_estacao(ing, 1 if ing == "asinha" else int(conta[ing]))
 			if _rng.randf() < Carreira.chance_economia(dados):  # organizado: aproveita a ponta, rende mais um
 				Jogo.estoque_estacao[ing] = int(Jogo.estoque_estacao.get(ing, 0)) + 1
 				dados["economizou"] = int(dados.get("economizou", 0)) + 1

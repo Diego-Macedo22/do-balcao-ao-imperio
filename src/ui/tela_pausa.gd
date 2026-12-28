@@ -28,6 +28,8 @@ func montar() -> void:
 	Tema.por_icone(_botao(ir, Dados.t("pausa_ajuda"), func(): loja.abrir_ajuda(true)), "info", 44)
 	var livro := _botao(ir, Dados.t("pausa_receitas"), func(): loja.abrir_receitas(true))
 	Tema.por_icone(livro, "livro_receitas", 44)
+	if Caderninho.pode(loja):
+		Tema.por_icone(_botao(ir, Dados.t("cv_pausa_caderninho"), func(): Caderninho.abrir(loja, "", true)), "coisa_caderno", 44)
 	var b_mapa := _botao(ir, Dados.t("pausa_mapa"), func(): loja.delivery.abrir_mapa())
 	if ResourceLoader.exists(ICONE_MAPA):
 		b_mapa.icon = load(ICONE_MAPA)

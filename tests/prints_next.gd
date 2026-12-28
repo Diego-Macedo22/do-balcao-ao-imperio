@@ -612,3 +612,70 @@ func p_telas() -> void:
 	tela._mostrar("lamen")
 	await esperar(0.4)
 	await foto("tela_livro_2")
+
+
+## Conversas com escolha, turma, lousa, balanço explicado, mural do caderninho e a pergunta do "novo jogo".
+func p_conversas() -> void:
+	Jogo.dia = 6
+	Escola.dispensar()
+	Jogo.rival = {"aberto": 1, "vitorias": 0, "jogada": "boato"}
+	for cv in ["recomenda", "bruno_carona", "bigode_pao"]:
+		CmdBairro.conversa(loja, cv)
+		loja._proximo_cliente = 999.0
+		var c: Cliente = loja.clientes[-1]
+		c.global_position = loja.ponto_pedido
+		c._rota.clear()
+		c.ja_estava(loja._rng)
+		c.estado = "balcao"
+		if cv == "recomenda":
+			loja.jogador.global_position = loja.ponto_pedido - loja.frente_balcao * 1.9
+			loja.jogador.look_at(loja.ponto_pedido + Vector3.UP * 0.05, Vector3.UP)
+			await esperar(1.2)
+			await foto("cv_balao")
+		c.interagir(loja.jogador)
+		await esperar(0.8)
+		await foto("cv_" + cv)
+		(loja._tela_aberta as TelaFregues).responder(0)
+		loja.fechar_tela()
+		await esperar(0.5)
+		if cv == "recomenda":
+			await foto("cv_resposta")
+		loja._tirar_da_loja(c)
+		loja.clientes.erase(c)
+		c.queue_free()
+	loja.chegar_turma(3)
+	for c in loja.clientes:
+		c.ja_estava(loja._rng)
+	loja._atualizar_filas()
+	await esperar(4.0)
+	await foto("cv_turma")
+	Caderninho.abrir(loja)
+	await esperar(0.8)
+	await foto("cv_caderninho")
+	loja.fechar_tela()
+	Jogo.registro["atendidos"] = 14
+	Jogo.registro["vendas"] = 212.0
+	Jogo.registro["clientes"] = [{"nome": "Bia", "receita": "classico", "nota": 5.0, "etapas": {"espera": 5.0, "ponto": 5.0, "montagem": 5.0}}, {"nome": "Caio", "receita": "x_salada", "nota": 2.0, "etapas": {"espera": 1.0, "ponto": 5.0, "montagem": 1.0}},
+		{"nome": "Rute", "receita": "classico", "nota": 3.0, "caro": true, "etapas": {"espera": 5.0, "ponto": 5.0, "montagem": 5.0}}]
+	Jogo.registro["perdidos"] = 2
+	Jogo.preco_mult = 1.4
+	var b := TelaBalanco.new()
+	b.loja = loja
+	loja.abrir_tela(b)
+	await esperar(2.5)
+	await foto("cv_balanco")
+	loja.fechar_tela()
+	CmdBairro.lousa(loja)
+	await esperar(1.2)
+	await foto("cv_lousa")
+	loja.fechar_tela()
+	Jogo.salvar()
+	remove_child(loja)
+	loja.queue_free()
+	var main := (load("res://src/main.tscn") if ResourceLoader.exists("res://src/main.tscn") else load(ProjectSettings.get_setting("application/run/main_scene"))) as PackedScene
+	var m := main.instantiate()
+	add_child(m)
+	await esperar(1.5)
+	m.call("_confirmar_novo", (m.get("_menu") as Node).get_parent())
+	await esperar(0.6)
+	await foto("cv_novo")

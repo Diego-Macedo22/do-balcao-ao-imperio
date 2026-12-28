@@ -1,6 +1,6 @@
 # Progresso: Simulator Universe
 
-Última atualização: 28/12/2026, versão 0.11.0 (desbloqueios espalhados do nível 1 ao 25, ver `PROGRESSAO_XP.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
+Última atualização: 28/12/2026, versão 0.12.0 (conversas com escolha no balcão e o resto da branch `practical-ptolemy`, ver `SISTEMAS_VIVOS.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
 
 Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Nada aqui foi visto num celular de verdade; na 0.10.0 o menu abriu num Android emulado.
 
@@ -30,6 +30,10 @@ O Demo & Testes grava em `user://laboratorio.json`, nunca no arquivo da carreira
 | Arremesso, vassoura e taco | x | x | x | `src/arremesso/` |
 | Ladrões, vigia, câmera, alarme, cofre; Seu Bigode em pessoa | x | x | x | `src/seguranca/` |
 | Fiado, apelidos, amizade, boatos | x | x | x | `src/bairro/` |
+| Conversas com escolha no balcão, cafezinho, satisfação a quem espera | x | x | x | `src/bairro/conversas.gd`, `fontes_dados/conversas.py` |
+| Turmas de 2 ou 3 | x | x | x | `src/cliente/turma.gd` |
+| Lousa de amanhã, preço que a reputação sustenta, fim do dia explicado | x | x | x | `src/core/lousa.gd`, `src/ui/tela_balanco.gd` |
+| Cópia de segurança do save | x | x |  | `src/core/jogo.gd` |
 | Casa do personagem: quatro moradias | x | x | x | `src/casa/` |
 | Pra viagem, pizza P, M e G, caixas | x | x | x | `src/embalagem/` |
 | Varal, a rede do bairro | x | x | x | `src/social/` |
@@ -63,7 +67,7 @@ O Demo & Testes grava em `user://laboratorio.json`, nunca no arquivo da carreira
 
 **3. Estava pela metade e foi completado:** varejo só vendia (ganhou bancada), pizza pequena e sem transferência, demo espalhada em vários botões.
 
-**4. Conversado e ainda não feito:** da branch `practical-ptolemy` ficaram lousa, turmas e histórias longas dos fixos. Rede social, bairro e pedido pra viagem entraram na 0.8.0.
+**4. Branch `practical-ptolemy`:** tudo o que valia entrou na 0.12.0. Ficou de fora, de propósito: a chapa v3 (a da `main` é mais nova e tem as partes separadas que o jogo pinta), os retratos prontos (aqui o rosto é fotografado do próprio modelo) e os relatórios de `next_level/`, escritos pra um jogo que mudou muito; continuam na branch.
 
 **5. Oportunidades:** papelaria, bicicletaria, pet shop e ótica reaproveitam os motores que já existem (`MINIJOGOS.md`).
 

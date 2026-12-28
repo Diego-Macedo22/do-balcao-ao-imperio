@@ -36,6 +36,8 @@ static func sortear(n: int, rng: RandomNumberGenerator, possiveis: Array) -> voi
 	var f := cfg("fiscal")
 	if n >= int(f.get("dia", 3)) and str(ev.get("tipo", "")) != "critico" and rng.randf() < float(f.get("chance", 0.1)):
 		ev["fiscal"] = rng.randf_range(0.35, 0.7)  # em que parte do dia ele chega
+	if Conversas.fiscal_avisado(n):
+		ev["fiscal"] = 0.5  # o Cabo Nunes avisou
 	Jogo.evento_dia = ev
 	var r := cfg("rival")
 	if n >= int(r.get("dia", 4)):
@@ -47,7 +49,7 @@ static func sortear(n: int, rng: RandomNumberGenerator, possiveis: Array) -> voi
 		if str(rv.get("proxima", "")) in JOGADAS_RIVAL:
 			jogada = str(rv["proxima"])  # o que o jogador leu espiando o quadro do Bigode
 		rv.erase("proxima")
-		if Projetos.socio_do_bigode():  # sócio não sabota sócio
+		if Projetos.socio_do_bigode() or Conversas.em_tregua(n):  # sócio não sabota sócio; nem quem devolveu o pão
 			jogada = "normal"
 		elif int(rv.get("vitorias", 0)) >= int(r.get("vitorias_pra_fechar", 3)):
 			jogada = "fechado"  # apanhou 3 dias seguidos: fecha um dia "pra reforma"
@@ -101,20 +103,18 @@ static func _efeito_rival(mult: float, ruim_se_maior: bool) -> float:
 ## Intervalo entre clientes × isto. `fracao`: quanto do dia já passou (0 a 1).
 static func mult_intervalo(fracao: float) -> float:
 	var m := 1.0
-	match tipo():
-		"rush":
-			if eh_rush(fracao):
-				m *= float(cfg("eventos").get("rush_intervalo", 0.5))
-		"chuva":
-			m *= float(cfg("eventos").get("chuva_intervalo", 1.3))
+	if eh_rush(fracao):
+		m *= float(cfg("eventos").get("rush_intervalo", 0.5))
+	if tipo() == "chuva":
+		m *= float(cfg("eventos").get("chuva_intervalo", 1.3))
 	m *= _efeito_rival(float(cfg("rival").get("intervalo", {}).get(jogada_rival(), 1.0)), true)
-	m *= Cardapio.mult_intervalo()
+	m *= Cardapio.mult_intervalo() * float(Lousa.carta().get("intervalo", 1.0))
 	return m
 
 
 static func eh_rush(fracao: float) -> bool:
 	var janela: Array = cfg("eventos").get("rush_janela", [0.4, 0.65])
-	return tipo() == "rush" and fracao >= float(janela[0]) and fracao <= float(janela[1])
+	return (tipo() == "rush" or Lousa.eh("rush")) and fracao >= float(janela[0]) and fracao <= float(janela[1])
 
 
 static func mult_paciencia() -> float:
@@ -122,14 +122,14 @@ static func mult_paciencia() -> float:
 	if tipo() == "chuva":
 		m *= float(cfg("eventos").get("chuva_paciencia", 1.2))
 	m *= _efeito_rival(float(cfg("rival").get("paciencia", {}).get(jogada_rival(), 1.0)), false)
-	return m
+	return m * float(Lousa.carta().get("paciencia", 1.0))
 
 
 static func mult_gorjeta(receita: String, fracao: float) -> float:
 	var m := 1.0
 	if eh_rush(fracao):
 		m *= float(cfg("eventos").get("rush_gorjeta", 1.2))
-	if tipo() == "festival" and receita == str(Jogo.evento_dia.get("receita", "")):
+	if receita_festival() != "" and receita == receita_festival():
 		m *= float(cfg("eventos").get("festival_gorjeta", 1.5))
 	m *= Cardapio.mult_gorjeta(receita)
 	return m
@@ -140,8 +140,10 @@ static func mult_delivery() -> float:
 	return float(cfg("eventos").get("chuva_delivery", 0.6)) if tipo() == "chuva" else 1.0
 
 
-## Receita do festival (se o dia tem e a loja faz), pro sorteio do pedido.
+## A receita que muita gente vai pedir hoje: a que você escreveu na lousa ou a do festival.
 static func receita_festival() -> String:
+	if Lousa.prato() != "":
+		return Lousa.prato()
 	return str(Jogo.evento_dia.get("receita", "")) if tipo() == "festival" else ""
 
 
@@ -152,6 +154,7 @@ static func critico_avaliou(nota: float) -> String:
 	if nota >= float(c.get("critico_bom", 4.5)):
 		Jogo.reputacao = minf(Jogo.reputacao + float(c.get("critico_rep", 0.3)), 5.0)
 		Progressao.ganhar("dia_critico")
+		Conversas.estado()["critico_bom"] = Jogo.dia  # vai virar assunto
 		return Dados.t("aviso_critico_bom")
 	if nota < float(c.get("critico_ruim", 3.0)):
 		Jogo.penalizar_reputacao(float(c.get("critico_rep_ruim", 0.2)))
@@ -165,7 +168,12 @@ static func placar_rival(media: float, atendidos: int) -> String:
 		return ""
 	var r := cfg("rival")
 	var dele := minf(float(r.get("media_base", 3.8)) + float(r.get("media_por_dia", 0.02)) * (Jogo.dia - int(Jogo.rival.get("aberto", Jogo.dia))), float(r.get("media_max", 4.4)))
-	if atendidos >= int(r.get("minimo_clientes", 6)) and media > dele:
+	if atendidos >= int(r.get("minimo_clientes", 6)) and Dados.decimal(media) == Dados.decimal(dele):
+		return Dados.t("cv_rival_empate", {"sua": Dados.decimal(media)})  # empate não tira nem dá vitória
+	if atendidos < int(r.get("minimo_clientes", 6)):
+		Jogo.rival["vitorias"] = 0
+		return Dados.t("cv_rival_poucos")
+	if media > dele:
 		Jogo.rival["vitorias"] = int(Jogo.rival.get("vitorias", 0)) + 1
 		Jogo.reputacao = minf(Jogo.reputacao + float(r.get("rep_vitoria", 0.05)), 5.0)
 		return Dados.t("rival_ganhou", {"sua": Dados.decimal(media), "dele": Dados.decimal(dele)})

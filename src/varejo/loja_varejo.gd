@@ -459,7 +459,7 @@ func operador_de(cx: CaixaRegistradora) -> EquipeVarejo:
 
 
 ## Quem está no balcão esperando pagar: a marca e o atendimento por cima do balcão são os mesmos do restaurante.
-func cliente_aguardando_anotacao(_perto := Vector3.INF) -> Cliente:
+func cliente_aguardando_anotacao(_perto := Vector3.INF, _da_equipe := false) -> Cliente:
 	for cx: CaixaRegistradora in caixas_abertos():
 		if cx is CaixaExpresso:
 			continue

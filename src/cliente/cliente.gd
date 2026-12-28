@@ -26,6 +26,7 @@ var _balao: Label3D
 var _anel: AnelCoracoes  # paciência em corações
 var coracoes := 5
 var fixo: Dictionary = {}  # cliente fixo da Marin (ClientesFixos); vazio = cliente comum
+var turma: Turma = null  # veio em grupo
 var critico := false  # o crítico gastronômico do dia (DiaEspecial): avalia rigoroso e mexe na reputação
 var _voz_tocada := false
 var _voz := "medio"  # resmungo da Marin: grave, medio ou agudo (sorteado pelo modelo)
@@ -533,6 +534,9 @@ func _atualizar_paciencia(delta: float) -> void:
 	if estado == "fila":
 		ritmo *= float(Dados.clientes.get("ritmo_fila", 0.25))
 	ritmo *= float(fixo.get("ritmo_paciencia", 1.0))
+	ritmo *= Conversas.passar_tempo(self, delta)
+	if estado == "saindo":
+		return  # veio só conversar e já deu a hora
 	# varanda (missão da obra): na mesa do pátio, com toldo, o cliente espera mais tranquilo
 	if not assento.is_empty() and assento.get("mesa") is Node3D and Obra.liberado("varanda") \
 			and loja.has_method("no_patio") and loja.no_patio(Vector2(assento["mesa"].global_position.x, assento["mesa"].global_position.z)):
@@ -585,10 +589,12 @@ func _atualizar_textos(delta: float) -> void:
 		match estado:
 			"balcao":
 				_balao.text = pedido.fala if pedido.responsavel == "" and chegou() else ""
+				_balao.modulate = Color("#FFE58A") if Conversas.quer_voce(self) else Color.WHITE  # quer falar com você
 				if fixo.is_empty() and not _voz_tocada and chegou() and pedido.responsavel == "":
 					_voz_tocada = true
 					resmungar()  # "hmm, um x-burger..."
 			"esperando":
+				_balao.modulate = Color.WHITE
 				_balao.text = "#%d %s" % [numero, pedido.resumo()]
 			_:
 				_balao.text = ""
@@ -647,6 +653,10 @@ func acao(j: Jogador) -> String:
 	match estado:
 		"balcao":
 			if pedido.responsavel == "" and chegou() and not reservado:
+				if turma != null and turma.eh_lider(self) and turma.membros.size() > 1:
+					return Dados.t("cv_acao_turma", {"n": turma.membros.size()})
+				if Conversas.acao(self) != "":
+					return Conversas.acao(self)
 				return Dados.t("acao_anotar_bloquinho" if j.segura("bloquinho") else "acao_anotar")
 		"esperando":
 			if j.segura("lanche") or not j.lanche_da_bandeja(numero, false).is_empty():
@@ -731,9 +741,16 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 		espera, float(dados_tipo.get("gorjeta_mult", 1.0)) * gorjeta_mult_extra * Embalagens.mult_gorjeta(pedido, lanche) * Jogo.efeito("gorjeta_mult", 1.0) * bonus_combo * pedido.capricho \
 			* (Charme.mult_gorjeta(loja.charme_estrelas()) if loja != null and loja.has_method("charme_estrelas") else 1.0) \
 			* _mult_decoracao_local())
+	var caro := Bairro.caro() if not fixo.has("familia") else 0.0
+	if caro > 0.0:  # acima do que a reputação sustenta: gorjeta menor
+		pagamento["gorjeta"] = snappedf(float(pagamento["gorjeta"]) * maxf(1.0 - caro * float(Conversas.regra("preco", {}).get("gorjeta", 2.0)), 0.0), 0.5)
 	if bool(avaliacao.get("combo", false)) and pagamento["paga"]:
 		Eventos.avisar(Dados.t("aviso_combo"), "bom")
 	var nota := Pedido.nota_final(nota_lanche, espera) if pagamento["paga"] else nota_lanche
+	if caro > 0.0:
+		nota = maxf(nota - caro * float(Conversas.regra("preco", {}).get("nota", 4.0)), 0.5)
+	elif nota >= 4.5:
+		pagamento["gorjeta"] = snappedf(float(pagamento["gorjeta"]) * float(Lousa.carta().get("gorjeta_boa", 1.0)), 0.5)
 	avaliacao["nota_final"] = nota
 	var do_jogador := bool(lanche.get("do_jogador", false))
 	Jogo.registrar_atendimento(nota, do_jogador or levou_jogador or pedido.responsavel == "jogador")
@@ -741,7 +758,11 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 		Progressao.prato_entregue(Ritmo.complexidade(pedido), nota)
 	if nota >= 3.0:
 		Progressao.serviu(pedido.receita, do_jogador)
+	var brinde: float = loja.serviu_da_turma(self, nota) if turma != null and bool(pagamento["paga"]) else 0.0
+	pagamento["gorjeta"] = float(pagamento["gorjeta"]) + brinde
 	_registrar_etapas(lanche, nota)
+	if caro > 0.0:
+		Jogo.registro["clientes"][-1]["caro"] = true
 	if critico:
 		Eventos.avisar(DiaEspecial.critico_avaliou(nota), "bom" if nota >= 4.0 else "ruim")
 	var chave := "falas_feliz" if nota >= 4.0 else ("falas_ok" if pagamento["paga"] else "falas_bravo")
@@ -754,6 +775,10 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 		falar(ClientesFixos.fala(fixo, "recebeu" if nota >= 3.0 else "demorou"), 3.0, humor)
 		if not fixo.has("familia"):
 			Jogo.registrar_fixo(str(fixo.get("id", "")), nota)
+	if caro > 0.0 and bool(pagamento["paga"]) and randf() < 0.6:
+		falar(Conversas.fala("caro"), 3.5, "surpreso")
+	if turma != null and turma.completa() and turma.notas.size() > 1:
+		falar(Conversas.fala("turma_brinde" if brinde > 0.0 else "turma_separado"), 4.0, "feliz" if brinde > 0.0 else "")
 	var pacote: Array = avaliacao.get("pacote", {}).get("motivos", [])
 	if not pacote.is_empty():  # diz o que estranhou no pacote (ou no tamanho)
 		falar(Dados.t("emb_recl_" + str(pacote[0])), 3.0, "surpreso")

@@ -6,6 +6,7 @@ var sujeira_deixada := 0
 var louca_deixada := 0  # pratos que dormiram sujos na pia
 var _balanco: Dictionary
 var _rot_preco: Label
+var _rot_justo: Label
 
 
 func montar() -> void:
@@ -71,6 +72,8 @@ func montar() -> void:
 	slider.custom_minimum_size = Vector2(600, 36)
 	slider.value_changed.connect(_on_preco)
 	conteudo.add_child(slider)
+	_rot_justo = Tema.rotulo("", 18)
+	conteudo.add_child(_rot_justo)
 	conteudo.add_child(Tema.rotulo(Dados.t("balanco_preco_dica"), 18, Tema.fraco(0.7)))
 	_on_preco(Jogo.preco_mult)
 	var h := linha()
@@ -167,10 +170,19 @@ func _coluna_clientes() -> void:
 	direita.add_theme_constant_override("separation", 4)
 	direita.custom_minimum_size.x = 330
 	lados.add_child(direita)
-	direita.add_child(RetratoChef.criar(Vector2(330, 250)))
+	var porque := motivos()
+	direita.add_child(RetratoChef.criar(Vector2(330, 250 if porque.is_empty() else 170)))
+	if not porque.is_empty():
+		var v := VBoxContainer.new()
+		v.name = "PorQue"
+		v.add_theme_constant_override("separation", 2)
+		direita.add_child(v)
+		v.add_child(Tema.rotulo(Dados.t("cv_por_que"), 20, Tema.DESTAQUE))
+		for m: Dictionary in porque:
+			v.add_child(Tema.rotulo(("▲ " if m["bom"] else "▼ ") + str(m["t"]), 17, Tema.SUCESSO.darkened(0.35) if m["bom"] else Tema.ALERTA))
 	direita.add_child(Tema.rotulo(Dados.t("balanco_clientes"), 22, Tema.DESTAQUE))
 	var rolar := ScrollContainer.new()
-	rolar.custom_minimum_size = Vector2(330, 260)
+	rolar.custom_minimum_size = Vector2(330, 260 if porque.is_empty() else 200)
 	rolar.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	direita.add_child(rolar)
 	var lista := VBoxContainer.new()
@@ -186,6 +198,32 @@ func _coluna_clientes() -> void:
 		linha_c.autowrap_mode = TextServer.AUTOWRAP_OFF
 		lista.add_child(linha_c)
 	painel.custom_minimum_size.x = 1140
+
+
+## O que mexeu na reputação hoje, do que mais pesou pro que menos: [{t, bom}], até 4.
+static func motivos() -> Array:
+	var n := {"otimo": 0, "trocado": 0, "espera": 0, "ponto": 0, "caro": 0, "perdido": int(Jogo.registro.get("perdidos", 0))}
+	for c: Dictionary in Jogo.registro.get("clientes", []):
+		if not c.has("etapas"):
+			continue
+		var et: Dictionary = c["etapas"]
+		if float(c["nota"]) >= 4.5:
+			n["otimo"] += 1
+			continue
+		if float(et.get("montagem", 5.0)) < 3.0:
+			n["trocado"] += 1
+		elif float(et.get("ponto", 5.0)) < 3.0:
+			n["ponto"] += 1
+		if float(et.get("espera", 5.0)) < 3.5:
+			n["espera"] += 1
+		if bool(c.get("caro", false)):
+			n["caro"] += 1
+	var r := []
+	for k: String in n:
+		if int(n[k]) > 0:
+			r.append({"k": k, "n": int(n[k]), "bom": k == "otimo", "t": Dados.t("cv_mot_" + k, {"n": int(n[k])})})
+	r.sort_custom(func(a, b): return a["n"] > b["n"])
+	return r.slice(0, 4)
 
 
 func _item(grade: GridContainer, chave: String, valor, sinal: int, fonte: int = 22) -> void:
@@ -214,7 +252,18 @@ func _item(grade: GridContainer, chave: String, valor, sinal: int, fonte: int = 
 func _on_preco(v: float) -> void:
 	Jogo.preco_mult = v
 	_rot_preco.text = Dados.t("balanco_preco", {"pct": int(round(v * 100))})
+	var justo := int(Bairro.preco_justo() * 100.0 + 0.1)
+	var passou := v * 100.0 > justo + 0.5
+	_rot_justo.text = Dados.t("cv_preco_caro" if passou else "cv_preco_justo", {"pct": justo})
+	_rot_justo.add_theme_color_override("font_color", Tema.ALERTA if passou else Tema.SUCESSO.darkened(0.35))
 
 
 func _on_proximo() -> void:
-	loja.proximo_dia(_balanco)
+	if not Lousa.vale():
+		loja.proximo_dia(_balanco)
+		return
+	var t := TelaLousa.new()  # o jogador escolhe que dia vai ser
+	t.loja = loja
+	t.balanco = _balanco
+	loja.fechar_tela()
+	loja.abrir_tela(t)

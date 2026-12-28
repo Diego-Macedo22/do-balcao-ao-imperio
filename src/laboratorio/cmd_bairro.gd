@@ -11,8 +11,12 @@ static func comandos(loja: Loja) -> Array:
 			["calote", "alerta", func(): calote(loja)], ["volta", "moeda", func(): devedor(loja, "volta")], ["rosto", "conquista_freguesia", func(): rosto(loja)],
 			["sempre", "bloquinho", func(): sempre(loja)], ["amigo", "paciencia", func(): amigo(loja)], ["caderninho", "coisa_caderno", func(): Caderninho.abrir(loja)]]:
 		r.append({"id": "bairro_" + c[0], "cat": "npcs", "icone": c[1], "nome": "bai_lab_" + c[0], "acao": c[2], "fecha": true, "se": Bairro.ligado()})
+	r.append({"id": "bairro_conversa", "cat": "npcs", "icone": "bloquinho", "nome": "cv_lab_conversa", "se": Bairro.ligado(), "opcoes": func():
+		return Conversas.dados()["conversas"].map(func(c): return [Dados.t("cv_%s_f1" % c["id"]).left(60) + "...", "bloquinho", func(): conversa(loja, str(c["id"]))])})
+	r.append({"id": "bairro_turma", "cat": "npcs", "icone": "conquista_freguesia", "nome": "cv_lab_turma", "se": Bairro.ligado(), "fecha": true, "acao": func(): turma(loja)})
+	r.append({"id": "bairro_lousa", "cat": "npcs", "icone": "bloquinho", "nome": "cv_lab_lousa", "se": Bairro.ligado(), "fecha": true, "acao": func(): lousa(loja)})
 	r.append({"id": "bairro_boato", "cat": "npcs", "icone": "app_vendas", "nome": "bai_lab_boato", "se": Bairro.ligado(), "opcoes": func():
-		return Bairro.dados()["boatos"].keys().filter(func(k): return k != "_doc").map(func(k): return [Dados.t("bai_boato_" + str(k), {"nome": Bairro.nome(QUEM)}), "alerta", func(): boato(k)])})
+		return (Bairro.dados()["boatos"].keys() + Conversas.dados()["boatos"].keys()).filter(func(k): return k != "_doc").map(func(k): return [Dados.t("bai_boato_" + str(k), {"nome": Bairro.nome(QUEM)}), "alerta", func(): boato(k)])})
 	r.append({"id": "bairro_fama", "cat": "npcs", "icone": "estrela", "nome": "bai_lab_fama", "se": Bairro.ligado(), "opcoes": func():
 		return Bairro.EIXOS.map(func(k): return [Dados.t("bai_fama_" + str(k)), "estrela", func(): fama(k)])})
 	return r
@@ -65,6 +69,44 @@ static func calote(loja: Loja) -> void:
 
 
 static func rosto(loja: Loja) -> void:
+	Bairro.ensaio["rosto"] = true
+	_chega(loja, _novo_rosto())
+
+
+## Quem conta essa história entra agora com ela na ponta da língua.
+static func conversa(loja: Loja, cv: String) -> void:
+	var quem := str(Conversas.por_id(cv)["quem"])
+	match quem:
+		"comum": quem = "-"
+		"vizinho": quem = QUEM
+		"rosto": quem = _novo_rosto()
+		"fregues":
+			quem = _novo_rosto()
+			Bairro.batizar(quem, str(Bairro.apelidos(quem)[0]))
+	if quem != "-" and quem != Conversas.RIVAL:
+		Bairro._limpar_conta(quem)
+	if quem != "-":
+		var agenda: Array = Conversas.estado()["agenda"]
+		Conversas.estado()["agenda"] = agenda.filter(func(a): return str(a["quem"]) != quem)  # o que já estava marcado passaria na frente
+		Conversas.agendar(0, quem, cv)
+	Conversas.ensaio = cv
+	_chega(loja, quem)
+
+
+static func turma(loja: Loja) -> void:
+	if Jogo.fase == "fechada":
+		loja.abrir_loja()
+	loja.chegar_turma(3)
+
+
+static func lousa(loja: Loja) -> void:
+	var t := TelaLousa.new()
+	t.loja = loja
+	t.balanco = Jogo.calcular_balanco()
+	loja.abrir_tela.call_deferred(t)
+
+
+static func _novo_rosto() -> String:
 	var id := "fr_%d" % int(Bairro.estado()["proximo"])
 	Bairro.estado()["proximo"] = int(Bairro.estado()["proximo"]) + 1
 	var usados: Array = ClientesFixos.lista().map(func(f): return str(f["modelo"])) + Bairro.estado()["pessoas"].values().map(func(p): return str(p.get("modelo", "")))
@@ -72,8 +114,7 @@ static func rosto(loja: Loja) -> void:
 	Bairro.estado()["pessoas"][id] = {"v": 1.0, "palavra": 60.0, "deve": 0.0, "fatos": [], "nome": "", "modelo": str((livres if not livres.is_empty() else ["cliente_normal"])[0]),
 		"pistas": ["chuva", "combo"], "pedido": {}, "volta": Jogo.dia}
 	Jogo.fixos[id] = {"visitas": 1, "dia": Jogo.dia - 1, "ultima_nota": 4.5}
-	Bairro.ensaio["rosto"] = true
-	_chega(loja, id)
+	return id
 
 
 static func sempre(loja: Loja) -> void:

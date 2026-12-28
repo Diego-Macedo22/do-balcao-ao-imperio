@@ -19,6 +19,7 @@ func checar(cond: bool, nome: String) -> void:
 
 
 func _ready() -> void:
+	Conversas.calado = true  # aqui o pedido é o que o teste manda; quem puxa assunto está em teste_conversas
 	var args := OS.get_cmdline_user_args()
 	var quais: PackedStringArray = args[0].split(",") if not args.is_empty() else PackedStringArray(["contas", "rede", "save", "restaurante", "equipe", "esportes", "vazia", "telas"])
 	Jogo.caminho_save = "user://teste_filial_viva_%s.json" % quais[0]

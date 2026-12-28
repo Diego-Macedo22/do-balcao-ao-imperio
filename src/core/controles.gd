@@ -17,6 +17,7 @@ static func configurar() -> void:
 	_acao("arremessar", [KEY_G], [], [], [JOY_BUTTON_RIGHT_SHOULDER])  # segura = mira, solta = joga
 	_acao("pausa", [KEY_ESCAPE, KEY_P], [], [], [JOY_BUTTON_START])
 	_acao("receitas", [KEY_R, KEY_TAB], [], [], [JOY_BUTTON_BACK])
+	_acao("caderninho", [KEY_B], [], [], [JOY_BUTTON_LEFT_SHOULDER])
 	_acao("ajuda", [KEY_H, KEY_F1], [], [])
 	_acao("obra", [KEY_O], [], [])
 	_acao("missoes", [KEY_J], [], [])

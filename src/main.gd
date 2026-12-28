@@ -66,9 +66,10 @@ func _mostrar_menu(animar := true) -> void:
 	fileira.custom_minimum_size.x = minf(1180.0, get_viewport().get_visible_rect().size.x - 40.0)
 	caixa.add_child(fileira)
 	var botoes: Array[Control] = []
-	if Jogo.carregar():
+	var salvo := Jogo.carregar()
+	if salvo:
 		botoes.append(Tema.botao(Dados.t("menu_continuar", {"dia": Jogo.dia}), _iniciar_loja, Vector2(300, 72)))
-	botoes.append(Tema.botao(Dados.t("menu_novo"), _nova_carreira.bind(camada), Vector2(300, 72)))
+	botoes.append(Tema.botao(Dados.t("menu_novo"), (_confirmar_novo if salvo else _nova_carreira).bind(camada), Vector2(300, 72)))
 	var bt_demo := Tema.botao(Dados.t("menu_demo"), _abrir_laboratorio.bind(camada), Vector2(320, 72))
 	bt_demo.name = "Demo"
 	Tema.pintar_botao(bt_demo, Tema.DESTAQUE)
@@ -215,6 +216,43 @@ func _plaquinha(conteudo: Control) -> PanelContainer:
 
 
 ## Nova carreira: personagem, negócio, fachada e como começar (TelaInicio). Nada é gravado antes do último passo.
+## Já tem jogo salvo: começar outro apaga esse, então pergunta antes.
+func _confirmar_novo(camada: CanvasLayer) -> void:
+	var fundo := ColorRect.new()
+	fundo.name = "ConfirmarNovo"
+	fundo.theme = _menu.theme
+	fundo.color = Color(0, 0, 0, 0.55)
+	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	camada.add_child(fundo)
+	var centro := CenterContainer.new()
+	centro.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fundo.add_child(centro)
+	var painel := PanelContainer.new()
+	painel.add_theme_stylebox_override("panel", Tema.cartao(30.0))
+	centro.add_child(painel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 22)
+	painel.add_child(v)
+	var l := Tema.rotulo(Dados.t("cv_novo_confirma", {"dia": Jogo.dia}), 26)
+	l.custom_minimum_size.x = 640
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(l)
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 18)
+	v.add_child(h)
+	var nao := Tema.botao(Dados.t("acao_cancelar"), fundo.queue_free, Vector2(240, 72))
+	nao.name = "Nao"
+	h.add_child(nao)
+	var sim := Tema.botao(Dados.t("cv_novo_sim"), func():
+		fundo.queue_free()
+		_nova_carreira(camada), Vector2(360, 72))
+	sim.name = "Sim"
+	Tema.pintar_botao(sim, Tema.ALERTA.darkened(0.15))
+	h.add_child(sim)
+
+
 func _nova_carreira(camada: CanvasLayer) -> void:
 	var t := TelaInicio.new()
 	t.comecar.connect(_iniciar_loja)

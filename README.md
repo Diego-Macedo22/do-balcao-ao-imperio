@@ -56,6 +56,8 @@ No Godot: **Editor → Gerenciar modelos de exportação → Baixar**, configura
 - **Começo da carreira** com personagem, cores, nome, ramo e fachada, tudo visto em 3D antes de abrir.
 - **Mundo vivo:** gente que pede ajuda na rua, eventos do dia, desafios e figurinhas escondidas (tecla J).
 - **Sistemas vivos** (`SISTEMAS_VIVOS.md`): arremessar objetos, ladrões e segurança, Seu Bigode em pessoa, fiado e apelidos, a sua casa, a empresa de Correios, pedidos pra viagem com caixa de pizza e o Varal, a rede do bairro.
+- **Conversas no balcão:** todo dia alguém para pra falar com você antes de pedir, e a resposta que você escolhe muda o pedido, a amizade, o que a rua comenta e quem volta dias depois.
+- **Turmas, lousa de amanhã e preço justo:** gente que chega junta e brinda, um tipo de dia escolhido por você toda noite, e um balanço que diz por que a reputação mexeu.
 - **Demo & Testes** no menu, com o **Mod Menu**. Grava num arquivo separado da carreira.
 
 O estado de cada sistema e o que falta: `PROGRESSO.md`. Como escolher o próximo minijogo: `MINIJOGOS.md`.

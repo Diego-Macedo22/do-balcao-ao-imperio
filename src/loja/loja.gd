@@ -1751,6 +1751,8 @@ func _no_idioma() -> void:
 	for c in get_children():
 		if c is Cliente and c.pedido != null:
 			c.pedido.fala = c.pedido._montar_fala(_rng, Dados.clientes)
+			if c.pedido.has_meta("conversa"):
+				c.pedido.fala = Conversas.fala("chamado" if not c.fixo.is_empty() else "chamado_comum")
 			if not c.fixo.is_empty():
 				c.pedido.fala = "%s: %s" % [c.fixo.get("nome", ""), c.pedido.fala]
 	if is_instance_valid(rival):
@@ -1841,6 +1843,8 @@ func _preparar_dia() -> void:
 	_fiscal_avisou = false
 	_montar_rival()
 	Varal.atualizar(self)  # bandeirinhas do dia temático
+	if not Lousa.carta().is_empty():
+		Eventos.avisar(Dados.t("cv_lousa_hoje", {"titulo": Lousa.texto(Lousa.carta(), "titulo"), "bom": Lousa.texto(Lousa.carta(), "bom")}), "info")
 	var texto_dia := texto_do_dia()
 	if Jogo.evento_dia.has("placar_rival"):
 		texto_dia = str(Jogo.evento_dia["placar_rival"]) + ("\n\n" + texto_dia if texto_dia != "" else "")
@@ -2207,7 +2211,11 @@ func _mandar_embora(c: Cliente) -> void:
 	cliente_desistiu(c)
 
 
+var relogio := 0.0  # segundos com a loja na tela, sem contar pausa (a turma mede o brinde por aqui)
+
+
 func _process(delta: float) -> void:
+	relogio += delta
 	_atualizar_teto()
 	_ver_se_saiu(delta)
 	_atualizar_luz()
@@ -2228,7 +2236,7 @@ func _process(delta: float) -> void:
 				if tutorial != null and is_instance_valid(tutorial):
 					cabe = 1  # no tutorial, um cliente de cada vez
 					_proximo_cliente *= 1.5
-				if clientes.size() < cabe and not (Ritmo.porta_encostada(fracao_do_dia()) and not clientes.is_empty()):
+				if clientes.size() < cabe and not (Ritmo.porta_encostada(fracao_do_dia()) and not clientes.is_empty()) and not _nova_turma(cabe - clientes.size()):
 					_novo_cliente()
 			if aula == null:
 				_proxima_sujeira -= delta
@@ -2345,7 +2353,7 @@ func proximo_dia(balanco: Dictionary) -> void:
 
 # --- Clientes -----------------------------------------------------------------
 
-var proximo_fixo := ""  # o próximo a entrar é este cliente fixo (Laboratorio)
+var proximo_fixo := ""  # o próximo a entrar é este cliente fixo; "-" = um comum, sem sorteio (Laboratorio)
 
 
 func _novo_cliente() -> void:
@@ -2355,11 +2363,11 @@ func _novo_cliente() -> void:
 	var tipos: Dictionary = Dados.clientes["tipos"]
 	var total := 0.0
 	for k in tipos:
-		total += float(tipos[k].get("peso", 1))
+		total += float(tipos[k].get("peso", 1)) * Conversas.peso_tipo(k)
 	var sorteio := _rng.randf() * total
 	var tipo: String = tipos.keys()[0]
 	for k in tipos:
-		sorteio -= float(tipos[k].get("peso", 1))
+		sorteio -= float(tipos[k].get("peso", 1)) * Conversas.peso_tipo(k)
 		if sorteio <= 0.0:
 			tipo = k
 			break
@@ -2370,10 +2378,11 @@ func _novo_cliente() -> void:
 		if is_instance_valid(outro) and not outro.fixo.is_empty():
 			presentes.append(str(outro.fixo.get("id", "")))
 	var fixo := Bairro.quem_vem(self, _rng, presentes) if proximo_fixo == "" else Bairro.fixo(proximo_fixo)  # quem combinou de voltar
-	if fixo.is_empty():
+	var comum := proximo_fixo == "-"
+	if fixo.is_empty() and not comum:
 		fixo = ClientesFixos.sortear(_rng, Progressao.nivel_rede(), Jogo.dia, Jogo.fixos, presentes + Bairro.ausentes())
 	proximo_fixo = ""
-	if fixo.is_empty():
+	if fixo.is_empty() and not comum:
 		var parente := Escola.quem_volta(_rng, presentes, self)
 		if parente != "":  # a família volta como freguesa, sem lição
 			fixo = Escola.pessoa(parente)
@@ -2392,7 +2401,8 @@ func _novo_cliente() -> void:
 		pedido = ClientesFixos.pedido(fixo, Dados.ramo(Jogo.ramo), _rng, fritadeira != null,
 			receitas, sabores_disponiveis(), voltou)
 		Bairro.ajustar_pedido(pedido, fixo, _rng, self, receitas)  # o costume dele e o que ele tem pra dizer
-		Jogo.registrar_fixo(id_fixo)
+		if id_fixo != Conversas.RIVAL:
+			Jogo.registrar_fixo(id_fixo)
 		var chegou := Dados.t("aviso_fixo_chegou", {"nome": fixo.get("nome", "")})
 		Visuais.ler_sem_travar(ClientesFixos.caminho_retrato(fixo), func(t): Eventos.avisar_retrato(chegou, t as Texture2D))
 	var festa := DiaEspecial.receita_festival()
@@ -2409,27 +2419,77 @@ func _novo_cliente() -> void:
 		Escola.ajustar(pedido)
 		if pedido.resumo() != antes and fixo.is_empty():
 			pedido.fala = pedido._montar_fala(_rng, Dados.clientes)
-	var da_rede := RedeVaral.quem_vem(_rng, receitas) if fixo.is_empty() and not _critico_vem else {}
+	var da_rede := RedeVaral.quem_vem(_rng, receitas) if fixo.is_empty() and not _critico_vem and not comum else {}
 	if not da_rede.is_empty():  # leu no Varal e veio
 		pedido = RedeVaral.pedido(da_rede, self, _rng, pedido)
 	var critico := _critico_vem and fixo.is_empty()
 	if critico:
 		_critico_vem = false
 		tipo = "exigente"
+	if not critico and da_rede.is_empty():
+		Conversas.preparar(pedido, fixo, _rng, self)  # traz assunto?
 	var c := _entrar(pedido, tipo, fixo, critico)
 	if critico:
 		c.falar(Dados.t("critico_fala"), 3.5)
 		Eventos.avisar(Dados.t("aviso_critico_chegou"))
 
 
+## Chega uma turma no lugar de um cliente? Um fala no balcão por todos; os outros esperam do lado dele.
+func _nova_turma(cabem: int) -> bool:
+	if _critico_vem or is_instance_valid(tutorial) or is_instance_valid(dia_zero) or receitas_pra_pedir().is_empty():
+		return false
+	var por_mesa := {}
+	for l: Dictionary in lugares_livres():
+		por_mesa[l["mesa"]] = int(por_mesa.get(l["mesa"], 0)) + 1
+	var n := Turma.sortear(_rng, cabem, int(por_mesa.values().max()) if not por_mesa.is_empty() else 0, DiaEspecial.eh_rush(fracao_do_dia()))
+	if n == 0:
+		return false
+	chegar_turma(n)
+	_proximo_cliente *= 0.6 * n  # vieram vários de uma vez: a rua dá um respiro
+	return true
+
+
+func chegar_turma(n: int) -> Turma:
+	var t := Turma.nova()
+	for i in n:
+		_numero_cliente += 1
+		var p := Pedido.gerar(Dados.ramo(Jogo.ramo), _rng, Dados.clientes, fritadeira != null,
+			Escola.filtrar_receitas(receitas_pra_pedir()), sabores_disponiveis(), extras_disponiveis())
+		_entrar(p, "normal", {}, false, t)
+	t.lider().pedido.fala = t.fala()
+	Eventos.avisar(Dados.t("cv_turma_chegou", {"nome": t.nome}), "info")
+	_atualizar_filas()
+	return t
+
+
+func _brinde(t: Turma, valor: float) -> void:
+	Eventos.avisar(Dados.t("cv_turma_brinde", {"nome": t.nome, "valor": Dados.reais(valor)}), "bom")
+	Bairro.espalhar("turma")
+	Jogo.contar("turmas")
+	for c in t.membros:
+		if is_instance_valid(c) and c.estado != "saindo":
+			Efeitos.coracoes(self, (c as Cliente).global_position + Vector3.UP * 2.0)
+	Visuais.tocar("comemoracao", -8.0)
+
+
+## Alguém da turma foi servido. Devolve a gorjeta do brinde, se foi o último e comeram juntos.
+func serviu_da_turma(c: Cliente, nota: float) -> float:
+	var brinde := c.turma.recebeu(nota, relogio, c.pedido.responsavel != "jogador")
+	if brinde > 0.0:
+		_brinde(c.turma, brinde)
+	return brinde
+
+
 ## Um cliente entra na loja com esse pedido e vai pra fila.
-func _entrar(pedido: Pedido, tipo: String, fixo: Dictionary, critico := false) -> Cliente:
+func _entrar(pedido: Pedido, tipo: String, fixo: Dictionary, critico := false, turma: Turma = null) -> Cliente:
 	if not fixo.has("familia") and not Escola.ativa():
-		Embalagens.ajustar(self, pedido, _rng, false, not critico)
+		Embalagens.ajustar(self, pedido, _rng, false, not critico and turma == null)
+	Conversas.chamar(pedido)
 	var c := Cliente.new()
 	c.name = "Cliente%d" % _numero_cliente
 	c.fixo = fixo
 	c.critico = critico
+	c.turma = turma
 	add_child(c)
 	c.preparar(self, _numero_cliente, tipo, pedido, _rng)
 	# paciência menor quando o preço está alto
@@ -2441,9 +2501,17 @@ func _entrar(pedido: Pedido, tipo: String, fixo: Dictionary, critico := false) -
 	var ritmo := Ritmo.mult_paciencia(pedido)  # iniciante, prato comprido e prato novo: mais tempo
 	c.paciencia_max *= ritmo
 	c.queda *= ritmo
+	if turma != null:
+		c.paciencia_max *= float(Turma.cfg("paciencia", 1.4))  # conversando, o tempo passa
 	c.paciencia = c.paciencia_max
 	c.global_position = nascer + Vector3(_rng.randf_range(-2, 2), 0, 0)
 	clientes.append(c)
+	if turma != null:
+		turma.membros.append(c)
+		c.global_position = nascer + Vector3(0.9 * (turma.membros.size() - 1), 0, 0)
+		if not turma.eh_lider(c):  # quem fala é o primeiro
+			c.estado = "fila"
+			return c
 	fila_pedido.append(c)
 	_atualizar_filas()
 	return c
@@ -2453,6 +2521,10 @@ func _atualizar_filas() -> void:
 	for k in range(fila_pedido.size() - 1, -1, -1):  # quem sumiu da loja no meio da fila (troca de loja, Mod Menu)
 		if not is_instance_valid(fila_pedido[k]):
 			fila_pedido.remove_at(k)
+	for c in clientes:  # quem ia falar pela turma foi embora: cada um pede o seu
+		if is_instance_valid(c) and c.turma != null and c.estado == "fila" and not fila_pedido.has(c) and c.pedido.responsavel == "" \
+				and (c.turma.lider() == null or not c.turma.lider() in fila_pedido):
+			fila_pedido.append(c)
 	var g := guiches()
 	var vagos: Array = range(g.size())
 	for c: Cliente in fila_pedido:  # quem já está sendo atendido não troca de guichê
@@ -2470,6 +2542,15 @@ func _atualizar_filas() -> void:
 			atras += 1
 			c.estado = "fila"
 			c.ir_para(ponto_pedido + frente_balcao * ESPACO_FILA * atras)
+	for c: Cliente in fila_pedido:  # os amigos esperam do lado de quem fala
+		if c.turma == null or not c.turma.eh_lider(c):
+			continue
+		var onde: Vector3 = g[c.guiche] if c.guiche >= 0 else ponto_pedido + frente_balcao * ESPACO_FILA
+		var k := 0
+		for m in c.turma.membros:
+			if is_instance_valid(m) and m.estado == "fila" and not fila_pedido.has(m):
+				m.ir_para(ponto_livre_perto(onde + frente_balcao * 0.9 + frente_balcao.cross(Vector3.UP) * (0.6 if k == 0 else -0.6)))
+				k += 1
 	var em_pe := 0
 	for c in esperando:
 		if not (c as Cliente).assento.is_empty():
@@ -2516,10 +2597,11 @@ func guiches() -> Array[Vector3]:
 
 
 ## Quem está no balcão esperando alguém anotar: o mais perto de `perto` ou, sem isso, o primeiro da fila.
-func cliente_aguardando_anotacao(perto := Vector3.INF) -> Cliente:
+## `da_equipe`: quem quer falar com você fica de fora por um tempinho (Conversas.espera_dono).
+func cliente_aguardando_anotacao(perto := Vector3.INF, da_equipe := false) -> Cliente:
 	var melhor: Cliente = null
 	for c: Cliente in fila_pedido:
-		if c.estado != "balcao" or not c.chegou() or c.pedido.responsavel != "" or c.reservado:
+		if c.estado != "balcao" or not c.chegou() or c.pedido.responsavel != "" or c.reservado or (da_equipe and Conversas.espera_dono(c)):
 			continue
 		if perto == Vector3.INF:
 			return c
@@ -2583,6 +2665,8 @@ func pedido_sem_cozinheiro(serve := Callable()) -> Cliente:
 
 
 func anotar_pedido(c: Cliente, quem: String) -> void:
+	if quem != "jogador":
+		Conversas.equipe_respondeu(c)
 	c.pedido.responsavel = quem
 	_receita_nova(c.pedido.receita, quem)
 	fila_pedido.erase(c)
@@ -2614,6 +2698,11 @@ func anotar_pedido(c: Cliente, quem: String) -> void:
 		Eventos.avisar(Dados.t("emb_aviso_primeira", {"nome": Embalagens.nome(Embalagens.certa_do_pedido(c.pedido))}), "bom")
 	Bairro.no_balcao(self, c)  # veio acertar o fiado?
 	Visuais.tocar("anotar")
+	if c.turma != null and c.turma.eh_lider(c):
+		for m in c.turma.membros:  # quem falou pediu por todo mundo
+			if is_instance_valid(m) and m != c and m.pedido.responsavel == "" and m.estado in ["fila", "balcao"]:
+				m.pedido.capricho = c.pedido.capricho
+				anotar_pedido(m, "jogador" if quem == "jogador" else "atendente")
 	_atualizar_filas()
 	Eventos.pedidos_mudaram.emit()
 
@@ -2791,12 +2880,37 @@ func recolher_dinheiro_restante() -> void:
 		guardar_dinheiro(valor, gorjeta)
 
 
-func cliente_desistiu(c: Cliente) -> void:
-	Eventos.avisar(Dados.t("aviso_cliente_desistiu"), "ruim")
+## Veio só conversar, já conversou (ou cansou de esperar você): vai embora em paz, sem pedido e sem perda.
+func visita_acabou(c: Cliente) -> void:
+	_tirar_da_loja(c)
+	c.sair()
+	_atualizar_filas()
+
+
+## Você avisou que hoje não vai dar: ele vai embora sem raiva.
+func dispensar(c: Cliente, fala: String) -> void:
+	_tirar_da_loja(c)
+	c.sair()
+	c.falar(fala, 4.0)
+	_atualizar_filas()
+	Eventos.pedidos_mudaram.emit()
+
+
+func _tirar_da_loja(c: Cliente) -> void:
+	if c.turma != null:
+		c.turma.saiu(c)
 	liberar_assento(c)
 	fila_pedido.erase(c)
 	esperando.erase(c)
 	tickets.erase(c.pedido)
+
+
+func cliente_desistiu(c: Cliente) -> void:
+	if Conversas.so_visita(c):
+		visita_acabou(c)
+		return
+	Eventos.avisar(Dados.t("aviso_cliente_desistiu"), "ruim")
+	_tirar_da_loja(c)
 	Jogo.registrar_perda()
 	c.sair("falas_desistiu")
 	_atualizar_filas()
@@ -2867,6 +2981,31 @@ func reservar_assento(c: Cliente) -> bool:
 		return true
 	if not bool(Dados.cfg("comer_na_mesa", true)) or (c.pedido != null and c.pedido.viagem):
 		return false
+	var opcoes := lugares_livres()
+	if opcoes.is_empty():
+		return false
+	var de_cima := opcoes.filter(func(op): return op["andar"] > 0)
+	if not de_cima.is_empty() and de_cima.size() < opcoes.size():
+		var sobe := _rng.randf() < CHANCE_ANDAR_CIMA
+		opcoes = de_cima if sobe else opcoes.filter(func(op): return op["andar"] == 0)
+	if c.turma != null:  # turma senta junto: a mesa dos amigos, ou a que cabe todo mundo
+		for op in opcoes:
+			var amigos: int = c.turma.membros.filter(func(m): return is_instance_valid(m) and m != c and m.assento.get("mesa") == op["mesa"]).size()
+			var vagas: int = opcoes.filter(func(o): return o["mesa"] == op["mesa"]).size()
+			op["d"] = float(op["d"]) - 100.0 * amigos - 20.0 * mini(vagas, c.turma.membros.size())
+	# mesa enfeitada atrai: cada 10% de gorjeta a mais "encurta" o caminho em 1 m
+	var orn := enfeites()
+	for op in opcoes:
+		var m := Charme.mult_gorjeta_local(Charme.local(orn, op["mesa"].global_position, _raio("raio_mesa", 2.0)))
+		op["d"] = float(op["d"]) - (m - 1.0) * 10.0
+	opcoes.sort_custom(func(a, b): return a["d"] < b["d"])
+	c.assento = opcoes[0]
+	_assentos[_chave_assento(opcoes[0]["obj"], opcoes[0]["k"])] = c
+	return true
+
+
+## Cadeiras livres com mesa e espaço pro prato: [{obj, k, mesa, pos, andar, altura, fundo, d}].
+func lugares_livres() -> Array:
 	var opcoes: Array = []
 	for o in pecas:
 		if not is_instance_valid(o) or not Dados.peca(o.id_peca).has("assento"):
@@ -2892,21 +3031,7 @@ func reservar_assento(c: Cliente) -> bool:
 				"altura": float(Dados.peca(o.id_peca)["assento"].get("altura", 0.45)),
 				"fundo": o.tamanho.z / 2.0 + o.to_local(p).z,  # do lugar até o encosto (a frente da cadeira é +Z)
 				"d": Vector2(p.x - ponto_pedido.x, p.z - ponto_pedido.z).length() + 8.0 * andar})
-	if opcoes.is_empty():
-		return false
-	var de_cima := opcoes.filter(func(op): return op["andar"] > 0)
-	if not de_cima.is_empty() and de_cima.size() < opcoes.size():
-		var sobe := _rng.randf() < CHANCE_ANDAR_CIMA
-		opcoes = de_cima if sobe else opcoes.filter(func(op): return op["andar"] == 0)
-	# mesa enfeitada atrai: cada 10% de gorjeta a mais "encurta" o caminho em 1 m
-	var orn := enfeites()
-	for op in opcoes:
-		var m := Charme.mult_gorjeta_local(Charme.local(orn, op["mesa"].global_position, _raio("raio_mesa", 2.0)))
-		op["d"] = float(op["d"]) - (m - 1.0) * 10.0
-	opcoes.sort_custom(func(a, b): return a["d"] < b["d"])
-	c.assento = opcoes[0]
-	_assentos[_chave_assento(opcoes[0]["obj"], opcoes[0]["k"])] = c
-	return true
+	return opcoes
 
 
 func liberar_assento(c: Cliente) -> void:
@@ -3262,6 +3387,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("receitas"):
 		get_viewport().set_input_as_handled()
 		abrir_receitas()
+	elif event.is_action_pressed("caderninho") and Caderninho.pode(self):
+		get_viewport().set_input_as_handled()
+		Caderninho.abrir(self)
 	elif event.is_action_pressed("ajuda"):
 		get_viewport().set_input_as_handled()
 		abrir_ajuda()

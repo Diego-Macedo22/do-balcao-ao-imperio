@@ -314,6 +314,9 @@ func _jogar_ate_fechar() -> void:
 				resumo.append("dia %d: %s atendidos, %s perdidos, até %d juntos, menor paciência %d%%, dia de %d s, exp %.2f, nota %.1f, caixa R$ %.0f, aula: %s" % [dia, Jogo.registro["atendidos"], Jogo.registro["perdidos"], maior, menor * 100.0,
 					Ritmo.duracao_dia(), Ritmo.experiencia(), Jogo.registro["notas"].reduce(func(a, b): return a + b, 0.0) / maxf(Jogo.registro["notas"].size(), 1), Jogo.dinheiro, str(Escola.estado().get("feitas", {}).keys().filter(func(v): return not visitas_antes.has(v)))])
 				tela._on_proximo()
+			elif loja._tela_aberta is TelaLousa:  # do 2º fechamento em diante você escolhe que dia vai ser amanhã
+				await _foto("lousa_dia%d" % dia)
+				(loja._tela_aberta as TelaLousa)._on_abrir()
 			await _s(1.0)
 			continue
 		if Jogo.dia != dia:
