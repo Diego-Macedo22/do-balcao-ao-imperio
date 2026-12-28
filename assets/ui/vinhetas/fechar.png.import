@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cl8gb8rc6f43c"
-path="res://.godot/imported/folhinha.png-9fa3ca7a5986934087be8a65b54318bb.ctex"
+uid="uid://ba28uv4hk5kr0"
+path="res://.godot/imported/fechar.png-683c8059ff6d6554a2533425c8f69601.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/transicao/folhinha.png"
-dest_files=["res://.godot/imported/folhinha.png-9fa3ca7a5986934087be8a65b54318bb.ctex"]
+source_file="res://assets/ui/vinhetas/fechar.png"
+dest_files=["res://.godot/imported/fechar.png-683c8059ff6d6554a2533425c8f69601.ctex"]
 
 [params]
 

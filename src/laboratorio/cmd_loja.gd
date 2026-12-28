@@ -53,6 +53,14 @@ static func comandos(loja: Loja) -> Array:
 			return [Dados.t("vperfil_" + str(k)), "conquista_freguesia", func():
 				loja.set("proximo_perfil", str(k))
 				cliente(loja)])},
+		{"id": "grupo", "cat": "npcs", "icone": "paciencia", "nome": "lab_grupo", "fecha": true, "se": not varejo, "opcoes": func(): return [2, 3, 4, 5, 6, 8].map(func(n):
+			return [Dados.t("lab_grupo_n", {"n": n}), "paciencia", func():
+				_abrir(loja)
+				loja.recepcao.chegar(n, loja._rng)])},
+		{"id": "vip", "cat": "npcs", "icone": "conquista_freguesia", "nome": "lab_vip", "fecha": true, "se": not varejo, "opcoes": func(): return (GrupoMesa.regra_vip("perfis", {}) as Dictionary).keys().map(func(k):
+			return [Dados.t("gr_vip_" + str(k)), "conquista_freguesia", func():
+				_abrir(loja)
+				loja.recepcao.chegar_vip(str(k), loja._rng)])},
 		{"id": "encher", "cat": "npcs", "icone": "chapeu_bone", "nome": "lab_encher", "fecha": true, "acao": func():
 			_abrir(loja)
 			for k in maxi(loja.max_clientes() - loja.clientes.size(), 0):

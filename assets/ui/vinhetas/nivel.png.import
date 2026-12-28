@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://31x7by5eisar"
-path="res://.godot/imported/meta.svg-1e070022887c1d9b278370ddf900cbd0.ctex"
+uid="uid://cihncvgr63r2s"
+path="res://.godot/imported/nivel.png-05e5a0ceefbb2b384da69741f6368bcd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/vinhetas/meta.svg"
-dest_files=["res://.godot/imported/meta.svg-1e070022887c1d9b278370ddf900cbd0.ctex"]
+source_file="res://assets/ui/vinhetas/nivel.png"
+dest_files=["res://.godot/imported/nivel.png-05e5a0ceefbb2b384da69741f6368bcd.ctex"]
 
 [params]
 
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

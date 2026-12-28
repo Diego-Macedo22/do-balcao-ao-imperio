@@ -406,6 +406,10 @@ func _process(_delta: float) -> void:
 	_meta.text = Dados.t("hud_meta", {"a": int(Jogo.registro.get("atendidos", 0)), "m": Jogo.meta_do_dia()})
 	if Cardapio.tema() != "" and _linha_meta.visible:
 		_meta.text += " · " + Dados.t("hud_tema", {"cozinha": Dados.t("cozinha_" + Cardapio.tema()), "a": int(Jogo.evento_dia.get("tema_servidos", 0)), "m": Cardapio.meta_tema()})
+	_rever_cozinha -= _delta
+	if _rever_cozinha <= 0.0:
+		_rever_cozinha = 0.5
+		_ver_cozinha()
 	for par in _barras_pedidos:
 		var f := PainelReceita.paciencia_de(loja, par[0])
 		par[1].visible = f >= 0.0
@@ -466,6 +470,9 @@ func _process(_delta: float) -> void:
 
 
 const MAX_PEDIDOS := 4
+const MAX_COZINHA := 3
+var _linhas_cozinha: Array = []  # [[cliente, rótulo da situação]]
+var _rever_cozinha := 0.0
 
 
 ## Cada pedido é uma comanda: número, nome, a pilha em ícones (o "sem X" com o X vermelho do lado) e a paciência.
@@ -480,6 +487,65 @@ func _atualizar_tickets() -> void:
 		mais.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		mais.add_theme_constant_override("outline_size", 8)
 		_tickets.add_child(mais)
+	_linhas_cozinha.clear()
+	for g: GrupoMesa in loja.recepcao.grupos if loja.recepcao != null else []:
+		if g.fase in ["esperando", "seguindo", "pedir"]:
+			var chave := "gr_hud_pedir" if g.fase == "pedir" else "gr_hud_esperando"
+			_tickets.add_child(_linha("conquista_freguesia" if g.vip != "" else "paciencia", Dados.t(chave, {"nome": g.nome, "n": g.vivos().size()}), "", Tema.DESTAQUE if g.vip != "" else Color("#46A46B")))
+	# o que já é do cozinheiro: sem isto o pedido sumia do quadro e parecia esquecido
+	var dele: Array = loja.esperando.filter(func(c): return is_instance_valid(c) and c.pedido.responsavel == "funcionario")
+	for c: Cliente in dele.slice(0, MAX_COZINHA):
+		var l := _linha("chapeu_bone", "#%d  %s" % [c.numero, Dados.nome_receita(c.pedido.receita)], _na_cozinha(c), Color("#4A7FB5"))
+		_tickets.add_child(l)
+		_linhas_cozinha.append([c, l.find_child("Situacao", true, false)])
+
+
+## Em que pé está o pedido que o cozinheiro pegou.
+func _na_cozinha(c: Cliente) -> String:
+	for l in loja.lanches_prontos:
+		if is_instance_valid(l) and int(l.lanche.get("numero", 0)) == c.numero:
+			return Dados.t("coz_janela")
+	for f in loja.funcionarios_nos:
+		if is_instance_valid(f) and f.cliente == c and str(f.dados.get("funcao", "")) == "cozinheiro":
+			var falta: String = f.faltando()
+			return Dados.t("coz_falta", {"quem": f.nome(), "ing": Dados.nome_ingrediente(falta).to_lower()}) if falta != "" else Dados.t("coz_fazendo", {"quem": f.nome()})
+	return ""
+
+
+func _ver_cozinha() -> void:
+	for par in _linhas_cozinha:
+		if is_instance_valid(par[0]) and is_instance_valid(par[1]):
+			(par[1] as Label).text = _na_cozinha(par[0])
+			(par[1] as Label).visible = (par[1] as Label).text != ""
+
+
+## Linha fina embaixo das comandas: não é tarefa sua, é só pra saber.
+func _linha(icone: String, texto: String, sub: String, cor: Color) -> Control:
+	var painel := PanelContainer.new()
+	painel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var s := Tema.cartao(6)
+	s.border_color = cor
+	s.border_width_left = 6
+	painel.add_theme_stylebox_override("panel", s)
+	var h := HBoxContainer.new()
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_theme_constant_override("separation", 6)
+	painel.add_child(h)
+	h.add_child(PainelReceita.imagem(icone, 30))
+	var v := VBoxContainer.new()
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", -4)
+	h.add_child(v)
+	for par in [["Texto", texto, 18, Tema.TEXTO], ["Situacao", sub, 15, Tema.fraco(0.85)]]:
+		var l := Tema.rotulo(par[1], par[2], par[3])
+		l.name = par[0]
+		l.autowrap_mode = TextServer.AUTOWRAP_OFF
+		l.clip_text = true
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		l.visible = par[1] != ""
+		v.add_child(l)
+	return painel
 
 
 func _comanda(p: Pedido) -> Control:

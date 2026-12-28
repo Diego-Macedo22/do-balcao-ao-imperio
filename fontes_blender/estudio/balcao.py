@@ -164,7 +164,7 @@ def _caixa(id, aberta):
     for s in (-1, 1):
         z = -.115 + s * .0335
         m.prisma("visor", contorno(.352, .112, .026, 4), .002, (0, .688, z - .001), eixo="z", ch=0)
-        _digitos(m, "18,50" if aberta else "0,00", (0, .688, z + s * .002), .066, s)
+        # os números são do jogo (src/loja/visor_caixa.gd): mostram o dinheiro de verdade
     m.acab["visor"] = ("#22302F", .1, .12, None)
     # bobina com o cupom saindo e a manivela do lado
     m.caixa("metal", (.105, .010, .014), (.135, .574, -.05), ch=.003, seg=1)

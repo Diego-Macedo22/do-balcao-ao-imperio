@@ -539,8 +539,96 @@ def booth():
     m.exportar()
 
 
+# --- mesas de turma e salão VIP -------------------------------------------------------
+VINHO = ("#7A1F35", 0.0, .85, "tecido")
+
+
+def mesa_familia():
+    """Mesa de família: tampo mel comprido, saia com filete e quatro pés torneados."""
+    m = Modelo("mesa_familia", DECO + "mesa_familia.glb", {"tampo": MEL, "pes": ("#EFDFC4", 0.0, .5, None), "detalhe": LATAO})
+    tampo(m, contorno(2.00, 1.00, .10, 7), .76, .046, cima=.010, baixo=(.020, .016), veio="x")
+    for s in (-1, 1):
+        m.caixa("pes", (1.62, .085, .026), (0, .672, s * .375), ch=.005, seg=1)
+        m.caixa("pes", (.026, .085, .70), (s * .845, .672, 0), ch=.005, seg=1)
+        m.caixa("detalhe", (1.60, .007, .004), (0, .650, s * .389), ch=0)
+        for t in (-1, 1):
+            m.torno("pes", [(.0, 0), (.030, 0), (.034, .010), (.034, .030), (.024, .045), (.028, .085), (.040, .20), (.046, .34), (.042, .45), (.030, .515), (.030, .53),
+                            (.046, .545), (.046, .560), (.034, .572), (.050, .60), (.052, .716)], (s * .845, 0, t * .375), lados=14, lim=50)
+    m.exportar()
+
+
+def mesa_grande():
+    """Mesa de banquete: tampo de nogueira com faixa clara no meio e dois cavaletes ligados por travessa."""
+    m = Modelo("mesa_grande", DECO + "mesa_grande.glb", {"tampo": ("#8A5836", 0.0, .42, "madeira_larga"), "pes": ("#3A3A3D", .35, .45, None), "detalhe": ("#E2B277", 0.0, .5, "madeira_fina")})
+    tampo(m, contorno(2.60, 1.05, .12, 7), .76, .050, cima=.010, baixo=(.022, .018), veio="x")
+    m.caixa("detalhe", (2.36, .003, .20), (0, .7605, 0), ch=.001, seg=1, veio="x", fora=("y-",))
+    for s in (-1, 1):
+        x = s * .92
+        for t in (-1, 1):
+            m.tubo("pes", curva([(x, .705, t * .12), (x, .40, t * .16), (x, .012, t * .40)], .16, 5), .030, lados=10)
+            m.cilindro("pes", .040, .016, (x, 0, t * .40), lados=12, ch=.004, seg=1, tampas=(False, True))
+        m.caixa("pes", (.10, .022, .78), (x, .700, 0), ch=.005, seg=1)
+        m.tubo("pes", [(x, .30, -.205), (x, .30, .205)], .018, lados=8)
+    m.tubo("detalhe", [(-.92, .30, 0), (.92, .30, 0)], .028, lados=10, veio="x")
+    for s in (-1, 1):
+        m.cilindro("pes", .036, .05, (s * .92 - .025, .30, 0), eixo="x", lados=12, ch=.004, seg=1)
+    m.exportar()
+
+
+def mesa_vip():
+    """Mesa VIP: oval de mármore claro, cinta e anéis dourados sobre dois pés de taça escuros."""
+    m = Modelo("mesa_vip", DECO + "mesa_vip.glb", {"tampo": ("#F0E9E0", 0.0, .22, "marmore"), "detalhe": LATAO, "pes": ("#2E2430", .1, .3, None)})
+    e = elipse(1.90, 1.10, 48, 2.4)
+    camadas(m, "tampo", e, [(.010, .742), (.004, .748), (.002, .755), (.012, .762)], tampas=(False, True), lim=30)
+    camadas(m, "detalhe", e, [(.06, .700), (.012, .700), (.002, .706), (0, .714), (.006, .722), (0, .730), (-.002, .742), (.004, .750), (.012, .750)], tampas=(True, False), lim=50)
+    miolo = elipse(1.46, .70, 44, 2.4)
+    m.tubo("detalhe", [(x, .7615, z) for x, z in miolo], .0045, lados=5, fechado=True, achata=.5)
+    for s in (-1, 1):
+        b = (s * .46, 0, 0)
+        m.torno("detalhe", [(0, 0), (.255, 0), (.260, .008), (.256, .024), (.235, .032)], b, lados=28, lim=40)
+        m.torno("pes", [(.235, .030), (.20, .050), (.11, .085), (.066, .14), (.052, .22), (.050, .34)], b, lados=24, lim=60)
+        m.torno("detalhe", [(.050, .335), (.074, .345), (.080, .362), (.074, .380), (.050, .390)], b, lados=20, lim=60)
+        m.torno("pes", [(.050, .385), (.056, .46), (.085, .57), (.145, .66), (.205, .702)], b, lados=24, lim=60)
+    m.exportar()
+
+
+def cadeira_vip():
+    """Cadeira VIP: veludo vinho com capitonê, moldura dourada com coroa e pés dourados."""
+    m = Modelo("cadeira_vip", DECO + "cadeira_vip.glb", {"assento": VINHO, "encosto": VINHO, "detalhe": LATAO, "pes": LATAO})
+    c = _contorno_assento(.50, .46, .245, -.205, .10)
+    camadas(m, "assento", c, [(.02, .418), (.004, .424), (0, .440), (0, .470), (.008, .490), (.028, .500), (.07, .503), (.14, .500), (.20, .498)], lim=70)
+    camadas(m, "detalhe", c, [(.012, .384), (-.004, .388), (-.006, .404), (-.002, .420), (.010, .424)], tampas=(True, False), lim=50)
+    incl = np.tan(np.radians(7))
+    larg = lambda y: np.interp(y, [.46, .62, .90, 1.16], [.40, .44, .48, .44]) / 2
+    alto = lambda k: 1.165 - .16 * abs(k) ** 2.4
+    botoes = [(u, v) for v, us in ((.34, (.3, .7)), (.56, (.5, .16, .84)), (.78, (.3, .7))) for u in us]
+    def enc(u, v, frente=True):
+        k = u * 2 - 1
+        y = .46 + v * (alto(k) - .46)
+        x = k * larg(y)
+        meio = -.182 - (y - .5) * incl + .30 * x * x
+        borda = _macio(k, 10) * _macio(v * 2 - 1, 12)
+        fundo = sum(np.exp(-(((u - a) * .46) ** 2 + ((v - b) * .68) ** 2) / .0016) for a, b in botoes)
+        return x, y, meio + (borda * (.040 - .026 * min(fundo, 1)) if frente else -borda * .020)
+    m.grade("encosto", enc, 22, 20, tras=lambda u, v: enc(u, v, False), lim=75)
+    for u, v in botoes:
+        x, y, z = enc(u, v)
+        m.cilindro("detalhe", .0095, .006, (x, y, z - .001), lados=8, ch=.002, seg=1, eixo="z", tampas=(False, True))
+    aro = [enc(0, v) for v in (.0, .25, .5, .75)] + [enc(u, 1) for u in np.linspace(0, 1, 19)] + [enc(1, v) for v in (.75, .5, .25, .0)]
+    m.tubo("detalhe", aro, .0135, lados=8)
+    x, y, z = enc(.5, 1)  # coroinha no alto do encosto
+    m.prisma("detalhe", [(-.055, 0), (.055, 0), (.066, -.062), (.030, -.034), (0, -.078), (-.030, -.034), (-.066, -.062)], .014, (0, y - .002, z - .007), eixo="z", ch=.003, seg=1)
+    for dx, dy in ((-.066, .066), (0, .082), (.066, .066)):
+        m.torno("detalhe", [(0, -.010), (.009, -.004), (.009, .004), (0, .010)], (dx, y + dy, z), lados=8, lim=60)
+    for s in (-1, 1):
+        for a, b in (((s * .185, .392, .185), (s * .215, 0, .220)), ((s * .165, .392, -.160), (s * .205, 0, -.225))):
+            perna(m, "pes", a, b, [(0, .026), (.12, .028), (.30, .020), (.80, .012), (.92, .017), (1, .013)], 10)
+    m.exportar()
+
+
 TODOS = [mesa, mesa_quadrada, mesa_madeira, mesa_vidro, mesa_retangular, mesa_oval, mesa_losango, mesa_bistro, mesa_alta,
-         cadeira_madeira, cadeira_colorida, cadeira_fofa, cadeira_aco, cadeira_concha, cadeira_plastico, banqueta, banqueta_aco, booth]
+         cadeira_madeira, cadeira_colorida, cadeira_fofa, cadeira_aco, cadeira_concha, cadeira_plastico, banqueta, banqueta_aco, booth,
+         mesa_familia, mesa_grande, mesa_vip, cadeira_vip]
 if __name__ == "__main__":
     for f in TODOS:
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]:

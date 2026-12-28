@@ -103,6 +103,9 @@ func _process(delta: float) -> void:
 
 ## O que cada cargo faz a cada quadro.
 func _rotina(andando: bool) -> void:
+	if estado in ["turma", "turma_ali"]:
+		_com_a_turma(andando)
+		return
 	if estado in ["indo_anotar", "anotando"]:  # o próprio atendente, ou quem cobre o balcão
 		_anotar(andando)
 		return
@@ -129,7 +132,7 @@ func _atender() -> void:
 	if not _rota.is_empty():
 		return
 	var c: Cliente = loja.cliente_aguardando_anotacao(global_position, true)
-	if c == null and _cobrir_entrega():
+	if c == null and (_receber_turma() or _cobrir_entrega()):
 		return
 	if global_position.distance_to(posto()) > 0.3:
 		_ir(posto(), Callable(), true)
@@ -158,6 +161,8 @@ func _anotar(andando: bool) -> void:
 			_comecar_a_anotar(cliente)
 	elif _tempo <= 0.0:
 		cliente.reservado = false
+		if funcao() != "atendente":  # sem isto parecia fantasma: quem anotou foi um colega cobrindo o balcão
+			Eventos.avisar(Dados.t("gr_colega_anotou", {"quem": nome(), "n": cliente.numero}), "info")
 		loja.anotar_pedido(cliente, "atendente")
 		# simpatia no balcão: quem foi bem atendido espera mais tranquilo
 		cliente.paciencia = minf(cliente.paciencia + cliente.paciencia_max * 0.003 * maxf(Carreira.atributo(dados, "atendimento") - 40.0, 0.0), cliente.paciencia_max)
@@ -170,17 +175,17 @@ func _anotar(andando: bool) -> void:
 # Sem atendente, garçom ou gerente anotam; sem garçom, atendente ou gerente levam o prato. É o que a conta da filial sempre
 # considerou (NegocioRestaurante.capacidade_do_dia soma os dois). O jogador tem a preferência: só vão depois de um tempo sem ninguém ir.
 
-var _viu: Array = [null, null]  # [freguês no balcão, prato na janela] que ele está vendo parado
-var _viu_t: Array = [0.0, 0.0]
+var _viu: Array = [null, null, null]  # [freguês no balcão, prato na janela, turma querendo mesa] que ele está vendo parado
+var _viu_t: Array = [0.0, 0.0, 0.0]
 
 
-func _ninguem_foi(k: int, alvo: Node) -> bool:
+func _ninguem_foi(k: int, alvo: Node, espera := float(Dados.cfg("cobrir_colega_segundos", 12.0))) -> bool:
 	if not is_instance_valid(_viu[k]) or _viu[k] != alvo:
 		_viu[k] = alvo
 		_viu_t[k] = 0.0
 	_viu_t[k] += get_process_delta_time()
 	var perto: bool = loja.jogador != null and loja.retangulo_lote().has_point(Vector2(loja.jogador.global_position.x, loja.jogador.global_position.z))
-	return _viu_t[k] >= float(Dados.cfg("cobrir_colega_segundos", 12.0)) * (1.0 if perto else 0.15)
+	return _viu_t[k] >= espera * (1.0 if perto else 0.15)
 
 
 func _cobrir_balcao() -> bool:
@@ -194,6 +199,37 @@ func _cobrir_balcao() -> bool:
 	var de: Vector3 = (global_position - c.global_position) * Vector3(1, 0, 1)
 	_ir(loja.ponto_livre_perto(c.global_position + (de.normalized() if de.length() > 0.01 else Vector3.BACK) * 0.9), Callable())
 	return true
+
+
+## Turma querendo mesa, ou sentada sem ninguém ter anotado: espera um pouco por você e vai lá (Recepcao).
+func _receber_turma() -> bool:
+	var g: GrupoMesa = loja.recepcao.pra_equipe()
+	if g == null or not _ninguem_foi(2, g.lider(), float((Recepcao.regras()["equipe_s"] as Dictionary).get(funcao(), 10.0))):
+		return false
+	cliente = g.lider()
+	cliente.reservado = true
+	estado = "turma"
+	var de: Vector3 = (global_position - cliente.global_position) * Vector3(1, 0, 1)
+	_ir(loja.ponto_livre_perto(cliente.global_position + (de.normalized() if de.length() > 0.01 else Vector3.BACK) * 1.0), func():
+		_tempo = _tempo_de("tempo_anotar", 1.2)
+		estado = "turma_ali")
+	return true
+
+
+func _com_a_turma(andando: bool) -> void:
+	_rotulo.text = _titulo() + "\n✎"
+	if not _cliente_valido(["grupo"]):
+		_largar_tudo()
+	elif estado == "turma" and not andando and not _ao_chegar.is_valid():
+		_largar_tudo()  # não deu pra chegar lá
+	elif estado == "turma_ali" and _tempo <= 0.0:
+		var g := cliente.turma as GrupoMesa
+		_olhar(cliente.global_position)
+		cliente.reservado = false
+		cliente = null
+		estado = "livre"
+		_viu_t[2] = 0.0
+		loja.recepcao.equipe_atende(g, self)
 
 
 func _cobrir_entrega() -> bool:
@@ -217,7 +253,7 @@ func _servir_mesa(andando: bool) -> void:
 			var l := _proximo_lanche_pronto()
 			if l != null:
 				_buscar_na_janela(l)
-			elif _cobrir_balcao():
+			elif _receber_turma() or _cobrir_balcao():
 				return
 			elif loja.louca_suja_perto(global_position, self) != null:
 				# sem lanche pra levar: recolhe a louça suja das mesas (um clique e vai lavada)
@@ -654,7 +690,7 @@ func _gerenciar(andando: bool) -> void:
 			_ronda -= get_process_delta_time()
 			if andando:
 				return
-			if _ir_repor() or _ir_acalmar() or _cobrir_balcao() or (not loja.tem_funcao("atendente") and _cobrir_entrega()):
+			if _ir_repor() or _ir_acalmar() or _cobrir_balcao() or _receber_turma() or (not loja.tem_funcao("atendente") and _cobrir_entrega()):
 				return
 			if _ronda <= 0.0 and (Jogo.fase == "aberta" or Jogo.fase == "fechando"):
 				_ronda = _rng.randf_range(5.0, 9.0)
@@ -851,7 +887,7 @@ func _olhar(p: Vector3) -> void:
 
 
 func _largar_tudo() -> void:
-	if is_instance_valid(cliente) and estado == "anotando":
+	if is_instance_valid(cliente) and estado in ["anotando", "turma", "turma_ali"]:
 		cliente.reservado = false
 	if is_instance_valid(_pronto_alvo):
 		_pronto_alvo.remove_meta("garcom")

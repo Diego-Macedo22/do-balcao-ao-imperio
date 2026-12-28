@@ -407,6 +407,7 @@
     }
   },
   "moveis": {
+    "mesa_familia": 2, "mesa_grande": 4, "mesa_vip": 5, "cadeira_vip": 5,
     "porta_saloon": 2, "porta_vidro": 2, "maquina_cafe": 2, "booth": 2, "mesa_xadrez": 2, "booth_vermelho": 2, "banqueta_teal": 2, "mesa_redonda": 2, "lousa_cardapio": 2, "placa_bandeira": 2, "parede_tijolo": 2, "pendente_tubo": 2, "pendente_diner": 2, "taca": 2, "vaso_branco": 2, "letreiro_neon": 2,
     "forno_cupula": 3, "bancada_massa": 3, "pilha_caixas_pizza": 3, "mesa_marmore": 3, "placa_pizzaria": 3, "tabua_pizza": 3, "balcao_farinhas": 3, "balanca_antiga": 3, "suporte_pas": 3, "cardapio_luminaria": 3, "varal_luzes": 3, "estufa_salgados": 3, "estufa_carnes": 3, "liquidificador": 3, "tv_parede": 3, "porta_moderna": 3, "mesa_rustica": 3,
     "camera_seguranca": 4, "estacao_embalagem": 4, "porta_correr": 4, "espelho_curvo": 4, "mesa_dupla": 4, "quadro_paisagem": 4, "cadeira_rattan": 4, "estante_nichos": 4,

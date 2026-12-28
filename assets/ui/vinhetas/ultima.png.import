@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://vvyc24s51mfd"
-path="res://.godot/imported/nivel.svg-9680c51cfc19ba97d0eb95869a16bdfa.ctex"
+uid="uid://cmd6k1mrw6dcp"
+path="res://.godot/imported/ultima.png-e4ebc60e2cf6b1a7ddb7648b735f9aa2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/vinhetas/nivel.svg"
-dest_files=["res://.godot/imported/nivel.svg-9680c51cfc19ba97d0eb95869a16bdfa.ctex"]
+source_file="res://assets/ui/vinhetas/ultima.png"
+dest_files=["res://.godot/imported/ultima.png-e4ebc60e2cf6b1a7ddb7648b735f9aa2.ctex"]
 
 [params]
 
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

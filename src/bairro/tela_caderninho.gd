@@ -6,6 +6,7 @@ extends TelaBase
 const RUA := "_rua"
 
 var foco := ""
+var _voltar_pausa := false
 var _lista: VBoxContainer
 var _pagina: VBoxContainer
 var _botoes := {}
@@ -19,6 +20,19 @@ static func conhecidos() -> Array:
 		var db := float(Bairro.pessoa(b)["deve"]) > 0.0
 		return da if da != db else Bairro.vinculo(a) > Bairro.vinculo(b))
 	return ids
+
+
+## Aberto pelo menu de pausa: fechar volta pra ele.
+func vindo_da_pausa() -> TelaCaderninho:
+	_voltar_pausa = true
+	return self
+
+
+func _on_fechar() -> void:
+	if _voltar_pausa and loja != null:
+		loja.abrir_pausa()
+	else:
+		fechar()
 
 
 func montar() -> void:
@@ -133,4 +147,4 @@ static func _palavra(id: String) -> String:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pausa"):
 		get_viewport().set_input_as_handled()
-		fechar()
+		_on_fechar()

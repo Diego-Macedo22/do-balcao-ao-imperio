@@ -80,7 +80,7 @@ static func encaixe(sk: Skeleton3D, osso: String) -> BoneAttachment3D:
 	return preso
 
 
-## O chapéu escolhido no vestiário na cabeça do corpo (sai o boné do uniforme). "" = fica o uniforme.
+## O chapéu escolhido no vestiário na cabeça do corpo. O que vem grudado no modelo sai sempre: "" = cabeça descoberta.
 static func por_chapeu(corpo: Node3D, id: String) -> void:
 	var sks := corpo.find_children("*", "Skeleton3D", true, false)
 	if sks.is_empty() or (sks[0] as Skeleton3D).find_bone("head") < 0:
@@ -93,7 +93,7 @@ static func por_chapeu(corpo: Node3D, id: String) -> void:
 	for nome in ["bone", "chapeu_base", "chapeu_topo"]:
 		var no := corpo.find_child(nome, true, false) as Node3D
 		if no != null:
-			no.visible = id == ""
+			no.visible = false
 	if id == "":
 		return
 	var c := RetratoChef.chapeu(id)

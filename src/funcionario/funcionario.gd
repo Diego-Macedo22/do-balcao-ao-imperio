@@ -1,6 +1,7 @@
 class_name Funcionario
 extends StaticBody3D
-## Cozinheiro(a) contratado(a): anota o pedido e cozinha de verdade, andando pela cozinha:
+## Cozinheiro(a) contratado(a): pega os pedidos já anotados (por você ou pelo atendente) e cozinha de verdade, andando pela cozinha.
+## Anotar não é com ele: só com você longe e ninguém no salão, e aí ele vai até o balcão. Na cozinha:
 ## põe a carne na chapa e o frango/linguiça na frigideira do fogão, vira, tira no ponto, frita o
 ## peixe, corta a batata na bancada e frita se o pedido tiver fritas, monta na
 ## bancada e deixa o lanche na janela de entrega. Quem leva pro cliente é o jogador: o cliente só
@@ -109,6 +110,8 @@ static func montar_corpo(d: Dictionary) -> Node3D:
 			_vestir_bone(corpo, hash(str(d.get("id", d.get("nome", "")))))
 			if Jogo.CORPO_DE.has(str(d["funcao"])):
 				Avental.vestir_cargo(corpo, str(d["funcao"]))
+	if str(d["funcao"]) == "cozinheiro":
+		Acessorios.por_chapeu(corpo, "chef")  # o mesmo do vestiário, no lugar dos dois cilindros que vinham no modelo
 	if str(d["funcao"]) in ["cozinheiro", "garcom"]:
 		_colorir_pescoco(corpo, hash(str(d.get("id", d.get("nome", "")))))
 	Avental.costurar(corpo)
@@ -373,17 +376,22 @@ func _process(delta: float) -> void:
 					_pegar_pedido(anotado)
 					_tentar_cozinhar()
 					return
-				# com atendente na equipe, quem anota é ele
-				var c: Cliente = null if loja.tem_funcao("atendente") else loja.cliente_aguardando_anotacao(Vector3.INF, true)
-				if c != null and (sabe_fazer(c.pedido) or loja.voce_longe()):  # o que ele não sabe fazer fica no quadro, sem trancar a fila
+				# quem anota é você ou o atendente. Com você longe e ninguém no salão, ele vai até o balcão
+				var c: Cliente = loja.cliente_aguardando_anotacao(Vector3.INF, true) if _cobre_o_balcao() else null
+				if c != null:
 					cliente = c
 					cliente.reservado = true
-					estado = "anotando"
-					_tempo = float(funcao_dados.get("tempo_anotar", 1.5)) * _mult_tempo()
-					_rota.clear()
-					_ao_chegar = Callable()
+					estado = "indo_anotar"
+					var de: Vector3 = (global_position - c.global_position) * Vector3(1, 0, 1)
+					_ir(loja.ponto_livre_perto(c.global_position + (de.normalized() if de.length() > 0.01 else Vector3.BACK) * 0.9), func():
+						estado = "anotando"
+						_tempo = float(funcao_dados.get("tempo_anotar", 1.5)) * _mult_tempo())
 				elif not andando:
 					_cuidar_sobras()
+		"indo_anotar":
+			_rotulo.text = _titulo() + "\n✎"
+			if not _cliente_valido(["balcao"]) or (not andando and not _ao_chegar.is_valid()):
+				_largar()
 		"anotando":
 			_rotulo.text = _titulo() + "\n✎"
 			if not _cliente_valido(["balcao"]):
@@ -393,6 +401,7 @@ func _process(delta: float) -> void:
 					loja.anotar_pedido(cliente, "atendente")
 					_largar()
 					return
+				Eventos.avisar(Dados.t("gr_colega_anotou", {"quem": nome(), "n": cliente.numero}), "info")
 				loja.anotar_pedido(cliente, "funcionario")
 				_tentar_cozinhar()
 		"entregando":
@@ -417,6 +426,15 @@ func _process(delta: float) -> void:
 			_rotulo.text = _titulo() + "\nZzz"
 			if _tempo <= 0.0:
 				acordar()
+
+
+## O que está faltando pra ele seguir ("" = nada). O HUD mostra na linha do pedido.
+func faltando() -> String:
+	return _faltou if _faltou != "" else (_falta_no_prato(cliente.pedido) if estado == "sem_estoque" and is_instance_valid(cliente) else "")
+
+
+func _cobre_o_balcao() -> bool:
+	return loja.voce_longe() and not ["atendente", "garcom", "gerente"].any(func(f): return loja.tem_funcao(f))
 
 
 ## Está tocando algum pedido agora? (Loja._fim_do_expediente) Esperando ingrediente ou parado não conta.

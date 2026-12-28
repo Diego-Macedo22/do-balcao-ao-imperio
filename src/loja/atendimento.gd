@@ -105,6 +105,15 @@ func _ready() -> void:
 	_marca.visible = false
 
 
+## Freguês no balcão ou, sem ninguém lá, a turma que espera mesa ou já escolheu.
+func _quem_chama() -> Cliente:
+	var c: Cliente = loja.cliente_aguardando_anotacao()
+	for g: GrupoMesa in loja.recepcao.grupos:
+		if c == null and g.fase in ["esperando", "pedir"] and not g.grande_demais:
+			c = g.lider()
+	return c
+
+
 func _material() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -121,7 +130,7 @@ func _process(delta: float) -> void:
 	var j: Jogador = loja.jogador
 	var de_cima: bool = loja.camera_jogo != null and loja.camera_jogo.mandando()
 	var escolhido := j.alvo as Cliente if j.acao_atual != "" and not j.acao_atual.begins_with("!") else null
-	var c: Cliente = escolhido if escolhido != null else (loja.cliente_aguardando_anotacao() if de_cima else null)
+	var c: Cliente = escolhido if escolhido != null else (_quem_chama() if de_cima else null)
 	_marca.visible = de_cima and c != null and is_instance_valid(c)
 	if not _marca.visible:
 		_de = null

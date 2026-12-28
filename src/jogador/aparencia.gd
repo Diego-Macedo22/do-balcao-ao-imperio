@@ -23,6 +23,7 @@ const CORES := {
 const ORDEM := ["pele", "cabelo", "camisa", "calca", "avental"]
 
 static var _prontos := {}  # chave -> [material do corpo, material da cabeça]
+static var _nuas := {}  # malha da cabeça -> a mesma sem o boné
 static var _cabecas := {}  # malha da cabeça -> malha com os olhos num quadrado só deles
 
 
@@ -58,7 +59,7 @@ static func pintar(corpo: Node3D, id: String, ap: Dictionary) -> void:
 		if mi == null or mi.mesh == null:
 			continue
 		if malha == "head":
-			mi.mesh = _olhos_a_parte(mi.mesh)
+			mi.mesh = _sem_bone(_olhos_a_parte(mi.mesh)) if id == "funcionario_garcom" else _olhos_a_parte(mi.mesh)
 		for s in mi.mesh.get_surface_count():
 			var m := mi.mesh.surface_get_material(s) as StandardMaterial3D
 			if m != null and m.albedo_texture != null and m.albedo_texture.get_width() == 512:
@@ -122,6 +123,37 @@ static func _olhos_a_parte(malha: Mesh) -> Mesh:
 		nova.surface_set_material(s, malha.surface_get_material(s))
 	_cabecas[malha] = nova
 	_cabecas[nova] = nova
+	return nova
+
+
+## O garçom veio com o boné modelado na própria cabeça (o cabelo está inteiro por baixo). No jogador o chapéu é o do vestiário:
+## saem a copa (quadrado 0,1), o emblema (0,3) e a aba preta (3,3, na altura do boné: os olhos ficam mais embaixo).
+static func _sem_bone(malha: Mesh) -> Mesh:
+	if _nuas.has(malha):
+		return _nuas[malha]
+	var nova := ArrayMesh.new()
+	for s in malha.get_surface_count():
+		var arr := malha.surface_get_arrays(s)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		var quadrado := func(i: int) -> Vector2i: return Vector2i(int(uv[i].x * 8.0), int(uv[i].y * 4.0))
+		var pe := INF  # onde o boné começa
+		for i in uv.size():
+			if quadrado.call(i) == Vector2i(0, 1):
+				pe = minf(pe, v[i].y)
+		var fica := PackedInt32Array()
+		for t in range(0, idx.size(), 3):
+			var q: Vector2i = quadrado.call(idx[t])
+			var alto := minf(v[idx[t]].y, minf(v[idx[t + 1]].y, v[idx[t + 2]].y))
+			if q == Vector2i(0, 1) or q == Vector2i(0, 3) or (q == Vector2i(3, 3) and alto > pe - 0.2):
+				continue
+			fica.append_array([idx[t], idx[t + 1], idx[t + 2]])
+		arr[Mesh.ARRAY_INDEX] = fica
+		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		nova.surface_set_material(s, malha.surface_get_material(s))
+	_nuas[malha] = nova
+	_nuas[nova] = nova
 	return nova
 
 

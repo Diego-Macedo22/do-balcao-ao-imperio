@@ -133,7 +133,7 @@ func na_cozinha() -> Array:
 
 # --- A equipe faz e leva -------------------------------------------------------------------------
 
-const ESPERA_VOCE := 25.0  # s: com você na loja, o pedido é seu por um tempo; depois, ou com você longe, a equipe faz
+const ESPERA_VOCE := 6.0  # s: com você na loja, o pedido é seu por um tempo; depois, ou com você longe, a equipe faz
 
 
 ## O freguês do delivery visto pela equipe: um Cliente sem corpo, na calçada do lado do entregador. O cozinheiro faz o pedido
@@ -160,7 +160,7 @@ func pra_cozinheiro(serve: Callable) -> Cliente:
 		var p: Pedido = e["pedido"]
 		if p.responsavel == "funcionario" or not serve.call(p):
 			continue
-		if not loja.voce_longe() and (float(e.get("parado", 0.0)) < ESPERA_VOCE or loja.jogador.segura("lanche") or loja.montagem_aberta()):
+		if not loja.voce_longe() and (float(e.get("parado", 0.0)) < ESPERA_VOCE or p == loja.seu_pedido()):
 			continue
 		return e["cliente"]
 	return null

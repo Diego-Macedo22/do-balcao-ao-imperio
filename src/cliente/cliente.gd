@@ -27,6 +27,7 @@ var _anel: AnelCoracoes  # paciência em corações
 var coracoes := 5
 var fixo: Dictionary = {}  # cliente fixo da Marin (ClientesFixos); vazio = cliente comum
 var turma: Turma = null  # veio em grupo
+var pressa := 1.0  # anda mais rápido (turma seguindo você)
 var critico := false  # o crítico gastronômico do dia (DiaEspecial): avalia rigoroso e mexe na reputação
 var _voz_tocada := false
 var _voz := "medio"  # resmungo da Marin: grave, medio ou agudo (sorteado pelo modelo)
@@ -38,6 +39,7 @@ var _tempo_fala := 0.0
 var _passo := 0.0
 var _corpo: Node3D
 var _modelo_id := ""
+var _visual: Dictionary = {}  # chapéu e óculos de quem veio em grupo (RoupaGrupo)
 var _corpo_sentado: Node3D = null  # modelo sentado da Marin (pose de mesa, animação "comendo")
 var _animador: AnimadorCliente  # gestos: comer, reagir, esperar
 var _animado := false  # o modelo tem esqueleto/animações (senão balança o placeholder)
@@ -95,6 +97,8 @@ func preparar(p_loja: Node, p_numero: int, p_tipo: String, p_pedido: Pedido, rng
 	_corpo = Visuais.modelo("personagem", _modelo_id, "", Vector3(0.6, 1.6, 0.6), {"forma": "capsula", "cor": cor})
 	if fixo.has("familia"):
 		Escola.tingir(_corpo, fixo["familia"])
+	_visual = (turma as GrupoMesa).visual(turma.membros.size()) if turma is GrupoMesa else {}
+	RoupaGrupo.vestir(_corpo, _visual)
 	_animado = Visuais.animar(_corpo, "parado")
 	add_child(_corpo)
 	_animador = AnimadorCliente.new()
@@ -285,6 +289,7 @@ func _mostrar_sentado(sim: bool) -> bool:
 		_corpo_sentado.name = "Sentado"
 		if fixo.has("familia"):
 			Escola.tingir(_corpo_sentado, fixo["familia"])
+		RoupaGrupo.vestir(_corpo_sentado, _visual)
 		add_child(_corpo_sentado)
 		Perspectiva.marcar(_corpo_sentado, Perspectiva.GENTE)
 	_corpo_sentado.position = posicao_sentado(_corpo_sentado, _modelo_id, float(assento.get("altura", 0.45)),
@@ -346,7 +351,7 @@ func comecar_a_comer(lanche: Dictionary) -> bool:
 
 func _andar(delta: float) -> void:
 	var antes := global_position
-	if _perto_do_lugar() and estado in ["esperando", "comendo"]:
+	if _perto_do_lugar() and estado in ["esperando", "comendo", "grupo"]:
 		_sentar()
 		return
 	if _rota.is_empty():
@@ -364,7 +369,7 @@ func _andar(delta: float) -> void:
 		_mover_com_cuidado(_separacao() * delta * 2.0)
 		velocidade_atual = (global_position - antes) / maxf(delta, 0.0001)
 		return
-	var passo := float(dados_tipo.get("velocidade", 1.6)) * delta
+	var passo := float(dados_tipo.get("velocidade", 1.6)) * pressa * delta
 	var elevador: Elevador = loja.elevador_da_rota(self, _rota)
 	if elevador != null:  # chama, espera, entra e sai; a cabine é que leva
 		var andou := elevador.conduzir(self, _rota, passo)
@@ -533,6 +538,8 @@ func _atualizar_paciencia(delta: float) -> void:
 	# atrás de outros clientes na fila a culpa não é do jogador: o tempo pesa bem menos
 	if estado == "fila":
 		ritmo *= float(Dados.clientes.get("ritmo_fila", 0.25))
+	elif estado == "grupo":
+		ritmo *= float((GrupoMesa.regra("ritmo", {}) as Dictionary).get((turma as GrupoMesa).fase, 1.0))
 	ritmo *= float(fixo.get("ritmo_paciencia", 1.0))
 	ritmo *= Conversas.passar_tempo(self, delta)
 	if estado == "saindo":
@@ -596,9 +603,14 @@ func _atualizar_textos(delta: float) -> void:
 			"esperando":
 				_balao.modulate = Color.WHITE
 				_balao.text = "#%d %s" % [numero, pedido.resumo()]
+			"grupo":
+				var g := turma as GrupoMesa
+				_balao.modulate = Color("#FFE58A") if g.vip != "" else Color.WHITE
+				_balao.text = "" if not g.eh_lider(self) or not g.fase in ["esperando", "pedir"] else (Dados.t("gr_fala_pedir") if g.fase == "pedir" \
+					else Dados.t("gr_fala_vip" if g.vip != "" else ("gr_fala_grande" if g.grande_demais else "gr_fala_esperando"), {"n": g.vivos().size()}))
 			_:
 				_balao.text = ""
-	_anel.visible = not (estado == "saindo" or estado == "entrando" or estado == "comendo")
+	_anel.visible = not (estado == "saindo" or estado == "entrando" or estado == "comendo") and (estado != "grupo" or turma.eh_lider(self))
 	if _anel.visible:
 		_anel.mostrar(coracoes, paciencia / maxf(paciencia_max, 0.01), paciencia < 0.0, nota_espera())
 
@@ -651,6 +663,8 @@ func acao(j: Jogador) -> String:
 	if absf(j.global_position.y - global_position.y) > 1.6:
 		return ""  # em outro andar
 	match estado:
+		"grupo":
+			return loja.recepcao.acao(self)
 		"balcao":
 			if pedido.responsavel == "" and chegou() and not reservado:
 				if turma != null and turma.eh_lider(self) and turma.membros.size() > 1:
@@ -668,6 +682,8 @@ func interagir(j: Jogador) -> void:
 	if Bairro.tocou(self, j):
 		return  # virou uma palavrinha: o pedido segue quando ela acaba
 	match estado:
+		"grupo":
+			loja.recepcao.interagir(self, j)
 		"balcao":
 			if pedido.responsavel == "" and chegou() and not reservado:
 				if j.segura("bloquinho"):
@@ -736,9 +752,10 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 		Visuais.tocar("erro_pedido")  # lanche errado
 	var bonus_combo := float(ramo_dados.get("acompanhamentos", {}).get("combo", {}).get("gorjeta", 1.0)) \
 		if bool(avaliacao.get("combo", false)) else 1.0
+	var vip := turma is GrupoMesa and (turma as GrupoMesa).vip != ""
 	bonus_combo *= DiaEspecial.mult_gorjeta(pedido.receita, loja.fracao_do_dia() if loja != null and loja.has_method("fracao_do_dia") else 0.0)
-	pagamento = Pedido.calcular_pagamento(pedido.preco(lanche, ramo_dados), nota_lanche,
-		espera, float(dados_tipo.get("gorjeta_mult", 1.0)) * gorjeta_mult_extra * Embalagens.mult_gorjeta(pedido, lanche) * Jogo.efeito("gorjeta_mult", 1.0) * bonus_combo * pedido.capricho \
+	pagamento = Pedido.calcular_pagamento(pedido.preco(lanche, ramo_dados) * (float(GrupoMesa.regra_vip("preco", 1.0)) if vip else 1.0), nota_lanche,
+		espera, (float(GrupoMesa.regra_vip("gorjeta", 1.0)) if vip else 1.0) * float(dados_tipo.get("gorjeta_mult", 1.0)) * gorjeta_mult_extra * Embalagens.mult_gorjeta(pedido, lanche) * Jogo.efeito("gorjeta_mult", 1.0) * bonus_combo * pedido.capricho \
 			* (Charme.mult_gorjeta(loja.charme_estrelas()) if loja != null and loja.has_method("charme_estrelas") else 1.0) \
 			* _mult_decoracao_local())
 	var caro := Bairro.caro() if not fixo.has("familia") else 0.0
@@ -875,6 +892,8 @@ func sair(chave_fala: String = "") -> void:
 func _sortear_modelo(rng: RandomNumberGenerator) -> String:
 	if not fixo.is_empty():
 		return str(fixo.get("modelo", "cliente_normal"))
+	if turma is GrupoMesa:
+		return str((turma as GrupoMesa).visual(turma.membros.size()).get("modelo", "cliente_normal"))
 	var opcoes := modelos_do_tipo(tipo)
 	return opcoes[rng.randi() % opcoes.size()]
 

@@ -262,7 +262,7 @@ func _montados_na_hora() -> void:
 	for fim in ["", "_vazia"]:
 		_arquivo(TelaComputador.ESTRELA % fim)
 	_dono = "vinheta de troca de dia"
-	for id in ["folhinha", "toldo", "sol"]:
+	for id in ["toldo", "argolas", "manha", "noite"]:
 		_arquivo(TransicaoDia.PASTA % id)
 	_dono = "canal da TV"
 	for id in DecoracaoViva.CANAIS:
