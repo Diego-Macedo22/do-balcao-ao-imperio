@@ -8,7 +8,7 @@ var vida: VidaCidade
 
 
 func provas() -> Array:
-	return [_regras, _desenhar_faixa, _amplia, _obra, _visita, _cheio, _caminhao, _da_rua, _drive_da_rua, _formatos, _equipamentos, _filial]
+	return [_regras, _desenhar_faixa, _amplia, _obra, _visita, _cheio, _caminhao, _da_rua, _outros_ramos, _drive_da_rua, _formatos, _equipamentos, _filial]
 
 
 func _so_loja(nivel := 12) -> GradePatio:
@@ -404,6 +404,39 @@ func _da_rua() -> void:
 			antes.clear()
 			antes.merge(agora))
 	checar(perto[0] > 45.0 and perto[1] > 45.0, "nenhum carro nasce ou some à vista a menos de 45 m (%.0f, %.0f)" % perto)
+
+
+## Nos Correios e nas lojas de prateleira o estacionamento é o mesmo.
+func _outros_ramos() -> void:
+	for ramo: String in ["correios", "roupas"]:
+		Dados.config["cidade"] = {"ligada": true, "perto": 170.0}
+		loja = await nova_loja(ramo, 12)
+		await ate(func(): return loja.pronta and loja.cidade != null and loja.vida != null and loja.vida.ativa(), 40.0)
+		vida = loja.vida
+		Conversas.calado = true
+		loja.jogador.global_position = Vector3(0, 0.1, 11.5)
+		await esperar(0.3)
+		vida.set_process(false)
+		vida.recomecar()
+		var g := loja.patio.grade.estacionamento()
+		checar(g != null and g.vagas().size() > 0, "%s: cabe estacionamento (%d vagas)" % [ramo, g.vagas().size() if g != null else 0])
+		_valer(g)
+		_abrir()
+		for k in 12:
+			if loja.patio.visitas.is_empty():
+				CmdVida.de_carro(loja)
+		loja._proximo_cliente = 9999.0
+		if loja.patio.visitas.is_empty():
+			checar(false, "%s: alguém vem de carro" % ramo)
+			continue
+		var v := loja.patio.visitas[0]
+		var c := v.cliente
+		var bat := {}
+		checar(await _viver(func() -> bool: return v.estado == "dentro" and c.global_position.z < loja.retangulo_lote().end.y - 0.5, 110.0, func(): _batidas(bat)), "%s: veio de carro e entrou na loja (%s, %s)" % [ramo, v.estado, c.estado])
+		c.sair()
+		checar(await _viver(func() -> bool: return loja.patio.visitas.is_empty(), 90.0, func(): _batidas(bat)) and bat.is_empty(), "%s: voltou pro carro e foi embora (%s) %s" % [ramo, v.estado, bat.keys()])
+		loja.queue_free()
+		await get_tree().process_frame
 
 
 # --- Drive-thru ------------------------------------------------------------------------------------------------------------

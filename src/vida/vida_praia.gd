@@ -726,7 +726,7 @@ func _jogar(a: Dictionary, dt: float) -> void:
 			return
 		jogo["toques"] = int(jogo["toques"]) + 1
 		_placar.text = str(jogo["toques"])
-		Visuais.tocar("pop" if ResourceLoader.exists(Visuais.caminho("sfx", "pop")) else "clique", -6.0, minf(0.9 + int(jogo["toques"]) * 0.03, 1.6))
+		Visuais.tocar("bola_quica", -6.0, minf(0.9 + int(jogo["toques"]) * 0.03, 1.6))
 		jogo["pra_voce"] = false
 		_marca.visible = false
 		var pra: Pessoa = a["gente"][_rng.randi() % a["gente"].size()]
