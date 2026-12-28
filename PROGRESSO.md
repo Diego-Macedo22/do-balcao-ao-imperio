@@ -1,6 +1,6 @@
 # Progresso: Simulator Universe
 
-Última atualização: 27/12/2026, versão 0.10.0 (XP, níveis e evolução de cada loja, ver `PROGRESSAO_XP.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
+Última atualização: 27/12/2026, versão 0.10.1 (XP, níveis e evolução de cada loja, ver `PROGRESSAO_XP.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
 
 Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Nada aqui foi visto num celular de verdade; na 0.10.0 o menu abriu num Android emulado.
 
@@ -99,6 +99,16 @@ Vídeos: `tests/video_universo.tscn -- <parte>`, sete partes, jogadas por um rob
   - Como reconhecer: `The caller thread can't call the function propagate_notification()` seguido de `Program crashed with signal 11`. A primeira linha é só efeito da queda e aparece em qualquer queda fora da thread principal; o que confirma é a pilha, com `+539cb88`, `+4462360` e `+4465b55` no Godot 4.8 oficial de Linux.
   - O que fazer: com essa pilha, repetir o teste. Qualquer outra queda precisa ser investigada. Quando o Godot corrigir, atualizar o motor e gerar outro APK.
 - O interior da loja de roupas é verde e latão, e a fachada padrão é rosé.
+
+## Mudou na 0.10.1
+
+Pedido do Diego: mais de 100 h até o nível 25 era demais. O XP total caiu de 845.000 pra 408.000 e as metas dos marcos acompanharam. O jogador misto chega ao 25 em umas 46 h simuladas (36 h só cozinhando, 68 h só administrando). Os níveis baixos quase não mudaram. Quem já joga não perde nível: se o XP dele passa da tabela nova, sobe no próximo ganho.
+
+`tests/medir_balanco` media a filial de prateleira com setores a menos (comparava com o nível da filial, que agora começa em 1). Corrigido: as filiais rendem perto do que rendiam na 0.9.1, e a tabela dos prédios novos foi refeita.
+
+Testes: `tests/rodar.sh` 2454 de 2454 e Dia 0 74/74 nas três câmeras; `teste_progressao` 215; império 206, operação 175, equipe 71, esportes 123, tecnologia 43, geek e roupas 60, Correios 94, começo 369, laboratório 1358, sem falha. Com a máquina cheia, `teste_geek_roupas` vendeu 5 peças numa rodada (pede 6); em cinco repetições sozinhas vendeu de 9 a 16.
+
+Em aberto com o Diego: em que nível fica cada desbloqueio. O que cada nível libera hoje não mudou.
 
 ## Novo na 0.10.0
 

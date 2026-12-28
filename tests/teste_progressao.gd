@@ -601,5 +601,5 @@ func _ritmo_e_perfis() -> void:
 		fim[p] = Jogo.nivel
 	s.free()
 	print("    nível com 20 h: ", fim)
-	checar(fim.values().all(func(n): return n >= 11 and n <= 16), "com 20 h de jogo todo perfil está entre o 11 e o 16")
+	checar(fim.values().all(func(n): return n >= 14 and n <= 20), "com 20 h de jogo todo perfil está entre o 14 e o 20")
 	checar(fim.values().max() - fim.values().min() <= 4, "a distância entre os jeitos de jogar é pequena")

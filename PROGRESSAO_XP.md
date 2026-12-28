@@ -37,7 +37,7 @@ subida é lenta de propósito, alguns níveis pedem metas além do XP e cada ní
 
 - **Só paga o que deu resultado.** O gancho fica no fim da ação: prato entregue e aprovado, compra paga, obra concluída.
 - **Queda no dia.** Cada atividade tem um tanto por dia que vale inteiro (`cheio`); depois vale 40% e depois 10%. Nunca zera e
-  volta no dia seguinte. Quem gosta de limpar continua ganhando, mas varrer sem parar rende uns 13 XP por minuto; o jogo normal rende uns 140.
+  volta no dia seguinte. Quem gosta de limpar continua ganhando, mas varrer sem parar rende uns 13 XP por minuto; o jogo normal rende uns 150.
 - **Único.** Receita, setor, conquista, terreno, lugar da cidade: uma vez por alvo, pra sempre, guardado no save.
 - **Obra paga pelo maior valor que a casa já teve.** Vender e comprar de volta, desfazer ou cancelar não rende. Obra enorme
   paga até um limite por dia (400 + 100 × nível) e o resto entra nos dias seguintes.
@@ -46,18 +46,18 @@ subida é lenta de propósito, alguns níveis pedem metas além do XP e cada ní
 
 ## A curva
 
-XP total pra chegar em cada nível: perto de 300 × (nível − 1)^2,5.
+XP total pra chegar em cada nível: perto de 300 × (nível − 1)^2,27.
 
 | Nível | XP | Nível | XP | Nível | XP |
 |---|---|---|---|---|---|
-| 2 | 300 | 10 | 73.000 | 18 | 355.000 |
-| 3 | 1.700 | 11 | 95.000 | 19 | 410.000 |
-| 4 | 4.700 | 12 | 120.000 | 20 | 470.000 |
-| 5 | 9.600 | 13 | 150.000 | 21 | 535.000 |
-| 6 | 16.800 | 14 | 183.000 | 22 | 605.000 |
-| 7 | 26.500 | 15 | 220.000 | 23 | 680.000 |
-| 8 | 39.000 | 16 | 260.000 | 24 | 760.000 |
-| 9 | 54.500 | 17 | 305.000 | 25 | 845.000 |
+| 2 | 300 | 10 | 44.000 | 18 | 186.000 |
+| 3 | 1.450 | 11 | 56.000 | 19 | 212.000 |
+| 4 | 3.600 | 12 | 69.500 | 20 | 240.000 |
+| 5 | 7.000 | 13 | 84.500 | 21 | 269.000 |
+| 6 | 11.600 | 14 | 101.000 | 22 | 301.000 |
+| 7 | 17.500 | 15 | 120.000 | 23 | 335.000 |
+| 8 | 25.000 | 16 | 140.000 | 24 | 370.000 |
+| 9 | 33.500 | 17 | 162.000 | 25 | 408.000 |
 
 ### Quanto tempo leva (simulado)
 
@@ -65,17 +65,20 @@ XP total pra chegar em cada nível: perto de 300 × (nível − 1)^2,5.
 
 | Jeito de jogar | 2 | 5 | 8 | 10 | 12 | 15 | 20 | 25 | XP/min |
 |---|---|---|---|---|---|---|---|---|---|
-| Misto | 0,2 h | 1,7 h | 4,8 h | 8,4 h | 14 h | 25 h | 55 h | 101 h | 139 |
-| Cozinha | 0,2 h | 2,2 h | 4,4 h | 7,3 h | 11 h | 21 h | 44 h | 81 h | 175 |
-| Limpeza | 0,4 h | 2,5 h | 5,9 h | 9,5 h | 15 h | 26 h | 57 h | 104 h | 135 |
-| Administração | 0,3 h | 2,8 h | 7,0 h | 12 h | 20 h | 36 h | 82 h | mais de 110 h | 95 |
-| Construção e decoração | 0,3 h | 2,5 h | 5,9 h | 9,9 h | 16 h | 30 h | 66 h | mais de 110 h | 117 |
-| Exploração | 0,3 h | 2,3 h | 6,3 h | 13 h | 18 h | 33 h | 70 h | mais de 110 h | 109 |
-| Loja de esportes, misto | 0,3 h | 1,8 h | 4,8 h | 10 h | 14 h | 24 h | 54 h | 99 h | 143 |
-| Correios, misto | 0,3 h | 1,7 h | 4,6 h | 8,1 h | 14 h | 24 h | 54 h | 100 h | 141 |
+| Misto | 0,2 h | 1,6 h | 4,0 h | 5,4 h | 8,0 h | 14 h | 26 h | 46 h | 150 |
+| Cozinha | 0,2 h | 1,3 h | 3,2 h | 4,4 h | 6,4 h | 11 h | 21 h | 36 h | 189 |
+| Limpeza | 0,4 h | 2,1 h | 3,9 h | 5,8 h | 8,6 h | 14 h | 27 h | 47 h | 145 |
+| Administração | 0,3 h | 2,1 h | 4,5 h | 7,2 h | 11 h | 19 h | 38 h | 68 h | 101 |
+| Construção e decoração | 0,3 h | 1,7 h | 4,0 h | 6,1 h | 9,0 h | 15 h | 31 h | 55 h | 124 |
+| Exploração | 0,3 h | 2,5 h | 7,7 h | 10 h | 12 h | 19 h | 37 h | 62 h | 110 |
+| Loja de esportes, misto | 0,3 h | 1,6 h | 3,1 h | 7,0 h | 7,6 h | 13 h | 25 h | 44 h | 155 |
+| Correios, misto | 0,3 h | 1,4 h | 3,2 h | 5,1 h | 7,8 h | 13 h | 26 h | 44 h | 155 |
+
+Na 0.10.0 o misto levava 101 h. O Diego achou demais, e a 0.10.1 cortou o total de XP pela metade (845.000 → 408.000) e as metas junto:
+sem isso, os 200 dias bons do nível 25 segurariam a subida.
 
 Quem abre a loja e não faz nada para no nível 4: sem as metas, não passa do marco do 5. Quem só administra sobe mais devagar por
-hora, mas o dia dele é curto e a equipe trabalha sozinha. Com 20 h de jogo, todos os perfis estão entre o nível 12 e o 14.
+hora, mas o dia dele é curto e a equipe trabalha sozinha. Com 20 h de jogo, os perfis de lanchonete estão entre o nível 15 e o 19.
 
 Repetir uma coisa só, 10 minutos por dia, rende de 3 a 14 XP por minuto (varrer 13, louça 14, comprar caixa 12). Só missões, 78.
 
@@ -89,15 +92,15 @@ níveis pedem só XP. Enquanto a meta não sai, o XP continua entrando e, quando
 
 | Nível | Precisa | Metas (lanchonete) |
 |---|---|---|
-| 5 | 3 de 4 | 60 clientes, 6 pratos diferentes, 20 limpezas, 1 pessoa na equipe |
-| 8 | 3 de 4 | 200 clientes, 10 pratos, 8 dias com nota 4+, 3 na equipe |
-| 10 | 3 de 4 | meta do dia 15 vezes, 5 equipamentos, 1 ampliação, 1 funcionário no nível 3 |
-| 12 | 3 de 5 | 20 dias limpos, 3 estrelas de charme, 2 cursos, 5 missões, 600 clientes |
-| 15 | 4 de 6 | 1.200 clientes, 16 pratos, 45 dias bons, 5 na equipe, 2 ampliações, 120 pratos perfeitos |
-| 18 | 4 de 6 | 80 metas do dia, 6 cursos, 3 veteranos, loja de R$ 20 mil, 12 missões, 60 dias limpos |
-| 20 | 4 de 6 | 2.800 clientes, 22 pratos, charme 4, 110 dias bons, 7 na equipe, 350 perfeitos |
-| 22 | 3 de 5 | 4 veteranos, 10 cursos, 120 dias limpos, loja de R$ 30 mil, 20 missões |
-| 25 | 5 de 7 | 5.000 clientes, 200 dias bons, 180 dias limpos, 5 veteranos, 200 metas, charme 4,5, loja de R$ 40 mil |
+| 5 | 3 de 4 | 50 clientes, 6 pratos diferentes, 20 limpezas, 1 pessoa na equipe |
+| 8 | 3 de 4 | 120 clientes, 8 pratos, 5 dias com nota 4+, 3 na equipe |
+| 10 | 3 de 4 | meta do dia 10 vezes, 3 equipamentos, 1 ampliação, 1 funcionário no nível 3 |
+| 12 | 3 de 5 | 12 dias limpos, 3 estrelas de charme, 2 cursos, 4 missões, 350 clientes |
+| 15 | 4 de 6 | 700 clientes, 16 pratos, 28 dias bons, 5 na equipe, 2 ampliações, 70 pratos perfeitos |
+| 18 | 4 de 6 | 45 metas do dia, 5 cursos, 3 veteranos, loja de R$ 15 mil, 8 missões, 35 dias limpos |
+| 20 | 4 de 6 | 1.400 clientes, 22 pratos, charme 4, 55 dias bons, 7 na equipe, 180 perfeitos |
+| 22 | 3 de 5 | 4 veteranos, 7 cursos, 60 dias limpos, loja de R$ 22 mil, 12 missões |
+| 25 | 5 de 7 | 2.500 clientes, 100 dias bons, 90 dias limpos, 5 veteranos, 100 metas, charme 4,5, loja de R$ 30 mil |
 
 Nos marcos 5, 8, 10, 15 e 20 as lojas de prateleira trocam pratos por produtos vendidos e setores; os Correios, por
 encomendas e serviços. O teste confere, ramo por ramo, que toda meta cabe no que já abriu no nível anterior.
@@ -115,10 +118,10 @@ encomendas e serviços. O teste confere, ramo por ramo, que toda meta cabe no qu
 
 | Porte novo | Lucro por dia simulado | O maior de antes |
 |---|---|---|
-| Imperial | R$ 658 | Palacete, R$ 606 |
-| Torre Tech | R$ 776 | Mega Tech, R$ 480 |
-| Torre Geek | R$ 810 | Megaloja geek, R$ 577 |
-| Magazine | R$ 1.013 | Casa de moda, R$ 854 |
+| Imperial | R$ 645 | Palacete, R$ 619 |
+| Torre Tech | R$ 986 | Mega Tech, R$ 732 |
+| Torre Geek | R$ 759 | Megaloja geek, R$ 638 |
+| Magazine | R$ 1.078 | Casa de moda, R$ 1.002 |
 
 ## XP, nível, reputação e nível de reputação
 
@@ -156,6 +159,8 @@ Quem estava no 15, o máximo antigo, continua no 15, com dez níveis novos pela 
 ## Limites conhecidos
 
 - Quem só administra ganha por minuto pouco mais da metade de quem só cozinha.
+- A tela Recompensas mostra a mesma lista em todo ramo: a loja de esportes vê ingrediente de lanchonete e não vê os próprios setores.
+- Do 10 ao 25 quase tudo que abre é da empresa; os níveis 17, 21, 23 e 24 só dão a vantagem da casa.
 - Os tempos vêm da simulação, não de gente jogando. Vale conferir o ritmo com o jogador de verdade.
 - "Limpezas" e os dias bons e limpos de um save antigo são estimados pelo que ele tinha (louça lavada, dias e metas batidas).
 - Os bônus de nível são pequenos de propósito, pra a filial nova não parecer quebrada do lado da matriz.

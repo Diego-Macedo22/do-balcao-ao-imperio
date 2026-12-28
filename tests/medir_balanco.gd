@@ -59,7 +59,7 @@ static func medir(porte: String, dias: int, sorteios: int) -> Dictionary:
 			Imperio._dentro(Imperio.estado_de(id), func():
 				var setores: Array = Mercadoria.estado()["setores"]
 				for x: String in Mercadoria.dados()["setores"]:
-					if int(Mercadoria.setor(x).get("nivel", 1)) <= Jogo.nivel and not setores.has(x):
+					if int(Mercadoria.setor(x).get("nivel", 1)) <= Jogo.nivel_aqui() and not setores.has(x):
 						setores.append(x)
 				(n as NegocioVarejo).preparar_unidade())
 		for d in dias:

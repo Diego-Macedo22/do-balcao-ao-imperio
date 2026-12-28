@@ -2109,9 +2109,9 @@ func _teste_progressao() -> void:
 		var g := Pedido.gerar(Dados.ramo(Jogo.ramo), rng, Dados.clientes, true, Jogo.receitas_disponiveis())
 		so_basico = so_basico and disp.has(g.receita)
 	checar(so_basico, "cliente só pede o que a loja consegue fazer")
-	checar(Jogo.nivel_de_xp(299) == 1 and Jogo.nivel_de_xp(300) == 2 and Jogo.nivel_de_xp(72999) == 9
-		and Jogo.nivel_de_xp(73000) == 10, "tabela de níveis (300 = nível 2, 73.000 = nível 10)")
-	checar(Jogo.nivel_de_xp(844999) == 24 and Jogo.nivel_de_xp(9999999) == 25, "a tabela vai até o nível 25")
+	checar(Jogo.nivel_de_xp(299) == 1 and Jogo.nivel_de_xp(300) == 2 and Jogo.nivel_de_xp(43999) == 9
+		and Jogo.nivel_de_xp(44000) == 10, "tabela de níveis (300 = nível 2, 44.000 = nível 10)")
+	checar(Jogo.nivel_de_xp(407999) == 24 and Jogo.nivel_de_xp(9999999) == 25, "a tabela vai até o nível 25")
 	Jogo.registrar_atendimento(4.0)
 	checar(Jogo.xp == 20, "cliente nota 4 dá 20 XP (%d)" % Jogo.xp)
 	checar(Jogo.situacao("ingrediente", "bacon") == "bloqueado", "bacon bloqueado no nível 1")
@@ -2128,7 +2128,7 @@ func _teste_progressao() -> void:
 	checar(Jogo.desbloquear("ingrediente", "bacon") and is_equal_approx(Jogo.dinheiro, 420.0)
 		and Jogo.receita_disponivel("x_bacon"), "libera o bacon por R$ 80 e entra o X-Bacon")
 	checar(not Jogo.desbloquear("ingrediente", "bacon"), "não compra duas vezes")
-	Jogo.ganhar_xp(73000)
+	Jogo.ganhar_xp(44000)
 	checar(Jogo.nivel == 4 and Progressao.espera_metas(), "XP de sobra não passa do marco do nível 5 sem as metas dele")
 	Jogo.nivel = 10
 	checar( Jogo.situacao("ingrediente", "frango") == "a_venda"

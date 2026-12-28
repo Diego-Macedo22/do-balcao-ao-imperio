@@ -1,7 +1,7 @@
 {
   "_doc": "Progressão da Marin (DESIGN.md, aprovada pelo Diego). Ao subir de nível, os ingredientes e equipamentos daquele nível ficam à venda no computador (aba Melhorias). em_breve = aparece com cadeado até o jogo ter o que ele precisa. Frango e linguiça vão na frigideira do fogão, o peixe na fritadeira; ficam no congelador, fora das cubas. A fritadeira dupla é móvel do catálogo (dois cestos). Molhos ficam em bisnagas, fora das cubas; o pão fica no cesto, também fora da conta das cubas. moveis: peças do catálogo que só aparecem à venda a partir do nível (a chapa grande do catálogo é a da tabela: 6 lugares).",
-  "_doc_niveis": "XP total que cada nível pede (nível 1 ao 25), perto de 300 × (nível − 1)^2,5. O que dá XP e as metas dos marcos estão em data/evolucao.json. niveis_v1: a tabela de antes, só pra trazer os saves antigos no mesmo nível.",
-  "niveis": [0, 300, 1700, 4700, 9600, 16800, 26500, 39000, 54500, 73000, 95000, 120000, 150000, 183000, 220000, 260000, 305000, 355000, 410000, 470000, 535000, 605000, 680000, 760000, 845000],
+  "_doc_niveis": "XP total que cada nível pede (nível 1 ao 25), perto de 300 × (nível − 1)^2,27. O que dá XP e as metas dos marcos estão em data/evolucao.json. niveis_v1: a tabela de antes, só pra trazer os saves antigos no mesmo nível.",
+  "niveis": [0, 300, 1450, 3600, 7000, 11600, 17500, 25000, 33500, 44000, 56000, 69500, 84500, 101000, 120000, 140000, 162000, 186000, 212000, 240000, 269000, 301000, 335000, 370000, 408000],
   "niveis_v1": [0, 300, 800, 1500, 2500, 4000, 6000, 8500, 11500, 15000, 19000, 24000, 30000, 37000, 45000],
   "meta_atendidos": {
     "base": 6,
