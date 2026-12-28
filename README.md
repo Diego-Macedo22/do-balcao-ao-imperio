@@ -17,7 +17,9 @@ No celular: joystick na esquerda, arrastar na direita para olhar, botão grande 
 
 ### Testar no celular (Android)
 
-No Godot: **Editor → Gerenciar modelos de exportação → Baixar**, configurar o Android SDK/JDK 17 (**Editor → Configurações do editor → Exportar → Android**), depois **Projeto → Exportar → Adicionar → Android** e exportar o `.apk`. Passo a passo oficial: https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html
+**APK de teste pronto:** o GitHub gera e assina o APK sempre com a mesma chave de teste, então a versão nova instala por cima da anterior e o save fica. Baixe em **Releases → APK de teste** (tag `apk-teste`). Ele sai sozinho quando o `export_presets.cfg` muda na `main` (por exemplo, versão nova), ou na hora em **Actions → APK de teste → Run workflow**. A chave fica no segredo `ANDROID_DEBUG_KEYSTORE_BASE64` (apelido `androiddebugkey`, senha `android`); não assine APK de teste com outra chave.
+
+Para exportar no seu computador: no Godot, **Editor → Gerenciar modelos de exportação → Baixar**, configurar o Android SDK/JDK 17 (**Editor → Configurações do editor → Exportar → Android**), depois **Projeto → Exportar → Adicionar → Android** e exportar o `.apk`. Passo a passo oficial: https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html
 
 ## O que tem no protótipo (lanchonete)
 
