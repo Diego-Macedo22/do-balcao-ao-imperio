@@ -317,7 +317,7 @@ func _cliente_do_pedido(numero: int) -> Cliente:
 	for c in loja.esperando:
 		if is_instance_valid(c) and c.numero == numero and c.estado == "esperando":
 			return c
-	return loja.delivery.quem_recebe(numero) if loja.delivery != null else null
+	return loja.quem_recebe_de_fora(numero)
 
 
 func _pegar_da_janela() -> void:
@@ -325,8 +325,8 @@ func _pegar_da_janela() -> void:
 		_largar_tudo()
 		return
 	var numero := int(_pronto_alvo.lanche.get("numero", 0))
-	if _cliente_do_pedido(numero) == null and loja.delivery != null and loja.delivery.tem_pedido(numero):
-		_largar_tudo()  # as motos saíram enquanto ele vinha: o prato espera na janela
+	if _cliente_do_pedido(numero) == null and loja.tem_pedido_de_fora(numero):
+		_largar_tudo()  # as motos saíram (ou o carro ainda não chegou) enquanto ele vinha: o prato espera na janela
 		return
 	_lanche = _pronto_alvo.lanche.duplicate()
 	loja.lanche_pronto_retirado(_pronto_alvo)

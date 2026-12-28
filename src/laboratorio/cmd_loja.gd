@@ -63,6 +63,16 @@ static func comandos(loja: Loja) -> Array:
 				_abrir(loja)
 				if loja.recepcao.chegar_vip(str(k), loja._rng) == null:
 					Eventos.avisar(Dados.t("gr_nao_cabem", {"n": GrupoMesa.regra_vip("perfis", {})[k].size()}), "info")])},
+		{"id": "drive", "cat": "npcs", "icone": "bloquinho", "nome": "lab_drive", "fecha": true, "se": not varejo and loja.drive.ativo(), "acao": func():
+			_abrir(loja)
+			loja.drive.chegar()},
+		{"id": "drive_instalar", "cat": "construcao", "icone": "novo", "nome": "lab_drive_instalar", "fecha": true, "se": not varejo and not loja.drive.tem(), "acao": func():
+			var m := loja.drive.motivo_instalar()
+			if m != "":
+				Eventos.avisar(Dados.t(m), "ruim")
+				return
+			Jogo.dinheiro += DriveThru.preco()
+			loja.drive.instalar(true)},
 		{"id": "encher", "cat": "npcs", "icone": "chapeu_bone", "nome": "lab_encher", "fecha": true, "acao": func():
 			_abrir(loja)
 			for k in maxi(loja.max_clientes() - loja.clientes.size(), 0):

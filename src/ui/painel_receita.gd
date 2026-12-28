@@ -236,7 +236,7 @@ static func no_fogo(ing: String, ponto: String, s: float, tempo: float, margem: 
 static func paciencia_de(l: Loja, p: Pedido) -> float:
 	if l == null or p == null:
 		return -1.0
-	for c in l.clientes:
+	for c in l.clientes + (l.drive.esperando() if p.drive != "" and l.drive != null else []):
 		if is_instance_valid(c) and c.pedido == p:
 			return clampf(c.paciencia / maxf(c.paciencia_max, 0.01), 0.0, 1.0)
 	return -1.0

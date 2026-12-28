@@ -1408,7 +1408,7 @@ static func modelos_de_janela() -> Array:
 
 
 static func _modelos(vale: Callable) -> Array:
-	var r := (Dados.construcao["pecas"] as Dictionary).keys().filter(vale)
+	var r := (Dados.construcao["pecas"] as Dictionary).keys().filter(func(id): return vale.call(id) and not Dados.peca(id).get("unica", false))
 	r.sort_custom(func(a, b): return float(Dados.peca(a).get("preco", 0)) < float(Dados.peca(b).get("preco", 0)))
 	return r
 
@@ -2198,7 +2198,7 @@ func _mostrar_acoes(sim: bool) -> void:
 	var peca := _sel if not plano.existe() and not pincel.existe() else null
 	var so_previa := peca != null and peca.has_meta("provisoria")
 	_bt_cores.visible = peca != null and not so_previa and not Acabamentos.componentes(peca.visual).is_empty()
-	_bt_trocar.visible = peca != null and Paredes.eh_vao(peca.id_peca)
+	_bt_trocar.visible = peca != null and Paredes.eh_vao(peca.id_peca) and not Dados.peca(peca.id_peca).get("unica", false)
 	_bt_girar.visible = peca != null
 	_bt_vender.visible = peca != null and not so_previa
 	if _bt_vender.visible:

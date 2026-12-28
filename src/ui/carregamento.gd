@@ -275,6 +275,12 @@ func _olhar_em_volta(loja: Loja) -> void:
 	(realce.mesh as BoxMesh).size = Vector3.ONE * 0.1
 	realce.material_override = RealceObjeto.material()
 	amostras.add_child(realce)
+	if loja.drive != null and loja.drive.ativo():  # o primeiro carro não pode travar a tela
+		for id: String in CarroDrive.MODELOS:
+			if ResourceLoader.exists(CarroDrive.caminho(id)):
+				var c: Node3D = (load(CarroDrive.caminho(id)) as PackedScene).instantiate()
+				amostras.add_child(c)
+				c.scale = Vector3.ONE * 0.05
 	var lugares: Array = [olho, olho] if is_instance_valid(loja.dia_zero) else [olho]
 	if is_instance_valid(loja.porta):
 		lugares.append(Vector3(loja.porta.global_position.x, olho.y, loja.porta.global_position.z + 2.5))

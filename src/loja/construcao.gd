@@ -388,7 +388,13 @@ func _validar_abertura(xf: Transform3D) -> String:
 		return encaixe["motivo"]
 	if Vector2(encaixe["pos"].x - xf.origin.x, encaixe["pos"].z - xf.origin.z).length() > 0.05:
 		return "motivo_porta_sem_parede"
-	if Paredes.eh_porta(id):
+	if id == DriveThru.ID:
+		if loja.drive.tem() and loja.drive.janela != objeto:
+			return "dt_ja_tem"
+		var m := loja.drive.motivo_lugar(encaixe)
+		if m != "":
+			return m
+	if Paredes.eh_porta(id) or id == DriveThru.ID:
 		culpado = Paredes.na_frente(loja, encaixe, [objeto])
 		if culpado != null:
 			return "motivo_porta_bloqueada"

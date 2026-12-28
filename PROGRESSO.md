@@ -1,6 +1,6 @@
 # Progresso: Simulator Universe
 
-Última atualização: 28/12/2026, versão 0.14.0 (grupos que esperam mesa, salão VIP, cozinheiro que pega o que você anotou, telas de passagem novas e visor do caixa; na 0.13.1, banqueta e provador novos da Duet; na 0.13.0, cada loja com começo, mentor e metas próprios, guarda-roupa, sua porta, janelas, piso por quadradinhos, TVs e ambiente; na 0.12.2, o que travou quem jogou pela primeira vez no celular; na 0.12.1, vó, tio e caixa de pizza da Duet; na 0.12.0, conversas com escolha no balcão e o resto da branch `practical-ptolemy`, ver `SISTEMAS_VIVOS.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
+Última atualização: 28/12/2026, versão 0.15.0 (drive-thru, e grupos só do tamanho das mesas livres; na 0.14.0, grupos que esperam mesa, salão VIP, cozinheiro que pega o que você anotou, telas de passagem novas e visor do caixa; na 0.13.1, banqueta e provador novos da Duet; na 0.13.0, cada loja com começo, mentor e metas próprios, guarda-roupa, sua porta, janelas, piso por quadradinhos, TVs e ambiente; na 0.12.2, o que travou quem jogou pela primeira vez no celular; na 0.12.1, vó, tio e caixa de pizza da Duet; na 0.12.0, conversas com escolha no balcão e o resto da branch `practical-ptolemy`, ver `SISTEMAS_VIVOS.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
 
 Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Só o primeiro dia foi visto num celular de verdade, na 0.10.1 (ver "Problemas conhecidos").
 
@@ -28,6 +28,7 @@ O Demo & Testes grava em `user://laboratorio.json`, nunca no arquivo da carreira
 |---|---|---|---|---|
 | XP, 25 níveis, metas, vantagens e especialidades por loja | x | x | x | `src/core/progressao.gd`, `PROGRESSAO_XP.md` |
 | Correios, o sexto ramo | x | x | x | `src/correios/` |
+| Drive-thru | x | x | x | `src/loja/drive_thru.gd`, `fontes_dados/drive_thru.py` |
 | Arremesso, vassoura e taco | x | x | x | `src/arremesso/` |
 | Ladrões, vigia, câmera, alarme, cofre; Seu Bigode em pessoa | x | x | x | `src/seguranca/` |
 | Fiado, apelidos, amizade, boatos | x | x | x | `src/bairro/` |
@@ -213,6 +214,23 @@ Relato do Diego: com equipe contratada, sair pra longe deixava pedidos sem fazer
 - **Mira travada:** se o cliente ou a peça na mira sumia, `Jogador._atualizar_alvo` falhava a cada quadro e o jogador não tocava em mais nada até desviar o olhar. `Jogador.alvo` agora nunca devolve quem já sumiu.
 - **Pedido sem dono** volta pro quadro (`Loja._acudir_pedidos`).
 - **Fim do dia:** com você longe, quem não tem mais como ser atendido desiste; com você na loja ninguém é dispensado, e a porta oferece "Fechar assim mesmo", com confirmação. O entregador faz hora extra se tem pedido na cozinha.
+
+## Drive-thru, e grupos do tamanho da mesa (0.15.0)
+
+Pedido do Diego de 28/12. Conferido no computador; nada no celular ainda.
+
+- **Grupos.** Só chega grupo que cabe numa mesa inteira livre naquela hora: se as mesas são de 4, no máximo 4 pessoas; com mesa de 6 ou 8 livre, até 6 ou 8; sem mesa livre, nenhum. A mesa fica guardada enquanto eles andam até ela, e freguês sozinho não senta nela. Turma VIP segue a mesa VIP do mesmo jeito.
+- **Drive-thru.** Nas lojas com cozinha, nível 4, R$ 1.500: computador → Reforma. A janela já vem instalada na melhor parede livre (dos lados ou de trás), e a Obra muda ela de lugar ou vende. Aparecem a pista em volta da loja, a placa na calçada e o totem.
+  - **O carro** entra pela direita, pede no totem, espera na janela, paga e sai. Fila só do tamanho que cabe fora da rua. Ele para e buzina se você estiver na frente e espera o caminhão da entrega.
+  - **Você** atende o interfone na janela (`E`), faz o pedido e entrega por ela; o dinheiro fica na prateleira. A comanda diz a cor do carro. Sem carro, a mesma janela abre e fecha o drive-thru.
+  - **A equipe** atende pelo fone depois de uns segundos (atendente 4, garçom 7, gerente 8), o cozinheiro pega os carros na ordem de chegada junto com o salão e quem serve as mesas entrega. Com equipe completa e você fora, em três dias simulados foram 4 carros por dia, nenhum perdido, 27 atendidos no total.
+  - Quem espera demais vai embora e conta como freguês perdido. Chuva e hora de movimento trazem mais carros. Nada de carro no Dia 0, nas aulas e no tutorial.
+  - Na filial cabe até a primeira ampliação; na maior, a loja encosta nos vizinhos e o computador avisa antes.
+- **Onde:** `src/loja/drive_thru.gd` (regras), `pista_drive.gd` (caminho e desenho), `carro_drive.gd`, `janela_drive.gd`; números em `config.json` → `drive`; textos e catálogo em `fontes_dados/drive_thru.py`; modelos em `fontes_blender/estudio/drive_thru.py` (três carros em sete cores, totem e placa). No Mods: "Instalar o drive-thru" e "Carro no drive-thru".
+
+Teste: `tests/teste_drive.tscn -- <prova>`. Fotos: `tests/prints_ramos.tscn -- <pasta> drive lanchonete [ampliação] [terreno]`.
+
+Rodada de 28/12: `tests/rodar.sh` 2456/2456 e Dia 0 74/74 nas três câmeras; `teste_drive` 77, `teste_grupos` 81, `teste_sem_voce` (todos os casos, com dois novos de drive-thru), `teste_primeiro_dia` 87, `teste_laboratorio` 1376, `teste_ramos` 326, `teste_obra` 308, `teste_colegas` 80, `teste_equipe` 71, `teste_embalagem` 64 e `teste_janela` 39 sem falha.
 
 ## Grupos, VIP e telas de passagem (0.14.0)
 

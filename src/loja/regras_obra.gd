@@ -23,6 +23,8 @@ static func motivo_uso(loja: Loja, o: ObjetoLoja) -> String:
 		return "obra_uso_escada"
 	if not loja_viva(loja):
 		return ""
+	if o is JanelaDrive and loja.drive != null and not loja.drive.ocioso():
+		return "obra_uso_cliente"
 	for c in loja.clientes:
 		if is_instance_valid(c) and not c.assento.is_empty() and (c.assento.get("obj") == o or c.assento.get("mesa") == o):
 			return "obra_uso_cliente"

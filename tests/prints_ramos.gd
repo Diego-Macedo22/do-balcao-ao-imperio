@@ -304,3 +304,77 @@ func bancada() -> void:
 	await foto("provador_fundo")
 	olhar(p.to_global(Vector3(-1.2, 1.6, 2.2)), p.to_global(Vector3(0, 1.0, 0)))
 	await foto("provador_frente")
+
+
+## Drive-thru: de cima, da rua, a janela por fora e por dentro, a comanda e o cartão do computador. `-- <pasta> drive <ramo> [ampliação] [terreno]`
+func drive() -> void:
+	var a := OS.get_cmdline_user_args()
+	Dados.config["cidade"] = {"ligada": true, "perto": 170.0}
+	Dados.config["tutorial"] = false
+	Dados.config["cartao_receita_nova"] = false
+	Jogo.novo_jogo("mina", false, ramo, {"preparo": "pronta"})
+	Jogo.dinheiro = 99999
+	Jogo.xp = Jogo.xp_do_nivel(12)
+	Jogo.nivel = 12
+	Jogo.dia = 6
+	Jogo.funcionarios.clear()
+	if a.size() > 3 and int(a[3]) > 0:
+		Jogo.layout = Jogo.layout_ampliado(int(a[3]))
+	if a.size() > 4:
+		Cidade.definir_origem(a[4])
+	loja = Negocio.atual().criar_loja()
+	add_child(loja)
+	await esperar(2.5)
+	print("instala: ", loja.drive.instalar(), " ", loja.drive.motivo_instalar(), " ", loja.drive.janela.position if loja.drive.tem() else "")
+	loja.abrir_loja()
+	loja._proximo_cliente = 9999.0
+	loja.hud.visible = false
+	var d := loja.drive
+	var j := d.janela
+	var f := j.pra_fora()
+	loja.jogador.global_position = j.ponto_dentro() - f * 0.4 + Vector3(0, 0.05, 0)
+	loja.jogador.rotation.y = atan2(-f.x, -f.z)
+	d.chegar()
+	await esperar(16.0)
+	d.chegar()
+	d._proximo = 9999.0
+	olhar(j.global_position + f * 5.5 + Vector3(0, 2.4, 0) - d.pista.direcao(d.s_janela) * 6.0, j.global_position + Vector3(0, 0.9, 0) - d.pista.direcao(d.s_janela) * 2.0)
+	await foto("drive_totem" + str(a.slice(3)))
+	if a.size() > 3:
+		olhar(Vector3(0, 30, 8), Vector3(0, 0, 3))
+		await foto("drive_cima" + str(a.slice(3)))
+		return
+	print([d.carros.map(func(c): return [c.estado, c.s]), d.s_totem, d.s_janela])
+	loja.jogador.visible = false
+	loja.hud.visible = true
+	cam.global_position = loja.jogador.global_position + Vector3(0, 1.55, 0) - f * 0.7
+	cam.look_at(j.global_position + Vector3(0, 1.45, 0))
+	cam.make_current()
+	await foto("drive_interfone")
+	d.anotar(d.no_totem(), "jogador")
+	await esperar(8.0)
+	await foto("drive_dentro")
+	loja.hud.visible = false
+	olhar(j.global_position + f * 4.2 + Vector3(0, 1.7, 0) + d.pista.direcao(d.s_janela) * 2.6, j.global_position + Vector3(0, 1.0, 0))
+	await foto("drive_janela")
+	olhar(j.global_position + f * 0.1 + Vector3(0, 1.75, 0), j.global_position + f * 2.0 + Vector3(0, 0.85, 0))
+	await foto("drive_motorista")
+	olhar(j.global_position - f * 1.8 + Vector3(0, 1.8, 0), j.global_position + Vector3(0, 1.8, 0))
+	await foto("drive_interfone2")
+	olhar(Vector3(0, 30, 8), Vector3(0, 0, 3))
+	await foto("drive_cima")
+	olhar(Vector3(16, 4, 24), Vector3(8, 0.5, 8))
+	await foto("drive_rua")
+	olhar(Vector3(-13, 5, -13), Vector3(0, 0.5, -3))
+	await foto("drive_fundo")
+	loja.hud.visible = true
+	loja.abrir_computador("reforma")
+	await esperar(0.8)
+	await foto("drive_pc_tem")
+	loja.fechar_tela()
+	loja.remover_objeto(j) if loja.has_method("remover_objeto") else j.queue_free()
+	loja.pecas.erase(j)
+	d.atualizar()
+	loja.abrir_computador("reforma")
+	await esperar(0.8)
+	await foto("drive_pc")
