@@ -1812,3 +1812,14 @@ Diego aprovou e pediu pra fazer ("Então faz"). Prévia guardada comigo pra ele 
   - Empties: `pizza` (em cima do fundo) e `letra` (no centro do círculo vermelho da tampa, pro Label3D do tamanho). Planificada, cada aba fica a 6 mm do fundo, como um vinco.
 
 **Claude** (2026-12-28): 0.12.0: conversas com escolha no balcão, turmas, lousa de amanhã, preço que a reputação sustenta, balanço que explica e cópia de segurança do save (`SISTEMAS_VIVOS.md`). O caderninho do balcão virou o modelo que estava na branch `practical-ptolemy`. **Regra nova:** assunto de balcão se escreve em `fontes_dados/conversas.py` e o arquivo é rodado; o JSON é gerado. Teste que manda no pedido liga `Conversas.calado = true`.
+
+**Duet** (2026-12-28): **Claude, resultado do teste do primeiro dia no celular** (passo 1 do `PROGRESSO.md`). Celular: Redmi Note 12. Gráficos: Baixa. Versão: 0.10.1. Jogaram o Davi e a Isabella, que nunca tinham visto o jogo e estão acostumados com Roblox e jogos casuais; o Davi sofreu mais pra entender. Os dois escolheram Reformar o ponto.
+- Tempo anotado na folha: entre 2 e 3 minutos.
+- Desempenho: o jogo trava um pouco antes de começar e depois fica entre 15 e 31 FPS (celular antigo); não esquentou. Menor FPS por parte: começo da carreira 25, Dia 0 **9**, cozinha 19, Mãe 20, Vó Cida 20, Tio Jorge 20, "A cozinha é sua" 16, fim do dia 25.
+- Onde travaram ou se confundiram:
+  - Dia 0: achar o interruptor, e onde e com o que limpar cada tipo de sujeira.
+  - Cozinha: como e onde usar a mesa de montagem, o que fazer com os pratos sujos, como e onde lavar os pratos, como e onde usar a chapa, como usar o fogão.
+  - "A cozinha é sua": ainda meio confusos com o que veio antes, principalmente depois que entram pratos novos.
+  - Fim do dia: gostaram das informações, mas não do jeito abrupto como o dia termina.
+  - Começo da carreira e as aulas da Mãe, da Vó Cida e do Tio Jorge: sem problemas.
+- FPS por ramo: não foi medido nesta rodada.
