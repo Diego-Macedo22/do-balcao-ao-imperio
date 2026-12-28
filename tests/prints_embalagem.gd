@@ -29,6 +29,10 @@ func _ready() -> void:
 		CmdEmbalagem.na_mao(loja, CmdEmbalagem.pizza("g"))
 		await _foto("jogador_pizza_g")
 		est._na_pilha(j, "caixa_g")
+		await esperar(0.1)
+		get_tree().paused = true  # no meio da dobra
+		await _foto("caixa_g_dobrando")
+		get_tree().paused = false
 		await _foto("caixa_g_aberta")
 		est.interagir(j)
 		await _foto("caixa_g_fechada")

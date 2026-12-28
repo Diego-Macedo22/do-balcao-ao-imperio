@@ -1,6 +1,6 @@
 # Progresso: Simulator Universe
 
-Última atualização: 28/12/2026, versão 0.12.0 (conversas com escolha no balcão e o resto da branch `practical-ptolemy`, ver `SISTEMAS_VIVOS.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
+Última atualização: 28/12/2026, versão 0.12.1 (vó, tio e caixa de pizza da Duet no jogo; na 0.12.0, conversas com escolha no balcão e o resto da branch `practical-ptolemy`, ver `SISTEMAS_VIVOS.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
 
 Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Nada aqui foi visto num celular de verdade; na 0.10.0 o menu abriu num Android emulado.
 

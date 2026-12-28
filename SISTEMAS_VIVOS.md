@@ -87,7 +87,7 @@ Nada foi fundido automaticamente e a branch continua intacta.
 
 - Só começa quando você monta o **Balcão de Embalagem** (computador, Cozinha, nível 4). Sem ele a loja funciona como sempre.
 - **Pizza P, M ou G:** o freguês diz o tamanho e você escolhe a massa. Abrir, molhar, cortar e assar acompanham o tamanho.
-- **Passo a passo:** mirar na pilha abre a caixa e põe a comida dentro, depois fechar e levar. Pizza maior que a caixa só entra **dobrada**, e o freguês repara. Caixa grande demais: a pizza escorrega.
+- **Passo a passo:** mirar na pilha abre a caixa (as abas se dobram sozinhas, modelo da Duet) e põe a comida dentro, depois fechar e levar. Pizza maior que a caixa só entra **dobrada**, e o freguês repara. Caixa grande demais: a pizza escorrega.
 - **Outras comidas:** caixinha (só o lanche), saco (lanche com acompanhamento), pote (pratos do Chef).
 - **Quem pede pra viagem** não ocupa mesa e sai com o pacote nas mãos. A moto passa a levar tudo embalado. A equipe embala o que ela mesma faz.
 - **Nota:** sem embalagem −1; aberta −0,6; dobrada −1,6; tamanho menor −1 por tamanho. Certinho rende gorjeta maior e a taxa da embalagem.

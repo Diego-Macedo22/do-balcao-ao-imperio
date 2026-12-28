@@ -679,3 +679,43 @@ func p_conversas() -> void:
 	m.call("_confirmar_novo", (m.get("_menu") as Node).get_parent())
 	await esperar(0.6)
 	await foto("cv_novo")
+
+
+## Vó e tio (modelos da Duet): de pé no balcão, de lado, e sentados comendo.
+func p_familia() -> void:
+	if Jogo.fase != "aberta":
+		loja.abrir_loja()
+	loja._proximo_cliente = 9999.0
+	loja.hud.visible = false
+	var cam := Camera3D.new()
+	cam.fov = 45
+	loja.add_child(cam)
+	var x := -0.8
+	for id in ["vo", "tio"]:
+		var c := loja._entrar(Escola.pedido(id), "normal", Escola.pessoa(id))
+		c.process_mode = Node.PROCESS_MODE_DISABLED
+		c.global_position = Vector3(x, 0.05, 2.0)
+		c.rotation.y = PI  # de frente pra câmera
+		x += 1.6
+	cam.global_position = Vector3(0, 1.3, 5.2)
+	cam.look_at(Vector3(0, 0.75, 2.0))
+	cam.current = true
+	await esperar(3.5)
+	await foto("fam_frente")
+	cam.global_position = Vector3(2.6, 1.6, 4.2)
+	cam.look_at(Vector3(0, 0.75, 2.0))
+	await foto("fam_lado")
+	for c: Cliente in loja.clientes:
+		c.estado = "esperando"
+		print(c.fixo["familia"], " reservou ", loja.reservar_assento(c))
+		c.global_position = c.assento["pos"]
+		c._sentar()
+		await esperar(0.3)
+		print("  sentado ", c.sentado, " modelo ", c._corpo_sentado)
+		var alvo := c.global_position + Vector3.UP * 0.75
+		for outro: Cliente in loja.clientes:
+			outro.visible = outro == c
+		var meio := Vector3(0, alvo.y, 1.5) - alvo  # sempre do lado do salão, nunca de dentro da parede
+		cam.global_position = alvo + meio.normalized() * 1.9 + Vector3.UP * 0.6
+		cam.look_at(alvo)
+		await foto("fam_mesa_" + str(c.fixo["familia"]))

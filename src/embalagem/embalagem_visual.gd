@@ -1,7 +1,7 @@
 class_name EmbalagemVisual
 extends RefCounted
-## As embalagens desenhadas em código: caixa de pizza (três tamanhos, tampa com dobradiça), caixinha de lanche, saco de papel e
-## pote com tampa. Origem no centro do fundo, frente em +Z. A tampa é o nó "Tampa": fechada = rotation.x 0, aberta = -ABRE.
+## As embalagens: caixa de pizza (modelo da Duet, três tamanhos) e, desenhados em código, caixinha de lanche, saco de papel e
+## pote com tampa. Origem no centro do fundo, frente em +Z. A tampa (ver `tampa`): fechada = rotation.x 0, aberta = -ABRE.
 
 const KRAFT := Color("#C99A5F")
 const KRAFT_CLARO := Color("#E3C08C")
@@ -9,7 +9,6 @@ const PAPEL := Color("#F7EFE0")
 const FAIXA := Color("#C9402F")
 const FILME := Color("#EFE8DA")
 const ABRE := 1.95
-const PAREDE := 0.052  # altura da caixa de pizza
 const FINO := 0.006
 
 static var _mats := {}
@@ -78,25 +77,37 @@ static func criar(id: String, aberta := false) -> Node3D:
 
 
 static func tampa(v: Node3D) -> Node3D:
-	return v.get_node_or_null("Tampa") as Node3D
+	var c := v.get_node_or_null("Caixa")
+	return c.find_child("Tampa", true, false) as Node3D if c != null else v.get_node_or_null("Tampa") as Node3D
 
 
+## A caixa da Duet, em partes que dobram no vinco: fundo, aba_1 (frente), aba_2 (direita), aba_3 (trás, com a tampa) e aba_4.
 static func _pizza(r: Node3D, id: String) -> void:
-	var l := float(Embalagens.tipo(id)["dentro"]) + 0.012
-	_bloco(r, Vector3(l, FINO, l), Vector3(0, FINO / 2.0, 0), KRAFT_CLARO)
-	for s: float in [-1.0, 1.0]:
-		_bloco(r, Vector3(FINO, PAREDE, l), Vector3(s * l / 2.0, PAREDE / 2.0, 0), KRAFT)
-		_bloco(r, Vector3(l, PAREDE, FINO), Vector3(0, PAREDE / 2.0, s * l / 2.0), KRAFT)
-	var t := Node3D.new()
+	var c := Visuais.modelo("pizzaria", "caixa_pizza_" + id.trim_prefix("caixa_"), "", Vector3.ONE * 0.3, {"cru": true})
+	c.name = "Caixa"
+	r.add_child(c)
+	var t := c.find_child("tampa", true, false) as Node3D
+	if t == null:
+		return  # sem o modelo: fica o provisório, sem tampa que abre
 	t.name = "Tampa"
-	t.position = Vector3(0, PAREDE, -l / 2.0)
-	r.add_child(t)
-	_bloco(t, Vector3(l + 0.012, FINO, l + 0.012), Vector3(0, FINO / 2.0, l / 2.0), KRAFT)
-	_bloco(t, Vector3(l + 0.012, 0.028, FINO), Vector3(0, -0.011, l + 0.007), KRAFT)  # aba da frente
-	# o desenho da tampa: faixa e um pratão com a letra do tamanho
-	_bloco(t, Vector3(l + 0.013, 0.002, l * 0.13), Vector3(0, FINO + 0.001, l * 0.86), FAIXA)
-	_tubo(t, l * 0.28, l * 0.28, 0.003, Vector3(0, FINO + 0.0012, l * 0.44), FAIXA)
-	_letra(t, Embalagens.letra(id.trim_prefix("caixa_")), Vector3(0, FINO + 0.0045, l * 0.44), l * 0.42, Vector3(-PI / 2.0, 0, 0))
+	var l := float(Embalagens.tipo(id)["dentro"]) + 0.012
+	_letra(t, Embalagens.letra(id.trim_prefix("caixa_")), (t.find_child("letra", true, false) as Node3D).position + Vector3.UP * 0.003, l * 0.42, Vector3(-PI / 2.0, 0, 0))
+
+
+## Sai da pilha aberta no chão e sobe aba por aba (só a caixa de pizza). As dobras: frente +90°, direita -90°, esquerda +90°.
+static func dobrar(v: Node3D) -> void:
+	var c := v.get_node_or_null("Caixa")
+	if c == null:
+		return
+	var tw := v.create_tween().set_parallel()
+	var espera := 0.0
+	for d: Array in [["aba_2", "z", -PI / 2.0], ["aba_4", "z", PI / 2.0], ["aba_1", "x", PI / 2.0]]:
+		var a := c.find_child(d[0], true, false) as Node3D
+		if a == null:
+			continue
+		a.rotation[d[1]] = d[2]
+		tw.tween_property(a, "rotation:" + str(d[1]), 0.0, 0.16).set_delay(espera).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		espera += 0.07
 
 
 static func _caixinha(r: Node3D) -> void:

@@ -158,6 +158,9 @@ func abrir(k: String, paga := true) -> void:
 	add_child(_visual)
 	Visuais.tocar("caixa_abre", -4.0)
 	var t := EmbalagemVisual.tampa(_visual)
+	if k.begins_with("caixa_"):
+		EmbalagemVisual.dobrar(_visual)
+		return
 	_visual.scale = Vector3(1, 0.08, 1)
 	var tw := _visual.create_tween()
 	tw.tween_property(_visual, "scale", Vector3.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -232,6 +235,7 @@ func guardar(item: Dictionary) -> bool:
 	lanche = item
 	fechada = false
 	_redesenhar()
+	EmbalagemVisual.dobrar(_visual)  # as abas sobem em volta da pizza
 	var c := _visual.get_node("Comida") as Node3D
 	var y := c.position.y
 	c.position.y = y + 0.2

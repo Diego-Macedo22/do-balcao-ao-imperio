@@ -76,6 +76,16 @@ func _ready() -> void:
 # --- As contas, sem loja -----------------------------------------------------------------------------
 
 func _contas() -> void:
+	for id in ["vo", "tio"]:  # corpo próprio, em pé e sentado, com a paleta dele (nada de repintar)
+		var m := str(Escola.pessoa(id)["modelo"])
+		checar(m == "familia_" + id and not Escola.visita(id).has("tinta"), "%s usa o modelo da família" % id)
+		var em_pe := Visuais.modelo("personagem", m, "", Vector3.ONE)
+		var sentado := Visuais.modelo("personagem_sentado", m, "", Vector3.ONE)
+		var ap := em_pe.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		checar(ap != null and ap.has_animation("walk") and ap.has_animation("idle"), "%s anda e fica parado" % id)
+		checar(sentado.find_child("AnimationPlayer", true, false) != null and not em_pe.find_children("*", "Skeleton3D", true, false).is_empty(), "%s senta e come" % id)
+		em_pe.free()
+		sentado.free()
 	Jogo.novo_jogo("mina")
 	checar(is_equal_approx(Ritmo.experiencia(), 1.0) and is_equal_approx(Ritmo.calma(), 1.0), "fora da escola: ritmo cheio (save antigo não muda)")
 	Escola.matricular()
