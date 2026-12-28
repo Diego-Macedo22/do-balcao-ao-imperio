@@ -1,0 +1,37 @@
+{
+ "popular": {
+  "larg": 1.5,
+  "alt": 1.4,
+  "comp": 2.9
+ },
+ "seda": {
+  "larg": 1.55,
+  "alt": 1.4,
+  "comp": 3.45
+ },
+ "suv": {
+  "larg": 1.65,
+  "alt": 1.7,
+  "comp": 3.5
+ },
+ "van": {
+  "larg": 1.65,
+  "alt": 1.95,
+  "comp": 3.75
+ },
+ "picape": {
+  "larg": 1.65,
+  "alt": 1.6,
+  "comp": 3.8
+ },
+ "bau": {
+  "larg": 1.72,
+  "alt": 2.2,
+  "comp": 4.25
+ },
+ "taxi": {
+  "larg": 1.55,
+  "alt": 1.52,
+  "comp": 3.45
+ }
+}

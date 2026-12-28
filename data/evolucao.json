@@ -77,6 +77,8 @@
 
 		"missao": {"cat": "mundo", "xp": 0, "cheio": 6},
 		"evento_cidade": {"cat": "mundo", "xp": 90, "cheio": 4},
+		"altinha": {"cat": "mundo", "xp": 12, "cheio": 2},
+		"convite_praia": {"cat": "mundo", "xp": 10, "cheio": 3},
 		"figurinha": {"cat": "mundo", "xp": 40, "unico": true},
 		"lugar_novo": {"cat": "mundo", "xp": 60, "unico": true},
 		"arremesso": {"cat": "mundo", "xp": 2, "cheio": 6},

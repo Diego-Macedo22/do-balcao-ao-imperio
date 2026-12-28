@@ -354,6 +354,8 @@ func _novo_cliente() -> void:
 	add_child(c)
 	c.preparar(self, _numero_cliente, "apressado" if p["expresso"] else "normal", Pedido.new(), _rng)
 	c.global_position = nascer + Vector3(_rng.randf_range(-2, 2), 0, 0)
+	if vida != null:
+		vida.fregueses.trazer(c)
 	clientes.append(c)
 	c.trazer(motivo, p, Fregues.sortear(_rng))
 	c.paciencia_max *= Charme.mult_paciencia(charme_estrelas()) * Ambiente.mult_paciencia(self) * Ritmo.mult_paciencia()

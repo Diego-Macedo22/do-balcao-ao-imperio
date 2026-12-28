@@ -182,6 +182,8 @@ func _novo_cliente() -> void:
 	var p := Pedido.new()
 	c.preparar(self, _numero_cliente, "apressado" if _rng.randf() < 0.2 else ("exigente" if _rng.randf() < 0.2 else "normal"), p, _rng)
 	c.global_position = nascer + Vector3(_rng.randf_range(-2, 2), 0, 0)
+	if vida != null:
+		vida.fregueses.trazer(c)
 	clientes.append(c)
 	var f := Fregues.sortear(_rng)
 	if proximo_perfil != "":
@@ -200,11 +202,13 @@ func _encher(n: int) -> void:
 	await get_tree().physics_frame
 	if not is_inside_tree() or Jogo.fase != "aberta":
 		return
+	sem_rua = true
 	for k in mini(n, max_clientes()):
 		_novo_cliente()
 		var c: ClienteVarejo = clientes[-1]
 		c.proximo()
 		c.ja_estava(_rng)
+	sem_rua = false
 
 
 ## Quem está com a sacola ou esperando ajuda fica com a equipe; a mercadoria volta pro lugar em guardar_soltos.

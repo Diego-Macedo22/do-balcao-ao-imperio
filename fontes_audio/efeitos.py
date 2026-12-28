@@ -652,6 +652,34 @@ def buzina(r, v):
     return x * curva(0.46, (0, 0), (0.015, 1), (0.11, 1), (0.13, 0), (0.18, 0), (0.195, 1), (0.42, 0.9), (0.46, 0))
 
 
+def latido(r, v):
+    """Dois "au" de cachorro médio: a garganta sobe e cai depressa, com o sopro por cima."""
+    x = np.zeros(n_de(0.62))
+    base = (330, 290, 390)[v % 3]
+    for t0, g in ((0.0, 1.0), (0.27 + 0.03 * v, 0.8)):
+        d = 0.17
+        t = tempo(d)
+        f = base * (0.72 + 0.62 * np.sin(np.pi * np.clip(t / d, 0, 1) ** 0.6))
+        fase = 2 * np.pi * np.cumsum(f) / SR
+        voz = sum(np.sin(k * fase) / k ** 0.75 * np.exp(-(((k * base * 1.2) - 950) / 900) ** 2) for k in range(1, 12))
+        a = (voz + ruido(r, d, 500, 2600, 1) * 1.1) * curva(d, (0, 0), (0.012, 1), (0.07, 0.8), (d, 0))
+        k = n_de(t0)
+        x[k:k + len(a)] += a[: len(x) - k] * g
+    return x
+
+
+def miado(r, v):
+    """"Miau": a boca abre (o formante sobe) e fecha, com a voz tremendo de leve."""
+    d = 0.62 + 0.12 * v
+    t = tempo(d)
+    u = t / d
+    f = (560 + 60 * v) * (0.86 + 0.34 * np.sin(np.pi * u ** 0.7)) * (1 + 0.012 * np.sin(2 * np.pi * 7 * t))
+    fase = 2 * np.pi * np.cumsum(f) / SR
+    boca = 700 + 1500 * np.sin(np.pi * np.clip(u * 1.1, 0, 1)) ** 1.5
+    x = sum(np.sin(k * fase) / k ** 0.5 * np.exp(-((k * f - boca) / 620) ** 2) for k in range(1, 9))
+    return (x + ruido(r, d, 900, 4000, 1) * 0.08) * curva(d, (0, 0), (0.07, 0.9), (d * 0.55, 1), (d, 0))
+
+
 # === Laços em anel: tudo que passa do fim entra pelo começo, então não existe emenda ==================================
 
 def _anel_ruido(r, dur, lo, hi, ordem=1):
@@ -1193,6 +1221,7 @@ SONS = {
     "moto_chegando": (moto_chegando, 1, -18, False),
     "moto_saindo": (moto_saindo, 1, -18, False),
     "buzina": (buzina, 1, -18, False),
+    "latido": (latido, 3, -20, False), "miado": (miado, 2, -22, False),
     "carne_chapa": (carne_chapa, 1, -19, True),
     "apito_fiscal": (_so_mixagem("assets/audio/sfx/apito_fiscal.mp3"), 1, -18, False),
     "sino_moto": (_so_mixagem("assets/audio/sfx/sino_moto.mp3"), 1, -18, False),

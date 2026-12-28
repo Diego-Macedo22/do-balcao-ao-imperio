@@ -1417,6 +1417,26 @@
       "preco": 60,
       "caixa": "m"
     },
+    "bebedouro_pet": {
+      "categoria": "decoracao",
+      "tamanho": [0.96, 0.86, 0.56],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 90,
+      "caixa": "p"
+    },
+    "casinha_pet": {
+      "categoria": "decoracao",
+      "tamanho": [0.96, 0.98, 1.14],
+      "grupo": "decoracao",
+      "interagivel": false,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 160,
+      "caixa": "alta"
+    },
     "planta_grande": {
       "categoria": "decoracao",
       "tamanho": [

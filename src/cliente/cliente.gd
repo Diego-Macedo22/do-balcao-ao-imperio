@@ -22,6 +22,7 @@ var reservado := false  # funcionário já pegou este cliente
 var guiche := -1  # em qual ponto do balcão faz o pedido (Loja.guiches); -1 = ainda atrás, na fila
 
 var _rota: Array[Vector3] = []
+var aproximacao: Array[Vector3] = []  # a calçada até a frente da loja (FreguesesDaRua); a paciência só corre depois dela
 var _balao: Label3D
 var _anel: AnelCoracoes  # paciência em corações
 var coracoes := 5
@@ -161,13 +162,28 @@ func ir_para(destino: Vector3) -> void:
 		return  # já está indo pra lá
 	_indo_sentar = false
 	_rota.clear()
-	_rota.append_array(loja.caminho(global_position, destino))
+	_rota.append_array(aproximacao)
+	_rota.append_array(loja.caminho(global_position if aproximacao.is_empty() else aproximacao[-1], destino))
+
+
+## Vem vindo pela rua: por enquanto só anda até a frente da loja.
+func seguir_aproximacao() -> void:
+	_rota.assign(aproximacao)
+
+
+## A loja já se despediu dele: vai andando até a esquina e some.
+func ir_embora(pontos: Array[Vector3]) -> void:
+	estado = "embora"
+	collision_layer = 0
+	_rota.assign(pontos)
 
 
 ## Os móveis mudaram: refaz o caminho até o mesmo destino.
 func recalcular_rota() -> void:
 	if _rota.is_empty():
 		return
+	if estado == "embora" or not aproximacao.is_empty():
+		return  # ainda está na rua: nada mudou no caminho dele
 	var destino: Vector3 = _rota[-1]
 	_rota.clear()
 	_rota.append_array(loja.caminho(global_position, destino))
@@ -180,6 +196,7 @@ func chegou() -> bool:
 ## O jogador entrou e ele já estava aqui dentro: aparece no lugar pra onde ia, e já esperou um pouco.
 func ja_estava(rng: RandomNumberGenerator) -> void:
 	_passou_porta = true
+	aproximacao.clear()
 	if not assento.is_empty() and estado == "esperando" and not sentado:
 		global_position = _no_chao(assento["pos"])
 		_sentar()
@@ -387,8 +404,15 @@ func _andar(delta: float) -> void:
 	if d.length() <= passo:
 		global_position = alvo
 		_rota.pop_front()
+		if not aproximacao.is_empty():
+			aproximacao.pop_front()
+			if aproximacao.is_empty():
+				loja.chegou_da_rua(self)
 		if _rota.is_empty() and estado == "saindo":
 			loja.cliente_saiu(self)
+			if loja.vida == null or not loja.vida.fregueses.saiu(self):
+				queue_free()
+		elif _rota.is_empty() and estado == "embora":
 			queue_free()
 		return
 	var dir := d.normalized()
@@ -532,7 +556,7 @@ func _mover_com_cuidado(mov: Vector3) -> void:
 
 
 func _atualizar_paciencia(delta: float) -> void:
-	if estado == "saindo" or estado == "entrando" or estado == "comendo":
+	if estado in ["saindo", "entrando", "comendo", "embora"] or not aproximacao.is_empty():
 		return
 	var ritmo: float = 1.0 + 0.12 * int(loja.quantidade_sujeira())
 	# atrás de outros clientes na fila a culpa não é do jogador: o tempo pesa bem menos
@@ -610,7 +634,7 @@ func _atualizar_textos(delta: float) -> void:
 					else Dados.t("gr_fala_vip" if g.vip != "" else "gr_fala_esperando", {"n": g.vivos().size()}))
 			_:
 				_balao.text = ""
-	_anel.visible = not (estado == "saindo" or estado == "entrando" or estado == "comendo") and (estado != "grupo" or turma.eh_lider(self))
+	_anel.visible = aproximacao.is_empty() and not estado in ["saindo", "entrando", "comendo", "embora"] and (estado != "grupo" or turma.eh_lider(self))
 	if _anel.visible:
 		_anel.mostrar(coracoes, paciencia / maxf(paciencia_max, 0.01), paciencia < 0.0, nota_espera())
 
@@ -870,6 +894,10 @@ func _registrar_etapas(lanche: Dictionary, nota: float) -> void:
 	tw.tween_callback(cartao.queue_free)
 
 
+func modelo_id() -> String:
+	return _modelo_id
+
+
 func valor_a_pagar() -> float:
 	return float(pagamento.get("valor", 0.0)) + float(pagamento.get("gorjeta", 0.0))
 
@@ -881,6 +909,7 @@ func sair(chave_fala: String = "") -> void:
 		_andando = false
 		Visuais.animar(_corpo, "bravo", "andando")
 	estado = "saindo"
+	aproximacao.clear()
 	_indo_sentar = false
 	if sentado:
 		_levantar()
@@ -894,6 +923,10 @@ func _sortear_modelo(rng: RandomNumberGenerator) -> String:
 		return str(fixo.get("modelo", "cliente_normal"))
 	if turma is GrupoMesa:
 		return str((turma as GrupoMesa).visual(turma.membros.size()).get("modelo", "cliente_normal"))
+	if loja is Loja and (loja as Loja).vida != null:  # alguém que já ia passando na calçada
+		var da_rua := (loja as Loja).vida.fregueses.modelo_de(self)
+		if da_rua != "":
+			return da_rua
 	var opcoes := modelos_do_tipo(tipo)
 	return opcoes[rng.randi() % opcoes.size()]
 

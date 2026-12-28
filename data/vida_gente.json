@@ -1,0 +1,302 @@
+{
+ "cliente_normal": {
+  "altura": 1.56,
+  "quadril": 0.35,
+  "cores": [
+   "#E38C61",
+   "#D4574F",
+   "#D4946B",
+   "#545473"
+  ]
+ },
+ "cliente_normal_2": {
+  "altura": 1.35,
+  "quadril": 0.35,
+  "cores": [
+   "#A65C40",
+   "#EB9169",
+   "#5C66C4",
+   "#36363B"
+  ]
+ },
+ "cliente_normal_3": {
+  "altura": 1.44,
+  "quadril": 0.35,
+  "cores": [
+   "#36363B",
+   "#F7F7FA",
+   "#3B3B40",
+   "#42424A"
+  ]
+ },
+ "cliente_normal_4": {
+  "altura": 1.56,
+  "quadril": 0.35,
+  "cores": [
+   "#36363B",
+   "#EB9169",
+   "#5C66C4",
+   "#A65C40"
+  ]
+ },
+ "cliente_normal_5": {
+  "altura": 1.46,
+  "quadril": 0.35,
+  "cores": [
+   "#E8B08C",
+   "#A173E3",
+   "#704AC4",
+   "#B56645"
+  ]
+ },
+ "cliente_normal_6": {
+  "altura": 1.56,
+  "quadril": 0.35,
+  "cores": [
+   "#E8B08C",
+   "#5E5C80",
+   "#5E5C80",
+   "#B56645"
+  ]
+ },
+ "cliente_normal_7": {
+  "altura": 1.6,
+  "quadril": 0.35,
+  "cores": [
+   "#E8B08C",
+   "#45454F",
+   "#3B3B40",
+   "#B56645"
+  ]
+ },
+ "cliente_normal_8": {
+  "altura": 1.36,
+  "quadril": 0.35,
+  "cores": [
+   "#E8B08C",
+   "#F2CF87",
+   "#5E5C80",
+   "#875442"
+  ]
+ },
+ "cliente_normal_9": {
+  "altura": 1.35,
+  "quadril": 0.35,
+  "cores": [
+   "#E38C61",
+   "#B56645",
+   "#D4946B",
+   "#36363B"
+  ]
+ },
+ "cliente_normal_10": {
+  "altura": 1.35,
+  "quadril": 0.35,
+  "cores": [
+   "#D18F66",
+   "#EB9169",
+   "#D4946B",
+   "#545473"
+  ]
+ },
+ "cliente_normal_11": {
+  "altura": 1.35,
+  "quadril": 0.35,
+  "cores": [
+   "#D18F66",
+   "#EB9169",
+   "#D4946B",
+   "#545473"
+  ]
+ },
+ "cliente_normal_12": {
+  "altura": 0.97,
+  "quadril": 0.25,
+  "cores": [
+   "#A65C40",
+   "#EB9169",
+   "#8CD15C",
+   "#36363B"
+  ]
+ },
+ "cliente_normal_13": {
+  "altura": 1.43,
+  "quadril": 0.32,
+  "cores": [
+   "#36363B",
+   "#EB9169",
+   "#57C496",
+   "#A65C40"
+  ]
+ },
+ "cliente_normal_14": {
+  "altura": 1.33,
+  "quadril": 0.35,
+  "cores": [
+   "#D18F66",
+   "#EB9169",
+   "#5799C4",
+   "#E8B08C"
+  ]
+ },
+ "cliente_normal_15": {
+  "altura": 1.46,
+  "quadril": 0.35,
+  "cores": [
+   "#E8B08C",
+   "#C46BE3",
+   "#9645C4",
+   "#B56645"
+  ]
+ },
+ "cliente_normal_16": {
+  "altura": 1.14,
+  "quadril": 0.25,
+  "cores": [
+   "#E8B08C",
+   "#45454F",
+   "#3B3B40",
+   "#B56645"
+  ]
+ },
+ "cliente_normal_17": {
+  "altura": 1.43,
+  "quadril": 0.32,
+  "cores": [
+   "#E38C61",
+   "#47D44C",
+   "#D4946B",
+   "#545473"
+  ]
+ },
+ "cliente_normal_18": {
+  "altura": 1.45,
+  "quadril": 0.35,
+  "cores": [
+   "#E8B08C",
+   "#3B3B40",
+   "#3B3B40",
+   "#B56645"
+  ]
+ },
+ "cliente_normal_19": {
+  "altura": 1.56,
+  "quadril": 0.35,
+  "cores": [
+   "#E8B08C",
+   "#5E5C80",
+   "#5E5C80",
+   "#B56645"
+  ]
+ },
+ "cliente_normal_20": {
+  "altura": 0.97,
+  "quadril": 0.25,
+  "cores": [
+   "#E8B08C",
+   "#F2CF87",
+   "#5E5C80",
+   "#875442"
+  ]
+ },
+ "cliente_normal_21": {
+  "altura": 1.32,
+  "quadril": 0.32,
+  "cores": [
+   "#36363B",
+   "#F7F7FA",
+   "#3B3B40",
+   "#42424A"
+  ]
+ },
+ "cliente_normal_22": {
+  "altura": 1.35,
+  "quadril": 0.35,
+  "cores": [
+   "#E38C61",
+   "#B56645",
+   "#D4946B",
+   "#36363B"
+  ]
+ },
+ "cliente_normal_23": {
+  "altura": 1.35,
+  "quadril": 0.35,
+  "cores": [
+   "#915940",
+   "#DBA359",
+   "#AD57C4",
+   "#E8B08C"
+  ]
+ },
+ "cliente_normal_24": {
+  "altura": 0.97,
+  "quadril": 0.25,
+  "cores": [
+   "#D18F66",
+   "#EB9169",
+   "#D4946B",
+   "#545473"
+  ]
+ },
+ "cliente_normal_25": {
+  "altura": 1.24,
+  "quadril": 0.32,
+  "cores": [
+   "#A65C40",
+   "#EB9169",
+   "#C48757",
+   "#36363B"
+  ]
+ },
+ "cliente_normal_26": {
+  "altura": 1.56,
+  "quadril": 0.35,
+  "cores": [
+   "#36363B",
+   "#EB9169",
+   "#A6C457",
+   "#A65C40"
+  ]
+ },
+ "cliente_normal_27": {
+  "altura": 1.33,
+  "quadril": 0.35,
+  "cores": [
+   "#D18F66",
+   "#EB9169",
+   "#57C461",
+   "#E8B08C"
+  ]
+ },
+ "cliente_normal_28": {
+  "altura": 1.04,
+  "quadril": 0.25,
+  "cores": [
+   "#E8B08C",
+   "#6BB0E3",
+   "#459CC4",
+   "#B56645"
+  ]
+ },
+ "cliente_normal_29": {
+  "altura": 1.46,
+  "quadril": 0.32,
+  "cores": [
+   "#E8B08C",
+   "#45454F",
+   "#3B3B40",
+   "#B56645"
+  ]
+ },
+ "cliente_normal_30": {
+  "altura": 1.56,
+  "quadril": 0.35,
+  "cores": [
+   "#E38C61",
+   "#D4AD47",
+   "#D4946B",
+   "#545473"
+  ]
+ }
+}

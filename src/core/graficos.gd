@@ -22,6 +22,7 @@ extends Node
 ## ("adapta": de quanto a quanto): a máxima numa máquina fraca vira uma alta, em vez de engasgar.
 
 signal mudou(qualidade: String)
+signal vida_mudou  # a densidade da cidade (VidaCidade)
 signal detalhe_mudou(fator: float)  # o DetalheAdaptativo mexeu nas distâncias
 
 const QUALIDADES := ["desempenho", "normal", "ultra", "maxima"]
@@ -55,6 +56,7 @@ const PERFIS := {
 }
 
 var qualidade := "ultra"
+var vida := "auto"  # quanta gente e quantos carros na rua: VidaCidade.DENSIDADES ("auto" acompanha a qualidade)
 var detalhe := DetalheAdaptativo.new()
 var pode_medir := Callable()  # quem está na tela (a Cidade) diz se o jogo está rolando
 var _relogio := 0  # µs do quadro anterior (0 = não estava medindo)
@@ -64,6 +66,7 @@ func _ready() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(CAMINHO) == OK:
 		qualidade = str(cfg.get_value("graficos", "qualidade", padrao()))
+		vida = str(cfg.get_value("graficos", "vida", "auto"))
 	else:
 		qualidade = padrao()
 	if not PERFIS.has(qualidade):
@@ -118,6 +121,7 @@ func definir(q: String, salvar := true) -> void:
 	qualidade = q
 	if salvar:
 		var cfg := ConfigFile.new()
+		cfg.load(CAMINHO)
 		cfg.set_value("graficos", "qualidade", q)
 		cfg.save(CAMINHO)
 	_aplicar_global()
@@ -127,6 +131,19 @@ func definir(q: String, salvar := true) -> void:
 
 
 ## A próxima da lista (o botão do menu vai girando: baixa, média, alta, máxima, baixa...).
+## Quanta vida tem na rua (Opções): vale na hora e fica salvo no aparelho.
+func definir_vida(d: String, salvar := true) -> void:
+	if not d in VidaCidade.DENSIDADES:
+		return
+	vida = d
+	if salvar:
+		var cfg := ConfigFile.new()
+		cfg.load(CAMINHO)
+		cfg.set_value("graficos", "vida", d)
+		cfg.save(CAMINHO)
+	vida_mudou.emit()
+
+
 func proxima() -> String:
 	return QUALIDADES[(QUALIDADES.find(qualidade) + 1) % QUALIDADES.size()]
 

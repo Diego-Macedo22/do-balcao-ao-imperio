@@ -7,6 +7,7 @@ var _bt_toque: Button
 var _bt_desempenho: Button
 var _bt_dicas: Button
 var _bt_comida: Button
+var _bt_vida: Button
 var _bt_graficos: Button
 var _dica_graficos: Label
 
@@ -57,6 +58,10 @@ func montar() -> void:
 	_dica_graficos.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_dica_graficos.custom_minimum_size.x = 430
 	opcoes.add_child(_dica_graficos)
+	_bt_vida = _botao(opcoes, "", func():
+		Graficos.definir_vida(VidaCidade.DENSIDADES[(VidaCidade.DENSIDADES.find(Graficos.vida) + 1) % VidaCidade.DENSIDADES.size()])
+		_atualizar())
+	_bt_vida.name = "DensidadeDaCidade"
 	_bt_toque = _botao(opcoes, "", _on_toque)
 	_bt_dicas = _botao(opcoes, "", func():
 		Jogo.dicas_ligadas = not Jogo.dicas_ligadas
@@ -107,6 +112,7 @@ func _atualizar() -> void:
 	_bt_dicas.text = Dados.t("pausa_dicas_sim" if Jogo.dicas_ligadas else "pausa_dicas_nao")
 	_bt_graficos.text = Dados.t("pausa_graficos", {"qual": Graficos.nome()})
 	_dica_graficos.text = Dados.t("graficos_dica_" + Graficos.qualidade)
+	_bt_vida.text = Dados.t("pausa_vida", {"qual": Dados.t("vida_dens_" + Graficos.vida)})
 	_bt_toque.text = Dados.t("pausa_toque", {"estado": Dados.t("ligado") if Jogo.usar_toque() else Dados.t("desligado")})
 	_bt_desempenho.text = Dados.t("pausa_desempenho", {"estado": Dados.t("ligado") if Jogo.mostrar_desempenho else Dados.t("desligado")})
 	_bt_comida.text = Dados.t("pausa_comida", {"qual": "KayKit" if Visuais.comida_kaykit else "Marin"})

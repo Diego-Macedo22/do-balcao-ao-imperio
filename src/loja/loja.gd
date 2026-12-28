@@ -98,6 +98,8 @@ var arremesso: Arremesso  # jogar coisas, bater com a vassoura e o taco
 var seguranca: Seguranca  # ladrões, arruaceiros, o Seu Bigode, câmeras e o vigia
 var casas: CasasCidade  # onde o personagem mora: portas na cidade e o interior
 var guia: Guia  # o navegador: destino, rota pelas ruas, facho e setas no chão
+var vida: VidaCidade = null
+var sem_rua := false  # enchendo a loja de quem já estava: ninguém vem andando  # trânsito, gente, bichos e praia (só com a cidade ligada)
 var mundo_vivo: MundoVivo  # missões na rua, figurinhas e o evento do dia
 var ajuda: AjudaCozinha  # quem parou no meio de um pedido vê o próximo passo
 var dicas: Dicas  # as de depois: aparecem na hora em que cada coisa acontece
@@ -176,6 +178,9 @@ func _ready() -> void:
 	mundo_vivo.loja = self
 	add_child(mundo_vivo)
 	casas = CasasCidade.new().montar(self)
+	if VidaCidade.ligado():
+		vida = VidaCidade.new().iniciar(self)
+		add_child(vida)
 	guia = Guia.new()
 	guia.loja = self
 	add_child(guia)
@@ -1967,12 +1972,14 @@ func _encher(n: int) -> void:
 	if not is_inside_tree() or Jogo.fase != "aberta":
 		return
 	n = mini(n, max_clientes())
+	sem_rua = true
 	var anota := tem_funcao("cozinheiro") and (tem_funcao("garcom") or tem_funcao("atendente"))
 	for k in n:
 		_novo_cliente()
 		var c: Cliente = clientes[-1]
 		if anota and k < n / 2:
 			anotar_pedido(c, "atendente")
+	sem_rua = false
 	for c: Cliente in clientes:
 		c.ja_estava(_rng)
 	if n == 0 or not anota:
@@ -2645,13 +2652,30 @@ func _entrar(pedido: Pedido, tipo: String, fixo: Dictionary, critico := false, t
 		c.global_position = nascer + Vector3(0.9 * ((turma.membros.size() - 1) % 4), 0, 0.9 * ((turma.membros.size() - 1) / 4))
 		if turma is GrupoMesa:  # quer mesa, não balcão (Recepcao)
 			c.estado = "grupo"
+			if vida != null:
+				vida.fregueses.trazer(c)
 			return c
+	if vida != null and vida.fregueses.trazer(c):  # vem andando pela calçada: entra na fila quando chegar (chegou_da_rua)
+		return c
+	if turma != null:
 		if not turma.eh_lider(c):  # quem fala é o primeiro
 			c.estado = "fila"
 			return c
 	fila_pedido.append(c)
 	_atualizar_filas()
 	return c
+
+
+## Quem veio pela calçada (ou desceu do carro) chegou na frente da loja: agora sim entra na fila. A turma entra junta.
+func chegou_da_rua(c: Cliente) -> void:
+	if c.estado != "entrando" or c is ClienteVarejo:
+		return
+	var quem: Array = [c] if c.turma == null else c.turma.membros.filter(func(m): return is_instance_valid(m) and m.estado == "entrando")
+	for m: Cliente in quem:
+		m.estado = "fila"
+		if m.turma == null or m.turma.eh_lider(m):
+			fila_pedido.append(m)
+	_atualizar_filas()
 
 
 func _atualizar_filas() -> void:
