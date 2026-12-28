@@ -254,7 +254,18 @@ Achado por um robô que aperta tudo sem parar, nos cinco ramos, com virada de di
 3. Visita de amigos em casa e aba do caderninho no computador.
 4. Um ramo novo só com motores prontos: papelaria ou bicicletaria.
 
-## Última rodada de testes (27/12/2026, versão 0.7.2)
+## Última rodada de testes (28/12/2026, versão 0.13.0)
+
+| Teste | Resultado |
+|---|---|
+| `tests/rodar.sh 8` e Dia 0 nas três câmeras | 2456/2456 e 74/74 cada |
+| `teste_ramos` (`montar`, `pronta`, `roupas`, `loja_viva`, `caminho`, `ambiente`; aceita o ramo depois) | sem falha nos cinco ramos |
+| `teste_obra`, `teste_inicio`, `teste_varejo` | 308, 384 e 123, sem falha |
+| `teste_geek_roupas`, `teste_tecnologia`, `teste_correios`, `teste_casa` | 60, 43, 94 e 96, sem falha |
+| `teste_filial_viva`, `teste_laboratorio`, `teste_equipe`, `teste_ajuda`, `teste_pizza` | 654, 1367, 71, 47 e 17, sem falha |
+| `teste_primeiro_dia` (`contas`, `telas`) | 18/18, 7/7 |
+
+## Rodada anterior (27/12/2026, versão 0.7.2)
 
 | Teste | Resultado |
 |---|---|

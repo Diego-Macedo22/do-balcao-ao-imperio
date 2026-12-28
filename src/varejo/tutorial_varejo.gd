@@ -8,6 +8,7 @@ extends Tutorial
 const MONTAR := ["v_ver", "v_moveis", "v_comprar", "v_encher", "v_abrir", "v_atender", "v_vender", "v_bancada", "v_computador", "fim"]
 const PRONTA := ["v_ver", "v_abrir", "v_atender", "v_vender", "v_encher", "v_bancada", "v_computador", "fim"]
 const ENCHER := 8  # quantas peças o jogador põe na prateleira até valer (o mentor termina o resto)
+const LARGO_TOQUE := 530.0
 const PERTO := 2.4  # m: chegou perto do que o mentor está mostrando
 
 static var _planos := {}
@@ -99,6 +100,29 @@ func _montar_cartao() -> void:
 	_ajudar.focus_mode = Control.FOCUS_NONE
 	v.add_child(_ajudar)
 	v.move_child(_ajudar, _agir.get_index() + 1)
+	if Jogo.usar_toque():  # mais largo e mais baixo, com a lista e os botões do lado do texto: o direcional fica embaixo dele
+		_cartao.custom_minimum_size.x = LARGO_TOQUE
+		_cartao.offset_right = _cartao.offset_left + LARGO_TOQUE
+		_pular.custom_minimum_size.y = 40.0
+		_agir.custom_minimum_size.y = 46.0
+		_ajudar.custom_minimum_size.y = 44.0
+		_icone.custom_minimum_size = Vector2(56, 56)
+		var corpo := HBoxContainer.new()
+		corpo.add_theme_constant_override("separation", 14)
+		v.add_child(corpo)
+		v.move_child(corpo, _texto.get_index())
+		for lado: Array in [[_texto, _ok], [_lista, _agir, _ajudar]]:
+			var c := VBoxContainer.new()
+			c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			c.add_theme_constant_override("separation", 6)
+			corpo.add_child(c)
+			for x: Control in lado:
+				x.get_parent().remove_child(x)
+				c.add_child(x)
+				x.custom_minimum_size.x = 0.0
+		_texto.add_theme_font_size_override("font_size", 18)
+		_lista.add_theme_font_size_override("normal_font_size", 17)
+		_ok.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
 ## O texto do ramo, se ele tiver um; senão o de toda loja de prateleira.
