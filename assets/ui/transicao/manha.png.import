@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dbbl1pa5lwuqn"
-path="res://.godot/imported/sol.png-b97665215885d2a8161e8c7ee5720ff5.ctex"
+uid="uid://d1y30pdbc3yhj"
+path="res://.godot/imported/manha.png-c0dcec0691612f5e9a70b9234793f8ef.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/transicao/sol.png"
-dest_files=["res://.godot/imported/sol.png-b97665215885d2a8161e8c7ee5720ff5.ctex"]
+source_file="res://assets/ui/transicao/manha.png"
+dest_files=["res://.godot/imported/manha.png-c0dcec0691612f5e9a70b9234793f8ef.ctex"]
 
 [params]
 

@@ -3,14 +3,13 @@ extends Control
 ## Passagem de um dia pro outro (pedido do Diego, 18/12; referência: Papa Louie, sem copiar).
 ## 1. O toldo listrado da lanchonete desce de cima com um quique e fecha a tela (som da porta enrolando).
 ## 2. Por trás, o dia vira (callback `meio`).
-## 3. Uma folhinha de calendário pula no meio com "Dia N" e um solzinho nascendo, com uma musiquinha;
-##    as novidades (o que o nível novo liberou) entram uma por uma em selinhos "Novo item desbloqueado!".
+## 3. Um calendário de argolas pula no meio: a lanchonete de manhã com você na calçada e o "Dia N", com uma musiquinha;
+##    ao lado, as notícias da rede e as novidades do nível, que entram uma por uma em selinhos.
 ## 4. Toque (ou "Começar o dia") e o toldo sobe, devolvendo o jogo.
-## Arte opcional da Marin, sem mudar código: assets/ui/transicao/toldo.png (faixa que repete na horizontal,
-## borda ondulada embaixo), folhinha.png (fundo da folha), sol.png; som sfx/transicao_dia.
+## Arte de fontes_blender/estudio/transicoes.py em assets/ui/transicao/ (toldo, argolas, manha); som sfx/transicao_dia.
 
 const PASTA := "res://assets/ui/transicao/%s.png"
-const LISTRA := 90.0
+const LARGURA := 540.0  # do calendário
 const VERMELHO := Color("#D9534F")
 const CREME := Color("#FFF4E0")
 const MAX_NOVIDADES := 4
@@ -21,7 +20,7 @@ var depois: Callable
 var nivel_antes := -1
 var novidades: Array = []
 var _toldo: Control
-var _folha: PanelContainer
+var _folha: HBoxContainer
 var _lista: VBoxContainer
 var _bt: Button
 var _pode_sair := false
@@ -56,7 +55,7 @@ func _ready() -> void:
 	_toldo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_toldo)
 	var alto := get_viewport_rect().size.y
-	_toldo.position.y = -alto - 60.0
+	_toldo.position.y = -alto * 1.1 - 60.0
 	Visuais.tocar("porta_enrolar")
 	var tw := create_tween()
 	if Acesso.calma:  # sem quique: escurece no lugar
@@ -96,64 +95,65 @@ func _mostrar_folha() -> void:
 	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	centro.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(centro)
-	_folha = PanelContainer.new()
-	var caixa := StyleBoxFlat.new()
-	caixa.bg_color = CREME
-	caixa.set_corner_radius_all(28)
-	caixa.border_color = Color("#E2C49C")
-	caixa.set_border_width_all(6)
-	caixa.shadow_color = Color(0.25, 0.12, 0.05, 0.35)
-	caixa.shadow_size = 18
-	caixa.shadow_offset = Vector2(0, 8)
-	caixa.content_margin_left = 48
-	caixa.content_margin_right = 48
-	caixa.content_margin_top = 26
-	caixa.content_margin_bottom = 30
-	if ResourceLoader.exists(PASTA % "folhinha"):
-		var st := StyleBoxTexture.new()
-		st.texture = load(PASTA % "folhinha")
-		# 9-slice: cantos com as folhinhas não esticam
-		st.texture_margin_left = 150
-		st.texture_margin_right = 150
-		st.texture_margin_top = 120
-		st.texture_margin_bottom = 120
-		st.content_margin_left = 48
-		st.content_margin_right = 48
-		st.content_margin_top = 60
-		st.content_margin_bottom = 40
-		_folha.add_theme_stylebox_override("panel", st)
-	else:
-		_folha.add_theme_stylebox_override("panel", caixa)
-	_folha.custom_minimum_size = Vector2(520, 0)
+	_folha = HBoxContainer.new()
+	_folha.alignment = BoxContainer.ALIGNMENT_CENTER
+	_folha.add_theme_constant_override("separation", 26)
+	_folha.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	centro.add_child(_folha)
+	# o calendário: argolas em cima, folhas empilhadas atrás
+	var calendario := VBoxContainer.new()
+	calendario.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	calendario.add_theme_constant_override("separation", -22)
+	calendario.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_folha.add_child(calendario)
+	var argolas := TextureRect.new()
+	argolas.texture = load(PASTA % "argolas")
+	argolas.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	argolas.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	argolas.custom_minimum_size = Vector2(LARGURA + 24.0, (LARGURA + 24.0) * 170.0 / 1200.0)
+	argolas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	argolas.z_index = 1
+	calendario.add_child(argolas)
+	var pagina := PanelContainer.new()
+	pagina.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pagina.custom_minimum_size.x = LARGURA
+	pagina.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pagina.add_theme_stylebox_override("panel", _papel(CREME, 24))
+	pagina.draw.connect(func():  # as folhas dos outros dias, embaixo desta
+		for k: int in [2, 1]:
+			pagina.draw_style_box(_papel(Color("#EAD3AE") if k == 2 else Color("#F6E4C6"), 24, k == 2), Rect2(Vector2(k * 5.0, k * 9.0), pagina.size - Vector2(k * 10.0, 0)))
+		pagina.draw_style_box(_papel(CREME, 24, false), Rect2(Vector2.ZERO, pagina.size)))
+	calendario.add_child(pagina)
 	var v := VBoxContainer.new()
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 6)
-	_folha.add_child(v)
-	# argolinhas do calendário em cima
-	if not ResourceLoader.exists(PASTA % "folhinha"):
-		var argolas := _Argolas.new()  # a folhinha da Marin já tem o acabamento dela
-		argolas.custom_minimum_size = Vector2(0, 26)
-		v.add_child(argolas)
-	var sol := _Sol.new()
-	sol.custom_minimum_size = Vector2(0, 92)
-	sol.clip_contents = true
-	v.add_child(sol)
-	var dia := Tema.titulo(Dados.t("transicao_dia", {"dia": Jogo.dia}), 92, VERMELHO)
+	v.add_theme_constant_override("separation", 2)
+	pagina.add_child(v)
+	v.add_child(CenaLoja.criar(false, LARGURA - 36.0, "acenar"))
+	var dia := Tema.titulo(Dados.t("transicao_dia", {"dia": Jogo.dia}), 84, VERMELHO)
 	dia.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dia.add_theme_constant_override("line_spacing", 0)
 	v.add_child(dia)
 	var sub := Tema.rotulo(Dados.t("transicao_sub_%d" % (Jogo.dia % 4)), 24, Tema.fraco(0.8))
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
-	_noticias(v)
-	_lista = VBoxContainer.new()
-	_lista.add_theme_constant_override("separation", 8)
-	v.add_child(_lista)
-	_bt = Tema.botao(Dados.t("transicao_comecar"), _sair, Vector2(360, 72))
+	v.add_child(HSeparator.new())
+	_bt = Tema.botao(Dados.t("transicao_comecar"), _sair, Vector2(340, 68))
+	Tema.pintar_botao(_bt, VERMELHO)
 	_bt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_bt.modulate.a = 0.0
 	v.add_child(_bt)
-	_folha.pivot_offset = Vector2(260, 200)
+	# ao lado: o que aconteceu na rede e o que o nível liberou (só se tiver)
+	var lado := VBoxContainer.new()
+	lado.alignment = BoxContainer.ALIGNMENT_CENTER
+	lado.add_theme_constant_override("separation", 12)
+	lado.custom_minimum_size.x = 420
+	lado.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_folha.add_child(lado)
+	_noticias(lado)
+	_lista = VBoxContainer.new()
+	_lista.add_theme_constant_override("separation", 8)
+	lado.add_child(_lista)
+	lado.visible = lado.get_child_count() > 1 or not novidades.is_empty()
+	_folha.pivot_offset = _folha.get_combined_minimum_size() / 2.0
 	_folha.scale = Vector2(0.3, 0.3)
 	_folha.rotation = -0.12
 	var tw := create_tween().set_parallel(true)
@@ -175,6 +175,21 @@ func _mostrar_folha() -> void:
 		create_tween().tween_property(_bt, "modulate:a", 1.0, 0.25))
 
 
+static func _papel(cor: Color, raio: int, sombra := true) -> StyleBoxFlat:
+	var c := StyleBoxFlat.new()
+	c.bg_color = cor
+	c.set_corner_radius_all(raio)
+	c.border_color = Color("#D9B98C")
+	c.set_border_width_all(3)
+	if sombra:
+		c.shadow_color = Color(0.25, 0.08, 0.03, 0.4)
+		c.shadow_size = 16
+		c.shadow_offset = Vector2(0, 10)
+	c.set_content_margin_all(18)
+	c.content_margin_top = 34
+	return c
+
+
 ## O que a rede e o banco fizeram enquanto o jogador dormia (Imperio.fatos): até 5 linhas; o resto está em Minha Rede.
 func _noticias(v: VBoxContainer) -> void:
 	var fatos := Imperio.fatos().duplicate()
@@ -184,30 +199,33 @@ func _noticias(v: VBoxContainer) -> void:
 	var outros := fatos.filter(func(f): return str(f.get("tom", "")) != "ruim")
 	var c := AppKit.cartao(v, Color("#FFF8EC"), 12)
 	c.get_parent().name = "Noticias"
-	c.custom_minimum_size.x = 560
+	c.custom_minimum_size.x = 420
 	c.add_child(AppKit.rot(Dados.t("imperio_fatos_titulo"), 20, AppRede.COR))
 	for f in (outros.slice(0, 3) + ruins).slice(0, 5):
 		c.add_child(AppKit.paragrafo("• " + Dados.t(str(f["chave"]), f.get("args", {})), 17, {"ruim": AppKit.VERMELHO, "bom": AppKit.VERDE}.get(str(f.get("tom", "")), Tema.TEXTO)))
 
 
-## Selinho de novidade: faixa verde com estrela, entra pulando.
+## Selinho de novidade: cartão creme de borda verde com estrela, entra pulando.
 func _selo(texto: String) -> void:
 	var p := PanelContainer.new()
-	var c := StyleBoxFlat.new()
-	c.bg_color = Color("#4C956C")
-	c.set_corner_radius_all(18)
-	c.content_margin_left = 18
-	c.content_margin_right = 18
-	c.content_margin_top = 6
-	c.content_margin_bottom = 6
+	var c := Tema.cartao(12)
+	c.bg_color = CREME
+	c.border_color = Color("#4C956C")
 	p.add_theme_stylebox_override("panel", c)
-	var h := VBoxContainer.new()
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12)
 	p.add_child(h)
-	var t1 := Tema.rotulo("★ " + Dados.t("transicao_novo"), 16, Color("#FFE9A8"))
-	h.add_child(t1)
-	h.add_child(Tema.rotulo(texto, 22, Tema.TEXTO_CLARO))
+	var est := PainelReceita.imagem("estrela", 46)
+	est.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(est)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", -2)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(v)
+	v.add_child(Tema.rotulo(Dados.t("transicao_novo"), 16, Color("#3B7A57")))
+	v.add_child(Tema.rotulo(texto, 23))
 	_lista.add_child(p)
-	p.pivot_offset = Vector2(150, 30)
+	p.pivot_offset = Vector2(210, 36)
 	p.scale = Vector2(0.4, 0.4)
 	create_tween().tween_property(p, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	Visuais.tocar("pop_ui", -2.0)
@@ -231,7 +249,7 @@ func _sair() -> void:
 	var tw := create_tween()
 	tw.tween_property(_folha, "scale", Vector2(0.2, 0.2), 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(_folha, "modulate:a", 0.0, 0.2)
-	tw.tween_property(_toldo, "position:y", -alto - 60.0, 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tw.tween_property(_toldo, "position:y", -alto * 1.1 - 60.0, 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
 		_bloquear(false)
 		if loja != null and loja.has_method("tem_tela_aberta") and not loja.tem_tela_aberta():
@@ -241,74 +259,14 @@ func _sair() -> void:
 		queue_free())
 
 
-## Toldo listrado vermelho e creme com a borda de baixo em ondinhas (desenhado; ou a arte da Marin).
+## O toldo da lanchonete, do tamanho da tela (a ondinha de baixo passa um pouco da borda quando está fechado).
 class _Toldo:
 	extends Control
-	var tex: Texture2D = load(TransicaoDia.PASTA % "toldo") if ResourceLoader.exists(TransicaoDia.PASTA % "toldo") else null  # referência forte (senão a textura some e desenha branco)
+	var tex: Texture2D = load(TransicaoDia.PASTA % "toldo")  # referência forte (senão a textura some e desenha branco)
 
 	func _draw() -> void:
-		var tam := size
-		if tex != null:
-			# toldo da Marin (1024 × 288, listras de 68 px, a vermelha começa em x 71) na borda de baixo,
-			# um pouco mais largo que a tela pra esconder as pontas arredondadas; em cima, as mesmas listras
-			var esc := tam.x * 1.08 / 1000.0
-			var x0 := -tam.x * 0.04 - 12.0 * esc
-			var y0 := tam.y - 284.0 * esc
-			var fundo := y0 + 200.0 * esc  # as listras de cima vão até atrás da parte opaca do toldo
-			var listra := 68.0 * esc
-			var x: float = x0 + 71.0 * esc - 136.0 * esc * ceil((71.0 * esc + x0) / (136.0 * esc))
-			while x < tam.x:
-				draw_rect(Rect2(x, 0, listra + 1.0, fundo), Color("#EC8B6C"))
-				draw_rect(Rect2(x + listra, 0, listra + 1.0, fundo), Color("#FFEDD5"))
-				x += listra * 2.0
-			draw_texture_rect(tex, Rect2(x0, y0, 1024.0 * esc, 288.0 * esc), false)
-			return
-		var n := int(ceil(tam.x / TransicaoDia.LISTRA)) + 1
-		var onda := 34.0
-		for i in n:
-			var x := i * TransicaoDia.LISTRA
-			var cor := TransicaoDia.VERMELHO if i % 2 == 0 else TransicaoDia.CREME
-			draw_rect(Rect2(x, 0, TransicaoDia.LISTRA, tam.y - onda), cor)
-			draw_circle(Vector2(x + TransicaoDia.LISTRA / 2.0, tam.y - onda), TransicaoDia.LISTRA / 2.0, cor)
-		# sombrinha macia embaixo das ondas e o friso de madeira em cima
-		draw_rect(Rect2(0, 0, tam.x, 22), Color("#B9794A"))
-		draw_rect(Rect2(0, 22, tam.x, 6), Color(0, 0, 0, 0.12))
-
-
-class _Argolas:
-	extends Control
-
-	func _draw() -> void:
-		for i in 6:
-			var x := size.x * (i + 0.5) / 6.0
-			draw_circle(Vector2(x, 10), 9.0, Color("#B9794A"))
-			draw_circle(Vector2(x, 10), 4.0, Color("#FFF4E0"))
-
-
-## Solzinho nascendo atrás de um morrinho (sobe devagar enquanto a folha está na tela).
-class _Sol:
-	extends Control
-	var t := 0.0
-	var tex: Texture2D = load(TransicaoDia.PASTA % "sol") if ResourceLoader.exists(TransicaoDia.PASTA % "sol") else null
-
-	func _process(delta: float) -> void:
-		t += delta
-		queue_redraw()
-
-	func _draw() -> void:
-		var sobe := clampf(t / 1.2, 0.0, 1.0)
-		var c := Vector2(size.x / 2.0, size.y - 6.0 - 46.0 * (1.0 - pow(1.0 - sobe, 3.0)))
-		if tex != null:
-			draw_texture_rect(tex, Rect2(c - Vector2(42, 42), Vector2(84, 84)), false)
-		else:
-			for k in 10:
-				var a := TAU * k / 10.0 + t * 0.6
-				draw_line(c + Vector2(cos(a), sin(a)) * 40.0, c + Vector2(cos(a), sin(a)) * 52.0, Color("#FFC94A"), 6.0, true)
-			draw_circle(c, 32.0, Color("#FFC94A"))
-			draw_circle(c + Vector2(-10, -4), 4.0, Color("#6B4A2B"))
-			draw_circle(c + Vector2(10, -4), 4.0, Color("#6B4A2B"))
-			draw_arc(c + Vector2(0, 4), 10.0, 0.3, PI - 0.3, 12, Color("#6B4A2B"), 3.0, true)
-		# morrinho na frente (tapa a parte de baixo do sol)
-		draw_rect(Rect2(0, size.y - 10, size.x, 10), Color("#9CC97A"))
-		draw_circle(Vector2(size.x * 0.3, size.y + 30), 60.0, Color("#9CC97A"))
-		draw_circle(Vector2(size.x * 0.72, size.y + 40), 70.0, Color("#8BBE6A"))
+		var arte := tex.get_size()
+		var util := arte.y * 0.926  # até o vão entre as ondas: daqui pra cima é tudo lona
+		var esc := maxf(size.x / arte.x, size.y / util)
+		var t := arte * esc
+		draw_texture_rect(tex, Rect2(Vector2((size.x - t.x) / 2.0, size.y - util * esc), t), false)

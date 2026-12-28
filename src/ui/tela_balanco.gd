@@ -13,14 +13,78 @@ func montar() -> void:
 	fechavel = false  # o dia só fecha no "Próximo dia"
 	_balanco = Jogo.calcular_balanco()
 	titulo.text = Dados.t("balanco_titulo", {"dia": Jogo.dia})
-	painel.custom_minimum_size = Vector2(760, 0)
-	conteudo.add_theme_constant_override("separation", 6)
+	conteudo.add_theme_constant_override("separation", 10)
 	_bilhete_da_familia()
+	var lados := HBoxContainer.new()
+	lados.add_theme_constant_override("separation", 18)
+	conteudo.add_child(lados)
+	var notinha := _coluna(lados, 384)
+	_conta(notinha)
+	if Negocio.atual().eh_varejo():
+		_resumo_varejo(_cartao(notinha))
+	else:
+		_preco(_cartao(notinha))
+	var meio := _coluna(lados, 372)
+	meio.add_child(CenaLoja.criar(true, 372.0))
+	_o_dia(_cartao(meio))
+	_clientes(_coluna(lados, 356))
+	var h := linha()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	var bt := Tema.botao(Dados.t("balanco_proximo"), _on_proximo, Vector2(340, 68))
+	Tema.pintar_botao(bt, Tema.DESTAQUE)
+	h.add_child(bt)
+
+
+func _coluna(lados: Control, largura: float) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.custom_minimum_size.x = largura
+	v.add_theme_constant_override("separation", 10)
+	lados.add_child(v)
+	return v
+
+
+## Cartão claro em volta de um assunto; devolve a coluna de dentro.
+func _cartao(pai: Control) -> VBoxContainer:
+	var p := PanelContainer.new()
+	var c := Tema.cartao(12)
+	c.bg_color = Color("#FFFBF2")
+	c.shadow_size = 3
+	p.add_theme_stylebox_override("panel", c)
+	pai.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	p.add_child(v)
+	return v
+
+
+## A notinha do caixa: papel branco com a borda de baixo picotada.
+func _conta(pai: Control) -> void:
+	var p := PanelContainer.new()
+	var vazio := StyleBoxEmpty.new()
+	vazio.set_content_margin_all(18)
+	vazio.content_margin_bottom = 26
+	p.add_theme_stylebox_override("panel", vazio)
+	p.draw.connect(func():
+		var t := p.size
+		var pts := PackedVector2Array([Vector2(0, 0), Vector2(t.x, 0)])
+		var n := 16
+		for i in n + 1:
+			pts.append(Vector2(t.x * (1.0 - float(i) / n), t.y - 10.0))
+			if i < n:
+				pts.append(Vector2(t.x * (1.0 - (i + 0.5) / n), t.y))
+		var sombra := pts.duplicate()
+		for i in sombra.size():
+			sombra[i] += Vector2(0, 5)
+		p.draw_colored_polygon(sombra, Color(0.35, 0.2, 0.1, 0.16))
+		p.draw_colored_polygon(pts, Color("#FFFFFF"))
+		p.draw_rect(Rect2(0, 0, t.x, 8), Tema.DESTAQUE))
+	pai.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	p.add_child(v)
 	var grade := GridContainer.new()
 	grade.columns = 2
-	grade.add_theme_constant_override("h_separation", 40)
-	grade.columns = 2
-	conteudo.add_child(grade)
+	v.add_child(grade)
 	_item(grade, "balanco_vendas", _balanco["vendas"], 1)
 	_item(grade, "balanco_gorjetas", _balanco["gorjetas"], 1)
 	_item(grade, "balanco_compras", _balanco["compras"], -1)
@@ -29,61 +93,75 @@ func montar() -> void:
 		_item(grade, "balanco_salarios", _balanco["salarios"], -1)
 	if float(_balanco.get("roubo", 0.0)) > 0.0:
 		_item(grade, "balanco_roubo", _balanco["roubo"], -1)
-	conteudo.add_child(HSeparator.new())
+	var risco := Control.new()
+	risco.custom_minimum_size.y = 6
+	risco.draw.connect(func(): risco.draw_dashed_line(Vector2(0, 3), Vector2(risco.size.x, 3), Tema.fraco(0.5), 2.0, 8.0))
+	v.add_child(risco)
 	var g2 := GridContainer.new()
 	g2.columns = 2
-	g2.add_theme_constant_override("h_separation", 40)
-	conteudo.add_child(g2)
-	_item(g2, "balanco_lucro", _balanco["lucro"], 0, 30)
-	_item(g2, "balanco_caixa", _balanco["caixa_final"], 0, 26)
-	var estrelas := "★".repeat(int(round(Jogo.reputacao))) + "☆".repeat(5 - int(round(Jogo.reputacao)))
-	conteudo.add_child(Tema.rotulo(Dados.t("balanco_atendidos", {"a": _balanco["atendidos"], "p": _balanco["perdidos"]}), 22))
-	conteudo.add_child(Tema.rotulo(Dados.t("balanco_reputacao", {"estrelas": estrelas}), 22))
-	if loja != null and loja.has_method("charme_estrelas"):
-		conteudo.add_child(Tema.rotulo(Dados.t("balanco_charme", {"estrelas": Charme.texto_estrelas(loja.charme_estrelas())}), 22))
-	# XP: clientes do dia + fechar o dia (+ a meta, se bateu). O do fechamento entra ao passar pro próximo dia.
-	var a := int(_balanco["atendidos"])
-	var m := int(_balanco["meta"])
-	if _balanco["bateu_meta"]:
-		conteudo.add_child(Tema.rotulo(Dados.t("balanco_meta_ok", {"a": a, "m": m, "xp": Progressao.xp_da_meta()}), 22, Tema.SUCESSO.darkened(0.35)))
-	else:
-		conteudo.add_child(Tema.rotulo(Dados.t("balanco_meta_nao", {"a": a, "m": m}), 22))
-	var xp_dia := int(_balanco["xp_clientes"]) + int(_balanco["xp_fechamento"])
-	var xp_total := Jogo.xp + int(_balanco["xp_fechamento"])
-	conteudo.add_child(Tema.rotulo(Dados.t("balanco_xp", {"xp": AppEvolucao.inteiro(xp_dia)}) + "  ·  " + Dados.t("balanco_nivel",
-		{"n": Jogo.nivel, "xp": AppEvolucao.inteiro(xp_total), "prox": AppEvolucao.inteiro(maxi(Jogo.xp_do_nivel(Jogo.nivel + 1), xp_total))}), 22, Tema.DESTAQUE))
-	_xp_por_tipo()
-	if louca_deixada > 0:
-		conteudo.add_child(Tema.rotulo(Dados.t("balanco_louca", {"n": louca_deixada}), 22, Tema.ALERTA))
-	if sujeira_deixada > 0:
-		conteudo.add_child(Tema.rotulo(Dados.t("balanco_sujeira", {"n": sujeira_deixada}), 22, Tema.ALERTA))
+	v.add_child(g2)
+	_item(g2, "balanco_lucro", _balanco["lucro"], 0, 28)
+	_item(g2, "balanco_caixa", _balanco["caixa_final"], 0, 22)
 	if float(_balanco["caixa_final"]) < 0.0:
-		conteudo.add_child(Tema.rotulo(Dados.t("balanco_divida"), 22, Tema.ALERTA))
-	if Negocio.atual().eh_varejo():
-		_resumo_varejo()
-		return
-	_rot_preco = Tema.rotulo("", 24, Tema.DESTAQUE)
-	conteudo.add_child(_rot_preco)
+		v.add_child(Tema.rotulo(Dados.t("balanco_divida"), 18, Tema.ALERTA))
+
+
+func _preco(v: VBoxContainer) -> void:
+	_rot_preco = Tema.rotulo("", 22, Tema.DESTAQUE)
+	v.add_child(_rot_preco)
 	var slider := HSlider.new()
 	slider.min_value = float(Dados.cfg("preco_mult_min", 0.7))
 	slider.max_value = float(Dados.cfg("preco_mult_max", 1.6))
 	slider.step = 0.05
 	slider.value = Jogo.preco_mult
-	slider.custom_minimum_size = Vector2(600, 36)
+	slider.custom_minimum_size = Vector2(300, 36)
 	slider.value_changed.connect(_on_preco)
-	conteudo.add_child(slider)
-	_rot_justo = Tema.rotulo("", 18)
-	conteudo.add_child(_rot_justo)
-	conteudo.add_child(Tema.rotulo(Dados.t("balanco_preco_dica"), 18, Tema.fraco(0.7)))
+	v.add_child(slider)
+	_rot_justo = Tema.rotulo("", 17)
+	v.add_child(_rot_justo)
+	v.add_child(Tema.rotulo(Dados.t("balanco_preco_dica"), 16, Tema.fraco(0.75)))
 	_on_preco(Jogo.preco_mult)
-	var h := linha()
-	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	h.add_child(Tema.botao(Dados.t("balanco_proximo"), _on_proximo, Vector2(300, 72)))
-	_coluna_clientes()
+
+
+## Como foi o dia: gente, estrelas, meta e experiência.
+func _o_dia(v: VBoxContainer) -> void:
+	v.add_child(Tema.rotulo(Dados.t("balanco_atendidos", {"a": _balanco["atendidos"], "p": _balanco["perdidos"]}), 20))
+	_estrelas(v, "balanco_reputacao", Jogo.reputacao)
+	if loja != null and loja.has_method("charme_estrelas"):
+		_estrelas(v, "balanco_charme", loja.charme_estrelas())
+	# XP: clientes do dia + fechar o dia (+ a meta, se bateu). O do fechamento entra ao passar pro próximo dia.
+	var a := int(_balanco["atendidos"])
+	var m := int(_balanco["meta"])
+	if _balanco["bateu_meta"]:
+		v.add_child(Tema.rotulo(Dados.t("balanco_meta_ok", {"a": a, "m": m, "xp": Progressao.xp_da_meta()}), 20, Tema.SUCESSO.darkened(0.35)))
+	else:
+		v.add_child(Tema.rotulo(Dados.t("balanco_meta_nao", {"a": a, "m": m}), 20))
+	var xp_dia := int(_balanco["xp_clientes"]) + int(_balanco["xp_fechamento"])
+	var xp_total := Jogo.xp + int(_balanco["xp_fechamento"])
+	v.add_child(Tema.rotulo(Dados.t("balanco_xp", {"xp": AppEvolucao.inteiro(xp_dia)}), 20, Tema.DESTAQUE))
+	v.add_child(Tema.rotulo(Dados.t("balanco_nivel",
+		{"n": Jogo.nivel, "xp": AppEvolucao.inteiro(xp_total), "prox": AppEvolucao.inteiro(maxi(Jogo.xp_do_nivel(Jogo.nivel + 1), xp_total))}), 17, Tema.fraco(0.85)))
+	_xp_por_tipo(v)
+	if louca_deixada > 0:
+		v.add_child(Tema.rotulo(Dados.t("balanco_louca", {"n": louca_deixada}), 18, Tema.ALERTA))
+	if sujeira_deixada > 0:
+		v.add_child(Tema.rotulo(Dados.t("balanco_sujeira", {"n": sujeira_deixada}), 18, Tema.ALERTA))
+
+
+## "Reputação:" e as estrelas desenhadas do lado.
+func _estrelas(v: VBoxContainer, chave: String, nota: float) -> void:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	v.add_child(h)
+	var r := Tema.rotulo(Dados.t(chave, {"estrelas": ""}).strip_edges(), 20)
+	r.autowrap_mode = TextServer.AUTOWRAP_OFF
+	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(r)
+	h.add_child(Tema.estrelas(nota, 28.0))
 
 
 ## De onde veio o XP de hoje: um pontinho da cor e o nome de cada categoria que rendeu.
-func _xp_por_tipo() -> void:
+func _xp_por_tipo(v: VBoxContainer) -> void:
 	var cat: Dictionary = Progressao.estado()["hoje"].get("cat", {}).duplicate()
 	if int(Progressao.estado()["hoje"].get("dia", -1)) != Jogo.dia:
 		cat = {}
@@ -92,7 +170,7 @@ func _xp_por_tipo() -> void:
 		cat[k] = int(cat.get(k, 0)) + int(float(x[2]) * int(x[1]))
 	var l := HFlowContainer.new()
 	l.name = "XpPorTipo"
-	l.add_theme_constant_override("h_separation", 16)
+	l.add_theme_constant_override("h_separation", 12)
 	for k: String in Dados.evolucao["categorias"]:
 		if int(cat.get(k, 0)) <= 0:
 			continue
@@ -103,7 +181,7 @@ func _xp_por_tipo() -> void:
 		b.draw.connect(func(): b.draw_circle(Vector2(6, 6), 6.0, AppEvolucao.cor_da_categoria(k), true, -1.0, true))
 		h.add_child(b)
 		h.add_child(AppKit.rot("%s +%s" % [Dados.t("evo_cat_" + k), AppEvolucao.inteiro(int(cat[k]))], 17, Tema.fraco(0.85)))
-	conteudo.add_child(l)
+	v.add_child(l)
 
 
 ## Nos primeiros dias a família deixa um bilhete: carinho e uma dica do que mais deu errado hoje (Escola.bilhete).
@@ -137,67 +215,60 @@ func _bilhete_da_familia() -> void:
 
 
 ## Loja de prateleira: o preço é por produto (computador), então aqui vai o que a mercadoria rendeu.
-func _resumo_varejo() -> void:
+func _resumo_varejo(v: VBoxContainer) -> void:
 	var h := Mercadoria.hoje()
 	var valor := float(h["valor"])
-	conteudo.add_child(Tema.rotulo(Dados.t("balanco_varejo", {"n": int(h["itens"]), "m": Dados.reais(valor - float(h["cmv"])), "p": roundi((1.0 - float(h["cmv"]) / maxf(valor, 0.01)) * 100.0) if valor > 0.0 else 0}), 24, Tema.DESTAQUE))
+	v.add_child(Tema.rotulo(Dados.t("balanco_varejo", {"n": int(h["itens"]), "m": Dados.reais(valor - float(h["cmv"])), "p": roundi((1.0 - float(h["cmv"]) / maxf(valor, 0.01)) * 100.0) if valor > 0.0 else 0}), 21, Tema.DESTAQUE))
 	var top: Array = Mercadoria.estado()["vendas"].keys().filter(func(k): return int(Mercadoria.estado()["vendas"][k].get("hoje", 0)) > 0)
 	top.sort_custom(func(a, b): return int(Mercadoria.estado()["vendas"][a]["hoje"]) > int(Mercadoria.estado()["vendas"][b]["hoje"]))
 	if not top.is_empty():
-		conteudo.add_child(Tema.rotulo(Dados.t("balanco_varejo_top", {"lista": ", ".join(top.slice(0, 3).map(func(k): return Mercadoria.nome(k)))}), 19))
+		v.add_child(Tema.rotulo(Dados.t("balanco_varejo_top", {"lista": ", ".join(top.slice(0, 3).map(func(k): return Mercadoria.nome(k)))}), 18))
 	if int(h["perdas"]) > 0:
-		conteudo.add_child(Tema.rotulo(Dados.t("balanco_varejo_faltou", {"n": int(h["perdas"])}), 19, Tema.ALERTA))
+		v.add_child(Tema.rotulo(Dados.t("balanco_varejo_faltou", {"n": int(h["perdas"])}), 18, Tema.ALERTA))
 	if top.is_empty():
-		conteudo.add_child(Tema.rotulo(Dados.t("balanco_varejo_dica"), 17, Tema.fraco(0.7)))
-	var b := linha()
-	b.alignment = BoxContainer.ALIGNMENT_CENTER
-	b.add_child(Tema.botao(Dados.t("balanco_proximo"), _on_proximo, Vector2(300, 72)))
-	_coluna_clientes()
+		v.add_child(Tema.rotulo(Dados.t("balanco_varejo_dica"), 17, Tema.fraco(0.7)))
 
 
-## Do lado: você de avental (com o chapéu do vestiário) e os clientes do dia, com nota e gorjeta (Papa Louie).
-func _coluna_clientes() -> void:
-	var esquerda := VBoxContainer.new()
-	esquerda.add_theme_constant_override("separation", 6)
-	for filho in conteudo.get_children():
-		if filho != titulo:
-			filho.reparent(esquerda)
-	var lados := HBoxContainer.new()
-	lados.add_theme_constant_override("separation", 28)
-	conteudo.add_child(lados)
-	lados.add_child(esquerda)
-	var direita := VBoxContainer.new()
-	direita.add_theme_constant_override("separation", 4)
-	direita.custom_minimum_size.x = 330
-	lados.add_child(direita)
+## Quem veio hoje (prato, nota e gorjeta) e o que mexeu na reputação.
+func _clientes(col: VBoxContainer) -> void:
 	var porque := motivos()
-	direita.add_child(RetratoChef.criar(Vector2(330, 250 if porque.is_empty() else 170)))
 	if not porque.is_empty():
-		var v := VBoxContainer.new()
+		var v := _cartao(col)
 		v.name = "PorQue"
-		v.add_theme_constant_override("separation", 2)
-		direita.add_child(v)
 		v.add_child(Tema.rotulo(Dados.t("cv_por_que"), 20, Tema.DESTAQUE))
 		for m: Dictionary in porque:
 			v.add_child(Tema.rotulo(("▲ " if m["bom"] else "▼ ") + str(m["t"]), 17, Tema.SUCESSO.darkened(0.35) if m["bom"] else Tema.ALERTA))
-	direita.add_child(Tema.rotulo(Dados.t("balanco_clientes"), 22, Tema.DESTAQUE))
+	var cartao := _cartao(col)
+	(cartao.get_parent() as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cartao.add_child(Tema.rotulo(Dados.t("balanco_clientes"), 20, Tema.DESTAQUE))
 	var rolar := ScrollContainer.new()
-	rolar.custom_minimum_size = Vector2(330, 260 if porque.is_empty() else 200)
+	rolar.custom_minimum_size = Vector2(0, 180)
+	rolar.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rolar.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	direita.add_child(rolar)
+	cartao.add_child(rolar)
 	var lista := VBoxContainer.new()
 	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL  # sem isso, texto que quebra linha saía uma letra embaixo da outra
+	lista.add_theme_constant_override("separation", 6)
 	rolar.add_child(lista)
 	var clientes: Array = Jogo.registro.get("clientes", [])
 	if clientes.is_empty():
 		lista.add_child(Tema.rotulo(Dados.t("balanco_sem_clientes"), 18, Tema.fraco(0.7)))
-	for c in clientes:
+	for c: Dictionary in clientes:
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 6)
+		lista.add_child(h)
+		var nome := Tema.rotulo("%s · %s" % [str(c["nome"]), str(c["texto"]) if c.has("texto") else Dados.t("receita_" + str(c["receita"]))], 16)
+		nome.autowrap_mode = TextServer.AUTOWRAP_OFF
+		nome.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		nome.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(nome)
+		h.add_child(Tema.estrelas(float(c["nota"]), 17.0))
 		var gorjeta := float(c.get("gorjeta", 0.0))
-		var linha_c := Tema.rotulo("%s · %s  %s%s" % [str(c["nome"]), str(c["texto"]) if c.has("texto") else Dados.t("receita_" + str(c["receita"])),
-			Pedido.estrelas(float(c["nota"])), ("  +R$ " + Dados.reais(gorjeta)) if gorjeta > 0.0 else ""], 17)
-		linha_c.autowrap_mode = TextServer.AUTOWRAP_OFF
-		lista.add_child(linha_c)
-	painel.custom_minimum_size.x = 1140
+		var g := Tema.rotulo(("+" + Dados.reais(gorjeta)) if gorjeta > 0.0 else "", 16, Tema.SUCESSO.darkened(0.35))
+		g.autowrap_mode = TextServer.AUTOWRAP_OFF
+		g.custom_minimum_size.x = 54
+		g.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		h.add_child(g)
 
 
 ## O que mexeu na reputação hoje, do que mais pesou pro que menos: [{t, bom}], até 4.

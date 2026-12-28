@@ -7,6 +7,7 @@ var _palco: Node3D
 var _corpo: Node3D
 var _chapeu_no: Node3D
 var girar := true
+var gesto := "feliz"
 
 const ALTURA_NO_OSSO := 0.3  # do osso da cabeça até o topo da cabeça (unidades do esqueleto)
 
@@ -37,9 +38,9 @@ func _ready() -> void:
 	amb.environment = Environment.new()
 	amb.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	amb.environment.ambient_light_color = Color("#FFE9D2")
-	amb.environment.ambient_light_energy = 0.8
+	amb.environment.ambient_light_energy = 0.55
 	vp.add_child(amb)
-	vestir(Jogo.personagem, Jogo.aparencia, Jogo.chapeu)
+	vestir(Jogo.personagem, Jogo.aparencia, Jogo.chapeu, gesto)
 
 
 ## Troca a pessoa e as cores na hora (criação do personagem e vestiário).

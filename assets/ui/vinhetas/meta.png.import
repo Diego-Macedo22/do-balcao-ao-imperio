@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dvxmcql23f6e"
-path="res://.godot/imported/fechar.svg-43a815566b9f00ac224fdd30c00b6b1a.ctex"
+uid="uid://cavul6usj1fxk"
+path="res://.godot/imported/meta.png-92f74dcab06423fb4be47e62fffcd4f9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/vinhetas/fechar.svg"
-dest_files=["res://.godot/imported/fechar.svg-43a815566b9f00ac224fdd30c00b6b1a.ctex"]
+source_file="res://assets/ui/vinhetas/meta.png"
+dest_files=["res://.godot/imported/meta.png-92f74dcab06423fb4be47e62fffcd4f9.ctex"]
 
 [params]
 
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

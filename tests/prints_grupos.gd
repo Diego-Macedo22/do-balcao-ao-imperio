@@ -282,9 +282,9 @@ func _ver_balanco() -> void:
 
 func _ver_evento() -> void:
 	var loja := await _dia_vivido()
-	Jogo.evento_dia = {"tipo": "critico"}
 	var ev := TelaEvento.new()
-	ev.set("evento", Jogo.evento_dia)
+	ev.texto_titulo = Dados.t("evento_dia_titulo")
+	ev.texto = Dados.t("evento_dia_critico")
 	loja.abrir_tela(ev)
 	await _tempo(1.0)
 	await _print("evento")
