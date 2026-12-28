@@ -468,12 +468,12 @@ def banco_prova(m):
     cx(m, "madeira", (-.012, .012), (.112, .320), (-.17, .17), ch=0, fora=("y-", "y+"))
 
 
-@movel(800)
+@movel(1300)
 def provador(m):
     h = 1.98
-    cx(m, "madeira", (-.55, .55), (0, h), (-.55, -.515), ch=.008)
+    cx(m, "madeira", (-.516, .516), (0, h), (-.535, -.50), ch=.006)
     for s in (-1, 1):
-        cx(m, "madeira", sorted((s * .515, s * .55)), (0, h), (-.515, .50), ch=.008)
+        cx(m, "madeira", sorted((s * .515, s * .55)), (0, h), (-.55, .50), ch=.008)
         cx(m, "metal", (s * .530 - .020, s * .530 + .020), (0, 1.99), (.495, .545), ch=.006)
         x = s * .5505
         P = [(x, .30, .20), (x, .30, .02), (x, 1.70, -.42), (x, 1.70, -.24)]  # a faixa nas laterais de fora
@@ -491,10 +491,37 @@ def provador(m):
     m.grade("detalhe", lambda u, v: pano(u, .12 + .88 * v), 18, 1, esp=.006, lim=80)
     m.grade("pintura", lambda u, v: pano(u, .12 * v), 18, 1, esp=.006, lim=80)  # barra
     # dentro: espelho, banquinho, gancho e tapete
-    chapa(m, "visor", ret((-.24, .24), (.55, 1.62), .03, 2), -.5080)
-    cx(m, "madeira", (.20, .515), (.300, .335), (-.515, -.20), ch=.008)
+    chapa(m, "visor", ret((-.24, .24), (.55, 1.62), .03, 2), -.4930)
+    cx(m, "madeira", (.20, .515), (.300, .335), (-.50, -.20), ch=.008)
+    fundo_provador(m)
     cano(m, "metal", [(.515, 1.50, 0), (.460, 1.495, 0), (.450, 1.53, 0)], .009, 5)
     m.prisma("atlas", contorno(.80, .80, .05, 1), .008, (0, 0, -.02), ch=0, cor="#8C95A3", fora=("y-",))
+
+
+def fundo_provador(m):
+    z0, z1 = -.55, -.535
+    cx(m, "estrutura", (-.515, .515), (0, .13), (z0, z1), ch=.006)
+    cx(m, "pintura", (-.515, .515), (1.80, 1.98), (z0, z1), ch=.006)
+    cx(m, "detalhe", (-.515, .515), (1.765, 1.80), (z0 + .003, z1), ch=.004)
+    cx(m, "detalhe", (-.515, .515), (.13, .165), (z0 + .003, z1), ch=.004)
+    x0, x1, y0, y1, b = -.43, .43, .26, 1.68, .034
+    cx(m, "pintura", (x0, x1), (y0, y1), (-.542, z1), ch=.004)
+    for xa, xb, ya, yb in ((x0 - b, x1 + b, y1, y1 + b), (x0 - b, x1 + b, y0 - b, y0), (x0 - b, x0, y0, y1), (x1, x1 + b, y0, y1)):
+        cx(m, "detalhe", (xa, xb), (ya, yb), (z0, z1), ch=.005)
+    z = -.5425
+    for xa, w in ((-.30, .13), (-.30 + .13 * 1.35, .036)):
+        d = (y1 - .12 - (y0 + .12)) * .32
+        chapa(m, "detalhe", [(xa, y0 + .12), (xa + w, y0 + .12), (xa + w + d, y1 - .55), (xa + d, y1 - .55)], z, -1)
+    cy = 1.36
+    disco(m, "detalhe", .16, 0, cy, z, n=20, lado=-1)
+    disco(m, "estrutura", .135, 0, cy, z - .0008, n=20, lado=-1)
+    zc = z - .0016
+    for (ax, ay), (bx, by) in (((-.105, cy - .045), (.105, cy - .045)), ((-.105, cy - .045), (0, cy + .035)), ((.105, cy - .045), (0, cy + .035))):
+        dx, dy = bx - ax, by - ay
+        n = (dx * dx + dy * dy) ** .5
+        px, py = -dy / n * .007, dx / n * .007
+        chapa(m, "detalhe", [(ax - px, ay - py), (bx - px, by - py), (bx + px, by + py), (ax + px, ay + py)], zc, -1)
+    cano(m, "detalhe", [(0, cy + .035, zc - .004), (0, cy + .06, zc - .004), (.018, cy + .078, zc - .004), (.036, cy + .066, zc - .004)], .0065, 5)
 
 
 @movel(350)

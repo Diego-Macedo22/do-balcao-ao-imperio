@@ -72,6 +72,23 @@ def bancada_servico():
 FEITOS["bancada_servico"] = bancada_servico
 
 
+def banqueta_servico():
+    m = Modelo("banqueta_servico", "assets/modelos/loja/esportes/banqueta_servico.glb",
+               {"madeira": ("#E3C197", 0, .55, "madeira_media"), "pintura": ("#2F6FD6", 0, .45, None), "metal": (METAL, .35, .42, None)}, sombra=.5, alcance=.12)
+    m.cilindro("madeira", .19, .035, (0, .36, 0), lados=16, ch=.008)
+    m.torno("pintura", [(0, .395), (.150, .395), (.176, .405), (.186, .425), (.178, .448), (.140, .462), (.0, .466)], (0, 0, 0), 16)
+    for k in range(4):
+        a = np.pi / 4 + k * np.pi / 2
+        c, s = np.cos(a), np.sin(a)
+        m.tubo("metal", [(c * .175, 0, s * .175), (c * .125, .36, s * .125)], .016, 6)
+    m.tubo("metal", [(np.cos(t) * .158, .15, np.sin(t) * .158) for t in np.arange(12) * 2 * np.pi / 12], .010, 5, fechado=True)
+    m.vazio("assento", (0, .466, 0))
+    m.exportar()
+
+
+FEITOS["banqueta_servico"] = banqueta_servico
+
+
 # --- skate (de rodas pra cima) ---------------------------------------------------------------------
 def _shape(k=1.0, n=10):
     r, L = .085 * k, .26 * k
