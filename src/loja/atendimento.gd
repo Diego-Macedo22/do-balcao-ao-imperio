@@ -109,7 +109,7 @@ func _ready() -> void:
 func _quem_chama() -> Cliente:
 	var c: Cliente = loja.cliente_aguardando_anotacao()
 	for g: GrupoMesa in loja.recepcao.grupos:
-		if c == null and g.fase in ["esperando", "pedir"] and not g.grande_demais:
+		if c == null and g.fase in ["esperando", "pedir"]:
 			c = g.lider()
 	return c
 

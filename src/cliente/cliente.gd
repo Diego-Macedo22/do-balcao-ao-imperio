@@ -607,7 +607,7 @@ func _atualizar_textos(delta: float) -> void:
 				var g := turma as GrupoMesa
 				_balao.modulate = Color("#FFE58A") if g.vip != "" else Color.WHITE
 				_balao.text = "" if not g.eh_lider(self) or not g.fase in ["esperando", "pedir"] else (Dados.t("gr_fala_pedir") if g.fase == "pedir" \
-					else Dados.t("gr_fala_vip" if g.vip != "" else ("gr_fala_grande" if g.grande_demais else "gr_fala_esperando"), {"n": g.vivos().size()}))
+					else Dados.t("gr_fala_vip" if g.vip != "" else "gr_fala_esperando", {"n": g.vivos().size()}))
 			_:
 				_balao.text = ""
 	_anel.visible = not (estado == "saindo" or estado == "entrando" or estado == "comendo") and (estado != "grupo" or turma.eh_lider(self))

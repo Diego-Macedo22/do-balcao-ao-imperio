@@ -4,7 +4,7 @@ extends "res://tests/caso.gd"
 
 
 func provas() -> Array:
-	return [_moveis, _senta_e_pede, _limites, _mesa_so_vip, _vip_paga_mais, _equipe_recebe, _longe_sem_garcom, _desiste, _grande_demais, _sorteio, _fecha_com_turma, _cozinha_o_seu, _sem_fantasma, _cabeca_nua, _sem_bone, _visor_do_caixa, _caderninho_da_pausa]
+	return [_moveis, _senta_e_pede, _limites, _mesa_so_vip, _vip_paga_mais, _equipe_recebe, _longe_sem_garcom, _desiste, _so_se_couber, _guarda_a_mesa, _sorteio, _fecha_com_turma, _cozinha_o_seu, _sem_fantasma, _cabeca_nua, _sem_bone, _visor_do_caixa, _caderninho_da_pausa]
 
 
 func _pronta(equipe: Array = [], nivel := 10) -> Loja:
@@ -131,7 +131,7 @@ func _limites() -> void:
 	g.membros[1].interagir(loja.jogador)
 	checar(g.fase == "esperando" and loja.recepcao.conduzindo == null, "falar de novo devolve a turma pra entrada")
 	loja.ocupar_assento(so, loja.lugares_livres().filter(func(l): return l["mesa"] == m)[0])
-	checar(int(loja.recepcao.livres()[m]) == 5 and loja.recepcao.melhor_mesa(g) == m, "com um lugar ocupado, quatro ainda cabem")
+	checar(int(loja.recepcao.livres(false, g)[m]) == 5 and loja.recepcao.melhor_mesa(g) == m, "com um lugar ocupado, quatro ainda cabem")
 
 
 func _mesa_so_vip() -> void:
@@ -144,13 +144,14 @@ func _mesa_so_vip() -> void:
 	var so := loja._entrar(p, "normal", {})
 	loja.anotar_pedido(so, "jogador")
 	checar(so.assento.is_empty(), "freguês comum não senta na mesa VIP")
+	checar(loja.recepcao.chegar(3, loja._rng) == null, "nem grupo comum vem por causa dela")
+	var comum := _por_mesa(loja, "mesa_familia", 6, "cadeira_madeira", Vector3(-2.2, 0, 4.4))
 	var g := loja.recepcao.chegar(3, loja._rng)
 	loja.recepcao.levar(g)
 	checar(loja.recepcao.acao_mesa(v) == Dados.t("gr_nao_vip"), "grupo comum também não")
 	loja.recepcao.esperar_na_entrada(g)
 	loja.recepcao.desistir(g)
 	var vip := loja.recepcao.chegar_vip("familia", loja._rng)
-	var comum := _por_mesa(loja, "mesa_familia", 6, "cadeira_madeira", Vector3(-2.2, 0, 4.4))
 	loja.recepcao.levar(vip)
 	checar(loja.recepcao.acao_mesa(comum) == Dados.t("gr_nao_quer_vip") and loja.recepcao.sentar(vip, v), "VIP só quer a mesa VIP")
 	checar(vip.membros.all(func(c): return c._corpo.find_child("RoupaGrupo*", true, false) != null), "a família VIP vem arrumada")
@@ -208,33 +209,79 @@ func _desiste() -> void:
 	checar(await _ate_s(func(): return loja.clientes.is_empty(), 40.0), "a loja esvazia")
 
 
-func _grande_demais() -> void:
+## Tamanhos que o sorteio traz agora (cada grupo é mandado embora antes do próximo).
+func _tamanhos(loja: Loja, vezes: int, cabem := 7) -> Dictionary:
+	var r := {}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for i in vezes:
+		Conversas.hoje().erase("grupos")
+		Conversas.hoje().erase("vips")
+		if loja.recepcao.sortear(rng, cabem):
+			var g: GrupoMesa = loja.recepcao.grupos[0]
+			r[g.pessoas.size()] = int(r.get(g.pessoas.size(), 0)) + 1
+			loja.recepcao._mandar_embora(g, false)
+			for c: Cliente in g.membros.duplicate():
+				loja.cliente_saiu(c)
+				c.queue_free()
+			await get_tree().process_frame
+	return r
+
+
+## Pedido do Diego: só vem grupo do tamanho das cadeiras livres de uma mesa.
+func _so_se_couber() -> void:
+	var loja := await _pronta(["garcom"])
+	_limpar_salao(loja)
+	checar((await _tamanhos(loja, 60)).is_empty() and loja.recepcao.chegar(2, loja._rng) == null, "sem cadeira livre não vem grupo")
+	var m := _por_mesa(loja, "mesa_familia", 4)
+	var t := await _tamanhos(loja, 150)
+	checar(t.keys().max() == 4 and loja.recepcao.chegar(5, loja._rng) == null, "só mesa de 4: no máximo grupos de 4 (%s)" % str(t))
+	var p := Pedido.new()
+	p.receita = "x_burger"
+	loja._numero_cliente += 1
+	var so := loja._entrar(p, "normal", {})
+	loja.ocupar_assento(so, loja.lugares_livres()[0])
+	t = await _tamanhos(loja, 120)
+	checar(t.keys().max() == 3, "uma cadeira ocupada: no máximo 3 (%s)" % str(t))
+	for i in 2:
+		loja._numero_cliente += 1
+		loja.ocupar_assento(loja._entrar(p, "normal", {}), loja.lugares_livres()[0])
+	checar((await _tamanhos(loja, 60)).is_empty(), "sobrou uma cadeira só: ninguém")
+	_por_mesa(loja, "mesa_vip", 4, "cadeira_vip", Vector3(-2.6, 0, 4.6))
+	Jogo.reputacao = 5.0
+	checar(loja.recepcao.maior_livre(true) == 4 and loja.recepcao.chegar_vip("realeza", loja._rng) == null, "VIP de 5 não vem com a mesa VIP de 4")
+	t = await _tamanhos(loja, 80)
+	checar(not t.is_empty() and t.keys().max() <= 4, "VIPs só até 4 (%s)" % str(t))
+	checar(is_instance_valid(m), "a mesa continua lá")
+
+
+## Quem chega sozinho não toma as cadeiras do grupo que está na porta.
+func _guarda_a_mesa() -> void:
 	var loja := await _pronta()
-	var g := loja.recepcao.chegar(5, loja._rng)
-	checar(g.grande_demais, "a loja do começo só tem mesa de dois")
-	await _ate_s(func(): return g.fase == "esperando", 25.0)
-	checar(g.lider().acao(loja.jogador) == "", "não dá pra levar")
-	checar(await _ate_s(func(): return g.fase == "foi", 40.0) and int(Jogo.registro["perdidos"]) == 0, "vão embora em paz, sem perda")
+	_limpar_salao(loja)
+	var m := _por_mesa(loja, "mesa_familia", 6)
+	var g := loja.recepcao.chegar(4, loja._rng)
+	checar(loja.recepcao.mesa_guardada(g) == m and loja.recepcao.maior_livre() == 0, "a mesa fica guardada desde a porta")
+	var p := Pedido.new()
+	p.receita = "x_burger"
+	loja._numero_cliente += 1
+	var so := loja._entrar(p, "normal", {})
+	loja.anotar_pedido(so, "jogador")
+	checar(so.assento.is_empty(), "quem veio sozinho espera em pé")
+	var outra := _por_mesa(loja, "mesa_familia", 4, "cadeira_madeira", Vector3(-2.4, 0, 4.4))
+	_tirar(loja, m)
+	loja.pecas.filter(func(o): return is_instance_valid(o) and Dados.peca(o.id_peca).has("assento") and o.position.x > 0.0).map(func(o): _tirar(loja, o))
+	await _s(1.3)
+	checar(loja.recepcao.mesa_guardada(g) == outra, "tirou a mesa: guarda outra em que cabem")
+	checar(loja.recepcao.sentar(g, outra) and loja.recepcao.mesa_guardada(g) == null, "sentaram: a guarda acaba")
 
 
 func _sorteio() -> void:
 	var loja := await _pronta(["garcom"])
 	_limpar_salao(loja)
 	_por_mesa(loja, "mesa_grande", 8)
-	var tamanhos := {}
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
-	for i in 400:
-		Conversas.hoje().erase("grupos")
-		Conversas.hoje()["grupo_grande"] = true
-		if loja.recepcao.sortear(rng, 7):
-			var g: GrupoMesa = loja.recepcao.grupos[0]
-			tamanhos[g.pessoas.size()] = int(tamanhos.get(g.pessoas.size(), 0)) + 1
-			loja.recepcao._mandar_embora(g, false)
-			for c in loja.clientes.duplicate():
-				loja.cliente_saiu(c)
-				c.queue_free()
-			await get_tree().process_frame
+	var tamanhos := await _tamanhos(loja, 400)
 	checar(tamanhos.size() >= 6 and tamanhos.keys().max() <= 8, "vêm grupos de tamanhos variados: %s" % str(tamanhos))
 	Jogo.dia = 1
 	checar(not range(100).any(func(_i): return loja.recepcao.sortear(rng, 7)), "no primeiro dia, não")

@@ -9,7 +9,6 @@ var fase := "chegando"  # chegando → esperando → seguindo → sentando → p
 var tipo := ""  # familia, amigos, trabalho, niver
 var vip := ""  # perfil em grupos.json (vip.perfis); "" = grupo comum
 var pessoas: Array = []  # [{modelo, chapeu, cor, oculos}], na ordem em que entram
-var grande_demais := false  # nenhuma mesa da casa aguenta esse tanto de gente
 var mesa: ObjetoLoja = null
 var lugar_da_fila := 0
 var na_fase := 0.0  # segundos nesta fase

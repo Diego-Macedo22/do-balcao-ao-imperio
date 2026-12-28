@@ -387,7 +387,7 @@ func _trabalhar() -> void:
 		for g: GrupoMesa in r.grupos:  # grupo na porta: chama, leva até a mesa marcada e anota lá
 			if g == r.conduzindo:
 				alvo = r.melhor_mesa(g)
-			elif g.fase == "pedir" or (g.fase == "esperando" and not g.grande_demais and r.melhor_mesa(g) != null):
+			elif g.fase == "pedir" or (g.fase == "esperando" and r.melhor_mesa(g) != null):
 				alvo = g.lider()
 			if alvo != null:
 				await _fazer(alvo)

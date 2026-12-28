@@ -9,9 +9,8 @@ D = Path(__file__).resolve().parent.parent / "data"
 REGRAS = {
     "_doc": "Grupos que esperam mesa na entrada e VIPs. Gerado por fontes_dados/grupos.py.",
     "dia": 5, "por_dia": 3, "chance": 0.2, "chance_correria": 0.35,
-    "pesos": {"2": 3, "3": 4, "4": 4, "5": 3, "6": 3, "7": 1, "8": 1},  # quantas pessoas vêm (até onde a maior mesa aguenta)
+    "pesos": {"2": 3, "3": 4, "4": 4, "5": 3, "6": 3, "7": 1, "8": 1},  # quantas pessoas vêm (até onde a mesa com mais cadeiras livres aguenta)
     "acima_do_limite": 3,  # um grupo pode passar um pouco do máximo de clientes da loja
-    "grande_demais": 0.1, "grande_demais_s": 25.0,  # às vezes vem um maior que qualquer mesa: vai embora sem raiva e deixa a dica
     "paciencia": 1.5, "ritmo": {"chegando": 0.0, "esperando": 0.6, "seguindo": 0.15, "sentando": 0.0, "pedir": 0.8},
     "janela": 60.0,  # segundos por pessoa pra servir todo mundo e ganhar o brinde
     "equipe_s": {"atendente": 5.0, "garcom": 5.0, "gerente": 10.0},  # quanto a equipe espera você antes de cuidar da turma
@@ -74,16 +73,15 @@ T = {
     "gr_sentou": ("Todos sentados! Vá até a mesa anotar o pedido.", "Everyone is seated! Go to the table and take the order.", "¡Todos sentados! Ve a la mesa a tomar el pedido."),
     "gr_anotado": ("Mesa anotada: {n} pedidos de uma vez.", "Table noted: {n} orders at once.", "Mesa anotada: {n} pedidos de una vez."),
     "gr_desistiu": ("{nome} cansou de esperar e foi embora.", "{nome} got tired of waiting and left.", "{nome} se cansó de esperar y se fue."),
-    "gr_grande_demais": ("{nome} foi embora: eram {n} e a maior mesa tem {max} cadeiras. Mesas maiores estão em Móveis.", "{nome} left: they were {n} and your biggest table has {max} chairs. Find bigger tables under Furniture.", "{nome} se fue: eran {n} y tu mesa más grande tiene {max} sillas. Hay mesas más grandes en Muebles."),
     "gr_vip_sem_mesa": ("Uma celebridade passou na porta e não viu mesa VIP. Com a mesa e as cadeiras VIP, ela entra!", "A celebrity walked by and saw no VIP table. With a VIP table and chairs, they'd come in!", "Una celebridad pasó por la puerta y no vio mesa VIP. ¡Con la mesa y las sillas VIP, entra!"),
     "gr_vip_amou": ("{nome} adorou! A reputação da casa subiu.", "{nome} loved it! Your reputation went up.", "¡A {nome} le encantó! La reputación de la casa subió."),
     "gr_equipe_sentou": ("{quem} levou a turma pra mesa.", "{quem} seated the group.", "{quem} llevó al grupo a la mesa."),
     "gr_colega_anotou": ("{quem} anotou o pedido #{n} no balcão.", "{quem} took order #{n} at the counter.", "{quem} tomó el pedido #{n} en el mostrador."),
+    "gr_nao_cabem": ("Nenhuma mesa com {n} cadeiras livres agora: grupo assim só vem quando cabe.", "No table with {n} free chairs right now: a group only comes when it fits.", "Ninguna mesa con {n} sillas libres ahora: un grupo así solo viene cuando cabe."),
     # falas
     "gr_fala_esperando": ("Mesa pra {n}, por favor!", "Table for {n}, please!", "¡Mesa para {n}, por favor!"),
     "gr_fala_vip": ("Mesa VIP pra {n}, por gentileza.", "VIP table for {n}, if you please.", "Mesa VIP para {n}, por favor."),
     "gr_fala_seguindo": ("Vamos lá!", "Let's go!", "¡Vamos!"),
-    "gr_fala_grande": ("Somos {n}... Não tem mesa grande?", "There are {n} of us... No big table?", "Somos {n}... ¿No hay mesa grande?"),
     "gr_fala_pedir": ("Já escolhemos!", "We're ready to order!", "¡Ya elegimos!"),
     "gr_fala_pedido": ("Pra mesa: {pedidos}.", "For the table: {pedidos}.", "Para la mesa: {pedidos}."),
     # ações

@@ -2573,7 +2573,10 @@ func _nova_turma(cabem: int) -> bool:
 	var n := Turma.sortear(_rng, cabem, int(por_mesa.values().max()) if not por_mesa.is_empty() else 0, DiaEspecial.eh_rush(fracao_do_dia()))
 	if n == 0:
 		return false
-	chegar_turma(n)
+	var t := chegar_turma(n)
+	for m in por_mesa:
+		if int(por_mesa[m]) >= n and (recepcao.mesa_guardada(t) == null or int(por_mesa[m]) < int(por_mesa[recepcao.mesa_guardada(t)])):
+			recepcao.guardar(t, m)  # a menor em que cabem: ninguém senta nela enquanto eles pedem
 	_proximo_cliente *= 0.6 * n  # vieram vários de uma vez: a rua dá um respiro
 	return true
 
@@ -3123,7 +3126,7 @@ func reservar_assento(c: Cliente) -> bool:
 		return true
 	if not bool(Dados.cfg("comer_na_mesa", true)) or (c.pedido != null and c.pedido.viagem):
 		return false
-	var opcoes := lugares_livres().filter(recepcao.deixa_sentar)
+	var opcoes := lugares_livres().filter(recepcao.deixa_sentar.bind(c.turma))
 	if opcoes.is_empty():
 		return false
 	var de_cima := opcoes.filter(func(op): return op["andar"] > 0)
@@ -3134,7 +3137,7 @@ func reservar_assento(c: Cliente) -> bool:
 		for op in opcoes:
 			var amigos: int = c.turma.membros.filter(func(m): return is_instance_valid(m) and m != c and m.assento.get("mesa") == op["mesa"]).size()
 			var vagas: int = opcoes.filter(func(o): return o["mesa"] == op["mesa"]).size()
-			op["d"] = float(op["d"]) - 100.0 * amigos - 20.0 * mini(vagas, c.turma.membros.size())
+			op["d"] = float(op["d"]) - 100.0 * amigos - 20.0 * mini(vagas, c.turma.membros.size()) - (50.0 if recepcao.mesa_guardada(c.turma) == op["mesa"] else 0.0)
 	else:  # quem vem sozinho prefere mesa pequena: a grande fica pra quem precisa
 		for op in opcoes:
 			var t: Vector3 = (op["mesa"] as ObjetoLoja).tamanho

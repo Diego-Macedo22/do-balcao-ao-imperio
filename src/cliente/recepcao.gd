@@ -2,6 +2,7 @@ class_name Recepcao
 extends Node
 ## Grupos que querem mesa: chegam (família, amigos, trabalho, aniversário ou VIP), esperam na entrada, seguem você até uma mesa
 ## com lugar pra todo mundo e pedem sentados. O balcão continua igual: isto é a mais. Regras em data/grupos.json, textos gr_*.
+## Só vem grupo que cabe AGORA nas cadeiras livres de uma mesa, e essa mesa fica guardada pra ele desde a porta.
 ## A equipe também recebe: atendente, garçom e gerente levam pra mesa e anotam se você não for (Ajudante._receber_turma).
 
 const ALCANCE_MESA := 1.5  # m da beirada da mesa até quem está sentando a turma
@@ -16,8 +17,8 @@ var conduzindo: GrupoMesa = null  # quem está atrás de você
 var _alvo: AlvoMesa
 var _marcas: Array[Node3D] = []
 var _rever := 0.0
-var _guardada: ObjetoLoja = null  # mesa que a turma na porta vai querer: quem vem sozinho não ocupa
-var _ver_guardada := 0.0
+var _guardadas := {}  # mesa -> Turma: desde a porta até sentar, ninguém mais usa as cadeiras dela
+var _ver_guardadas := 0.0
 
 
 ## A mesa na mira de quem está levando uma turma: pro jogador é um alvo como outro qualquer.
@@ -61,14 +62,9 @@ func sortear(rng: RandomNumberGenerator, cabem: int) -> bool:
 	var correria := DiaEspecial.eh_rush(loja.fracao_do_dia())
 	if int(Conversas.hoje().get("grupos", 0)) >= int(r["por_dia"]) or rng.randf() > float(r["chance_correria" if correria else "chance"]):
 		return false
-	var maior := maior_mesa()
-	if maior < 2:
+	var limite := mini(maior_livre(), cabem + int(r["acima_do_limite"]))
+	if limite < 2:
 		return false
-	if rng.randf() < float(r["grande_demais"]) and maior < 8 and not Conversas.hoje().has("grupo_grande"):
-		Conversas.hoje()["grupo_grande"] = true
-		chegar(mini(maior + rng.randi_range(1, 2), 8), rng)
-		return true
-	var limite := mini(maior, cabem + int(r["acima_do_limite"]))
 	var total := 0.0
 	var pesos: Dictionary = r["pesos"]
 	for k: String in pesos:
@@ -89,7 +85,9 @@ func _sortear_vip(rng: RandomNumberGenerator, cabem: int) -> bool:
 	if Jogo.dia < int(v["dia"]) or Jogo.reputacao < float(v["reputacao"]) or int(Conversas.hoje().get("vips", 0)) >= int(v["por_dia"]) \
 			or rng.randf() > float(v["chance"]):
 		return false
-	var lugares := maior_mesa(true)
+	var lugares := maior_livre(true)
+	if lugares < 2 and tem_mesa_vip():
+		return false  # a mesa VIP está ocupada: ele nem vem
 	if lugares < 2:  # sem mesa VIP: de vez em quando você fica sabendo o que perdeu
 		var ultimo := int(Conversas.estado().get("vip_passou", -99))
 		if Jogo.dia - ultimo >= int(v["falta_mesa_dias"]):
@@ -104,7 +102,10 @@ func _sortear_vip(rng: RandomNumberGenerator, cabem: int) -> bool:
 	return true
 
 
+## null = nenhuma mesa tem `n` cadeiras livres agora: grupo assim não vem.
 func chegar(n: int, rng: RandomNumberGenerator, tipo := "") -> GrupoMesa:
+	if maior_livre() < n:
+		return null
 	if tipo == "":
 		var tipos: Dictionary = regras()["tipos"]
 		var pode: Array = []
@@ -118,8 +119,11 @@ func chegar(n: int, rng: RandomNumberGenerator, tipo := "") -> GrupoMesa:
 
 
 func chegar_vip(perfil: String, rng: RandomNumberGenerator) -> GrupoMesa:
+	var g := GrupoMesa.montar_vip(perfil)
+	if maior_livre(true) < g.pessoas.size():
+		return null
 	Conversas.hoje()["vips"] = int(Conversas.hoje().get("vips", 0)) + 1
-	return _entrar(GrupoMesa.montar_vip(perfil), rng)
+	return _entrar(g, rng)
 
 
 func _entrar(g: GrupoMesa, rng: RandomNumberGenerator) -> GrupoMesa:
@@ -130,8 +134,8 @@ func _entrar(g: GrupoMesa, rng: RandomNumberGenerator) -> GrupoMesa:
 		if g.vip != "":
 			_pedido_vip(p, receitas, rng)
 		loja._entrar(p, "normal", {}, false, g)
-	g.grande_demais = g.pessoas.size() > maior_mesa(g.vip != "")
 	grupos.append(g)
+	guardar(g, melhor_mesa(g))
 	loja._proximo_cliente *= 0.6 * g.pessoas.size()  # vieram vários de uma vez: a rua dá um respiro
 	var pontos := _pontos_de_espera(g.pessoas.size())
 	for i in g.membros.size():
@@ -185,41 +189,76 @@ static func eh_vip(mesa: Variant) -> bool:
 	return mesa is ObjetoLoja and is_instance_valid(mesa) and bool(Dados.peca((mesa as ObjetoLoja).id_peca).get("vip", false))
 
 
-## Quantas cadeiras a maior mesa da casa tem (ocupadas ou não).
-func maior_mesa(vip := false) -> int:
-	var conta := {}
-	for o in loja.pecas:
-		if not is_instance_valid(o) or not Dados.peca(o.id_peca).has("assento") or not (o as Node3D).visible:
-			continue
-		for p: Vector3 in loja.lugares_de(o):
-			var m := loja.mesa_do_lugar(p)
-			if m != null and eh_vip(m) == vip:
-				conta[m] = int(conta.get(m, 0)) + 1
+func tem_mesa_vip() -> bool:
+	return loja.pecas.any(func(o): return eh_vip(o))
+
+
+## O maior grupo que senta junto agora: as cadeiras livres da mesa que tem mais.
+func maior_livre(vip := false) -> int:
+	var conta := livres(vip)
 	return int(conta.values().max()) if not conta.is_empty() else 0
 
 
-## Cadeiras livres por mesa, só das mesas que servem pra esse tipo de grupo: {mesa: n}.
-func livres(vip := false) -> Dictionary:
+## Cadeiras livres por mesa, só das mesas que servem pra esse tipo de grupo: {mesa: n}. Mesa guardada só conta pro dono dela.
+func livres(vip := false, para: Turma = null) -> Dictionary:
 	var conta := {}
 	for l: Dictionary in loja.lugares_livres():
-		if eh_vip(l["mesa"]) == vip:
+		if eh_vip(l["mesa"]) == vip and _pode_usar(l["mesa"], para):
 			conta[l["mesa"]] = int(conta.get(l["mesa"], 0)) + 1
 	return conta
 
 
-## A menor mesa em que a turma cabe agora: a grande fica pra quem precisa dela.
+## A mesa guardada pra eles; sem ela (vendida, em obra), a menor em que cabem agora: a grande fica pra quem precisa.
 func melhor_mesa(g: GrupoMesa) -> ObjetoLoja:
 	var melhor: ObjetoLoja = null
-	var conta := livres(g.vip != "")
+	var conta := livres(g.vip != "", g)
 	for m: ObjetoLoja in conta:
+		if _guardadas.get(m) == g and int(conta[m]) >= g.vivos().size():
+			return m
 		if int(conta[m]) >= g.vivos().size() and (melhor == null or int(conta[m]) < int(conta[melhor])):
 			melhor = m
 	return melhor
 
 
-## Quem vem sozinho (ou em turma de balcão) não senta na mesa VIP nem na que a turma da porta está esperando.
-func deixa_sentar(lugar: Dictionary) -> bool:
-	return not eh_vip(lugar["mesa"]) and (_guardada == null or not is_instance_valid(_guardada) or lugar["mesa"] != _guardada)
+## Quem vem sozinho (ou em turma de balcão) não senta na mesa VIP nem na guardada pra outra turma.
+func deixa_sentar(lugar: Dictionary, turma: Turma = null) -> bool:
+	return not eh_vip(lugar["mesa"]) and _pode_usar(lugar["mesa"], turma)
+
+
+func guardar(t: Turma, mesa: ObjetoLoja) -> void:
+	soltar_mesa(t)
+	if mesa != null:
+		_guardadas[mesa] = t
+
+
+func soltar_mesa(t: Turma) -> void:
+	for m in _guardadas.keys():
+		if not is_instance_valid(m) or _guardadas[m] == t:
+			_guardadas.erase(m)
+
+
+func mesa_guardada(t: Turma) -> ObjetoLoja:
+	for m in _guardadas:
+		if is_instance_valid(m) and _guardadas[m] == t:
+			return m
+	return null
+
+
+func _pode_usar(mesa: ObjetoLoja, turma: Turma) -> bool:
+	return not _guardadas.has(mesa) or _guardadas[mesa] == turma
+
+
+## A mesa de quem está na porta saiu do lugar? Guarda outra. Turma de balcão que já pediu (ou foi embora) solta a dela.
+func _conferir_guardadas() -> void:
+	for g in grupos:
+		if g.fase in ["chegando", "esperando", "seguindo"]:
+			var m := melhor_mesa(g)
+			if m == null or m != mesa_guardada(g):
+				guardar(g, m)
+	for m in _guardadas.keys():
+		var t: Turma = _guardadas[m]
+		if not is_instance_valid(m) or t.lider() == null or (not t is GrupoMesa and t.lider().estado not in ["entrando", "fila", "balcao"]):
+			_guardadas.erase(m)
 
 
 ## A mesa na frente de quem está levando a turma (ou indo anotar), em qualquer câmera.
@@ -271,7 +310,7 @@ func acao_mesa(m: ObjetoLoja) -> String:
 		return Dados.t("gr_nao_vip")
 	if vip and not eh_vip(m):
 		return Dados.t("gr_nao_quer_vip")
-	var ha := int(livres(vip).get(m, 0))
+	var ha := int(livres(vip, conduzindo).get(m, 0))
 	return Dados.t("gr_acao_sentar", {"n": n}) if ha >= n else Dados.t("gr_nao_cabe", {"livres": ha, "n": n})
 
 
@@ -280,7 +319,7 @@ func acao(c: Cliente) -> String:
 	var n := g.vivos().size()
 	match g.fase:
 		"esperando":
-			if conduzindo != null or g.grande_demais:
+			if conduzindo != null:
 				return ""
 			if melhor_mesa(g) == null:
 				return Dados.t("gr_nao_sem_vip" if g.vip != "" else "gr_nao_sem_mesa", {"n": n})
@@ -296,7 +335,7 @@ func interagir(c: Cliente, j: Jogador) -> void:
 	var g := c.turma as GrupoMesa
 	match g.fase:
 		"esperando":
-			if conduzindo == null and not g.grande_demais and melhor_mesa(g) != null:
+			if conduzindo == null and melhor_mesa(g) != null:
 				levar(g)
 		"seguindo":
 			esperar_na_entrada(g)
@@ -339,7 +378,7 @@ func _largar_conducao(g: GrupoMesa) -> void:
 func sentar(g: GrupoMesa, mesa: ObjetoLoja) -> bool:
 	if g == null or mesa == null or eh_vip(mesa) != (g.vip != ""):
 		return false
-	var lugares: Array = loja.lugares_livres().filter(func(l): return l["mesa"] == mesa)
+	var lugares: Array = loja.lugares_livres().filter(func(l): return l["mesa"] == mesa) if _pode_usar(mesa, g) else []
 	var gente := g.vivos()
 	if lugares.size() < gente.size():
 		return false
@@ -350,6 +389,7 @@ func sentar(g: GrupoMesa, mesa: ObjetoLoja) -> bool:
 		c.pressa = 1.4
 		c.ir_sentar()
 	g.mesa = mesa
+	soltar_mesa(g)
 	g.mudar("sentando")
 	Visuais.tocar("encaixe_bom", -6.0)
 	return true
@@ -374,11 +414,10 @@ func anotar(g: GrupoMesa, quem: String, capricho := 1.0) -> void:
 # --- O tempo passando ----------------------------------------------------------------------------------------
 
 func _process(delta: float) -> void:
-	_ver_guardada -= delta
-	if _ver_guardada <= 0.0:
-		_ver_guardada = 1.0
-		var espera := grupos.filter(func(g): return g.fase in ["chegando", "esperando", "seguindo"] and g.vip == "" and not g.grande_demais)
-		_guardada = melhor_mesa(espera[0]) if not espera.is_empty() else null
+	_ver_guardadas -= delta
+	if _ver_guardadas <= 0.0:
+		_ver_guardadas = 1.0
+		_conferir_guardadas()
 	for g in grupos.duplicate():
 		_cuidar(g, delta)
 	_rever -= delta
@@ -398,15 +437,9 @@ func _cuidar(g: GrupoMesa, delta: float) -> void:
 		"chegando":
 			if l.chegou() or g.na_fase > 20.0:
 				g.mudar("esperando")
-				var fala := "gr_fala_grande" if g.grande_demais else ("gr_fala_vip" if g.vip != "" else "gr_fala_esperando")
-				l.falar(Dados.t(fala, {"n": gente.size()}), 4.0)
+				l.falar(Dados.t("gr_fala_vip" if g.vip != "" else "gr_fala_esperando", {"n": gente.size()}), 4.0)
 		"esperando":
-			if g.grande_demais and g.na_fase > float(regras()["grande_demais_s"]):
-				if maior_mesa(g.vip != "") >= gente.size():
-					g.grande_demais = false  # comprou a mesa enquanto eles esperavam
-				else:
-					_ir_embora_em_paz(g)
-			elif not g.grande_demais and l.nota_espera() < 0.6:
+			if l.nota_espera() < 0.6:
 				desistir(g)
 			elif loja.voce_longe() and g.na_fase > 6.0 and not _tem_garcom():
 				_resolver_sozinhos(g)
@@ -474,8 +507,6 @@ func desistir(g: GrupoMesa) -> void:
 
 
 func _ir_embora_em_paz(g: GrupoMesa) -> void:
-	if g.grande_demais:
-		Eventos.avisar(Dados.t("gr_grande_demais", {"nome": g.nome, "n": g.vivos().size(), "max": maior_mesa()}), "info")
 	_mandar_embora(g, false)
 
 
@@ -491,6 +522,7 @@ func _mandar_embora(g: GrupoMesa, bravos: bool) -> void:
 
 func _esquecer(g: GrupoMesa) -> void:
 	_largar_conducao(g)
+	soltar_mesa(g)
 	g.mudar("foi")
 	grupos.erase(g)
 
@@ -511,7 +543,7 @@ func serviu(g: GrupoMesa) -> void:
 ## Turma que alguém da equipe pode atender agora (sentar ou anotar), ou null.
 func pra_equipe() -> GrupoMesa:
 	for g in grupos:
-		if (g.fase == "pedir" or (g.fase == "esperando" and not g.grande_demais and melhor_mesa(g) != null)) and g.lider() != null and not g.lider().reservado:
+		if (g.fase == "pedir" or (g.fase == "esperando" and melhor_mesa(g) != null)) and g.lider() != null and not g.lider().reservado:
 			return g
 	return null
 
@@ -541,7 +573,7 @@ func _limpar_marcas() -> void:
 func _marcar_mesas() -> void:
 	if conduzindo == null:
 		return
-	var conta := livres(conduzindo.vip != "")
+	var conta := livres(conduzindo.vip != "", conduzindo)
 	var n := conduzindo.vivos().size()
 	var servem: Array = conta.keys().filter(func(m): return int(conta[m]) >= n)
 	if _marcas.size() == servem.size() and _marcas.all(func(m): return is_instance_valid(m) and servem.has(m.get_meta("mesa"))):
