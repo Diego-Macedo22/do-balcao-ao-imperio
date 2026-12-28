@@ -52,7 +52,7 @@ func abrir(aulas := false, limpa := true) -> void:
 	Jogo.demo = false
 	Jogo.novo_jogo("mina")
 	Jogo.dinheiro = 99999.0
-	Jogo.nivel = 8
+	Jogo.nivel = 20  # todas as portas do catálogo
 	Jogo.tutorial_feito = true
 	Jogo.obra = {"feitas": [], "liberados": ["comodo"]}
 	if not aulas:

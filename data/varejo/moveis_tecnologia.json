@@ -17,6 +17,6 @@
     "tapete_pixel": {"categoria": "loja", "ramos": ["tecnologia"], "grupo": "decoracao", "movel": true, "bloqueia": false, "tamanho": [2.4, 0.02, 1.6], "preco": 110, "caixa": "m", "interagivel": false},
     "letreiro_tecnologia": {"categoria": "loja", "tamanho": [5.0, 0.8, 0.15], "cor": "#5B3FD0", "script": "letreiro", "interagivel": false, "bloqueia": false}
   },
-  "niveis": {"parede_telas": 5, "mesa_gamer": 5, "fliperama": 5},
+  "niveis": {"parede_telas": 11, "mesa_gamer": 14, "fliperama": 12},
   "compartilha": ["gondola", "vitrine_vidro", "ilha_exposicao", "caixote_ofertas", "estante_estoque", "caixa_expresso", "placa_setor"]
 }

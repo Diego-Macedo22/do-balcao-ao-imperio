@@ -4,6 +4,7 @@
 As regras de vaga e de `arruma` são as de esportes_loja.py. `compartilha`: móveis de outro ramo que esta loja também usa.
 Em cada planta sobra um canto de 2,5 × 1,5 m do lado da porta do depósito, onde fica a bancada de assistência técnica.
 """
+import niveis
 import json
 import os
 
@@ -93,14 +94,14 @@ layout = {
     "_doc": "Loja de tecnologia (fontes_dados/tecnologia_loja.py). plantas: a loja já montada em cada tamanho; as filiais grandes nascem com a delas.",
     "lote": {"x": LOTES[0][0], "z": LOTES[0][1]}, "rua": {"x": [-10.0, 10.0], "z": [7.2, 13.0], "nascer": [0, 0, 11.0]},
     "pintura": "tecnologia", "piso": "tecnologia", "versao": 1, "pecas": plantas[0],
-    "ampliacoes": [{"lote": {"x": x, "z": z}, **e} for (x, z), e in zip(LOTES, ({}, {"preco": 2200, "nivel": 6}, {"preco": 4800, "nivel": 8}))],
+    "ampliacoes": [{"lote": {"x": x, "z": z}, **e} for (x, z), e in zip(LOTES, niveis.ampliacoes("tecnologia", [{}, {"preco": 2200}, {"preco": 4800}]))],
     "plantas": plantas,
 }
 
 if __name__ == "__main__":
     with open(os.path.join(RAIZ, "data", "varejo", "moveis_tecnologia.json"), "w", encoding="utf-8") as f:
         f.write('{\n  "_doc": "Gerado por fontes_dados/tecnologia_loja.py. compartilha: móveis de outro ramo que esta loja também usa.",\n')
-        f.write('  "pecas": {\n%s\n  },\n  "niveis": %s,\n  "compartilha": %s\n}\n' % (linhas(P, "    "), json.dumps(NIVEL), json.dumps(COMPARTILHA)))
+        f.write('  "pecas": {\n%s\n  },\n  "niveis": %s,\n  "compartilha": %s\n}\n' % (linhas(P, "    "), json.dumps(niveis.moveis("tecnologia", NIVEL)), json.dumps(COMPARTILHA)))
     with open(os.path.join(RAIZ, "data", "layouts", "tecnologia.json"), "w", encoding="utf-8") as f:
         f.write("{\n%s\n}\n" % linhas(layout, "  "))
     print(len(P), "móveis;", [len(p) for p in plantas], "peças por planta")

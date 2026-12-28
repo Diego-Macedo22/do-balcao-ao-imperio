@@ -325,4 +325,4 @@ if __name__ == "__main__":
     R.gravar("Loja geek (fontes_dados/geek.py): mesma forma de data/varejo/esportes.json. Universos e marcas inventados.",
              {"setores": ["figuras", "mangas", "cartas"], "verba": 1700},
              {"unico": {"U": 1}, "pmg": {"P": 3, "M": 4, "G": 3}, "roupa": {"P": 2, "M": 4, "G": 3, "GG": 2}},
-             numeros, COMPARTILHA, [R.planta(i, *pl) for i, pl in enumerate((P0, P1, P2))], ({}, {"preco": 2200, "nivel": 5}, {"preco": 4800, "nivel": 7}))
+             numeros, COMPARTILHA, [R.planta(i, *pl) for i, pl in enumerate((P0, P1, P2))], ({}, {"preco": 2200}, {"preco": 4800}))

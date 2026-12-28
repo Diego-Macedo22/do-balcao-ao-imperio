@@ -230,39 +230,89 @@ static func _equipe(v: VBoxContainer, id: String, refazer: Callable) -> void:
 
 # --- Caminho: o que cada nível libera -------------------------------------------------------------
 
-## Tudo que o nível `n` libera, em grupos: [{grupo, itens: [texto]}].
+## O que o nível `n` libera pra empresa inteira, em grupos: [{grupo, itens: [texto]}]. A cozinha só entra em quem cozinha.
 static func do_nivel(n: int) -> Array:
 	var grupos: Array = []
-	var sistemas := sistemas_do_nivel(n)
-	if not sistemas.is_empty():
-		grupos.append({"grupo": "caminho_sistemas", "itens": sistemas})
-	var moveis: Array = Dados.progressao.get("moveis", {}).keys().filter(func(m): return Jogo.nivel_movel(m) == n and Dados.construcao["pecas"].has(m)).map(func(m): return Dados.t("peca_" + str(m)))
-	var obras: Array = Obra.missoes().filter(func(m): return int(m.get("nivel", 1)) == n).map(func(m): return Dados.t("obra_m_%s_titulo" % m["id"]))
-	if not obras.is_empty():
-		grupos.append({"grupo": "caminho_obras", "itens": obras})
-	for tipo in ["ingredientes", "equipamentos"]:
-		var tabela: Dictionary = Dados.progressao.get(tipo, {})
-		var itens := tabela.keys().filter(func(i): return int(tabela[i].get("nivel", 1)) == n and not tabela[i].get("acompanha", false)) \
-			.map(func(i): return Dados.nome_ingrediente(i) if tipo == "ingredientes" else Dados.t("eq_" + str(i)))
-		if not itens.is_empty():
-			grupos.append({"grupo": "pc_grupo_" + tipo, "itens": itens})
-	var chapeus: Array = Dados.progressao.get("chapeus", []).filter(func(c): return int(c["nivel"]) == n).map(func(c): return Dados.t("chapeu_" + str(c["id"])))
-	if not chapeus.is_empty():
-		grupos.append({"grupo": "caminho_chapeus", "itens": chapeus})
-	if not moveis.is_empty():
-		grupos.append({"grupo": "pc_aba_moveis", "itens": moveis})
+	_grupo(grupos, "caminho_sistemas", sistemas_do_nivel(n))
+	_grupo(grupos, "caminho_obras", Obra.missoes().filter(func(m): return Obra.nivel_da_missao(m) == n).map(func(m): return Dados.t("obra_m_%s_titulo" % m["id"])))
+	if Progressao.motor() == "restaurante":
+		var cardapio: Dictionary = Dados.ramo(Jogo.ramo).get("cardapio", {})
+		_grupo(grupos, "caminho_pratos", cardapio.keys().filter(func(r): return nivel_do_prato(r) == n).map(func(r): return Dados.nome_receita(r)))
+		var ings: Dictionary = Dados.progressao.get("ingredientes", {})
+		_grupo(grupos, "pc_grupo_ingredientes", ings.keys().filter(func(i): return Jogo.nivel_item("ingrediente", i) == n and not ings[i].get("acompanha", false) \
+			and not ings[i].get("com_estacao_chef", false) and not ings[i].get("com_bancada_pizza", false)).map(func(i): return Dados.nome_ingrediente(i)))
+		_grupo(grupos, "pc_grupo_equipamentos", Dados.progressao.get("equipamentos", {}).keys().filter(func(e): return Jogo.nivel_item("equipamento", e) == n).map(func(e): return Dados.t("eq_" + str(e))))
+	_grupo(grupos, "caminho_chapeus", Dados.progressao.get("chapeus", []).filter(func(c): return Jogo.nivel_do_chapeu(c) == n).map(func(c): return Dados.t("chapeu_" + str(c["id"]))))
+	_grupo(grupos, "pc_aba_moveis", _moveis(n, false))
 	return grupos
+
+
+## O que o nível `n` desta loja abre no catálogo do ramo dela: setores, produtos, fornecedores, rotas, máquinas e móveis próprios.
+static func do_ramo(n: int) -> Array:
+	var grupos: Array = []
+	if Progressao.motor() == "restaurante":
+		return grupos
+	var k := n + Jogo.base_do_ramo() - 1
+	var d := Mercadoria.dados()
+	var abre := func(q: int) -> bool: return q == k or n == 1 and q < k
+	_grupo(grupos, "caminho_setores", (d.get("setores", {}) as Dictionary).keys().filter(func(s): return abre.call(Mercadoria.nivel_do_setor(s))).map(func(s): return Dados.t("setor_" + str(s))))
+	var novos := (d.get("produtos", {}) as Dictionary).keys().filter(func(p): return abre.call(Mercadoria.nivel_do_produto(p)))
+	if not novos.is_empty():
+		_grupo(grupos, "caminho_produtos", [Dados.t("caminho_n_produtos" if novos.size() > 1 else "caminho_1_produto", {"n": novos.size()})])
+	_grupo(grupos, "caminho_fornecedores", (d.get("fornecedores", {}) as Dictionary).keys().filter(func(f): return abre.call(Fornecedores.nivel(f))).map(func(f): return str(Fornecedores.de(f)["nome"])))
+	if Progressao.motor() == "correios":
+		_grupo(grupos, "caminho_rotas", Correio.destinos().keys().filter(func(r): return abre.call(Correio.nivel(Correio.destinos()[r]))).map(func(r): return Correio.nome_destino(r)))
+		var maquinas: Dictionary = Correio.cfg()["equipamentos"]
+		_grupo(grupos, "caminho_maquinas", maquinas.keys().filter(func(m): return abre.call(Correio.nivel(maquinas[m]))).map(func(m): return Dados.t("cor_eqp_" + str(m)))
+			+ (Correio.cfg()["veiculos"] as Array).filter(func(v): return abre.call(Correio.nivel(v))).map(func(v): return Dados.t("cor_vei_" + str(v["id"]))))
+	_grupo(grupos, "caminho_moveis_loja", _moveis(k, true))
+	for g: Dictionary in grupos:
+		g["ramo"] = true
+	return grupos
+
+
+static func _e_de_loja(cargo: String) -> bool:
+	return Dados.negocios.keys().any(func(r): return Dados.negocios[r] is Dictionary and Progressao.motor(r) != "restaurante" and (Dados.negocios[r]["cargos"] as Array).has(cargo))
+
+
+static func _grupo(grupos: Array, nome: String, itens: Array) -> void:
+	if not itens.is_empty():
+		grupos.append({"grupo": nome, "itens": itens})
+
+
+static func _moveis(n: int, do_ramo_dela: bool) -> Array:
+	var casa := Negocio.atual()
+	return Dados.progressao.get("moveis", {}).keys().filter(func(m): return Dados.construcao["pecas"].has(m) and Dados.peca(m).has("ramos") == do_ramo_dela and Jogo.nivel_movel(m) == n \
+		and casa.peca_serve(m)).map(func(m): return Dados.t("peca_" + str(m)))
+
+
+## Em que nível dá pra fazer um prato: o do último ingrediente dele ou o do móvel em que ele é feito.
+static func nivel_do_prato(id: String) -> int:
+	var r: Dictionary = Dados.ramo("lanchonete")["cardapio"][id]
+	var n := 1
+	for i: String in r["ingredientes"]:
+		n = maxi(n, Jogo.nivel_item("ingrediente", i))
+	return maxi(n, Jogo.nivel_movel(str(r["estacao"]))) if r.has("estacao") else n
+
+
+## O que um nível trouxe de novo pra esta loja, só os nomes: o que a empresa ou o ramo já tinham por outra casa não conta.
+static func novidades_do_nivel(n: int) -> Array:
+	var r: Array = []
+	for g: Dictionary in (do_ramo(n) if n + Jogo.base_do_ramo() - 1 > Jogo.catalogo_das_outras() else []) + (do_nivel(n) if n > Progressao.nivel_das_outras() else []):
+		r.append_array(g["itens"])
+	return r
 
 
 ## Banco, filiais, gerente, portes, cargos: os nomes do que abre no nível `n`.
 static func sistemas_do_nivel(n: int) -> Array:
 	var sistemas: Array = Imperio.cfg().get("sistemas", {}).keys().filter(func(s): return Imperio.nivel_do_sistema(s) == n).map(func(s): return Dados.t("sistema_" + s))
 	for p in Imperio.cfg().get("portes", {}):
-		if int(Imperio.porte(p).get("nivel", 1)) == n:
+		if Imperio.nivel_do_porte(p) == n:
 			sistemas.append(Dados.t("sistema_porte", {"porte": Dados.t("porte_" + p)}))
 	if n > 1 and Imperio.max_filiais(n) > Imperio.max_filiais(n - 1):
 		sistemas.append(Dados.t("sistema_filiais_n", {"n": Imperio.max_filiais(n)}))
+	var cozinha := Imperio.unidades().keys().any(func(u): return Progressao.motor(Imperio.ramo_de(u)) == "restaurante")  # sem cozinha na empresa, cozinheiro não é novidade
 	for f in Dados.cfg("nivel_funcao", {}):
-		if int(Dados.cfg("nivel_funcao", {})[f]) == n:
+		if Jogo.nivel_do_cargo(f) == n and (cozinha or _e_de_loja(f)):
 			sistemas.append(Dados.t("sistema_cargo", {"cargo": Dados.t("funcao_" + str(f))}))
 	return sistemas

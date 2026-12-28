@@ -91,7 +91,7 @@ func _ready() -> void:
 		_teste_som,
 		_teste_balcao_de_cima, _teste_acessorios, _teste_obra_aberta, _teste_limpeza_muda,
 		_teste_idiomas, _teste_idioma_na_tela, _teste_acessibilidade, _teste_ajuda_e_opcoes, _teste_telas_letra_grande,
-		_teste_proporcao, _teste_porta_de_aco]  # teste novo entra no fim: no meio ele embaralha as fatias e junta os demorados numa só
+		_teste_proporcao, _teste_porta_de_aco, _teste_sem_bigode_parado]  # teste novo entra no fim: no meio ele embaralha as fatias e junta os demorados numa só
 	# `-- _teste_camera` roda só esse
 	var so := Array(OS.get_cmdline_user_args()).filter(func(a): return str(a).begins_with("_teste"))
 	for i in testes.size():
@@ -2135,6 +2135,7 @@ func _teste_progressao() -> void:
 		and Jogo.movel_liberado("fritadeira_dupla"), "nível 10: frango à venda e fritadeira dupla no catálogo")
 	# cubas: 6 vagas (o pão fica no cesto); com mais ingredientes, falta cuba até comprar as M
 	Jogo.dinheiro = 99999.0
+	Jogo.nivel = 15  # o presunto é do 15
 	for ing in ["cebola", "picles", "ovo", "presunto", "ketchup", "mostarda"]:
 		Jogo.desbloquear("ingrediente", ing)
 	checar(Jogo.ingredientes_nas_cubas().size() == 6 and Jogo.sem_cuba() == ["picles", "ovo", "presunto"],
@@ -3244,8 +3245,8 @@ func _teste_mundo_dados() -> void:
 	Jogo.liberar_acompanhamentos("estacao_sushi")
 	checar(Jogo.receita_disponivel("onigiri") and Jogo.receita_disponivel("hossomaki_pepino") and int(Jogo.estoque_estacao["nori"]) > 0, "o balcão de sushi já vem com onigiri e hossomaki")
 	checar(not Jogo.receita_disponivel("nigiri_salmao") and not Jogo.liberados.has("gengibre"), "salmão ainda não: nem o gengibre veio")
-	checar(Jogo.situacao("ingrediente", "salmao") == "bloqueado", "salmão pede nível 7")
-	Jogo.nivel = 7
+	checar(Jogo.situacao("ingrediente", "salmao") == "bloqueado", "o salmão espera o nível 16")
+	Jogo.nivel = 16
 	checar(Jogo.desbloquear("ingrediente", "salmao") and Jogo.receita_disponivel("nigiri_salmao") and Jogo.receita_disponivel("sashimi_salmao"), "liberou o salmão: gengibre e shoyu vêm junto")
 	checar(not Jogo.ingredientes_nas_cubas().has("salmao") and Jogo.eh_do_chef("salmao"), "nada disso ocupa as cubas do lanche")
 	# o "sem X" só tira o que se põe por cima
@@ -4564,6 +4565,25 @@ func _teste_delivery() -> void:
 	loja.queue_free()
 	Jogo.demo = false
 	await _esperar(0.2)
+
+
+## No dia em que a filial dele abre, o Seu Bigode só fala pela janela do dia: não fica um boneco plantado na frente do balcão.
+func _teste_sem_bigode_parado() -> void:
+	print("Dia 2: a loja abre sem ninguém parado dentro")
+	Jogo.novo_jogo("mina")
+	Jogo.tutorial_feito = true
+	Jogo.dia = 2
+	Jogo.rival = {"aberto": 2, "vitorias": 0, "jogada": "normal"}
+	Jogo.evento_dia = {"rival_abriu": true}
+	var loja := Loja.new()
+	add_child(loja)
+	await _esperar(0.3)
+	var dentro := loja.get_children().filter(func(n): return n is Node3D and n != loja.jogador and Rect2(-4, -1.5, 8, 7).has_point(Vector2(n.position.x, n.position.z)) \
+		and str(n.scene_file_path).contains("personagens"))
+	checar(dentro.is_empty(), "ninguém dentro da loja antes de abrir %s" % [dentro])
+	checar(loja._tela_aberta is TelaEvento and str((loja._tela_aberta as TelaEvento).texto).contains(Dados.t("rival_abriu", {"nome": Dados.t("rival_nome")})), "a fala dele aparece na janela do dia")
+	loja.queue_free()
+	await _esperar(0.1)
 
 
 func _teste_dia_especial() -> void:

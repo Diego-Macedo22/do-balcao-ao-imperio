@@ -141,6 +141,6 @@ static func febre(id: String) -> float:
 static func sortear_torcedor(rng: RandomNumberGenerator) -> String:
 	var pesos := {}
 	for id in times():
-		if Jogo.nivel_aqui() >= int(times()[id]["nivel"]):
+		if Jogo.nivel_aqui() >= Progressao.nivel_pedido("times_" + Jogo.ramo, id, int(times()[id]["nivel"]), Progressao.antes_no_ramo(Jogo.ramo)):
 			pesos[id] = float(times()[id]["torcida"]) * febre(id)
 	return "" if pesos.is_empty() else Fregues._sorte(pesos, rng)

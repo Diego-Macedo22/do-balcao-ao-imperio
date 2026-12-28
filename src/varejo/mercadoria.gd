@@ -113,10 +113,25 @@ static func setor(s: String) -> Dictionary:
 	return (dados().get("setores", {}) as Dictionary).get(s, {})
 
 
+## O nível (de Jogo.nivel_aqui) que abre um setor.
+static func nivel_do_setor(s: String) -> int:
+	return Progressao.nivel_pedido("setores_" + Jogo.ramo, s, int(setor(s).get("nivel", 1)), Progressao.antes_no_ramo(Jogo.ramo))
+
+
+## E o de um produto. O prédio grande já vem com alguns setores montados: a linha básica deles dá pra vender desde o primeiro dia.
+static func nivel_do_produto(id: String) -> int:
+	var p := produto(id)
+	var s := str(p.get("setor", ""))
+	var n := int(p.get("nivel", 1))
+	if (Imperio.porte(str(Imperio.unidade(Imperio.da_vez()).get("porte", ""))).get("setores", []) as Array).has(s) and n <= int(setor(s).get("nivel", 1)) + 1:
+		return 1
+	return Progressao.nivel_pedido("produtos_" + Jogo.ramo, id, n, Progressao.antes_no_ramo(Jogo.ramo))
+
+
 static func motivo_setor(s: String) -> String:
 	if setor_aberto(s):
 		return "ja"
-	if Jogo.nivel_aqui() < int(setor(s).get("nivel", 1)):
+	if Jogo.nivel_aqui() < nivel_do_setor(s):
 		return "nivel"
 	return "dinheiro" if Jogo.dinheiro < float(setor(s).get("preco", 0)) else ""
 
@@ -133,7 +148,7 @@ static func abrir_setor(s: String) -> bool:
 ## Dá pra comprar e vender: a casa trabalha com o setor e a empresa já chegou no nível dele.
 static func liberado(id: String) -> bool:
 	var p := produto(id)
-	return not p.is_empty() and Jogo.nivel_aqui() >= int(p.get("nivel", 1)) and setor_aberto(str(p.get("setor", "")))
+	return not p.is_empty() and Jogo.nivel_aqui() >= nivel_do_produto(id) and setor_aberto(str(p.get("setor", "")))
 
 
 static func produtos(so_liberados := true) -> Array:

@@ -75,9 +75,19 @@ static func cor_destino(d: String) -> Color:
 	return Color(str(destino(d)["cor"]))
 
 
+## O nível (de Jogo.nivel_aqui) que uma rota, uma máquina ou um veículo pede.
+static func nivel(item: Dictionary) -> int:
+	var id := str(item.get("id", ""))
+	for tabela: Dictionary in [destinos(), cfg()["equipamentos"]]:
+		for k: String in tabela:
+			if is_same(tabela[k], item):
+				id = k
+	return Progressao.nivel_pedido("correio", id, int(item.get("nivel", 1)), Progressao.antes_no_ramo("correios"))
+
+
 static func motivo(item: Dictionary) -> String:
-	if Jogo.nivel_aqui() < int(item.get("nivel", 1)):
-		return Dados.t("vset_nivel", {"n": int(item["nivel"])})
+	if Jogo.nivel_aqui() < nivel(item):
+		return Dados.t("vset_nivel", {"n": Jogo.na_loja(nivel(item))})
 	return "" if Jogo.dinheiro >= float(item.get("preco", 0)) else Dados.t("sem_dinheiro")
 
 

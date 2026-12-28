@@ -326,4 +326,4 @@ if __name__ == "__main__":
              {"setores": ["camisetas", "calcas", "intima"], "verba": 1900, "vitrine": ["gala_rubi", "terno_medida", "anel_promessa", "bolsa_clique", "terno_noivo", "gala_estrela"]},
              {"unico": {"U": 1}, "pmg": {"P": 3, "M": 4, "G": 3}, "roupa": {"P": 2, "M": 4, "G": 3, "GG": 2}, "calcado": {"34": 1, "36": 2, "38": 3, "40": 4, "42": 3, "44": 1},
               "infantil": {"2": 2, "4": 3, "6": 3, "8": 2}, "pezinho": {"24": 2, "26": 3, "28": 3, "30": 2}},
-             numeros, COMPARTILHA, [R.planta(i, *pl) for i, pl in enumerate((P0, P1, P2))], ({}, {"preco": 2300, "nivel": 5}, {"preco": 5000, "nivel": 7}))
+             numeros, COMPARTILHA, [R.planta(i, *pl) for i, pl in enumerate((P0, P1, P2))], ({}, {"preco": 2300}, {"preco": 5000}))

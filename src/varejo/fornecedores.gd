@@ -18,7 +18,11 @@ static func de(id: String) -> Dictionary:
 
 
 static func liberado(id: String) -> bool:
-	return Jogo.nivel_aqui() >= int(de(id).get("nivel", 1))
+	return Jogo.nivel_aqui() >= nivel(id)
+
+
+static func nivel(id: String) -> int:
+	return Progressao.nivel_pedido("fornecedores_" + Jogo.ramo, id, int(de(id).get("nivel", 1)), Progressao.antes_no_ramo(Jogo.ramo))
 
 
 static func vende(id: String, prod: String) -> bool:

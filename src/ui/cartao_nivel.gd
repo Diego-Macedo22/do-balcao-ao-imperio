@@ -111,6 +111,5 @@ static func novidades(p_de: int, p_ate: int) -> Array:
 				continue  # o título e a especialidade têm linha própria
 			if g.get("casa", false):
 				casa.append_array(g["itens"])
-			elif n > Progressao.nivel_das_outras():  # o que a empresa já tinha por outra unidade não é novidade
-				resto.append_array(g["itens"])
+		resto.append_array(AppRede.novidades_do_nivel(n))
 	return casa + resto

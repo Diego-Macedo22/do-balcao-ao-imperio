@@ -107,7 +107,11 @@ static func renomear(id: String, novo: String) -> void:
 # --- Níveis ---------------------------------------------------------------------------------------
 
 static func nivel_do_sistema(id: String) -> int:
-	return int(cfg().get("sistemas", {}).get(id, 1))
+	return Progressao.nivel_pedido("sistemas", id, int(cfg().get("sistemas", {}).get(id, 1)))
+
+
+static func nivel_do_porte(id: String) -> int:
+	return Progressao.nivel_pedido("portes", id, int(porte(id).get("nivel", 1)))
 
 
 static func liberado(id: String) -> bool:
@@ -120,6 +124,10 @@ static func max_filiais(nivel := -1) -> int:
 	for k in cfg().get("max_filiais", {}):
 		if n >= int(k):
 			m = maxi(m, int(cfg()["max_filiais"][k]))
+	var velho: Dictionary = Dados.niveis_antigos["max_filiais"]  # o save antigo não perde vaga que já tinha
+	for k in velho:
+		if mini(n, int(Jogo.extras.get("antes", {}).get("rede", 0))) >= int(k):
+			m = maxi(m, int(velho[k]))
 	return m
 
 
@@ -262,8 +270,8 @@ static func porte(id: String) -> Dictionary:
 static func motivo_construir(id: String, id_porte: String, forma := "vista") -> String:
 	if situacao(id) != "meu":
 		return Dados.t("imovel_motivo_sem_terreno")
-	if Progressao.nivel_rede() < int(porte(id_porte).get("nivel", 1)):
-		return Dados.t("imovel_motivo_nivel", {"n": int(porte(id_porte)["nivel"])})
+	if Progressao.nivel_rede() < nivel_do_porte(id_porte):
+		return Dados.t("imovel_motivo_nivel", {"n": nivel_do_porte(id_porte)})
 	return _motivo_dinheiro(float(porte(id_porte).get("preco", 0)), forma)
 
 

@@ -166,8 +166,8 @@ static func itens_melhoria(tipo: String) -> Array:
 		var ta: bool = Jogo.tem(tipo, a)
 		if ta != Jogo.tem(tipo, b):
 			return not ta  # o que já é seu vai pro fim: em cima fica o que dá pra liberar
-		var na := int(tabela[a].get("nivel", 1))
-		var nb := int(tabela[b].get("nivel", 1))
+		var na := Jogo.nivel_item(tipo, a)
+		var nb := Jogo.nivel_item(tipo, b)
 		return na < nb if na != nb else Jogo.preco_progressao(tipo, a) < Jogo.preco_progressao(tipo, b))
 	return ids
 
@@ -259,7 +259,7 @@ func _card_melhoria(tipo: String, id: String) -> Control:
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			v.add_child(l)
 		"bloqueado", "em_breve":
-			var txt := Dados.t("pc_em_breve") if situacao == "em_breve" else Dados.t("pc_nivel_x", {"n": int(item.get("nivel", 1))})
+			var txt := Dados.t("pc_em_breve") if situacao == "em_breve" else Dados.t("pc_nivel_x", {"n": Jogo.nivel_item(tipo, id)})
 			var l := Tema.rotulo(txt, 18, Tema.TEXTO)
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			v.add_child(l)
@@ -439,7 +439,7 @@ func _card(id: String) -> Button:
 	v.add_child(nome)
 	var preco := Tema.rotulo("R$ %.0f" % float(Dados.peca(id)["preco"]), 20, Tema.SUCESSO.darkened(0.35))
 	if not Jogo.movel_liberado(id):  # ainda não: cadeado e o nível que libera
-		preco.text = "🔒 " + Dados.t("pc_nivel_x", {"n": Jogo.nivel_movel(id)})
+		preco.text = "🔒 " + Dados.t("pc_nivel_x", {"n": Jogo.nivel_movel_visto(id)})
 		preco.add_theme_color_override("font_color", Tema.TEXTO)
 		foto.modulate = Color(1, 1, 1, 0.45)
 	preco.add_theme_font_override("font", Tema.fonte(true))
@@ -533,7 +533,7 @@ func _montar_reforma() -> void:
 		b_amp.name = "Ampliar"
 		if Progressao.nivel_de_ampliar() < int(prox.get("nivel", 1)):
 			b_amp.disabled = true
-			b_amp.text = Dados.t("pc_ampliar_nivel", {"n": int(prox.get("nivel", 1))})
+			b_amp.text = Dados.t("pc_ampliar_nivel", {"n": Jogo.na_loja(int(prox.get("nivel", 1)))})
 		elif Jogo.dinheiro < float(prox.get("preco", 0)):
 			b_amp.disabled = true
 		_area.add_child(b_amp)
@@ -691,7 +691,7 @@ func _process(_delta: float) -> void:
 		_det_comprar.text = Dados.t("pc_faltam", {"valor": "%.0f" % (p - Jogo.dinheiro)}) if _det_comprar.disabled \
 			else Dados.t("pc_encomendar_botao", {"preco": "%.0f" % p})
 		if not Jogo.movel_liberado(escolhido):
-			_det_comprar.text = Dados.t("pc_nivel_x", {"n": Jogo.nivel_movel(escolhido)})
+			_det_comprar.text = Dados.t("pc_nivel_x", {"n": Jogo.nivel_movel_visto(escolhido)})
 	if _aba == "reforma":
 		_atualizar_reforma()  # dinheiro mudou: liga/desliga os cards
 	if _rotulo_a_caminho != null:

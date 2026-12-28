@@ -139,12 +139,32 @@ func novo_jogo(p_personagem: String, com_dia_zero := false, p_ramo := "lanchonet
 
 
 ## O nível que vale pras coisas do ramo de agora (produtos, setores, fornecedores): o da melhor casa do ramo, contado a partir do
-## nível em que o ramo abre. Uma loja de esportes nova já entra com o que o nível 5 vendia; a segunda aproveita a primeira, e um
+## nível em que o ramo abre. Uma loja nova já entra com os setores do nível 1 dela; a segunda aproveita a primeira, e um
 ## prédio grande já abre com o catálogo do nível que ele pede (senão as prateleiras dele nasciam vazias).
 func nivel_aqui() -> int:
+	return maxi(catalogo_das_outras(), Progressao.nivel_do_ramo(ramo) + base_do_ramo() - 1)
+
+
+## O mesmo, sem contar o nível desta casa: o que o prédio, as outras casas do ramo e o save antigo já abriam.
+func catalogo_das_outras() -> int:
 	var predio := Imperio.porte(str(Imperio.unidade(Imperio.da_vez()).get("porte", "")))
 	var do_predio := int(predio.get("nivel", 1)) if str(predio.get("ramo", Negocio.PADRAO)) == ramo else 1
-	return maxi(maxi(do_predio, Progressao.nivel_do_ramo(ramo) + int(Dados.negocios.get(ramo, {}).get("nivel", 1)) - 1), int(extras.get("legado", {}).get("nivel", 1)))
+	return maxi(maxi(do_predio, Progressao.nivel_do_ramo(ramo, false) + base_do_ramo() - 1), int(extras.get("legado", {}).get("nivel", 1)))
+
+
+## O nível da empresa em que o ramo de agora abre: é o nível 1 da loja no catálogo dele.
+func base_do_ramo() -> int:
+	return int(Dados.negocios.get(ramo, {}).get("nivel", 1))
+
+
+## Um nível do catálogo do ramo, contado na própria loja: é o número que o jogador vê.
+func na_loja(n: int) -> int:
+	return maxi(n - base_do_ramo() + 1, 1)
+
+
+## O nível da peça como aparece pro jogador: a do ramo conta no nível da loja, o resto no da empresa.
+func nivel_movel_visto(id_peca: String) -> int:
+	return na_loja(nivel_movel(id_peca)) if Dados.peca(id_peca).has("ramos") else nivel_movel(id_peca)
 
 
 ## Estado de um sistema que não é da cozinha nem da loja (missões, álbum, serviços...): vai no save sem mexer aqui.
@@ -617,6 +637,11 @@ func tem(tipo: String, id: String) -> bool:
 	return (liberados if tipo == "ingrediente" else equipamentos).has(id)
 
 
+## Nível que libera um ingrediente ou equipamento pra compra.
+static func nivel_item(tipo: String, id: String) -> int:
+	return Progressao.nivel_pedido("ingredientes" if tipo == "ingrediente" else "equipamentos", id, int(item_progressao(tipo, id).get("nivel", 1)))
+
+
 ## "comprado", "em_breve", "bloqueado" (nível baixo) ou "a_venda".
 func situacao(tipo: String, id: String) -> String:
 	var item := item_progressao(tipo, id)
@@ -624,7 +649,7 @@ func situacao(tipo: String, id: String) -> String:
 		return "comprado"
 	if item.get("em_breve", false):
 		return "em_breve"
-	if Progressao.nivel_rede() < int(item.get("nivel", 1)):
+	if Progressao.nivel_rede() < nivel_item(tipo, id):
 		return "bloqueado"
 	return "a_venda"
 
@@ -652,7 +677,16 @@ func desbloquear(tipo: String, id: String) -> bool:
 
 ## Nível que a peça do catálogo pede pra aparecer à venda (1 = desde o começo).
 static func nivel_movel(id_peca: String) -> int:
-	return int(Dados.progressao.get("moveis", {}).get(id_peca, 1))
+	return Progressao.nivel_pedido("moveis", id_peca, int(Dados.progressao.get("moveis", {}).get(id_peca, 1)),
+		Progressao.antes_no_ramo(Jogo.ramo) if Dados.peca(id_peca).has("ramos") else -1)
+
+
+static func nivel_do_cargo(cargo: String) -> int:
+	return Progressao.nivel_pedido("funcoes", cargo, int(Dados.cfg("nivel_funcao", {}).get(cargo, 1)))
+
+
+static func nivel_do_chapeu(c: Dictionary) -> int:
+	return Progressao.nivel_pedido("chapeus", str(c["id"]), int(c["nivel"]))
 
 
 func movel_liberado(id_peca: String) -> bool:
@@ -819,7 +853,7 @@ func remanejar(d: Dictionary, cargo: String) -> bool:
 	if str(d.get("funcao", "")) == cargo or Carreira.em_treino(d) or not funcionarios.any(func(f): return is_same(f, d)):
 		return false
 	var turno := turno_com_vaga(cargo)
-	if turno == "" or maxi(nivel_aqui(), Progressao.nivel_rede()) < int(Dados.cfg("nivel_funcao", {}).get(cargo, 1)):
+	if turno == "" or maxi(nivel_aqui(), Progressao.nivel_rede()) < nivel_do_cargo(cargo):
 		return false
 	Eventos.funcionario_saiu.emit(d)
 	if turno != "dia" and Operacao.turno(d) != turno:
@@ -905,7 +939,7 @@ func contar(chave: String, n: int = 1) -> void:
 func chapeus_liberados() -> Array:
 	var lista := []
 	for c in Dados.progressao.get("chapeus", []):
-		if Progressao.nivel_rede() >= int(c["nivel"]):
+		if Progressao.nivel_rede() >= nivel_do_chapeu(c):
 			lista.append(str(c["id"]))
 	return lista
 
@@ -1024,7 +1058,7 @@ func de_dict(d: Dictionary) -> void:
 	banco = d.get("banco", {})
 	Banco.juntar_caixas()
 	mercadoria = d.get("mercadoria", {})
-	if int(d.get("xp_versao", 1)) < Progressao.VERSAO:
+	if int(d.get("xp_versao", 1)) < 2:
 		Progressao.trazer_antigo(xp)
 	else:
 		var meu := {"xp": xp, "nivel": d.get("nivel", nivel), "progresso": d.get("progresso", {})}
@@ -1034,6 +1068,8 @@ func de_dict(d: Dictionary) -> void:
 	for id: String in Imperio.unidades():
 		if id != Imperio.atual():
 			Progressao.arrumar(Imperio.estado_de(id))
+	if int(d.get("xp_versao", 1)) < 3:
+		Progressao.guardar_antes()
 	Cidade.definir_origem(str(Imperio.unidade(Imperio.atual()).get("terreno", "loja")))
 	EspecialDaCasa.aplicar()
 	iniciar_dia()

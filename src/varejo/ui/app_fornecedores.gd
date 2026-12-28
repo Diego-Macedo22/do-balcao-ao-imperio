@@ -76,7 +76,7 @@ static func _tela(pc: TelaComputador, area: VBoxContainer) -> void:
 			v.add_child(AppKit.rot("★".repeat(Fornecedores.estrelas(id)) + "☆".repeat(5 - Fornecedores.estrelas(id)) + ("   🛒 %d" % n if n > 0 else ""), 16, Color("#C98A00")))
 			v.add_child(AppKit.rot(Dados.t("vfor_ficha", {"d": int(f["prazo"]), "f": int(f["frete"]), "m": int(f["minimo"])}), 14, Tema.fraco(0.8)))
 		else:
-			v.add_child(AppKit.rot(Dados.t("vset_nivel", {"n": int(f["nivel"])}), 16, Tema.fraco(0.8)))
+			v.add_child(AppKit.rot(Dados.t("vset_nivel", {"n": Jogo.na_loja(Fornecedores.nivel(id))}), 16, Tema.fraco(0.8)))
 	# --- a vitrine dele
 	var meio := AppKit.coluna(h, 8)
 	meio.size_flags_vertical = Control.SIZE_EXPAND_FILL

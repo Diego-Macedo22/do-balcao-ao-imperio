@@ -257,6 +257,7 @@ func _equipe_toca() -> void:
 
 func _computador() -> void:
 	await _abrir(_portes()[0])
+	Jogo.nivel = 2  # o primeiro setor pra comprar é do nível 2 da loja
 	loja.abrir_computador("mercadoria")
 	await _quadros(4)
 	var pc := loja._tela_aberta as TelaComputador

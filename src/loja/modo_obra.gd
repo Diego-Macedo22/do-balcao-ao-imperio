@@ -2175,7 +2175,7 @@ func _cartao_peca(id: String, ao_escolher: Callable, marcado := false) -> Button
 	v.add_child(nome)
 	var preco := float(Dados.peca(id).get("preco", 0))
 	var liberado := Jogo.movel_liberado(id)
-	var p := Tema.rotulo("R$ %.0f" % preco if liberado else Dados.t("pc_nivel_x", {"n": Jogo.nivel_movel(id)}), 18,
+	var p := Tema.rotulo("R$ %.0f" % preco if liberado else Dados.t("pc_nivel_x", {"n": Jogo.nivel_movel_visto(id)}), 18,
 		Tema.ALERTA if liberado and Jogo.dinheiro < preco else Tema.SUCESSO.darkened(0.35))
 	p.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2355,7 +2355,7 @@ func _missoes() -> void:
 	fala.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(fala)
 	if Obra.trancada(m):
-		v.add_child(Tema.rotulo(Dados.t("pc_ampliar_nivel", {"n": int(m.get("nivel", 1))}), 20, Tema.ALERTA))
+		v.add_child(Tema.rotulo(Dados.t("pc_ampliar_nivel", {"n": Obra.nivel_da_missao(m)}), 20, Tema.ALERTA))
 		return
 	var linha := HBoxContainer.new()
 	linha.add_theme_constant_override("separation", 24)

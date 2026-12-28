@@ -5,6 +5,7 @@ Mesmo formato de esportes.py. Marcas, consoles e jogos são inventados. Nome do 
 (vtipo_<tipo>, vdesc_<tipo>, em data/textos/tecnologia_*.json); nome próprio de produto não se traduz.
 O preço é o do jogo (celular bom custa como uma bicicleta da loja de esportes), não o da vida real.
 """
+import niveis
 import json
 import os
 
@@ -236,5 +237,5 @@ assert all(any(p["marca"] in f["marcas"] for f in FORNECEDORES.values()) for p i
 
 if __name__ == "__main__":
     with open(os.path.join(RAIZ, "data", "varejo", "tecnologia.json"), "w", encoding="utf-8") as f:
-        f.write(escrever(doc))
+        f.write(escrever(niveis.loja("tecnologia", doc)))
     print(len(P), "produtos,", len(T), "tipos,", len(SETORES), "setores,", len(FORNECEDORES), "fornecedores")

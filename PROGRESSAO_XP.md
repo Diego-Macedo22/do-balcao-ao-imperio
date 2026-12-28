@@ -65,14 +65,14 @@ XP total pra chegar em cada nível: perto de 300 × (nível − 1)^2,27.
 
 | Jeito de jogar | 2 | 5 | 8 | 10 | 12 | 15 | 20 | 25 | XP/min |
 |---|---|---|---|---|---|---|---|---|---|
-| Misto | 0,2 h | 1,6 h | 4,0 h | 5,4 h | 8,0 h | 14 h | 26 h | 46 h | 150 |
-| Cozinha | 0,2 h | 1,3 h | 3,2 h | 4,4 h | 6,4 h | 11 h | 21 h | 36 h | 189 |
-| Limpeza | 0,4 h | 2,1 h | 3,9 h | 5,8 h | 8,6 h | 14 h | 27 h | 47 h | 145 |
-| Administração | 0,3 h | 2,1 h | 4,5 h | 7,2 h | 11 h | 19 h | 38 h | 68 h | 101 |
-| Construção e decoração | 0,3 h | 1,7 h | 4,0 h | 6,1 h | 9,0 h | 15 h | 31 h | 55 h | 124 |
-| Exploração | 0,3 h | 2,5 h | 7,7 h | 10 h | 12 h | 19 h | 37 h | 62 h | 110 |
-| Loja de esportes, misto | 0,3 h | 1,6 h | 3,1 h | 7,0 h | 7,6 h | 13 h | 25 h | 44 h | 155 |
-| Correios, misto | 0,3 h | 1,4 h | 3,2 h | 5,1 h | 7,8 h | 13 h | 26 h | 44 h | 155 |
+| Misto | 0,2 h | 1,9 h | 4,6 h | 6,2 h | 8,9 h | 14 h | 28 h | 46 h | 147 |
+| Cozinha | 0,2 h | 1,3 h | 3,5 h | 4,9 h | 7,1 h | 12 h | 22 h | 37 h | 186 |
+| Limpeza | 0,4 h | 2,2 h | 4,8 h | 6,4 h | 9,2 h | 15 h | 28 h | 47 h | 145 |
+| Administração | 0,3 h | 2,2 h | 5,0 h | 7,9 h | 12 h | 19 h | 38 h | mais de 60 h | 105 |
+| Construção e decoração | 0,3 h | 2,3 h | 4,7 h | 7,1 h | 10 h | 17 h | 33 h | 55 h | 124 |
+| Exploração | 0,3 h | 2,1 h | 5,8 h | 8,6 h | 12 h | 19 h | 37 h | mais de 60 h | 112 |
+| Loja de esportes, misto | 0,3 h | 1,5 h | 3,7 h | 7,8 h | 8,6 h | 14 h | 26 h | 45 h | 153 |
+| Correios, misto | 0,3 h | 1,6 h | 3,4 h | 5,7 h | 8,5 h | 14 h | 26 h | 45 h | 152 |
 
 Na 0.10.0 o misto levava 101 h. O Diego achou demais, e a 0.10.1 cortou o total de XP pela metade (845.000 → 408.000) e as metas junto:
 sem isso, os 200 dias bons do nível 25 segurariam a subida.
@@ -107,14 +107,30 @@ encomendas e serviços. O teste confere, ramo por ramo, que toda meta cabe no qu
 
 ## Recompensas
 
-- **Todo nível** dá pelo menos uma coisa. Ingredientes, equipamentos, móveis, cargos, filiais e sistemas seguem onde já
-  estavam até o 15 (`IMPERIO.md`).
+- **Todo nível** abre alguma coisa que se usa, em todo ramo. Na 0.10 quase tudo abria até o 10; na 0.11.0 os desbloqueios foram
+  espalhados do 1 ao 25, numa tabela que o Diego aprovou (ver "Quem abre onde").
 - **Vantagem da casa** em 19 níveis: um pouco mais de gorjeta, paciência, movimento, estoque, ou menos em compra e luz.
 - **Especialidade** nos níveis 5, 10, 15, 20 e 25: uma de três, com efeito maior. A primeira é grátis; trocar custa.
 - **Títulos:** Ponto novo, Querido do bairro (5), Referência da região (10), Destaque da cidade (15), Grande marca (20) e
   Lenda do império (25).
-- **Do 16 ao 25, novos:** energia solar (16, luz pela metade), Torre Tech, Torre Geek e Magazine (18), transportadora própria
-  (19, compras 8% mais baratas), Imperial de quatro andares (20) e clube de fidelidade (22).
+
+### Quem abre onde
+
+| Nível | Lanchonete | Empresa |
+|---|---|---|
+| 1 a 5 | o básico da chapa, bebida, fritadeira, primeiros móveis | cargos do salão, varanda (4), 1 filial (5) |
+| 6 a 9 | Estação do Chef (6), doces (8) | porão (6), vigia, separador e carteiro (6), estoquista (8), especialista (9), 3 filiais (9) |
+| 10 a 14 | frituras do mundo (10), discos (12), massas (14) | terraço e 3º andar (10), supervisor (11), 6 filiais (13) |
+| 15 a 18 | sushi (16), wok (18) | cobertura e 4º andar (16), transportadora (18), 8 filiais (16) |
+| 19 a 25 | temas de móvel, chapéu dourado e coroa | 12 filiais (19), diretoria (20), 20 filiais (22), Imperial e 30 filiais (25) |
+
+As lojas de prateleira e os Correios têm a sua ordem de setores, fornecedores, móveis e ampliações, sempre no nível **da própria
+loja**. A fonte é uma só, `fontes_dados/niveis.py`; os geradores de cada ramo leem dela.
+
+- **Save antigo não perde nada.** `data/niveis_antigos.json` guarda os níveis de antes, e `Progressao.guardar_antes` anota até onde
+  cada save já tinha ido. Toda conferência passa por `Progressao.nivel_pedido`.
+- **Dá pra ver tudo antes.** A aba Recompensas mostra o que abre no ramo em que você está.
+
 
 | Porte novo | Lucro por dia simulado | O maior de antes |
 |---|---|---|
@@ -159,8 +175,6 @@ Quem estava no 15, o máximo antigo, continua no 15, com dez níveis novos pela 
 ## Limites conhecidos
 
 - Quem só administra ganha por minuto pouco mais da metade de quem só cozinha.
-- A tela Recompensas mostra a mesma lista em todo ramo: a loja de esportes vê ingrediente de lanchonete e não vê os próprios setores.
-- Do 10 ao 25 quase tudo que abre é da empresa; os níveis 17, 21, 23 e 24 só dão a vantagem da casa.
 - Os tempos vêm da simulação, não de gente jogando. Vale conferir o ritmo com o jogador de verdade.
 - "Limpezas" e os dias bons e limpos de um save antigo são estimados pelo que ele tinha (louça lavada, dias e metas batidas).
 - Os bônus de nível são pequenos de propósito, pra a filial nova não parecer quebrada do lado da matriz.

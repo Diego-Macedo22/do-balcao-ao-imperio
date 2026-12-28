@@ -1841,7 +1841,6 @@ func _preparar_dia() -> void:
 	_fiscal_avisou = false
 	_montar_rival()
 	Varal.atualizar(self)  # bandeirinhas do dia temático
-	_bigode_visita(Jogo.evento_dia.has("rival_abriu"))
 	var texto_dia := texto_do_dia()
 	if Jogo.evento_dia.has("placar_rival"):
 		texto_dia = str(Jogo.evento_dia["placar_rival"]) + ("\n\n" + texto_dia if texto_dia != "" else "")
@@ -1892,28 +1891,7 @@ func guardar_soltos() -> void:
 		solto.queue_free()
 
 
-## Dia em que a filial do Bigode abre: ele mesmo vem até o seu balcão (de braços pra trás) e vai embora
-## quando a loja abre.
-var _bigode: Node3D
-
-
-func _bigode_visita(vem: bool) -> void:
-	if is_instance_valid(_bigode):
-		_bigode.queue_free()
-	_bigode = null
-	if not vem:
-		return
-	var b := Visuais.modelo("personagem", "seu_bigode", "", Vector3(0.6, 1.6, 0.6), {"forma": "capsula", "cor": Color("#6E3F8F")})
-	add_child(b)
-	Perspectiva.marcar(b, Perspectiva.GENTE)
-	b.position = ponto_pedido + Vector3(0.3, 0, 0.4)
-	b.rotation.y = PI  # de frente pro balcão (pra quem está atrás dele)
-	Visuais.animar(b, "parado")
-	_bigode = b
-
-
 func abrir_loja() -> void:
-	_bigode_visita(false)
 	porta.abrir()
 	Visuais.tocar("porta_enrolar")
 	_proximo_cliente = 2.0

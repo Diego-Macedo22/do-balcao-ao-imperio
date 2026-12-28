@@ -70,6 +70,6 @@ static func _item(pai: Control, nome: String, sub: String, tem: bool, q: Diction
 		h.add_child(ok)
 		return
 	var falta := Correio.motivo(q)
-	var b := AppKit.botao(h, "R$ " + Dados.reais(float(q["preco"])) if Jogo.nivel_aqui() >= int(q.get("nivel", 1)) else falta, compra, Tema.SUCESSO, Vector2(150, 48), 17)
+	var b := AppKit.botao(h, "R$ " + Dados.reais(float(q["preco"])) if Jogo.nivel_aqui() >= Correio.nivel(q) else falta, compra, Tema.SUCESSO, Vector2(150, 48), 17)
 	b.name = id
 	b.disabled = falta != ""

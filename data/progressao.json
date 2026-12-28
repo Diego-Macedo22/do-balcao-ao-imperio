@@ -110,32 +110,32 @@
       "preco_no_lanche": 3.0
     },
     "frango": {
-      "nivel": 6,
+      "nivel": 7,
       "preco_liberar": 300,
       "preco_no_lanche": 7.0
     },
     "peixe": {
-      "nivel": 7,
+      "nivel": 11,
       "preco_liberar": 350,
       "preco_no_lanche": 7.0
     },
     "linguica": {
-      "nivel": 7,
+      "nivel": 11,
       "preco_liberar": 260,
       "preco_no_lanche": 6.0
     },
     "pimenta": {
-      "nivel": 8,
+      "nivel": 11,
       "preco_liberar": 150,
       "preco_no_lanche": 2.0
     },
     "barbecue": {
-      "nivel": 8,
+      "nivel": 11,
       "preco_liberar": 120,
       "preco_no_lanche": 2.0
     },
     "presunto": {
-      "nivel": 9,
+      "nivel": 15,
       "preco_liberar": 280,
       "preco_no_lanche": 5.0
     },
@@ -157,7 +157,7 @@
       "preco_no_lanche": 4.0
     },
     "azeitona": {
-      "nivel": 3,
+      "nivel": 9,
       "preco_liberar": 60,
       "preco_no_lanche": 1.5
     },
@@ -167,160 +167,160 @@
       "preco_no_lanche": 1.0
     },
     "pimentao": {
-      "nivel": 4,
+      "nivel": 9,
       "preco_liberar": 80,
       "preco_no_lanche": 1.5
     },
     "champignon": {
-      "nivel": 5,
+      "nivel": 9,
       "preco_liberar": 120,
       "preco_no_lanche": 3.0
     },
     "milho": {
-      "nivel": 4,
+      "nivel": 5,
       "preco_liberar": 60,
       "preco_no_lanche": 1.5
     },
     "catupiry": {
-      "nivel": 4,
+      "nivel": 5,
       "preco_liberar": 90,
       "preco_no_lanche": 3.0
     },
     "frango_desfiado": {
-      "nivel": 5,
+      "nivel": 9,
       "preco_liberar": 110,
       "preco_no_lanche": 4.0
     },
     "bacon_cubo": {
-      "nivel": 5,
+      "nivel": 9,
       "preco_liberar": 90,
       "preco_no_lanche": 3.5
     },
     "pao_hotdog": {
-      "nivel": 3,
+      "nivel": 2,
       "preco_liberar": 0,
       "preco_no_lanche": 2.0
     },
     "salsicha": {
-      "nivel": 3,
+      "nivel": 2,
       "preco_liberar": 80,
       "preco_no_lanche": 4.0
     },
     "balde": {
-      "nivel": 4,
+      "nivel": 6,
       "preco_liberar": 0,
       "preco_no_lanche": 1.0
     },
     "asinha": {
-      "nivel": 4,
+      "nivel": 6,
       "preco_liberar": 180,
       "preco_no_lanche": 5.0
     },
     "massa_pastel": {
-      "nivel": 5,
+      "nivel": 7,
       "preco_liberar": 0,
       "preco_no_lanche": 2.0
     },
     "recheio_queijo": {
-      "nivel": 5,
+      "nivel": 7,
       "preco_liberar": 90,
       "preco_no_lanche": 3.0
     },
     "recheio_carne": {
-      "nivel": 5,
+      "nivel": 7,
       "preco_liberar": 110,
       "preco_no_lanche": 4.0
     },
     "recheio_frango": {
-      "nivel": 5,
+      "nivel": 7,
       "preco_liberar": 110,
       "preco_no_lanche": 4.0
     },
     "cenoura": {
-      "nivel": 4,
+      "nivel": 6,
       "preco_liberar": 0,
       "preco_no_lanche": 2.0,
       "com_estacao_chef": true,
       "do_chef": true
     },
     "abobora": {
-      "nivel": 4,
+      "nivel": 6,
       "preco_liberar": 0,
       "preco_no_lanche": 2.5,
       "com_estacao_chef": true,
       "do_chef": true
     },
     "frango_cozido": {
-      "nivel": 4,
+      "nivel": 6,
       "preco_liberar": 0,
       "preco_no_lanche": 5.0,
       "com_estacao_chef": true,
       "do_chef": true
     },
     "macarrao": {
-      "nivel": 4,
+      "nivel": 6,
       "preco_liberar": 0,
       "preco_no_lanche": 2.5,
       "com_estacao_chef": true,
       "do_chef": true
     },
     "cheiro_verde": {
-      "nivel": 4,
+      "nivel": 6,
       "preco_liberar": 0,
       "preco_no_lanche": 1.0,
       "com_estacao_chef": true,
       "do_chef": true
     },
     "limao": {
-      "nivel": 4,
+      "nivel": 9,
       "preco_liberar": 0,
       "preco_no_lanche": 1.0,
       "com_estacao_chef": true,
       "do_chef": true
     },
     "arroz": {
-      "nivel": 4,
+      "nivel": 7,
       "preco_liberar": 0,
       "preco_no_lanche": 3.0,
       "com_estacao_chef": true,
       "do_chef": true
     },
     "salada": {
-      "nivel": 4,
+      "nivel": 7,
       "preco_liberar": 0,
       "preco_no_lanche": 2.5,
       "com_estacao_chef": true,
       "do_chef": true
     },
     "feijao": {
-      "nivel": 4,
+      "nivel": 7,
       "preco_liberar": 0,
       "preco_no_lanche": 3.0,
       "com_estacao_chef": true,
       "do_chef": true
     },
     "farofa": {
-      "nivel": 4,
+      "nivel": 7,
       "preco_liberar": 0,
       "preco_no_lanche": 2.0,
       "com_estacao_chef": true,
       "do_chef": true
     },
     "molho_bbq_asinha": {
-      "nivel": 4,
+      "nivel": 6,
       "preco_liberar": 0,
       "preco_no_lanche": 2.0,
       "com_estacao_chef": true,
       "do_chef": true
     },
     "tilapia": {
-      "nivel": 5,
+      "nivel": 9,
       "preco_liberar": 160,
       "preco_no_lanche": 14.0,
       "do_chef": true
     },
     "bife": {
-      "nivel": 6,
+      "nivel": 7,
       "preco_liberar": 200,
       "preco_no_lanche": 12.0,
       "do_chef": true
@@ -357,7 +357,7 @@
       }
     },
     "cubas_refrigerada": {
-      "nivel": 6,
+      "nivel": 9,
       "preco": 1200,
       "efeito": {
         "cubas": 9,
@@ -373,7 +373,7 @@
       }
     },
     "bloquinho_pedido": {
-      "nivel": 2,
+      "nivel": 3,
       "preco": 90,
       "ferramenta": true,
       "efeito": {
@@ -381,7 +381,7 @@
       }
     },
     "spray_limpeza": {
-      "nivel": 3,
+      "nivel": 4,
       "preco": 120,
       "ferramenta": true,
       "efeito": {
@@ -407,107 +407,23 @@
     }
   },
   "moveis": {
-    "porta_saloon": 2, "porta_vidro": 2, "porta_moderna": 3, "porta_correr": 3, "porta_dupla": 4, "porta_automatica": 5, "porta_gala": 6,
-    "maquina_cafe": 2,
-    "elevador": 6,
-    "espelho_curvo": 3,
-    "estacao_embalagem": 4,
-    "camera_seguranca": 4,
-    "alarme_loja": 5,
-    "cofre_loja": 6,
-    "antena_porta": 7,
-    "fonte_salao": 11,
-    "estatua_ouro": 15,
-    "liquidificador": 3,
-    "chapa_grande": 5,
-    "fritadeira_dupla": 6,
-    "booth": 2,
-    "estufa_salgados": 3,
-    "tv_parede": 3,
-    "vitrine_doces": 4,
-    "aquario": 4,
-    "freezer_sorvete": 5,
-    "jukebox": 5,
-    "mesa_xadrez": 2,
-    "booth_vermelho": 2,
-    "banqueta_teal": 2,
-    "mesa_redonda": 2,
-    "mesa_rustica": 3,
-    "cadeira_rattan": 3,
-    "mesa_dupla": 3,
-    "vitrine_doces_cafeteria": 3,
-    "balcao_quiosque": 4,
-    "balcao_coffee": 5,
-    "balcao_verde": 6,
-    "estante_latas": 3,
-    "painel_cardapio": 4,
-    "lousa_cardapio": 2,
-    "letreiro_coffee": 2,
-    "placa_bandeira": 2,
-    "letreiro_neon": 3,
-    "quadro_paisagem": 3,
-    "menu_digital": 5,
-    "parede_tijolo": 2,
-    "parede_diagonal": 3,
-    "parede_lambri": 3,
-    "painel_ripado": 4,
-    "pendente_tubo": 2,
-    "pendente_diner": 2,
-    "pendente_domo": 3,
-    "lanterna_pendente": 3,
-    "luminaria_anel_cafe": 5,
-    "vaso_suspenso": 3,
-    "teto_ripado": 4,
-    "forro_grade": 4,
-    "taca": 2,
-    "copos_para_levar": 2,
-    "moedor": 3,
-    "batedeira": 3,
-    "vitrine_curva": 3,
-    "maquina_espresso": 4,
-    "maquina_espresso_preta": 4,
-    "bougainvillea": 4,
-    "adega_parede": 4,
-    "floreira_samambaia": 4,
-    "trelica_hera": 3,
-    "poltrona_couro": 3,
-    "estante_nichos": 3,
-    "vaso_branco": 2,
-    "estante_paes": 2,
-    "vitrine_bolos": 3,
-    "forno_lastro": 4,
-    "vitrine_latao": 3,
-    "prateleira_trilho": 3,
-    "arandela_globo": 2,
-    "dispensador_cafe": 2,
-    "caixote_baguetes": 2,
-    "pendente_vidro": 3,
-    "balcao_padaria": 2,
-    "forno_cupula": 3,
-    "balcao_farinhas": 3,
-    "pilha_caixas_pizza": 2,
-    "balanca_antiga": 3,
-    "mesa_marmore": 2,
-    "placa_pizzaria": 2,
-    "suporte_pas": 3,
-    "cardapio_luminaria": 3,
-    "varal_luzes": 3,
-    "bancada_massa": 3,
-    "tabua_pizza": 2,
-    "balcao_pub": 4,
-    "estante_bebidas": 4,
-    "torre_chope": 4,
-    "barra_torneiras": 4,
-    "porta_tacas": 4,
-    "banqueta_pub": 3,
-    "luminaria_prismatica": 3,
-    "caixa_registradora_pub": 3,
-    "candelabro": 2,
-    "espelho_oval": 3,
-    "barril_mesa": 3,
-    "poste_luminaria": 4,
-    "estufa_carnes": 3,
-    "estacao_chef": 4
+    "porta_saloon": 2, "porta_vidro": 2, "maquina_cafe": 2, "booth": 2, "mesa_xadrez": 2, "booth_vermelho": 2, "banqueta_teal": 2, "mesa_redonda": 2, "lousa_cardapio": 2, "placa_bandeira": 2, "parede_tijolo": 2, "pendente_tubo": 2, "pendente_diner": 2, "taca": 2, "vaso_branco": 2, "letreiro_neon": 2,
+    "forno_cupula": 3, "bancada_massa": 3, "pilha_caixas_pizza": 3, "mesa_marmore": 3, "placa_pizzaria": 3, "tabua_pizza": 3, "balcao_farinhas": 3, "balanca_antiga": 3, "suporte_pas": 3, "cardapio_luminaria": 3, "varal_luzes": 3, "estufa_salgados": 3, "estufa_carnes": 3, "liquidificador": 3, "tv_parede": 3, "porta_moderna": 3, "mesa_rustica": 3,
+    "camera_seguranca": 4, "estacao_embalagem": 4, "porta_correr": 4, "espelho_curvo": 4, "mesa_dupla": 4, "quadro_paisagem": 4, "cadeira_rattan": 4, "estante_nichos": 4,
+    "letreiro_coffee": 5, "copos_para_levar": 5, "maquina_espresso": 5, "maquina_espresso_preta": 5, "moedor": 5, "batedeira": 5, "vitrine_doces_cafeteria": 5, "vitrine_doces": 5, "estante_latas": 5, "balcao_coffee": 5, "luminaria_anel_cafe": 5, "balcao_quiosque": 5, "pendente_domo": 5,
+    "estacao_chef": 6, "alarme_loja": 6, "porta_dupla": 6,
+    "chapa_grande": 7, "elevador": 7, "trelica_hera": 7, "bougainvillea": 7, "floreira_samambaia": 7, "vaso_suspenso": 7, "lanterna_pendente": 7, "balcao_verde": 7, "forro_grade": 7,
+    "cofre_loja": 8, "fritadeira_dupla": 8, "freezer_sorvete": 8,
+    "antena_porta": 9,
+    "estante_paes": 10, "arandela_globo": 10, "dispensador_cafe": 10, "caixote_baguetes": 10, "balcao_padaria": 10, "vitrine_bolos": 10, "vitrine_latao": 10, "prateleira_trilho": 10, "pendente_vidro": 10, "forno_lastro": 10,
+    "banqueta_pub": 11, "luminaria_prismatica": 11, "caixa_registradora_pub": 11, "espelho_oval": 11, "barril_mesa": 11, "balcao_pub": 11, "estante_bebidas": 11, "torre_chope": 11, "barra_torneiras": 11, "porta_tacas": 11, "poste_luminaria": 11,
+    "painel_cardapio": 13, "painel_ripado": 13, "teto_ripado": 13, "menu_digital": 13, "parede_diagonal": 13, "parede_lambri": 13,
+    "porta_automatica": 15,
+    "aquario": 17, "jukebox": 17,
+    "fonte_salao": 18,
+    "porta_gala": 20,
+    "poltrona_couro": 23, "adega_parede": 23, "candelabro": 23, "vitrine_curva": 23,
+    "estatua_ouro": 24
   },
   "_doc_ferramentas": "Ferramentas do jogador (modelos da Marin em assets/modelos/ferramentas/): equipamentos com ferramenta=true. Liberam pelo nível e compram na aba Melhorias; aparecem no painel de ferramentas (o antigo suporte da vassoura). A vassoura vem com a loja; a pá é acessório dela (2 vassouradas e recolhe); o spray vem com o pano (manchas de refri); o bloquinho dá gorjeta_anotar; a bandeja leva até 3 lanches; o taco manda a sujeira longe. O balde com esfregão limpa a mancha numa passada só e deixa a placa de piso molhado (o zelador já vem com o dele).",
   "da_pizza": [
@@ -634,11 +550,11 @@
     },
     {
       "id": "dourado",
-      "nivel": 7
+      "nivel": 12
     },
     {
       "id": "coroa",
-      "nivel": 15
+      "nivel": 25
     }
   ],
   "_doc_pratos_novos": "Pratos do Duet depois da pizza, feitos na bancada do lanche (src/ramos/lanchonete/pratos.gd): cachorro-quente no nível 3 (pão de cachorro cortado na tábua, salsicha na frigideira do fogão, molhos das bisnagas), balde de asinhas no 4 (asinhas na fritadeira, 4 por balde) e pastel no 5 (massa, recheio, fecha e frita). Ficam fora das cubas: pão, balde e massa em potinhos; salsicha e asinha no congelador.",

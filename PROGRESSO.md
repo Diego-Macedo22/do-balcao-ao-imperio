@@ -1,6 +1,6 @@
 # Progresso: Simulator Universe
 
-Última atualização: 27/12/2026, versão 0.10.1 (XP, níveis e evolução de cada loja, ver `PROGRESSAO_XP.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
+Última atualização: 28/12/2026, versão 0.11.0 (desbloqueios espalhados do nível 1 ao 25, ver `PROGRESSAO_XP.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
 
 Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Nada aqui foi visto num celular de verdade; na 0.10.0 o menu abriu num Android emulado.
 
@@ -99,6 +99,13 @@ Vídeos: `tests/video_universo.tscn -- <parte>`, sete partes, jogadas por um rob
   - Como reconhecer: `The caller thread can't call the function propagate_notification()` seguido de `Program crashed with signal 11`. A primeira linha é só efeito da queda e aparece em qualquer queda fora da thread principal; o que confirma é a pilha, com `+539cb88`, `+4462360` e `+4465b55` no Godot 4.8 oficial de Linux.
   - O que fazer: com essa pilha, repetir o teste. Qualquer outra queda precisa ser investigada. Quando o Godot corrigir, atualizar o motor e gerar outro APK.
 - O interior da loja de roupas é verde e latão, e a fachada padrão é rosé.
+
+## Mudou na 0.11.0
+
+- **Desbloqueios redistribuídos** do nível 1 ao 25 nos seis ramos, pela tabela que o Diego aprovou. Fonte única em `fontes_dados/niveis.py`. Save antigo continua com tudo o que já tinha aberto.
+- **Recompensas por ramo:** a loja de esportes vê os setores dela, não ingrediente de lanchonete.
+- **Seu Bigode parado na loja no dia 2:** era um boneco fixo posto na frente do balcão até a loja abrir. Saiu; a fala dele continua na janela do dia. `testes.gd` (`_teste_sem_bigode_parado`) confere.
+- **Ritmo e dinheiro simulados de novo:** nível 25 em 46,3 h (era 45,5 h). Lanchonete R$ 155 por dia, Palacete R$ 613, Avenida R$ 383 (era R$ 435, e se paga em 41 dias).
 
 ## Mudou na 0.10.1
 

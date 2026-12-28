@@ -12,8 +12,8 @@ com gerente, quatro andares e uma loja de esportes cheia no terreno do Centro ma
 1. **Terreno.** No computador, **Casa Nova** mostra o mapa da cidade com um pino por lote, filtro por bairro, área, preço,
    movimento e quanto a freguesia gasta. Na rua, cada lote tem uma placa com o mesmo preço: chegando perto, o botão de
    ação abre a mesma ficha. À vista ou financiado (30% de entrada). "Traçar rota" põe a seta na tela até lá.
-2. **Obra.** Cinco portes: lanchonete (nível 5, 1 dia), restaurante (nível 6, 2 dias), casarão (nível 8, 3 dias, já com
-   o andar de cima), palacete (nível 13, 4 dias, três andares) e imperial (nível 20, 5 dias, quatro andares). Prédio maior chama mais gente e custa mais por dia; casarão
+2. **Obra.** Cinco portes: lanchonete (nível 5, 1 dia), restaurante (nível 8, 2 dias), casarão (nível 11, 3 dias, já com
+   o andar de cima), palacete (nível 15, 4 dias, três andares) e imperial (nível 25, 5 dias, quatro andares). Prédio maior chama mais gente e custa mais por dia; casarão
    e palacete pedem duas pessoas na cozinha e duas no salão. O lote vira canteiro e, no dia certo, a filial abre com a fachada dela na rua.
 3. **Viagem.** Pela porta da filial ou por **Minha Rede → Ir pra lá**, **a qualquer hora do dia** e com as mãos vazias. Você chega
    com a loja funcionando: gente na fila e nas mesas, equipe trabalhando, o caixa e o estoque do dia até ali. A loja que

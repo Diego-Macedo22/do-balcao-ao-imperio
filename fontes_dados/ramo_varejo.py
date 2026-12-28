@@ -8,6 +8,7 @@
 Escreve data/varejo/<ramo>.json, data/varejo/moveis_<ramo>.json, data/layouts/<ramo>.json e data/textos/<ramo>_<idioma>.json.
 A forma dos dados é a de esportes.py / esportes_loja.py (é lá que cada campo está explicado). Texto: (pt, en, es).
 """
+import niveis
 import json
 import os
 
@@ -162,6 +163,7 @@ class Ramo:
         assert not set(self.T) - {p["tipo"] for p in self.P.values()}, set(self.T) - {p["tipo"] for p in self.P.values()}
         d = {"_doc": doc, "inicial": inicial, "grades": grades, "marcas": {k: {"nome": v[0], "cor": v[1]} for k, v in self.marcas.items()}, **(extra or {}),
              "setores": self.setores, "tipos": self.T, "produtos": self.P, "fornecedores": self.fornecedores, "perfis": self.perfis, "numeros": numeros}
+        niveis.loja(self.id, d)
         s = []
         for k, v in d.items():
             s.append("  %s: {\n%s\n  }" % (json.dumps(k), linhas(v, "    ")) if isinstance(v, dict) and k not in ("inicial", "numeros")
@@ -169,13 +171,13 @@ class Ramo:
         self._escreve("varejo/%s.json" % self.id, "{\n" + ",\n".join(s) + "\n}\n")
         self._escreve("varejo/moveis_%s.json" % self.id,
                       '{\n  "_doc": "Gerado por fontes_dados/%s.py. Entra no catálogo de móveis (data/construcao.json) quando o jogo carrega. compartilha: móveis de outro ramo que este também usa.",\n'
-                      '  "pecas": {\n%s\n  },\n  "niveis": %s,\n  "compartilha": %s\n}\n' % (self.id, linhas(self.M, "    "), json.dumps(self.niveis), json.dumps(compartilha)))
+                      '  "pecas": {\n%s\n  },\n  "niveis": %s,\n  "compartilha": %s\n}\n' % (self.id, linhas(self.M, "    "), json.dumps(niveis.moveis(self.id, self.niveis)), json.dumps(compartilha)))
         L = LOTES_TERRENO
         self._escreve("layouts/%s.json" % self.id, "{\n%s\n}\n" % linhas({
             "_doc": "Loja do ramo %s (fontes_dados/%s.py). plantas: a loja já montada em cada tamanho; as filiais grandes nascem com a delas." % (self.id, self.id),
             "lote": {"x": L[0][0], "z": L[0][1]}, "rua": {"x": [-10.0, 10.0], "z": [7.2, 13.0], "nascer": [0, 0, 11.0]},
             "pintura": self.id, "piso": self.id, "versao": 1, "pecas": plantas[0],
-            "ampliacoes": [{"lote": {"x": x, "z": z}, **e} for (x, z), e in zip(L, ampliacoes)], "plantas": plantas}, "  "))
+            "ampliacoes": [{"lote": {"x": x, "z": z}, **e} for (x, z), e in zip(L, niveis.ampliacoes(self.id, ampliacoes))], "plantas": plantas}, "  "))
         for k, i in enumerate(IDIOMAS):
             self._escreve("textos/%s_%s.json" % (self.id, i), "{\n%s\n}\n" % linhas({c: v[k] for c, v in self.textos.items()}, "  "))
         print(self.id + ":", len(self.P), "produtos,", len(self.T), "tipos,", len(self.M), "móveis,", len(self.fornecedores), "fornecedores,",

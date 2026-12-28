@@ -172,7 +172,7 @@ static func _ordem_da_mudanca(m: Dictionary) -> float:
 
 static func motivo_movel(id: String) -> String:
 	if not peca(id).get("minha", false) and not Jogo.movel_liberado(id):
-		return Dados.t("pc_nivel_x", {"n": Jogo.nivel_movel(id)})
+		return Dados.t("pc_nivel_x", {"n": Jogo.nivel_movel_visto(id)})
 	return "" if Jogo.dinheiro >= float(peca(id)["preco"]) else Dados.t("sem_dinheiro")
 
 

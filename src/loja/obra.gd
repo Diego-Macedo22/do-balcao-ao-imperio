@@ -31,7 +31,12 @@ static func atual() -> Dictionary:
 
 
 static func trancada(m: Dictionary) -> bool:
-	return Progressao.nivel_da_casa() < int(m.get("nivel", 1))
+	return Progressao.nivel_da_casa() < nivel_da_missao(m)
+
+
+## O nível que esta casa precisa ter pra fazer a missão.
+static func nivel_da_missao(m: Dictionary) -> int:
+	return Progressao.nivel_pedido("obras", str(m["id"]), int(m.get("nivel", 1)), int(Progressao.estado().get("obras_antes", 0)))
 
 
 ## Progresso de uma tarefa: [tem, precisa].

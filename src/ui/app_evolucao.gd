@@ -172,9 +172,10 @@ static func _cartao_do_nivel(pai: Control, n: int, nome: String, destaque: bool)
 	for g: Dictionary in recompensas(n):
 		var da_casa: bool = g.get("casa", false)
 		var t: String = g["texto"] if g.has("texto") else "%s: %s" % [Dados.t(g["grupo"]), ", ".join(g["itens"])]
-		if tem and not da_casa:
+		var ja: bool = (n > Jogo.nivel and n + Jogo.base_do_ramo() - 1 <= Jogo.nivel_aqui()) if g.get("ramo", false) else (tem and not da_casa)
+		if ja:
 			t += " (%s)" % Dados.t("evo_ja_tem")
-		c.add_child(AppKit.paragrafo(t, 17, Tema.TEXTO if da_casa or not tem else Tema.fraco(0.7)))
+		c.add_child(AppKit.paragrafo(t, 17, Tema.fraco(0.7) if ja else Tema.TEXTO))
 
 
 ## Tudo o que o nível `n` dá: {grupo, itens, casa}. `casa` = vale só nesta unidade; o resto é da empresa inteira.
@@ -188,6 +189,7 @@ static func recompensas(n: int) -> Array:
 		r.append({"grupo": "caminho_vantagem", "itens": texto_do_bonus(v), "casa": true})
 	if Dados.evolucao.get("escolhas", {}).has(str(n)):
 		r.append({"grupo": "caminho_escolha", "itens": [Dados.t("evo_escolha_item")], "casa": true})
+	r.append_array(AppRede.do_ramo(n))
 	r.append_array(AppRede.do_nivel(n))
 	return r
 

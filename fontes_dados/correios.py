@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Dados da empresa de correios: data/correios.json (regras do serviço, móveis e a papelaria, que usa o motor de varejo) e
 data/layouts/correios.json (a agência montada nos três tamanhos). Uso: python3 fontes_dados/correios.py"""
+import niveis
 import json
 from pathlib import Path
 
@@ -107,8 +108,8 @@ correios = {
         "serra": {"nivel": 1, "preco": 0, "mult": 1.35, "dias": 1, "combustivel": 9, "cor": "#D9822B", "peso": 3},
         "litoral": {"nivel": 1, "preco": 0, "mult": 1.5, "dias": 2, "combustivel": 11, "cor": "#3D7EA6", "peso": 3},
         "capital": {"nivel": 1, "preco": 0, "mult": 1.75, "dias": 2, "combustivel": 14, "cor": "#8E5BA6", "peso": 3},
-        "ilha": {"nivel": 8, "preco": 1800, "mult": 2.5, "dias": 3, "combustivel": 24, "cor": "#C0392B", "peso": 2},
-        "alem_mar": {"nivel": 10, "preco": 4200, "mult": 3.3, "dias": 4, "combustivel": 38, "cor": "#C99A1C", "peso": 2},
+        "ilha": {"nivel": niveis.pedido("correios", niveis.CORREIO["ilha"]), "preco": 1800, "mult": 2.5, "dias": 3, "combustivel": 24, "cor": "#C0392B", "peso": 2},
+        "alem_mar": {"nivel": niveis.pedido("correios", niveis.CORREIO["alem_mar"]), "preco": 4200, "mult": 3.3, "dias": 4, "combustivel": 38, "cor": "#C99A1C", "peso": 2},
     },
     "conteudos": {
         "meias": {"tam": "p", "peso": [0.3, 0.9], "fragil": False}, "livros": {"tam": "p", "peso": [0.9, 2.4], "fragil": False},
@@ -117,12 +118,12 @@ correios = {
         "trompete": {"tam": "m", "peso": [1.4, 3.2], "fragil": False}, "urso": {"tam": "m", "peso": [0.8, 2.2], "fragil": False},
         "globo": {"tam": "g", "peso": [2.8, 6.0], "fragil": True}, "violao": {"tam": "g", "peso": [4.0, 9.0], "fragil": False},
     },
-    "equipamentos": {"digital": {"nivel": 6, "preco": 650}, "leitor": {"nivel": 7, "preco": 900}, "carimbeira": {"nivel": 8, "preco": 1900}},
-    "veiculos": [{"id": "van", "nivel": 1, "preco": 0, "cabe": 14, "modelo": "van_postal", "volta": 26}, {"id": "furgao", "nivel": 8, "preco": 4600, "cabe": 28, "modelo": "furgao_postal", "volta": 20}],
+    "equipamentos": {"digital": {"nivel": niveis.pedido("correios", niveis.CORREIO["digital"]), "preco": 650}, "leitor": {"nivel": niveis.pedido("correios", niveis.CORREIO["leitor"]), "preco": 900}, "carimbeira": {"nivel": niveis.pedido("correios", niveis.CORREIO["carimbeira"]), "preco": 1900}},
+    "veiculos": [{"id": "van", "nivel": 1, "preco": 0, "cabe": 14, "modelo": "van_postal", "volta": 26}, {"id": "furgao", "nivel": niveis.pedido("correios", niveis.CORREIO["furgao"]), "preco": 4600, "cabe": 28, "modelo": "furgao_postal", "volta": 20}],
     "numeros": {"ritmo": 15.0, "enviar": 0.66, "retirar": 0.18, "chegadas": [2, 4], "guarda_dias": 5, "multa": 6.0, "bolsa": 5, "gorjeta_local": 5.0,
                 "atende_base": 16, "atende_por_nota": 0.3, "separa_base": 13, "separa_por_nota": 0.3, "leva_base": 20, "leva_por_nota": 0.45, "demanda": 0.8},
-    "varejo": varejo, "pecas": pecas,
-    "niveis": {"esteira_postal": 7},
+    "varejo": niveis.loja("correios", varejo), "pecas": pecas,
+    "niveis": niveis.moveis("correios", {"esteira_postal": 7}),
     "compartilha": ["gondola", "expositor_ganchos", "caixote_ofertas", "estante_estoque", "caixa_expresso", "placa_setor"],
 }
 (DATA / "correios.json").write_text(linhas(correios, 0, 3) + "\n", encoding="utf-8")
@@ -172,7 +173,7 @@ layout = {
     "_doc": "Agência de correios (fontes_dados/correios.py). Sem parede no meio: público na frente, triagem atrás do balcão. plantas: a loja já montada em cada tamanho; `destino` na gaiola é a rota dela.",
     "lote": {"x": [-4.5, 4.5], "z": [-4, 7]}, "rua": {"x": [-10.0, 10.0], "z": [7.2, 13.0], "nascer": [0, 0, 11.0]}, "pintura": "menta", "piso": "madeira_clara", "versao": 1,
     "z_cozinha": -1.8, "cozinha_completa": True, "pecas": pequena,
-    "ampliacoes": [{"lote": {"x": [-4.5, 4.5], "z": [-4, 7]}}, {"lote": {"x": [-5.5, 5.5], "z": [-5, 7]}, "preco": 2400, "nivel": 8}, {"lote": {"x": [-7.5, 7.5], "z": [-6, 7]}, "preco": 5200, "nivel": 10}],
+    "ampliacoes": niveis.ampliacoes("correios", [{"lote": {"x": [-4.5, 4.5], "z": [-4, 7]}}, {"lote": {"x": [-5.5, 5.5], "z": [-5, 7]}, "preco": 2400}, {"lote": {"x": [-7.5, 7.5], "z": [-6, 7]}, "preco": 5200}]),
     "plantas": [None, media, grande]}
 layout["plantas"][0] = pequena
 t = "{\n" + ",\n".join('  %s: %s' % (json.dumps(k), "[\n" + ",\n".join("    " + json.dumps(x, ensure_ascii=False) for x in v) + "\n  ]" if k in ("pecas", "ampliacoes") else

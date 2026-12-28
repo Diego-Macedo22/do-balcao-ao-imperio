@@ -101,7 +101,7 @@ static func _abas(pc: TelaComputador, area: VBoxContainer) -> void:
 
 ## Trava do cargo: "" ou o texto de por que ainda não dá.
 static func _trava(funcao: String) -> String:
-	var n := int(Dados.cfg("nivel_funcao", {}).get(funcao, 1))
+	var n := Jogo.nivel_do_cargo(funcao)
 	return "" if Progressao.nivel_rede() >= n else Dados.t("equipe_nivel_loja", {"n": n})
 
 

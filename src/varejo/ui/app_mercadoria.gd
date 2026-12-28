@@ -179,7 +179,7 @@ static func montar_setores(pc: TelaComputador, area: VBoxContainer) -> void:
 			if m == "ja":
 				d.add_child(AppKit.rot("✓ " + Dados.t("vset_aberto"), 18, AppKit.VERDE))
 			elif m == "nivel":
-				d.add_child(AppKit.rot(Dados.t("vset_nivel", {"n": int(inf["nivel"])}), 18, Tema.fraco(0.8)))
+				d.add_child(AppKit.rot(Dados.t("vset_nivel", {"n": Jogo.na_loja(Mercadoria.nivel_do_setor(s))}), 18, Tema.fraco(0.8)))
 			else:
 				var b := AppKit.botao(d, Dados.t("vset_abrir", {"v": Dados.reais(float(inf["preco"]))}), AppVarejo.fazer(pc, "setores", func():
 					if Mercadoria.abrir_setor(s):

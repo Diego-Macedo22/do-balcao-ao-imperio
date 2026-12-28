@@ -4,8 +4,8 @@ extends "res://tests/caso.gd"
 ## Uso: godot --headless --fixed-fps 60 res://tests/teste_progressao.tscn [-- _nome_da_prova]
 
 func provas() -> Array:
-	return [_fichas, _categorias, _valores, _sem_repeticao, _obra, _acumula, _curva, _marcos, _marcos_possiveis, _recompensas, _escolhas,
-		_reputacao, _dia, _na_loja, _lugares, _varejo_e_correios, _filial, _equipe_sozinha, _save, _save_antigo, _telas, _nivel_na_tela, _ritmo_e_perfis]
+	return [_fichas, _categorias, _valores, _sem_repeticao, _obra, _acumula, _curva, _marcos, _marcos_possiveis, _recompensas, _distribuicao, _por_ramo, _predio_grande, _escolhas,
+		_reputacao, _dia, _na_loja, _lugares, _varejo_e_correios, _filial, _equipe_sozinha, _save, _save_antigo, _nada_se_perde, _telas, _nivel_na_tela, _ritmo_e_perfis]
 
 
 func _zerar(ramo := "lanchonete") -> void:
@@ -255,11 +255,91 @@ func _recompensas() -> void:
 	Jogo.dinheiro = 90000.0
 	var luz := float(Imperio.custo_fixo(Imperio.atual())["luz"])
 	checar(Imperio.liberado("solar") and Projetos.fazer("solar") and float(Imperio.custo_fixo(Imperio.atual())["luz"]) < luz, "no 16 ela abre, e a conta cai (R$ %.0f → %.0f)" % [luz, Imperio.custo_fixo(Imperio.atual())["luz"]])
-	Jogo.nivel = 19
-	checar(Projetos.fazer("transportadora") and Projetos.mult_compra() < 1.0 and Projetos.motivo("fidelidade") != "", "transportadora no 19; fidelidade ainda não")
+	Jogo.nivel = 18
+	checar(Projetos.fazer("transportadora") and Projetos.mult_compra() < 1.0 and Projetos.motivo("fidelidade") != "", "transportadora no 18; fidelidade ainda não")
 	Jogo.nivel = 22
 	checar(Projetos.fazer("fidelidade") and Projetos.fidelidade("gorjeta") > 0.0, "fidelidade no 22")
-	checar(Progressao.nivel_rede() >= int(Imperio.porte("imperial")["nivel"]), "e o Imperial já pode ser construído")
+	checar(Progressao.nivel_rede() < Imperio.nivel_do_porte("imperial"), "o Imperial espera o topo")
+	Jogo.nivel = 25
+	checar(Progressao.nivel_rede() >= Imperio.nivel_do_porte("imperial"), "e no 25 já pode ser construído")
+
+
+## Cada nível do 2 ao 25 traz novidade de verdade, prato nenhum abre antes do móvel dele e o cardápio vai até o 24.
+func _distribuicao() -> void:
+	_zerar()
+	var pratos := {}
+	for r: String in Dados.ramo("lanchonete")["cardapio"]:
+		var n := AppRede.nivel_do_prato(r)
+		pratos[n] = int(pratos.get(n, 0)) + 1
+	checar(range(1, 25).all(func(n): return int(pratos.get(n, 0)) >= 2 and int(pratos[n]) <= 6), "do 1 ao 24, de 2 a 6 pratos por nível %s" % [pratos])
+	checar(range(2, 26).all(func(n): return not AppRede.do_nivel(n).is_empty()), "e nenhum nível vem vazio")
+	# de verdade: subindo e comprando tudo o que o nível deixa, o cardápio é o da tabela
+	var erros := []
+	Jogo.dinheiro = 9999999.0
+	for n in range(1, 25):
+		Jogo.nivel = n
+		var pecas: Array = Jogo.layout.get("pecas", [])
+		for m: String in Dados.progressao["moveis"]:
+			if Dados.peca(m).get("script", "") != "" and Jogo.movel_liberado(m) and not Jogo.tem_peca(m):
+				pecas.append({"id": m, "pos": [0, 0, 0]})
+		Jogo.layout["pecas"] = pecas
+		if Jogo.tem_peca("bancada_massa"):
+			Jogo.liberar_pizza_basica()
+		if Jogo.tem_peca("estacao_chef"):
+			Jogo.liberar_do_chef()
+		for i: String in Dados.progressao["ingredientes"]:
+			Jogo.desbloquear("ingrediente", i)
+		Jogo.liberar_acompanhamentos()
+		for r: String in Dados.ramo("lanchonete")["cardapio"]:
+			var abriu: bool = (Dados.ramo("lanchonete")["cardapio"][r]["ingredientes"] as Array).all(func(i): return Jogo.liberados.has(i))
+			if abriu != (AppRede.nivel_do_prato(r) <= n):
+				erros.append("%s no %d" % [r, n])
+	checar(erros.is_empty(), "comprando tudo a cada nível, os pratos abrem quando a tela promete %s" % [erros])
+	Jogo.nivel = 10
+	checar(Imperio.max_filiais() == 3 and Imperio.max_filiais(25) == 30, "filiais: 3 no nível 10 e 30 no 25")
+
+
+## A tela Recompensas é a da loja em que se está: a de roupas mostra os setores dela, e não o pão e a carne.
+func _por_ramo() -> void:
+	for ramo: String in Dados.varejo:
+		_zerar(ramo)
+		var setores := {}
+		for n in range(1, 26):
+			for g: Dictionary in AppEvolucao.recompensas(n):
+				if g["grupo"] in ["pc_grupo_ingredientes", "pc_grupo_equipamentos", "caminho_pratos"]:
+					checar(false, "%s mostra coisa de cozinha no nível %d" % [ramo, n])
+				if g["grupo"] == "caminho_setores":
+					setores[n] = g["itens"]
+		var total := 0
+		for n: int in setores:
+			total += (setores[n] as Array).size()
+		checar(total == (Mercadoria.dados()["setores"] as Dictionary).size() and (ramo == "correios" or setores.size() >= 5), "%s: os %d setores aparecem, em %d níveis" % [ramo, total, setores.size()])
+		# o que a lista promete é o que a loja vende
+		Jogo.nivel = 6
+		for s: String in Mercadoria.dados()["setores"]:
+			var visto := Jogo.na_loja(Mercadoria.nivel_do_setor(s))
+			if (Mercadoria.motivo_setor(s) == "nivel") != (visto > 6):
+				checar(false, "%s: %s aparece no %d e não bate" % [ramo, s, visto])
+	_zerar()
+	checar(AppEvolucao.recompensas(3).any(func(g): return g["grupo"] == "caminho_pratos"), "e a lanchonete mostra os pratos")
+
+
+## Prédio grande nasce com os setores dele à venda, mesmo com o nível da loja no 1.
+func _predio_grande() -> void:
+	for p: String in Imperio.cfg()["portes"]:
+		var x := Imperio.porte(p)
+		if not x.has("setores"):
+			continue
+		_zerar()
+		Jogo.dinheiro = 999999.0
+		Jogo.nivel = 25
+		var id := _abrir_filial(p)
+		Jogo.nivel = 1
+		Imperio.trocar(id)
+		var vazios: Array = (x["setores"] as Array).filter(func(s): return not Mercadoria.produtos().any(func(k): return str(Mercadoria.produto(k)["setor"]) == s))
+		var sem_quem_venda: Array = Mercadoria.produtos().filter(func(k): return not Fornecedores.todos().keys().any(func(f): return Fornecedores.liberado(f) and Fornecedores.vende(f, k)))
+		checar(vazios.is_empty() and sem_quem_venda.is_empty(), "%s: %d setores com mercadoria e fornecedor %s %s" % [p, x["setores"].size(), vazios, sem_quem_venda])
+		Imperio.trocar(Imperio.MATRIZ)
 
 
 func _escolhas() -> void:
@@ -417,7 +497,7 @@ func _filial() -> void:
 	Imperio.trocar(Imperio.MATRIZ)
 	var mega := _abrir_filial("tec_mega")
 	Imperio.trocar(mega)
-	checar(Jogo.nivel == 1 and Jogo.nivel_aqui() == 9, "prédio grande abre com o catálogo dele, mas o nível começa do 1")
+	checar(Jogo.nivel == 1 and Jogo.nivel_aqui() == int(Imperio.porte("tec_mega")["nivel"]), "prédio grande abre com o catálogo dele, mas o nível começa do 1")
 
 
 func _equipe_sozinha() -> void:
@@ -514,6 +594,83 @@ func _save_antigo() -> void:
 	d["xp_versao"] = 1
 	Jogo.de_dict(d)
 	checar(Jogo.nivel == 15, "quem estava no máximo antigo fica no 15, com dez níveis novos pela frente")
+
+
+## Os desbloqueios mudaram de lugar na 0.11.0: em qualquer nível de antes, tudo o que estava aberto continua, e o resto segue a tabela nova.
+func _nada_se_perde() -> void:
+	var velho := Dados.niveis_antigos
+	for ramo: String in ["lanchonete", "esportes", "tecnologia", "geek", "roupas", "correios"]:
+		for n in [1, 4, 7, 10, 15]:
+			_zerar(ramo)
+			Jogo.nivel = n
+			Jogo.xp = Jogo.xp_do_nivel(n)
+			var d: Dictionary = JSON.parse_string(JSON.stringify(Jogo.para_dict()))
+			d["xp_versao"] = 2
+			d["extras"].erase("antes")
+			Jogo.de_dict(d)
+			Jogo.de_dict(JSON.parse_string(JSON.stringify(Jogo.para_dict())))  # e continua assim depois de salvar de novo
+			var catalogo: int = n + int(velho["negocios"][ramo]) - 1
+			var perdeu := []
+			var ganhou := []
+			var ver := func(tipo: String, id: String, limite: int, aberto: bool, novo: int, tenho: int) -> void:
+				var antes := int(velho[tipo].get(id, 1)) <= limite
+				if antes and not aberto:
+					perdeu.append(tipo + "/" + id)
+				if not antes and aberto and novo > tenho:
+					ganhou.append(tipo + "/" + id)
+			for i: String in velho["ingredientes"]:
+				ver.call("ingredientes", i, n, Jogo.nivel >= Jogo.nivel_item("ingrediente", i), int(Dados.progressao["ingredientes"][i]["nivel"]), n)
+			for i: String in velho["equipamentos"]:
+				ver.call("equipamentos", i, n, Jogo.nivel >= Jogo.nivel_item("equipamento", i), int(Dados.progressao["equipamentos"][i]["nivel"]), n)
+			for i: String in velho["sistemas"]:
+				ver.call("sistemas", i, n, Imperio.liberado(i), int(Imperio.cfg()["sistemas"][i]), n)
+			for i: String in velho["portes"]:
+				ver.call("portes", i, n, Jogo.nivel >= Imperio.nivel_do_porte(i), int(Imperio.porte(i)["nivel"]), n)
+			for i: String in velho["funcoes"]:
+				ver.call("funcoes", i, n, AppEquipe._trava(i) == "", int(Dados.cfg("nivel_funcao")[i]), n)
+			for c: Dictionary in Dados.progressao["chapeus"]:
+				ver.call("chapeus", str(c["id"]), n, Jogo.chapeus_liberados().has(c["id"]), int(c["nivel"]), n)
+			for m: Dictionary in Obra.missoes():
+				ver.call("obras", str(m["id"]), n, not Obra.trancada(m), int(m["nivel"]), n)
+			for i: String in velho["moveis"]:
+				var dela := Dados.peca(i).has("ramos")
+				if Dados.peca(i).has("precisa_obra"):  # escada e elevador seguem a obra e o sistema, já conferidos
+					continue
+				if not dela or (Dados.peca(i)["ramos"] as Array).has(ramo):
+					ver.call("moveis", i, catalogo if dela else n, Jogo.movel_liberado(i), int(Dados.progressao["moveis"][i]), Jogo.nivel_aqui() if dela else n)
+			if ramo != "lanchonete":
+				for s: String in velho["setores_" + ramo]:
+					ver.call("setores_" + ramo, s, catalogo, Mercadoria.motivo_setor(s) != "nivel", int(Mercadoria.setor(s)["nivel"]), Jogo.nivel_aqui())
+				for p: String in velho["produtos_" + ramo]:
+					ver.call("produtos_" + ramo, p, catalogo, Jogo.nivel_aqui() >= Mercadoria.nivel_do_produto(p), int(Mercadoria.produto(p)["nivel"]), Jogo.nivel_aqui())
+				for f: String in velho["fornecedores_" + ramo]:
+					ver.call("fornecedores_" + ramo, f, catalogo, Fornecedores.liberado(f), int(Fornecedores.de(f)["nivel"]), Jogo.nivel_aqui())
+			if ramo == "correios":
+				for r: String in Correio.destinos():
+					ver.call("correio", r, catalogo, Jogo.nivel_aqui() >= Correio.nivel(Correio.destinos()[r]), int(Correio.destinos()[r]["nivel"]), Jogo.nivel_aqui())
+				for m: String in Correio.cfg()["equipamentos"]:
+					ver.call("correio", m, catalogo, Jogo.nivel_aqui() >= Correio.nivel(Correio.cfg()["equipamentos"][m]), int(Correio.cfg()["equipamentos"][m]["nivel"]), Jogo.nivel_aqui())
+			var vagas := 0
+			for k: String in velho["max_filiais"]:
+				vagas = maxi(vagas, int(velho["max_filiais"][k]) if n >= int(k) else 0)
+			checar(perdeu.is_empty() and ganhou.is_empty() and Imperio.max_filiais() >= vagas, "%s no nível %d: nada se perde e nada vem de graça (%d filiais) %s %s" % [ramo, n, Imperio.max_filiais(), perdeu.slice(0, 5), ganhou.slice(0, 5)])
+	# duas casas: a filial grande e o piso de cada uma
+	_zerar()
+	Jogo.dinheiro = 999999.0
+	Jogo.nivel = 11
+	var id := _abrir_filial("tec_mega" if Jogo.nivel >= int(Imperio.porte("tec_mega")["nivel"]) else "tec_bairro")
+	Imperio.unidade(id)["porte"] = "tec_mega"  # como era: a megaloja abria no 9
+	var d: Dictionary = JSON.parse_string(JSON.stringify(Jogo.para_dict()))
+	d["xp_versao"] = 2
+	d["extras"].erase("antes")
+	Jogo.de_dict(d)
+	checar(Progressao.antes_no_ramo("tecnologia") == 9 and Progressao.antes_no_ramo("geek") == 0, "a megaloja guarda o catálogo do nível 9 dela")
+	checar(not Obra.trancada(Obra.missoes()[-1]), "a cobertura que a matriz já podia fazer continua")
+	Imperio.trocar(id)
+	checar(Mercadoria.motivo_setor("placas") != "nivel" and Obra.trancada(Obra.missoes()[-1]), "e a loja nova segue com o que era dela")
+	Imperio.trocar(Imperio.MATRIZ)
+	_zerar()
+	checar(not Jogo.extras.has("antes") and Jogo.situacao("ingrediente", "ovo") == "bloqueado", "jogo novo não herda nada disso")
 
 
 ## As quatro abas, no PC e no celular: tudo dentro da tela, sem texto cortado, e tocar no quadro abre.

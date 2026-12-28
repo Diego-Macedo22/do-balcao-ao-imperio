@@ -83,25 +83,11 @@ func _virar_dia() -> void:
 	_mostrar_folha()
 
 
-## Nomes do que os níveis (de, ate] liberaram: ingredientes, melhorias e móveis.
+## Nomes do que os níveis (de, ate] liberaram: o do ramo, os sistemas, ingredientes, melhorias e móveis.
 static func liberados_entre(de: int, ate: int) -> Array:
 	var r: Array = []
-	de = maxi(de, mini(Progressao.nivel_das_outras(), ate))  # o que a empresa já tinha por outra loja não é novidade
-	for n in range(de + 1, ate + 1):  # os sistemas primeiro: banco, filiais, gerente, andares...
-		r.append_array(AppRede.sistemas_do_nivel(n))
-	var prog: Dictionary = Dados.progressao
-	for id in prog.get("ingredientes", {}):
-		var n := int(prog["ingredientes"][id].get("nivel", 1))
-		if n > de and n <= ate:
-			r.append(Dados.nome_ingrediente(id))
-	for id in prog.get("equipamentos", {}):
-		var n := int(prog["equipamentos"][id].get("nivel", 1))
-		if n > de and n <= ate:
-			r.append(Dados.t("eq_" + id))
-	for id in prog.get("moveis", {}):
-		var n := int(prog["moveis"][id])
-		if n > de and n <= ate:
-			r.append(Dados.t("peca_" + id))
+	for n in range(de + 1, ate + 1):
+		r.append_array(AppRede.novidades_do_nivel(n))
 	return r
 
 

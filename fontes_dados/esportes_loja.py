@@ -5,6 +5,7 @@ Vaga de exposição: [x, y, z, giro] no espaço do móvel (metros, graus). O tip
 entra; `arruma` diz como as unidades se espalham na vaga: um (só a amostra), fila (lado a lado em x), fundo (uma atrás da
 outra), pilha, arara (cabides ao longo de x), monte.
 """
+import niveis
 import json
 import os
 
@@ -142,7 +143,7 @@ layout = {
     "_doc": "Loja de esportes (fontes_dados/esportes_loja.py). plantas: a loja já montada em cada tamanho; as filiais grandes nascem com a delas.",
     "lote": {"x": LOTES[0][0], "z": LOTES[0][1]}, "rua": {"x": [-10.0, 10.0], "z": [7.2, 13.0], "nascer": [0, 0, 11.0]},
     "pintura": "esportes", "piso": "esportes", "versao": 1, "pecas": plantas[0],
-    "ampliacoes": [{"lote": {"x": x, "z": z}, **e} for (x, z), e in zip(LOTES, ({}, {"preco": 2200, "nivel": 6}, {"preco": 4800, "nivel": 8}))],
+    "ampliacoes": [{"lote": {"x": x, "z": z}, **e} for (x, z), e in zip(LOTES, niveis.ampliacoes("esportes", [{}, {"preco": 2200}, {"preco": 4800}]))],
     "plantas": plantas,
 }
 
@@ -154,7 +155,7 @@ def linhas(d, recuo):
 if __name__ == "__main__":
     with open(os.path.join(RAIZ, "data", "varejo", "moveis_esportes.json"), "w", encoding="utf-8") as f:
         f.write('{\n  "_doc": "Gerado por fontes_dados/esportes_loja.py. Entra no catálogo de móveis (data/construcao.json) quando o jogo carrega.",\n')
-        f.write('  "pecas": {\n%s\n  },\n  "niveis": %s\n}\n' % (linhas(P, "    "), json.dumps(NIVEL)))
+        f.write('  "pecas": {\n%s\n  },\n  "niveis": %s\n}\n' % (linhas(P, "    "), json.dumps(niveis.moveis("esportes", NIVEL))))
     with open(os.path.join(RAIZ, "data", "layouts", "esportes.json"), "w", encoding="utf-8") as f:
         f.write("{\n%s\n}\n" % linhas(layout, "  "))
     print(len(P), "móveis;", [len(p) for p in plantas], "peças por planta")

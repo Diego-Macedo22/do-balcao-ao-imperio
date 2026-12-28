@@ -44,7 +44,7 @@
       "peso": 3
     },
     "ilha": {
-      "nivel": 8,
+      "nivel": 12,
       "preco": 1800,
       "mult": 2.5,
       "dias": 3,
@@ -53,7 +53,7 @@
       "peso": 2
     },
     "alem_mar": {
-      "nivel": 10,
+      "nivel": 16,
       "preco": 4200,
       "mult": 3.3,
       "dias": 4,
@@ -116,21 +116,21 @@
   },
   "equipamentos": {
     "digital": {
-      "nivel": 6,
+      "nivel": 7,
       "preco": 650
     },
     "leitor": {
-      "nivel": 7,
+      "nivel": 8,
       "preco": 900
     },
     "carimbeira": {
-      "nivel": 8,
+      "nivel": 11,
       "preco": 1900
     }
   },
   "veiculos": [
     {"id": "van", "nivel": 1, "preco": 0, "cabe": 14, "modelo": "van_postal", "volta": 26},
-    {"id": "furgao", "nivel": 8, "preco": 4600, "cabe": 28, "modelo": "furgao_postal", "volta": 20}
+    {"id": "furgao", "nivel": 10, "preco": 4600, "cabe": 28, "modelo": "furgao_postal", "volta": 20}
   ],
   "numeros": {
     "ritmo": 15.0,
@@ -165,10 +165,10 @@
       "laco": {"nome": "Laço Frouxo", "cor": "#D9698A"}
     },
     "setores": {
-      "embalagens": {"nivel": 6, "preco": 0, "cor": "#B98A55"},
-      "papelaria": {"nivel": 6, "preco": 0, "cor": "#3D7EA6"},
-      "cartoes": {"nivel": 6, "preco": 260, "cor": "#159A8C"},
-      "presentes": {"nivel": 7, "preco": 420, "cor": "#D9698A"}
+      "embalagens": {"nivel": 7, "preco": 0, "cor": "#B98A55"},
+      "papelaria": {"nivel": 7, "preco": 0, "cor": "#3D7EA6"},
+      "cartoes": {"nivel": 7, "preco": 260, "cor": "#159A8C"},
+      "presentes": {"nivel": 8, "preco": 420, "cor": "#D9698A"}
     },
     "tipos": {
       "caixa_envio_p": {"onde": "mesa", "categoria": "embalagem", "grade": "unico", "vol": 1, "cap": 4},
@@ -184,26 +184,26 @@
       "caneta_pombo": {"onde": "gancho", "categoria": "papel", "grade": "unico", "vol": 1, "cap": 7}
     },
     "produtos": {
-      "caixa_p": {"nome": "Caixa de envio P", "tipo": "caixa_envio_p", "marca": "tatu", "setor": "embalagens", "nivel": 6, "qual": 1, "custo": 2.2, "preco": 5.5, "cores": [["#C99A63", "#E8D3A4"]], "tags": ["resistente"], "publico": "adulto", "peso": 5, "lote": 10},
-      "caixa_m": {"nome": "Caixa de envio M", "tipo": "caixa_envio_m", "marca": "tatu", "setor": "embalagens", "nivel": 6, "qual": 1, "custo": 3.4, "preco": 8, "cores": [["#C99A63", "#E8D3A4"]], "tags": ["resistente"], "publico": "adulto", "peso": 5, "lote": 10},
-      "caixa_g": {"nome": "Caixa de envio G", "tipo": "caixa_envio_g", "marca": "tatu", "setor": "embalagens", "nivel": 6, "qual": 1, "custo": 5.2, "preco": 12, "cores": [["#C99A63", "#E8D3A4"]], "tags": ["resistente"], "publico": "adulto", "peso": 4, "lote": 8},
-      "bolha": {"nome": "Plástico-bolha estourável", "tipo": "rolo_bolha", "marca": "tatu", "setor": "embalagens", "nivel": 6, "qual": 2, "custo": 4.5, "preco": 11, "cores": [["#CFE6F2", "#E8F5FB"]], "tags": ["protege", "relaxante"], "publico": "adulto", "peso": 5, "lote": 6},
-      "fita": {"nome": "Fita que gruda mesmo", "tipo": "rolo_fita", "marca": "goma", "setor": "embalagens", "nivel": 6, "qual": 1, "custo": 2.8, "preco": 7, "cores": [["#F4793B", "#FFF3DC"], ["#159A8C", "#FFF3DC"]], "tags": ["resistente"], "publico": "adulto", "peso": 4, "lote": 6},
-      "barbante": {"nome": "Barbante da vovó", "tipo": "lata_barbante", "marca": "laco", "setor": "embalagens", "nivel": 6, "qual": 2, "custo": 5, "preco": 12, "cores": [["#E8D3A4", "#159A8C"]], "tags": ["das_antigas"], "publico": "adulto", "peso": 2, "lote": 5},
-      "envelopes": {"nome": "Bloco de envelopes", "tipo": "bloco_envelopes", "marca": "goma", "setor": "papelaria", "nivel": 6, "qual": 1, "custo": 3.2, "preco": 8.5, "cores": [["#FFF3DC", "#3D7EA6"], ["#F6D7C8", "#D8433B"]], "tags": ["escritorio"], "publico": "adulto", "peso": 5, "lote": 6},
-      "caneta": {"nome": "Caneta do Pombo", "tipo": "caneta_pombo", "marca": "ligeiro", "setor": "papelaria", "nivel": 6, "qual": 1, "custo": 3.6, "preco": 9.5, "cores": [["#159A8C", "#F4793B"], ["#8E5BA6", "#F7C548"]], "tags": ["engracado"], "publico": "adulto", "peso": 4, "lote": 6},
-      "selos_bichos": {"nome": "Selos: bichos da rua", "tipo": "cartela_selos", "marca": "ligeiro", "setor": "papelaria", "nivel": 6, "qual": 2, "custo": 6, "preco": 15, "cores": [["#4C9F70", "#F7C548"]], "tags": ["colecao"], "publico": "adulto", "peso": 3, "lote": 5},
-      "selos_raros": {"nome": "Selos: erro de impressão", "tipo": "cartela_selos", "marca": "ligeiro", "setor": "cartoes", "nivel": 7, "qual": 3, "custo": 28, "preco": 64, "cores": [["#8E5BA6", "#D8433B"]], "tags": ["colecao", "edicao_limitada"], "publico": "adulto", "peso": 2, "lote": 3},
-      "postal_praia": {"nome": "Postal: Praia da Sardinha", "tipo": "cartao_postal", "marca": "ligeiro", "setor": "cartoes", "nivel": 6, "qual": 1, "custo": 2.4, "preco": 7, "cores": [["#7CC7E0", "#F2D9A0"]], "tags": ["lembranca"], "publico": "adulto", "peso": 4, "lote": 8},
-      "postal_serra": {"nome": "Postal: Serra do Cuco", "tipo": "cartao_postal", "marca": "ligeiro", "setor": "cartoes", "nivel": 6, "qual": 1, "custo": 2.4, "preco": 7, "cores": [["#A9CDE8", "#58A06A"]], "tags": ["lembranca"], "publico": "adulto", "peso": 4, "lote": 8},
-      "postal_bairro": {"nome": "Postal: a nossa rua", "tipo": "cartao_postal", "marca": "ligeiro", "setor": "cartoes", "nivel": 6, "qual": 2, "custo": 3, "preco": 9, "cores": [["#F6C9A0", "#C8693B"]], "tags": ["lembranca", "historia"], "publico": "adulto", "peso": 3, "lote": 8},
-      "presente_festa": {"nome": "Papel de presente: festa", "tipo": "rolo_presente", "marca": "laco", "setor": "presentes", "nivel": 7, "qual": 1, "custo": 5.5, "preco": 14, "cores": [["#D9698A", "#F7C548"], ["#8E5BA6", "#FFF3DC"]], "tags": ["presente"], "publico": "adulto", "peso": 4, "lote": 6},
-      "presente_craft": {"nome": "Papel de presente: craft", "tipo": "rolo_presente", "marca": "laco", "setor": "presentes", "nivel": 7, "qual": 2, "custo": 7, "preco": 18, "cores": [["#C99A63", "#D8433B"]], "tags": ["presente", "natural"], "publico": "adulto", "peso": 3, "lote": 5}
+      "caixa_p": {"nome": "Caixa de envio P", "tipo": "caixa_envio_p", "marca": "tatu", "setor": "embalagens", "nivel": 7, "qual": 1, "custo": 2.2, "preco": 5.5, "cores": [["#C99A63", "#E8D3A4"]], "tags": ["resistente"], "publico": "adulto", "peso": 5, "lote": 10},
+      "caixa_m": {"nome": "Caixa de envio M", "tipo": "caixa_envio_m", "marca": "tatu", "setor": "embalagens", "nivel": 7, "qual": 1, "custo": 3.4, "preco": 8, "cores": [["#C99A63", "#E8D3A4"]], "tags": ["resistente"], "publico": "adulto", "peso": 5, "lote": 10},
+      "caixa_g": {"nome": "Caixa de envio G", "tipo": "caixa_envio_g", "marca": "tatu", "setor": "embalagens", "nivel": 7, "qual": 1, "custo": 5.2, "preco": 12, "cores": [["#C99A63", "#E8D3A4"]], "tags": ["resistente"], "publico": "adulto", "peso": 4, "lote": 8},
+      "bolha": {"nome": "Plástico-bolha estourável", "tipo": "rolo_bolha", "marca": "tatu", "setor": "embalagens", "nivel": 7, "qual": 2, "custo": 4.5, "preco": 11, "cores": [["#CFE6F2", "#E8F5FB"]], "tags": ["protege", "relaxante"], "publico": "adulto", "peso": 5, "lote": 6},
+      "fita": {"nome": "Fita que gruda mesmo", "tipo": "rolo_fita", "marca": "goma", "setor": "embalagens", "nivel": 7, "qual": 1, "custo": 2.8, "preco": 7, "cores": [["#F4793B", "#FFF3DC"], ["#159A8C", "#FFF3DC"]], "tags": ["resistente"], "publico": "adulto", "peso": 4, "lote": 6},
+      "barbante": {"nome": "Barbante da vovó", "tipo": "lata_barbante", "marca": "laco", "setor": "embalagens", "nivel": 7, "qual": 2, "custo": 5, "preco": 12, "cores": [["#E8D3A4", "#159A8C"]], "tags": ["das_antigas"], "publico": "adulto", "peso": 2, "lote": 5},
+      "envelopes": {"nome": "Bloco de envelopes", "tipo": "bloco_envelopes", "marca": "goma", "setor": "papelaria", "nivel": 7, "qual": 1, "custo": 3.2, "preco": 8.5, "cores": [["#FFF3DC", "#3D7EA6"], ["#F6D7C8", "#D8433B"]], "tags": ["escritorio"], "publico": "adulto", "peso": 5, "lote": 6},
+      "caneta": {"nome": "Caneta do Pombo", "tipo": "caneta_pombo", "marca": "ligeiro", "setor": "papelaria", "nivel": 7, "qual": 1, "custo": 3.6, "preco": 9.5, "cores": [["#159A8C", "#F4793B"], ["#8E5BA6", "#F7C548"]], "tags": ["engracado"], "publico": "adulto", "peso": 4, "lote": 6},
+      "selos_bichos": {"nome": "Selos: bichos da rua", "tipo": "cartela_selos", "marca": "ligeiro", "setor": "papelaria", "nivel": 7, "qual": 2, "custo": 6, "preco": 15, "cores": [["#4C9F70", "#F7C548"]], "tags": ["colecao"], "publico": "adulto", "peso": 3, "lote": 5},
+      "selos_raros": {"nome": "Selos: erro de impressão", "tipo": "cartela_selos", "marca": "ligeiro", "setor": "cartoes", "nivel": 8, "qual": 3, "custo": 28, "preco": 64, "cores": [["#8E5BA6", "#D8433B"]], "tags": ["colecao", "edicao_limitada"], "publico": "adulto", "peso": 2, "lote": 3},
+      "postal_praia": {"nome": "Postal: Praia da Sardinha", "tipo": "cartao_postal", "marca": "ligeiro", "setor": "cartoes", "nivel": 7, "qual": 1, "custo": 2.4, "preco": 7, "cores": [["#7CC7E0", "#F2D9A0"]], "tags": ["lembranca"], "publico": "adulto", "peso": 4, "lote": 8},
+      "postal_serra": {"nome": "Postal: Serra do Cuco", "tipo": "cartao_postal", "marca": "ligeiro", "setor": "cartoes", "nivel": 7, "qual": 1, "custo": 2.4, "preco": 7, "cores": [["#A9CDE8", "#58A06A"]], "tags": ["lembranca"], "publico": "adulto", "peso": 4, "lote": 8},
+      "postal_bairro": {"nome": "Postal: a nossa rua", "tipo": "cartao_postal", "marca": "ligeiro", "setor": "cartoes", "nivel": 7, "qual": 2, "custo": 3, "preco": 9, "cores": [["#F6C9A0", "#C8693B"]], "tags": ["lembranca", "historia"], "publico": "adulto", "peso": 3, "lote": 8},
+      "presente_festa": {"nome": "Papel de presente: festa", "tipo": "rolo_presente", "marca": "laco", "setor": "presentes", "nivel": 8, "qual": 1, "custo": 5.5, "preco": 14, "cores": [["#D9698A", "#F7C548"], ["#8E5BA6", "#FFF3DC"]], "tags": ["presente"], "publico": "adulto", "peso": 4, "lote": 6},
+      "presente_craft": {"nome": "Papel de presente: craft", "tipo": "rolo_presente", "marca": "laco", "setor": "presentes", "nivel": 8, "qual": 2, "custo": 7, "preco": 18, "cores": [["#C99A63", "#D8433B"]], "tags": ["presente", "natural"], "publico": "adulto", "peso": 3, "lote": 5}
     },
     "fornecedores": {
-      "tatu_bola": {"nome": "Cartonagem Tatu-Bola", "nivel": 6, "prazo": 1, "mult": 1.0, "minimo": 0, "frete": 12, "pechincha": 0.1, "cor": "#B98A55", "marcas": ["tatu", "goma", "ligeiro", "laco"]},
-      "corre_papel": {"nome": "Corre, Papel!", "nivel": 6, "prazo": 0, "mult": 1.2, "minimo": 0, "frete": 20, "pechincha": 0.04, "cor": "#F4793B", "marcas": ["tatu", "goma", "ligeiro", "laco"]},
-      "fabrica_dobra": {"nome": "Fábrica Dobra & Vinca", "nivel": 7, "prazo": 2, "mult": 0.82, "minimo": 220, "frete": 0, "pechincha": 0.07, "cor": "#3D7EA6", "marcas": ["tatu", "goma", "laco"]}
+      "tatu_bola": {"nome": "Cartonagem Tatu-Bola", "nivel": 7, "prazo": 1, "mult": 1.0, "minimo": 0, "frete": 12, "pechincha": 0.1, "cor": "#B98A55", "marcas": ["tatu", "goma", "ligeiro", "laco"]},
+      "corre_papel": {"nome": "Corre, Papel!", "nivel": 7, "prazo": 0, "mult": 1.2, "minimo": 0, "frete": 20, "pechincha": 0.04, "cor": "#F4793B", "marcas": ["tatu", "goma", "ligeiro", "laco"]},
+      "fabrica_dobra": {"nome": "Fábrica Dobra & Vinca", "nivel": 8, "prazo": 2, "mult": 0.82, "minimo": 220, "frete": 0, "pechincha": 0.07, "cor": "#3D7EA6", "marcas": ["tatu", "goma", "laco"]}
     },
     "perfis": {
       "remetente": {"peso": 5, "setores": {"embalagens": 6, "papelaria": 2}, "gosto": 1.4, "preco": 1.0, "ajuda": 0.2, "itens": 1.7, "paciencia": 70},
@@ -359,7 +359,7 @@
     }
   },
   "niveis": {
-    "esteira_postal": 7
+    "esteira_postal": 9
   },
   "compartilha": ["gondola", "expositor_ganchos", "caixote_ofertas", "estante_estoque", "caixa_expresso", "placa_setor"]
 }

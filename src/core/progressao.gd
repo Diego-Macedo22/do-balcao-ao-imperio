@@ -14,7 +14,7 @@ extends RefCounted
 ##   [vezes, xp]}, cat: {categoria: xp}, resto}, dias: [{dia, xp, cat}], historico: [{dia, id, n, xp}], total: {categoria: xp},
 ##   subiu: {nivel: dia}, escolhas: {nivel: id}, piso (nível que o save antigo já tinha aberto aqui)}
 
-const VERSAO := 2  # do save: 1 (ou nada) = XP único da empresa
+const VERSAO := 3  # do save: 1 (ou nada) = XP único da empresa; 2 = XP por loja, com a tabela antiga de desbloqueios
 
 static var _de_fora: Array = []  # [ramo, nível] da casa onde o jogador está, enquanto a conta de outra roda no Jogo (Imperio._dentro)
 static var _mudo := 0  # dentro de um dia simulado (Imperio._dentro): soma sem sinal na tela
@@ -343,6 +343,20 @@ static func nivel_rede() -> int:
 	return n
 
 
+## O nível que uma coisa pede pra abrir. `novo` é o da tabela de hoje; quem já jogava antes da redistribuição e já tinha a coisa aberta
+## continua com o nível de antes. `ate` = até que nível este save já tinha aberto (o da empresa, se não vier).
+static func nivel_pedido(tipo: String, id: String, novo: int, ate := -1) -> int:
+	if ate < 0:
+		ate = int(Jogo.extras.get("antes", {}).get("rede", 0))
+	var velho := int(Dados.niveis_antigos.get(tipo, {}).get(id, novo)) if ate > 0 else novo
+	return mini(velho, novo) if velho <= ate else novo
+
+
+## Até que nível do catálogo de um ramo o save antigo já tinha aberto (0 = o ramo não existia nele).
+static func antes_no_ramo(ramo: String) -> int:
+	return int((Jogo.extras.get("antes", {}).get("ramos", {}) as Dictionary).get(ramo, 0))
+
+
 ## O melhor nível das outras unidades (e o do save antigo): o que a empresa já sabia sem esta casa.
 static func nivel_das_outras() -> int:
 	var n := int(Jogo.extras.get("legado", {}).get("nivel", 0))
@@ -353,8 +367,8 @@ static func nivel_das_outras() -> int:
 
 
 ## O melhor nível entre as unidades de um ramo.
-static func nivel_do_ramo(ramo: String) -> int:
-	var n := Jogo.nivel if ramo == Jogo.ramo else 1
+static func nivel_do_ramo(ramo: String, com_esta := true) -> int:
+	var n := Jogo.nivel if ramo == Jogo.ramo and com_esta else 1
 	for id: String in Imperio.do_ramo(ramo):
 		if id != Imperio.atual():
 			n = maxi(n, int(Imperio.estado_de(id).get("nivel", 1)))
@@ -366,7 +380,8 @@ static func nivel_do_ramo(ramo: String) -> int:
 
 ## O nível que vale pra ampliar esta casa: o dela, contado a partir do nível em que o ramo abre.
 static func nivel_de_ampliar() -> int:
-	return maxi(Jogo.nivel + int(Dados.negocios.get(Jogo.ramo, {}).get("nivel", 1)) - 1, nivel_da_casa())
+	var base := int(Dados.negocios.get(Jogo.ramo, {}).get("nivel", 1))
+	return maxi(Jogo.nivel + base - 1, nivel_da_casa() + base - int(Dados.niveis_antigos["negocios"].get(Jogo.ramo, base)))
 
 
 ## O nível que vale pras obras da mestre de obras e os andares desta casa (o save antigo não perde o que já podia).
@@ -531,6 +546,21 @@ static func nivel_de_reputacao(rep: float) -> String:
 
 
 # --- Saves ----------------------------------------------------------------------------------------
+
+## Save da tabela antiga de desbloqueios (até a 0.10.1): anota até onde a empresa, cada ramo e cada casa já tinham chegado.
+static func guardar_antes() -> void:
+	var ramos := {}
+	var velho: Dictionary = Dados.niveis_antigos
+	var legado := int(Jogo.extras.get("legado", {}).get("nivel", 1))
+	for id: String in Imperio.unidades():
+		var r := Imperio.ramo_de(id)
+		var n := Jogo.nivel if id == Imperio.atual() else int(Imperio.estado_de(id).get("nivel", 1))
+		n = maxi(maxi(n + int(velho["negocios"].get(r, 1)) - 1, int(velho["portes"].get(str(Imperio.unidade(id).get("porte", "")), 1))), legado)
+		ramos[r] = maxi(int(ramos.get(r, 0)), n)
+		var p: Dictionary = Jogo.progresso if id == Imperio.atual() else Imperio.estado_de(id)["progresso"]
+		p["obras_antes"] = maxi(Jogo.nivel if id == Imperio.atual() else int(Imperio.estado_de(id).get("nivel", 1)), int(p.get("piso", 0)))
+	Jogo.extras["antes"] = {"rede": nivel_rede(), "ramos": ramos}
+
 
 ## Deixa o estado de uma unidade completo e com os tipos certos (o JSON devolve tudo em float).
 static func arrumar(e: Dictionary) -> void:

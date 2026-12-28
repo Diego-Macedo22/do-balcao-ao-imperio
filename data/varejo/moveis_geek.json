@@ -17,6 +17,6 @@
     "tapete_hex": {"categoria": "loja", "ramos": ["geek"], "grupo": "decoracao", "movel": true, "bloqueia": false, "tamanho": [2.2, 0.02, 1.6], "preco": 130, "caixa": "m", "interagivel": false},
     "letreiro_geek": {"categoria": "loja", "tamanho": [5.0, 0.8, 0.15], "cor": "#B8328C", "script": "letreiro", "interagivel": false, "bloqueia": false}
   },
-  "niveis": {"pedestal_heroi": 7, "totem_quindim": 6},
+  "niveis": {"pedestal_heroi": 9, "totem_quindim": 13},
   "compartilha": ["gondola", "arara", "painel_camisas", "expositor_ganchos", "vitrine_vidro", "manequim", "mesa_dobrados", "caixote_ofertas", "estante_estoque", "caixa_expresso", "provador", "espelho_loja", "placa_setor"]
 }

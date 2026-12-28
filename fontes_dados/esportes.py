@@ -4,6 +4,7 @@
 Marcas, times e fornecedores são inventados. Nome do tipo e descrição ficam nos textos (vtipo_<tipo>, vdesc_<tipo>);
 nome próprio de produto, marca e time não se traduz.
 """
+import niveis
 import json
 import os
 
@@ -338,5 +339,5 @@ def escrever(d):
 
 if __name__ == "__main__":
     with open(os.path.join(RAIZ, "data", "varejo", "esportes.json"), "w", encoding="utf-8") as f:
-        f.write(escrever(doc))
+        f.write(escrever(niveis.loja("esportes", doc)))
     print(len(P), "produtos,", len(T), "tipos,", len(TIMES), "times,", len(FORNECEDORES), "fornecedores")

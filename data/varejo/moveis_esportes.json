@@ -33,5 +33,5 @@
     "placar_eletronico": {"categoria": "loja", "ramos": ["esportes"], "grupo": "decoracao", "movel": true, "bloqueia": false, "tamanho": [1.4, 0.7, 0.12], "preco": 380, "caixa": "tv", "interagivel": true, "na_parede": true, "elevar": 1.8, "script": "placar", "rotulo": "obj_placar"},
     "letreiro_esportes": {"categoria": "loja", "tamanho": [5.0, 0.8, 0.15], "cor": "#2F6FD6", "script": "letreiro", "interagivel": false, "bloqueia": false}
   },
-  "niveis": {"vitrine_vidro": 6, "suporte_raquetes": 7, "suporte_bike": 9, "caixa_expresso": 6, "mini_gol": 6, "esteira_teste": 7, "tabela_basquete": 7}
+  "niveis": {"vitrine_vidro": 6, "suporte_raquetes": 10, "suporte_bike": 16, "caixa_expresso": 6, "mini_gol": 7, "esteira_teste": 11, "tabela_basquete": 13}
 }

@@ -1,5 +1,5 @@
 extends Node
-## Prints de conferência dos ajustes de 18/12 (loja menor, prateleira, garçom, Bigode, andar na cidade).
+## Prints de conferência dos ajustes de 18/12 (loja menor, prateleira, garçom, andar na cidade).
 ## xvfb-run godot --rendering-method gl_compatibility res://tests/prints_ajustes.tscn -- <pasta>
 
 var _saida := "user://prints_ajustes"
@@ -26,7 +26,7 @@ func _ready() -> void:
 	loja.add_child(cam)
 	cam.current = true
 	for d in [["salao", Vector3(-3.6, 1.9, 1.0), Vector3(3.0, 0.4, 5.5)], ["cozinha", Vector3(2.0, 1.7, -2.1), Vector3(-1.5, 0.7, -4.0)],
-			["prateleira", Vector3(1.0, 1.5, -2.2), Vector3(0.97, 1.1, -3.8)], ["bigode", Vector3(0.3, 1.6, -0.9), Vector3(0.3, 1.0, 1.4)],
+			["prateleira", Vector3(1.0, 1.5, -2.2), Vector3(0.97, 1.1, -3.8)],
 			["rival", Vector3(0, 3.0, 9.5), Vector3(-2.0, 4.0, 30.0)]]:
 		cam.global_position = d[1]
 		cam.look_at(d[2])

@@ -96,7 +96,7 @@ func _atualizar_chapeus() -> void:
 		var b: Button = _bts_chapeu[id]
 		var ok := liberados.has(id)
 		b.disabled = not ok
-		b.text = Dados.t("chapeu_" + id) if ok else "🔒 " + Dados.t("chapeu_" + id) + " · " + Dados.t("vestiario_nivel", {"n": int(c["nivel"])})
+		b.text = Dados.t("chapeu_" + id) if ok else "🔒 " + Dados.t("chapeu_" + id) + " · " + Dados.t("vestiario_nivel", {"n": Jogo.nivel_do_chapeu(c)})
 	for id in _bts_chapeu:
 		(_bts_chapeu[id] as Button).modulate = Tema.DESTAQUE if id == Jogo.chapeu else Color.WHITE
 

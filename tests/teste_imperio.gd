@@ -249,8 +249,8 @@ func _projetos() -> void:
 	antes = Jogo.dinheiro
 	Projetos.virar_dia()
 	checar(is_equal_approx(Jogo.dinheiro, antes + float(Projetos.cfg("bigode")["por_dia"])), "a parte dele cai no cofre")
-	# 15: a sede
-	_nivel(15)
+	# 20: a sede
+	_nivel(20)
 	checar(Projetos.bonus_gerente() == 0.0 and Projetos.fazer("diretoria") and Projetos.bonus_gerente() > 0.0, "a sede orienta os gerentes")
 	Jogo.salvar()
 	var feitos := Projetos.feitos().duplicate()
@@ -261,11 +261,11 @@ func _projetos() -> void:
 
 ## Os efeitos na filial simulada: mesma equipe, mesma sorte, com e sem.
 func _palacete() -> void:
-	_novo(12, 90000.0)
+	_novo(14, 90000.0)
 	var lote := _barato()
-	checar(Imperio.comprar_terreno(lote) and not Imperio.construir(lote, "palacete"), "palacete só no nível 13")
-	_nivel(13)
-	checar(Imperio.construir(lote, "palacete"), "no 13, a obra começa")
+	checar(Imperio.comprar_terreno(lote) and not Imperio.construir(lote, "palacete"), "palacete só no nível 15")
+	_nivel(15)
+	checar(Imperio.construir(lote, "palacete"), "no 15, a obra começa")
 	_dias(int(Imperio.porte("palacete")["dias"]))
 	checar(Imperio.situacao(lote) == "filial", "e fica pronta no prazo")
 	var obra: Dictionary = Imperio.campo(lote, "obra")
@@ -316,17 +316,19 @@ func _movimento(id: String, equipe: Array) -> float:
 	return total / 48.0
 
 
-## Nenhum nível de 2 a 15 abre só receita, e o Caminho mostra cada um.
+## Nenhum nível de 2 a 22 abre só receita, e o Caminho mostra cada um.
 func _todo_nivel_tem_novidade() -> void:
 	_novo(8)
-	for n in range(2, 16):
+	for n in range(2, 23):
 		var grupos := AppRede.do_nivel(n)
 		var fora_da_cozinha := grupos.filter(func(g): return str(g["grupo"]) != "caminho_ingredientes")
 		checar(not fora_da_cozinha.is_empty(), "o nível %d abre mais que receita: %s" % [n, grupos])
 		if n >= 9:
 			checar(not AppRede.sistemas_do_nivel(n).is_empty(), "o nível %d abre um sistema: %s" % [n, AppRede.sistemas_do_nivel(n)])
-	checar(Jogo.chapeus_liberados().size() == 3, "a coroa espera o nível 15")
-	_nivel(15)
+	checar(Jogo.chapeus_liberados().size() == 2, "no 8, o boné e o chapéu de chef")
+	_nivel(24)
+	checar(Jogo.chapeus_liberados().size() == 3, "a coroa espera o nível 25")
+	_nivel(25)
 	checar(Jogo.chapeus_liberados().has("coroa"), "e chega nele")
 	for id in ["fonte_salao", "estatua_ouro"]:
 		var v := Vitrine.modelo_peca(id)
