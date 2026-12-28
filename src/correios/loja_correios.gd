@@ -356,7 +356,7 @@ func _novo_cliente() -> void:
 	c.global_position = nascer + Vector3(_rng.randf_range(-2, 2), 0, 0)
 	clientes.append(c)
 	c.trazer(motivo, p, Fregues.sortear(_rng))
-	c.paciencia_max *= Charme.mult_paciencia(charme_estrelas()) * Ritmo.mult_paciencia()
+	c.paciencia_max *= Charme.mult_paciencia(charme_estrelas()) * Ambiente.mult_paciencia(self) * Ritmo.mult_paciencia()
 	c.paciencia = c.paciencia_max
 
 

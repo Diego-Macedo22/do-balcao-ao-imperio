@@ -516,6 +516,7 @@ func _montar_reforma() -> void:
 	_rotulo_charme.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_rotulo_charme.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_area.add_child(_rotulo_charme)
+	_area.add_child(Ambiente.painel(loja))
 	# ampliação: a loja começa pequena e cresce pros lados (preço e nível no layout da loja)
 	var titulo_a := Tema.rotulo(Dados.t("pc_ampliacao_titulo"), 24, Tema.TEXTO)
 	titulo_a.add_theme_font_override("font", Tema.fonte(true))

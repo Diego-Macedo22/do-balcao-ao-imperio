@@ -55,6 +55,9 @@ func _process(delta: float) -> void:
 	match estado:
 		"entrando":
 			if chegou():
+				var fala := Ambiente.fala(loja, loja._rng)
+				if fala != "":
+					falar(Dados.t(fala), 2.8, "surpreso" if fala.contains("ruim") else "feliz")
 				proximo()
 		"olhando":
 			if chegou() and _t <= 0.0:
@@ -266,7 +269,7 @@ func pagar(capricho := 0.5) -> void:
 	for n in _notas:
 		soma += float(n)
 	var nota := clampf((soma / maxf(_notas.size(), 1.0)) * 0.7 + 1.0 * espera + 0.5 * capricho - (0.5 if _faltou_algo else 0.0) \
-		+ 0.12 * (loja.charme_estrelas() - 2.0), 0.5, 5.0)
+		+ 0.12 * (loja.charme_estrelas() - 2.0) + Ambiente.bonus(loja), 0.5, 5.0)
 	Jogo.registrar_atendimento(nota, ajudou_jogador)
 	if ajudou_jogador:
 		Progressao.ganhar("venda_ajudada")

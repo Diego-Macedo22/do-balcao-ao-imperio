@@ -142,7 +142,7 @@ func _despedir(capricho: float, texto: String) -> void:
 	var base := 3.9 + 0.9 * capricho
 	for n in _notas:
 		base = minf(base, float(n) + 0.8)
-	var nota := clampf(base - (1.0 - clampf(nota_espera(), 0.0, 1.0)) * 1.3 + 0.1 * (loja.charme_estrelas() - 2.0), 0.5, 5.0)
+	var nota := clampf(base - (1.0 - clampf(nota_espera(), 0.0, 1.0)) * 1.3 + 0.1 * (loja.charme_estrelas() - 2.0) + Ambiente.bonus(loja), 0.5, 5.0)
 	Jogo.registrar_atendimento(nota, ajudou_jogador)
 	if ajudou_jogador:
 		Progressao.ganhar("balcao_postal")

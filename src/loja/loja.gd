@@ -982,9 +982,9 @@ func colocar_peca(dados_peca: Dictionary) -> ObjetoLoja:
 	if not casca.is_empty():
 		t = [casca[1].x, casca[1].y, casca[1].z]
 	# "modelo": usa o .glb de outro id (ex.: o fogão usa o modelo antigo da chapa)
+	obj.id_peca = id  # antes de montar: quem faz o próprio desenho (Televisao) olha o id
 	obj.montar(self, str(cat.get("categoria", "loja")), modelo_da_peca(id), Vector3(t[0], t[1], t[2]),
 		opcoes_da_instancia(cat, dados_peca, id), bool(cat.get("interagivel", true)))
-	obj.id_peca = id
 	obj.name = id.capitalize().replace(" ", "")
 	if cat.get("vazado", false):
 		obj.collision_layer = 0  # porta vai-e-vem e batente: dá pra passar
@@ -1234,6 +1234,7 @@ func _nova_peca(script: String) -> ObjetoLoja:
 		"maquina_bebida": return MaquinaBebida.new()
 		"vitrine_extras": return VitrineExtras.new()
 		"placa_funcionamento": return PlacaFuncionamento.new()
+		"televisao": return Televisao.new()
 		"cabideiro": return Cabideiro.new()
 		"espelho": return EspelhoLoja.new()
 		"decoracao_viva": return DecoracaoViva.new()
@@ -2559,7 +2560,7 @@ func _entrar(pedido: Pedido, tipo: String, fixo: Dictionary, critico := false, t
 	c.preparar(self, _numero_cliente, tipo, pedido, _rng)
 	# paciência menor quando o preço está alto
 	c.paciencia_max /= pow(Jogo.preco_mult, 1.2)
-	c.paciencia_max *= Charme.mult_paciencia(charme_estrelas())  # loja bonita: o cliente espera mais feliz
+	c.paciencia_max *= Charme.mult_paciencia(charme_estrelas()) * Ambiente.mult_paciencia(self)  # loja bonita: o cliente espera mais feliz
 	c.paciencia_max *= Charme.mult_paciencia_local(decoracao_balcao())  # balcão enfeitado: a fila espera com calma
 	c.paciencia_max *= Bairro.mult_paciencia(str(fixo.get("id", "")))  # amigo da casa espera melhor
 	c.paciencia_max *= DiaEspecial.mult_paciencia()  # chuva: mais paciência; boato do rival: menos

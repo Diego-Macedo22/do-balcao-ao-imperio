@@ -2008,6 +2008,11 @@
         ]
       }
     },
+    "tv_parede_pequena": {"categoria": "decoracao", "tamanho": [0.9, 0.58, 0.09], "script": "televisao", "rotulo": "obj_tv_parede_pequena", "interagivel": true, "bloqueia": false, "movel": true, "preco": 260, "caixa": "tv", "charme": 9, "grupo": "decoracao", "na_parede": true, "elevar": 1.5},
+    "tv_parede_grande": {"categoria": "decoracao", "tamanho": [1.9, 1.2, 0.1], "script": "televisao", "rotulo": "obj_tv_parede_grande", "interagivel": true, "bloqueia": false, "movel": true, "preco": 890, "caixa": "tv", "charme": 20, "grupo": "decoracao", "na_parede": true, "elevar": 1.15},
+    "tv_painel": {"categoria": "decoracao", "tamanho": [0.7, 1.25, 0.09], "script": "televisao", "rotulo": "obj_tv_painel", "interagivel": true, "bloqueia": false, "movel": true, "preco": 420, "caixa": "tv", "charme": 13, "grupo": "decoracao", "na_parede": true, "elevar": 0.95},
+    "tv_movel": {"categoria": "decoracao", "tamanho": [0.72, 0.52, 0.2], "script": "televisao", "rotulo": "obj_tv_movel", "interagivel": true, "bloqueia": false, "movel": true, "preco": 220, "caixa": "tv", "charme": 8, "grupo": "decoracao", "em_cima": true},
+    "tv_tubo": {"categoria": "decoracao", "tamanho": [0.6, 0.62, 0.44], "script": "televisao", "rotulo": "obj_tv_tubo", "interagivel": true, "bloqueia": false, "movel": true, "preco": 150, "caixa": "tv", "charme": 8, "grupo": "decoracao", "em_cima": true},
     "cabideiro": {"categoria": "decoracao", "tamanho": [0.55, 1.75, 0.55], "script": "cabideiro", "rotulo": "obj_cabideiro", "interagivel": true, "bloqueia": true, "encosta": true, "movel": true, "preco": 90, "caixa": "g", "charme": 6, "grupo": "decoracao"},
     "placa_funcionamento": {"categoria": "decoracao", "tamanho": [0.62, 0.4, 0.06], "elevar": 1.42, "script": "placa_funcionamento", "rotulo": "obj_placa_funcionamento", "interagivel": true, "bloqueia": false, "na_parede": true, "movel": true, "preco": 40, "caixa": "p", "charme": 2, "grupo": "decoracao"},
     "tv_parede": {

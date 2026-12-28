@@ -232,3 +232,32 @@ func passos() -> void:
 	t._mostrar()
 	await esperar(1.0)
 	await foto("p4_fim")
+
+
+## As TVs no lugar, cada uma do seu jeito, e o painel do ambiente no computador.
+func tvs() -> void:
+	await montar("montar")
+	var r := loja.retangulo_lote()
+	var x := r.position.x + 0.05
+	var z := r.end.y - 1.6
+	for id in ["tv_parede_grande", "tv_parede_pequena", "tv_painel"]:
+		_por(id, Vector3(x, 0, z), PI / 2.0)
+		z -= 1.5
+	for id in ["tv_movel", "tv_tubo"]:
+		var o := _por(id, Vector3(x + 1.0, 0, r.end.y - (2.2 if id == "tv_movel" else 3.4)), PI / 2.0)
+		if o != null:
+			o.position.y = 0.45
+	await esperar(0.5)
+	loja.jogador.process_mode = Node.PROCESS_MODE_DISABLED
+	loja.hud.visible = false
+	olhar(Vector3(x + 4.4, 1.9, r.end.y - 2.9), Vector3(x, 1.2, r.end.y - 2.9))
+	await foto("tvs")
+	loja.hud.visible = true
+	loja.jogador.process_mode = Node.PROCESS_MODE_INHERIT
+	loja.abrir_computador()
+	await esperar(0.5)
+	var t := loja.find_children("*", "TelaComputador", true, false)
+	if not t.is_empty():
+		t[0]._mostrar_aba("reforma")
+	await esperar(0.4)
+	await foto("ambiente")

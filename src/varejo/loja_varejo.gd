@@ -191,7 +191,7 @@ func _novo_cliente() -> void:
 		(c as ClienteServico).trazer(sv, bancada_servico(), f)
 	else:
 		c.comecar(f)
-	c.paciencia_max *= Charme.mult_paciencia(charme_estrelas()) * Ritmo.mult_paciencia()
+	c.paciencia_max *= Charme.mult_paciencia(charme_estrelas()) * Ambiente.mult_paciencia(self) * Ritmo.mult_paciencia()
 	c.paciencia = c.paciencia_max
 
 

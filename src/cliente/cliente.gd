@@ -751,6 +751,8 @@ func receber_lanche(lanche: Dictionary, gorjeta_mult_extra: float) -> void:
 		nota = maxf(nota - caro * float(Conversas.regra("preco", {}).get("nota", 4.0)), 0.5)
 	elif nota >= 4.5:
 		pagamento["gorjeta"] = snappedf(float(pagamento["gorjeta"]) * float(Lousa.carta().get("gorjeta_boa", 1.0)), 0.5)
+	if loja is Loja:  # como é ficar aqui: um tiquinho pra cima ou pra baixo
+		nota = clampf(nota + Ambiente.bonus(loja), 0.5, 5.0)
 	avaliacao["nota_final"] = nota
 	var do_jogador := bool(lanche.get("do_jogador", false))
 	Jogo.registrar_atendimento(nota, do_jogador or levou_jogador or pedido.responsavel == "jogador")

@@ -28,7 +28,7 @@ func _ready() -> void:
 	Dados.config["cartao_receita_nova"] = false
 	Dados.config["cidade"] = {"ligada": false, "perto": 170.0}
 	Dados.config["chance_sujeira_por_cliente"] = 0.0
-	var testes: Array[Callable] = [_montar, _pronta, _roupas, _loja_viva, _caminho]
+	var testes: Array[Callable] = [_montar, _pronta, _roupas, _loja_viva, _caminho, _ambiente]
 	if args.size() > 0:
 		testes = testes.filter(func(t): return t.get_method() == "_" + args[0])
 	so = args[1] if args.size() > 1 else ""
@@ -284,6 +284,39 @@ func _loja_viva() -> void:
 	j.segurar({"tipo": "vassoura"})
 	checar(not FerramentaEncostada.tentar(j, j.segurando), "no meio do salão continua solta")
 	j.esvaziar_mao()
+
+
+## As TVs passam o canal do ramo e o ambiente premia variedade, sem deixar a pilha de coisa igual render.
+func _ambiente() -> void:
+	await _abrir("roupas", "pronta", false)
+	for r in RAMOS + ["lanchonete"]:
+		checar(ResourceLoader.exists("res://assets/texturas/tv_loja_%s_quadros.png" % r), r + ": tem canal da loja")
+	var base := Ambiente.contar(loja)
+	checar(base.size() == Ambiente.PARTES.size() and base.values().all(func(v): return v >= 0.0 and v <= 1.0), "seis notas de 0 a 1")
+	checar(absf(Ambiente.bonus(loja)) <= 0.25, "o efeito na nota é pequeno (%.2f)" % Ambiente.bonus(loja))
+	var tvs: Array = []
+	for k in 4:
+		tvs.append(loja.colocar_peca({"id": "tv_parede_pequena", "pos": [-2.0 + k, 0, -3.9], "giro": 0}))
+	await q(3)
+	var tv := tvs[0] as Televisao
+	checar(tv != null and tv._tela != null and Televisao.ligada(tv), "a TV nasce ligada no canal da loja")
+	var com := Ambiente.contar(loja)
+	checar(com["diversao"] > base["diversao"], "TV ligada diverte (%.2f -> %.2f)" % [base["diversao"], com["diversao"]])
+	checar(com["diversao"] - base["diversao"] < 0.8 + 0.01, "quatro iguais valem menos que duas diferentes")
+	for k in 4:
+		tv.interagir(loja.jogador)
+	checar(tv.canal == 4 and not Televisao.ligada(tv), "o último canal desliga")
+	checar(int((tv.get_meta("dados", {}) as Dictionary).get("canal", -1)) == 4, "o canal fica salvo com a peça")
+	checar(Ambiente.contar(loja)["diversao"] < com["diversao"] or com["diversao"] >= 1.0, "desligada não diverte")
+	tv.interagir(loja.jogador)
+	checar(tv.canal == 0, "e volta pro canal da loja")
+	for id in Televisao.MODELOS:
+		checar(Televisao.desenho(id).find_child("Tela", true, false) != null and Dados.textos.has("peca_" + id), id + " tem tela e nome")
+	for k in Ambiente.PARTES:
+		checar(Dados.textos.has("amb_" + k) and Dados.textos.has("amb_dica_" + k), k + " tem nome e conselho")
+	var p := Ambiente.painel(loja)
+	checar(p.find_child("Conselho", true, false) != null, "o painel do computador monta")
+	p.free()
 
 
 func _caminho() -> void:

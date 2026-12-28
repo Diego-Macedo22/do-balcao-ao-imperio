@@ -61,6 +61,8 @@ static func modelo_peca(id: String) -> Node3D:
 		return GuardaRoupa.da_foto(id.trim_prefix("roupa:"))
 	if id.begins_with("mentor:"):
 		return MentorLoja.da_foto(id.trim_prefix("mentor:"))
+	if Televisao.eh(id):
+		return Televisao.desenho(id)
 	if id == "cabideiro":
 		return Cabideiro.desenho()
 	if Ferramentas.MEDIDA.has(id):
