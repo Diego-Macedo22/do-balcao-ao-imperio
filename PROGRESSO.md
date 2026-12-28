@@ -2,7 +2,7 @@
 
 Última atualização: 27/12/2026, versão 0.10.0 (XP, níveis e evolução de cada loja, ver `PROGRESSAO_XP.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
 
-Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Nada aqui foi visto num celular de verdade.
+Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Nada aqui foi visto num celular de verdade; na 0.10.0 o menu abriu num Android emulado.
 
 ## Como ver as novidades
 
@@ -122,7 +122,14 @@ O que foi achado e consertado no caminho:
 
 Testes antigos que mudaram de valor, porque a regra mudou: a corrida do Fliperama paga 20 de XP (era 15), o topo é o nível 25, e a cuba e a gorjeta contam a vantagem do nível.
 
+APK 0.10.0 (código 22, arm64, assinatura de depuração), 280 MB. Assinatura, alinhamento e zip conferidos; os arquivos de dentro dele abriram no Linux até o menu e a tela Evolução.
 
+**Primeira vez rodando num Android:** o mesmo jogo, exportado em x86_64, instalou num Android 11 emulado, abriu até o menu e respondeu ao toque, sem erro de script nem queda. O que isso não cobre:
+
+- O APK arm64 em si não foi instalado: a imagem do emulador que caberia aqui só aceita x86.
+- O emulador roda sem aceleração, uns 5 minutos até o menu, e a placa de vídeo por software dele não compila o shader 3D do Godot. A loja em 3D, o FPS e a tela Evolução no Android estão por conferir num aparelho.
+
+Pra repetir: imagem `aosp_atd` API 30 x86_64, `ANDROID_I_WANT_MY_TCG=yes`, `-accel off -gpu swiftshader_indirect`, 2 núcleos.
 
 ## Consertado na 0.9.1
 
