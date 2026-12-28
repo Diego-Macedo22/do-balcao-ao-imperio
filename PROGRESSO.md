@@ -2,7 +2,7 @@
 
 Última atualização: 28/12/2026, versão 0.12.1 (vó, tio e caixa de pizza da Duet no jogo; na 0.12.0, conversas com escolha no balcão e o resto da branch `practical-ptolemy`, ver `SISTEMAS_VIVOS.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
 
-Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Nada aqui foi visto num celular de verdade; na 0.10.0 o menu abriu num Android emulado.
+Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Só o primeiro dia foi visto num celular de verdade, na 0.10.1 (ver "Problemas conhecidos").
 
 ## Como ver as novidades
 
@@ -94,7 +94,7 @@ Vídeos: `tests/video_universo.tscn -- <parte>`, sete partes, jogadas por um rob
 
 ## Problemas conhecidos
 
-- Nada foi medido em celular de verdade: FPS, toque e temperatura estão por conferir. A loja cheia desenha de 270 a 410 chamadas por quadro sem contar a cidade.
+- **Primeiro dia num Redmi Note 12, Gráficos Baixa, versão 0.10.1** (duas pessoas que nunca tinham jogado; folha completa no `COMUNICACAO.md`, Duet, 28/12): 15 a 31 FPS (o perfil Baixa limita a 30), mínimo de 9 no Dia 0, sem esquentar. O Dia 0 desenha pouco (51 a 119 chamadas por quadro), então a queda parece engasgo de momento, ainda sem causa confirmada. Travaram no interruptor e no que limpa cada sujeira do Dia 0, na mesa de montagem, chapa, fogão e louça, e acharam o fim do dia abrupto. Nada disso foi consertado ainda. Da 0.11.0 em diante, nada foi visto em celular. A loja cheia desenha de 270 a 410 chamadas por quadro sem contar a cidade.
 - O ritmo dos 25 níveis veio de simulação. Falta ver com gente jogando.
 - As aulas foram testadas por um robô, nunca por alguém que não conhece o jogo. É o teste que mais falta: ver uma pessoa jogar o primeiro dia sem ajuda.
 - Só a cozinha tem professor. As lojas de prateleira seguem com o tutorial de cartões, já no dia mais longo.
@@ -226,7 +226,7 @@ Achado por um robô que aperta tudo sem parar, nos cinco ramos, com virada de di
 
 ## Próximos passos
 
-1. Ver alguém que nunca jogou fazer o primeiro dia no celular, e anotar FPS por ramo.
+1. Consertar o que travou o Davi e a Isabella no primeiro dia, e repetir o teste no mesmo celular, com FPS por ramo.
 2. Jogar uma carreira longa e acertar o dinheiro dos sistemas novos.
 3. Visita de amigos em casa e aba do caderninho no computador.
 4. Um ramo novo só com motores prontos: papelaria ou bicicletaria.
