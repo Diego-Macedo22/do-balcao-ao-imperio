@@ -226,6 +226,8 @@ Sem ramo novo: os cinco de prateleira ganharam o que só o restaurante e os Corr
 - **TVs** (`televisao.gd`, desenhos em `fontes_dados/canais_tv.py`): 5 modelos novos, com canal próprio de cada loja.
 - **Ambiente** (`ambiente.gd`): decoração, conforto, diversão, luz, limpeza e espaço. Muda a nota do cliente em até +0,25 ou -0,2, e um pouco a paciência. Peça repetida vale metade da anterior. O painel e o conselho ficam no computador, em Reforma.
 
+APK 0.13.0 (código 28, arm64, assinatura de depuração), 281 MB: assinatura, alinhamento e zip conferidos; os arquivos de dentro dele abriram no Linux sem erro de script. O mesmo jogo em x86_64 instalou num Android 11 emulado e abriu até o menu, sem queda nem erro de script. **O arm64 não foi instalado em aparelho**, e a loja em 3D no Android continua por conferir (a placa de vídeo por software do emulador não compila o shader 3D).
+
 ## O que travou quem jogou pela primeira vez (0.12.2)
 
 Do teste de 28/12 no Redmi Note 12. Tudo isto passa em `tests/teste_ajuda.tscn` (I, T, V no computador; nada no celular ainda).
