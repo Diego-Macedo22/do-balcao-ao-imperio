@@ -1,6 +1,6 @@
 # Progresso: Simulator Universe
 
-Última atualização: 28/12/2026, versão 0.15.0 (drive-thru, e grupos só do tamanho das mesas livres; na 0.14.0, grupos que esperam mesa, salão VIP, cozinheiro que pega o que você anotou, telas de passagem novas e visor do caixa; na 0.13.1, banqueta e provador novos da Duet; na 0.13.0, cada loja com começo, mentor e metas próprios, guarda-roupa, sua porta, janelas, piso por quadradinhos, TVs e ambiente; na 0.12.2, o que travou quem jogou pela primeira vez no celular; na 0.12.1, vó, tio e caixa de pizza da Duet; na 0.12.0, conversas com escolha no balcão e o resto da branch `practical-ptolemy`, ver `SISTEMAS_VIVOS.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
+Última atualização: 28/12/2026, versão 0.16.0 (cidade viva com trânsito, gente, bichos e praia; estacionamento e faixa do drive-thru construídos na Obra; na 0.15.0, drive-thru e grupos só do tamanho das mesas livres; na 0.14.0, grupos que esperam mesa, salão VIP, cozinheiro que pega o que você anotou, telas de passagem novas e visor do caixa; na 0.13.1, banqueta e provador novos da Duet; na 0.13.0, cada loja com começo, mentor e metas próprios, guarda-roupa, sua porta, janelas, piso por quadradinhos, TVs e ambiente; na 0.12.2, o que travou quem jogou pela primeira vez no celular; na 0.12.1, vó, tio e caixa de pizza da Duet; na 0.12.0, conversas com escolha no balcão e o resto da branch `practical-ptolemy`, ver `SISTEMAS_VIVOS.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
 
 Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Só o primeiro dia foi visto num celular de verdade, na 0.10.1 (ver "Problemas conhecidos").
 
@@ -214,6 +214,28 @@ Relato do Diego: com equipe contratada, sair pra longe deixava pedidos sem fazer
 - **Mira travada:** se o cliente ou a peça na mira sumia, `Jogador._atualizar_alvo` falhava a cada quadro e o jogador não tocava em mais nada até desviar o olhar. `Jogador.alvo` agora nunca devolve quem já sumiu.
 - **Pedido sem dono** volta pro quadro (`Loja._acudir_pedidos`).
 - **Fim do dia:** com você longe, quem não tem mais como ser atendido desiste; com você na loja ninguém é dispensado, e a porta oferece "Fechar assim mesmo", com confirmação. O entregador faz hora extra se tem pedido na cozinha.
+
+## Cidade viva, estacionamento e drive-thru construído (0.16.0)
+
+Pedido do Diego de 28/12 (operação "Living City & Restaurant Expansion"). Conferido no computador; nada no celular ainda. O funcionamento está em `SISTEMAS_VIVOS.md`.
+
+- **Trânsito.** Sete modelos pelas ruas que já existiam, na mão certa, com curva, freada, cruzamento, rotatória e faixa de pedestre. Param pra você, buzinam, não atravessam nada.
+- **Gente na rua.** Passeia, olha vitrine, senta, conversa, entra e sai das portas. **O freguês da loja é gente da rua:** chega andando de onde estava, entra na fila de sempre e depois segue o passeio.
+- **Bichos.** Cachorro com o dono (acompanha até a loja e espera), gato com jeito próprio, carinho, e dois móveis: bebedouro e casinha.
+- **Praia.** Guarda-sóis, famílias, vôlei, banho de mar, quiosque, carrinho e luau à noite. Dá pra jogar **altinha** e **convidar** uma roda pra lanchar na sua loja.
+- **Obra → Pátio.** O terreno em volta da loja virou uma grade: corredor, vaga, faixa do drive-thru, totem digital, painel do cardápio, placa de vagas, poste e jardineira. A prévia mostra verde ou vermelho e diz por que não pode. Três modelos prontos; desfazer e refazer valem.
+- **Estacionamento.** O freguês chega dirigindo, estaciona na vaga dele, desce, anda até a porta, é atendido pelo sistema de sempre, volta e vai embora. Só a vaga livre traz movimento.
+- **Drive-thru.** A janela da 0.15.0 continua; agora os carros vêm do trânsito, andam pela faixa que você desenhou e voltam pro trânsito. Quem já tinha a janela ganha a faixa pronta. O quadrinho em cima das comandas mostra cada carro, em que pé está o pedido e o tempo.
+- **Mudou de lado:** o caminhão da entrega e os motoboys agora andam na mão da rua, vindo da direita.
+- **Opções → Movimento na rua:** Automático, Baixo, Médio ou Alto.
+
+Custo medido nos mesmos seis pontos (`tests/medir_vida.tscn`, sem placa de vídeo, perfil Desempenho): a cidade viva soma 0 a 7 draw calls na Baixa, 0 a 12 na Média e 2 a 19 na Alta; triângulos até +6 %, +15 % e +19 %; a memória de vídeo não muda.
+
+Testes: `tests/teste_vida.tscn`, `tests/teste_patio.tscn`, `tests/teste_drive.tscn -- <prova>`. Fotos: `tests/prints_vida.tscn` e `tests/prints_patio.tscn -- <pasta> <parte>`.
+
+RODADA
+
+Falta: ver no celular (FPS nas três densidades, e se a pessoa acha a ferramenta Pátio sozinha); acertar preços jogando uma carreira longa.
 
 ## Drive-thru, e grupos do tamanho da mesa (0.15.0)
 

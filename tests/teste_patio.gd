@@ -8,7 +8,7 @@ var vida: VidaCidade
 
 
 func provas() -> Array:
-	return [_regras, _desenhar_faixa, _amplia, _obra, _visita, _cheio, _da_rua, _drive_da_rua, _formatos, _equipamentos, _filial]
+	return [_regras, _desenhar_faixa, _amplia, _obra, _visita, _cheio, _caminhao, _da_rua, _drive_da_rua, _formatos, _equipamentos, _filial]
 
 
 func _so_loja(nivel := 12) -> GradePatio:
@@ -324,6 +324,63 @@ func _cheio() -> void:
 	checar(r["dupla"] == 0 and r["max"] <= pt.total(), "nunca dois carros na mesma vaga")
 	checar(r["bat"].is_empty(), "sem batida: %s" % [r["bat"].keys().slice(0, 5)])
 	checar(r["preso"] < 60.0, "ninguém fica preso")
+
+
+## O caminhão da entrega passando toda hora com o estacionamento e o drive-thru em uso: ninguém trava, ninguém atravessa.
+func _caminhao() -> void:
+	await _cidade()
+	loja.drive.instalar()
+	var g := loja.patio.grade.copia().zerar()
+	for q: Vector2i in [Vector2i(g.nx, 0), Vector2i(g.nx, g.nz), Vector2i(-1, g.nz), Vector2i(-1, 0)]:
+		g.levar_faixa(q)
+	_valer(g.estacionamento())
+	_abrir()
+	loja.drive._proximo = 3.0
+	var r := {"menor": INF, "onde": "", "passou": 0, "preso": 0.0, "t": 6.0}
+	var idade := {}
+	var fora := {}
+	var cada := func() -> void:
+		_atender()
+		loja.drive._proximo = minf(loja.drive._proximo, 8.0)
+		r["t"] -= 4.0 / 60.0
+		if r["t"] <= 0.0:
+			r["t"] = 17.0
+			loja.entregas._chamar_caminhao(["vaso_branco"])
+			if loja.clientes.size() < 10:
+				_entra()
+		for c: Cliente in loja.fila_pedido.duplicate():
+			fora[c.get_instance_id()] = float(fora.get(c.get_instance_id(), 6.0)) - 4.0 / 60.0
+			if fora[c.get_instance_id()] <= 0.0:
+				loja.fila_pedido.erase(c)
+				c.sair()
+		for k: Dictionary in loja.entregas.caminhoes:
+			if not is_instance_valid(k["no"]):
+				continue
+			var id: int = k["no"].get_instance_id()
+			idade[id] = float(idade.get(id, 0.0)) + 4.0 / 60.0
+			r["preso"] = maxf(r["preso"], idade[id])
+			var no: Node3D = k["no"]
+			if idade[id] > 30.0 and not r.has("foto"):  # quem espera quem
+				r["foto"] = "caminhão em %s; drive %s; pátio %s; rua %s" % [no.position.snapped(Vector3.ONE * 0.1),
+					loja.drive.carros.map(func(c): return [c.estado, c.global_position.snapped(Vector3.ONE * 0.1), snappedf(c.s, 0.1), snappedf(loja.drive.pista.s_beira, 0.1), snappedf(loja.drive.pista.s_entra, 0.1), snappedf(c.barrado, 0.1), loja.drive._gente_na_frente(c)]),
+					loja.patio.visitas.map(func(v): return [v.estado, snappedf(v.t, 0.1), vida.no_mundo(v.carro.frente, 0).snapped(Vector3.ONE * 0.1) if v.carro != null else null, v.carro.travado_t if v.carro != null else 0.0]),
+					vida.transito.carros.filter(func(c): return c.dono == null and c.cam == loja.patio.faixa_da_rua()).map(func(c): return [vida.no_mundo(c.frente, 0).snapped(Vector3.ONE * 0.1), snappedf(c.v, 0.1)])]
+				print("       ", r["foto"])
+			var pontos := []
+			for c in loja.drive.carros:
+				pontos.append_array([c.to_global(Vector3(1.4, 0, 0)), c.global_position, c.to_global(Vector3(-1.4, 0, 0))])
+			for v in loja.patio.visitas:
+				if v.carro != null:
+					pontos.append_array([vida.no_mundo(v.carro.frente, 0), vida.no_mundo(v.carro.tras, 0)])
+			for p: Vector3 in pontos:
+				var d := maxf(absf(p.x - no.position.x) - 2.5, absf(p.z - no.position.z) - 1.05)  # até a lataria do caminhão
+				if d < r["menor"]:
+					r["menor"] = d
+					r["onde"] = "carro %s, caminhão %s" % [p.snapped(Vector3.ONE * 0.1), no.position.snapped(Vector3.ONE * 0.1)]
+	await _viver(func() -> bool: return false, 150.0, cada)
+	print("     %d caminhões, o mais demorado %.0f s; %d de carro, %d no drive-thru" % [idade.size(), r["preso"], loja.patio.chegaram, int(Jogo.registro["atendidos"])])
+	checar(idade.size() >= 7 and r["preso"] < 40.0, "todo caminhão passa")
+	checar(r["menor"] > 0.35, "sem atravessar carro (%.2f m: %s)" % [r["menor"], r["onde"]])
 
 
 ## O carro pedido vem do trânsito, e o que sai vira carro da rua: nada aparece nem some perto de você.

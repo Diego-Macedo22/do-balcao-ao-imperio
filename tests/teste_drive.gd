@@ -230,11 +230,13 @@ func _salva() -> void:
 	var l: Dictionary = JSON.parse_string(JSON.stringify(Jogo.layout))
 	loja.queue_free()
 	await get_tree().process_frame
+	l.erase(GradePatio.CHAVE)  # save da 0.15: a janela existia, a grade do pátio ainda não
 	Jogo.layout = l
 	var outra: Loja = Negocio.nova_loja()
 	add_child(outra)
 	await esperar(0.4)
 	checar(outra.drive.ativo() and not outra.drive.janela.aberta(), "volta do save: janela no lugar e ainda fechada")
+	checar(outra.patio.grade.faixa_pronta() and outra.layout.has(GradePatio.CHAVE), "save antigo ganha a faixa pronta, de graça")
 
 
 func _amplia() -> void:

@@ -218,5 +218,8 @@ Feitos por código em `fontes_dados/sons_esportes.py`: `bip_caixa` (leitor), `sa
 | `macarico` | 0,55 s | −9,9 / −21,0 | 3 | sopro de gás; repetir a cada 0,48 s (cruza 70 ms com o próximo) |
 | `caramelo_quebra` | 0,15 s | −3,1 / −20,1 | 3 | a casquinha racha, dois estilhaços, ramequim embaixo |
 | `dobra_massa` | 0,24 s | −3,1 / −20,0 | 3 | a massa vira no ar e pousa num "pof" |
+| `latido` | 0,62 s | — / −20,0 | 3 | dois "au" de cachorro médio |
+| `miado` | 0,7 s | — / −22,0 | 2 | a boca abre e fecha, voz tremendo de leve |
+| `porta_carro` | 0,42 s | — / −22,0 | 2 | o trinco estala e a lata assenta na borracha |
 
 Conferido por medida, sem ouvir: nenhum pico acima de −3 dBFS, começo e fim em zero, DC abaixo de 0,002.

@@ -102,7 +102,7 @@ func _tracar(loja: Loja) -> void:
 	s_beira = -INF
 	for i in pontos.size():
 		if s_entra == 0.0 and pontos[i].z >= Entregas.Z_RUA + 2.0:
-			s_beira = _acum[i]
+			s_beira = _acum[i] - 1.6  # `s` é o meio do carro; quem não pode passar é o para-choque
 		if pontos[i].z <= GUIA_Z:
 			if s_entra == 0.0:
 				s_entra = _acum[i]

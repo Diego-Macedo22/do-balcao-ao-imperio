@@ -105,7 +105,9 @@ func atualizar() -> void:
 	_vagas.visible = vagas > 0
 	_vagas.text = Dados.t("pt_hud_vagas", {"livres": loja.patio.livres(), "total": vagas})
 	_vagas.add_theme_color_override("font_color", Color("#C2452F") if loja.patio.livres() == 0 else Tema.TEXTO)
-	var carros := loja.drive.carros if tem_drive else []
+	var carros: Array = []
+	if tem_drive:
+		carros = loja.drive.carros
 	_drive_ic.visible = tem_drive
 	_drive.text = Dados.t("dt_painel", {"n": loja.drive.pendentes().size(), "max": loja.drive.capacidade()}) if tem_drive else ""
 	for i in MAX:

@@ -30,6 +30,7 @@ class Visita:
 	var t := 0.0
 	var solta := {}  # quadrado -> metro do caminho em que a traseira já passou dele
 	var s_espera := INF
+	var s_beira := 0.0  # até aqui ainda está na pista de rolamento, fora do caminho do caminhão da entrega
 	var sombra: Carro
 	var modelo := ""
 	var espera_rua := false  # na guia, olhando a rua antes de sair
@@ -265,6 +266,9 @@ func _cuidar(v: Visita, dt: float) -> void:
 				a_pe += 1
 				_encerrar(v)
 		"vindo":
+			v.carro.parar_em = v.s_beira if v.carro.s <= v.s_beira + 0.2 and caminhao_perto(grade.centro(grade.entrada_de(_boca(v))).x) else v.s_espera
+			if v.carro.s < v.s_beira:
+				return
 			if _e_a_vez(v) and _reservar(v, _quadros_da_entrada(v)):
 				v.carro.parar_em = INF
 				_mudar(v, "entrando")
@@ -403,6 +407,12 @@ func assumir(v: Visita, c: Carro) -> void:
 	c.parar_em = v.s_espera
 	_mudar(v, "vindo")
 	_mundo_dos_pontos(v, c)
+	v.s_beira = 0.0
+	var pts: PackedVector2Array = v.get_meta("pontos")
+	for i in pts.size():
+		if pts[i].y < Entregas.Z_RUA + 2.0:
+			break
+		v.s_beira = c.ac[i]
 
 
 func _mundo_dos_pontos(v: Visita, c: Carro) -> void:
@@ -580,10 +590,10 @@ func _rua_livre(v: Visita) -> bool:
 	return _livre_na_rua(x - 4.0, v.carro.comp + 3.0, v)
 
 
-## O caminhão da entrega está passando (ou quase) na altura de `x`?
+## O caminhão da entrega está passando (ou quase) na altura de `x`? (parado esperando a vez dele, não conta)
 func caminhao_perto(x: float) -> bool:
 	return loja.entregas.caminhoes.any(func(k: Dictionary) -> bool:
-		return is_instance_valid(k["no"]) and (k["no"] as Node3D).position.x < x + 24.0 and (k["no"] as Node3D).position.x > x - 7.0)
+		return is_instance_valid(k["no"]) and not k.get("parado", false) and (k["no"] as Node3D).position.x < x + 24.0 and (k["no"] as Node3D).position.x > x - 7.0)
 
 
 ## Tem carro manobrando no acostamento logo à frente de quem vem em `x`? (o caminhão da entrega espera)

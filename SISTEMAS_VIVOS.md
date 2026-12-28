@@ -122,7 +122,27 @@ Nada foi fundido automaticamente e a branch continua intacta.
 | Meg Jayanth sobre personagens com vontade própria (gamedeveloper.com) | freguês que cobra, some, perdoa e lembra |
 | Medidas de caixa de pizza (vistaprint.com/hub/pizza-boxes-sizes, webstaurantstore.com) | caixa cerca de 7% maior que a pizza |
 
+## A cidade viva (`src/vida`, 0.16.0)
+
+- **`VidaCidade`** (`loja.vida`) é o nó que acompanha a cidade e dá o passo de todo mundo. Por dentro tudo é metro do mapa; `no_mapa` e `no_mundo` convertem. As ruas, conversões, calçadas, faixas de pedestre e portas vêm de `data/cidade2/vias.json`, gerado por `fontes_dados/vias_cidade.py` e lido por `Vias`.
+- **`Transito`**: sete modelos, distância do da frente, cruzamento reservado antes de entrar, preferência de quem espera mais, faixa de pedestre, buzina. `chamar(faixa, s, quem)` escolhe um carro que já está andando (ou põe um fora da vista) e o entrega em `quem.assumir(carro)`. Quem sai da rua por caminho próprio deixa uma **sombra** na faixa, e os outros esperam por ela.
+- **`Povo`**: passeia, para em vitrine, senta, conversa em dupla, entra e sai de porta, atravessa na faixa. **`FreguesesDaRua`** é a ponte com o sistema de clientes que já existia: a loja continua decidindo quantos vêm; a rua só diz de onde (alguém que passava, uma porta, um carro). Quem sai da loja volta a ser gente da rua.
+- **`Bichos`**: cachorro com dono (guia, senta quando ele para, acompanha até a loja) e gato com jeito próprio. **`VidaPraia`**: rodas, famílias, vôlei, altinha (dá pra jogar), carrinho, luau à noite, e o convite pra lanchar.
+- Desenho: um `MultiMesh` por modelo, enchido a cada quadro (`Multidao`); o que está longe vira modelo simples. Densidade em Opções → Movimento na rua: Baixo, Médio ou Alto (`Automático` segue a qualidade).
+- O que muda numa rua precisa rodar `python3 fontes_dados/vias_cidade.py` de novo.
+
+## O pátio: estacionamento e drive-thru (`src/patio`, 0.16.0)
+
+- **`GradePatio`** é só conta e regra: quadrados de uns 2,6 m presos às paredes da loja, o que cabe em cada um, o que falta pra funcionar, o preço. Fica em `loja.layout["patio_carros"]`. Quando a loja amplia, o que cabe vai junto e o resto é devolvido em dinheiro.
+- **`PincelPatio`** é a prévia da ferramenta **Pátio** da Obra; quem confirma, cobra e desfaz é o `ModoObra`.
+- **`PatioCarros`** (`loja.patio`) desenha o que foi construído e conduz cada `Visita`: chamando → vindo → entrando → desce → dentro → voltando → quer_sair → re → saindo. O motorista é um `Cliente` normal. Antes de se mexer, o carro reserva todos os quadrados do caminho de uma vez; por isso ninguém trava ninguém.
+- **`PistaDrive`** passa pela faixa da grade. A mão da rua encostada na loja vai pra **-x**: carro, caminhão da entrega e motoboy vêm todos da direita. O `DriveThru` pega os carros do trânsito e devolve no fim.
+- Vantagem só com estrutura: vaga **livre** encurta o intervalo entre fregueses (até 22 %, ou 27 % com a placa; lotado, nada); faixa comprida cabe mais carro (até 6); totem digital anota sozinho em 5 s; painel e jardineiras seguram a paciência; sem poste, à noite vem menos gente.
+
 ## Testes
+
+`teste_vida` e `teste_patio` rodam com a cidade ligada; `medir_vida.tscn -- <perfil> <sem|baixa|media|alta>` mede o custo.
+
 
 `teste_arremesso`, `teste_seguranca`, `teste_bairro`, `teste_conversas` (`regras`, `todas`, `balcao`, `dia`), `teste_casa`, `teste_correios`, `teste_correios_rua` (cidade ligada), `teste_embalagem`, `teste_social`. Quase todos aceitam o nome da prova: `godot --headless res://tests/teste_social.tscn -- _promocao`. Fotos: `prints_seguranca`, `prints_embalagem`, `prints_casa`, `prints_correios`.
 
@@ -132,7 +152,8 @@ Tudo tem comando no **Mod Menu** (Demo & Testes): Segurança, Bairro, Casa, Corr
 
 - Ladrão, arruaceiro e Bigode só agem na loja em que o jogador está. Filial distante não é roubada.
 - O vigia não conserta equipamento. Embalagem não tem estoque: a taxa cobre o custo.
-- A cidade não tem trânsito de carros; a van roda sozinha até a esquina.
+- O trânsito e as pessoas da rua existem só em volta de quem joga; longe dali a cidade está parada. Não há semáforo: nos cruzamentos vale a reserva do espaço e a vez de quem espera há mais tempo.
+- Os carros do trânsito seguem só pelas ruas de `data/cidade2/vias.json`; a van dos Correios continua com o caminho dela.
 - Móvel de casa (`casa_*`) não vai pra loja. Ninguém visita a casa, e não há trailer.
 - O caderninho de fiado fica no balcão, sem aba no computador.
 - O equilíbrio do dinheiro foi conferido em dias simulados, não numa carreira longa jogada por gente.

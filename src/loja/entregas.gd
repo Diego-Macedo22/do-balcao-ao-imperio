@@ -197,7 +197,8 @@ func _andar_caminhao(c: Dictionary, delta: float) -> void:
 	var no: Node3D = c["no"]
 	c["t"] += delta
 	var antes := no.position
-	if not _fechada(no.position.x - 2.6):  # carro entrando ou saindo do pátio: espera ele sair da frente
+	c["parado"] = _fechada(no.position.x - 2.6)
+	if not c["parado"]:  # carro entrando ou saindo do pátio: espera ele sair da frente
 		no.position.x -= VELOCIDADE * delta
 	var x := -no.position.x
 	_balancar(c, delta)

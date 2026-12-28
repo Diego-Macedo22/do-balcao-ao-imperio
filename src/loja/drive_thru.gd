@@ -438,7 +438,10 @@ func _parada(c: CarroDrive) -> float:
 		"indo", "janela", "servido":
 			return s_janela
 		"saindo":
-			return INF if c.s > pista.s_sai or _rua_livre(c) else pista.s_sai - c.comp / 2.0 - 0.3
+			var guia := pista.s_sai - c.comp / 2.0 - 0.3
+			if not c.liberado and c.s > guia - 0.4 and _rua_livre(c):
+				c.liberado = true
+			return INF if c.liberado else guia
 	return INF
 
 
@@ -534,7 +537,7 @@ func _gente_na_frente(c: CarroDrive) -> Node3D:
 func _rua_livre(c: CarroDrive) -> bool:
 	var x := c.global_position.x
 	for o in carros:
-		if o != c and o.s < pista.s_entra and o.s > 2.0:
+		if o != c and o.s < pista.s_entra and o.v > 0.1 and o.global_position.x > x - 1.0 and o.global_position.x < x + 14.0:
 			return false
 	if loja.patio.caminhao_perto(x):
 		return false

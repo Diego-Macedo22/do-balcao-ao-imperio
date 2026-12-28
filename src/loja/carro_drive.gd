@@ -34,6 +34,7 @@ var v := 0.0
 var comp := 3.0
 var cor := "vermelho"
 var modelo := "carro_compacto"
+var liberado := false  # na saída: já olhou a rua e foi; não para mais no meio
 var sombra: Carro  # o lugar dele na faixa da rua, enquanto está nela
 var na_fase := 0.0
 var parado := 0.0  # segundos com o pedido anotado e ninguém fazendo
