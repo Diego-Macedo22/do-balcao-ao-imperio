@@ -104,7 +104,9 @@ func _esticar_pontas() -> void:
 	if _parede == null:
 		return
 	if na_casca:
-		_parede.mesh = ArrayMesh.new()
+		if _parede.mesh.get_surface_count() > 0:  # já vazia: fica a mesma
+			_parede.mesh = ArrayMesh.new()
+			_parede.remove_meta(CorteMalha.META)
 		return
 	var cfg := _cfg
 	if sem_verga:

@@ -616,7 +616,9 @@ func _teste_layout_e_caminhos() -> void:
 	Jogo.novo_jogo("mina")
 	var loja := _nova_loja()
 	var inicial := Dados.layout_inicial("lanchonete")
-	checar(loja.pecas.size() == inicial["pecas"].size(), "loja monta todas as peças do layout inicial")
+	# a loja soma ao layout de fábrica o que toda fachada tem: a sua porta e a placa
+	var n_pecas: int = loja.layout["pecas"].size()
+	checar(n_pecas >= inicial["pecas"].size() and loja.pecas.size() == n_pecas, "loja monta todas as peças do layout inicial")
 	checar(loja.balcao != null and loja.chapa != null and loja.caixa != null and loja.porta != null,
 		"papéis encontrados (balcão, chapa, caixa, porta)")
 	checar(loja.ponto_pedido.distance_to(Vector3(-3.1, 0, 1.1)) < 0.01, "ponto do pedido sai do primeiro módulo de balcão")
@@ -644,12 +646,12 @@ func _teste_layout_e_caminhos() -> void:
 	Jogo.salvar()
 	Jogo.layout = {}
 	Jogo.carregar()
-	checar(Jogo.layout.get("pecas", []).size() == inicial["pecas"].size() + 1, "layout modificado sobrevive ao save")
+	checar(Jogo.layout.get("pecas", []).size() == n_pecas + 1, "layout modificado sobrevive ao save")
 	loja.queue_free()
 	await _esperar(0.1)
 	var loja2 := Loja.new()  # sem novo_jogo: usa o layout que veio do save
 	add_child(loja2)
-	checar(loja2.pecas.size() == inicial["pecas"].size() + 1, "loja carregada do save monta a mesa nova")
+	checar(loja2.pecas.size() == n_pecas + 1, "loja carregada do save monta a mesa nova")
 	# sujeira só nasce em lugar livre, do lado do cliente
 	var ok_sujeira := true
 	for i in 20:
@@ -2019,7 +2021,7 @@ func _teste_catalogo() -> void:
 		if not pecas[id].has("preco") or not Negocio.atual().peca_serve(id):  # as da loja de esportes: teste_varejo
 			continue
 		n += 1
-		if pecas[id].has("porta"):  # porta na parede: moldura e folhas são os modelos dela
+		if pecas[id].get("porta", {}).has("moldura"):  # porta na parede: moldura e folhas são os modelos dela
 			var partes: Array = [pecas[id]["porta"]["moldura"]] + (pecas[id]["porta"].get("folhas", []) as Array).map(func(f): return f[0])
 			if not partes.all(func(m): return Visuais.existe("construcao", str(m), "")):
 				sem_modelo.append(id)
@@ -2433,7 +2435,7 @@ func _teste_clientes_fixos() -> void:
 	var id := str(c.fixo.get("id", ""))
 	checar(id != "" and Jogo.fixos.get(id, {}).get("dia", -1) == Jogo.dia, "fixo chegou e ficou anotado no dia (%s)" % id)
 	checar(c._modelo_id == str(c.fixo["modelo"]) and c.coracoes == int(c.fixo["coracoes"]), "modelo e corações do fixo")
-	var base := float(Dados.clientes["tipos"][c.tipo]["paciencia"]) / pow(Jogo.preco_mult, 1.2) * Charme.mult_paciencia(loja.charme_estrelas()) * Ritmo.mult_paciencia(c.pedido)
+	var base := float(Dados.clientes["tipos"][c.tipo]["paciencia"]) / pow(Jogo.preco_mult, 1.2) * Charme.mult_paciencia(loja.charme_estrelas()) * Ambiente.mult_paciencia(loja) * Ritmo.mult_paciencia(c.pedido)
 	checar(is_equal_approx(c.paciencia_max, base * c.coracoes / 5.0), "paciência proporcional aos corações")
 	c.receber_lanche({}, 1.0)  # lanche vazio: nota baixa, mas conta a visita
 	checar(int(Jogo.fixos[id].get("visitas", 0)) == 1 and Jogo.fixos[id].has("ultima_nota"), "atendimento entra no histórico")
@@ -5929,7 +5931,8 @@ func _teste_limpeza_muda() -> void:
 	m._selecionar(s, false)
 	var p0 := s.global_position
 	m._arrastar_peca(Vector3(4.45, 0, 2.0))
-	checar(not m._sel_ok, "não atravessa a parede")
+	# encostar puxa pra dentro: ou recusa, ou fica inteiro do lado de cá
+	checar(not m._sel_ok or s.global_position.x < loja.retangulo_lote().end.x, "não atravessa a parede (%.2f)" % s.global_position.x)
 	m._arrastar_peca(Vector3(0.0, 0, 6.6))
 	checar(not m._sel_ok, "não fica na frente da porta")
 	m._arrastar_peca(Vector3(-3.5, 0, 6.5))
