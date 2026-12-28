@@ -21,7 +21,7 @@ ESPORTES = json.load(open(os.path.join(RAIZ, "data", "varejo", "moveis_esportes.
 GERAL = json.load(open(os.path.join(RAIZ, "data", "construcao.json"), encoding="utf-8"))["pecas"]
 # móveis do esporte com a faixa colorida: na planta do ramo novo eles já vêm na cor da casa
 VESTE = ["gondola", "arara", "painel_camisas", "expositor_ganchos", "vitrine_vidro", "manequim", "mesa_dobrados", "caixote_ofertas", "estante_estoque", "parede_calcados",
-         "caixa_expresso", "provador", "espelho_loja", "placa_setor", "banco_prova", "medidor_pe", "ilha_exposicao"]
+         "caixa_expresso", "provador", "espelho_loja", "placa_setor", "banco_prova", "medidor_pe", "ilha_exposicao", "bancada_servico"]
 
 
 def grade(cols, linhas, z=0.0, giro=0):

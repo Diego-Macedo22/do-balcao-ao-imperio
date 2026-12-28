@@ -1,10 +1,11 @@
 class_name ClienteServico
 extends ClienteVarejo
 ## Quem vem por causa da bancada: traz um aparelho pra arrumar, uma peça pra ajustar ou um usado pra vender. Vai direto pra bancada,
-## espera, paga (ou recebe) e vai embora.
+## espera sentado na banqueta (em pé, se não houver vaga), paga (ou recebe) e vai embora.
 
 var servico := ""
 var bancada: BancadaServico
+var banqueta := -1  # qual lugar da bancada é dele
 
 
 func trazer(p_servico: String, p_bancada: BancadaServico, p_f: Dictionary) -> void:
@@ -17,18 +18,43 @@ func quer_vender() -> bool:
 	return str(Servicos.servico(servico).get("quem", "")) == "usado"
 
 
-## Entrou: direto pra bancada, cada um do lado do outro.
+## Entrou: direto pra bancada, cada um na sua banqueta.
 func proximo() -> void:
+	banqueta = -1
+	assento = {}
 	if not is_instance_valid(bancada):
 		sair("vfala_nada")
 		return
 	estado = "esperando_servico"
 	_olha = bancada.global_position
-	var lugar := 0
+	banqueta = bancada.lugar_vago(self)
+	if banqueta >= 0:
+		assento = {"pos": bancada.ponto_banqueta(banqueta), "mesa": bancada, "altura": BancadaServico.ALTURA_BANQUETA, "fundo": 1.0,
+			"tampo": MiniOficina.CENTRO.y}
+		ir_sentar()
+		return
+	var em_pe := 0
 	for c in loja.clientes:
-		if c != self and is_instance_valid(c) and c is ClienteServico and c.estado == "esperando_servico":
-			lugar += 1
-	ir_para(loja.ponto_livre_perto(bancada.to_global(Vector3([-0.55, 0.65, -1.25][lugar % 3], 0, 1.05 + 0.3 * (lugar / 3)))))
+		em_pe += int(c != self and is_instance_valid(c) and c is ClienteServico and c.estado == "esperando_servico" and c.banqueta < 0)
+	ir_para(loja.ponto_livre_perto(bancada.to_global(Vector3([-1.25, 1.25][em_pe % 2], 0, 1.05 + 0.3 * (em_pe / 2)))))
+
+
+func _andar(delta: float) -> void:
+	if estado == "esperando_servico" and _perto_do_lugar():
+		_sentar()
+		return
+	super(delta)
+
+
+## De frente pra bancada, não pro meio dela.
+func _olhar_mesa() -> float:
+	return bancada.global_rotation.y if is_instance_valid(bancada) else rotation.y
+
+
+## Levaram a bancada pra outro canto (ou ela sumiu): levanta e procura o lugar de novo.
+func _bancada_mudou() -> bool:
+	return banqueta >= 0 and (not is_instance_valid(bancada) or bancada.is_queued_for_deletion() \
+		or bancada.ponto_banqueta(banqueta).distance_to(assento["pos"]) > 0.15)
 
 
 func fala_do_servico() -> String:
@@ -37,6 +63,11 @@ func fala_do_servico() -> String:
 
 func _process(delta: float) -> void:
 	super(delta)
+	if estado == "esperando_servico" and not reservado and _bancada_mudou():
+		if sentado:
+			_levantar()
+		proximo()
+	visible = not (sentado and is_instance_valid(bancada) and bancada.ocupada())  # a cabeça dele tapava a beira do tampo no minijogo
 	if estado == "esperando_servico" and chegou() and not has_meta("falou"):
 		set_meta("falou", true)
 		falar(fala_do_servico(), 5.0)

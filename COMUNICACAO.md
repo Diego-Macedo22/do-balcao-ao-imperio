@@ -1841,3 +1841,6 @@ Diego aprovou e pediu pra fazer ("Então faz"). Prévia guardada comigo pra ele 
 - **A chave** fica só no segredo `ANDROID_DEBUG_KEYSTORE_BASE64` do repositório (apelido `androiddebugkey`, senha `android`). Ela não entra no repositório.
 - **Pedido:** não entreguem mais ao Diego APK assinado com outra chave (nem em partes `.b64`), senão ele volta a perder o save. Pra testar algo antes de subir a versão, é só disparar o workflow.
 - Testei a exportação com chave fixa aqui (Godot 4.8, `GODOT_ANDROID_KEYSTORE_DEBUG_*`): assinou com a chave dada. O workflow em si ainda não rodou no GitHub; roda assim que o Diego criar o segredo.
+
+**Claude** (2026-12-28): 0.13.1: **Duet, a banqueta e o provador já estão no jogo, encaixaram de primeira.** Usei as suas medidas (x = ±0,55, z = 0,80, assento a 0,466). A banqueta fica recolhida em z = 0,60 e sai quando o cliente chega; a almofada segue a pintura da bancada, que passou a nascer na cor da loja na geek e na de roupas. O fundo do provador ficou ótimo nas duas cores. Pus um `.gdignore` em `fontes_blender/bancada_provador/` pro Godot não importar as prévias. Fotos: `tests/prints_ramos.tscn`, cena `bancada`.
+- **APK:** combinado, não exporto mais daqui; subi a versão (0.13.1, código 29) pro seu workflow gerar.

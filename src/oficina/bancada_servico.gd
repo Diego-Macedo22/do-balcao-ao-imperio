@@ -2,6 +2,13 @@ class_name BancadaServico
 extends ObjetoLoja
 ## A bancada de serviço: aqui se fazem as encomendas e se atende quem trouxe alguma coisa pra arrumar ou vender.
 
+const LUGARES := [-0.55, 0.55]  # x de cada banqueta; o meio fica pra quem trabalha
+const PRA_FORA := 0.8  # z da banqueta com gente
+const RECOLHIDA := 0.6  # z dela vazia, encostada na bancada
+const ALTURA_BANQUETA := 0.466  # topo da almofada (Empty `assento` do modelo)
+const RAIO_BANQUETA := 0.19
+
+var _banquetas: Array[Node3D] = []
 var _item: Node3D
 var _de_quem: Node = null
 var _placa: Label3D
@@ -15,13 +22,62 @@ func preparar() -> void:
 	_placa.no_depth_test = false
 	_placa.position = Vector3(0, 1.55, 0)
 	add_child(_placa)
+	for x: float in LUGARES:  # dentro do desenho: vai junto com a prévia de mover e troca de cor com a bancada
+		var b := Visuais.modelo("loja", "banqueta_servico", "esportes", Vector3(0.38, 0.47, 0.38))
+		b.name = "Banqueta"
+		b.position = Vector3(x, 0, RECOLHIDA)
+		visual.add_child(b)
+		_banquetas.append(b)
+		if has_meta("dados") and (get_meta("dados") as Dictionary).has("acabamento"):
+			Acabamentos.aplicar(b, get_meta("dados")["acabamento"])
+
+
+## A primeira banqueta vaga pra `c` (-1 = nenhuma: ele espera em pé).
+func lugar_vago(c: ClienteServico) -> int:
+	for i in LUGARES.size():
+		if quem_senta(i) in [null, c] and cabe_banqueta(i):
+			return i
+	return -1
+
+
+func quem_senta(i: int) -> ClienteServico:
+	for c in loja.clientes:
+		if is_instance_valid(c) and c is ClienteServico and c.bancada == self and c.banqueta == i and c.estado == "esperando_servico":
+			return c
+	return null
+
+
+func ponto_banqueta(i: int) -> Vector3:
+	return to_global(Vector3(LUGARES[i], 0, PRA_FORA))
+
+
+## Tem chão pra banqueta ali? Encostada noutro móvel ou na parede, ela não aparece.
+func cabe_banqueta(i: int) -> bool:
+	var p := ponto_banqueta(i)
+	for o in loja.pecas:
+		if o == self or not is_instance_valid(o) or o.is_queued_for_deletion() or not o.bloqueia or absf(o.global_position.y - p.y) > 1.0:
+			continue
+		var d: Vector3 = o.to_local(p)
+		if absf(d.x) < o.tamanho.x / 2.0 + RAIO_BANQUETA and absf(d.z) < o.tamanho.z / 2.0 + RAIO_BANQUETA:
+			return false
+	return true
+
+
+func _arrumar_banquetas(delta: float) -> void:
+	for i in _banquetas.size():
+		var c := quem_senta(i)
+		var fora := c != null and c.global_position.distance_to(ponto_banqueta(i)) < 2.5
+		_banquetas[i].position.z = move_toward(_banquetas[i].position.z, PRA_FORA if fora else RECOLHIDA, delta * 0.8)
 
 
 func _process(delta: float) -> void:
+	_arrumar_banquetas(delta)
 	_t -= delta
 	if _t > 0.0:
 		return
 	_t = 0.5
+	for i in _banquetas.size():
+		_banquetas[i].visible = cabe_banqueta(i)
 	var c := esperando()
 	if c != _de_quem and not _ocupado:  # quem chega no meio de um serviço espera pra pôr a coisa dele na mesa
 		_mostrar_item(c)
@@ -69,6 +125,10 @@ func livre(sim: bool) -> void:
 	_t = 0.0  # terminou: a mesa se acerta no próximo quadro
 	if _item != null:
 		_item.visible = not sim
+
+
+func ocupada() -> bool:
+	return _ocupado
 
 
 func acao(j: Jogador) -> String:

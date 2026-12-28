@@ -168,7 +168,7 @@ func _sobe_minimo(braco := PoseCliente.BRACO) -> float:
 	if mesa == null or not is_instance_valid(mesa):
 		return -80.0
 	var o := mesa as ObjetoLoja
-	var tampo := _pose.get_skeleton().to_local(o.global_position + Vector3(0, o.tamanho.y, 0)).y
+	var tampo := _pose.get_skeleton().to_local(o.global_position + Vector3(0, float(cliente.assento.get("tampo", o.tamanho.y)), 0)).y
 	return rad_to_deg(asin(clampf((tampo + ALTURA_MAO - _pose.ombro_y) / braco, -0.95, 0.6)))
 
 

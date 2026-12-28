@@ -261,3 +261,46 @@ func tvs() -> void:
 		t[0]._mostrar_aba("reforma")
 	await esperar(0.4)
 	await foto("ambiente")
+
+
+## A banqueta da bancada com gente sentada, e o provador visto por trás e pela rua.
+func bancada() -> void:
+	await montar()
+	Jogo.funcionarios.clear()
+	loja.abrir_loja()
+	var b: BancadaServico = loja.call("bancada_servico")
+	await esperar(0.5)
+	loja.hud.visible = false
+	loja.jogador.global_position = b.to_global(Vector3(3, 0.05, 3))
+	olhar(b.to_global(Vector3(1.9, 1.7, 2.6)), b.to_global(Vector3(0, 0.6, 0.3)))
+	await foto("banqueta_vazia")
+	loja.jogador.process_mode = Node.PROCESS_MODE_DISABLED
+	var ids := Servicos.do_ramo(ramo).keys().filter(func(i): return Servicos.servico(i)["quem"] == "cliente")
+	for k in 2:
+		CmdOficina.chamar(loja, str(ids[k]))
+		loja.clientes[-1].paciencia = 9999.0
+	await esperar(14.0)
+	print("tv_ ", loja.clientes.map(func(c): return [c._modelo_id, c.sentado]))
+	cam.make_current()
+	await foto("banqueta_gente")
+	olhar(b.to_global(Vector3(1.7, 1.5, -0.2)), b.to_global(Vector3(-0.1, 0.8, 0.8)))
+	await foto("banqueta_rosto")
+	olhar(b.to_global(Vector3(-2.4, 1.1, 1.0)), b.to_global(Vector3(0, 0.6, 0.6)))
+	await foto("banqueta_lado")
+	b.interagir(loja.jogador)
+	await esperar(1.0)
+	var t: Control = loja._tela_aberta
+	var ok := t.find_child("Aceitar", true, false) as Button if t != null else null
+	if ok != null:
+		ok.pressed.emit()
+	await esperar(1.5)
+	loja.hud.visible = true
+	await foto("banqueta_servico")
+	loja.fechar_tela()
+	var p := _por("provador", b.to_global(Vector3(-1.0, 0, 3.6)), 0.0)
+	Acabamentos.aplicar(p.visual, b.get_meta("dados").get("acabamento", {}))
+	loja.hud.visible = false
+	olhar(p.to_global(Vector3(1.3, 1.6, -2.2)), p.to_global(Vector3(0, 1.0, 0)))
+	await foto("provador_fundo")
+	olhar(p.to_global(Vector3(-1.2, 1.6, 2.2)), p.to_global(Vector3(0, 1.0, 0)))
+	await foto("provador_frente")

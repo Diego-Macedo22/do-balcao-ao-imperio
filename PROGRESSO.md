@@ -1,6 +1,6 @@
 # Progresso: Simulator Universe
 
-Última atualização: 28/12/2026, versão 0.13.0 (cada loja com começo, mentor e metas próprios, guarda-roupa, sua porta, janelas, piso por quadradinhos, TVs e ambiente; na 0.12.2, o que travou quem jogou pela primeira vez no celular; na 0.12.1, vó, tio e caixa de pizza da Duet; na 0.12.0, conversas com escolha no balcão e o resto da branch `practical-ptolemy`, ver `SISTEMAS_VIVOS.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
+Última atualização: 28/12/2026, versão 0.13.1 (banqueta e provador novos da Duet; na 0.13.0, cada loja com começo, mentor e metas próprios, guarda-roupa, sua porta, janelas, piso por quadradinhos, TVs e ambiente; na 0.12.2, o que travou quem jogou pela primeira vez no celular; na 0.12.1, vó, tio e caixa de pizza da Duet; na 0.12.0, conversas com escolha no balcão e o resto da branch `practical-ptolemy`, ver `SISTEMAS_VIVOS.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
 
 Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Só o primeiro dia foi visto num celular de verdade, na 0.10.1 (ver "Problemas conhecidos").
 
@@ -225,6 +225,8 @@ Sem ramo novo: os cinco de prateleira ganharam o que só o restaurante e os Corr
 - **Vassoura, esfregão e taco** soltos perto da parede ficam encostados nela (`ferramenta_encostada.gd`). No meio do salão continuam soltos.
 - **TVs** (`televisao.gd`, desenhos em `fontes_dados/canais_tv.py`): 5 modelos novos, com canal próprio de cada loja.
 - **Ambiente** (`ambiente.gd`): decoração, conforto, diversão, luz, limpeza e espaço. Muda a nota do cliente em até +0,25 ou -0,2, e um pouco a paciência. Peça repetida vale metade da anterior. O painel e o conselho ficam no computador, em Reforma.
+
+- **Bancada de serviço com banquetas** (0.13.1, modelo da Duet; `bancada_servico.gd`, `cliente_servico.gd`): quem traz conserto, ajuste ou usado espera sentado, de frente pra bancada; o terceiro espera em pé. A banqueta fica recolhida, sai quando o cliente chega e some se houver móvel ou parede no lugar. Faz parte da bancada: anda junto e segue a pintura dela, que agora nasce pitaya na geek e sálvia na de roupas (só em loja nova). Teste: `teste_oficina -- banquetas`.
 
 APK 0.13.0 (código 28, arm64, assinatura de depuração), 281 MB: assinatura, alinhamento e zip conferidos; os arquivos de dentro dele abriram no Linux sem erro de script. O mesmo jogo em x86_64 instalou num Android 11 emulado e abriu até o menu, sem queda nem erro de script. **O arm64 não foi instalado em aparelho**, e a loja em 3D no Android continua por conferir (a placa de vídeo por software do emulador não compila o shader 3D).
 

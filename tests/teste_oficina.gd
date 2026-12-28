@@ -30,6 +30,8 @@ func _ready() -> void:
 		_regras()
 	if args.is_empty() or args.has("cliente"):
 		await _cliente()
+	if args.is_empty() or args.has("banquetas"):
+		await _banquetas()
 	for ramo in ["esportes", "tecnologia", "geek", "roupas"]:
 		if args.has(ramo) or (args.is_empty() and Negocio.todos().has(ramo)):
 			await _servicos(ramo)
@@ -157,6 +159,50 @@ func _cliente() -> void:
 	remove_child(l)
 	l.free()
 	Laboratorio.sair()
+
+
+## Quem vem à bancada espera sentado: um em cada banqueta, o terceiro em pé, e ninguém senta dentro de outro móvel.
+func _banquetas() -> void:
+	for ramo in ["esportes", "tecnologia", "geek", "roupas"]:
+		var l := await _loja(ramo)
+		Jogo.funcionarios.clear()
+		l.abrir_loja()
+		for c in l.clientes.duplicate():
+			l.clientes.erase(c)
+			c.free()
+		var b := l.bancada_servico()
+		checar(b._banquetas.size() == 2 and b.cabe_banqueta(0) and b.cabe_banqueta(1), ramo + ": cabem as duas banquetas")
+		var gente: Array[ClienteServico] = []
+		for k in 3:
+			CmdOficina.chamar(l, str(Servicos.do_ramo(ramo).keys().filter(func(i): return Servicos.servico(i)["quem"] == "cliente")[0]))
+			gente.append(l.clientes[-1] as ClienteServico)
+			gente[-1].paciencia = 9999.0
+		for k in 1500:
+			await robo.q()
+			if gente.all(func(c): return c.estado == "esperando_servico" and c.chegou() and (c.sentado or c.banqueta < 0)):
+				break
+		await robo.espera(1.5)
+		var sentados := gente.filter(func(c): return c.sentado)
+		checar(sentados.size() == 2 and sentados[0].banqueta != sentados[1].banqueta, "%s: dois sentados, cada um na sua (%s)" % [ramo, gente.map(func(c): return c.banqueta)])
+		for c: ClienteServico in sentados:
+			checar(c._corpo_sentado != null and c._corpo_sentado.visible and c.global_position.distance_to(b.ponto_banqueta(c.banqueta)) < 0.05, ramo + ": em cima da banqueta")
+			checar(absf(angle_difference(c.rotation.y, b.global_rotation.y)) < 0.05 and absf(b._banquetas[c.banqueta].position.z - b.PRA_FORA) < 0.01, ramo + ": de frente pra bancada, com a banqueta puxada")
+		checar(b.esperando() != null and gente.all(func(c): return c.acao(l.jogador) != ""), ramo + ": dá pra atender qualquer um")
+		var um: ClienteServico = sentados[0]
+		var vaga := um.banqueta
+		um.servico_pronto("bom", 10.0)
+		checar(um.estado == "saindo" and not um.sentado and um._corpo.visible, ramo + ": atendido, levanta e sai")
+		await robo.espera(1.0)
+		checar(absf(b._banquetas[vaga].position.z - b.RECOLHIDA) < 0.01, ramo + ": a banqueta volta pra baixo")
+		var outro: ClienteServico = sentados[1]
+		b.position.z += 0.6
+		await robo.espera(4.0)
+		checar(outro.banqueta < 0 or outro.global_position.distance_to(b.ponto_banqueta(outro.banqueta)) < 0.1, ramo + ": a bancada mudou de lugar, ele vai junto")
+		var estorvo := l.colocar_peca({"id": "estante_estoque", "pos": [b.ponto_banqueta(0).x, 0, b.ponto_banqueta(0).z], "giro": 0})
+		checar(estorvo != null and not b.cabe_banqueta(0), ramo + ": com um móvel na frente, a banqueta não cabe")
+		remove_child(l)
+		l.free()
+		Laboratorio.sair()
 
 
 func _regras() -> void:

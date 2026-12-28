@@ -28,7 +28,8 @@ func _loja() -> Loja:
 
 ## A viagem e a recarga trocam a loja com a tela de carregamento no meio.
 func _espera_loja(velha: Loja) -> Loja:
-	for k in 900:
+	var limite := Time.get_ticks_msec() + 60000  # a loja carrega noutra thread: conta o relógio, não os quadros
+	while Time.get_ticks_msec() < limite:
 		await get_tree().process_frame
 		var l := _loja()
 		if l != null and l != velha and l.pronta and not is_instance_valid(Viagem._indo):
