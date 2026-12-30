@@ -5,7 +5,7 @@ extends Loja
 ## Modelos: assets/modelos/loja/quiosque/. Sem o arquivo da cobertura, `_sape` desenha uma.
 
 const COBERTURA := Rect2(-4.8, -4.5, 9.6, 5.8)  # x, z
-const LETREIRO := Vector3(0, 2.36, 1.42)
+const LETREIRO := Vector3(0, 3.02, 1.42)
 const AREIA := Color("#F3D9A4")
 const PLANA := Rect2(-9.0, -5.5, 18.0, 15.0)  # onde a areia fica no nível do deck
 const BORDA := 1.6
@@ -206,7 +206,9 @@ func _atualizar_teto() -> void:
 	if cobertura == null or modo_obra != null:
 		return
 	var cam := get_viewport().get_camera_3d()
-	cobertura.visible = (camera_jogo == null or camera_jogo.forro_visivel()) and (cam == null or cam.global_position.y < 2.9)
+	var c := to_local(cam.global_position) if cam != null else Vector3(99, 0, 0)
+	# some só pra quem olha de cima pra dentro; da areia e da rua ela está sempre lá
+	cobertura.visible = (camera_jogo == null or camera_jogo.forro_visivel()) and not (c.y > 2.9 and absf(c.x) < 9.0 and c.z > -7.0 and c.z < 9.0)
 
 
 func area_coberta() -> Rect2:

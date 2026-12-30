@@ -11,6 +11,9 @@ var loja: Loja
 func montar(p_loja: Loja) -> LocaisPesca:
 	name = "LocaisPesca"
 	loja = p_loja
+	if loja.cidade != null:
+		Vias.esperar()  # a altura da areia vem de lá
+		add_child(LetreiroCidade.new().montar(loja.cidade))
 	for id: String in Pesca.ORDEM_LOCAIS:
 		var l: Dictionary = Pesca.cfg("locais")[id]
 		var no := Node3D.new()
@@ -40,7 +43,7 @@ func _ponto(no: Node3D, id: String, l: Dictionary) -> void:
 	alvo.set_meta("agua", -0.28 - onde.y)
 	no.add_child(alvo)
 	var placa := Node3D.new()
-	placa.position = onde + Vector3(1.0, 0, 0)
+	placa.position = onde + Vector3(1.0, 0, -2.4)  # atrás de quem pesca, fora da vista do mar
 	no.add_child(placa)
 	var poste := BoxMesh.new()
 	poste.size = Vector3(0.07, 1.2, 0.07)

@@ -122,6 +122,16 @@ func ao_inaugurar() -> void:
 	pass
 
 
+## O boneco do cargo com o uniforme da casa ("" = o de sempre, vestido pelo Funcionario.montar_corpo).
+func modelo_da_equipe(_funcao: String, _sexo: String) -> String:
+	return ""
+
+
+## Que elenco de freguês entra aqui (assets/personagens/cliente_<tipo>_N): na areia, todo mundo de roupa de praia.
+func visual_do_cliente(tipo: String) -> String:
+	return tipo
+
+
 # O dia sem o jogador (DiaUnidade chama, com os campos da unidade no Jogo). `ctx`: {id, u, r, plano, rng, gerente, ordens,
 # lid, adm, org, lugar}. O que se decide uma vez por dia vai pro `plano`; o que acontece vai pro `r`.
 

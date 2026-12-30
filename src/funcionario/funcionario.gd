@@ -101,6 +101,9 @@ var _corpo: Node3D
 
 ## O boneco vestido (boné da cor dele, farda do cargo). Também serve pro retrato da carta.
 static func montar_corpo(d: Dictionary) -> Node3D:
+	var da_casa := Negocio.atual().modelo_da_equipe(str(d["funcao"]), str(d.get("sexo", "")))
+	if da_casa != "":  # uniforme próprio, já vestido no modelo
+		return Visuais.modelo("personagem", da_casa, "", Vector3(0.6, 1.6, 0.6))
 	var corpo := Visuais.modelo("personagem", Jogo.modelo_funcionario(str(d["funcao"]), str(d.get("sexo", ""))), "", Vector3(0.6, 1.6, 0.6),
 		{"forma": "capsula", "cor": Color("#FFF1D6")})
 	match str(d["funcao"]):
@@ -1212,7 +1215,13 @@ func _fazer_lanche() -> Dictionary:
 # --- Andando pela cozinha -----------------------------------------------------------
 
 func _ponto_chapa() -> Vector3:
-	return _no_chao(loja.ponto_da_peca(loja.chapa, "ponto_uso_2")) if loja.chapa != null else _ponto_de(loja.onde_abastece())
+	if loja.chapa != null:
+		return _no_chao(loja.ponto_da_peca(loja.chapa, "ponto_uso_2"))
+	var bar := str(dados.get("funcao", "")) == "bartender"
+	for id: String in loja.estacoes:  # o bartender espera no bar; o cozinheiro, no fogo
+		if (id == "bar_praia") == bar:
+			return _ponto_de(loja.estacoes[id])
+	return _ponto_de(loja.onde_abastece())
 
 
 ## Onde ficar pra usar a peça: o Empty ponto_uso dela, ou na frente.

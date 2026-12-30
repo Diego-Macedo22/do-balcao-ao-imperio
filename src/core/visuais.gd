@@ -20,6 +20,7 @@ const CAMINHOS := {
 	"kaykit": "res://assets/modelos/kaykit/{id}.gltf",  # KayKit Restaurant Bits (CC0, Kay Lousberg)
 	"personagem": "res://assets/personagens/{id}.glb",
 	"personagem_sentado": "res://assets/modelos/personagens/{id}_sentado.glb",  # da Marin: pose sentada + "comendo"
+	"cidade": "res://assets/modelos/cidade/{id}.glb",
 	"icone": "res://assets/ui/icones/{id}.svg",
 	"sfx": "res://assets/audio/sfx/{id}.wav",
 	"musica": "res://assets/audio/musica/{id}.ogg",

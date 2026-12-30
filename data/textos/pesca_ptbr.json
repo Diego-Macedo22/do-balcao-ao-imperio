@@ -79,5 +79,7 @@
  "acao_ver_gelo": "Caixa de gelo ({n}/{m})",
  "acao_sem_peixe": "!Sem peixe na caixa de gelo",
  "acao_limpar_peixe": "Limpar {p}",
- "peixe_rendeu": "Rendeu {n} {ing}, bem fresco: gorjeta melhor nos próximos pratos."
+ "peixe_rendeu": "Rendeu {n} {ing}, bem fresco: gorjeta melhor nos próximos pratos.",
+ "evo_a_pescar": "Pescar",
+ "evo_a_limpar_peixe": "Limpar peixe"
 }

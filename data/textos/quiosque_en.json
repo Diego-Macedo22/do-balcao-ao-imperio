@@ -115,5 +115,6 @@
  "vaga_abre_bartender": "The kiosk has a single bar.",
  "vaga_abre_auxiliar": "The kiosk fits one assistant.",
  "hist_cargo_bartender": "became a bartender",
- "hist_cargo_auxiliar": "became a kitchen assistant"
+ "hist_cargo_auxiliar": "became a kitchen assistant",
+ "unidade_filial_quiosque": "Maravela Kiosk"
 }

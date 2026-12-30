@@ -13,6 +13,7 @@ var gente: Array[Pessoa] = []
 var _rng := RandomNumberGenerator.new()
 var _q := 0
 var _modelos: Array = []  # adultos em uso (poucos no celular: cada modelo é um draw call de perto)
+var _banhistas: Array = []  # de roupa de praia
 var _criancas: Array = []
 var _papo := 0.0
 var _zebra_larga := []  # [travessia, segundos]: o resto do grupo ainda está passando
@@ -29,8 +30,12 @@ func definir_modelos(adultos: int) -> void:
 	MalhasVida.fichas()
 	_modelos = []
 	_criancas = []
+	_banhistas = []
 	for id: String in MalhasVida.gente:
-		if float(MalhasVida.gente[id]["altura"]) < 1.1:
+		if MalhasVida.gente[id].get("praia", false):
+			if _banhistas.size() < adultos:
+				_banhistas.append(id)
+		elif float(MalhasVida.gente[id]["altura"]) < 1.1:
 			_criancas.append(id)
 		elif _modelos.size() < adultos and float(MalhasVida.gente[id]["altura"]) > 1.3:
 			_modelos.append(id)
@@ -78,18 +83,19 @@ func _nascer(raio: float, primeira: bool) -> void:
 	var d := q.distance_to(vida.olho)
 	if d > raio or d < (5.0 if primeira else 26.0) or vida.no_lote(q) or (not primeira and vida.na_vista(q, 2.0)):
 		return
-	var p := _formar(q)
+	var p := _formar(q, Vias.p_tipo[i] == Vias.AREIA)
 	_no_passeio(p, i, 1 if _rng.randf() < 0.5 else -1, s)
-	p.banhista = Vias.p_tipo[i] == Vias.AREIA
 	for f in p.grupo:
 		f.pos = _lugar_no_grupo(p, f)
 		f.giro = p.giro
 
 
-func nova(modelo := "", crianca := false) -> Pessoa:
+func nova(modelo := "", crianca := false, praia := false) -> Pessoa:
 	var p := Pessoa.new()
-	p.modelo = modelo if modelo != "" else str((_criancas if crianca else _modelos)[_rng.randi() % (_criancas if crianca else _modelos).size()])
+	var elenco := _criancas if crianca else (_banhistas if praia else _modelos)
+	p.modelo = modelo if modelo != "" else str(elenco[_rng.randi() % elenco.size()])
 	p.crianca = MalhasVida.crianca(p.modelo)
+	p.banhista = praia or MalhasVida.gente.get(p.modelo, {}).get("praia", false)
 	p.linha = int(MalhasVida.linha.get(p.modelo, 0))
 	p.escala = _rng.randf_range(0.96, 1.05)
 	p.vel = _rng.randf_range(1.0, 1.5)
@@ -100,21 +106,21 @@ func nova(modelo := "", crianca := false) -> Pessoa:
 
 
 ## Alguém novo na rua: sozinho, de dupla, em família ou com o cachorro.
-func _formar(onde: Vector2) -> Pessoa:
-	var p := nova()
+func _formar(onde: Vector2, praia := false) -> Pessoa:
+	var p := nova("", false, praia)
 	p.pos = onde
 	p.y = vida.altura(onde)
 	var n := _rng.randf()
 	if n < 0.18:
-		_juntar(p, nova(), Vector2(-0.62, 0.0))
+		_juntar(p, nova("", false, praia), Vector2(-0.62, 0.0))
 	elif n < 0.27:
 		var filho := nova("", true)
 		_juntar(p, filho, Vector2(-0.5, 0.05))
 		if _rng.randf() < 0.45:
-			_juntar(p, nova(), Vector2(-1.0, 0.0))
+			_juntar(p, nova("", false, praia), Vector2(-1.0, 0.0))
 	elif n < 0.31:
-		_juntar(p, nova(), Vector2(-0.62, 0.0))
-		_juntar(p, nova(), Vector2(-0.3, 0.75))
+		_juntar(p, nova("", false, praia), Vector2(-0.62, 0.0))
+		_juntar(p, nova("", false, praia), Vector2(-0.3, 0.75))
 	elif n < 0.43:
 		vida.bichos.dar_cachorro(p)
 	return p

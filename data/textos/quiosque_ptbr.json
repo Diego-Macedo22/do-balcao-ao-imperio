@@ -115,5 +115,6 @@
  "vaga_abre_bartender": "O quiosque tem um bar só.",
  "vaga_abre_auxiliar": "O quiosque comporta um auxiliar.",
  "hist_cargo_bartender": "virou bartender",
- "hist_cargo_auxiliar": "virou auxiliar de cozinha"
+ "hist_cargo_auxiliar": "virou auxiliar de cozinha",
+ "unidade_filial_quiosque": "Quiosque Maravela"
 }

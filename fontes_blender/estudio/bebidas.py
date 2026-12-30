@@ -261,6 +261,26 @@ def xarope_guarana(): xarope("xarope_guarana", "guarana", "#3F8A4A")
 def xarope_limao(): xarope("xarope_limao", "limao", "#4E8F3C")
 
 
+def garrafa_acerola():
+    m = produto("garrafa_acerola", acab={"vidro": ("#C62A2E", 0, .12, None)})
+    m.torno("vidro", [(0, 0), (.019, 0), (.022, .004), (.022, .078), (.019, .092), (.009, .106), (.008, .124)], lados=20, lim=45, cor="#C62A2E")
+    m.torno("atlas", [(.0225, .026), (.0225, .064)], lados=20, cor=CREME, lim=60)
+    m.torno("atlas", [(.0095, .120), (.0105, .122), (.0105, .136), (.009, .139), (0, .139)], lados=14, cor="#4C9F70", lim=50)
+    for x, y in ((-.006, .042), (.006, .047), (0, .036)):
+        disco(m, x, y, .0195, .0052, "#D8322F", .004)
+    return m.exportar()
+
+
+def garrafa_agua_gas():
+    m = produto("garrafa_agua_gas", acab={"agua": ("#A9DDEC", 0, .10, None)})
+    m.torno("agua", [(0, 0), (.018, 0), (.022, .006), (.0205, .020), (.022, .034), (.022, .080), (.018, .096), (.009, .110), (.008, .122)], lados=20, lim=45, cor="#A9DDEC")
+    m.torno("atlas", [(.0225, .044), (.0225, .072)], lados=20, cor="#2BA6A0", lim=60)
+    m.torno("atlas", [(.0095, .118), (.0105, .120), (.0105, .133), (.009, .136), (0, .136)], lados=14, cor="#3E7FB0", lim=50)
+    for x, y, r in ((-.007, .054, .0032), (.002, .061, .0042), (.008, .052, .0026)):
+        disco(m, x, y, .020, r, "#FFF8EC", .003)
+    return m.exportar()
+
+
 def galao_agua():
     m = produto("galao_agua", acab={"agua": ("#8FCBE6", 0, .15, None)})
     m.torno("agua", [(0, 0), (.055, 0), (.066, .008), (.066, .045), (.062, .050), (.066, .055), (.066, .090), (.062, .095), (.066, .100), (.066, .125), (.055, .148), (.026, .165), (.024, .180)], lados=24, lim=45,
@@ -416,7 +436,7 @@ def quadro_especial():
 
 
 if __name__ == "__main__":
-    todos = ["maquina_refrigerante", "refresqueira", "copo", "xarope_cola", "xarope_laranja", "xarope_guarana", "xarope_limao", "galao_agua", "polpa_laranja",
+    todos = ["maquina_refrigerante", "refresqueira", "copo", "xarope_cola", "xarope_laranja", "xarope_guarana", "xarope_limao", "galao_agua", "garrafa_acerola", "garrafa_agua_gas", "polpa_laranja",
              "polpa_uva", "polpa_maracuja", "cafe_grao", "base_milkshake", "cartela_ovos", "casca_ovo", "quadro_especial"]
     for id in sys.argv[1:] or todos:
         globals()[id]()

@@ -3194,7 +3194,7 @@ func _teste_mao_fantasma() -> void:
 	ModoTeste.encher()
 	loja._proximo_cliente = 9999.0
 	var vistos := {}
-	for id in Dados.mundo["receitas"]:
+	for id in Dados.receitas_do_ramo("lanchonete"):
 		var est: EstacaoChef = loja.estacoes[PratosChef.estacao_da_receita(id)]
 		var novos: Array = (Dados.mundo["receitas"][id]["passos"] as Array).filter(func(p): return not vistos.has(p))
 		if novos.is_empty():
@@ -3243,7 +3243,7 @@ func _teste_mao_fantasma() -> void:
 func _teste_mundo_dados() -> void:
 	print("Cozinhas do Mundo: dados, liberação e cardápio")
 	Jogo.novo_jogo("mina")
-	var receitas: Dictionary = Dados.mundo["receitas"]
+	var receitas: Dictionary = Dados.receitas_do_ramo("lanchonete")
 	var ramo := Dados.ramo("lanchonete")
 	checar(receitas.size() == 52, "%d pratos novos" % receitas.size())
 	for id in receitas:
@@ -3320,7 +3320,7 @@ func _mundo_na_estacao(id_est: String) -> void:
 	var ramo := Dados.ramo("lanchonete")
 	var est: EstacaoChef = loja.estacoes[id_est]
 	var j := loja.jogador
-	var ids: Array = Dados.mundo["receitas"].keys().filter(func(i): return Dados.mundo["receitas"][i]["estacao"] == id_est)
+	var ids: Array = Dados.receitas_do_ramo("lanchonete").keys().filter(func(i): return Dados.mundo["receitas"][i]["estacao"] == id_est)
 	checar(ids.all(func(i): return loja.receitas_possiveis().has(i)), "%d pratos no cardápio" % ids.size())
 	for id in ids:
 		var sem: Array = []
@@ -3431,7 +3431,7 @@ func _teste_mundo_sem_nada() -> void:
 	ModoTeste.equipar(loja)
 	ModoTeste.encher()
 	loja._proximo_cliente = 9999.0
-	for id in Dados.mundo["receitas"]:
+	for id in Dados.receitas_do_ramo("lanchonete"):
 		var r: Dictionary = Dados.mundo["receitas"][id]
 		var tira: Array = r.get("tirar", [])
 		if tira.is_empty():

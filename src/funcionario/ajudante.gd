@@ -883,7 +883,7 @@ func posto() -> Vector3:
 				return posto_ao_lado(_lado_salao(j, 1.1), j.global_basis.x)
 		"gerente":
 			return _no_chao(loja.ponto_pedido + loja.frente_balcao * 1.6 + loja.frente_balcao.cross(Vector3.UP) * 1.4)
-		"zelador":
+		"zelador", "auxiliar":
 			if loja.suporte_vassoura != null and is_instance_valid(loja.suporte_vassoura):
 				return posto_ao_lado(_no_chao(loja.ponto_da_peca(loja.suporte_vassoura, "ponto_uso")), loja.suporte_vassoura.global_basis.x)
 	return posto_ao_lado(_no_chao(loja.ponto_pedido + loja.frente_balcao * 2.5), lado)

@@ -17,7 +17,7 @@
   "evo_estagio_ponto": "Local nuevo",
   "evo_estagio_bairro": "Querido del barrio",
   "evo_estagio_referencia": "Referencia de la zona",
-  "evo_estagio_cidade": "Destacado de la ciudad",
+  "evo_estagio_cidade": "Destacado de Maravela",
   "evo_estagio_marca": "Gran marca",
   "evo_estagio_imperio": "Leyenda del imperio",
   "evo_estagio_novo": "Nuevo título: {nome}",
@@ -84,7 +84,7 @@
   "projeto_transportadora_feito": "La flota está en la calle: comprar salió más barato.",
   "projeto_fidelidade_feito": "Club abierto: la clientela ahora tiene tarjeta.",
   "porte_imperial": "Imperial",
-  "porte_imperial_desc": "Cuatro pisos, azotea y la fachada más famosa de la ciudad. Solo con un equipo grande y afilado.",
+  "porte_imperial_desc": "Cuatro pisos, azotea y la fachada más famosa de Maravela. Solo con un equipo grande y afilado.",
   "porte_tec_torre": "Torre Tech",
   "porte_tec_torre_desc": "Tres pisos de tecnología. Toda la ciudad viene aquí a ver la novedad.",
   "porte_geek_torre": "Torre Geek",
@@ -204,7 +204,7 @@
   "evo_e_mesa_cativa": "Mesa reservada",
   "evo_e_fornecedor_da_casa": "Proveedor de la casa",
   "evo_e_turno_animado": "Turno animado",
-  "evo_e_lenda_da_cidade": "Leyenda de la ciudad",
+  "evo_e_lenda_da_cidade": "Leyenda de Maravela",
   "evo_e_mao_de_ouro": "Mano de oro",
   "evo_e_escola_da_casa": "Escuela de la casa"
 }

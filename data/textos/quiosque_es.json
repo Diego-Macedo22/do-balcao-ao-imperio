@@ -115,5 +115,6 @@
  "vaga_abre_bartender": "El chiringuito tiene un solo bar.",
  "vaga_abre_auxiliar": "El chiringuito admite un auxiliar.",
  "hist_cargo_bartender": "pasó a ser bartender",
- "hist_cargo_auxiliar": "pasó a ser auxiliar de cocina"
+ "hist_cargo_auxiliar": "pasó a ser auxiliar de cocina",
+ "unidade_filial_quiosque": "Quiosco Maravela"
 }

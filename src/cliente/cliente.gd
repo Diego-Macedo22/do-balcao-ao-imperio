@@ -927,7 +927,7 @@ func _sortear_modelo(rng: RandomNumberGenerator) -> String:
 		var da_rua := (loja as Loja).vida.fregueses.modelo_de(self)
 		if da_rua != "":
 			return da_rua
-	var opcoes := modelos_do_tipo(tipo)
+	var opcoes := modelos_do_tipo(Negocio.atual().visual_do_cliente(tipo))
 	return opcoes[rng.randi() % opcoes.size()]
 
 

@@ -79,5 +79,7 @@
  "acao_ver_gelo": "Ice box ({n}/{m})",
  "acao_sem_peixe": "!No fish in the ice box",
  "acao_limpar_peixe": "Clean {p}",
- "peixe_rendeu": "You got {n} {ing}, very fresh: better tips on the next dishes."
+ "peixe_rendeu": "You got {n} {ing}, very fresh: better tips on the next dishes.",
+ "evo_a_pescar": "Fishing",
+ "evo_a_limpar_peixe": "Clean fish"
 }

@@ -1664,7 +1664,7 @@ func _posicionar_funcionario(f: Node3D) -> void:
 		f.global_position = (f as Ajudante).posto()
 		return
 	if chapa == null:
-		f.global_position = (f as Funcionario).posto_ao_lado((f as Funcionario)._ponto_de(onde_abastece()), onde_abastece().global_basis.x)
+		f.global_position = (f as Funcionario).posto_ao_lado((f as Funcionario)._ponto_chapa(), onde_abastece().global_basis.x)
 		return
 	var p := ponto_da_peca(chapa, "ponto_uso_2")
 	p.y = 0.0

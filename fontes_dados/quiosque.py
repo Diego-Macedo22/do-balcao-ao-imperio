@@ -24,8 +24,8 @@ ingredientes = {
     "hortela": ing([BAR], 1, 8, 20, "#4F9A3F", "hortela_ramo", [0.05, 0.03, 0.05]),
     "maracuja": ing([BAR], 1, 20, 14, "#F2B632", "maracuja_metade", [0.07, 0.035, 0.07]),
     "leite_coco_praia": ing([BAR], 2, 24, 12, "#FBF6EA", "leite_coco_garrafinha", [0.045, 0.13, 0.045]),
-    "xarope_acerola": ing([BAR], 2, 18, 20, "#D8322F", "xarope_bordo_garrafa", [0.045, 0.14, 0.045]),
-    "agua_gas": ing([BAR], 1, 14, 20, "#CFEAF5", "agua_gas_garrafa", [0.045, 0.14, 0.045]),
+    "xarope_acerola": ing([BAR], 2, 18, 20, "#D8322F", "garrafa_acerola", [0.045, 0.14, 0.045]),
+    "agua_gas": ing([BAR], 1, 14, 20, "#CFEAF5", "garrafa_agua_gas", [0.045, 0.14, 0.045]),
 }
 
 TRAV = {"m": "travessa_praia", "p": [0, 0, 0]}

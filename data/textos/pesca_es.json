@@ -79,5 +79,7 @@
  "acao_ver_gelo": "Caja de hielo ({n}/{m})",
  "acao_sem_peixe": "!Sin pescado en la caja de hielo",
  "acao_limpar_peixe": "Limpiar {p}",
- "peixe_rendeu": "Rindió {n} {ing}, bien fresco: mejores propinas en los próximos platos."
+ "peixe_rendeu": "Rindió {n} {ing}, bien fresco: mejores propinas en los próximos platos.",
+ "evo_a_pescar": "Pescar",
+ "evo_a_limpar_peixe": "Limpiar pescado"
 }

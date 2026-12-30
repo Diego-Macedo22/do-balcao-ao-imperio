@@ -217,7 +217,7 @@ func _pegou() -> void:
 	var recorde := Pesca.guardar(peixe)
 	var no := Node3D.new()
 	no.add_child(Pesca.modelo(str(peixe["e"])))
-	no.scale = Vector3.ONE * clampf(0.7 + 0.16 * float(peixe["kg"]), 0.8, 2.2)
+	no.scale = Vector3.ONE * clampf(1.5 + 0.24 * float(peixe["kg"]), 1.6, 3.6)
 	no.position = Vector3(0, _agua, 3.0)
 	add_child(no)
 	_respingo(1.3)
@@ -226,13 +226,15 @@ func _pegou() -> void:
 	if not Acesso.calma:
 		tw.parallel().tween_property(no, "rotation:y", TAU, 0.6)
 	recado(Dados.t("pesca_peixe_kg", {"p": Dados.t("peixe_" + str(peixe["e"])), "kg": ("%.2f" % float(peixe["kg"])).replace(".", "," if Dados.idioma != "en" else ".")}) + ("\n★ " + Dados.t("pesca_recorde") if recorde else ""),
-		Vector3(0, 1.62, 0.6), Color("#FFF8EE"), 60, 2.2)
+		Vector3(0, 1.72, 0.6), Color("#FFF8EE"), 105, 2.2)
 	pescou.emit(peixe)
 	fim("perfeito" if recorde else "bom", 2.0)
 
 
 func andar(delta: float) -> void:
 	_desenhar_linha()
+	_boia.scale = Vector3.ONE * (1.6 + 0.22 * _boia.position.z)  # de longe ela cresce: tem que dar pra ler a mordida
+	_placar.pixel_size = 0.0022 + 0.0005 * maxf(_boia.position.z, 0.0)
 	match _fase:
 		"lancar":
 			_boia.position = _na_ponta() + Vector3(0, -0.35, 0)
@@ -253,7 +255,7 @@ func andar(delta: float) -> void:
 				_mordeu()
 		"fisgar":
 			_janela -= delta
-			_boia.position = Vector3(0, _agua - 0.22, _longe())
+			_boia.position = Vector3(0, _agua - 0.34, _longe())
 			_placar.text = "!"
 			_placar.modulate = Mira.COR_PERFEITO.lightened(0.3)
 			_placar.position = _boia.position + Vector3(0, 0.75, 0)

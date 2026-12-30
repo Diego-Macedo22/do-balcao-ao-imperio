@@ -298,5 +298,137 @@
    "#D4946B",
    "#545473"
   ]
+ },
+ "cliente_praia": {
+  "altura": 1.48,
+  "quadril": 0.35,
+  "cores": [
+   "#E38A61",
+   "#E08A61",
+   "#E08A61",
+   "#545473"
+  ],
+  "praia": true
+ },
+ "cliente_praia_2": {
+  "altura": 1.35,
+  "quadril": 0.35,
+  "cores": [
+   "#A65C40",
+   "#A35C42",
+   "#A35C42",
+   "#36363B"
+  ],
+  "praia": true
+ },
+ "cliente_praia_3": {
+  "altura": 1.46,
+  "quadril": 0.35,
+  "cores": [
+   "#E8B08A",
+   "#FFF7ED",
+   "#E8B08A",
+   "#B56645"
+  ],
+  "praia": true
+ },
+ "cliente_praia_4": {
+  "altura": 1.33,
+  "quadril": 0.35,
+  "cores": [
+   "#D18F66",
+   "#E8B08A",
+   "#2E70B0",
+   "#E8B08C"
+  ],
+  "praia": true
+ },
+ "cliente_praia_5": {
+  "altura": 1.35,
+  "quadril": 0.35,
+  "cores": [
+   "#915940",
+   "#FAE3B0",
+   "#E8B08A",
+   "#E8B08A"
+  ],
+  "praia": true
+ },
+ "cliente_praia_6": {
+  "altura": 1.48,
+  "quadril": 0.35,
+  "cores": [
+   "#E38A61",
+   "#FF7A59",
+   "#E8CC85",
+   "#E8CC85"
+  ],
+  "praia": true
+ },
+ "cliente_praia_7": {
+  "altura": 1.43,
+  "quadril": 0.35,
+  "cores": [
+   "#36363B",
+   "#A85E40",
+   "#A85E40",
+   "#A65C40"
+  ],
+  "praia": true
+ },
+ "cliente_praia_8": {
+  "altura": 1.36,
+  "quadril": 0.35,
+  "cores": [
+   "#E8B08A",
+   "#FFF7ED",
+   "#2BA6A1",
+   "#875442"
+  ],
+  "praia": true
+ },
+ "cliente_praia_9": {
+  "altura": 1.48,
+  "quadril": 0.35,
+  "cores": [
+   "#E8B08A",
+   "#C73D5C",
+   "#E8B08A",
+   "#E8CC85"
+  ],
+  "praia": true
+ },
+ "cliente_praia_10": {
+  "altura": 1.35,
+  "quadril": 0.35,
+  "cores": [
+   "#E38A61",
+   "#E08A61",
+   "#E08A61",
+   "#36363B"
+  ],
+  "praia": true
+ },
+ "cliente_praia_11": {
+  "altura": 1.44,
+  "quadril": 0.35,
+  "cores": [
+   "#36363B",
+   "#FFF7ED",
+   "#FFF7ED",
+   "#42424A"
+  ],
+  "praia": true
+ },
+ "cliente_praia_12": {
+  "altura": 1.45,
+  "quadril": 0.35,
+  "cores": [
+   "#E8B08A",
+   "#E8B08A",
+   "#E8B08A",
+   "#B56645"
+  ],
+  "praia": true
  }
 }

@@ -20,7 +20,7 @@ var _linha: MeshInstance3D
 
 
 func centro() -> Vector3:
-	return Vector3(0.06, movel.tamanho.y, 0.04)
+	return Vector3(0.24, movel.tamanho.y, 0.04)
 
 
 func plano() -> float:

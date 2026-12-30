@@ -221,7 +221,7 @@ func levantar(a: Dictionary, pra_loja := false) -> void:
 		p.ri = 0
 		p.depois = "volta"
 		p.estado = Pessoa.ROTA
-		p.banhista = not pra_loja
+		p.banhista = MalhasVida.gente[p.modelo].get("praia", false) or not pra_loja
 		p.falou = 20.0
 		vida.povo.gente.append(p)
 	if a["cao"] != null and not a["gente"].is_empty():
@@ -243,7 +243,7 @@ func _la(a: Dictionary, x: float, z: float) -> Vector2:
 
 
 func _alguem(a: Dictionary, onde: Vector2, giro: float, crianca := false, modelo := "") -> Pessoa:
-	var p := vida.povo.nova(modelo, crianca)
+	var p := vida.povo.nova(modelo, crianca, periodo() != "noite")
 	vida.povo.gente.erase(p)
 	p.estado = Pessoa.CENA
 	p.banhista = true

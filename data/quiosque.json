@@ -272,7 +272,7 @@
    "custo_caixa": 18,
    "unidades_caixa": 20,
    "cor": "#D8322F",
-   "modelo": "xarope_bordo_garrafa",
+   "modelo": "garrafa_acerola",
    "tam": [
     0.045,
     0.14,
@@ -288,7 +288,7 @@
    "custo_caixa": 14,
    "unidades_caixa": 20,
    "cor": "#CFEAF5",
-   "modelo": "agua_gas_garrafa",
+   "modelo": "garrafa_agua_gas",
    "tam": [
     0.045,
     0.14,

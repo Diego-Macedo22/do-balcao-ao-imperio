@@ -46,7 +46,7 @@ def pose(g, anim, t):
     return [mundo(i) for i in range(len(loc))]
 
 
-def pessoa(caminho):
+def pessoa(caminho, pintada=False):
     g = Glb(caminho)
     nomes = [n.get("name", "") for n in g.j["nodes"]]
     M = pose(g, "idle", 0.0)
@@ -78,10 +78,44 @@ def pessoa(caminho):
                 if nome in nomes:
                     eixo[membro == m] = M[nomes.index(nome)][[1, 2], 3] * ESCALA * [1, -1]
             I = g.ler(p["indices"]).reshape(-1)
-            partes.append(dict(P=Pw[I] * VIRA * ESCALA, N=Nw[I] * VIRA, C=cor[I], UV=np.c_[membro, np.zeros(len(P))][I], UV2=eixo[I]))
+            partes.append(dict(P=Pw[I] * VIRA * ESCALA, N=Nw[I] * VIRA, C=cor[I], UV=np.c_[membro, np.zeros(len(P))][I], UV2=eixo[I]) | ({"T": UV[I]} if pintada else {}))
     m = {k: np.concatenate([p[k] for p in partes]) for k in partes[0]}
+    if pintada:
+        m = repartir({k: v for k, v in m.items() if k != "T"}, img, m["T"])
     m["P"][:, 1] -= m["P"][:, 1].min()
     return m
+
+
+def repartir(m, img, uvs, vezes=2):
+    """Parte os triângulos que cruzam a borda de uma roupa pintada: a cor vai no vértice e a borda tem que aparecer."""
+    def cor(uv):
+        px = np.clip((uv * [img.shape[1], img.shape[0]]).astype(int), 0, [img.shape[1] - 1, img.shape[0] - 1])
+        return img[px[..., 1], px[..., 0]]
+    T = {k: v.reshape(-1, 3, v.shape[-1]) for k, v in m.items() } | {"T": uvs.reshape(-1, 3, 2)}
+    pronto = []
+    for passo in range(vezes + 1):
+        t = T["T"]
+        meio = [(t[:, a] + t[:, b]) / 2 for a, b in ((0, 1), (1, 2), (2, 0))]
+        am = np.stack([cor(q) for q in (t.mean(1), *meio, *[t[:, k] * .8 + t.mean(1) * .2 for k in range(3)])], 1)
+        lado = np.linalg.norm(T["P"][:, 0] - T["P"][:, 1], axis=1).clip(np.linalg.norm(T["P"][:, 1] - T["P"][:, 2], axis=1))
+        parte = (np.abs(am - am[:, :1]).max((1, 2)) > .16) & (lado > .07) & (passo < vezes) & (T["UV"][:, 0, 0] < 4.5)
+        fica = {k: v[~parte] for k, v in T.items()}
+        corpo = fica["UV"][:, 0, 0] < 4.5  # a cabeça fica com a cor (e o degradê) de sempre
+        fica["C"] = np.where(corpo[:, None, None], np.repeat(np.median(am[~parte], axis=1)[:, None], 3, 1), fica["C"])
+        pronto.append(fica)
+        novo = {}
+        for k, v in T.items():
+            a, b, c = (v[parte][:, i] for i in range(3))
+            if k in ("UV", "UV2"):
+                ab, bc, ca = a, b, c
+            else:
+                ab, bc, ca = (a + b) / 2, (b + c) / 2, (c + a) / 2
+            novo[k] = np.concatenate([np.stack(q, 1) for q in ((a, ab, ca), (ab, b, bc), (ca, bc, c), (ab, bc, ca))])
+        T = novo
+        if not len(T["P"]):
+            break
+    r = {k: np.concatenate([q[k] for q in pronto]) for k in ("P", "N", "C", "UV", "UV2")}
+    return {k: v.reshape(-1, v.shape[-1]) for k, v in r.items()}
 
 
 def dominante(m, filtro, fora=()):
@@ -186,14 +220,15 @@ def boneco_de_longe():
 if __name__ == "__main__":
     malhas, ficha = {}, {}
     arqs = [a for a in (RAIZ / "assets/personagens").glob("cliente_normal*.glb") if re.fullmatch(r"cliente_normal(_\d+)?", a.stem)]
-    for a in sorted(arqs, key=lambda a: int((re.findall(r"\d+", a.stem) or [1])[0])):
-        m = pessoa(a)
+    praia = [RAIZ / f"assets/personagens/cliente_praia{s}.glb" for s in ("", *[f"_{i}" for i in range(2, 13)])]  # banhistas.py
+    for a in sorted(arqs, key=lambda a: int((re.findall(r"\d+", a.stem) or [1])[0])) + praia:
+        m = pessoa(a, a in praia)
         malhas[a.stem] = m
         mb = m["UV"][:, 0]
         pele = dominante(m, (mb == 5) & (m["N"][:, 2] < -.5))
         roupa = [dominante(m, mb == 0), dominante(m, mb == 1 if (mb == 1).any() else mb == 2)]
         cabelo = dominante(m, (mb == 5) & (m["N"][:, 2] > .2), [pele])
-        ficha[a.stem] = {"altura": round(float(m["P"][:, 1].max()), 2), "quadril": round(float(m["UV2"][np.round(m["UV"][:, 0]) == 1][0, 0]), 2), "cores": [hexa(c) for c in (pele, *roupa, cabelo)]}
+        ficha[a.stem] = {"altura": round(float(m["P"][:, 1].max()), 2), "quadril": round(float(m["UV2"][np.round(m["UV"][:, 0]) == 1][0, 0]), 2), "cores": [hexa(c) for c in (pele, *roupa, cabelo)]} | ({"praia": True} if a in praia else {})
     malhas["longe"] = boneco_de_longe()
     malhas["cachorro"] = bicho("cachorro", {"atlas": 420, "cabeca": 520, "rabo": 60}, .17, (.85, .60, .33))
     malhas["gato"] = bicho("gato", {"atlas": 380, "cabeca": 460, "rabo": 90}, .11, (.88, .55, .27))

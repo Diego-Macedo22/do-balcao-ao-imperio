@@ -8,6 +8,16 @@ func criar_loja() -> Loja:
 	return LojaQuiosque.new()
 
 
+## Uniforme de praia por cargo (fontes_blender/vida/banhistas.py).
+func modelo_da_equipe(funcao: String, sexo: String) -> String:
+	var id := "praia_%s_%s" % [funcao, sexo if sexo in ["f", "m"] else ("f" if hash(funcao) % 2 == 0 else "m")]
+	return id if Visuais.existe("personagem", id) else ""
+
+
+func visual_do_cliente(_tipo: String) -> String:
+	return "praia"
+
+
 func cargos_do_salao() -> Array:
 	return ["cozinheiro", "bartender", "atendente", "garcom"]
 

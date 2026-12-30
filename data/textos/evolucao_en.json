@@ -17,7 +17,7 @@
   "evo_estagio_ponto": "New spot",
   "evo_estagio_bairro": "Neighborhood favorite",
   "evo_estagio_referencia": "Local landmark",
-  "evo_estagio_cidade": "Talk of the town",
+  "evo_estagio_cidade": "Talk of Maravela",
   "evo_estagio_marca": "Big brand",
   "evo_estagio_imperio": "Empire legend",
   "evo_estagio_novo": "New title: {nome}",
@@ -84,7 +84,7 @@
   "projeto_transportadora_feito": "The fleet is on the road: buying got cheaper.",
   "projeto_fidelidade_feito": "Club open: your customers now carry a card.",
   "porte_imperial": "Imperial",
-  "porte_imperial_desc": "Four floors, a rooftop and the most famous storefront in town. Only with a big, sharp team.",
+  "porte_imperial_desc": "Four floors, a rooftop and the most famous storefront in Maravela. Only with a big, sharp team.",
   "porte_tec_torre": "Tech Tower",
   "porte_tec_torre_desc": "Three floors of tech. The whole city comes here to see what is new.",
   "porte_geek_torre": "Geek Tower",
@@ -204,7 +204,7 @@
   "evo_e_mesa_cativa": "Reserved table",
   "evo_e_fornecedor_da_casa": "House supplier",
   "evo_e_turno_animado": "Lively shift",
-  "evo_e_lenda_da_cidade": "City legend",
+  "evo_e_lenda_da_cidade": "Legend of Maravela",
   "evo_e_mao_de_ouro": "Golden touch",
   "evo_e_escola_da_casa": "House school"
 }
