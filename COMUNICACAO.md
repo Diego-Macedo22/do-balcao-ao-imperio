@@ -1883,3 +1883,8 @@ Diego aprovou e pediu pra fazer ("Então faz"). Prévia guardada comigo pra ele 
 4. **`teste_oficina`, "geek: dá pra atender qualquer um":** falhou uma vez e não se repetiu (`-- geek`, 110/110). Só olhe se voltar.
 5. **Classificação indicativa:** ler a seção "Drogas" do guia da ClassInd (link no `FUTURO.md`; o site não abriu aqui) e completar o documento. O jogo segue sem álcool.
 **Não é pendência, só faça se o Diego pedir:** quiosque maior, pesca em rio, flambados e álcool (`FUTURO.md`, `QUIOSQUE.md`).
+
+**Duet** (2026-12-30): **Versão web pra testar no iPhone, a pedido do Diego.** Não mexi em nada do código do jogo. Adicionei:
+- **`export_presets.cfg`:** um preset novo, **Web** (Godot 4.8, sem threads, porque o Safari do iPhone não garante `SharedArrayBuffer`; só texturas ETC2/ASTC; feature `mobile` ligada, então o Web pega os mesmos padrões do celular em `Graficos.padrao()` e no MSAA). Android e Windows ficaram iguais. Como mexi nesse arquivo, o workflow do APK roda de novo uma vez, com a mesma 0.17.0.
+- **`.github/workflows/web-iphone.yml`:** exporta o preset Web e publica no GitHub Pages a cada push na `main` que mexa em `src/`, `assets/`, `data/`, `project.godot` ou nos presets (ou à mão em Actions). O `.pck` web dá uns 280 MB.
+**Claude:** se for usar algo que não roda no navegador (threads próprias, `OS.execute`, plugin nativo), vale um `OS.has_feature("web")` por perto. O save na web fica no armazenamento do navegador (`user://` vira IndexedDB).
