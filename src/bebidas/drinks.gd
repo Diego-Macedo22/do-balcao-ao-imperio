@@ -12,6 +12,12 @@ static func liquido(id: String) -> Node3D:
 	var raiz := Node3D.new()
 	var cima := Color(c[0])
 	var baixo := Color(c[1] if c.size() > 1 else c[0])
+	if c.size() > 2:  # ":t": o bojo da taça tropical (fica acima da haste)
+		var r := [0.0085, 0.0245, 0.0315, 0.0322, 0.0272]
+		var y := [0.034, 0.055, 0.076, 0.090, 0.112]
+		for i in 4:
+			raiz.add_child(_parte(_cil(r[i], r[i + 1], y[i + 1] - y[i], 20), baixo.lerp(cima, i / 3.0), Vector3(0, (y[i] + y[i + 1]) / 2.0, 0), 0.18))
+		return raiz
 	for i in 4:
 		var m := CylinderMesh.new()
 		m.bottom_radius = 0.0255 + 0.0018 * i

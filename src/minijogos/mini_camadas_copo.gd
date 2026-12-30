@@ -46,17 +46,23 @@ func comecar() -> void:
 	var copo := PratosMundo.peca(str(cfg["copo"]))
 	copo.position = centro()
 	add_child(copo)
-	var fundo := PratosMundo.peca("liq:%s:%s" % [cfg["cor2"], cfg["cor2"]])
+	var fundo := PratosMundo.peca("liq:%s:%s%s" % [cfg["cor2"], cfg["cor2"], ":t" if cfg["copo"] == "copo_tropical" else ""])
 	fundo.position = centro() + Vector3(0, 0.012, 0)
 	add_child(fundo)
 	_camada = Node3D.new()
 	_camada.position = centro() + Vector3(0, 0.0125, 0)
 	add_child(_camada)
 	var c := CylinderMesh.new()
-	c.top_radius = 0.0292
-	c.bottom_radius = 0.0262
-	c.height = 0.05
-	_camada.add_child(LojaQuiosque._parte(c, Color(str(cfg["cor"])), Vector3(0, 0.025, 0)))
+	if cfg["copo"] == "copo_tropical":
+		_camada.position.y += 0.0325
+		c.top_radius = 0.0335
+		c.bottom_radius = 0.0095
+		c.height = 0.042
+	else:
+		c.top_radius = 0.0292
+		c.bottom_radius = 0.0262
+		c.height = 0.05
+	_camada.add_child(LojaQuiosque._parte(c, Color(str(cfg["cor"])), Vector3(0, c.height / 2.0, 0)))
 	_camada.scale.y = 0.01
 	_garrafa = Node3D.new()
 	var g := PratosMundo.modelo_do_ingrediente(rid(), str(cfg["ing"]))

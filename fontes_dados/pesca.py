@@ -41,7 +41,7 @@ especies = {
 # x, z na cidade; giro: pra onde se arremessa (0 = +Z da cidade)
 locais = {
     T: dict(x=69.0, z=-89.0, nivel=1, quiosque=[6.6, 12.4]),
-    P: dict(x=34.0, z=-88.0, nivel=5, modelo="trapiche"),
+    P: dict(x=54.0, z=-88.0, nivel=5, modelo="trapiche"),
     C: dict(x=132.0, z=-93.5, nivel=8, modelo="costao_pedras"),
 }
 json.dump({

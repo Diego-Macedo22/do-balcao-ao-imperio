@@ -57,9 +57,10 @@ func comecar() -> void:
 	var copo := PratosMundo.peca(str(cfg["copo"]))
 	copo.position = centro()
 	add_child(copo)
-	_liq = PratosMundo.peca("liq:%s:%s" % [cfg["cor"], cfg["cor2"]])
+	_liq = PratosMundo.peca("liq:%s:%s%s" % [cfg["cor"], cfg["cor2"], ":t" if cfg["copo"] == "copo_tropical" else ""])
 	_liq.position = centro() + Vector3(0, 0.012, 0)
-	_liq.scale.y = 0.75
+	if cfg["copo"] != "copo_tropical":
+		_liq.scale.y = 0.75
 	add_child(_liq)
 	_anel = anel(0.03, 0.004, Color("#FFD23F"), 5)
 	add_child(_anel)

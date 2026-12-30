@@ -539,7 +539,7 @@ def tubo_arco(j, pts, raios, cores, lados=8, achata=1.0):
     n = len(pts)
     F = [(k * lados + i, k * lados + (i + 1) % lados, (k + 1) * lados + (i + 1) % lados, (k + 1) * lados + i) for k in range(n - 1) for i in range(lados)]
     F += [tuple(range(lados))[::-1], tuple(range((n - 1) * lados, n * lados))]
-    j.poe(P, F, np.array(C))
+    j.poe(P, [f[::-1] for f in F], np.array(C))  # faces pra fora
 
 
 def arco_camarao(n=9, comp=.09, curva=1.6):
@@ -1157,7 +1157,7 @@ def costao_pedras():
         c = mistura("#8C8379", "#B5ADA2", .5 + .5 * n)
         alto = suave(.3, .85, L[:, 1])[:, None]
         return c * (1 - .25 * alto) + linear("#C9C1B4") * .25 * alto
-    m.grade("pedra", ponto, nu, nv, cor=tom, lim=40)
+    m.grade("pedra", lambda u, v: ponto(1 - u, v), nu, nv, cor=tom, lim=40)  # u invertido: a face olha pra cima
     r = np.random.default_rng(12)
     j = Junta()
     for k in range(14):

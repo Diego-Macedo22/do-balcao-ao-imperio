@@ -46,7 +46,7 @@ def petisco(est, ings, preco, peso, passos, mao, visual, cfg, tirar=(), lugares=
 def drink(ings, preco, peso, passos, cor, cor2, cfg, enfeites, copo="copo_alto", nivel=1, **k):
     r = dict(ramo="quiosque", estacao=BAR, cozinha="bar", drink=True, alcool=False, ingredientes=ings, preco=preco, peso=peso, nivel=nivel, passos=passos, louca=copo,
              base=[ings[0]], mao=["@colher", cor], tirar=[], lugares={}, cor=cor, cor2=cor2, enfeites=enfeites,
-             visual=[{"m": "liq:%s:%s" % (cor, cor2), "p": [0, 0.012, 0]}] + enfeites, cfg=cfg, esconde=1, **k)
+             visual=[{"m": "liq:%s:%s%s" % (cor, cor2, ":t" if copo == "copo_tropical" else ""), "p": [0, 0.012, 0]}] + enfeites, cfg=cfg, esconde=1, **k)
     if "decorar" in passos:
         cfg["decorar"] = {"copo": copo, "cor": cor, "cor2": cor2, "enfeites": enfeites}
     return r

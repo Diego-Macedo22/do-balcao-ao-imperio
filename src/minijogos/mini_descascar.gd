@@ -64,7 +64,7 @@ func _novo() -> void:
 	_bicho.scale = Vector3.ONE * 1.7  # de perto, no tamanho em que a mão trabalha
 	add_child(_bicho)
 	_partes.clear()
-	var v := PratosMundo.peca(str(cfg["modelo"]))
+	var v := Visuais.modelo("produto", str(cfg["modelo"]), "lanchonete", Vector3.ONE * 0.1, {"cru": true})  # com as cascas soltas
 	for nome in PARTES:
 		var no := v.find_child(nome, true, false) as Node3D
 		if no != null:

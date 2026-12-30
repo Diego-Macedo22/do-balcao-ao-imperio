@@ -97,6 +97,7 @@ func comecar() -> void:
 	_boia = Node3D.new()
 	if Visuais.existe("produto", "boia", "pesca"):
 		_boia.add_child(Visuais.modelo("produto", "boia", "pesca", Vector3.ONE * 0.08, {"cru": true}))
+		(_boia.get_child(0) as Node3D).scale *= 2.0
 	else:
 		for a: Array in [[0.0, Color("#FFF8EE")], [0.028, Color("#E4472E")]]:
 			var s := SphereMesh.new()
