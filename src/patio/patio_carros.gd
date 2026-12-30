@@ -60,7 +60,7 @@ var _assinatura := ""
 
 func _ready() -> void:
 	name = "PatioCarros"
-	_rng.randomize()
+	VidaCidade.sortear(_rng, 6)
 	atualizar()
 
 

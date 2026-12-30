@@ -20,7 +20,19 @@ Pesquisa feita em dezembro de 2026. Nada daqui está no jogo. Leis e regras de l
 - **Compra no aplicativo não leva, por si, a 18+.** Não achei regra que diga isso. Ela é declarada como elemento interativo. O que muda é outra coisa: caixas de recompensa paga e sorteada.
 - **ECA Digital** (Lei 15.211/2025, em vigor desde 17/03/2026, com o Decreto 12.880/2026): alcança jogos e lojas de aplicativos com acesso provável de menores. Proíbe caixa de recompensa paga pra esse público, e a autodeclaração não basta pra liberar conteúdo impróprio. [Agência Gov](https://agenciagov.ebc.com.br/noticias/202608/eca-digital-conheca-as-regras-de-protecao-de-criancas-e-adolescentes-no-ambiente-online), [Aos Fatos](https://www.aosfatos.org/noticias/fato-falso-novas-regras-eca-digital/), [Olhar Digital](https://olhardigital.com.br/2026/03/16/internet-e-redes-sociais/eca-digital-comeca-a-valer-na-terca-feira-17-saiba-o-que-muda-nas-redes/)
 
-**O que não consegui confirmar:** qual selo brasileiro sai pra um jogo em que se *prepara e vende* coquetel. O [guia da ClassInd](https://www.gov.br/mj/pt-br/assuntos/seus-direitos/classificacao-1/guia-pratico/classind-guia-pratico-de-audiovisual-3o-ed.pdf) tem uma seção "Drogas" por idade (páginas 26 a 29) e cobre jogos, mas o site do governo não abre no ambiente em que trabalhei. Leia essa seção antes de decidir. Também não achei documento público do IARC sobre álcool simulado: o resultado sai do questionário.
+**O que o guia da ClassInd diz sobre álcool** ("droga lícita"; [4ª edição, 2021](https://www.gov.br/mj/pt-br/assuntos/seus-direitos/classificacao-1/classind-audio-visual-4-edicao-2021.pdf), páginas 37 a 43; a que estava citada aqui era a 3ª):
+
+| Selo | O que leva a ele |
+|---|---|
+| Livre | Consumo moderado ou só insinuado, sem efeito visível. Garrafas à mostra sem ninguém beber também ficam aqui |
+| 10 | Descrever em fala ou texto o consumo |
+| 12 | Mostrar alguém bebendo ou bêbado; personagem que incentiva outro a beber |
+| 14, 16 e 18 | Só tratam de droga ilícita |
+
+- Não há critério pra **vender** ou preparar bebida alcoólica, e a seção não fala de jogos em separado.
+- O agravante "Interação" (página 50) pode subir o selo quando é o jogador quem comete o ato.
+- **Leitura minha, não regra:** servir coquetel com fregueses bebendo na tela tenderia a 12 anos, podendo subir pela interação. Quem decide é o questionário da loja (IARC); não achei documento público dele sobre álcool simulado.
+- "Compras online" e "itens aleatórios pagos" entram como elementos interativos (página 66), à parte da idade.
 
 **Decisão tomada:** o jogo fica sem álcool. Uma classificação mais alta não dispensaria a verificação de idade onde a lei pede, e um botão "sou maior" não serve. O caminho técnico, se mudar de ideia, está em `BEBIDAS.md`.
 
@@ -35,6 +47,6 @@ Pesquisados, não implementados. Como se faz de verdade, pra guiar a versão do 
 
 **Atenção:** flambar usa bebida alcoólica. Depende da mesma decisão acima, ou de um líquido fictício ("essência de fogo") que não a imite.
 
-## Quiosque maior, pesca em rio
+## Pesca em rio, cozinha fechada no quiosque
 
 Ver `QUIOSQUE.md`.

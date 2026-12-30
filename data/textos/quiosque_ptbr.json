@@ -112,8 +112,8 @@
  "pc_dica_auxiliar": "Repõe a cozinha, limpa o peixe, recolhe a louça e cuida da areia.",
  "equipe_mais_bartender": "Mais um bartender: contrate um substituto antes.",
  "equipe_mais_auxiliar": "Mais um auxiliar: contrate um substituto antes.",
- "vaga_abre_bartender": "O quiosque tem um bar só.",
- "vaga_abre_auxiliar": "O quiosque comporta um auxiliar.",
+ "vaga_abre_bartender": "A ala do bar, no computador, abre vaga pra outro bartender.",
+ "vaga_abre_auxiliar": "A ala do bar, no computador, abre vaga pra outro auxiliar.",
  "hist_cargo_bartender": "virou bartender",
  "hist_cargo_auxiliar": "virou auxiliar de cozinha",
  "unidade_filial_quiosque": "Quiosque Maravela",
@@ -121,5 +121,9 @@
  "sistema_praia": "Comprar o ponto do quiosque em Maravela",
  "pesca_lugares": "Lugares de pesca",
  "evo_m_peixes_pescados": "Pescar peixes",
- "evo_m_variedade_quiosque": "Servir petiscos e drinks diferentes"
+ "evo_m_variedade_quiosque": "Servir petiscos e drinks diferentes",
+ "quiosque_ampliar_deck": "Construir o deck com mais 3 mesas (R$ {preco})",
+ "quiosque_ampliar_bar": "Construir a ala do bar: outro bar e mais 2 mesas (R$ {preco})",
+ "quiosque_ampliou_deck": "O deck ficou pronto: mais três mesas de frente pro mar!",
+ "quiosque_ampliou_bar": "A ala do bar ficou pronta: agora cabem dois bartenders!"
 }

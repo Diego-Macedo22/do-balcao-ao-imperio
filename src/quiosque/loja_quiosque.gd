@@ -9,6 +9,9 @@ const LETREIRO := Vector3(0, 3.02, 1.42)
 const AREIA := Color("#F3D9A4")
 const PLANA := Rect2(-9.0, -5.5, 18.0, 15.0)  # onde a areia fica no nível do deck
 const BORDA := 1.6
+const DECK_MESAS := Rect2(-8.5, -0.8, 3.0, 7.7)
+const ALA_DO_BAR := Vector3(7.0, 0, -1.6)
+const COMPUTADOR := [3.95, 0, -3.65]
 
 var cobertura: Node3D
 var _varal: Array = []  # lâmpadas do beiral: OmniLight3D
@@ -39,7 +42,7 @@ func _montar_piso() -> ObjetoLoja:
 	add_child(corpo)
 	var deck := _peca_fixa("loja", "deck", Vector3(0, -0.188, -1.5), Vector3(9.4, 0.2, 5.8), Color("#C99A62"))
 	deck.collision_layer = 0
-	_tabuas(deck)
+	_tabuas(deck, Vector2(9.4, 5.8))
 	return deck
 
 
@@ -69,15 +72,15 @@ static func avental() -> MeshInstance3D:
 
 
 ## As frestas do deck: riscos escuros a cada tábua, uma malha só.
-func _tabuas(deck: Node3D) -> void:
+static func _tabuas(deck: Node3D, tam: Vector2) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	var b := BoxMesh.new()
-	b.size = Vector3(9.4, 0.002, 0.014)
+	b.size = Vector3(tam.x, 0.002, 0.014)
 	mm.mesh = b
-	mm.instance_count = 18
-	for i in 18:
-		mm.set_instance_transform(i, Transform3D(Basis(), Vector3(0, 0.201, -2.9 + 0.32 * (i + 1))))
+	mm.instance_count = int(tam.y / 0.32)
+	for i in mm.instance_count:
+		mm.set_instance_transform(i, Transform3D(Basis(), Vector3(0, 0.201, -tam.y / 2.0 + 0.32 * (i + 1))))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	mmi.material_override = Visuais.material(Color("#8E6538"))
@@ -90,7 +93,9 @@ func _montar_teto() -> void:
 	teto.name = "Teto"
 	teto.visible = false
 	add_child(teto)
-	cobertura = nova_cobertura()
+	cobertura = Node3D.new()
+	cobertura.name = "Coberturas"
+	cobertura.add_child(nova_cobertura())
 	add_child(cobertura)
 	var postes := StaticBody3D.new()
 	for x in [-4.5, 0.0, 4.5]:
@@ -113,6 +118,84 @@ func _montar_teto() -> void:
 		add_child(luz)
 		_luzes_teto.append([luz, null])
 		Graficos.ligar_luz(luz, _luzes_acesas)
+	for i in range(1, int(layout.get("ampliacao", 0)) + 1):
+		_crescer(i)
+
+
+func _crescer(n: int) -> void:
+	if n == 1:
+		add_child(novo_deck())
+	elif n == 2:
+		cobertura.add_child(nova_ala())
+		var postes := StaticBody3D.new()
+		for x in [-1.8, 1.8]:
+			for z in [-2.35, 2.35]:
+				var cs := CollisionShape3D.new()
+				var c := CylinderShape3D.new()
+				c.radius = 0.08
+				c.height = 2.4
+				cs.shape = c
+				cs.position = ALA_DO_BAR + Vector3(x, 1.2, z)
+				postes.add_child(cs)
+		add_child(postes)
+		var luz := OmniLight3D.new()
+		luz.position = ALA_DO_BAR + Vector3(0, 2.1, 0.4)
+		luz.omni_range = 5.0
+		luz.light_color = Color("#FFD29A")
+		add_child(luz)
+		_luzes_teto.append([luz, null])
+		Graficos.ligar_luz(luz, _luzes_acesas)
+
+
+func ampliar() -> bool:
+	var prox := proxima_ampliacao()
+	if prox.is_empty() or Progressao.nivel_de_ampliar() < int(prox.get("nivel", 1)) or not Jogo.gastar(float(prox.get("preco", 0)), "compras"):
+		return false
+	layout["ampliacao"] = int(layout.get("ampliacao", 0)) + 1
+	layout["lote"] = (prox["lote"] as Dictionary).duplicate(true)
+	_crescer(int(layout["ampliacao"]))
+	for p: Dictionary in prox["pecas"]:
+		_por_no_layout(p)
+	reconstruir_navegacao()
+	Visuais.tocar("estrela_charme")
+	Eventos.avisar(Dados.t(str(prox["aviso"])), "bom")
+	Progressao.ganhar("ampliar", 1, str(layout["ampliacao"]))
+	layout_mudou()
+	return true
+
+
+func _por_no_layout(p: Dictionary) -> void:
+	var d := p.duplicate(true)
+	d["gratis"] = true
+	(layout["pecas"] as Array).append(d)
+	colocar_peca(d)
+
+
+func _depois_de_montar() -> void:
+	if pecas.any(func(o): return is_instance_valid(o) and str(Dados.peca(o.id_peca).get("papel", "")) == "computador"):
+		return
+	_por_no_layout({"id": "mesa_computador", "pos": COMPUTADOR})
+	reconstruir_navegacao()
+
+
+static func novo_deck() -> Node3D:
+	var b := BoxMesh.new()
+	b.size = Vector3(DECK_MESAS.size.x, 0.2, DECK_MESAS.size.y)
+	var c := DECK_MESAS.get_center()
+	var raiz := Node3D.new()
+	raiz.name = "DeckMesas"
+	raiz.position = Vector3(c.x, -0.188, c.y)
+	raiz.add_child(_parte(b, Color("#C99A62"), Vector3(0, 0.1, 0)))
+	_tabuas(raiz, DECK_MESAS.size)
+	return raiz
+
+
+static func nova_ala() -> Node3D:
+	var v := nova_cobertura()
+	v.name = "AlaDoBar"
+	v.position = ALA_DO_BAR
+	v.scale *= Vector3(0.4, 0.92, 0.9)
+	return v
 
 
 static func nova_cobertura() -> Node3D:
@@ -179,14 +262,23 @@ static func _parte(malha: Mesh, cor: Color, onde: Vector3) -> MeshInstance3D:
 
 
 ## O quiosque visto por quem está em outra unidade (TerrenosCidade).
-static func por_fora(lote: Node3D) -> void:
+static func por_fora(lote: Node3D, ampliacao := 0) -> void:
 	lote.add_child(avental())
 	lote.add_child(nova_cobertura())
-	for x in [-2.1, 0.0, 2.1]:
+	var mesas := [Vector2(-3.7, 3.1), Vector2(3.7, 3.1), Vector2(-3.7, 5.7)]
+	var balcoes := [-2.1, 0.0, 2.1]
+	if ampliacao >= 1:
+		lote.add_child(novo_deck())
+		mesas.append_array([Vector2(-7.2, 1.2), Vector2(-7.2, 3.6), Vector2(-7.2, 6.0)])
+	if ampliacao >= 2:
+		lote.add_child(nova_ala())
+		mesas.append_array([Vector2(6.6, 3.1), Vector2(6.6, 5.7)])
+		balcoes.append(ALA_DO_BAR.x)
+	for x: float in balcoes:
 		var b := Visuais.modelo("loja", "balcao_bambu", "quiosque", Vector3(2.1, 0.7, 0.8), {"cor": Color("#C9A46A")})
 		b.position.x = x
 		lote.add_child(b)
-	for m: Vector2 in [Vector2(-3.7, 3.1), Vector2(3.7, 3.1), Vector2(-3.7, 5.7)]:
+	for m: Vector2 in mesas:
 		var g := Visuais.modelo("loja", "guarda_sol_palha", "quiosque", Vector3(2.3, 2.3, 2.3), {"cor": Color("#D9B36A")})
 		g.position = Vector3(m.x + 0.75, 0, m.y - 0.1)
 		lote.add_child(g)

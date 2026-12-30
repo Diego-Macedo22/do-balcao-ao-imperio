@@ -11,6 +11,7 @@ Menu → **Demo & Testes** → escolha o negócio (ou "Rede completa"). Dentro d
 | Quero ver | Onde |
 |---|---|
 | Quiosque e pesca | Nível 4 no Império → compre o ponto na praia (computador ou placa) |
+| Deck e ala do bar do quiosque | Demo & Testes → Quiosque → computador → Móveis → Reforma |
 | Qualquer serviço ou minijogo da bancada | Mods → Minijogos |
 | Cada etapa da pizza | Mods → Minijogos (dentro do restaurante) |
 | Freguês com conserto ou usado pra vender | Mods → Pessoas → Cliente da bancada |

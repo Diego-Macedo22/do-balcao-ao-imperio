@@ -112,8 +112,8 @@
  "pc_dica_auxiliar": "Restocks the kitchen, cleans the fish, clears the dishes and tidies the sand.",
  "equipe_mais_bartender": "One more bartender: hire a replacement first.",
  "equipe_mais_auxiliar": "One more assistant: hire a replacement first.",
- "vaga_abre_bartender": "The kiosk has a single bar.",
- "vaga_abre_auxiliar": "The kiosk fits one assistant.",
+ "vaga_abre_bartender": "The bar wing, on the computer, opens a spot for another bartender.",
+ "vaga_abre_auxiliar": "The bar wing, on the computer, opens a spot for another assistant.",
  "hist_cargo_bartender": "became a bartender",
  "hist_cargo_auxiliar": "became a kitchen assistant",
  "unidade_filial_quiosque": "Maravela Kiosk",
@@ -121,5 +121,9 @@
  "sistema_praia": "Buy the beach kiosk spot in Maravela",
  "pesca_lugares": "Fishing spots",
  "evo_m_peixes_pescados": "Catch fish",
- "evo_m_variedade_quiosque": "Serve different snacks and drinks"
+ "evo_m_variedade_quiosque": "Serve different snacks and drinks",
+ "quiosque_ampliar_deck": "Build the deck with 3 more tables (R$ {preco})",
+ "quiosque_ampliar_bar": "Build the bar wing: a second bar and 2 more tables (R$ {preco})",
+ "quiosque_ampliou_deck": "The deck is ready: three more tables facing the sea!",
+ "quiosque_ampliou_bar": "The bar wing is ready: there is room for two bartenders now!"
 }

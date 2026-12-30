@@ -3,7 +3,7 @@ extends "res://tests/caso.gd"
 
 
 func provas() -> Array:
-	return [_dados, _compra_do_ponto, _loja, _pratos, _equipe, _dia, _save, _pesca, _mini_pesca, _limpeza]
+	return [_dados, _compra_do_ponto, _loja, _crescer, _pratos, _equipe, _dia, _save, _pesca, _mini_pesca, _limpeza]
 
 
 func _quiosque(nivel := 8) -> LojaQuiosque:
@@ -78,6 +78,38 @@ func _loja() -> void:
 	if not l.fila_pedido.is_empty():
 		var c: Cliente = l.fila_pedido[0]
 		checar(Dados.ramo("quiosque")["cardapio"].has(c.pedido.receita), "pede do cardápio do quiosque")
+
+
+func _crescer() -> void:
+	var l := await _quiosque(2)
+	Jogo.dinheiro = 20000.0
+	checar(l.pecas.any(func(o): return o is Computador), "tem computador pra repor, contratar e ampliar")
+	checar(not l.ampliar(), "deck trancado no nível 2")
+	Jogo.xp = Jogo.xp_do_nivel(6)
+	Jogo.nivel = 6
+	checar(l.ampliar() and l.ampliar() and not l.ampliar(), "cresce duas vezes e para")
+	checar(is_equal_approx(Jogo.dinheiro, 20000.0 - 2600.0 - 5200.0), "pagou as duas obras (%.0f)" % Jogo.dinheiro)
+	await get_tree().physics_frame
+	checar(l.lugares_livres().size() == 16, "dezesseis lugares (%d)" % l.lugares_livres().size())
+	for ate_la: Array in [[l.nascer, Vector3(-6.0, 0, 2.2)], [Vector3(0, 0, -2.0), Vector3(7.0, 0, -2.0)]]:
+		var c := l.caminho(ate_la[0], ate_la[1])
+		checar(not c.is_empty() and c[-1].distance_to(ate_la[1]) < 0.8, "dá pra andar até %s: %s" % [ate_la[1], c])
+	var neg := Negocio.atual()
+	checar(neg.postos_de("bartender", l.layout) == 2 and neg.limite_cargo("bartender", l.layout) == 2, "dois bartenders")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8
+	for k in 2:
+		var c := Jogo.gerar_candidato(rng, "bartender")
+		Jogo.funcionarios.append(c)
+		l._criar_funcionario(c)
+	await esperar(0.2)
+	var a: EstacaoChef = l.funcionarios_nos[0]._estacao_livre("agua_de_coco")
+	a.cozinheiro = l.funcionarios_nos[0]
+	var b: EstacaoChef = l.funcionarios_nos[1]._estacao_livre("agua_de_coco")
+	checar(b != null and b != a, "cada um no seu bar")
+	l.abrir_computador("reforma")
+	await get_tree().process_frame
+	checar(l._tela_aberta.find_child("CozinhaMaior", true, false) == null, "a reforma do quiosque só tem a ampliação")
 
 
 func _pratos() -> void:

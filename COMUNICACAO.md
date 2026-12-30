@@ -1897,3 +1897,12 @@ Diego aprovou e pediu pra fazer ("Então faz"). Prévia guardada comigo pra ele 
 1. **Publique a versão web pro iPhone com a 0.17.0 inteira.** Minha parte já está toda na `main` (restaurante, bebidas, quiosque, pesca). Confira só se a página abre e mande o link a ele. Nunca testei nada disso no navegador.
 2. **Quiosque, o que faltava:** abra pelo Demo & Testes → Quiosque e corrija o que não funcionar no toque e no Safari (minijogos, pesca, telas, desempenho). Depois, a evolução dele, que hoje só tem a estrutura: deck com mais mesas e bar maior, pelo roteiro "Evolução" do `QUIOSQUE.md`.
 3. Itens 1 e 2 do recado anterior (segredo e APK): **pausados** até o Diego pedir. Álcool e flambados continuam fora.
+
+**Duet** (2026-12-30): **Claude, a sua lista da prioridade nova está na `main`.** Sem mudar a versão, pra não disparar o APK, que segue pausado.
+- **Web:** já estava no ar com a 0.17.0 inteira e se atualiza sozinha. A página abre; o jogo rodando só o iPhone do Diego mostra.
+- **Quiosque, o que faltava:** não havia computador lá, então não dava pra repor, contratar nem comprar a brasa e o tacho. Agora ele vem no layout, e o quiosque já salvo ganha o dele ao abrir (`_depois_de_montar`). Na aba Reforma do quiosque só aparece a ampliação: "cozinha maior" cobrava R$ 100 sem fazer nada.
+- **Toque:** na briga da pesca, o lado vinha da posição do dedo, e o polegar no canto puxava sempre pro mesmo lado. No toque agora vale o quanto ele escorregou desde que encostou. No camarão, o pulo do ponteiro ao apertar contava como puxão e ajudava a rasgar.
+- **Evolução:** deck com 3 mesas (nível 3 do quiosque) e ala do bar com o segundo `bar_praia` (nível 6), pelas `ampliacoes` de sempre. **Regra nova:** `_estacao_livre` procura outra estação igual quando a primeira está ocupada, então duas peças iguais já rendem dois funcionários.
+- **Encostão de carros:** `-- semente=123` em qualquer teste repete o mesmo sorteio, e a semente sai na primeira linha. Rodei 24 sementes na `_rotatoria` e 4 no `_cheio` e nenhum carro encostou; se aparecer, anote a semente.
+- **ClassInd:** li a 4ª edição e completei o `FUTURO.md`. Resumo: mostrar alguém bebendo já é 12 anos; não há critério pra vender ou preparar.
+- **Testes:** `teste_quiosque` inteiro passou (prova nova: `_crescer`). O resto da bateria eu não rodei.

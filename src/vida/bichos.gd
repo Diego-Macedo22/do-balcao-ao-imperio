@@ -16,7 +16,7 @@ var brincadeiras := 0  # (teste)
 
 
 func _ready() -> void:
-	_rng.randomize()
+	VidaCidade.sortear(_rng, 4)
 
 
 func novo(especie: String) -> Bicho:

@@ -20,7 +20,7 @@ var chegaram := {"calcada": 0, "fim_da_rua": 0, "carro": 0, "voltaram": 0}  # (t
 
 
 func _ready() -> void:
-	_rng.randomize()
+	VidaCidade.sortear(_rng, 3)
 
 
 func limpar() -> void:

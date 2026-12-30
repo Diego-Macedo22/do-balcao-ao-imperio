@@ -23,7 +23,7 @@ var entradas := 0  # quantas vezes alguém entrou por uma porta (teste)
 
 
 func _ready() -> void:
-	_rng.randomize()
+	VidaCidade.sortear(_rng, 2)
 
 
 func definir_modelos(adultos: int) -> void:

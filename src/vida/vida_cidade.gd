@@ -60,6 +60,16 @@ static func _cfg() -> Dictionary:
 	return Dados.cfg("vida_cidade", {})
 
 
+static var semente := 0
+
+
+static func sortear(rng: RandomNumberGenerator, qual: int) -> void:
+	if semente == 0:
+		rng.randomize()
+	else:
+		rng.seed = semente * 10 + qual
+
+
 func iniciar(p_loja: Loja) -> VidaCidade:
 	loja = p_loja
 	name = "VidaCidade"

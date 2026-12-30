@@ -20,10 +20,18 @@ func _ready() -> void:
 	Dados.config["cartao_receita_nova"] = false
 	Dados.config["cidade"] = {"ligada": false, "perto": 170.0}
 	var so := Array(OS.get_cmdline_user_args())
+	var semente := randi() % 1000000 + 1
+	for a: String in so.duplicate():
+		if a.begins_with("semente="):
+			semente = int(a.get_slice("=", 1))
+			so.erase(a)
+	VidaCidade.semente = semente
+	print("semente=%d" % semente)
 	for t: Callable in provas():
 		if not so.is_empty() and not str(t.get_method()) in so:
 			continue
 		print(str(t.get_method()).trim_prefix("_").capitalize())
+		seed(semente)
 		await t.call()
 		for l in get_children().filter(func(n): return n is Loja and not n.is_queued_for_deletion()):
 			l.queue_free()

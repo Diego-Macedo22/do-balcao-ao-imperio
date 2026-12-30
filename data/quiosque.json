@@ -2281,6 +2281,7 @@
  ],
  "serve": [
   "caixa_registradora",
+  "mesa_computador",
   "geladeira",
   "lixeira",
   "suporte_vassoura",

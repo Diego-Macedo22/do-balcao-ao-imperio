@@ -154,7 +154,7 @@ dados = {
     "ingredientes": ingredientes, "receitas": receitas, "pecas": pecas,
     "niveis": {"mesa_peixe": 1, "caixa_gelo_praia": 1, "espreguicadeira": 2, "varal_praia": 2},
     "do_mundo": ["limao", "laranja", "abacaxi", "manteiga", "cebola_roxa", "farinha_rosca", "vinagrete", "mel"],
-    "serve": ["caixa_registradora", "geladeira", "lixeira", "suporte_vassoura", "pia_simples", "maquina_refrigerante", "refresqueira", "congelador", "estacao_embalagem", "placa_funcionamento"],
+    "serve": ["caixa_registradora", "mesa_computador", "geladeira", "lixeira", "suporte_vassoura", "pia_simples", "maquina_refrigerante", "refresqueira", "congelador", "estacao_embalagem", "placa_funcionamento"],
     "serve_grupos": ["decoracao", "plantas", "jardim"],
     "imperio": {
         "sistemas": {"praia": 4},
@@ -183,14 +183,27 @@ json.dump(dados, open(aqui, "w", encoding="utf-8"), ensure_ascii=False, indent=1
 
 P = lambda id, x, z, **k: {"id": id, "pos": [x, k.pop("y", 0), z], **k}
 mesas = [(-3.7, 3.1), (3.7, 3.1), (-3.7, 5.7)]
+
+
+def conjuntos(lista):
+    return [p for x, z in lista for p in (P("guarda_sol_palha", x + 0.75, z - 0.1), P("mesa_praia", x, z), P("cadeira_praia", x - 0.32, z - 0.78), P("cadeira_praia", x + 0.32, z - 0.78))]
+
+
+ampliacoes = [
+    {"lote": {"x": [-5.5, 5.5], "z": [-4.5, 7.0]}},
+    {"lote": {"x": [-8.6, 5.5], "z": [-4.5, 7.0]}, "nivel": 6, "preco": 2600, "texto": "quiosque_ampliar_deck", "aviso": "quiosque_ampliou_deck",
+     "pecas": conjuntos([(-7.2, 1.2), (-7.2, 3.6), (-7.2, 6.0)])},
+    {"lote": {"x": [-8.6, 9.0], "z": [-4.5, 7.0]}, "nivel": 9, "preco": 5200, "texto": "quiosque_ampliar_bar", "aviso": "quiosque_ampliou_bar",
+     "pecas": [P(BAR, 7.0, -3.4), P("balcao_bambu", 7.0, 0)] + conjuntos([(6.6, 3.1), (6.6, 5.7)])},
+]
 layout = {
     "_doc": "Quiosque na areia (LojaQuiosque): sem paredes nem teto de alvenaria. Cadeira com giro 0 olha pra +Z, que é o MAR.",
     "versao": 1, "lote": {"x": [-5.5, 5.5], "z": [-4.5, 7.0]}, "rua": {"x": [-10.0, 10.0], "z": [7.0, 13.0], "nascer": [0, 0, 11.0]}, "aberta": True, "frente_viva": 1, "cozinha_completa": True,
     "pecas": [P("placa_quiosque", 1.9, 6.7), P("balcao_bambu", -2.1, 0), P("balcao_bambu", 0, 0), P("balcao_bambu", 2.1, 0), P("caixa_registradora", 2.4, 0, y=0.7),
-              P("geladeira", -4.2, -3.6), P(FOGO, -2.6, -3.6), P(BAR, -1.0, -3.6), P("pia_simples", 0.6, -3.6), P("lixeira", 1.8, -3.7), P("suporte_vassoura", 2.7, -3.7)]
-    + [p for x, z in mesas for p in (P("guarda_sol_palha", x + 0.75, z - 0.1), P("mesa_praia", x, z), P("cadeira_praia", x - 0.32, z - 0.78), P("cadeira_praia", x + 0.32, z - 0.78))]
+              P("mesa_computador", 3.95, -3.65), P("geladeira", -4.2, -3.6), P(FOGO, -2.6, -3.6), P(BAR, -1.0, -3.6), P("pia_simples", 0.6, -3.6), P("lixeira", 1.8, -3.7), P("suporte_vassoura", 2.7, -3.7)]
+    + conjuntos(mesas)
     + [P("prancha_placa", 4.9, 0.9)],
-    "ampliacoes": [],
+    "ampliacoes": ampliacoes,
 }
 json.dump(layout, open(os.path.join(os.path.dirname(aqui), "layouts", "quiosque.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 

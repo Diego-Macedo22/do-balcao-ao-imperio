@@ -825,7 +825,14 @@ static func aprendeu(receita: String) -> bool:
 ## A estação dessa receita, se ninguém estiver usando.
 func _estacao_livre(receita: String) -> EstacaoChef:
 	var est: EstacaoChef = loja.estacoes.get(PratosChef.estacao_da_receita(receita))
-	return est if is_instance_valid(est) and est.livre_pra(self) else null
+	if not is_instance_valid(est):
+		return null
+	if est.livre_pra(self):
+		return est
+	for o in loja.pecas:
+		if o is EstacaoChef and o.id_peca == est.id_peca and (o as EstacaoChef).livre_pra(self):
+			return o
+	return null
 
 
 func _soltar_estacao() -> void:

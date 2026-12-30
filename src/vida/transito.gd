@@ -26,7 +26,7 @@ var batidas := 0  # carros que se encostaram (tem que ser 0)
 
 
 func _ready() -> void:
-	_rng.randomize()
+	VidaCidade.sortear(_rng, 1)
 
 
 # --- População -------------------------------------------------------------------------------------

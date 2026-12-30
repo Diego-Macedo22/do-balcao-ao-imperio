@@ -39,7 +39,7 @@ static func estado() -> Dictionary:
 
 
 func montar() -> void:
-	_rng.randomize()
+	VidaCidade.sortear(_rng, 5)
 	var cena: Node = (load("res://assets/modelos/vida/praia.glb") as PackedScene).instantiate()
 	var m := MalhasVida.material_coisas(PANOS)
 	var fogo := StandardMaterial3D.new()

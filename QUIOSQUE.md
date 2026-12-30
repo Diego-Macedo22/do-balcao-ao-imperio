@@ -61,18 +61,22 @@ Caminho do peixe: fisgar → caixa de gelo (dura 2 dias) → mesa de limpeza (mi
 
 O mar é o -Z da cidade e o +Z do quiosque. Toda cadeira, espreguiçadeira, toalha e guarda-sol olha pra lá. `Cidade.lugar_do_item` dá meia-volta no conjunto de guarda-sol do cenário, e `VidaPraia` usa o mesmo giro nas pessoas. `teste_quiosque` confere as cadeiras.
 
-## Evolução (só a estrutura; não está no jogo)
+## Evolução
 
-O quiosque usa os mesmos `portes` das filiais. Hoje existe um só, `quiosque_simples`. Para crescer:
+No computador do quiosque: Móveis → Reforma → Ampliar. Usa as mesmas `ampliacoes` das outras lojas (`fontes_dados/quiosque.py`), então vagas, compras do gerente e save já acompanham.
 
-1. **Deck com mais mesas:** outro porte em `imperio.portes` com `ampliacao` 1, mais `lugares` e outro layout em `data/layouts/`.
-2. **Bar maior:** segunda `bar_praia` no layout; `config.vagas_cargo.bartender` já prevê 1, 2 e 2 vagas.
-3. **Cozinha fechada ou segundo andar:** entra pela Obra, que hoje fica desligada no quiosque por não ter parede.
-4. **Outros pontos:** mais itens em `imperio.praias` (posição, giro, preço, área). A compra, o mapa e a viagem já leem a lista.
+| Obra | Nível do quiosque | Preço | O que vem |
+|---|---|---|---|
+| Deck das mesas | 3 | R$ 2.600 | piso de tábuas à esquerda e 3 mesas (12 lugares ao todo) |
+| Ala do bar | 6 | R$ 5.200 | cobertura menor à direita, segundo bar, mais um balcão, 2 mesas (16 lugares) e vaga pra 2 bartenders e 2 auxiliares |
+
+`LojaQuiosque.ampliar` paga e põe os móveis; `_crescer` desenha o que é fixo; `por_fora` mostra o mesmo pra quem está em outra unidade.
+
+**Ainda não está no jogo:** cozinha fechada ou segundo andar (a Obra segue desligada aqui por não ter parede) e outros pontos de praia (mais itens em `imperio.praias`; a compra, o mapa e a viagem já leem a lista).
 
 ## Testes
 
 ```
-godot --headless res://tests/teste_quiosque.tscn             # 9 provas; `-- _pesca` roda uma
+godot --headless res://tests/teste_quiosque.tscn             # 11 provas; `-- _pesca` roda uma
 xvfb-run -a godot --rendering-method gl_compatibility res://tests/prints_quiosque.tscn -- <pasta> [cidade] [minis] [cenas]
 ```

@@ -121,8 +121,7 @@ func apertar() -> void:
 		return
 	if Vector2(ponta.x - _onde().x, ponta.z - _onde().z).length() < 0.05:
 		_pegou = true
-		_de = ponta
-		_antes = ponta
+		_de = Vector3.INF
 		_pico = 0.0
 		Visuais.tocar("pegar", -14.0)
 	else:
@@ -141,6 +140,9 @@ func andar(delta: float) -> void:
 	_alvo.position = _onde()
 	if not _pegou or terminou:
 		return
+	if _de == Vector3.INF:
+		_de = ponta
+		_antes = ponta
 	var no := _partes[_p] as Node3D
 	var fora := (ponta - _de) * Vector3(1, 0, 1)
 	_pico = maxf(_pico, lerpf(_pico, ponta.distance_to(_antes) / maxf(delta, 0.004), 0.35))

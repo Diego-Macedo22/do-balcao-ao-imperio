@@ -40,6 +40,10 @@ func _ready() -> void:
 	var l: Loja = Negocio.nova_loja()
 	add_child(l)
 	await _esperar(0.5)
+	if "maior" in args:
+		Jogo.dinheiro = 20000.0
+		l.ampliar()
+		l.ampliar()
 	l.colocar_peca({"id": "mesa_peixe", "pos": [4.6, 0, -2.0]})
 	l.colocar_peca({"id": "caixa_gelo_praia", "pos": [4.6, 0, -0.6]})
 	if not "minis" in args:

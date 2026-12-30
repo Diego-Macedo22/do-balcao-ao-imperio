@@ -99,7 +99,7 @@ func _predio(lote: Node3D, id: String) -> void:
 	var larg: float = {"lanchonete": 9.4, "restaurante": 11.4, "casarao": 14.0, "palacete": 14.0, "imperial": 14.0}.get(porte, 9.4)
 	var neg := Imperio.negocio(id)
 	if Imperio.eh_praia(id):
-		LojaQuiosque.por_fora(lote)
+		LojaQuiosque.por_fora(lote, int((Imperio.campo(id, "layout") as Dictionary).get("ampliacao", 0)))
 		var nome := Fachada.so_letreiro(Identidade.da_unidade(id), Imperio.nome(id), 4.2)
 		nome.position = LojaQuiosque.LETREIRO
 		lote.add_child(nome)

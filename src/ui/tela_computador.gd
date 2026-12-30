@@ -527,7 +527,7 @@ func _montar_reforma() -> void:
 	else:
 		var lote: Dictionary = prox["lote"]
 		var largura := float(lote["x"][1]) - float(lote["x"][0])
-		var b_amp := Tema.botao(Dados.t("pc_ampliar", {"m": "%.0f" % largura, "preco": "%.0f" % float(prox.get("preco", 0))}),
+		var b_amp := Tema.botao(Dados.t(str(prox.get("texto", "pc_ampliar")), {"m": "%.0f" % largura, "preco": "%.0f" % float(prox.get("preco", 0))}),
 			func():
 				if loja.ampliar():
 					_mostrar_aba("reforma"), Vector2(520, 60))
@@ -542,6 +542,8 @@ func _montar_reforma() -> void:
 			var perde := Tema.rotulo(Dados.t("dt_ampliar_perde"), 17, Tema.ALERTA)
 			perde.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_area.add_child(perde)
+	if loja is LojaQuiosque:
+		return
 	if DriveThru.serve_pro_ramo():
 		_montar_drive()
 	# obra: empurrar a parede da cozinha inteira (módulo a módulo é no modo construção, aba Obra)

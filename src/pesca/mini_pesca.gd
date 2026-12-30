@@ -22,6 +22,7 @@ var _falta := 0.0
 var _folga := 0.0  # s com a linha frouxa
 var _esticou := 0.0  # s com a linha no limite
 var _lado := 0.0
+var _dedo := 0.0
 var _foge := 0.0  # pra onde ele corre (-1..1)
 var _troca := 0.0
 var _agua := AGUA
@@ -129,7 +130,10 @@ func apertar() -> void:
 		"esperar":
 			_assustou()
 		"fisgar":
+			_dedo = get_viewport().get_mouse_position().x
 			_fisgou()
+		"puxar":
+			_dedo = get_viewport().get_mouse_position().x
 
 
 func soltar() -> void:
@@ -275,6 +279,8 @@ func _brigar(delta: float) -> void:
 		if _rng.randf() < 0.5:
 			_respingo(0.5 + 0.6 * _briga())
 	var lado := _lado if por_tecla else clampf(ponta.x / 0.7, -1.0, 1.0)
+	if Jogo.usar_toque() and not por_tecla:
+		lado = clampf((get_viewport().get_mouse_position().x - _dedo) / (get_viewport().get_visible_rect().size.x * 0.09), -1.0, 1.0) if apertado else 0.0
 	# puxar pro lado contrário cansa o peixe; acompanhar a fuga estica a linha
 	var contra := clampf(-lado * _foge, -1.0, 1.0)
 	var arranco := _briga() * (0.55 + 0.45 * absf(_foge)) * (1.0 - 0.45 * contra)
