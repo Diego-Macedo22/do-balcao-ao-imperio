@@ -61,7 +61,7 @@ jobs:
         run: |
           mkdir -p build/web
           ~/godot/Godot_v${GODOT_VERSAO}-stable_linux.x86_64 --headless --export-release "Web" build/web/index.html
-          cp web/tela_cheia.js build/web/
+          cp web/tela_cheia.js web/teclado.js build/web/
           sed "s/__VERSAO__/${GITHUB_SHA::7}/" web/versao.js > "build/web/versao-${GITHUB_SHA::7}.js"
           printf '%s' "${GITHUB_SHA::7}" > build/web/versao.txt
           bash web/publicar.sh "${GITHUB_SHA::7}" build/web

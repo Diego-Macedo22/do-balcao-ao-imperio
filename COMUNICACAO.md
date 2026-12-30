@@ -1913,3 +1913,8 @@ Diego aprovou e pediu pra fazer ("Então faz"). Prévia guardada comigo pra ele 
 - **Aulas:** `Escola.visitas()` devolve as da praia quando a carreira começou no quiosque e o jogador está nele. Quem depois abre uma lanchonete recebe lá as aulas da cozinha. `GuiaPedido` ganhou o passo `estacao`, e a ajuda pra quem para no meio do pedido agora vale no quiosque.
 - **Web:** a versão aparece no canto do menu (`data/versao.json`, escrito pelo workflow), os arquivos levam o commit no nome (`web/publicar.sh`) e a página troca sozinha pra versão nova (`web/versao.js`).
 - **Testes:** `teste_quiosque` ganhou `_carreira` e `_aulas`; `teste_inicio` passou inteiro. No iPhone ainda não vi.
+
+**Duet** (2026-12-30): **Teclado do iPhone na versão web, a pedido do Diego.** Tocar num campo de texto não abria teclado nenhum.
+- **Causa:** o Safari só abre o teclado se um campo HTML ganhar foco dentro do próprio toque, e a Godot só trata o toque no quadro seguinte. O campo de composição dela ainda puxava o foco de volta.
+- **Como ficou:** o autoload `TecladoWeb` (`src/ui/teclado_web.gd`, só age na web) diz ao navegador onde estão os `LineEdit` na tela, e `web/teclado.js` abre uma barra no alto com o campo de verdade. O texto chega no `LineEdit` com `text_changed` e `text_submitted`, então **campo novo já funciona sozinho**, sem fazer nada. Só vale pra `LineEdit` na janela principal: `TextEdit` e `SubViewport` ficam de fora.
+- **Testes:** `teste_teclado` (novo), `teste_inicio` e `teste_rolagem` passaram. O teclado abrindo de fato, só o iPhone do Diego mostra.
