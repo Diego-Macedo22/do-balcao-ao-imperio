@@ -24,6 +24,8 @@ var _joy_centro := Vector2.ZERO
 var _joy_pos := Vector2.ZERO
 var _olhar_idx := -1
 var _arr_idx := -1
+var _olhar_pos := Vector2.ZERO
+var _arr_pos := Vector2.ZERO
 var _brilho_acao := 0.0
 var _desenhado: Array = []  # o que está na tela agora
 var _fonte: Font
@@ -112,6 +114,7 @@ func _input(event: InputEvent) -> void:
 				loja.jogador.vender()
 			elif texto_arremessar != "" and _arr_idx == -1 and _rect_arremessar().has_point(p):
 				_arr_idx = event.index
+				_arr_pos = p
 				loja.arremesso.apertar()
 			elif _rect_pausa().has_point(p):
 				loja.abrir_pausa()
@@ -125,6 +128,7 @@ func _input(event: InputEvent) -> void:
 				_joy_pos = p
 			elif _olhar_idx == -1:
 				_olhar_idx = event.index
+				_olhar_pos = p
 		else:
 			if event.index == _arr_idx:
 				_arr_idx = -1
@@ -141,8 +145,12 @@ func _input(event: InputEvent) -> void:
 			_joy_pos = event.position
 			var v: Vector2 = (_joy_pos - _joy_centro) / RAIO_JOY
 			loja.jogador.mover_toque = v.limit_length(1.0)
-		elif event.index == _olhar_idx or event.index == _arr_idx:  # o dedo que mira também vira a vista
-			loja.jogador.olhar(event.relative, SENSIBILIDADE)
+		elif event.index == _olhar_idx:
+			loja.jogador.olhar(event.position - _olhar_pos, SENSIBILIDADE)
+			_olhar_pos = event.position
+		elif event.index == _arr_idx:
+			loja.jogador.olhar(event.position - _arr_pos, SENSIBILIDADE)
+			_arr_pos = event.position
 		get_viewport().set_input_as_handled()
 		queue_redraw()
 

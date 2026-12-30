@@ -434,9 +434,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		var d := e as InputEventScreenDrag
 		if not _toques.has(d.index):
 			return
+		var antes: Vector2 = _toques[d.index]
 		_toques[d.index] = d.position
 		if _toques.size() == 1:
-			_mover(d.position, d.relative)
+			_mover(d.position, d.position - antes)
 		get_viewport().set_input_as_handled()
 	elif e is InputEventMouse and e.device == InputEvent.DEVICE_ID_EMULATION:
 		return  # o dedo já chegou como toque; o mouse de verdade vale até em notebook com tela de toque
