@@ -3,7 +3,7 @@ extends "res://tests/caso.gd"
 
 
 func provas() -> Array:
-	return [_dados, _compra_do_ponto, _loja, _crescer, _pratos, _equipe, _dia, _save, _pesca, _mini_pesca, _limpeza]
+	return [_dados, _compra_do_ponto, _carreira, _aulas, _loja, _crescer, _pratos, _equipe, _dia, _save, _pesca, _mini_pesca, _limpeza]
 
 
 func _quiosque(nivel := 8) -> LojaQuiosque:
@@ -59,6 +59,118 @@ func _compra_do_ponto() -> void:
 	checar(Imperio.trocar("praia00") and Jogo.ramo == "quiosque", "dá pra ir trabalhar nele")
 	checar(Jogo.receitas_disponiveis().has("camarao_alho") and Jogo.receitas_disponiveis().has("agua_de_coco") and not Jogo.receitas_disponiveis().has("burger"), "cardápio do quiosque")
 	checar(Imperio.trocar(Imperio.MATRIZ) and Jogo.receitas_disponiveis().has("burger"), "e a lanchonete segue a mesma")
+
+
+func _apertar(t: Node, id: String) -> void:
+	(t.find_child(id, true, false) as BaseButton).pressed.emit()
+	for k in 3:
+		await get_tree().process_frame
+
+
+func _carreira() -> void:
+	Dados.config["tutorial"] = true
+	var t := TelaInicio.new()
+	add_child(t)
+	await _apertar(t, "Avancar")
+	checar(t.find_child("Ramo_quiosque", true, false) != null, "o quiosque está na escolha do negócio")
+	await _apertar(t, "Ramo_quiosque")
+	await _apertar(t, "Avancar")
+	await _apertar(t, "SugerirNome")
+	var nome: String = t.nomes["quiosque"]
+	await _apertar(t, "Avancar")
+	checar(t.preparo == "pronta" and t.find_child("Preparo_reformar", true, false) == null, "começa funcionando, sem Dia 0")
+	await _apertar(t, "Avancar")
+	t.free()
+	checar(Jogo.ramo == "quiosque" and Jogo.ramo_inicial == "quiosque" and Imperio.atual() == Imperio.MATRIZ and Imperio.filiais().is_empty(), "é a loja principal, não uma filial")
+	Jogo.ramo = "lanchonete"
+	Cidade.definir_origem("loja")
+	checar(Jogo.carregar() and Jogo.ramo == "quiosque" and Cidade.origem == "praia00" and Imperio.nome(Imperio.MATRIZ) == nome, "o save volta na praia")
+	checar(int(Jogo.estoque_estacao.get("coco_verde", 0)) > 0 and Jogo.liberados.has("camarao_casca"), "começa com estoque de praia")
+	checar(Imperio.situacao("praia00") == "filial" and Imperio.motivo_compra("praia00") != "" and Imperio.nome("praia00") == nome, "o ponto da praia já é dele: não fica à venda")
+	checar(float(Imperio.custo_fixo(Imperio.MATRIZ)["lugar"]) == 12.0, "paga o aluguel do quiosque")
+	Jogo.dia = 5
+	Jogo.dinheiro = 90000.0
+	Jogo.xp = Jogo.xp_do_nivel(20)
+	Jogo.nivel = 20
+	var lote := "terreno05"
+	Imperio.montar_demo(lote)
+	checar(Imperio.situacao(lote) == "filial" and Imperio.trocar(lote) and Jogo.ramo == "lanchonete" and Cidade.origem == lote, "abre uma lanchonete depois e vai até ela")
+	var l: Loja = Negocio.nova_loja()
+	add_child(l)
+	await esperar(0.3)
+	checar(l.pronta and not l is LojaQuiosque and l.chapa != null, "a lanchonete monta inteira")
+	l.free()
+	checar(Imperio.trocar("praia00") and Jogo.ramo == "quiosque" and Imperio.atual() == Imperio.MATRIZ and Cidade.origem == "praia00", "volta pro quiosque pela porta da praia")
+	l = Negocio.nova_loja()
+	add_child(l)
+	await esperar(0.3)
+	checar(l is LojaQuiosque and l.fachada != null and l.pecas.any(func(o): return o is Computador), "e ele monta com letreiro e computador")
+	Dados.config["tutorial"] = false
+
+
+func _aulas() -> void:
+	Dados.config["tutorial"] = true
+	Jogo.novo_jogo("mina", true, "quiosque", {"loja": "Teste"})
+	checar(Jogo.dia == 1, "sem Dia 0")
+	var l: Loja = Negocio.nova_loja()
+	add_child(l)
+	await esperar(0.4)
+	checar(l.professor() != null and l.professor().id_passo() == "andar", "a campanha começa com a aula")
+	Engine.time_scale = 4.0
+	var vistos := {}
+	var fim := Time.get_ticks_msec() + 100000
+	while l.professor() != null and Time.get_ticks_msec() < fim:
+		var p := l.professor()
+		var s: Dictionary = p._passo_agora
+		var id := p.id_passo()
+		if not vistos.has(id):
+			vistos[id] = true
+			var c := GuiaPedido.chave(s)
+			checar(id == "" or Dados.textos.has(c + "_t") or Dados.textos.has(c + "_praia_t"), "%s: %s" % [id, p._titulo.text])
+		var a: Variant = s.get("alvo")
+		if id == "andar":
+			l.jogador.global_position += Vector3(1, 0, 0)
+		elif id == "estacao":
+			var est := a as EstacaoChef
+			var receita: String = p.cliente.pedido.receita
+			checar(est.comecar(receita), "%s: a estação começa %s" % [receita, est.falta(receita)])
+			for passo in est.preparo["passos"].duplicate():
+				est.passar("bom")
+			for ing in PratosChef.ingredientes(receita):
+				if not est.montagem.has(ing):
+					est.por(ing)
+			l.jogador.segurar(est.servir())
+		elif a is Node3D and is_instance_valid(a):
+			await _chegar(l, a)
+			if not id.begins_with("conhecer_") and l.jogador.acao_atual != "" and not l.jogador.acao_atual.begins_with("!"):
+				l.jogador.interagir()
+		await esperar(0.5)
+	Engine.time_scale = 1.0
+	checar(l.professor() == null and Jogo.tutorial_feito, "as três aulas terminam %s" % [vistos.keys()])
+	for id in ["praia_mae", "praia_vo", "praia_tio"]:
+		checar(Escola.feita(id), id + ": servida")
+	Dados.config["tutorial"] = false
+
+
+func _chegar(l: Loja, a: Node3D) -> void:
+	var j := l.jogador
+	var p := a.global_position
+	var livres: Array = l.nav.celulas_livres_em(l.retangulo_lote().grow(0.6)).filter(func(c):
+		var d := Vector2(c.x - p.x, c.z - p.z).length()
+		return d > 0.7 and d < 2.4)
+	livres.sort_custom(func(m, n): return m.distance_to(p) < n.distance_to(p))
+	for k in mini(livres.size(), 24):
+		j.global_position = livres[k] + Vector3(0, 0.05, 0)
+		for h in [1.2 if a is Cliente else 0.6, 0.3, 0.0, 0.95]:
+			var v := a.global_position + Vector3(0, h, 0) - (j.global_position + Vector3(0, 1.35, 0))
+			j.rotation.y = atan2(-v.x, -v.z)
+			j._pitch = atan2(v.y, Vector2(v.x, v.z).length())
+			j.camera.rotation.x = j._pitch
+			for q in 2:
+				await get_tree().physics_frame
+			await get_tree().process_frame
+			if not is_instance_valid(a) or j.alvo == a or (j.alvo != null and a.is_ancestor_of(j.alvo)):
+				return
 
 
 func _loja() -> void:

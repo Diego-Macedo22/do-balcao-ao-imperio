@@ -23,6 +23,10 @@ static var _encaixes: Dictionary = {}  # marcador de origem -> Transform3D
 static func dados() -> Dictionary:
 	if _dados.is_empty():
 		_dados = JSON.parse_string(FileAccess.get_file_as_string(DADOS))
+		var praias: Dictionary = Imperio.cfg().get("praias", {})
+		for id: String in praias:
+			var p: Array = praias[id]["pos"]
+			_dados["marcas"][id] = [p[0], p[1], p[2], praias[id]["giro"]]
 	return _dados
 
 

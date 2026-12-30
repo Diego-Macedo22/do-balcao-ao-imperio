@@ -119,7 +119,7 @@ static func _moto(loja: Loja) -> Dictionary:
 
 ## De uma filial, a primeira loja é mais um lugar da cidade.
 static func _matriz(loja: Loja) -> Dictionary:
-	var m: Array = MapaCidade.dados()["marcas"]["loja"]
+	var m: Array = MapaCidade.dados()["marcas"][Imperio.terreno_da_matriz()]
 	return _novo("matriz:", "meus", "unidade", Imperio.nome(Imperio.MATRIZ), MapaCidade.para_o_mundo(Vector2(m[0], m[2]), loja, float(m[1])), 3, 8.0,
 		Dados.t("imovel_sit_filial")).merged({"cor": AppRede.COR}, true)
 
@@ -137,7 +137,7 @@ static func _ponto_fixo(l: Dictionary, loja: Loja) -> Dictionary:
 
 ## Terreno à venda, meu, em obra ou já uma unidade da rede.
 static func _terreno(id: String, loja: Loja) -> Dictionary:
-	if id == Imperio.atual():
+	if id == str(Imperio.unidade(Imperio.atual()).get("terreno", "")) or id == Imperio.terreno_da_matriz():
 		return {}  # é onde se está
 	var m: Array = MapaCidade.dados()["marcas"].get(id, [])
 	if m.is_empty():

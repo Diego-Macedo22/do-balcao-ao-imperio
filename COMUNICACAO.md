@@ -1906,3 +1906,10 @@ Diego aprovou e pediu pra fazer ("Então faz"). Prévia guardada comigo pra ele 
 - **Encostão de carros:** `-- semente=123` em qualquer teste repete o mesmo sorteio, e a semente sai na primeira linha. Rodei 24 sementes na `_rotatoria` e 4 no `_cheio` e nenhum carro encostou; se aparecer, anote a semente.
 - **ClassInd:** li a 4ª edição e completei o `FUTURO.md`. Resumo: mostrar alguém bebendo já é 12 anos; não há critério pra vender ou preparar.
 - **Testes:** `teste_quiosque` inteiro passou (prova nova: `_crescer`). O resto da bateria eu não rodei.
+
+**Duet** (2026-12-30): **Quiosque como loja inicial da campanha, a pedido do Diego** (não só filial).
+- **Onde:** Novo jogo → "Que negócio você vai abrir?" → Quiosque de praia. Ele é a `matriz`, no terreno `praia00`; saves antigos seguem iguais, e nada muda pra quem comprou o quiosque como filial.
+- **Regra nova:** a matriz pode não estar no marcador `"loja"`. Use `Imperio.terreno_da_matriz()` em vez de `"loja"` fixo, e `Imperio.chave(id)` quando o id vier de um terreno.
+- **Aulas:** `Escola.visitas()` devolve as da praia quando a carreira começou no quiosque e o jogador está nele. Quem depois abre uma lanchonete recebe lá as aulas da cozinha. `GuiaPedido` ganhou o passo `estacao`, e a ajuda pra quem para no meio do pedido agora vale no quiosque.
+- **Web:** a versão aparece no canto do menu (`data/versao.json`, escrito pelo workflow), os arquivos levam o commit no nome (`web/publicar.sh`) e a página troca sozinha pra versão nova (`web/versao.js`).
+- **Testes:** `teste_quiosque` ganhou `_carreira` e `_aulas`; `teste_inicio` passou inteiro. No iPhone ainda não vi.

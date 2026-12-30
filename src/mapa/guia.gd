@@ -163,7 +163,7 @@ static func lotes_no_mapa(p_loja: Loja) -> Array:
 	var r := [lote_no_mapa(p_loja)]
 	var marcas: Dictionary = MapaCidade.dados()["marcas"]
 	if Imperio.atual() != Imperio.MATRIZ:
-		r.append(_retangulo(marcas["loja"], Rect2(-7, -14, 14, 13)))
+		r.append(_retangulo(marcas[Imperio.terreno_da_matriz()], Rect2(-7, -14, 14, 13) if Imperio.terreno_da_matriz() == "loja" else Rect2(-7, -8.4, 14, 15.4)))
 	for id: String in Imperio.meus_terrenos():
 		if id != Imperio.atual() and marcas.has(id) and Imperio.situacao(id) in ["obra", "filial"]:
 			r.append(_retangulo(marcas[id], Rect2(-7, -8.4, 14, 15.4)))

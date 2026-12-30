@@ -14,7 +14,7 @@ const FIM := 6.0  # s
 const LARGO_TOQUE := 500.0
 const TRAVOU := 13.0  # s parado num passo até o professor voltar a ajudar quem está tentando sozinho
 ## passo -> [gesto, de, para] do DemoPasso ("@" = o desenho do ingrediente do passo, "&" = a cara da visita)
-const DEMOS := {"andar": ["andar"], "conhecer_bancada": ["ir", "", "hamburguer"], "conhecer_chapa": ["ir", "", "acao_chapa"], "conhecer_balcao": ["ir", "", "bloquinho"],
+const DEMOS := {"estacao": ["ir", "", "chapeu_chef"], "conhecer_bar": ["ir", "", "chapeu_chef"], "conhecer_fogareiro": ["ir", "", "chapeu_chef"], "andar": ["andar"], "conhecer_bancada": ["ir", "", "hamburguer"], "conhecer_chapa": ["ir", "", "acao_chapa"], "conhecer_balcao": ["ir", "", "bloquinho"],
 	"abrir": ["usar", "obra_porta"], "vem": ["ir", "", "&"], "anotar": ["usar", "bloquinho"], "pao": ["levar", "pao", "acao_cortar"], "por": ["levar", "@", "hamburguer"],
 	"cortar": ["usar", "acao_cortar"], "chapa": ["levar", "carne_cru", "acao_chapa"], "esperar": ["esperar", "carne_cru", "acao_virar"], "esperar_2": ["esperar", "carne_cru", "carne_ponto"],
 	"virar": ["virar", "carne_ponto"], "tirar": ["usar", "carne_ponto"], "tirar_queimada": ["usar", "carne_queimado"], "lixo": ["levar", "carne_queimado", "acao_lixo"],
@@ -139,7 +139,7 @@ func _da_cozinha() -> Dictionary:
 		if loja.jogador.global_position.distance_to(_inicio) < 0.8:
 			return {"id": "andar"}
 		_conheceu["andar"] = true
-	for par in [["bancada", loja.bancada], ["chapa", loja.chapa], ["balcao", loja.balcao]]:
+	for par in [["bancada", loja.bancada], ["chapa", loja.chapa], ["fogareiro", loja.estacoes.get("fogareiro_praia")], ["bar", loja.estacoes.get("bar_praia")], ["balcao", loja.balcao]]:
 		var o: Node3D = par[1]
 		if _conheceu.has(par[0]) or o == null or not is_instance_valid(o):
 			continue
@@ -337,6 +337,8 @@ func _escrever() -> void:
 			chave += "_" + q
 		elif _id == "anotar" and _visita == 0 and not revisao:
 			chave = "prof_anotar_primeiro"
+		if Escola.na_praia() and Dados.textos.has(chave + "_praia"):
+			chave += "_praia"
 		_titulo.text = Dados.t(chave + "_t", dados)
 		_texto.text = Dados.t(chave + "_toque" if Jogo.usar_toque() and Dados.textos.has(chave + "_toque") else chave, dados)
 		var d: Array = DEMOS.get(_id, [])

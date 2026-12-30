@@ -162,7 +162,7 @@ dados = {
         "portes": {"quiosque_simples": {"ramo": "quiosque", "nivel": 4, "ampliacao": 0, "preco": 0, "dias": 0, "lugares": 30, "manutencao": 9, "luz": 6, "capital": 350, "pecas": []}},
         "praias": {"praia00": {"pos": [84.0, 0.11, -73.0], "giro": 3.14159265, "preco": 2800, "area": 121, "largura": 11.0, "fundo": 11.5, "porte": "quiosque_simples"}},
     },
-    "negocio": {"motor": "quiosque", "so_na_praia": True, "cor": "#2BA6A0", "nivel": 4, "icone": "acao_servir", "cargos": ["cozinheiro", "auxiliar", "bartender", "atendente", "garcom", "gerente"],
+    "negocio": {"motor": "quiosque", "so_na_praia": True, "cor": "#2BA6A0", "nivel": 4, "icone": "prato_agua_de_coco", "cargos": ["cozinheiro", "auxiliar", "bartender", "atendente", "garcom", "gerente"],
                 "compra_por_tamanho": [1.0, 1.0], "essenciais": ["cozinheiro", "atendente"], "portes": ["quiosque_simples"], "fora_grupos": ["varejo"]},
     "funcionarios": {
         "funcoes": {"bartender": {"salario_base": 27, "tempo_montar": 3.0, "tempo_passo_chef": 2.2, "tempo_anotar": 1.5}, "auxiliar": {"salario_base": 20, "tempo_repor": 1.6, "tempo_varrer": 1.7, "tempo_limpar_peixe": 4.0}},

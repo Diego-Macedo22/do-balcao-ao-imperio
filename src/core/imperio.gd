@@ -53,7 +53,23 @@ static func unidades() -> Dictionary:
 
 
 static func unidade(id: String) -> Dictionary:
-	return unidades().get(id, {})
+	return unidades().get(chave(id), {})
+
+
+static func chave(id: String) -> String:
+	return MATRIZ if id == terreno_da_matriz() and not unidades().has(id) else id
+
+
+static func terreno_da_matriz() -> String:
+	return str((unidades().get(MATRIZ, {}) as Dictionary).get("terreno", "loja"))
+
+
+static func comecar_na_praia() -> void:
+	var id: String = (cfg()["praias"] as Dictionary).keys()[0]
+	var u := unidade(MATRIZ)
+	u["terreno"] = id
+	u["porte"] = str(cfg()["praias"][id]["porte"])
+	Cidade.definir_origem(id)
 
 
 ## Ramo de uma unidade (a matriz e os saves de antes dos ramos são de comida).
@@ -84,6 +100,7 @@ static func campo(id: String, nome_campo: String) -> Variant:
 
 
 static func nome(id: String) -> String:
+	id = chave(id)
 	var u := unidade(id)
 	if str(u.get("nome", "")) != "":
 		return str(u["nome"])
@@ -186,7 +203,7 @@ static func meus_terrenos() -> Dictionary:
 
 ## "livre", "meu" (comprado, sem nada), "obra" ou "filial".
 static func situacao(id: String) -> String:
-	if unidades().has(id):
+	if unidades().has(chave(id)):
 		return "filial"
 	if not meus_terrenos().has(id):
 		return "livre"
@@ -350,6 +367,7 @@ static func _estado_novo(p: Dictionary, quantas: int, ramo := Negocio.PADRAO) ->
 # --- Ir de uma unidade pra outra ------------------------------------------------------------------
 
 static func motivo_trocar(id: String) -> String:
+	id = chave(id)
 	if not unidades().has(id) or id == atual():
 		return Dados.t("troca_motivo_aqui")
 	if Jogo.dia == 0:
@@ -363,6 +381,7 @@ static func motivo_trocar(id: String) -> String:
 ## No meio do dia a que fica pra trás segue com a equipe, e a de lá é posta em dia até a hora da chegada (DiaUnidade).
 ## `ficou`: o que a loja viva deixa pra equipe (Loja.passar_pra_equipe). `caminho`: quanto do dia a viagem gasta.
 static func trocar(id: String, ficou := {}, caminho := 0.0) -> bool:
+	id = chave(id)
 	var motivo := motivo_trocar(id)
 	if motivo != "":
 		Eventos.avisar(motivo, "ruim")
@@ -482,7 +501,7 @@ static func transferir_funcionario(f: Dictionary, de: String, para: String) -> b
 static func custo_fixo(id: String) -> Dictionary:
 	var luz := (1.0 - Progressao.bonus("luz", id)) * Projetos.mult_luz()
 	if id == MATRIZ:
-		var r := Dados.ramo(Negocio.PADRAO)
+		var r := Dados.ramo("quiosque" if ramo_de(MATRIZ) == "quiosque" else Negocio.PADRAO)
 		return {"lugar": float(r.get("aluguel_dia", 0)), "luz": float(r.get("luz_dia", 0)) * luz}
 	var p := porte(str(unidade(id).get("porte", "")))
 	return {"lugar": float(p.get("manutencao", 0)), "luz": float(p.get("luz", 0)) * luz}

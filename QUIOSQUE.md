@@ -1,6 +1,8 @@
 # Quiosque de Maravela
 
-O quiosque é um ramo como os outros (`Negocio.de("quiosque")`), com loja, save, estoque, equipe, caixa e nível próprios. O restaurante continua sendo o negócio principal; o quiosque é uma segunda frente, aberta a partir do **nível 4** do Império.
+O quiosque é um ramo como os outros (`Negocio.de("quiosque")`), com loja, save, estoque, equipe, caixa e nível próprios. O restaurante continua sendo o negócio principal; o quiosque é uma segunda frente, aberta a partir do **nível 4** do Império. Desde 30/12/2026 ele também é uma das lojas do **começo da campanha** (`TelaInicio`): aí é a matriz, no lugar da lanchonete.
+
+**Campanha que começa no quiosque:** a unidade `matriz` mora no terreno `praia00` (`Imperio.comecar_na_praia`), sem Dia 0. As aulas são `visitas_praia` em `data/familia.json` (mãe: água de coco; vó: camarão no alho na mesa; tio: limonada sozinho e a vassoura). `Imperio.chave("praia00")` devolve `matriz`, então o mapa, a viagem e a compra de terreno acham a mesma loja.
 
 **Maravela** é o nome da cidade: aparece nas letras gigantes da areia, no mapa, nas notícias e nos textos do bairro, nos três idiomas. É nome inventado; a busca de 12/2026 não achou município com ele.
 
@@ -77,6 +79,6 @@ No computador do quiosque: Móveis → Reforma → Ampliar. Usa as mesmas `ampli
 ## Testes
 
 ```
-godot --headless res://tests/teste_quiosque.tscn             # 11 provas; `-- _pesca` roda uma
+godot --headless res://tests/teste_quiosque.tscn             # 13 provas; `-- _pesca` roda uma
 xvfb-run -a godot --rendering-method gl_compatibility res://tests/prints_quiosque.tscn -- <pasta> [cidade] [minis] [cenas]
 ```

@@ -8,5 +8,10 @@
     {"id": "prima", "modelo": "cliente_normal_3", "retrato": "luna", "receita": "x_salada", "sem": ["tomate"], "licao": "sem", "dia": 3, "depois_de": "primo", "atendidos": 9},
     {"id": "sobrinho", "modelo": "cliente_normal_20", "retrato": "theo", "receita": "burger", "fritas": true, "licao": "fritas", "dia": 3, "depois_de": "prima", "atendidos": 13, "precisa": "fritadeira", "senta": true, "tinta": {"1,2": "#6FAE4E", "0,3": "#B98A5A"}}
   ],
-  "volta": {"chance": 0.12, "a_partir_do_dia": 4}
+  "volta": {"chance": 0.12, "a_partir_do_dia": 4},
+  "visitas_praia": [
+    {"id": "praia_mae", "modelo": "cliente_normal_6", "retrato": "familia_mae", "receita": "agua_de_coco", "licao": "praia_bar", "dia": 1, "hora": 0.16, "tinta": {"0,2": "#5B3A29", "1,3": "#2F4A7A"}},
+    {"id": "praia_vo", "modelo": "familia_vo", "retrato": "familia_vo_cida", "receita": "camarao_alho", "licao": "mesa", "dia": 1, "depois_de": "praia_mae", "hora": 0.32, "senta": true},
+    {"id": "praia_tio", "modelo": "familia_tio", "retrato": "familia_tio_jorge", "receita": "limonada_hortela", "licao": "limpeza", "dia": 1, "depois_de": "praia_vo", "hora": 0.46, "sozinho": true, "migalhas": true}
+  ]
 }

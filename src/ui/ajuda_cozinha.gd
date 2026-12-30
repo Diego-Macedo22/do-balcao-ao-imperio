@@ -107,6 +107,11 @@ func _gancho(id: String) -> Node3D:
 
 ## O pedido que o jogador anotou primeiro. Só os de bancada: massa, pizza e prato de chef têm o próprio passo a passo.
 func _pedido_da_vez() -> Pedido:
+	if Jogo.ramo == "quiosque":
+		for t in loja.tickets:
+			if t is Pedido and _dono(t) != null:
+				return t
+		return null
 	if Jogo.ramo != "lanchonete":
 		return null
 	for t in loja.tickets:

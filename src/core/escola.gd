@@ -38,11 +38,15 @@ static func dispensar() -> void:
 # --- Visitas --------------------------------------------------------------------------------------
 
 static func visitas() -> Array:
-	return Dados.familia.get("visitas", [])
+	return Dados.familia.get("visitas_praia" if na_praia() else "visitas", [])
+
+
+static func na_praia() -> bool:
+	return Jogo.ramo == "quiosque" and Jogo.ramo_inicial == "quiosque"
 
 
 static func visita(id: String) -> Dictionary:
-	for v in visitas():
+	for v in Dados.familia.get("visitas", []) + Dados.familia.get("visitas_praia", []):
 		if str(v["id"]) == id:
 			return v
 	return {}
@@ -268,7 +272,7 @@ static func segura_fogo(loja: Node) -> bool:
 ## O bilhete da família no fim do dia: {id, texto, dica}. A dica fala do erro que mais apareceu hoje. {} = hoje não tem.
 static func bilhete() -> Dictionary:
 	var quem := ["", "mae", "vo", "tio", "primo", "prima", "sobrinho"]
-	if not ativa() or Jogo.dia >= quem.size():
+	if not ativa() or na_praia() or Jogo.dia >= quem.size():
 		return {}
 	var id: String = quem[Jogo.dia]
 	var r := {"id": id, "texto": Dados.t("bilhete_%d" % Jogo.dia, {"nome": Jogo.nome_jogador if Jogo.nome_jogador != "" else Dados.t("bilhete_querido")}), "dica": ""}

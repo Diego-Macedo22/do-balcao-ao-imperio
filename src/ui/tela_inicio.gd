@@ -70,7 +70,7 @@ func _ready() -> void:
 	_bt_ir.name = "Avancar"
 	Tema.pintar_botao(_bt_ir, Tema.SUCESSO.darkened(0.12))
 	baixo.add_child(_bt_ir)
-	for r: String in Negocio.todos():
+	for r: String in Negocio.todos(true):
 		idents[r] = Identidade.padrao(r)
 		nomes[r] = ""
 	mostrar(0)
@@ -170,9 +170,16 @@ func _vestir(gesto := "parado") -> void:
 
 # --- 2. Que negócio -------------------------------------------------------------------------------
 
+static func ordem_dos_ramos() -> Array:
+	var l := Negocio.todos(true)
+	l.erase("quiosque")
+	l.insert(1, "quiosque")
+	return l
+
+
 func _passo_ramo(v: VBoxContainer) -> void:
 	var r := AppKit.rolagem(v)
-	for id: String in Negocio.todos():
+	for id: String in ordem_dos_ramos():
 		var n := Negocio.de(id)
 		var b := TelaLaboratorio._cartao(n.nome(), Dados.t("inicio_ramo_" + id), str(n.dados.get("icone", "")), n.cor() if id == ramo else Tema.CREME, "Ramo_" + id, func():
 			if ramo != id:
@@ -214,7 +221,7 @@ func _passo_fachada(v: VBoxContainer) -> void:
 # --- 4. Como começar ------------------------------------------------------------------------------
 
 func _passo_preparo(v: VBoxContainer) -> void:
-	var ops := ["montar", "pronta"] if Negocio.de(ramo).eh_varejo() else ["reformar", "pronta"]
+	var ops := ["montar", "pronta"] if Negocio.de(ramo).eh_varejo() else (["pronta"] if ramo == "quiosque" else ["reformar", "pronta"])
 	if not preparo in ops:
 		preparo = ops[0]
 	for o: String in ops:
@@ -268,6 +275,13 @@ func _fachada() -> void:
 	palco.mundo.add_child(_cena)
 	palco.anoitecer(1.0 if _noite else 0.0)
 	var nome: String = nomes[ramo] if nomes[ramo] != "" else str(Identidade.padrao(ramo)["nomes"][0])
+	if ramo == "quiosque":
+		var q := LojaQuiosque.vitrine(idents[ramo], nome)
+		(q.get_node("Fachada") as Fachada).noite(1.0 if _noite else 0.0)
+		_cena.add_child(q)
+		if passo == 1:
+			_produtos()
+		return
 	var f := Fachada.criar(idents[ramo], nome, -4.6, 4.6)
 	f.noite(1.0 if _noite else 0.0)
 	_cena.add_child(f)

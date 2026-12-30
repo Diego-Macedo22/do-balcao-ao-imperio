@@ -7,6 +7,8 @@ extends RefCounted
 ## O próximo passo: {id, alvo (nó ou null), ing, dentro (é dentro da bancada), frac (0..1, nas esperas)}.
 static func passo(loja: Loja, p: Pedido, quem: Node3D = null) -> Dictionary:
 	var j := loja.jogador
+	if PratosChef.eh_receita(p.receita):
+		return _da_estacao(loja, p, quem)
 	var b := loja.bancada
 	var queimado := str(j.segurando.get("ponto", "")) == "queimado"
 	match str(j.segurando.get("tipo", "")):
@@ -41,6 +43,15 @@ static func passo(loja: Loja, p: Pedido, quem: Node3D = null) -> Dictionary:
 	if p.extra != "" and b.extra == "":
 		return {"id": "extra", "alvo": loja.estacao_do_extra(p.extra)}
 	return {"id": "embrulhar", "alvo": b, "dentro": true}
+
+
+static func _da_estacao(loja: Loja, p: Pedido, quem: Node3D) -> Dictionary:
+	match str(loja.jogador.segurando.get("tipo", "")):
+		"lanche": return {"id": "entregar", "alvo": quem}
+		"":
+			var est = loja.estacoes.get(PratosChef.estacao_da_receita(p.receita))
+			return {"id": "estacao", "alvo": est} if is_instance_valid(est) else {"id": ""}
+	return mao_cheia(loja)
 
 
 static func _do_fogo(loja: Loja, ing: String) -> Dictionary:

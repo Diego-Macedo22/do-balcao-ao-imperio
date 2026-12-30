@@ -178,6 +178,21 @@ func _depois_de_montar() -> void:
 	reconstruir_navegacao()
 
 
+static func vitrine(ident: Dictionary, nome: String) -> Node3D:
+	var raiz := Node3D.new()
+	raiz.add_child(avental())
+	raiz.add_child(nova_cobertura())
+	for x: float in [-2.1, 0.0, 2.1]:
+		var b := Visuais.modelo("loja", "balcao_bambu", "quiosque", Vector3(2.1, 0.7, 0.8), {"cor": Color("#C9A46A")})
+		b.position.x = x
+		raiz.add_child(b)
+	var letreiro := Fachada.so_letreiro(ident, nome, 4.2)
+	letreiro.name = "Fachada"
+	letreiro.position = LETREIRO
+	raiz.add_child(letreiro)
+	return raiz
+
+
 static func novo_deck() -> Node3D:
 	var b := BoxMesh.new()
 	b.size = Vector3(DECK_MESAS.size.x, 0.2, DECK_MESAS.size.y)
@@ -336,6 +351,10 @@ func avisar_comodo_fechado() -> void:
 
 ## A primeira vez aqui: três frases, sem lição (quem chega já trabalhou na lanchonete).
 func _comecar_tutorial() -> void:
+	if Escola.na_praia():
+		if not Jogo.tutorial_feito:
+			super()
+		return
 	var e: Dictionary = Jogo.extra("quiosque")
 	if e.get("boas_vindas", false):
 		return

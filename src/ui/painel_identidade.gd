@@ -48,14 +48,16 @@ func _montar(p_nome: String) -> void:
 	amostras(r, "ident_letra", Identidade.opcoes("cores"), str(ident["letra"]), func(v): _por("letra", v))
 	fichas(r, "ident_forma", Identidade.opcoes("formas"), str(ident["marca"][0]), "ident_forma_", func(v): _por("marca", v, 0))
 	icones(r, "ident_icone", Identidade.icones(), str(ident["marca"][1]), func(v): _por("marca", v, 1))
-	if not Negocio.de(ramo).dados.has("vitrine"):
+	if not Negocio.de(ramo).dados.has("vitrine") and ramo != "quiosque":
 		fichas(r, "ident_parede", Identidade.opcoes("paredes"), str(ident["parede"][0]), "ident_par_", func(v): _por("parede", v, 0))
 		amostras(r, "ident_cor", Identidade.opcoes("cores"), str(ident["parede"][1]), func(v): _por("parede", v, 1))
-	fichas(r, "ident_toldo", Identidade.opcoes("toldos").filter(func(t): return t != "nenhum" or not Negocio.de(ramo).dados.has("vitrine")), str(ident["toldo"][0]), "ident_toldo_", func(v): _por("toldo", v, 0))
-	amostras(r, "ident_cor1", Identidade.opcoes("cores"), str(ident["toldo"][1]), func(v): _por("toldo", v, 1))
-	amostras(r, "ident_cor2", Identidade.opcoes("cores"), str(ident["toldo"][2]), func(v): _por("toldo", v, 2))
+	if ramo != "quiosque":
+		fichas(r, "ident_toldo", Identidade.opcoes("toldos").filter(func(t): return t != "nenhum" or not Negocio.de(ramo).dados.has("vitrine")), str(ident["toldo"][0]), "ident_toldo_", func(v): _por("toldo", v, 0))
+		amostras(r, "ident_cor1", Identidade.opcoes("cores"), str(ident["toldo"][1]), func(v): _por("toldo", v, 1))
+		amostras(r, "ident_cor2", Identidade.opcoes("cores"), str(ident["toldo"][2]), func(v): _por("toldo", v, 2))
 	amostras(r, "ident_luz", Identidade.opcoes("luzes"), str(ident["luz"]), func(v): _por("luz", v))
-	fichas(r, "ident_enfeite", Identidade.opcoes("enfeites"), str(ident["enfeite"]), "ident_enf_", func(v): _por("enfeite", v))
+	if ramo != "quiosque":
+		fichas(r, "ident_enfeite", Identidade.opcoes("enfeites"), str(ident["enfeite"]), "ident_enf_", func(v): _por("enfeite", v))
 	var b := AppKit.botao(self, Dados.t("ident_sortear"), func():
 		var novo := Identidade.sortear(ramo)
 		var ic := Identidade.icones()

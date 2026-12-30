@@ -90,6 +90,7 @@ func _mostrar_menu(animar := true) -> void:
 	for b in botoes:
 		fileira.add_child(b)
 	_menu.add_child(_idiomas_no_canto())
+	_menu.add_child(_versao_no_canto())
 	if animar and not Acesso.calma:
 		_animar_menu(titulo, sub, botoes)
 
@@ -107,6 +108,21 @@ func _idiomas_no_canto() -> Control:
 	h.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	h.offset_bottom = -18
 	return h
+
+
+func _versao_no_canto() -> Control:
+	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/versao.json"))
+	var d: Dictionary = v if v is Dictionary else {}
+	var l := Tema.rotulo(("v%s %s" % [d.get("versao", ""), d.get("commit", "")]).strip_edges(), 18, Tema.TEXTO)
+	l.name = "Versao"
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	var p := _plaquinha(l)
+	p.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	p.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	p.offset_right = -18
+	p.offset_bottom = -18
+	return p
 
 
 func _refazer_menu() -> void:

@@ -49,6 +49,11 @@ jobs:
           unzip -j -o "$RUNNER_TEMP/modelos.tpz" templates/web_nothreads_release.zip templates/web_nothreads_debug.zip templates/version.txt -d "$destino"
           rm "$RUNNER_TEMP/godot.zip" "$RUNNER_TEMP/modelos.tpz"
 
+      - name: Marcar a versão
+        run: |
+          versao=$(sed -n 's/^version\/name="\(.*\)"/\1/p' export_presets.cfg | head -1)
+          printf '{"versao": "%s", "commit": "%s"}\n' "$versao" "${GITHUB_SHA::7}" > data/versao.json
+
       - name: Importar o projeto
         run: ~/godot/Godot_v${GODOT_VERSAO}-stable_linux.x86_64 --headless --import
 
@@ -57,7 +62,9 @@ jobs:
           mkdir -p build/web
           ~/godot/Godot_v${GODOT_VERSAO}-stable_linux.x86_64 --headless --export-release "Web" build/web/index.html
           cp web/tela_cheia.js build/web/
-          test -s build/web/index.pck
+          sed "s/__VERSAO__/${GITHUB_SHA::7}/" web/versao.js > "build/web/versao-${GITHUB_SHA::7}.js"
+          printf '%s' "${GITHUB_SHA::7}" > build/web/versao.txt
+          bash web/publicar.sh "${GITHUB_SHA::7}" build/web
           ls -la build/web
 
       - uses: actions/upload-pages-artifact@v3

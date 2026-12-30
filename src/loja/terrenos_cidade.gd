@@ -40,8 +40,8 @@ func refazer() -> void:
 		match Imperio.situacao(id):
 			"livre", "meu": _placa(lote, id)
 			"obra": _canteiro(lote, id)
-			"filial": _predio(lote, id)
-	if aqui != "loja" and marcas.has("loja"):  # visitando uma filial: a matriz está no lugar dela, com o prédio do Duet
+			"filial": _predio(lote, Imperio.chave(id))
+	if aqui != "loja" and Imperio.terreno_da_matriz() == "loja" and marcas.has("loja"):  # visitando uma filial: a matriz está no lugar dela, com o prédio do Duet
 		var porta := Node3D.new()
 		porta.name = "Matriz"
 		add_child(porta)
@@ -98,7 +98,7 @@ func _predio(lote: Node3D, id: String) -> void:
 	var porte := str(u.get("porte", "lanchonete"))
 	var larg: float = {"lanchonete": 9.4, "restaurante": 11.4, "casarao": 14.0, "palacete": 14.0, "imperial": 14.0}.get(porte, 9.4)
 	var neg := Imperio.negocio(id)
-	if Imperio.eh_praia(id):
+	if Imperio.eh_praia(str(u.get("terreno", id))):
 		LojaQuiosque.por_fora(lote, int((Imperio.campo(id, "layout") as Dictionary).get("ampliacao", 0)))
 		var nome := Fachada.so_letreiro(Identidade.da_unidade(id), Imperio.nome(id), 4.2)
 		nome.position = LojaQuiosque.LETREIRO

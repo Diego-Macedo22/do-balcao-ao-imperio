@@ -132,6 +132,12 @@ func novo_jogo(p_personagem: String, com_dia_zero := false, p_ramo := "lanchonet
 	var neg := Negocio.de(ramo)
 	if neg.eh_varejo():
 		(neg as NegocioVarejo).comecar_carreira(str(opcoes.get("preparo", "pronta")))
+	elif ramo == "quiosque":
+		Imperio.comecar_na_praia()
+		var e := neg.estado_inicial({})
+		estoque_estacao = e["estoque_estacao"]
+		estoque_reserva = e["estoque_reserva"]
+		neg.ao_inaugurar()
 	elif com_dia_zero:
 		preparar_dia_zero()
 	iniciar_dia()
