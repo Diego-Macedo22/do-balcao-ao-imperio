@@ -246,8 +246,250 @@ def caixa_gelo_praia():
     return m.exportar("pesos")
 
 
+# --- B. Quiosque -----------------------------------------------------------------------------------
+QUI = "assets/modelos/loja/quiosque/"
+
+
+def peca(id, **acab):
+    base = {"madeira": MADEIRA_PRAIA, "bambu": BAMBU, "palha": PALHA, "pintura": (CORAL, 0.0, .45, None),
+            "detalhe": ("#FFF6E8", 0.0, .5, None), "metal": INOX, "lona": ("#FFFFFF", 0.0, .8, None)}
+    return Modelo(id, QUI + id + ".glb", {**base, **acab})
+
+
+def listras(a, b, eixo=0, passo=.08):
+    return lambda L: mistura(a, b, (np.floor(L[:, eixo] / passo) % 2))
+
+
+def tom_palha(L):
+    t = .5 + .5 * np.sin(L[:, 0] * 9.1 + L[:, 2] * 6.3) * np.sin(L[:, 0] * 2.3 - L[:, 2] * 3.7 + L[:, 1] * 4)
+    return mistura("#B98C45", "#EBCB86", t)
+
+
+def tronco(m, a, b, r, comp="madeira", r2=None, lados=9, no=None):
+    a, b = np.array(a, float), np.array(b, float)
+    d = b - a
+    L = np.linalg.norm(d)
+    p = m.cilindro(comp, r, L, (0, 0, 0), lados=lados, ch=r * .25, seg=1, r2=r2 or r * .88, no=no)
+    y = d / L
+    x = np.cross(y, [0, 0, 1.0] if abs(y[2]) < .9 else [1.0, 0, 0]); x /= np.linalg.norm(x)
+    z = np.cross(x, y)
+    p["P"] = p["L"] @ np.stack([x, y, z], 1).T + a
+    return p
+
+
+def telhado_quatro_aguas(m, w, d, ye, yr, esp, no, n=26, franja=.06, comp="palha", inchaco=.12):
+    """Casca de palha: anel do beiral (com franja ondulada) até o cume; por baixo acompanha a inclinação."""
+    rl = max(w / 2 - d / 2, 0)
+    per = []
+    for lado in range(4):
+        for k in range(n):
+            u = k / n
+            if lado == 0:
+                per.append((-w / 2 + w * u, d / 2))
+            elif lado == 1:
+                per.append((w / 2, d / 2 - d * u))
+            elif lado == 2:
+                per.append((w / 2 - w * u, -d / 2))
+            else:
+                per.append((-w / 2, -d / 2 + d * u))
+    per = np.array(per)
+    cume = np.stack([np.clip(per[:, 0], -rl, rl), np.zeros(len(per))], 1)
+    onda = franja * (.5 + .5 * np.cos(np.arange(len(per)) * np.pi))
+
+    def anel(t, dy, larga=0.0):
+        xz = cume + (per - cume) * (1 - t) * (1 + larga)
+        y = yr + (ye - yr) * (1 - t) + dy + inchaco * np.sin(np.pi * (1 - t)) * (t > 0) * (t < 1)
+        y = np.broadcast_to(y, (len(xz),))
+        return [(x, yy, z) for (x, z), yy in zip(xz, y)]
+
+    beira_cima = anel(0, 0)
+    beira_baixo = [(x, y - esp - o, z) for (x, y, z), o in zip(beira_cima, onda)]
+    secoes = [anel(1, -esp * .6), anel(.5, -esp), beira_baixo, beira_cima, anel(.5, 0), anel(1, 0)]
+    m.loft(comp, secoes, tampas=(False, False), no=no, cor=tom_palha, lim=55)
+
+
+def cobertura_sape():
+    m = peca("cobertura_sape")
+    m.pivo("postes", (0, 0, 0))
+    m.pivo("telhado", (0, 0, 0))
+    xs, zs = (-4.2, 0.0, 4.2), (-2.5, 2.5)
+    for x in xs:
+        for z in zs:
+            tronco(m, (x, 0, z), (x, 2.52, z), .12, r2=.105, no="postes")
+            m.cilindro("madeira", .15, .05, (x, 0, z), lados=9, ch=.02, seg=1, no="postes", tom=.85)
+    for z in zs:
+        tronco(m, (-4.55, 2.40, z), (4.55, 2.40, z), .09, no="postes", lados=8)
+    for x in xs:
+        tronco(m, (x, 2.47, -2.75), (x, 2.47, 2.75), .08, no="postes", lados=8)
+    rl = 4.8 - 2.9
+    tronco(m, (-rl - .2, 3.62, 0), (rl + .2, 3.62, 0), .085, no="postes", lados=8)
+    for x, z in ((-4.2, -2.5), (-4.2, 2.5), (4.2, -2.5), (4.2, 2.5), (0, -2.5), (0, 2.5)):
+        tronco(m, (x, 2.47, z), (np.clip(x, -rl, rl), 3.60, 0), .065, no="postes", lados=7)
+    telhado_quatro_aguas(m, 9.6, 5.8, 2.45, 3.80, .16, "telhado", n=28, franja=.09)
+    telhado_quatro_aguas(m, 6.9, 3.2, 3.18, 3.86, .12, "telhado", n=18, franja=.06, inchaco=.05)
+    m.cilindro("palha", .16, 2 * rl + .9, (-rl - .45, 3.84, 0), eixo="x", lados=10, ch=.06, seg=2, no="telhado", cor="#C9A05A")
+    for x in (-rl - .1, 0, rl + .1):
+        m.cilindro("bambu", .17, .08, (x - .04, 3.84, 0), eixo="x", lados=10, ch=.01, seg=1, no="telhado", tom=.8)
+    return m.exportar("pesos")
+
+
+def balcao_bambu():
+    m = peca("balcao_bambu", pintura=(TURQUESA, 0.0, .45, None))
+    w, d, h = 2.10, .70, .80
+    m.caixa("madeira", (w, .05, d), base=(0, h - .05, 0), ch=.012, seg=2, malha=.5)
+    m.caixa("pintura", (w - .02, .045, d - .06), base=(0, h - .095, -.01), ch=.006, seg=1, malha=.5)
+    n = 30
+    for i in range(n):
+        x = -w / 2 + .04 + (w - .08) * (i + .5) / n
+        gomo_bambu(m, (x, .02, d / 2 - .07), (x, h - .095, d / 2 - .07), .03, nos=2)
+    m.caixa("madeira", (w - .03, .04, d - .12), base=(0, 0, -.03), ch=.008, seg=1, malha=.5)
+    m.caixa("madeira", (w - .05, .03, d - .16), base=(0, .40, -.06), ch=.006, seg=1, malha=.5, tom=.9)
+    for s in (-1, 1):
+        m.caixa("madeira", (.05, h - .095, d - .12), base=(s * (w / 2 - .035), 0, -.03), ch=.008, seg=1, malha=.4, tom=.92)
+    gomo_bambu(m, (-w / 2, h - .02, d / 2 + .005), (w / 2, h - .02, d / 2 + .005), .026, nos=5)
+    m.vazio("ponto_pedido", (0, 0, 1.1))
+    return m.exportar("pesos")
+
+
+def placa_quiosque():
+    m = peca("placa_quiosque", pintura=(CORAL, 0.0, .45, None))
+    hp = 1.02
+    zp = .10
+    m.pivo("placa", (0, .08 + hp / 2, zp))
+    pts = [(.25 * np.sin(t) * (1 - .25 * max(0, np.cos(t))), hp / 2 * np.cos(t)) for t in np.linspace(0, 2 * np.pi, 30, endpoint=False)]
+    pts = [(x, y + .03 * (y > 0) * (y / (hp / 2)) ** 4) for x, y in pts]
+    m.prisma("pintura", [(x, -y) for x, y in pts], .035, (0, .08 + hp / 2, zp - .0175), eixo="z", ch=.012, seg=2, no="placa")
+    m.prisma("detalhe", [(x * .86, -y * .9) for x, y in pts], .004, (0, .08 + hp / 2, zp + .0175), eixo="z", ch=.0015, seg=1, no="placa")
+    m.prisma("detalhe", [(x * .86, -y * .9) for x, y in pts], .004, (0, .08 + hp / 2, zp - .0215), eixo="z", ch=.0015, seg=1, no="placa", rot=(0, 180, 0))
+    for s in (-1, 1):
+        tronco(m, (s * .24, 0, .03), (s * .09, 1.10, -.06), .022, lados=6)
+    tronco(m, (0, 0, -.30), (0, 1.08, -.08), .022, lados=6)
+    tronco(m, (-.23, .10, .025), (.23, .10, .025), .016, lados=6)
+    m.caixa("madeira", (.46, .025, .07), base=(0, .055, .085), ch=.008, seg=1)
+    return m.exportar("pesos")
+
+
+def mesa_praia():
+    m = peca("mesa_praia")
+    h = .70
+    m.prisma("madeira", elipse(.90, .90, 28), .04, (0, h - .04, 0), ch=.012, seg=2)
+    for k in range(5):
+        z = -.36 + .18 * k
+        m.caixa("atlas", (.86 * np.sqrt(max(0, 1 - (z / .45) ** 2)), .002, .008), base=(0, h, z + .09), ch=0, cor="#B48A5E", fora=("y-",))
+    m.cilindro("bambu", .045, h - .04, (0, 0, 0), lados=10, ch=.01, seg=1)
+    for k in range(4):
+        a = k * np.pi / 2 + np.pi / 4
+        tronco(m, (0, .22, 0), (.34 * np.cos(a), .0, .34 * np.sin(a)), .025, comp="bambu", lados=7)
+        tronco(m, (0, h - .05, 0), (.25 * np.cos(a), h - .05, .25 * np.sin(a)), .02, comp="bambu", lados=6)
+    return m.exportar("pesos")
+
+
+def cadeira_praia():
+    m = peca("cadeira_praia", lona=("#FFFFFF", 0.0, .85, None))
+    w, ys = .52, .42
+    lona = listras(TURQUESA, "#FFF6E8", 0, .065)
+    for s in (-1, 1):
+        x = s * (w / 2 - .02)
+        tronco(m, (x, 0, .24), (x, .86, -.26), .018, lados=6)
+        tronco(m, (x, 0, -.25), (x, ys + .02, .22), .018, lados=6)
+        tronco(m, (x, ys + .03, .25), (x, ys + .03, -.13), .016, lados=6)
+    for z in (.24, -.25):
+        tronco(m, (-w / 2 + .02, .03, z), (w / 2 - .02, .03, z), .014, lados=6)
+    m.grade("lona", lambda u, v: (-w / 2 + .035 + (w - .07) * u, ys + .02 - .045 * np.sin(np.pi * v), .21 - .34 * v), 8, 6, esp=.006, cor=lona)
+    m.grade("lona", lambda u, v: (-w / 2 + .035 + (w - .07) * u, .52 + .30 * v, -.13 - .10 * v - .03 * np.sin(np.pi * v)), 8, 4, esp=.006, cor=lona)
+    return m.exportar("pesos")
+
+
+def espreguicadeira():
+    m = peca("espreguicadeira", lona=("#FFFFFF", 0.0, .85, None))
+    w, L = .66, 1.75
+    for s in (-1, 1):
+        m.caixa("madeira", (.05, .07, L), base=(s * (w / 2 - .025), .22, 0), ch=.012, seg=1)
+        for z in (-L / 2 + .1, L / 2 - .1):
+            m.caixa("madeira", (.05, .22, .05), base=(s * (w / 2 - .03), 0, z), ch=.01, seg=1, tom=.9)
+    for k in range(13):
+        z = .05 + (L / 2 - .12) * k / 12
+        m.caixa("madeira", (w - .1, .02, .055), base=(0, .29, z), ch=.006, seg=1, tom=1 + .04 * (k % 2))
+    lona = listras(CORAL, "#FFF6E8", 0, .08)
+    m.grade("lona", lambda u, v: (-w / 2 + .07 + (w - .14) * u, .32 + .01 * np.sin(np.pi * u), .78 - .74 * v), 6, 6, esp=.03, cor=lona)
+    ang = np.radians(48)
+    lb = .78
+    for s in (-1, 1):
+        tronco(m, (s * (w / 2 - .06), .30, -.02), (s * (w / 2 - .06), .30 + lb * np.sin(ang), -.02 - lb * np.cos(ang)), .022, lados=6)
+    for k in range(9):
+        t = .1 + .85 * k / 8
+        m.caixa("madeira", (w - .14, .02, .05), (0, .32 + lb * np.sin(ang) * t, -.04 - lb * np.cos(ang) * t), ch=.006, seg=1, rot=(-(90 - 48), 0, 0))
+    m.grade("lona", lambda u, v: (-w / 2 + .09 + (w - .18) * u, .35 + (lb - .1) * np.sin(ang) * v + .02 * np.sin(np.pi * u), -.04 + .03 - (lb - .1) * np.cos(ang) * v), 6, 5, esp=.04, cor=lona)
+    tronco(m, (-w / 2 + .06, .32, -.40), (w / 2 - .06, .32, -.40), .015, lados=6)
+    return m.exportar("pesos")
+
+
+def guarda_sol_palha():
+    m = peca("guarda_sol_palha")
+    h, r = 2.3, 1.15
+    tronco(m, (0, 0, 0), (0, h - .05, 0), .035, comp="bambu", lados=8)
+    m.torno("madeira", [(.10, 0), (.10, .03), (.04, .06), (0, .06)], (0, 0, 0), lados=10)
+    n = 24
+    al = .75
+    yc = lambda rr: h - al * rr / r
+    for k in range(8):
+        a = k * np.pi / 4
+        tronco(m, (0, h - .12, 0), (r * .9 * np.cos(a), yc(r * .9) - .05, r * .9 * np.sin(a)), .012, comp="bambu", lados=5)
+    T = np.arange(n) * 2 * np.pi / n
+    on = [.05 * np.cos(k * np.pi * 7 / 3) for k in range(n)]
+    anel = lambda rr, y, o=None: [((rr + (o[i] if o else 0)) * np.cos(t), y - (abs(o[i]) * .6 if o else 0), (rr + (o[i] if o else 0)) * np.sin(t)) for i, t in enumerate(T)]
+    m.loft("palha", [anel(r, yc(r) - .05, on), anel(r, yc(r)), anel(r * .5, yc(r * .5) + .02), anel(.01, h + .03)], tampas=(True, False), cor=tom_palha, lim=60)
+    for rr in (.78, .44):
+        m.loft("palha", [anel(rr + .12, yc(rr) - .07, on), anel(rr + .12, yc(rr) + .03), anel(rr - .18, yc(rr - .18) + .05)], tampas=(True, False), cor=tom_palha, lim=60)
+    m.torno("bambu", [(.05, h - .02), (.04, h + .0), (0, h + .0)], (0, 0, 0), lados=8)
+    return m.exportar("pesos")
+
+
+def prancha_placa():
+    m = peca("prancha_placa", pintura=(TURQUESA, 0.0, .35, None))
+    hb, wb = 1.80, .48
+    pts = []
+    for t in np.linspace(0, np.pi, 18):
+        y = -np.cos(t)
+        x = np.sin(t) * (1 - .35 * max(0, y) ** 2)
+        pts.append((x * wb / 2, (y * .5 + .5) * hb))
+    pts += [(-x, y) for x, y in pts[-2:0:-1]]
+    zc = 0.0
+    m.prisma("detalhe", [(x, -y) for x, y in pts], .05, (0, .10, zc - .025), eixo="z", ch=.02, seg=2)
+    m.prisma("pintura", [(x * .32 + .0, -y) for x, y in pts], .004, (0, .10, zc + .025), eixo="z", ch=.0015, seg=1)
+    m.prisma("pintura", [(x * .32, -y) for x, y in pts], .004, (0, .10, zc - .029), eixo="z", ch=.0015, seg=1)
+    for k, c in enumerate((CORAL, SOL)):
+        m.caixa("atlas", (wb * .8, .025, .003), (0, .10 + hb * (.62 + .05 * k), zc + .0262), ch=0, cor=c, fora=("z-",))
+    j = Junta()
+    P, F = bola(.25, .09, .10, nl=10, na=2)
+    j.poe(P, F, "#E9D3A5", (0, .02, 0))
+    j.solta(m, "atlas", lim=70)
+    return m.exportar("pesos")
+
+
+def varal_praia():
+    m = peca("varal_praia", lampadas=("#FFE7A8", 0.0, .3, None))
+    L, ya, sag = 4.0, 2.35, .26
+    xs = np.linspace(-L / 2, L / 2, 25)
+    ys = ya - sag * (1 - (xs / (L / 2)) ** 2)
+    m.tubo("atlas", [(x, y, 0) for x, y in zip(xs, ys)], .005, lados=5, cor="#3B3A3C")
+    for x in (-L / 2, L / 2):
+        m.torno("atlas", [(.012, -.02), (.012, .02)], (x, ya, 0), lados=6, cor="#3B3A3C")
+    m.pivo("lampadas", (0, 0, 0))
+    cores = ("#FFE7A8", "#FFD0A0", "#FFF3C9")
+    for k in range(13):
+        x = -L / 2 + .25 + (L - .5) * k / 12
+        y = ya - sag * (1 - (x / (L / 2)) ** 2)
+        m.cilindro("atlas", .012, .03, (x, y - .035, 0), lados=8, ch=0, cor="#3B3A3C")
+        m.torno("lampadas", [(.0, -.07), (.022, -.06), (.03, -.035), (.016, -.008), (.0, -.005)], (x, y - .005, 0), lados=10, cor=cores[k % 3], lim=70, no="lampadas")
+    return m.exportar("pesos")
+
+
+QUIOSQUE = [cobertura_sape, balcao_bambu, placa_quiosque, mesa_praia, cadeira_praia, espreguicadeira, guarda_sol_palha, prancha_placa, varal_praia]
+
+
 ESTACOES = [fogareiro_praia, brasa_praia, tacho_praia, bar_praia, mesa_peixe, caixa_gelo_praia]
-TODOS = ESTACOES
+TODOS = ESTACOES + QUIOSQUE
 
 if __name__ == "__main__":
     for f in TODOS:
