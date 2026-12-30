@@ -186,6 +186,7 @@ func _ready() -> void:
 	mundo_vivo.loja = self
 	add_child(mundo_vivo)
 	casas = CasasCidade.new().montar(self)
+	add_child(LocaisPesca.new().montar(self))
 	if VidaCidade.ligado():
 		vida = VidaCidade.new().iniciar(self)
 		add_child(vida)
@@ -326,6 +327,16 @@ func _sombra_da_pessoa(no: Node) -> void:
 		no.add_child(SombraContato.redonda(0.34))
 
 
+## Onde é "dentro" pra luz do céu.
+func area_coberta() -> Rect2:
+	return retangulo_lote()
+
+
+## Onde a equipe deixa as caixas e o prato quando não há janela de entrega.
+func onde_abastece() -> ObjetoLoja:
+	return bancada
+
+
 func _montar_ambiente() -> void:
 	var amb := WorldEnvironment.new()
 	var env := Environment.new()
@@ -359,7 +370,7 @@ func _montar_ambiente() -> void:
 	ceu = Ceu.new()
 	add_child(ceu)
 	ceu.montar(sol, env)
-	ceu.area_dentro = retangulo_lote()
+	ceu.area_dentro = area_coberta()
 	ceu.definir_hora(hora_atual())
 
 
@@ -371,6 +382,28 @@ func _montar_loja() -> void:
 		layout = inicial  # save com a loja antiga (antes da loja menor que amplia): começa da nova
 	Paredes.arrumar_layout(layout)
 	piso = _montar_piso()
+	_montar_chao_de_fora()
+	var lista: Array = layout.get("pecas", [])
+	for i in lista.size():
+		colocar_peca(lista[i])
+		await respiro(0.5 * i / lista.size())
+	if not aberta():
+		FrenteDaLoja.garantir(self)
+		Paredes.abrir_casca(self)
+	refazer_fachada()
+	_montar_teto()  # depois das peças: o vão das escadas sai da laje
+	_completar_parede_cozinha()
+	Paredes.ajustar_pontas(self)
+	reconstruir_navegacao()
+
+
+## Loja sem paredes (o quiosque): o layout é que diz.
+func aberta() -> bool:
+	return bool(layout.get("aberta", false))
+
+
+## Calçada, asfalto e o chão do mundo em volta da loja.
+func _montar_chao_de_fora() -> void:
 	_peca_fixa("rua", "calcada", Vector3(0, -0.2, 10.0), Vector3(20, 0.2, 6), Color("#9A9A9A"))
 	rua = [_peca_fixa("rua", "asfalto", Vector3(0, -0.3, 15.6), Vector3(60, 0.2, 5.2), Color("#4A4A50")),
 		_peca_fixa("rua", "meio_fio", Vector3(0, -0.3, 13.0), Vector3(60, 0.3, 0.12), Color("#C9C9C9"))]
@@ -382,17 +415,6 @@ func _montar_loja() -> void:
 	mundo.add_child(cs_mundo)
 	mundo.position.y = -0.2
 	add_child(mundo)
-	var lista: Array = layout.get("pecas", [])
-	for i in lista.size():
-		colocar_peca(lista[i])
-		await respiro(0.5 * i / lista.size())
-	FrenteDaLoja.garantir(self)
-	Paredes.abrir_casca(self)
-	refazer_fachada()
-	_montar_teto()  # depois das peças: o vão das escadas sai da laje
-	_completar_parede_cozinha()
-	Paredes.ajustar_pontas(self)
-	reconstruir_navegacao()
 
 
 # --- Tamanho da loja e ampliação (reforma que aumenta o lote) ---------------------------------------
@@ -1263,6 +1285,9 @@ func _nova_peca(script: String) -> ObjetoLoja:
 		"porta_parede": return PortaParede.new()
 		"janela_entrega": return JanelaEntrega.new()
 		"prateleira_cozinha": return PrateleiraCozinha.new()
+		"placa_quiosque": return PortaQuiosque.new()
+		"mesa_peixe": return MesaPeixe.new()
+		"caixa_gelo": return CaixaGelo.new()
 	return ObjetoLoja.new()
 
 
@@ -1631,12 +1656,15 @@ func _criar_funcionario(dados_f: Dictionary) -> void:
 
 ## O boneco que sabe fazer o trabalho do cargo (cada ramo tem os seus).
 func novo_funcionario(cargo: String) -> Funcionario:
-	return Funcionario.new() if cargo == "cozinheiro" else Ajudante.new()
+	return Funcionario.new() if cargo in ["cozinheiro", "bartender"] else Ajudante.new()
 
 
 func _posicionar_funcionario(f: Node3D) -> void:
 	if f is Ajudante:
 		f.global_position = (f as Ajudante).posto()
+		return
+	if chapa == null:
+		f.global_position = (f as Funcionario).posto_ao_lado((f as Funcionario)._ponto_de(onde_abastece()), onde_abastece().global_basis.x)
 		return
 	var p := ponto_da_peca(chapa, "ponto_uso_2")
 	p.y = 0.0
@@ -2115,7 +2143,7 @@ func _atualizar_luz() -> void:
 	if ceu == null or absf(h - _hora_luz) < 0.016:
 		return
 	_hora_luz = h
-	ceu.area_dentro = retangulo_lote()
+	ceu.area_dentro = area_coberta()
 	ceu.definir_hora(h)
 	for par in _luzes_teto:
 		(par[0] as OmniLight3D).light_energy = ENERGIA_LAMPADA * ceu.lampadas

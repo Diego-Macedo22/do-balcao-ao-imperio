@@ -79,7 +79,7 @@ func _achar_ancoras() -> void:
 	ancoras.clear()
 	var p := Vias.pontos
 	for v: Array in p["guarda_sol"]:
-		_ancora("guarda_sol", v)
+		_ancora("guarda_sol", [v[0], v[1], float(v[2]) + PI])  # o conjunto deu meia-volta pro mar (Cidade.lugar_do_item)
 	for v: Array in p["quadra_volei"]:
 		_ancora("quadra", v)
 	for v: Array in p["quiosque_orla"]:
@@ -114,6 +114,10 @@ func _achar_ancoras() -> void:
 
 
 func _ancora(tipo: String, v: Array) -> void:
+	for id: String in Dados.imperio.get("praias", {}):  # o ponto do quiosque fica livre
+		var q: Array = Dados.imperio["praias"][id]["pos"]
+		if absf(float(v[0]) - float(q[0])) < 11.0 and absf(float(v[1]) - float(q[2])) < 13.0:
+			return
 	ancoras.append({"id": ancoras.size(), "tipo": tipo, "p": Vector2(v[0], v[1]), "giro": float(v[2]), "cena": "", "gente": [], "coisas": [], "cao": null, "bola": {}, "t": 0.0, "levou": false})
 
 

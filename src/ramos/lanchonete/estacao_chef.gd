@@ -13,7 +13,8 @@ const LUGAR_ASINHAS := Vector3(0.0, 0.785, -0.22)
 const COZEDOR := Vector3(-0.62, 0.74, 0.0)  # tanque de água da Cozinha de Massas
 ## O que fica na boca do fogo quando ninguém está usando ("" = já faz parte do móvel).
 const UTENSILIO := {"estacao_chef": "frigideira_grande", "estacao_doces": "panela_doce", "estacao_discos": "",
-	"estacao_frituras": "tacho", "estacao_sushi": "tina_arroz", "estacao_massas": "frigideira_grande", "estacao_wok": "wok"}
+	"estacao_frituras": "tacho", "estacao_sushi": "tina_arroz", "estacao_massas": "frigideira_grande", "estacao_wok": "wok",
+	"fogareiro_praia": "frigideira_grande", "tacho_praia": "tacho", "brasa_praia": "", "bar_praia": ""}
 
 var preparo: Dictionary = {}  # {} = livre
 var bebida := ""
@@ -226,6 +227,10 @@ func servir() -> Dictionary:
 	preparo = {}
 	por_bebida("")
 	_desenhar()
+	var fresco := Pesca.gorjeta_do_prato(lanche["ingredientes"])
+	if fresco > 1.0:
+		lanche["gorjeta_mult"] = fresco
+		lanche["fresco"] = true
 	Jogo.contar("pratos_chef")
 	if PratosMundo.tem(p["receita"]):
 		Jogo.contar("pratos_mundo")

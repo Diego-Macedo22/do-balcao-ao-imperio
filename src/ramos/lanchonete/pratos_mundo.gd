@@ -32,6 +32,10 @@ static func peca(id: String, ponto := "") -> Node3D:
 		id = id.trim_suffix("~") + "_" + ("pronto" if ponto == "" else ponto)
 	if id.begins_with("loja:"):
 		return Visuais.modelo("loja", id.trim_prefix("loja:"), "lanchonete", Vector3(0.12, 0.05, 0.12), {"cor": Color("#8A7A6A")})
+	if id.begins_with("liq:"):
+		return Drinks.liquido(id)
+	if id in Drinks.PLACEHOLDER:
+		return Drinks.peca(id)
 	return Visuais.modelo("produto", id, "lanchonete", Vector3(0.06, 0.03, 0.06), {"cor": Color("#D9B98A")})
 
 
@@ -42,6 +46,8 @@ static func modelo_do_ingrediente(id_receita: String, ing: String) -> Node3D:
 
 static func louca(id: String) -> Node3D:
 	var l := str(receita(id).get("louca", ""))
+	if l in Drinks.PLACEHOLDER:
+		return Drinks.peca(l)
 	return Node3D.new() if l == "" else Visuais.modelo("produto", l, "lanchonete", Vector3(0.24, 0.02, 0.24), {"forma": "cilindro", "cor": Color("#F4F1EA")})
 
 

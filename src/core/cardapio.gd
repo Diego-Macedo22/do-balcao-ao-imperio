@@ -84,7 +84,7 @@ static func tem_selo(coz: String) -> bool:
 ## Cozinhas do passaporte, na ordem do mapa-múndi dos dados.
 static func cozinhas() -> Array:
 	var lista: Array = []
-	for r in Dados.mundo["receitas"].values():
+	for r in Dados.receitas_do_ramo("lanchonete").values():
 		if not lista.has(str(r["cozinha"])):
 			lista.append(str(r["cozinha"]))
 	return lista

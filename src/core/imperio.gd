@@ -145,7 +145,7 @@ static func terrenos() -> Dictionary:
 	if _terrenos.is_empty():
 		var marcas := Cidade.marcadores_sem_montar()
 		for k: String in marcas:
-			if not k.begins_with("terreno"):
+			if not k.begins_with("terreno") and not eh_praia(k):
 				continue
 			var x: Dictionary = marcas[k].get("extras", {})
 			var b := str(x.get("bairro", "centro"))
@@ -155,7 +155,19 @@ static func terrenos() -> Dictionary:
 				"fundo": float(x.get("fundo_m", 18.0)), "dist": dist, "fluxo": float(bairro.get("fluxo", 1.0)), "renda": float(bairro.get("renda", 1.0)),
 				# longe da matriz é um pouco mais barato: a entrega e a visita custam tempo
 				"preco": snappedf(float(x.get("area_m2", 260)) * float(bairro.get("m2", 8.0)) * (1.12 - minf(dist, 600.0) / 2400.0), 10.0)}
+		for k: String in cfg().get("praias", {}):
+			if _terrenos.has(k):
+				_terrenos[k]["preco"] = float(cfg()["praias"][k]["preco"])
 	return _terrenos
+
+
+## Ponto de praia: não é lote de obra. Compra já com o quiosque montado e não conta nas vagas de filial.
+static func eh_praia(id: String) -> bool:
+	return (cfg().get("praias", {}) as Dictionary).has(id)
+
+
+static func lotes_de_obra() -> int:
+	return meus_terrenos().keys().filter(func(k): return not eh_praia(k)).size()
 
 
 static func terreno(id: String) -> Dictionary:
@@ -163,6 +175,8 @@ static func terreno(id: String) -> Dictionary:
 
 
 static func nome_terreno(id: String) -> String:
+	if eh_praia(id):
+		return Dados.t("praia_ponto")
 	return Dados.t("imovel_nome", {"bairro": Dados.t("bairro_" + str(terreno(id).get("bairro", "centro"))), "n": int(id.trim_prefix("terreno")) + 1})
 
 
@@ -185,11 +199,12 @@ static func entrada(valor: float) -> float:
 
 ## Por que não dá pra comprar ("" = dá). `forma`: "vista" ou "financiar".
 static func motivo_compra(id: String, forma := "vista") -> String:
-	if not liberado("filiais"):
-		return Dados.t("imovel_motivo_nivel", {"n": nivel_do_sistema("filiais")})
+	var sistema := "praia" if eh_praia(id) else "filiais"
+	if not liberado(sistema):
+		return Dados.t("praia_motivo_nivel" if eh_praia(id) else "imovel_motivo_nivel", {"n": nivel_do_sistema(sistema)})
 	if situacao(id) != "livre" or terreno(id).is_empty():
 		return Dados.t("imovel_motivo_vendido")
-	if meus_terrenos().size() >= max_filiais():
+	if not eh_praia(id) and lotes_de_obra() >= max_filiais():
 		return Dados.t("imovel_motivo_limite", {"n": max_filiais()})
 	return _motivo_dinheiro(float(terreno(id)["preco"]), forma)
 
@@ -213,6 +228,9 @@ static func comprar_terreno(id: String, forma := "vista", prazo := 30) -> bool:
 	meus_terrenos()[id] = {"dia": Jogo.dia, "preco": preco, "obra": {}}
 	Jogo.contar("terrenos")
 	Progressao.ganhar("terreno", 1, id)
+	if eh_praia(id):
+		meus_terrenos()[id]["obra"] = {"porte": str(cfg()["praias"][id]["porte"]), "comecou": Jogo.dia, "pronto": Jogo.dia}
+		inaugurar(id)
 	Eventos.imperio_mudou.emit()
 	Jogo.salvar()
 	return true
@@ -294,6 +312,7 @@ static func inaugurar(id: String) -> void:
 	var u := _unidade(id, p)
 	u["estado"] = _estado_novo(porte(p), filiais().size(), str(u["ramo"]))
 	unidades()[id] = u
+	Negocio.de(str(u["ramo"])).ao_inaugurar()
 	Banco.lancar("aporte", float(porte(p).get("capital", cfg().get("unidade_capital", 400))), nome(id))  # a verba de abertura vem no preço da obra
 	Jogo.contar("filiais")
 	Progressao.ganhar("inaugurar", 1, id)  # quem abriu a filial foi a casa em que o jogador está; a nova começa do zero

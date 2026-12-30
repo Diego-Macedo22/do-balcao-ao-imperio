@@ -479,7 +479,7 @@ const SEXO_BASE := {"cozinheiro": "f", "atendente": "f", "garcom": "m", "zelador
 
 ## Cargos que usam o corpo de outro (a farda e a cor quem põe é o Funcionario.montar_corpo).
 const CORPO_DE := {"gerente": "atendente", "vigia": "zelador", "vendedor": "atendente", "especialista": "atendente", "caixa": "atendente", "supervisor": "atendente",
-	"repositor": "zelador", "estoquista": "zelador", "separador": "atendente", "carteiro": "zelador"}
+	"repositor": "zelador", "estoquista": "zelador", "separador": "atendente", "carteiro": "zelador", "bartender": "atendente", "auxiliar": "garcom"}
 
 
 ## Modelo do funcionário: o da função ou, se o sexo for o outro e o modelo existir, funcionario_<funcao>_<sexo>.
@@ -760,7 +760,7 @@ func tem_peca(id: String) -> bool:
 ## o ingrediente principal dele está liberado. Uma porção da caixa já fica na estação.
 func liberar_acompanhamentos(estacao := "") -> void:
 	var novos: Array = []
-	var receitas: Dictionary = Dados.mundo.get("receitas", {})
+	var receitas: Dictionary = Dados.receitas_do_ramo(ramo)
 	for r in receitas:
 		var est := str(receitas[r]["estacao"])
 		if est != estacao and not tem_peca(est):
@@ -872,6 +872,8 @@ func remanejar(d: Dictionary, cargo: String) -> bool:
 func receita_disponivel(id_receita: String) -> bool:
 	if nivel < int(Dados.ramo(ramo).get("cardapio", {}).get(id_receita, {}).get("nivel", 1)):
 		return false  # duplo, triplo e companhia chegam com o nível da casa
+	if bool(Dados.ramo(ramo).get("cardapio", {}).get(id_receita, {}).get("alcool", false)) and not Bebidas.alcool_liberado():
+		return false
 	if id_receita == EspecialDaCasa.ID and not EspecialDaCasa.a_venda():
 		return false  # acabou um ingrediente: hoje ninguém mais pede
 	var em_uso := _em_uso()

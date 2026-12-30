@@ -69,7 +69,7 @@ func montar() -> void:
 	Graficos.mudou.connect(_on_graficos)
 	Graficos.detalhe_mudou.connect(func(_f: float): definir_perto(_alcance()))
 	Graficos.pode_medir = _jogando
-	var chao: Node3D = (load(CHAO) as PackedScene).instantiate()
+	var chao := _por_praias((load(CHAO) as PackedScene).instantiate())
 	transform = _encaixe(chao)
 	add_child(chao)
 	_sem_sombra(chao)
@@ -344,13 +344,27 @@ static func _ler_marcadores(chao: Node3D, xf: Transform3D) -> Dictionary:
 	return r
 
 
+## Pontos de praia (data/quiosque.json → imperio.praias): o chão do Duet não traz marcador deles.
+static func _por_praias(chao: Node3D) -> Node3D:
+	var praias: Dictionary = Dados.imperio.get("praias", {})
+	for id: String in praias:
+		var no := Node3D.new()
+		no.name = id
+		var p: Array = praias[id]["pos"]
+		no.position = Vector3(p[0], p[1], p[2])
+		no.rotation.y = float(praias[id]["giro"])
+		no.set_meta("extras", {"bairro": "praia", "area_m2": praias[id]["area"], "largura_m": praias[id]["largura"], "fundo_m": praias[id]["fundo"]})
+		chao.add_child(no)
+	return chao
+
+
 static var _marcadores_lidos: Dictionary = {}
 
 
 ## Os marcadores sem montar a cidade (o delivery usa mesmo com a cidade desligada). {} sem os modelos.
 static func marcadores_sem_montar() -> Dictionary:
 	if _marcadores_lidos.is_empty() and ResourceLoader.exists(CHAO):
-		var chao: Node3D = (load(CHAO) as PackedScene).instantiate()
+		var chao := _por_praias((load(CHAO) as PackedScene).instantiate())
 		_marcadores_lidos = _ler_marcadores(chao, _encaixe(chao))
 		chao.free()
 	return _marcadores_lidos
@@ -499,7 +513,9 @@ static func centro_do_pedaco(pedaco: Dictionary) -> Vector3:
 
 
 static func lugar_do_item(it: Dictionary) -> Transform3D:
-	return Transform3D(Basis(Vector3.UP, float(it.get("rot", 0.0))).scaled(Vector3.ONE * float(it.get("escala", 1.0))),
+	# as cadeiras do modelo guarda_sol saíram de costas pro mar: meia-volta no conjunto (cenário, colisor e quem senta)
+	var giro := float(it.get("rot", 0.0)) + (PI if str(it.get("tipo", it.get("nome", ""))) == "guarda_sol" else 0.0)
+	return Transform3D(Basis(Vector3.UP, giro).scaled(Vector3.ONE * float(it.get("escala", 1.0))),
 		Vector3(float(it["x"]), float(it["z"]), -float(it["y"])))
 
 

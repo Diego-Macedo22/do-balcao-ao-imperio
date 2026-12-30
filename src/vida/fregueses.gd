@@ -41,7 +41,7 @@ func _achar_calcada() -> void:
 	var q := vida.no_mapa(vida.loja.nascer)
 	var melhor := INF
 	for i in Vias.passeios_perto(q, 8.0):
-		if Vias.p_tipo[i] != Vias.CALCADA:
+		if Vias.p_tipo[i] != (Vias.AREIA if vida.loja is LojaQuiosque else Vias.CALCADA):
 			continue
 		var r := Vias.perto(Vias.p_pts[i], Vias.p_ac[i], q)
 		if r.y < melhor and r.y < 6.0:

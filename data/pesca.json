@@ -1,0 +1,391 @@
+{
+ "_doc": "Pesca (src/pesca/, gerado por fontes_dados/pesca.py). Alternativa ao fornecedor: dá trabalho, sai mais barato e o peixe fresco rende gorjeta. Rio fica pra depois: basta um local novo com espécies próprias (docs/QUIOSQUE.md).",
+ "varas": {
+  "bambu": {
+   "modelo": "vara_bambu",
+   "cor": "#D8B36A",
+   "nivel": 1,
+   "preco": 0,
+   "alcance": 14,
+   "pressa": 1.0,
+   "faro": 0.0,
+   "controle": 1.0,
+   "forca": 1.2,
+   "dura": 999
+  },
+  "caicara": {
+   "modelo": "vara_bambu",
+   "cor": "#8E5B34",
+   "nivel": 1,
+   "preco": 90,
+   "alcance": 17,
+   "pressa": 1.05,
+   "faro": 0.05,
+   "controle": 1.12,
+   "forca": 1.6,
+   "dura": 40
+  },
+  "fibra_curta": {
+   "modelo": "vara_fibra",
+   "cor": "#2BA6A0",
+   "nivel": 4,
+   "preco": 180,
+   "alcance": 20,
+   "pressa": 1.15,
+   "faro": 0.08,
+   "controle": 1.15,
+   "forca": 2.2,
+   "dura": 45
+  },
+  "ligeira": {
+   "modelo": "vara_fibra",
+   "cor": "#FFC24B",
+   "nivel": 5,
+   "preco": 260,
+   "alcance": 21,
+   "pressa": 1.45,
+   "faro": 0.05,
+   "controle": 1.08,
+   "forca": 2.0,
+   "dura": 42
+  },
+  "firme": {
+   "modelo": "vara_fibra",
+   "cor": "#C8433A",
+   "nivel": 6,
+   "preco": 340,
+   "alcance": 23,
+   "pressa": 1.1,
+   "faro": 0.12,
+   "controle": 1.42,
+   "forca": 2.8,
+   "dura": 55
+  },
+  "molinete": {
+   "modelo": "vara_molinete",
+   "cor": "#3D7EA6",
+   "nivel": 7,
+   "preco": 520,
+   "alcance": 30,
+   "pressa": 1.2,
+   "faro": 0.18,
+   "controle": 1.25,
+   "forca": 4.0,
+   "dura": 60
+  },
+  "costeira": {
+   "modelo": "vara_molinete",
+   "cor": "#5B2A6E",
+   "nivel": 9,
+   "preco": 780,
+   "alcance": 33,
+   "pressa": 1.25,
+   "faro": 0.24,
+   "controle": 1.3,
+   "forca": 5.5,
+   "dura": 70
+  },
+  "arremesso": {
+   "modelo": "vara_surf",
+   "cor": "#4C9F70",
+   "nivel": 10,
+   "preco": 1050,
+   "alcance": 46,
+   "pressa": 1.15,
+   "faro": 0.28,
+   "controle": 1.2,
+   "forca": 6.0,
+   "dura": 70
+  },
+  "mar_aberto": {
+   "modelo": "vara_surf",
+   "cor": "#22303C",
+   "nivel": 13,
+   "preco": 1700,
+   "alcance": 52,
+   "pressa": 1.3,
+   "faro": 0.36,
+   "controle": 1.35,
+   "forca": 9.0,
+   "dura": 85
+  },
+  "mestra": {
+   "modelo": "vara_surf",
+   "cor": "#E3B04B",
+   "nivel": 16,
+   "preco": 3200,
+   "alcance": 60,
+   "pressa": 1.5,
+   "faro": 0.5,
+   "controle": 1.55,
+   "forca": 12.0,
+   "dura": 120
+  }
+ },
+ "iscas": {
+  "massinha": {
+   "preco": 6,
+   "un": 10,
+   "nivel": 1,
+   "cor": "#E9CF9A",
+   "atrai": [
+    "sardinha",
+    "tainha",
+    "pargo"
+   ]
+  },
+  "minhoca": {
+   "preco": 9,
+   "un": 10,
+   "nivel": 1,
+   "cor": "#B5654A",
+   "atrai": [
+    "corvina",
+    "pescada",
+    "tainha"
+   ]
+  },
+  "camaraozinho": {
+   "preco": 16,
+   "un": 10,
+   "nivel": 3,
+   "cor": "#F0A07E",
+   "atrai": [
+    "pescada",
+    "robalo",
+    "corvina",
+    "pargo",
+    "badejo"
+   ]
+  },
+  "sardinha_corte": {
+   "preco": 20,
+   "un": 10,
+   "nivel": 6,
+   "cor": "#9DB4BD",
+   "atrai": [
+    "garoupa",
+    "badejo",
+    "cavala",
+    "dourado"
+   ]
+  },
+  "artificial": {
+   "preco": 60,
+   "un": 25,
+   "nivel": 8,
+   "cor": "#FF7A59",
+   "atrai": [
+    "robalo",
+    "cavala",
+    "dourado",
+    "garoupa"
+   ]
+  }
+ },
+ "especies": {
+  "sardinha": {
+   "cor": "#A9BCC6",
+   "kg": [
+    0.05,
+    0.15
+   ],
+   "valor": 14,
+   "peso": 10,
+   "fundo": 0,
+   "briga": 0.1,
+   "usa": "file_peixe",
+   "locais": [
+    "beira",
+    "trapiche"
+   ]
+  },
+  "tainha": {
+   "cor": "#8FA3AD",
+   "kg": [
+    0.6,
+    2.2
+   ],
+   "valor": 17,
+   "peso": 8,
+   "fundo": 6,
+   "briga": 0.3,
+   "usa": "peixe_inteiro",
+   "locais": [
+    "beira",
+    "trapiche"
+   ]
+  },
+  "corvina": {
+   "cor": "#C9B994",
+   "kg": [
+    0.5,
+    2.6
+   ],
+   "valor": 18,
+   "peso": 7,
+   "fundo": 8,
+   "briga": 0.35,
+   "usa": "peixe_inteiro",
+   "locais": [
+    "beira",
+    "trapiche"
+   ]
+  },
+  "pescada": {
+   "cor": "#D5D8CF",
+   "kg": [
+    0.6,
+    3.0
+   ],
+   "valor": 24,
+   "peso": 5,
+   "fundo": 12,
+   "briga": 0.4,
+   "usa": "file_peixe",
+   "locais": [
+    "beira",
+    "trapiche"
+   ]
+  },
+  "pargo": {
+   "cor": "#E58A78",
+   "kg": [
+    0.4,
+    1.8
+   ],
+   "valor": 26,
+   "peso": 4,
+   "fundo": 12,
+   "briga": 0.42,
+   "usa": "peixe_inteiro",
+   "locais": [
+    "trapiche",
+    "costao"
+   ]
+  },
+  "robalo": {
+   "cor": "#B9C2A2",
+   "kg": [
+    1.0,
+    5.5
+   ],
+   "valor": 36,
+   "peso": 3,
+   "fundo": 16,
+   "briga": 0.6,
+   "usa": "file_peixe",
+   "locais": [
+    "beira",
+    "trapiche",
+    "costao"
+   ]
+  },
+  "cavala": {
+   "cor": "#5F8FA8",
+   "kg": [
+    1.0,
+    5.0
+   ],
+   "valor": 25,
+   "peso": 3,
+   "fundo": 26,
+   "briga": 0.68,
+   "usa": "file_peixe",
+   "locais": [
+    "trapiche",
+    "costao"
+   ]
+  },
+  "badejo": {
+   "cor": "#8A7355",
+   "kg": [
+    1.5,
+    7.0
+   ],
+   "valor": 40,
+   "peso": 2,
+   "fundo": 18,
+   "briga": 0.72,
+   "usa": "file_peixe",
+   "locais": [
+    "costao"
+   ]
+  },
+  "garoupa": {
+   "cor": "#A4553A",
+   "kg": [
+    2.0,
+    9.0
+   ],
+   "valor": 46,
+   "peso": 1.4,
+   "fundo": 20,
+   "briga": 0.8,
+   "usa": "file_peixe",
+   "locais": [
+    "costao"
+   ]
+  },
+  "dourado": {
+   "cor": "#E0C341",
+   "kg": [
+    2.5,
+    11.0
+   ],
+   "valor": 42,
+   "peso": 1.0,
+   "fundo": 34,
+   "briga": 0.92,
+   "usa": "file_peixe",
+   "locais": [
+    "trapiche",
+    "costao"
+   ]
+  }
+ },
+ "locais": {
+  "beira": {
+   "x": 69.0,
+   "z": -89.0,
+   "nivel": 1,
+   "quiosque": [
+    6.6,
+    12.4
+   ]
+  },
+  "trapiche": {
+   "x": 34.0,
+   "z": -88.0,
+   "nivel": 5,
+   "modelo": "trapiche"
+  },
+  "costao": {
+   "x": 132.0,
+   "z": -93.5,
+   "nivel": 8,
+   "modelo": "costao_pedras"
+  }
+ },
+ "gelo": {
+  "base": 4,
+  "por_caixa": 12,
+  "dias": 2
+ },
+ "porcoes_por_kg": {
+  "file_peixe": 2.6,
+  "peixe_inteiro": 1.5
+ },
+ "conserto": 0.25,
+ "gorjeta_fresco": 1.2,
+ "atividades": {
+  "pescar": {
+   "cat": "mundo",
+   "xp": 7
+  },
+  "limpar_peixe": {
+   "cat": "producao",
+   "xp": 5
+  }
+ }
+}

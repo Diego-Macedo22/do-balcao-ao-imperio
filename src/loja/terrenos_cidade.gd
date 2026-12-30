@@ -66,6 +66,7 @@ func _placa(lote: Node3D, id: String) -> void:
 	_letra(p, "%d m²\nR$ %s" % [int(t["area"]), Dados.reais(float(t["preco"]))], 0.19, Vector3(0, 1.28, 0.07), Color("#4A3428"))
 	# os quatro cantos do lote, marcados
 	var estacas := _malha("estacas", _malha_estacas.bind(Vector2(float(t["largura"]), float(t["fundo"]))), VISTA_PLACA)
+	estacas.position.z = 1.25 if Imperio.eh_praia(id) else 0.0
 	lote.add_child(estacas)
 
 
@@ -97,6 +98,13 @@ func _predio(lote: Node3D, id: String) -> void:
 	var porte := str(u.get("porte", "lanchonete"))
 	var larg: float = {"lanchonete": 9.4, "restaurante": 11.4, "casarao": 14.0, "palacete": 14.0, "imperial": 14.0}.get(porte, 9.4)
 	var neg := Imperio.negocio(id)
+	if Imperio.eh_praia(id):
+		LojaQuiosque.por_fora(lote)
+		var nome := Fachada.so_letreiro(Identidade.da_unidade(id), Imperio.nome(id), 4.2)
+		nome.position = LojaQuiosque.LETREIRO
+		lote.add_child(nome)
+		_porta(lote, id, Vector3(0, 0, 7.1))
+		return
 	if neg.eh_varejo():
 		larg = 9.4 + 2.2 * neg.portes().find(porte)
 	var andares := 2 if Obra.liberado_em(Imperio.campo(id, "obra"), "andar2") else 1

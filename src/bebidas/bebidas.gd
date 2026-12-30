@@ -19,9 +19,13 @@ static func existe(sabor: String) -> bool:
 	return todas().has(sabor)
 
 
+static func alcool_liberado() -> bool:
+	return bool(Dados.bebidas.get("alcool_liberado", false))
+
+
 ## Drink com álcool fica fora do jogo enquanto "alcool_liberado" for falso (docs/BEBIDAS.md).
 static func liberada(sabor: String) -> bool:
-	return existe(sabor) and (str(dados(sabor).get("alcool", "sem")) == "sem" or bool(Dados.bebidas.get("alcool_liberado", false)))
+	return existe(sabor) and (str(dados(sabor).get("alcool", "sem")) == "sem" or alcool_liberado())
 
 
 static func insumos() -> Dictionary:

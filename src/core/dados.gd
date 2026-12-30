@@ -36,6 +36,8 @@ var imperio: Dictionary = {}  # filiais, terrenos, banco e o nível de cada sist
 var identidade: Dictionary = {}  # fachada, letreiro e emblema de cada ramo (Identidade)
 var negocios: Dictionary = {}  # os ramos da empresa (Negocio)
 var varejo: Dictionary = {}  # ramo de varejo -> produtos, marcas, fornecedores, setores... (data/varejo/<ramo>.json)
+var pesca: Dictionary = {}  # data/pesca.json
+var praia: Dictionary = {}  # data/quiosque.json (_juntar_praia)
 var mundo: Dictionary = {}  # Cozinhas do Mundo: estações, ingredientes e pratos (entram no cardápio em _juntar_mundo)
 var bebidas: Dictionary = {}  # Bebidas
 
@@ -83,6 +85,7 @@ func carregar() -> void:
 			if p.has("ramos") and not (p["ramos"] as Array).has(id):
 				(p["ramos"] as Array).append(id)
 	_juntar_mundo()
+	_juntar_praia()
 	_juntar_bebidas()
 	var cfg := ConfigFile.new()
 	cfg.load(arquivo_opcoes)
@@ -187,6 +190,55 @@ func _juntar_mundo() -> void:
 			"estacao": q["estacao"], "cozinha": q["cozinha"], "tirar": q.get("tirar", [])}
 		r["chef"]["passos"][id] = q["passos"]
 		r["chef"]["lugares"][id] = q.get("lugares", {})
+
+
+## Quiosque (data/quiosque.json): um ramo inteiro na mesma forma dos outros. As receitas entram também em `mundo`, que é de
+## onde a estação, os minijogos e o visual do prato leem; quem lista a cozinha da casa filtra por `do_ramo`.
+func _juntar_praia() -> void:
+	pesca = _ler("res://data/pesca.json")
+	(evolucao["atividades"] as Dictionary).merge(pesca["atividades"], true)
+	praia = _ler("res://data/quiosque.json")
+	var r: Dictionary = praia["ramo"]
+	negocios["quiosque"] = praia["negocio"]
+	ramos["quiosque"] = r
+	(construcao["pecas"] as Dictionary).merge(praia["pecas"], true)
+	for secao: String in praia["imperio"]:
+		if not imperio.has(secao):
+			imperio[secao] = {}
+		(imperio[secao] as Dictionary).merge(praia["imperio"][secao], true)
+	for secao: String in praia["funcionarios"]:
+		(funcionarios[secao] as Dictionary).merge(praia["funcionarios"][secao], true)
+	for secao: String in praia["config"]:
+		(config[secao] as Dictionary).merge(praia["config"][secao], true)
+	for id: String in praia["ingredientes"]:
+		var i: Dictionary = praia["ingredientes"][id]
+		mundo["ingredientes"][id] = i
+		produtos[id] = {"ramo": "quiosque", "custo_caixa": i["custo_caixa"], "unidades_caixa": i["unidades_caixa"],
+			"cor_placeholder": i["cor"], "altura": i["tam"][1], "prato": "chef"}
+		progressao["ingredientes"][id] = {"nivel": i["nivel"], "preco_liberar": i["preco_liberar"], "preco_no_lanche": 0.0,
+			"do_chef": true, "estacoes": i["estacoes"], "acompanha": int(i["preco_liberar"]) == 0}
+		(progressao["fora_das_cubas"] as Array).append(id)
+	r["ingredientes"] = praia["ingredientes"].keys() + praia["do_mundo"]
+	for id: String in praia["estacoes"]:
+		mundo["estacoes"][id] = praia["estacoes"][id]
+		progressao["moveis"][id] = praia["estacoes"][id]["nivel"]
+	(progressao["moveis"] as Dictionary).merge(praia["niveis"], true)
+	for id: String in praia["receitas"]:
+		var q: Dictionary = praia["receitas"][id]
+		mundo["receitas"][id] = q
+		r["cardapio"][id] = {"prato": id, "ingredientes": q["ingredientes"], "preco": q["preco"], "peso": q["peso"], "nivel": q.get("nivel", 1),
+			"estacao": q["estacao"], "cozinha": q["cozinha"], "tirar": q.get("tirar", []), "drink": q.get("drink", false), "alcool": q.get("alcool", false)}
+		r["chef"]["passos"][id] = q["passos"]
+		r["chef"]["lugares"][id] = q.get("lugares", {})
+
+
+## As receitas de estação deste ramo ({id: receita}); sem ramo escrito, é da lanchonete.
+func receitas_do_ramo(id_ramo: String) -> Dictionary:
+	var r := {}
+	for id: String in mundo.get("receitas", {}):
+		if str(mundo["receitas"][id].get("ramo", "lanchonete")) == id_ramo:
+			r[id] = mundo["receitas"][id]
+	return r
 
 
 ## Copo, xarope, galão, polpa: ingredientes que chegam com a máquina de bebida (Bebidas.liberar).

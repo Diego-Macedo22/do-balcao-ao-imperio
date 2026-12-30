@@ -1,0 +1,227 @@
+{
+ "_doc": "Quiosque na areia (LojaQuiosque): sem paredes nem teto de alvenaria. Cadeira com giro 0 olha pra +Z, que é o MAR.",
+ "versao": 1,
+ "lote": {
+  "x": [
+   -5.5,
+   5.5
+  ],
+  "z": [
+   -4.5,
+   7.0
+  ]
+ },
+ "rua": {
+  "x": [
+   -10.0,
+   10.0
+  ],
+  "z": [
+   7.0,
+   13.0
+  ],
+  "nascer": [
+   0,
+   0,
+   11.0
+  ]
+ },
+ "aberta": true,
+ "frente_viva": 1,
+ "cozinha_completa": true,
+ "pecas": [
+  {
+   "id": "placa_quiosque",
+   "pos": [
+    1.9,
+    0,
+    6.7
+   ]
+  },
+  {
+   "id": "balcao_bambu",
+   "pos": [
+    -2.1,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "balcao_bambu",
+   "pos": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "balcao_bambu",
+   "pos": [
+    2.1,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "caixa_registradora",
+   "pos": [
+    2.4,
+    0.7,
+    0
+   ]
+  },
+  {
+   "id": "geladeira",
+   "pos": [
+    -4.2,
+    0,
+    -3.6
+   ]
+  },
+  {
+   "id": "fogareiro_praia",
+   "pos": [
+    -2.6,
+    0,
+    -3.6
+   ]
+  },
+  {
+   "id": "bar_praia",
+   "pos": [
+    -1.0,
+    0,
+    -3.6
+   ]
+  },
+  {
+   "id": "pia_simples",
+   "pos": [
+    0.6,
+    0,
+    -3.6
+   ]
+  },
+  {
+   "id": "lixeira",
+   "pos": [
+    1.8,
+    0,
+    -3.7
+   ]
+  },
+  {
+   "id": "suporte_vassoura",
+   "pos": [
+    2.7,
+    0,
+    -3.7
+   ]
+  },
+  {
+   "id": "guarda_sol_palha",
+   "pos": [
+    -2.95,
+    0,
+    3.0
+   ]
+  },
+  {
+   "id": "mesa_praia",
+   "pos": [
+    -3.7,
+    0,
+    3.1
+   ]
+  },
+  {
+   "id": "cadeira_praia",
+   "pos": [
+    -4.0200000000000005,
+    0,
+    2.3200000000000003
+   ]
+  },
+  {
+   "id": "cadeira_praia",
+   "pos": [
+    -3.3800000000000003,
+    0,
+    2.3200000000000003
+   ]
+  },
+  {
+   "id": "guarda_sol_palha",
+   "pos": [
+    4.45,
+    0,
+    3.0
+   ]
+  },
+  {
+   "id": "mesa_praia",
+   "pos": [
+    3.7,
+    0,
+    3.1
+   ]
+  },
+  {
+   "id": "cadeira_praia",
+   "pos": [
+    3.3800000000000003,
+    0,
+    2.3200000000000003
+   ]
+  },
+  {
+   "id": "cadeira_praia",
+   "pos": [
+    4.0200000000000005,
+    0,
+    2.3200000000000003
+   ]
+  },
+  {
+   "id": "guarda_sol_palha",
+   "pos": [
+    -2.95,
+    0,
+    5.6000000000000005
+   ]
+  },
+  {
+   "id": "mesa_praia",
+   "pos": [
+    -3.7,
+    0,
+    5.7
+   ]
+  },
+  {
+   "id": "cadeira_praia",
+   "pos": [
+    -4.0200000000000005,
+    0,
+    4.92
+   ]
+  },
+  {
+   "id": "cadeira_praia",
+   "pos": [
+    -3.3800000000000003,
+    0,
+    4.92
+   ]
+  },
+  {
+   "id": "prancha_placa",
+   "pos": [
+    4.9,
+    0,
+    0.9
+   ]
+  }
+ ],
+ "ampliacoes": []
+}

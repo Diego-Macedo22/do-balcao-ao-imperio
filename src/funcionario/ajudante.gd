@@ -117,6 +117,7 @@ func _rotina(andando: bool) -> void:
 		"garcom": _servir_mesa(andando)
 		"zelador": _zelar(andando)
 		"gerente": _gerenciar(andando)
+		"auxiliar": _auxiliar(andando)
 
 
 func _tempo_de(chave: String, padrao: float) -> float:
@@ -685,6 +686,43 @@ var _caixas: Array = []  # ingredientes das caixas nos braços
 var _ronda := 0.0  # segundos até andar de novo pela loja
 
 
+## Auxiliar do quiosque: repõe a cozinha, limpa o peixe da caixa de gelo, recolhe louça e cuida do chão, nessa ordem.
+func _auxiliar(andando: bool) -> void:
+	match estado:
+		"livre":
+			_rotulo.text = _titulo()
+			if andando or _ir_repor() or _ir_limpar_peixe():
+				return
+			if not loja.tem_funcao("garcom") and loja.louca_suja_perto(global_position, self) != null:
+				_servir_mesa(andando)  # sem garçom, a louça é com ele (e o prato pronto também)
+				return
+			_zelar(andando)
+		"buscando_caixa", "levando_caixa", "repondo":
+			_gerenciar(andando)
+		"limpando_peixe":
+			_rotulo.text = _titulo() + "\n" + Dados.t("aux_limpando")
+			if not andando and _tempo <= 0.0:
+				if not Pesca.gelo().is_empty():
+					var r := Pesca.limpar(0, "perfeito" if _rng.randf() < 0.004 * Carreira.atributo(dados, "preparo") else "bom")
+					Eventos.avisar(Dados.t("aux_limpou", {"n": r[1], "ing": Dados.nome_ingrediente(r[0]).to_lower()}), "bom")
+					Carreira.fez(dados, "repor")
+				estado = "livre"
+		_:
+			_zelar(andando)
+
+
+func _ir_limpar_peixe() -> bool:
+	if Pesca.gelo().is_empty():
+		return false
+	for o in loja.pecas:
+		if is_instance_valid(o) and o is MesaPeixe and not (o as MesaPeixe).em_uso:
+			estado = "limpando_peixe"
+			_tempo = 9999.0
+			_ir(_ponto_de(o), func(): _tempo = _tempo_de("tempo_limpar_peixe", 4.0))
+			return true
+	return false
+
+
 func _gerenciar(andando: bool) -> void:
 	match estado:
 		"livre":
@@ -750,7 +788,7 @@ func _geladeira() -> ObjetoLoja:
 
 func _ir_repor() -> bool:
 	var g := _geladeira()
-	if g == null or loja.bancada == null or _proximo_pra_repor() == "":
+	if g == null or loja.onde_abastece() == null or _proximo_pra_repor() == "":
 		return false
 	estado = "buscando_caixa"
 	_tempo = 0.0
@@ -773,7 +811,7 @@ func _pegar_caixas() -> void:
 	_mostrar_caixas()
 	estado = "levando_caixa"
 	_tempo = 0.0
-	_ir(_ponto_de(loja.bancada), func():
+	_ir(_ponto_de(loja.onde_abastece()), func():
 		estado = "repondo"
 		_tempo = _tempo_de("tempo_repor", 1.8) * _caixas.size())
 
@@ -814,8 +852,8 @@ func _ir_acalmar() -> bool:
 
 ## Um ponto livre do salão ou a cozinha, pra passar o olho em tudo.
 func _ponto_da_ronda() -> Vector3:
-	if _rng.randf() < 0.3 and loja.bancada != null:
-		return _ponto_de(loja.bancada)
+	if _rng.randf() < 0.3 and loja.onde_abastece() != null:
+		return _ponto_de(loja.onde_abastece())
 	var p: Vector3 = loja.ponto_pedido + loja.frente_balcao * _rng.randf_range(1.2, 3.8) + Vector3(_rng.randf_range(-3.0, 3.0), 0, 0)
 	return loja.ponto_livre_perto(p)
 

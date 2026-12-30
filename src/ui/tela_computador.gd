@@ -174,7 +174,7 @@ static func itens_melhoria(tipo: String) -> Array:
 
 ## "Libera: Falafel no pita" no cartão do ingrediente.
 static func pratos_do_ingrediente(ing: String) -> String:
-	var lista: Array = Dados.mundo.get("receitas", {}).keys().filter(func(r): return Dados.mundo["receitas"][r]["ingredientes"].has(ing))
+	var lista: Array = Dados.receitas_do_ramo(Jogo.ramo).keys().filter(func(r): return Dados.mundo["receitas"][r]["ingredientes"].has(ing))
 	return Dados.t("melhoria_libera", {"lista": ", ".join(lista.slice(0, 2).map(func(r): return Dados.nome_receita(r)))})
 
 

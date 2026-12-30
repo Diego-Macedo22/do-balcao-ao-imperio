@@ -8,7 +8,8 @@ const ICONE_PASSO := {"panela": "tigela_sopa", "mexer": "acao_mexer", "concha": 
 	"espalhar": "acao_espalhar", "enrolar": "acao_enrolar", "fatiar": "acao_cortar", "moldar": "acao_moldar", "empanar": "acao_empanar",
 	"fritar": "acao_fritar", "virar": "acao_fogao", "dourar": "acao_fogao", "cozer": "acao_cozer", "saltear": "acao_wok", "ninho": "acao_garfo",
 	"polvilhar": "acao_sacudir", "ralar": "acao_ralar", "macarico": "acao_macarico", "dobrar": "acao_dobrar", "pregas": "acao_pregas", "abafar": "acao_abafar", "servir": "acao_servir", "espremer": "acao_espremer",
-	"camadas": "acao_camadas", "regar": "acao_regar"}
+	"camadas": "acao_camadas", "regar": "acao_regar", "descascar": "camarao_casca", "brasa": "acao_fogao", "coco": "coco_verde",
+	"macerar": "acao_moldar", "bater": "acao_sacudir", "camadas_copo": "acao_regar", "decorar": "acao_mexer"}
 
 var estacao: EstacaoChef
 var palco: PalcoMini
@@ -121,6 +122,13 @@ static func mini_do_passo(passo: String) -> MiniJogo:
 		"camadas": return MiniCamadas.new()
 		"regar": return MiniRegar.new()
 		"servir": return MiniServir.new()
+		"descascar": return MiniDescascar.new()
+		"brasa": return MiniBrasa.new()
+		"coco": return MiniCoco.new()
+		"macerar": return MiniMacerar.new()
+		"bater": return MiniBater.new()
+		"camadas_copo": return MiniCamadasCopo.new()
+		"decorar": return MiniDecorar.new()
 		"pregas": return MiniPregas.new()
 		"abafar": return MiniAbafar.new()
 	return MiniVitrine.new()

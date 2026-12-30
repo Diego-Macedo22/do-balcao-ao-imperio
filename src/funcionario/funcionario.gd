@@ -463,13 +463,13 @@ func _buscar_caixa(ing: String) -> bool:
 		if is_instance_valid(o) and o is Geladeira and not o.is_queued_for_deletion():
 			g = o
 			break
-	if g == null or loja.bancada == null:
+	if g == null or loja.onde_abastece() == null:
 		return false
 	_repondo = ing
 	_ir(_ponto_de(g), func():
 		_caixa_na_mao = Jogo.tirar_caixa_da_reserva(ing)
 		if _caixa_na_mao:
-			_ir(_ponto_de(loja.bancada), func():
+			_ir(_ponto_de(loja.onde_abastece()), func():
 				Jogo.repor_estacao(ing)
 				_caixa_na_mao = false
 				_repondo = ""
@@ -797,6 +797,8 @@ func _carne_urgente() -> Dictionary:
 
 ## Dá pra fazer esse pedido com o que a loja tem? (frango/linguiça pedem fogão; peixe, fritadeira)
 func sabe_fazer(pedido: Pedido) -> bool:
+	if bool(Dados.ramo(Jogo.ramo).get("cardapio", {}).get(pedido.receita, {}).get("drink", false)) != (str(dados.get("funcao", "")) == "bartender"):
+		return false  # drink é do bar, petisco é do fogo
 	if PizzaVisual.eh_receita(pedido.receita):
 		return Pizzaiolo.tem_onde(loja)
 	if PratosChef.eh_receita(pedido.receita):
@@ -849,7 +851,7 @@ func _falta_no_prato(pedido: Pedido) -> String:
 func _preparar_chef(delta: float) -> void:
 	if not _prato.is_empty():
 		var janela: ObjetoLoja = loja.janela_entrega()
-		_ir(_ponto_de(janela) if janela != null else _ponto_de(loja.bancada), func():
+		_ir(_ponto_de(janela) if janela != null else _ponto_de(loja.onde_abastece()), func():
 			if _cliente_valido(["esperando"]):
 				Embalagens.equipe(loja, _prato, cliente.pedido)
 				loja.deixar_lanche_pronto(_prato)
@@ -895,7 +897,7 @@ func _preparar_chef(delta: float) -> void:
 	if _chef.pode_servir():
 		_prato = _chef.servir()
 		_prato["numero"] = cliente.numero
-		_prato["gorjeta_mult"] = float(trait_dados.get("gorjeta_mult", 1.0)) * Carreira.mult_gorjeta(dados)
+		_prato["gorjeta_mult"] = float(_prato.get("gorjeta_mult", 1.0)) * float(trait_dados.get("gorjeta_mult", 1.0)) * Carreira.mult_gorjeta(dados)
 		_chef.cozinheiro = null
 
 
@@ -936,8 +938,8 @@ func diagnostico() -> String:
 		estado, cliente.estado if is_instance_valid(cliente) else "-", _faltam, _carnes.size(), _peixe_quer, _pontos,
 		_quer_fritas, _fritas, _palitos, _cortar, _montar, _pronto, _rota.size(), _espera, global_position] \
 		+ " postos: " + str(postos.keys()) + (" espera " + aguarda if aguarda != "" else "") \
-		+ " chapa: " + str(loja.chapa.carnes.map(func(c): return "%s lados=%s baixo=%d virando=%s meu=%s" % [
-			loja.chapa.ponto(c), c["lados"], int(c["baixo"]), c["virando"], c.get("dono") == self]))
+		+ ("" if loja.chapa == null else " chapa: " + str(loja.chapa.carnes.map(func(c): return "%s lados=%s baixo=%d virando=%s meu=%s" % [
+			loja.chapa.ponto(c), c["lados"], int(c["baixo"]), c["virando"], c.get("dono") == self])))
 
 
 ## O cliente foi embora no meio: o que está no fogo continua dele (sobras pro próximo pedido);
@@ -1170,7 +1172,7 @@ func _preparar(delta: float) -> void:
 			postos.erase("bancada")
 		return
 	var janela: ObjetoLoja = loja.janela_entrega()
-	var destino := _ponto_de(janela) if janela != null else _ponto_de(loja.bancada)
+	var destino := _ponto_de(janela) if janela != null else _ponto_de(loja.onde_abastece())
 	_ir(destino, func():
 		if _cliente_valido(["esperando"]):
 			var feito := _fazer_lanche()
@@ -1210,7 +1212,7 @@ func _fazer_lanche() -> Dictionary:
 # --- Andando pela cozinha -----------------------------------------------------------
 
 func _ponto_chapa() -> Vector3:
-	return _no_chao(loja.ponto_da_peca(loja.chapa, "ponto_uso_2"))
+	return _no_chao(loja.ponto_da_peca(loja.chapa, "ponto_uso_2")) if loja.chapa != null else _ponto_de(loja.onde_abastece())
 
 
 ## Onde ficar pra usar a peça: o Empty ponto_uso dela, ou na frente.

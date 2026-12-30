@@ -23,6 +23,7 @@ static func de(id: String) -> Negocio:
 		match str(Dados.negocios[id].get("motor", "")):
 			"varejo": n = NegocioVarejo.new()
 			"correios": n = NegocioCorreios.new()
+			"quiosque": n = NegocioQuiosque.new()
 			_: n = NegocioRestaurante.new()
 		n.ramo = id
 		n.dados = Dados.negocios[id]
@@ -34,8 +35,10 @@ static func atual() -> Negocio:
 	return de(Jogo.ramo)
 
 
+## Os que se constroem em qualquer terreno (o quiosque só existe nos pontos da praia).
 static func todos() -> Array:
-	return Dados.negocios.keys().filter(func(k): return not str(k).begins_with("_") and not Dados.negocios[k].get("em_obras", false))
+	return Dados.negocios.keys().filter(func(k): return not str(k).begins_with("_") and not Dados.negocios[k].get("em_obras", false) \
+		and not Dados.negocios[k].get("so_na_praia", false))
 
 
 ## A loja jogável da unidade em que o jogador está.
@@ -112,6 +115,11 @@ func cobre(cargo: String, funcao: String) -> bool:
 ## O que uma unidade nova deste ramo tem de próprio (o Imperio completa o resto: caixa, reputação, obra).
 func estado_inicial(_porte: Dictionary) -> Dictionary:
 	return {}
+
+
+## Uma unidade deste ramo acabou de nascer: o que a empresa passa a saber fazer.
+func ao_inaugurar() -> void:
+	pass
 
 
 # O dia sem o jogador (DiaUnidade chama, com os campos da unidade no Jogo). `ctx`: {id, u, r, plano, rng, gerente, ordens,

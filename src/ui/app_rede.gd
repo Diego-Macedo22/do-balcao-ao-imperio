@@ -22,7 +22,7 @@ static func montar_rede(pc: TelaComputador, area: VBoxContainer) -> void:
 	esq.get_parent().size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	for id: String in Imperio.unidades():
 		_cartao_unidade(esq, id, refazer)
-	var vagas := Imperio.max_filiais() - Imperio.meus_terrenos().size()
+	var vagas := Imperio.max_filiais() - Imperio.lotes_de_obra()
 	if not Imperio.liberado("filiais"):
 		esq.add_child(AppKit.paragrafo(Dados.t("rede_travada", {"n": Imperio.nivel_do_sistema("filiais")}), 18, Tema.fraco(0.75)))
 	else:

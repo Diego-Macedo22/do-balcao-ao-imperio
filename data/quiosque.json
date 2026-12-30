@@ -1,0 +1,2497 @@
+{
+ "_doc": "Quiosque de praia (fontes_dados/quiosque.py gera este arquivo). ingredientes, estacoes e receitas têm a forma de data/pratos_mundo.json e entram no mesmo lugar (Dados._juntar_praia), com ramo = quiosque. drink = feito no bar, pelo bartender; alcool existe pra expansão futura e segue falso em tudo.",
+ "estacoes": {
+  "fogareiro_praia": {
+   "nivel": 1,
+   "cor": "#2BA6A0"
+  },
+  "bar_praia": {
+   "nivel": 1,
+   "cor": "#FFC24B"
+  },
+  "brasa_praia": {
+   "nivel": 2,
+   "cor": "#FF7A59"
+  },
+  "tacho_praia": {
+   "nivel": 2,
+   "cor": "#2F6F7E"
+  }
+ },
+ "ingredientes": {
+  "camarao_casca": {
+   "estacoes": [
+    "fogareiro_praia"
+   ],
+   "nivel": 1,
+   "preco_liberar": 0,
+   "custo_caixa": 66,
+   "unidades_caixa": 10,
+   "cor": "#F0A07E",
+   "modelo": "camarao_casca",
+   "tam": [
+    0.13,
+    0.03,
+    0.05
+   ]
+  },
+  "alho": {
+   "estacoes": [
+    "fogareiro_praia"
+   ],
+   "nivel": 1,
+   "preco_liberar": 0,
+   "custo_caixa": 9,
+   "unidades_caixa": 20,
+   "cor": "#F6F0DC",
+   "modelo": "alho_monte",
+   "tam": [
+    0.05,
+    0.02,
+    0.04
+   ]
+  },
+  "linguica_fina": {
+   "estacoes": [
+    "fogareiro_praia"
+   ],
+   "nivel": 1,
+   "preco_liberar": 0,
+   "custo_caixa": 40,
+   "unidades_caixa": 12,
+   "cor": "#A8432E",
+   "modelo": "linguica",
+   "tam": [
+    0.14,
+    0.03,
+    0.03
+   ]
+  },
+  "farinha_mandioca": {
+   "estacoes": [
+    "fogareiro_praia"
+   ],
+   "nivel": 1,
+   "preco_liberar": 0,
+   "custo_caixa": 12,
+   "unidades_caixa": 20,
+   "cor": "#EBCB7A",
+   "modelo": "farofa_monte",
+   "tam": [
+    0.08,
+    0.03,
+    0.07
+   ]
+  },
+  "carne_sol": {
+   "estacoes": [
+    "fogareiro_praia"
+   ],
+   "nivel": 3,
+   "preco_liberar": 0,
+   "custo_caixa": 72,
+   "unidades_caixa": 10,
+   "cor": "#8E3A2B",
+   "modelo": "carne_sol_bloco",
+   "tam": [
+    0.19,
+    0.045,
+    0.07
+   ]
+  },
+  "mandioca": {
+   "estacoes": [
+    "fogareiro_praia",
+    "tacho_praia"
+   ],
+   "nivel": 2,
+   "preco_liberar": 0,
+   "custo_caixa": 14,
+   "unidades_caixa": 14,
+   "cor": "#F3E2A9",
+   "modelo": "mandioca_frita_monte",
+   "tam": [
+    0.09,
+    0.035,
+    0.07
+   ]
+  },
+  "file_peixe": {
+   "estacoes": [
+    "fogareiro_praia",
+    "tacho_praia"
+   ],
+   "nivel": 2,
+   "preco_liberar": 0,
+   "custo_caixa": 60,
+   "unidades_caixa": 10,
+   "cor": "#F3E3D3",
+   "modelo": "peixe_branco_bloco",
+   "tam": [
+    0.19,
+    0.045,
+    0.07
+   ],
+   "pescado": true
+  },
+  "peixe_inteiro": {
+   "estacoes": [
+    "tacho_praia"
+   ],
+   "nivel": 3,
+   "preco_liberar": 0,
+   "custo_caixa": 78,
+   "unidades_caixa": 8,
+   "cor": "#9DB4BD",
+   "modelo": "peixe_inteiro",
+   "tam": [
+    0.22,
+    0.05,
+    0.08
+   ],
+   "pescado": true
+  },
+  "queijo_espeto": {
+   "estacoes": [
+    "brasa_praia"
+   ],
+   "nivel": 2,
+   "preco_liberar": 0,
+   "custo_caixa": 34,
+   "unidades_caixa": 12,
+   "cor": "#F6E3A6",
+   "modelo": "queijo_espeto_cru",
+   "tam": [
+    0.2,
+    0.03,
+    0.03
+   ]
+  },
+  "camarao_espeto": {
+   "estacoes": [
+    "brasa_praia"
+   ],
+   "nivel": 4,
+   "preco_liberar": 0,
+   "custo_caixa": 74,
+   "unidades_caixa": 9,
+   "cor": "#F0A07E",
+   "modelo": "camarao_espeto_cru",
+   "tam": [
+    0.2,
+    0.03,
+    0.04
+   ]
+  },
+  "coco_verde": {
+   "estacoes": [
+    "bar_praia"
+   ],
+   "nivel": 1,
+   "preco_liberar": 0,
+   "custo_caixa": 32,
+   "unidades_caixa": 12,
+   "cor": "#6DA544",
+   "modelo": "coco_verde",
+   "tam": [
+    0.13,
+    0.14,
+    0.13
+   ]
+  },
+  "gelo": {
+   "estacoes": [
+    "bar_praia"
+   ],
+   "nivel": 1,
+   "preco_liberar": 0,
+   "custo_caixa": 8,
+   "unidades_caixa": 30,
+   "cor": "#DDF2FA",
+   "modelo": "gelo_cubo",
+   "tam": [
+    0.028,
+    0.028,
+    0.028
+   ]
+  },
+  "hortela": {
+   "estacoes": [
+    "bar_praia"
+   ],
+   "nivel": 1,
+   "preco_liberar": 0,
+   "custo_caixa": 8,
+   "unidades_caixa": 20,
+   "cor": "#4F9A3F",
+   "modelo": "hortela_ramo",
+   "tam": [
+    0.05,
+    0.03,
+    0.05
+   ]
+  },
+  "maracuja": {
+   "estacoes": [
+    "bar_praia"
+   ],
+   "nivel": 1,
+   "preco_liberar": 0,
+   "custo_caixa": 20,
+   "unidades_caixa": 14,
+   "cor": "#F2B632",
+   "modelo": "maracuja_metade",
+   "tam": [
+    0.07,
+    0.035,
+    0.07
+   ]
+  },
+  "leite_coco_praia": {
+   "estacoes": [
+    "bar_praia"
+   ],
+   "nivel": 2,
+   "preco_liberar": 0,
+   "custo_caixa": 24,
+   "unidades_caixa": 12,
+   "cor": "#FBF6EA",
+   "modelo": "leite_coco_garrafinha",
+   "tam": [
+    0.045,
+    0.13,
+    0.045
+   ]
+  },
+  "xarope_acerola": {
+   "estacoes": [
+    "bar_praia"
+   ],
+   "nivel": 2,
+   "preco_liberar": 0,
+   "custo_caixa": 18,
+   "unidades_caixa": 20,
+   "cor": "#D8322F",
+   "modelo": "xarope_bordo_garrafa",
+   "tam": [
+    0.045,
+    0.14,
+    0.045
+   ]
+  },
+  "agua_gas": {
+   "estacoes": [
+    "bar_praia"
+   ],
+   "nivel": 1,
+   "preco_liberar": 0,
+   "custo_caixa": 14,
+   "unidades_caixa": 20,
+   "cor": "#CFEAF5",
+   "modelo": "agua_gas_garrafa",
+   "tam": [
+    0.045,
+    0.14,
+    0.045
+   ]
+  }
+ },
+ "receitas": {
+  "camarao_alho": {
+   "ramo": "quiosque",
+   "estacao": "fogareiro_praia",
+   "cozinha": "praia",
+   "ingredientes": [
+    "camarao_casca",
+    "alho",
+    "manteiga",
+    "limao"
+   ],
+   "preco": 38,
+   "peso": 5,
+   "passos": [
+    "descascar",
+    "saltear",
+    "empratar"
+   ],
+   "louca": "travessa_praia",
+   "base": [
+    "camarao_casca"
+   ],
+   "mao": [
+    "@garfo",
+    "camarao_alho_monte"
+   ],
+   "tirar": [
+    "limao"
+   ],
+   "lugares": {
+    "limao": [
+     0.105,
+     0.02,
+     0.03,
+     30
+    ]
+   },
+   "visual": [
+    {
+     "m": "camarao_alho_monte",
+     "p": [
+      -0.01,
+      0.014,
+      0
+     ]
+    }
+   ],
+   "cfg": {
+    "descascar": {
+     "n": 3,
+     "modelo": "camarao_casca",
+     "txt": "camarao"
+    },
+    "saltear": {
+     "modo": "wok",
+     "itens": [
+      "manteiga",
+      "alho",
+      "camarao_casca"
+     ],
+     "saltos": 5,
+     "vaso": "loja:wok",
+     "comida": [
+      "camarao_alho_monte",
+      "camarao_alho_monte"
+     ],
+     "txt": "camarao"
+    },
+    "empratar": {
+     "cena": [
+      {
+       "m": "travessa_praia",
+       "p": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "m": "camarao_alho_monte",
+       "p": [
+        -0.01,
+        0.014,
+        0
+       ]
+      }
+     ],
+     "ings": [
+      "limao"
+     ]
+    }
+   },
+   "modelos": {
+    "camarao_casca": "camarao_cru",
+    "limao": "limao_metade"
+   }
+  },
+  "linguica_acebolada": {
+   "ramo": "quiosque",
+   "estacao": "fogareiro_praia",
+   "cozinha": "praia",
+   "ingredientes": [
+    "linguica_fina",
+    "cebola_roxa",
+    "farinha_mandioca"
+   ],
+   "preco": 28,
+   "peso": 5,
+   "passos": [
+    "fatiar",
+    "saltear",
+    "empratar"
+   ],
+   "louca": "travessa_praia",
+   "base": [
+    "linguica_fina"
+   ],
+   "mao": [
+    "@garfo",
+    "linguica_acebolada_monte"
+   ],
+   "tirar": [
+    "farinha_mandioca"
+   ],
+   "lugares": {
+    "farinha_mandioca": [
+     0.085,
+     0.0,
+     0.014,
+     0
+    ]
+   },
+   "visual": [
+    {
+     "m": "linguica_acebolada_monte",
+     "p": [
+      -0.04,
+      0.014,
+      0
+     ]
+    }
+   ],
+   "cfg": {
+    "fatiar": {
+     "pecas": 7,
+     "alvo": "linguica",
+     "bloco": "linguica",
+     "cena": [],
+     "txt": "linguica"
+    },
+    "saltear": {
+     "modo": "wok",
+     "itens": [
+      "linguica_fina",
+      "cebola_roxa"
+     ],
+     "saltos": 5,
+     "vaso": "loja:wok",
+     "comida": [
+      "linguica_acebolada_monte",
+      "linguica_acebolada_monte"
+     ],
+     "txt": "linguica"
+    },
+    "empratar": {
+     "cena": [
+      {
+       "m": "travessa_praia",
+       "p": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "m": "linguica_acebolada_monte",
+       "p": [
+        -0.04,
+        0.014,
+        0
+       ]
+      }
+     ],
+     "ings": [
+      "farinha_mandioca"
+     ]
+    }
+   }
+  },
+  "farofa_vinagrete": {
+   "ramo": "quiosque",
+   "estacao": "fogareiro_praia",
+   "cozinha": "praia",
+   "ingredientes": [
+    "farinha_mandioca",
+    "manteiga",
+    "vinagrete"
+   ],
+   "preco": 18,
+   "peso": 3,
+   "passos": [
+    "mexer",
+    "empratar"
+   ],
+   "louca": "travessa_praia",
+   "base": [
+    "farinha_mandioca",
+    "manteiga"
+   ],
+   "mao": [
+    "@garfo",
+    "farofa_monte"
+   ],
+   "tirar": [
+    "vinagrete"
+   ],
+   "lugares": {
+    "vinagrete": [
+     0.08,
+     0.0,
+     0.014,
+     0
+    ]
+   },
+   "visual": [
+    {
+     "m": "farofa_monte",
+     "p": [
+      -0.035,
+      0.014,
+      0
+     ],
+     "e": 1.35
+    }
+   ],
+   "cfg": {
+    "mexer": {
+     "vaso": "loja:frigideira_grande",
+     "raio": 0.118,
+     "liquido": [
+      "#F6E2A6",
+      "#E2B24E"
+     ],
+     "alto": 0.014,
+     "junto": 1,
+     "pedacos": "farofa_monte",
+     "segundos": 5.0,
+     "lento": 1.4,
+     "rapido": 4.8,
+     "txt": "farofa"
+    },
+    "empratar": {
+     "cena": [
+      {
+       "m": "travessa_praia",
+       "p": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "m": "farofa_monte",
+       "p": [
+        -0.035,
+        0.014,
+        0
+       ],
+       "e": 1.35
+      }
+     ],
+     "ings": [
+      "vinagrete"
+     ]
+    }
+   }
+  },
+  "farofa_peixe": {
+   "ramo": "quiosque",
+   "estacao": "fogareiro_praia",
+   "cozinha": "praia",
+   "ingredientes": [
+    "file_peixe",
+    "farinha_mandioca",
+    "cebola_roxa",
+    "limao"
+   ],
+   "preco": 32,
+   "peso": 3,
+   "passos": [
+    "fatiar",
+    "mexer",
+    "empratar"
+   ],
+   "louca": "travessa_praia",
+   "base": [
+    "file_peixe",
+    "farinha_mandioca",
+    "cebola_roxa"
+   ],
+   "mao": [
+    "@garfo",
+    "farofa_peixe_monte"
+   ],
+   "tirar": [
+    "limao"
+   ],
+   "lugares": {
+    "limao": [
+     0.105,
+     0.02,
+     0.03,
+     30
+    ]
+   },
+   "visual": [
+    {
+     "m": "farofa_peixe_monte",
+     "p": [
+      -0.01,
+      0.014,
+      0
+     ],
+     "e": 1.1
+    }
+   ],
+   "cfg": {
+    "fatiar": {
+     "pecas": 5,
+     "alvo": "peixe",
+     "bloco": "peixe_branco_bloco",
+     "cena": [],
+     "txt": "peixe"
+    },
+    "mexer": {
+     "vaso": "loja:frigideira_grande",
+     "raio": 0.118,
+     "liquido": [
+      "#F6E2A6",
+      "#E2B24E"
+     ],
+     "alto": 0.014,
+     "junto": 1,
+     "pedacos": "farofa_peixe_monte",
+     "segundos": 6.0,
+     "lento": 1.0,
+     "rapido": 3.4,
+     "txt": "farofa_peixe"
+    },
+    "empratar": {
+     "cena": [
+      {
+       "m": "travessa_praia",
+       "p": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "m": "farofa_peixe_monte",
+       "p": [
+        -0.01,
+        0.014,
+        0
+       ],
+       "e": 1.1
+      }
+     ],
+     "ings": [
+      "limao"
+     ]
+    }
+   },
+   "modelos": {
+    "limao": "limao_metade"
+   }
+  },
+  "carne_sol_mandioca": {
+   "ramo": "quiosque",
+   "estacao": "fogareiro_praia",
+   "cozinha": "praia",
+   "ingredientes": [
+    "carne_sol",
+    "manteiga",
+    "cebola_roxa",
+    "mandioca"
+   ],
+   "preco": 44,
+   "peso": 4,
+   "passos": [
+    "fatiar",
+    "saltear",
+    "empratar"
+   ],
+   "louca": "travessa_praia",
+   "base": [
+    "carne_sol"
+   ],
+   "mao": [
+    "@garfo",
+    "carne_sol_monte"
+   ],
+   "tirar": [
+    "mandioca"
+   ],
+   "lugares": {
+    "mandioca": [
+     0.075,
+     0.0,
+     0.014,
+     0
+    ]
+   },
+   "visual": [
+    {
+     "m": "carne_sol_monte",
+     "p": [
+      -0.05,
+      0.014,
+      0
+     ]
+    }
+   ],
+   "cfg": {
+    "fatiar": {
+     "pecas": 6,
+     "alvo": "carne",
+     "bloco": "carne_sol_bloco",
+     "cena": [],
+     "txt": "carne_sol"
+    },
+    "saltear": {
+     "modo": "wok",
+     "itens": [
+      "manteiga",
+      "carne_sol",
+      "cebola_roxa"
+     ],
+     "saltos": 6,
+     "vaso": "loja:wok",
+     "comida": [
+      "carne_sol_monte",
+      "carne_sol_monte"
+     ],
+     "txt": "carne_sol"
+    },
+    "empratar": {
+     "cena": [
+      {
+       "m": "travessa_praia",
+       "p": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "m": "carne_sol_monte",
+       "p": [
+        -0.05,
+        0.014,
+        0
+       ]
+      }
+     ],
+     "ings": [
+      "mandioca"
+     ]
+    }
+   }
+  },
+  "queijo_brasa": {
+   "ramo": "quiosque",
+   "estacao": "brasa_praia",
+   "cozinha": "praia",
+   "ingredientes": [
+    "queijo_espeto",
+    "mel"
+   ],
+   "preco": 22,
+   "peso": 5,
+   "passos": [
+    "brasa",
+    "regar"
+   ],
+   "louca": "travessa_praia",
+   "base": [
+    "queijo_espeto"
+   ],
+   "mao": [
+    "queijo_espeto_pronto",
+    0.8
+   ],
+   "tirar": [
+    "mel"
+   ],
+   "lugares": {},
+   "visual": [
+    {
+     "m": "queijo_espeto~",
+     "p": [
+      0,
+      0.016,
+      -0.03
+     ],
+     "g": 6
+    },
+    {
+     "m": "queijo_espeto~",
+     "p": [
+      0,
+      0.016,
+      0.03
+     ],
+     "g": -5
+    }
+   ],
+   "cfg": {
+    "brasa": {
+     "n": 2,
+     "modelo": "queijo_espeto",
+     "tempo": 3.4,
+     "txt": "queijo"
+    },
+    "regar": {
+     "ing": "mel",
+     "cor": "#E8A21D",
+     "raio": 0.05,
+     "y": 0.045,
+     "cena": [
+      "@prato"
+     ],
+     "modelo": "mel_pote",
+     "txt": "mel_queijo"
+    }
+   }
+  },
+  "camarao_brasa": {
+   "ramo": "quiosque",
+   "estacao": "brasa_praia",
+   "cozinha": "praia",
+   "ingredientes": [
+    "camarao_espeto",
+    "limao"
+   ],
+   "preco": 42,
+   "peso": 3,
+   "passos": [
+    "brasa",
+    "empratar"
+   ],
+   "louca": "travessa_praia",
+   "base": [
+    "camarao_espeto"
+   ],
+   "mao": [
+    "camarao_espeto_pronto",
+    0.8
+   ],
+   "tirar": [
+    "limao"
+   ],
+   "lugares": {
+    "limao": [
+     0.12,
+     0.0,
+     0.03,
+     30
+    ]
+   },
+   "visual": [
+    {
+     "m": "camarao_espeto~",
+     "p": [
+      -0.01,
+      0.016,
+      -0.035
+     ],
+     "g": 5
+    },
+    {
+     "m": "camarao_espeto~",
+     "p": [
+      -0.01,
+      0.016,
+      0
+     ],
+     "g": -4
+    },
+    {
+     "m": "camarao_espeto~",
+     "p": [
+      -0.01,
+      0.016,
+      0.035
+     ],
+     "g": 5
+    }
+   ],
+   "cfg": {
+    "brasa": {
+     "n": 3,
+     "modelo": "camarao_espeto",
+     "tempo": 2.8,
+     "txt": "camarao"
+    },
+    "empratar": {
+     "cena": [
+      {
+       "m": "travessa_praia",
+       "p": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "m": "camarao_espeto~",
+       "p": [
+        -0.01,
+        0.016,
+        -0.035
+       ],
+       "g": 5
+      },
+      {
+       "m": "camarao_espeto~",
+       "p": [
+        -0.01,
+        0.016,
+        0
+       ],
+       "g": -4
+      },
+      {
+       "m": "camarao_espeto~",
+       "p": [
+        -0.01,
+        0.016,
+        0.035
+       ],
+       "g": 5
+      }
+     ],
+     "ings": [
+      "limao"
+     ]
+    }
+   },
+   "modelos": {
+    "limao": "limao_metade"
+   }
+  },
+  "isca_peixe": {
+   "ramo": "quiosque",
+   "estacao": "tacho_praia",
+   "cozinha": "praia",
+   "ingredientes": [
+    "file_peixe",
+    "farinha_rosca",
+    "limao"
+   ],
+   "preco": 34,
+   "peso": 5,
+   "passos": [
+    "fatiar",
+    "empanar",
+    "fritar",
+    "empratar"
+   ],
+   "louca": "travessa_praia",
+   "base": [
+    "file_peixe",
+    "farinha_rosca"
+   ],
+   "mao": [
+    "isca_peixe_pronto",
+    1.0
+   ],
+   "tirar": [
+    "limao"
+   ],
+   "lugares": {
+    "limao": [
+     0.105,
+     0.02,
+     0.03,
+     30
+    ]
+   },
+   "visual": [
+    {
+     "m": "isca_peixe~",
+     "p": [
+      -0.05,
+      0.014,
+      -0.02
+     ],
+     "g": 20
+    },
+    {
+     "m": "isca_peixe~",
+     "p": [
+      0.0,
+      0.014,
+      -0.02
+     ],
+     "g": 2
+    },
+    {
+     "m": "isca_peixe~",
+     "p": [
+      0.05,
+      0.014,
+      -0.02
+     ],
+     "g": -16
+    },
+    {
+     "m": "isca_peixe~",
+     "p": [
+      -0.05,
+      0.026000000000000002,
+      0.009999999999999998
+     ],
+     "g": -34
+    }
+   ],
+   "cfg": {
+    "fatiar": {
+     "pecas": 5,
+     "alvo": "peixe",
+     "bloco": "peixe_branco_bloco",
+     "cena": [],
+     "txt": "peixe"
+    },
+    "empanar": {
+     "n": 4,
+     "tigelas": [
+      "tigela_rosca"
+     ],
+     "de": "isca_peixe_cru",
+     "ate": [
+      "isca_peixe_cru"
+     ],
+     "txt": "isca"
+    },
+    "fritar": {
+     "n": 4,
+     "modelo": "isca_peixe",
+     "tempo": 3.6,
+     "margem": 2.2,
+     "vira": 0,
+     "raio": 0.065,
+     "oleo": "#E3B24A",
+     "txt": "isca"
+    },
+    "empratar": {
+     "cena": [
+      {
+       "m": "travessa_praia",
+       "p": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "m": "isca_peixe~",
+       "p": [
+        -0.05,
+        0.014,
+        -0.02
+       ],
+       "g": 20
+      },
+      {
+       "m": "isca_peixe~",
+       "p": [
+        0.0,
+        0.014,
+        -0.02
+       ],
+       "g": 2
+      },
+      {
+       "m": "isca_peixe~",
+       "p": [
+        0.05,
+        0.014,
+        -0.02
+       ],
+       "g": -16
+      },
+      {
+       "m": "isca_peixe~",
+       "p": [
+        -0.05,
+        0.026000000000000002,
+        0.009999999999999998
+       ],
+       "g": -34
+      }
+     ],
+     "ings": [
+      "limao"
+     ]
+    }
+   },
+   "modelos": {
+    "limao": "limao_metade"
+   }
+  },
+  "peixe_frito": {
+   "ramo": "quiosque",
+   "estacao": "tacho_praia",
+   "cozinha": "praia",
+   "ingredientes": [
+    "peixe_inteiro",
+    "farinha_mandioca",
+    "vinagrete",
+    "limao"
+   ],
+   "preco": 52,
+   "peso": 4,
+   "passos": [
+    "polvilhar",
+    "fritar",
+    "empratar"
+   ],
+   "louca": "travessa_praia",
+   "base": [
+    "peixe_inteiro"
+   ],
+   "mao": [
+    "@garfo",
+    "peixe_frito_pronto"
+   ],
+   "tirar": [
+    "vinagrete",
+    "limao"
+   ],
+   "lugares": {
+    "vinagrete": [
+     -0.06,
+     0.055,
+     0.014,
+     0
+    ],
+    "limao": [
+     0.07,
+     0.055,
+     0.03,
+     20
+    ]
+   },
+   "visual": [
+    {
+     "m": "peixe_frito~",
+     "p": [
+      0,
+      0.014,
+      -0.03
+     ]
+    }
+   ],
+   "cfg": {
+    "polvilhar": {
+     "ing": "farinha_mandioca",
+     "cor": "#EBCB7A",
+     "grao": 0.003,
+     "raio": 0.07,
+     "y": 0.05,
+     "cena": [
+      {
+       "m": "peixe_inteiro",
+       "p": [
+        0,
+        0,
+        0
+       ]
+      }
+     ],
+     "modelo": "tigela_farinha",
+     "txt": "peixe"
+    },
+    "fritar": {
+     "n": 1,
+     "modelo": "peixe_frito",
+     "tempo": 5.2,
+     "margem": 2.6,
+     "vira": 1,
+     "raio": 0,
+     "oleo": "#D9A03A",
+     "txt": "peixe"
+    },
+    "empratar": {
+     "cena": [
+      {
+       "m": "travessa_praia",
+       "p": [
+        0,
+        0,
+        0
+       ]
+      },
+      {
+       "m": "peixe_frito~",
+       "p": [
+        0,
+        0.014,
+        -0.03
+       ]
+      }
+     ],
+     "ings": [
+      "vinagrete",
+      "limao"
+     ]
+    }
+   },
+   "modelos": {
+    "limao": "limao_metade"
+   }
+  },
+  "agua_de_coco": {
+   "ramo": "quiosque",
+   "estacao": "bar_praia",
+   "cozinha": "bar",
+   "drink": true,
+   "alcool": false,
+   "ingredientes": [
+    "coco_verde"
+   ],
+   "preco": 12,
+   "peso": 5,
+   "nivel": 1,
+   "passos": [
+    "coco"
+   ],
+   "louca": "coco_aberto",
+   "base": [
+    "coco_verde"
+   ],
+   "mao": [
+    "@colher",
+    "#EAF5E4"
+   ],
+   "tirar": [],
+   "lugares": {},
+   "cor": "#EAF5E4",
+   "cor2": "#EAF5E4",
+   "enfeites": [],
+   "visual": [
+    {
+     "m": "liq:#EAF5E4:#EAF5E4",
+     "p": [
+      0,
+      0.012,
+      0
+     ]
+    }
+   ],
+   "cfg": {
+    "coco": {
+     "txt": "gelado"
+    }
+   },
+   "esconde": 1
+  },
+  "limonada_hortela": {
+   "ramo": "quiosque",
+   "estacao": "bar_praia",
+   "cozinha": "bar",
+   "drink": true,
+   "alcool": false,
+   "ingredientes": [
+    "limao",
+    "hortela",
+    "gelo",
+    "agua_gas"
+   ],
+   "preco": 14,
+   "peso": 5,
+   "nivel": 1,
+   "passos": [
+    "macerar",
+    "decorar"
+   ],
+   "louca": "copo_alto",
+   "base": [
+    "limao"
+   ],
+   "mao": [
+    "@colher",
+    "#CFE39A"
+   ],
+   "tirar": [],
+   "lugares": {},
+   "cor": "#CFE39A",
+   "cor2": "#EEF6D2",
+   "enfeites": [
+    {
+     "m": "rodela_limao",
+     "p": [
+      0.034,
+      0.142,
+      0
+     ],
+     "g": 90
+    },
+    {
+     "m": "hortela_ramo",
+     "p": [
+      -0.012,
+      0.132,
+      0.01
+     ]
+    },
+    {
+     "m": "canudo_papel",
+     "p": [
+      0.006,
+      0.02,
+      -0.018
+     ],
+     "g": 10
+    }
+   ],
+   "visual": [
+    {
+     "m": "liq:#CFE39A:#EEF6D2",
+     "p": [
+      0,
+      0.012,
+      0
+     ]
+    },
+    {
+     "m": "rodela_limao",
+     "p": [
+      0.034,
+      0.142,
+      0
+     ],
+     "g": 90
+    },
+    {
+     "m": "hortela_ramo",
+     "p": [
+      -0.012,
+      0.132,
+      0.01
+     ]
+    },
+    {
+     "m": "canudo_papel",
+     "p": [
+      0.006,
+      0.02,
+      -0.018
+     ],
+     "g": 10
+    }
+   ],
+   "cfg": {
+    "macerar": {
+     "itens": [
+      "limao",
+      "hortela"
+     ],
+     "cor": "#A9C96B",
+     "batidas": 6,
+     "txt": "limao"
+    },
+    "decorar": {
+     "copo": "copo_alto",
+     "cor": "#CFE39A",
+     "cor2": "#EEF6D2",
+     "enfeites": [
+      {
+       "m": "rodela_limao",
+       "p": [
+        0.034,
+        0.142,
+        0
+       ],
+       "g": 90
+      },
+      {
+       "m": "hortela_ramo",
+       "p": [
+        -0.012,
+        0.132,
+        0.01
+       ]
+      },
+      {
+       "m": "canudo_papel",
+       "p": [
+        0.006,
+        0.02,
+        -0.018
+       ],
+       "g": 10
+      }
+     ]
+    }
+   },
+   "esconde": 1
+  },
+  "refresco_maracuja": {
+   "ramo": "quiosque",
+   "estacao": "bar_praia",
+   "cozinha": "bar",
+   "drink": true,
+   "alcool": false,
+   "ingredientes": [
+    "maracuja",
+    "laranja",
+    "gelo"
+   ],
+   "preco": 15,
+   "peso": 4,
+   "nivel": 1,
+   "passos": [
+    "bater",
+    "decorar"
+   ],
+   "louca": "copo_alto",
+   "base": [
+    "maracuja"
+   ],
+   "mao": [
+    "@colher",
+    "#F2B632"
+   ],
+   "tirar": [],
+   "lugares": {},
+   "cor": "#F2B632",
+   "cor2": "#F9D36B",
+   "enfeites": [
+    {
+     "m": "rodela_laranja",
+     "p": [
+      0.034,
+      0.142,
+      0
+     ],
+     "g": 90
+    },
+    {
+     "m": "canudo_papel",
+     "p": [
+      0.006,
+      0.02,
+      -0.018
+     ],
+     "g": 10
+    }
+   ],
+   "visual": [
+    {
+     "m": "liq:#F2B632:#F9D36B",
+     "p": [
+      0,
+      0.012,
+      0
+     ]
+    },
+    {
+     "m": "rodela_laranja",
+     "p": [
+      0.034,
+      0.142,
+      0
+     ],
+     "g": 90
+    },
+    {
+     "m": "canudo_papel",
+     "p": [
+      0.006,
+      0.02,
+      -0.018
+     ],
+     "g": 10
+    }
+   ],
+   "cfg": {
+    "bater": {
+     "itens": [
+      "maracuja",
+      "laranja",
+      "gelo"
+     ],
+     "cor": "#F2B632",
+     "segundos": 5.0,
+     "ritmo": 2.2,
+     "txt": "maracuja"
+    },
+    "decorar": {
+     "copo": "copo_alto",
+     "cor": "#F2B632",
+     "cor2": "#F9D36B",
+     "enfeites": [
+      {
+       "m": "rodela_laranja",
+       "p": [
+        0.034,
+        0.142,
+        0
+       ],
+       "g": 90
+      },
+      {
+       "m": "canudo_papel",
+       "p": [
+        0.006,
+        0.02,
+        -0.018
+       ],
+       "g": 10
+      }
+     ]
+    }
+   },
+   "esconde": 1
+  },
+  "abacaxi_hortela": {
+   "ramo": "quiosque",
+   "estacao": "bar_praia",
+   "cozinha": "bar",
+   "drink": true,
+   "alcool": false,
+   "ingredientes": [
+    "abacaxi",
+    "hortela",
+    "gelo",
+    "agua_gas"
+   ],
+   "preco": 16,
+   "peso": 4,
+   "nivel": 1,
+   "passos": [
+    "macerar",
+    "bater",
+    "decorar"
+   ],
+   "louca": "copo_alto",
+   "base": [
+    "abacaxi"
+   ],
+   "mao": [
+    "@colher",
+    "#F4D85C"
+   ],
+   "tirar": [],
+   "lugares": {},
+   "cor": "#F4D85C",
+   "cor2": "#CFE08A",
+   "enfeites": [
+    {
+     "m": "cunha_abacaxi",
+     "p": [
+      0.034,
+      0.138,
+      0
+     ]
+    },
+    {
+     "m": "hortela_ramo",
+     "p": [
+      -0.012,
+      0.132,
+      0.01
+     ]
+    }
+   ],
+   "visual": [
+    {
+     "m": "liq:#F4D85C:#CFE08A",
+     "p": [
+      0,
+      0.012,
+      0
+     ]
+    },
+    {
+     "m": "cunha_abacaxi",
+     "p": [
+      0.034,
+      0.138,
+      0
+     ]
+    },
+    {
+     "m": "hortela_ramo",
+     "p": [
+      -0.012,
+      0.132,
+      0.01
+     ]
+    }
+   ],
+   "cfg": {
+    "macerar": {
+     "itens": [
+      "abacaxi",
+      "hortela"
+     ],
+     "cor": "#E9CF55",
+     "batidas": 7,
+     "txt": "abacaxi"
+    },
+    "bater": {
+     "itens": [
+      "gelo"
+     ],
+     "cor": "#F4D85C",
+     "segundos": 4.0,
+     "ritmo": 2.6,
+     "txt": "abacaxi"
+    },
+    "decorar": {
+     "copo": "copo_alto",
+     "cor": "#F4D85C",
+     "cor2": "#CFE08A",
+     "enfeites": [
+      {
+       "m": "cunha_abacaxi",
+       "p": [
+        0.034,
+        0.138,
+        0
+       ]
+      },
+      {
+       "m": "hortela_ramo",
+       "p": [
+        -0.012,
+        0.132,
+        0.01
+       ]
+      }
+     ]
+    }
+   },
+   "esconde": 1
+  },
+  "por_do_sol": {
+   "ramo": "quiosque",
+   "estacao": "bar_praia",
+   "cozinha": "bar",
+   "drink": true,
+   "alcool": false,
+   "ingredientes": [
+    "laranja",
+    "xarope_acerola",
+    "gelo",
+    "agua_gas"
+   ],
+   "preco": 20,
+   "peso": 4,
+   "nivel": 2,
+   "passos": [
+    "bater",
+    "camadas_copo",
+    "decorar"
+   ],
+   "louca": "copo_tropical",
+   "base": [
+    "laranja"
+   ],
+   "mao": [
+    "@colher",
+    "#E2453A"
+   ],
+   "tirar": [],
+   "lugares": {},
+   "cor": "#E2453A",
+   "cor2": "#F7A823",
+   "enfeites": [
+    {
+     "m": "rodela_laranja",
+     "p": [
+      0.034,
+      0.142,
+      0
+     ],
+     "g": 90
+    },
+    {
+     "m": "guarda_chuvinha",
+     "p": [
+      -0.02,
+      0.12,
+      -0.014
+     ],
+     "g": 25
+    }
+   ],
+   "visual": [
+    {
+     "m": "liq:#E2453A:#F7A823",
+     "p": [
+      0,
+      0.012,
+      0
+     ]
+    },
+    {
+     "m": "rodela_laranja",
+     "p": [
+      0.034,
+      0.142,
+      0
+     ],
+     "g": 90
+    },
+    {
+     "m": "guarda_chuvinha",
+     "p": [
+      -0.02,
+      0.12,
+      -0.014
+     ],
+     "g": 25
+    }
+   ],
+   "cfg": {
+    "bater": {
+     "itens": [
+      "laranja",
+      "gelo"
+     ],
+     "cor": "#F7A823",
+     "segundos": 4.0,
+     "ritmo": 2.0,
+     "txt": "laranja"
+    },
+    "camadas_copo": {
+     "ing": "xarope_acerola",
+     "copo": "copo_tropical",
+     "cor": "#E2453A",
+     "cor2": "#F7A823",
+     "txt": "sol"
+    },
+    "decorar": {
+     "copo": "copo_tropical",
+     "cor": "#E2453A",
+     "cor2": "#F7A823",
+     "enfeites": [
+      {
+       "m": "rodela_laranja",
+       "p": [
+        0.034,
+        0.142,
+        0
+       ],
+       "g": 90
+      },
+      {
+       "m": "guarda_chuvinha",
+       "p": [
+        -0.02,
+        0.12,
+        -0.014
+       ],
+       "g": 25
+      }
+     ]
+    }
+   },
+   "esconde": 1
+  },
+  "brisa_maravela": {
+   "ramo": "quiosque",
+   "estacao": "bar_praia",
+   "cozinha": "bar",
+   "drink": true,
+   "alcool": false,
+   "ingredientes": [
+    "leite_coco_praia",
+    "abacaxi",
+    "gelo"
+   ],
+   "preco": 22,
+   "peso": 4,
+   "nivel": 3,
+   "passos": [
+    "bater",
+    "decorar"
+   ],
+   "louca": "copo_tropical",
+   "base": [
+    "leite_coco_praia"
+   ],
+   "mao": [
+    "@colher",
+    "#FBF3DC"
+   ],
+   "tirar": [],
+   "lugares": {},
+   "cor": "#FBF3DC",
+   "cor2": "#FFE9A8",
+   "enfeites": [
+    {
+     "m": "cunha_abacaxi",
+     "p": [
+      0.034,
+      0.138,
+      0
+     ]
+    },
+    {
+     "m": "guarda_chuvinha",
+     "p": [
+      -0.02,
+      0.12,
+      -0.014
+     ],
+     "g": 25
+    },
+    {
+     "m": "canudo_papel",
+     "p": [
+      0.006,
+      0.02,
+      -0.018
+     ],
+     "g": 10
+    }
+   ],
+   "visual": [
+    {
+     "m": "liq:#FBF3DC:#FFE9A8",
+     "p": [
+      0,
+      0.012,
+      0
+     ]
+    },
+    {
+     "m": "cunha_abacaxi",
+     "p": [
+      0.034,
+      0.138,
+      0
+     ]
+    },
+    {
+     "m": "guarda_chuvinha",
+     "p": [
+      -0.02,
+      0.12,
+      -0.014
+     ],
+     "g": 25
+    },
+    {
+     "m": "canudo_papel",
+     "p": [
+      0.006,
+      0.02,
+      -0.018
+     ],
+     "g": 10
+    }
+   ],
+   "cfg": {
+    "bater": {
+     "itens": [
+      "leite_coco_praia",
+      "abacaxi",
+      "gelo"
+     ],
+     "cor": "#FBF3DC",
+     "segundos": 6.0,
+     "ritmo": 3.0,
+     "txt": "brisa"
+    },
+    "decorar": {
+     "copo": "copo_tropical",
+     "cor": "#FBF3DC",
+     "cor2": "#FFE9A8",
+     "enfeites": [
+      {
+       "m": "cunha_abacaxi",
+       "p": [
+        0.034,
+        0.138,
+        0
+       ]
+      },
+      {
+       "m": "guarda_chuvinha",
+       "p": [
+        -0.02,
+        0.12,
+        -0.014
+       ],
+       "g": 25
+      },
+      {
+       "m": "canudo_papel",
+       "p": [
+        0.006,
+        0.02,
+        -0.018
+       ],
+       "g": 10
+      }
+     ]
+    }
+   },
+   "esconde": 1
+  }
+ },
+ "pecas": {
+  "fogareiro_praia": {
+   "categoria": "cozinha",
+   "tamanho": [
+    1.2,
+    0.9,
+    0.735
+   ],
+   "grupo": "cozinha",
+   "movel": true,
+   "bloqueia": true,
+   "preco": 520,
+   "caixa": "g",
+   "ramos": [
+    "quiosque"
+   ],
+   "interagivel": true,
+   "script": "estacao_chef",
+   "rotulo": "obj_fogareiro_praia",
+   "papel": "estacao_fogareiro_praia",
+   "pontos": {
+    "ponto_uso": [
+     0,
+     0,
+     0.75
+    ]
+   }
+  },
+  "bar_praia": {
+   "categoria": "cozinha",
+   "tamanho": [
+    1.2,
+    0.9,
+    0.735
+   ],
+   "grupo": "cozinha",
+   "movel": true,
+   "bloqueia": true,
+   "preco": 480,
+   "caixa": "g",
+   "ramos": [
+    "quiosque"
+   ],
+   "interagivel": true,
+   "script": "estacao_chef",
+   "rotulo": "obj_bar_praia",
+   "papel": "estacao_bar_praia",
+   "pontos": {
+    "ponto_uso": [
+     0,
+     0,
+     0.75
+    ]
+   }
+  },
+  "brasa_praia": {
+   "categoria": "cozinha",
+   "tamanho": [
+    1.2,
+    0.9,
+    0.735
+   ],
+   "grupo": "cozinha",
+   "movel": true,
+   "bloqueia": true,
+   "preco": 700,
+   "caixa": "g",
+   "ramos": [
+    "quiosque"
+   ],
+   "interagivel": true,
+   "script": "estacao_chef",
+   "rotulo": "obj_brasa_praia",
+   "papel": "estacao_brasa_praia",
+   "pontos": {
+    "ponto_uso": [
+     0,
+     0,
+     0.75
+    ]
+   }
+  },
+  "tacho_praia": {
+   "categoria": "cozinha",
+   "tamanho": [
+    1.2,
+    0.9,
+    0.735
+   ],
+   "grupo": "cozinha",
+   "movel": true,
+   "bloqueia": true,
+   "preco": 850,
+   "caixa": "g",
+   "ramos": [
+    "quiosque"
+   ],
+   "interagivel": true,
+   "script": "estacao_chef",
+   "rotulo": "obj_tacho_praia",
+   "papel": "estacao_tacho_praia",
+   "pontos": {
+    "ponto_uso": [
+     0,
+     0,
+     0.75
+    ]
+   }
+  },
+  "balcao_bambu": {
+   "categoria": "loja",
+   "tamanho": [
+    2.1,
+    0.7,
+    0.8
+   ],
+   "grupo": "salao",
+   "movel": true,
+   "bloqueia": true,
+   "preco": 260,
+   "caixa": "g",
+   "ramos": [
+    "quiosque"
+   ],
+   "cor": "#C9A46A",
+   "interagivel": false,
+   "papel": "balcao",
+   "superficie": true,
+   "pontos": {
+    "ponto_pedido": [
+     0,
+     0,
+     1.1
+    ],
+    "ponto_cliente": [
+     0,
+     0,
+     0.9
+    ],
+    "ponto_uso": [
+     0,
+     0,
+     -0.8
+    ]
+   }
+  },
+  "placa_quiosque": {
+   "categoria": "loja",
+   "tamanho": [
+    0.62,
+    1.15,
+    0.45
+   ],
+   "grupo": "salao",
+   "movel": true,
+   "bloqueia": true,
+   "preco": 0,
+   "caixa": "p",
+   "ramos": [
+    "quiosque"
+   ],
+   "cor": "#E9C98F",
+   "interagivel": true,
+   "script": "placa_quiosque",
+   "rotulo": "obj_placa_quiosque",
+   "papel": "porta",
+   "pontos": {
+    "porta_entrada": [
+     -1.9,
+     0,
+     0
+    ]
+   }
+  },
+  "mesa_praia": {
+   "categoria": "loja",
+   "tamanho": [
+    0.9,
+    0.7,
+    0.9
+   ],
+   "grupo": "salao",
+   "movel": true,
+   "bloqueia": true,
+   "preco": 90,
+   "caixa": "tv",
+   "ramos": [
+    "quiosque"
+   ],
+   "cor": "#D8B27A",
+   "interagivel": false,
+   "superficie": true
+  },
+  "cadeira_praia": {
+   "categoria": "loja",
+   "tamanho": [
+    0.52,
+    0.86,
+    0.55
+   ],
+   "grupo": "salao",
+   "movel": true,
+   "bloqueia": true,
+   "preco": 45,
+   "caixa": "p",
+   "ramos": [
+    "quiosque"
+   ],
+   "cor": "#2BA6A0",
+   "interagivel": false,
+   "assento": {
+    "altura": 0.42
+   },
+   "de_praia": true
+  },
+  "guarda_sol_palha": {
+   "categoria": "loja",
+   "tamanho": [
+    2.3,
+    2.3,
+    2.3
+   ],
+   "grupo": "salao",
+   "movel": true,
+   "bloqueia": true,
+   "preco": 110,
+   "caixa": "alta",
+   "ramos": [
+    "quiosque"
+   ],
+   "cor": "#D9B36A",
+   "interagivel": false,
+   "pe": 0.25,
+   "de_praia": true
+  },
+  "espreguicadeira": {
+   "categoria": "loja",
+   "tamanho": [
+    0.66,
+    0.8,
+    1.75
+   ],
+   "grupo": "salao",
+   "movel": true,
+   "bloqueia": true,
+   "preco": 140,
+   "caixa": "g",
+   "ramos": [
+    "quiosque"
+   ],
+   "cor": "#FF7A59",
+   "interagivel": false,
+   "de_praia": true
+  },
+  "prancha_placa": {
+   "categoria": "loja",
+   "tamanho": [
+    0.5,
+    1.9,
+    0.2
+   ],
+   "grupo": "decoracao",
+   "movel": true,
+   "bloqueia": true,
+   "preco": 80,
+   "caixa": "alta",
+   "ramos": [
+    "quiosque"
+   ],
+   "cor": "#FFC24B",
+   "interagivel": false
+  },
+  "varal_praia": {
+   "categoria": "loja",
+   "tamanho": [
+    4.0,
+    0.3,
+    0.12
+   ],
+   "grupo": "decoracao",
+   "movel": true,
+   "bloqueia": false,
+   "preco": 95,
+   "caixa": "p",
+   "ramos": [
+    "quiosque"
+   ],
+   "cor": "#FFE1A0",
+   "interagivel": false
+  },
+  "mesa_peixe": {
+   "categoria": "cozinha",
+   "tamanho": [
+    1.2,
+    0.9,
+    0.7
+   ],
+   "grupo": "cozinha",
+   "movel": true,
+   "bloqueia": true,
+   "preco": 380,
+   "caixa": "g",
+   "ramos": [
+    "quiosque"
+   ],
+   "cor": "#B9C7C9",
+   "interagivel": true,
+   "script": "mesa_peixe",
+   "rotulo": "obj_mesa_peixe",
+   "papel": "mesa_peixe",
+   "pontos": {
+    "ponto_uso": [
+     0,
+     0,
+     0.75
+    ]
+   }
+  },
+  "caixa_gelo_praia": {
+   "categoria": "cozinha",
+   "tamanho": [
+    0.9,
+    0.62,
+    0.55
+   ],
+   "grupo": "cozinha",
+   "movel": true,
+   "bloqueia": true,
+   "preco": 220,
+   "caixa": "m",
+   "ramos": [
+    "quiosque"
+   ],
+   "cor": "#2BA6A0",
+   "interagivel": true,
+   "script": "caixa_gelo",
+   "rotulo": "obj_caixa_gelo",
+   "papel": "caixa_gelo",
+   "pontos": {
+    "ponto_uso": [
+     0,
+     0,
+     0.7
+    ]
+   }
+  }
+ },
+ "niveis": {
+  "mesa_peixe": 1,
+  "caixa_gelo_praia": 1,
+  "espreguicadeira": 2,
+  "varal_praia": 2
+ },
+ "do_mundo": [
+  "limao",
+  "laranja",
+  "abacaxi",
+  "manteiga",
+  "cebola_roxa",
+  "farinha_rosca",
+  "vinagrete",
+  "mel"
+ ],
+ "serve": [
+  "caixa_registradora",
+  "geladeira",
+  "lixeira",
+  "suporte_vassoura",
+  "pia_simples",
+  "maquina_refrigerante",
+  "refresqueira",
+  "congelador",
+  "estacao_embalagem",
+  "placa_funcionamento"
+ ],
+ "serve_grupos": [
+  "decoracao",
+  "plantas",
+  "jardim"
+ ],
+ "imperio": {
+  "sistemas": {
+   "praia": 4
+  },
+  "bairros": {
+   "praia": {
+    "fluxo": 1.3,
+    "renda": 1.05,
+    "m2": 10.0
+   }
+  },
+  "portes": {
+   "quiosque_simples": {
+    "ramo": "quiosque",
+    "nivel": 4,
+    "ampliacao": 0,
+    "preco": 0,
+    "dias": 0,
+    "lugares": 30,
+    "manutencao": 9,
+    "luz": 6,
+    "capital": 350,
+    "pecas": []
+   }
+  },
+  "praias": {
+   "praia00": {
+    "pos": [
+     84.0,
+     0.11,
+     -73.0
+    ],
+    "giro": 3.14159265,
+    "preco": 2800,
+    "area": 121,
+    "largura": 11.0,
+    "fundo": 11.5,
+    "porte": "quiosque_simples"
+   }
+  }
+ },
+ "negocio": {
+  "motor": "quiosque",
+  "so_na_praia": true,
+  "cor": "#2BA6A0",
+  "nivel": 4,
+  "icone": "acao_servir",
+  "cargos": [
+   "cozinheiro",
+   "auxiliar",
+   "bartender",
+   "atendente",
+   "garcom",
+   "gerente"
+  ],
+  "compra_por_tamanho": [
+   1.0,
+   1.0
+  ],
+  "essenciais": [
+   "cozinheiro",
+   "atendente"
+  ],
+  "portes": [
+   "quiosque_simples"
+  ],
+  "fora_grupos": [
+   "varejo"
+  ]
+ },
+ "funcionarios": {
+  "funcoes": {
+   "bartender": {
+    "salario_base": 27,
+    "tempo_montar": 3.0,
+    "tempo_passo_chef": 2.2,
+    "tempo_anotar": 1.5
+   },
+   "auxiliar": {
+    "salario_base": 20,
+    "tempo_repor": 1.6,
+    "tempo_varrer": 1.7,
+    "tempo_limpar_peixe": 4.0
+   }
+  },
+  "atributos": {
+   "bartender": {
+    "preparo": 3,
+    "precisao": 2,
+    "velocidade": 2,
+    "atendimento": 1
+   },
+   "auxiliar": {
+    "organizacao": 3,
+    "velocidade": 2,
+    "administracao": 1,
+    "preparo": 1
+   }
+  },
+  "rotina": {
+   "bartender": {
+    "prato_chef": 0.6,
+    "lanche": 0.4
+   },
+   "auxiliar": {
+    "repor": 0.5,
+    "varrer": 0.3,
+    "recolher": 0.2
+   }
+  }
+ },
+ "config": {
+  "vagas_cargo": {
+   "bartender": [
+    1,
+    2,
+    2
+   ],
+   "auxiliar": [
+    1,
+    1,
+    2
+   ]
+  },
+  "nivel_funcao": {
+   "bartender": 1,
+   "auxiliar": 2
+  }
+ },
+ "ramo": {
+  "custo_abrir": 0,
+  "aluguel_dia": 12,
+  "luz_dia": 6,
+  "estacao": "fogareiro_praia",
+  "ingredientes": [],
+  "ingredientes_fixos": [],
+  "cortar": [],
+  "fritar": [],
+  "fritadeira": {
+   "tempo": 12.0,
+   "margem": 8.0
+  },
+  "acompanhamentos": {
+   "fritas": {
+    "preco": 0,
+    "chance": 0.0
+   },
+   "bebida": {
+    "preco": 6,
+    "precos": {},
+    "chance": 0.45
+   },
+   "combo": {
+    "desconto": 0.0,
+    "gorjeta": 1.0
+   }
+  },
+  "capacidade_estacao": 20,
+  "estoque_inicial_estacao": {
+   "camarao_casca": 8,
+   "alho": 10,
+   "manteiga": 10,
+   "limao": 12,
+   "linguica_fina": 8,
+   "cebola_roxa": 10,
+   "farinha_mandioca": 12,
+   "vinagrete": 10,
+   "coco_verde": 10,
+   "gelo": 16,
+   "hortela": 10,
+   "maracuja": 8,
+   "laranja": 10,
+   "agua_gas": 12,
+   "abacaxi": 8
+  },
+  "estoque_inicial_reserva": {
+   "camarao_casca": 1,
+   "linguica_fina": 1,
+   "coco_verde": 1
+  },
+  "chapa": {
+   "lado": 15.0,
+   "margem": 14.0
+  },
+  "fogao": {
+   "lado": 12.0,
+   "margem": 9.0
+  },
+  "cardapio": {},
+  "extras": {
+   "chance": 0.0,
+   "itens": {}
+  },
+  "chef": {
+   "passos": {},
+   "lugares": {}
+  }
+ }
+}
