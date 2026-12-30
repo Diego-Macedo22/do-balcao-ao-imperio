@@ -116,5 +116,10 @@
  "vaga_abre_auxiliar": "The kiosk fits one assistant.",
  "hist_cargo_bartender": "became a bartender",
  "hist_cargo_auxiliar": "became a kitchen assistant",
- "unidade_filial_quiosque": "Maravela Kiosk"
+ "unidade_filial_quiosque": "Maravela Kiosk",
+ "lab_ramo_quiosque": "Snacks, drinks, beach and fishing",
+ "sistema_praia": "Buy the beach kiosk spot in Maravela",
+ "pesca_lugares": "Fishing spots",
+ "evo_m_peixes_pescados": "Catch fish",
+ "evo_m_variedade_quiosque": "Serve different snacks and drinks"
 }

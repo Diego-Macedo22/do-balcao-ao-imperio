@@ -194,7 +194,7 @@ static func conta(chave: String) -> int:
 static func serviu(id: String, pelo_jogador := true) -> void:
 	var v: Dictionary = estado()["variedade"]
 	v[id] = int(v.get(id, 0)) + 1
-	if int(v[id]) == 1 and pelo_jogador and motor() == "restaurante":
+	if int(v[id]) == 1 and pelo_jogador and motor() in ["restaurante", "quiosque"]:
 		ganhar("prato_novo", 1, id)
 
 

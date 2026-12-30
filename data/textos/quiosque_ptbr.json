@@ -116,5 +116,10 @@
  "vaga_abre_auxiliar": "O quiosque comporta um auxiliar.",
  "hist_cargo_bartender": "virou bartender",
  "hist_cargo_auxiliar": "virou auxiliar de cozinha",
- "unidade_filial_quiosque": "Quiosque Maravela"
+ "unidade_filial_quiosque": "Quiosque Maravela",
+ "lab_ramo_quiosque": "Petiscos, drinks, praia e pesca",
+ "sistema_praia": "Comprar o ponto do quiosque em Maravela",
+ "pesca_lugares": "Lugares de pesca",
+ "evo_m_peixes_pescados": "Pescar peixes",
+ "evo_m_variedade_quiosque": "Servir petiscos e drinks diferentes"
 }

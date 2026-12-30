@@ -39,16 +39,30 @@ static func sair() -> void:
 ## Começa uma partida de testes no ramo. `rede`: com filiais, banco e nível máximo.
 static func comecar(ramo: String, personagem := "mina", rede := false) -> void:
 	entrar()
-	Jogo.novo_jogo(personagem, false, ramo)
+	var praia := bool(Negocio.de(ramo).dados.get("so_na_praia", false))
+	Jogo.novo_jogo(personagem, false, Negocio.PADRAO if praia else ramo)
 	Jogo.aplicar_demo(rede and ramo == Negocio.PADRAO)
 	if not rede or ramo != Negocio.PADRAO:
 		Jogo.xp = Jogo.xp_do_nivel((Dados.progressao.get("niveis", [0]) as Array).size())
 		Jogo.nivel = Jogo.nivel_de_xp(Jogo.xp)
 		Jogo.dinheiro = 50000.0
-	if not (rede and ramo == Negocio.PADRAO):  # a placa da rua com o nome de exemplo do ramo
+	if not praia and not (rede and ramo == Negocio.PADRAO):  # a placa da rua com o nome de exemplo do ramo
 		Imperio.renomear(Imperio.MATRIZ, str((Identidade.padrao(ramo)["nomes"] as Array)[0]))
 	Jogo.tutorial_feito = true
+	if praia:  # o ponto de praia é sempre uma segunda casa: a matriz continua na rua
+		var id := lote_livre(ramo)
+		Imperio.montar_demo(id, str(Negocio.de(ramo).portes()[0]))
+		Imperio.trocar(id)
 	Jogo.salvar()
+
+
+## O primeiro terreno livre que serve pro ramo: ponto de praia pro quiosque, lote pros outros.
+static func lote_livre(ramo: String) -> String:
+	var praia := bool(Negocio.de(ramo).dados.get("so_na_praia", false))
+	for t: String in Imperio.terrenos():
+		if Imperio.situacao(t) == "livre" and Imperio.eh_praia(t) == praia:
+			return t
+	return ""
 
 
 static func tem_partida() -> bool:
@@ -137,10 +151,7 @@ static func ir_pro_ramo(loja: Loja, ramo: String) -> void:
 		if Imperio.ramo_de(u) == ramo:
 			id = u
 	if id == "":
-		for t: String in Imperio.terrenos():
-			if Imperio.situacao(t) == "livre":
-				id = t
-				break
+		id = lote_livre(ramo)
 		if id == "":
 			Eventos.avisar(Dados.t("lab_sem_terreno"), "ruim")
 			return

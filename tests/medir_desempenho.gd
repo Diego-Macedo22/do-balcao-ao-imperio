@@ -3,6 +3,7 @@ extends Node
 ## xvfb-run godot --rendering-method gl_compatibility res://tests/medir_desempenho.tscn
 ## Com `-- cheia` a cozinha leva também as seis estações das Cozinhas do Mundo (o pior caso).
 ## Com `-- esportes <porte>` mede a loja de artigos esportivos com 7 fregueses e 8 funcionários; `celular` = só o perfil Desempenho.
+## Com `-- quiosque` mede o quiosque de Maravela com a praia em volta, 7 fregueses e a equipe.
 ## (FPS no xvfb não vale; o que importa aqui são draw calls e triângulos, iguais no celular.)
 
 const DECOR := ["planta_vaso", "planta_grande", "luminaria_chao", "quadro_hamburguer", "quadro_fritas",
@@ -17,6 +18,15 @@ func _ready() -> void:
 	Jogo.aplicar_demo()
 	var args := OS.get_cmdline_user_args()
 	var esportes := "esportes" in args
+	var quiosque := "quiosque" in args
+	if quiosque:
+		Jogo.nivel = 12
+		Jogo.dinheiro = 50000.0
+		Imperio.comprar_terreno("praia00")
+		Imperio.trocar("praia00")
+		for c: String in ["cozinheiro", "bartender", "garcom", "auxiliar"]:
+			Jogo.funcionarios.append(Jogo.gerar_candidato(RandomNumberGenerator.new(), c))
+	var t0 := Time.get_ticks_msec()
 	if esportes:
 		Dados.config["cidade"] = {"ligada": false, "perto": 170.0}
 		Jogo.nivel = 12
@@ -31,14 +41,15 @@ func _ready() -> void:
 	var loja: Loja = Negocio.nova_loja()
 	add_child(loja)
 	await get_tree().create_timer(0.4).timeout
+	print("MEDIDA loja montada em %d ms" % (Time.get_ticks_msec() - t0))
 	var x := -4.5
-	for id in DECOR if not esportes else []:
+	for id in DECOR if not esportes and not quiosque else []:
 		if not Dados.peca(id).is_empty():
 			loja.colocar_peca({"id": id, "pos": [x, 0, 6.2]})
 			x += 0.8
 	if "cheia" in OS.get_cmdline_user_args():
 		ModoTeste.equipar(loja)
-	if not esportes:
+	if not esportes and not quiosque:
 		loja.reformar("pintura", "menta")
 		loja.reformar("piso", "terracota")
 	loja.porta.interagir(loja.jogador)
@@ -55,6 +66,8 @@ func _ready() -> void:
 		var c := l.get_center()
 		vistas = {"balcao": [loja.jogador.global_position, loja.jogador.rotation.y], "entrada": [Vector3(c.x, 0.05, l.end.y - 1.2), 0.0],
 			"canto": [Vector3(l.position.x + 1.2, 0.05, l.end.y - 1.2), deg_to_rad(-40.0)], "calcada": [Vector3(c.x, 0.05, l.end.y + 4.0), 0.0]}
+	if quiosque:
+		vistas = {"balcao": [Vector3(0.4, 0.05, -1.8), PI], "praia": [Vector3(0, 0.3, 3.0), PI], "da_areia": [Vector3(3.0, 0.3, 13.0), 0.2], "orla": [Vector3(-14.0, 0.5, -12.0), deg_to_rad(215.0)]}
 	for perfil in ["desempenho"] if "celular" in args else ["ultra", "normal", "desempenho"]:
 		Graficos.definir(perfil, false)
 		for v in vistas:
@@ -65,6 +78,8 @@ func _ready() -> void:
 			var dc := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 			var tri := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 			var obj := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)
+			var video := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0
+			print("MEDIDA video=%d MB memoria=%d MB" % [video, OS.get_static_memory_usage() / 1048576])
 			print("MEDIDA perfil=%s vista=%s draw_calls=%d triangulos=%d objetos=%d" % [perfil, v, dc, tri, obj])
 	# quem mais gasta: malhas visíveis por dono (peça, cliente, jogador...)
 	var por: Dictionary = {}

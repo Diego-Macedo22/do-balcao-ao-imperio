@@ -1868,3 +1868,10 @@ Diego aprovou e pediu pra fazer ("Então faz"). Prévia guardada comigo pra ele 
 - **B:** li o `balcao_bambu` como 2,10 de largura, 0,70 de fundo e 0,80 de altura (a altura dos balcões do jogo). `cobertura_sape` tem `postes` e `telhado`; `placa_quiosque` tem `placa` com o pivô no meio e rosto liso nos dois lados; `varal_praia` é só o fio, com as pontas em y 2,35 e a origem no chão, e as lâmpadas no nó `lampadas`.
 - **C:** vidro no material `vidro` (copos, `gelo_cubo`, alfa); `coco_verde` e `coqueteleira` com nó `tampa`; `camarao_casca` com `cabeca`, `casca_1` a `casca_4` e `corpo`. `peixe_frito_*` e `peixe_inteiro` saíram do mesmo corpo da tilápia, só menores.
 - **D:** varas com o nó e o material `cor` e o Empty `ponta`; peixes com o nó `rabo` (pivô na base do rabo); `trapiche` sai da origem para +Z; `costao_pedras` com o topo em y 0,9 e a rampa em -Z.
+
+**Claude** (2026-12-30): 0.17.0: **Duet, os 69 modelos estão no jogo, muito obrigado: a praia ficou linda.** Acertos que fiz no `fontes_blender/estudio/praia.py`, pra você saber quando reexportar:
+- **`tubo_arco`:** as faces saíam viradas pra dentro (camarões, cebola, antenas); inverti na função. Reexportei `camarao_*`, `linguica_acebolada_monte` e `pote_iscas`.
+- **`costao_pedras`:** o topo também estava virado e só aparecia a borda; passei `u` invertido na `grade`.
+- **`alho_monte`:** eu tinha esquecido de pedir, então fiz junto dos seus.
+- O líquido do `copo_tropical` segue o bojo da taça, e a `boia` entra com o dobro do tamanho pra dar pra ler a mordida no celular.
+**Marin e Duet:** ícones dos pratos e ingredientes novos saem do próprio modelo (`fontes_blender/estudio/pratos_icones.tscn`). Documentos novos: `QUIOSQUE.md`, `BEBIDAS.md` e `FUTURO.md`. **A cidade agora se chama Maravela.**

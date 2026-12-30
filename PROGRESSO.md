@@ -1,6 +1,6 @@
 # Progresso: Simulator Universe
 
-Última atualização: 28/12/2026, versão 0.16.0 (cidade viva com trânsito, gente, bichos e praia; estacionamento e faixa do drive-thru construídos na Obra; na 0.15.0, drive-thru e grupos só do tamanho das mesas livres; na 0.14.0, grupos que esperam mesa, salão VIP, cozinheiro que pega o que você anotou, telas de passagem novas e visor do caixa; na 0.13.1, banqueta e provador novos da Duet; na 0.13.0, cada loja com começo, mentor e metas próprios, guarda-roupa, sua porta, janelas, piso por quadradinhos, TVs e ambiente; na 0.12.2, o que travou quem jogou pela primeira vez no celular; na 0.12.1, vó, tio e caixa de pizza da Duet; na 0.12.0, conversas com escolha no balcão e o resto da branch `practical-ptolemy`, ver `SISTEMAS_VIVOS.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
+Última atualização: 30/12/2026, versão 0.17.0 (bebidas, duplos e triplos, Especial do Dia, o quiosque de Maravela e a pesca; na 0.16.0, cidade viva com trânsito, gente, bichos e praia; estacionamento e faixa do drive-thru construídos na Obra; na 0.15.0, drive-thru e grupos só do tamanho das mesas livres; na 0.14.0, grupos que esperam mesa, salão VIP, cozinheiro que pega o que você anotou, telas de passagem novas e visor do caixa; na 0.13.1, banqueta e provador novos da Duet; na 0.13.0, cada loja com começo, mentor e metas próprios, guarda-roupa, sua porta, janelas, piso por quadradinhos, TVs e ambiente; na 0.12.2, o que travou quem jogou pela primeira vez no celular; na 0.12.1, vó, tio e caixa de pizza da Duet; na 0.12.0, conversas com escolha no balcão e o resto da branch `practical-ptolemy`, ver `SISTEMAS_VIVOS.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
 
 Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Só o primeiro dia foi visto num celular de verdade, na 0.10.1 (ver "Problemas conhecidos").
 
@@ -10,6 +10,7 @@ Menu → **Demo & Testes** → escolha o negócio (ou "Rede completa"). Dentro d
 
 | Quero ver | Onde |
 |---|---|
+| Quiosque e pesca | Nível 4 no Império → compre o ponto na praia (computador ou placa) |
 | Qualquer serviço ou minijogo da bancada | Mods → Minijogos |
 | Cada etapa da pizza | Mods → Minijogos (dentro do restaurante) |
 | Freguês com conserto ou usado pra vender | Mods → Pessoas → Cliente da bancada |
@@ -37,6 +38,10 @@ O Demo & Testes grava em `user://laboratorio.json`, nunca no arquivo da carreira
 | Grupos de até 8 que esperam você levar à mesa; mesa e fregueses VIP | x | x | x | `src/cliente/recepcao.gd`, `grupo_mesa.gd`, `fontes_dados/grupos.py` |
 | Lousa de amanhã, preço que a reputação sustenta, fim do dia explicado | x | x | x | `src/core/lousa.gd`, `src/ui/tela_balanco.gd` |
 | Cópia de segurança do save | x | x |  | `src/core/jogo.gd` |
+| Bebidas, copos e drinks sem álcool | x | x | x | `src/bebidas/`, `BEBIDAS.md` |
+| Especial do Dia, duplos, triplos e ovo | x | x | x | `src/ramos/lanchonete/especial_da_casa.gd`, `src/loja/quadro_especial.gd` |
+| Quiosque de Maravela, o sétimo ramo | x | x | x | `src/quiosque/`, `QUIOSQUE.md` |
+| Pesca, caixa de gelo e limpeza do peixe | x | x | x | `src/pesca/`, `fontes_dados/pesca.py` |
 | Casa do personagem: quatro moradias | x | x | x | `src/casa/` |
 | Pra viagem, pizza P, M e G, caixas | x | x | x | `src/embalagem/` |
 | Varal, a rede do bairro | x | x | x | `src/social/` |
@@ -214,6 +219,23 @@ Relato do Diego: com equipe contratada, sair pra longe deixava pedidos sem fazer
 - **Mira travada:** se o cliente ou a peça na mira sumia, `Jogador._atualizar_alvo` falhava a cada quadro e o jogador não tocava em mais nada até desviar o olhar. `Jogador.alvo` agora nunca devolve quem já sumiu.
 - **Pedido sem dono** volta pro quadro (`Loja._acudir_pedidos`).
 - **Fim do dia:** com você longe, quem não tem mais como ser atendido desiste; com você na loja ninguém é dispensado, e a porta oferece "Fechar assim mesmo", com confirmação. O entregador faz hora extra se tem pedido na cozinha.
+
+## Restaurante, bebidas, Maravela e pesca (0.17.0)
+
+**Restaurante**
+- **Bebidas de verdade:** refrigerantes, água, sucos e copos com estoque próprio, servidos na máquina ou na refresqueira. Funcionamento em `BEBIDAS.md`.
+- **Duplos, triplos e ovo:** o pedido pode vir com carne a mais e ovo, e o lanche montado, o preço e o estoque acompanham.
+- **Especial do Dia:** você inventa o lanche, dá nome e preço dentro da faixa que os ingredientes sustentam, e ele vai pro quadro do balcão.
+
+**Quiosque de Maravela** (`QUIOSQUE.md`), ponto à venda na praia a partir do nível 4
+- Loja aberta, de palha e bambu, virada pro mar, com nove petiscos e seis bebidas sem álcool, oito minijogos novos e fornecedores próprios.
+- Equipe com roupa de praia, com dois cargos novos: bartender e auxiliar de cozinha. Gerente é opcional, zelador não existe.
+- A praia ganhou banhistas com 12 roupas diferentes, e cadeiras e guarda-sóis passaram a olhar pro mar (os do cenário estavam de costas).
+- A cidade agora tem nome, **Maravela**: letras gigantes na areia, mapa, notícias e textos nos três idiomas.
+
+**Pesca**: beira do mar, trapiche e costão; dez varas, cinco iscas e dez espécies. Do anzol à caixa de gelo, à mesa de limpeza e ao prato. Comprar peixe continua valendo.
+
+**Só documentado** (`FUTURO.md`): bebidas alcoólicas, classificação etária e Google Play, pratos flambados, pesca em rio e quiosque maior.
 
 ## Cidade viva, estacionamento e drive-thru construído (0.16.0)
 

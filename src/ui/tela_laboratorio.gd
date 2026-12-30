@@ -23,7 +23,7 @@ func montar() -> void:
 	g.add_theme_constant_override("h_separation", 14)
 	g.add_theme_constant_override("v_separation", 14)
 	conteudo.add_child(g)
-	for ramo: String in Negocio.todos():
+	for ramo: String in Negocio.todos(true):
 		var n := Negocio.de(ramo)
 		g.add_child(_cartao(n.nome(), Dados.t("lab_ramo_" + ramo), str(n.dados.get("icone", "")), n.cor(), "Lab_" + ramo, func():
 			Laboratorio.comecar(ramo)

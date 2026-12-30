@@ -131,6 +131,10 @@ Nada foi fundido automaticamente e a branch continua intacta.
 - Desenho: um `MultiMesh` por modelo, enchido a cada quadro (`Multidao`); o que está longe vira modelo simples. Densidade em Opções → Movimento na rua: Baixo, Médio ou Alto (`Automático` segue a qualidade).
 - O que muda numa rua precisa rodar `python3 fontes_dados/vias_cidade.py` de novo.
 
+## Quiosque, pesca e bebidas (0.17.0)
+
+Ver `QUIOSQUE.md`, `BEBIDAS.md` e, pro que ficou só previsto, `FUTURO.md`.
+
 ## O pátio: estacionamento e drive-thru (`src/patio`, 0.16.0)
 
 - **`GradePatio`** é só conta e regra: quadrados de uns 2,6 m presos às paredes da loja, o que cabe em cada um, o que falta pra funcionar, o preço. Fica em `loja.layout["patio_carros"]`. Quando a loja amplia, o que cabe vai junto e o resto é devolvido em dinheiro.

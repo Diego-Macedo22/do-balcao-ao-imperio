@@ -3,7 +3,7 @@ extends "res://tests/caso.gd"
 
 
 func provas() -> Array:
-	return [_dados, _compra_do_ponto, _loja, _pratos, _equipe, _save, _pesca, _mini_pesca, _limpeza]
+	return [_dados, _compra_do_ponto, _loja, _pratos, _equipe, _dia, _save, _pesca, _mini_pesca, _limpeza]
 
 
 func _quiosque(nivel := 8) -> LojaQuiosque:
@@ -143,6 +143,51 @@ func _equipe() -> void:
 	checar(await ate(func(): return l.clientes.any(func(c): return is_instance_valid(c) and c.estado in ["comendo", "saindo"]), 40.0), "a equipe atende sozinha")
 	checar(await ate(func(): return int(Jogo.estoque_estacao["alho"]) > 1, 15.0), "o auxiliar repõe")
 	Engine.time_scale = 1.0
+
+
+## Um pedaço de dia tocado só pela equipe: chegar pela areia, pedir, sentar de frente pro mar, consumir e ir embora.
+func _dia() -> void:
+	var l := await _quiosque(12)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for cargo: String in ["cozinheiro", "bartender", "garcom", "atendente"]:
+		var c := Jogo.gerar_candidato(rng, cargo)
+		c["traits"] = []
+		Jogo.funcionarios.append(c)
+		l._criar_funcionario(c)
+	for r in Dados.ramo("quiosque")["cardapio"]:
+		Jogo.maestria[r] = 999
+	await esperar(0.3)
+	l.abrir_loja()
+	var antes := Jogo.dinheiro
+	var vistos := {}
+	var sentados := {}
+	var foram := {}
+	var pico := 0
+	var fila := 0
+	Engine.time_scale = 5.0
+	var t := 0.0
+	while t < 200.0:  # segundos de jogo
+		t += get_process_delta_time()
+		await get_tree().process_frame
+		pico = maxi(pico, l.clientes.size())
+		fila = maxi(fila, l.fila_pedido.size())
+		for c in l.clientes:
+			if not is_instance_valid(c):
+				continue
+			vistos[c.get_instance_id()] = true
+			if c.estado == "comendo" and not c.assento.is_empty():
+				sentados[c.get_instance_id()] = true
+	for id in vistos:
+		if not is_instance_id_valid(id):
+			foram[id] = true
+	Engine.time_scale = 1.0
+	print("     vistos=%d sentados=%d foram=%d pico=%d fila=%d atendidos=%d perdidos=%d caixa=%+.0f" % [vistos.size(), sentados.size(), foram.size(), pico, fila,
+		int(Jogo.registro["atendidos"]), int(Jogo.registro["perdidos"]), Jogo.dinheiro - antes])
+	checar(int(Jogo.registro["atendidos"]) >= 5, "a equipe toca o dia (%d atendidos)" % int(Jogo.registro["atendidos"]))
+	checar(sentados.size() >= 2, "sentam e consomem nas mesas da areia (%d)" % sentados.size())
+	checar(foram.size() >= 4, "e vão embora quando acabam (%d)" % foram.size())
+	checar(Jogo.dinheiro > antes, "entrou dinheiro no caixa")
 
 
 func _save() -> void:

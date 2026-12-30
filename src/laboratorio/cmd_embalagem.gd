@@ -6,13 +6,14 @@ extends RefCounted
 static func comandos(loja: Loja) -> Array:
 	if Embalagens.estacao(loja) == null and not Dados.ramo(Jogo.ramo).has("cardapio"):  # loja sem cozinha não embala comida
 		return []
+	var tem_lanche: bool = Dados.ramo(Jogo.ramo).get("cardapio", {}).has("x_salada")  # o quiosque não faz pizza nem sanduíche
 	return [
 		{"id": "emb_balcao", "cat": "construcao", "icone": "pra_viagem", "nome": "lab_emb_balcao", "fecha": true, "acao": func(): balcao(loja), "se": Embalagens.estacao(loja) == null},
 		{"id": "emb_cliente", "cat": "npcs", "icone": "pra_viagem", "nome": "lab_emb_cliente", "fecha": true, "opcoes": func():
 			return loja.receitas_pra_pedir().map(func(r): return [Dados.nome_receita(r), "pra_viagem", func(): cliente(loja, r)])},
-		{"id": "emb_pizza", "cat": "personagem", "icone": "tam_m", "nome": "lab_emb_pizza", "fecha": true, "opcoes": func():
+		{"id": "emb_pizza", "cat": "personagem", "icone": "tam_m", "nome": "lab_emb_pizza", "fecha": true, "se": tem_lanche, "opcoes": func():
 			return Embalagens.TAMANHOS.map(func(t): return [Dados.t("emb_tam_" + str(t)), "tam_" + str(t), func(): na_mao(loja, pizza(t))])},
-		{"id": "emb_lanche", "cat": "personagem", "icone": "pra_viagem", "nome": "lab_emb_lanche", "fecha": true, "acao": func(): na_mao(loja, sanduiche(true))},
+		{"id": "emb_lanche", "cat": "personagem", "icone": "pra_viagem", "nome": "lab_emb_lanche", "fecha": true, "se": tem_lanche, "acao": func(): na_mao(loja, sanduiche(true))},
 	]
 
 

@@ -252,6 +252,13 @@ static func do_ramo(n: int) -> Array:
 	var grupos: Array = []
 	if Progressao.motor() == "restaurante":
 		return grupos
+	if Progressao.motor() == "quiosque":  # a cozinha é pequena e abre cedo; o que cresce é a pesca
+		var pratos: Dictionary = Dados.ramo("quiosque")["cardapio"]
+		_grupo(grupos, "caminho_pratos", pratos.keys().filter(func(r): return nivel_do_prato(r, "quiosque") == n).map(func(r): return Dados.nome_receita(r)))
+		for g: Array in [["pesca_aba_varas", "varas", "vara_"], ["pesca_lugares", "locais", "local_"], ["pesca_aba_iscas", "iscas", "isca_"]]:
+			var d: Dictionary = Pesca.cfg(g[1])
+			_grupo(grupos, g[0], d.keys().filter(func(x): return int(d[x]["nivel"]) == n).map(func(x): return Dados.t(g[2] + str(x))))
+		return grupos
 	var k := n + Jogo.base_do_ramo() - 1
 	var d := Mercadoria.dados()
 	var abre := func(q: int) -> bool: return q == k or n == 1 and q < k
@@ -287,9 +294,9 @@ static func _moveis(n: int, do_ramo_dela: bool) -> Array:
 
 
 ## Em que nível dá pra fazer um prato: o do último ingrediente dele ou o do móvel em que ele é feito.
-static func nivel_do_prato(id: String) -> int:
-	var r: Dictionary = Dados.ramo("lanchonete")["cardapio"][id]
-	var n := 1
+static func nivel_do_prato(id: String, ramo := "lanchonete") -> int:
+	var r: Dictionary = Dados.ramo(ramo)["cardapio"][id]
+	var n := int(r.get("nivel", 1))  # duplo, triplo e companhia têm nível próprio
 	for i: String in r["ingredientes"]:
 		n = maxi(n, Jogo.nivel_item("ingrediente", i))
 	return maxi(n, Jogo.nivel_movel(str(r["estacao"]))) if r.has("estacao") else n

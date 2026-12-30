@@ -197,7 +197,7 @@ func _briga() -> float:
 
 
 func _respingo(forca: float) -> void:
-	Visuais.tocar("esfregao", -8.0 + 4.0 * forca, 1.3)
+	Visuais.tocar("esfregar", -8.0 + 4.0 * forca, 1.3)
 	Efeitos.rajada(self, to_global(_boia.position), Color("#EAF7FB", 0.9), int(14 * forca), 0.04, 0.6, 1.6 * forca, 0.6)
 
 

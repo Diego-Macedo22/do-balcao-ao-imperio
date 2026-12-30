@@ -116,5 +116,10 @@
  "vaga_abre_auxiliar": "El chiringuito admite un auxiliar.",
  "hist_cargo_bartender": "pasó a ser bartender",
  "hist_cargo_auxiliar": "pasó a ser auxiliar de cocina",
- "unidade_filial_quiosque": "Quiosco Maravela"
+ "unidade_filial_quiosque": "Quiosco Maravela",
+ "lab_ramo_quiosque": "Botanas, bebidas, playa y pesca",
+ "sistema_praia": "Comprar el puesto del quiosco en Maravela",
+ "pesca_lugares": "Lugares de pesca",
+ "evo_m_peixes_pescados": "Pescar peces",
+ "evo_m_variedade_quiosque": "Servir botanas y bebidas diferentes"
 }

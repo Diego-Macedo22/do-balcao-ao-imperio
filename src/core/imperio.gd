@@ -771,7 +771,7 @@ static func montar_demo(id: String, id_porte := "lanchonete") -> void:
 	rng.seed = 11 + meus_terrenos().size()
 	meus_terrenos()[id] = {"dia": Jogo.dia, "preco": float(terreno(id)["preco"]), "obra": {"porte": id_porte, "comecou": Jogo.dia, "pronto": Jogo.dia}}
 	inaugurar(id)
-	for cargo: String in ["gerente"] + (negocio(id).equipe_minima(1).keys() if negocio(id).eh_varejo() else ["cozinheiro", "garcom"]):
+	for cargo: String in ["gerente"] + (negocio(id).equipe_minima(1).keys() if negocio(id).eh_varejo() else ["cozinheiro", "garcom"]) + (["bartender", "atendente"] if eh_praia(id) else []):
 		(campo(id, "funcionarios") as Array).append(Jogo.gerar_candidato(rng, cargo))
 	if negocio(id).eh_varejo():  # todos os setores abertos e as prateleiras cheias
 		_dentro(estado_de(id), func():

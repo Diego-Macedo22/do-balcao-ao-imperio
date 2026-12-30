@@ -59,16 +59,22 @@ func _ready() -> void:
 	remove_child(l)
 	l.free()
 	# --- cada ramo abre, e todo comando roda
-	for ramo: String in Negocio.todos():
+	var so := OS.get_cmdline_user_args()  # `-- quiosque`: só esse ramo
+	for ramo: String in Negocio.todos(true):
+		if not so.is_empty() and not so.has(ramo):
+			continue
 		Laboratorio.comecar(ramo)
 		checar(Laboratorio.ativo() and Jogo.ramo == ramo, "entra em " + ramo)
 		l = Negocio.nova_loja()
 		add_child(l)
 		await quadros(4)
 		checar(l.hud.get_node_or_null("BotaoMods") != null, "botão do Mod Menu na tela (%s)" % ramo)
+		if l.tem_tela_aberta():  # o recado do dia, quando há evento
+			l.fechar_tela()
+			await quadros(2)
 		TelaMods.abrir(l)
 		await quadros(2)
-		checar(l._tela_aberta is TelaMods, "o Mod Menu abre")
+		checar(l._tela_aberta is TelaMods, "o Mod Menu abre (%s)" % (l._tela_aberta.get_script().resource_path if l._tela_aberta != null else "nada"))
 		var tela := l._tela_aberta as TelaMods
 		for c: Array in Laboratorio.CATEGORIAS:
 			checar(not Laboratorio.comandos(l).filter(func(x): return x["cat"] == c[0]).is_empty(), "%s: categoria %s tem comando" % [ramo, c[0]])
@@ -92,7 +98,7 @@ func _ready() -> void:
 			if l.tem_tela_aberta():
 				l.fechar_tela()
 		# de uma loja pra outra sem sair do laboratório
-		var outro: String = Negocio.todos()[(Negocio.todos().find(ramo) + 1) % Negocio.todos().size()]
+		var outro: String = Negocio.todos(true)[(Negocio.todos(true).find(ramo) + 1) % Negocio.todos(true).size()]
 
 		if Jogo.fase in ["fechando", "balanco"]:
 			Jogo.mudar_fase("fechada")

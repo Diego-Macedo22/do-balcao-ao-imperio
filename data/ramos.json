@@ -311,7 +311,7 @@
         "ingredientes": ["pao", "carne", "queijo", "ovo", "carne", "queijo", "bacon", "carne", "queijo", "cebola"],
         "preco": 38,
         "peso": 0.5,
-        "nivel": 7
+        "nivel": 8
       },
       "x_frango": {
         "ingredientes": [

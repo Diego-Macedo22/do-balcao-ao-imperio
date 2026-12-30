@@ -24,13 +24,13 @@ static func comandos(loja: Loja) -> Array:
 		{"id": "terrenos", "cat": "construcao", "icone": "icone_mapa", "nome": "lab_terrenos", "acao": func():
 			var n := 0
 			for t: String in Imperio.terrenos():
-				if Imperio.situacao(t) == "livre" and n < 3:
+				if Imperio.situacao(t) == "livre" and not Imperio.eh_praia(t) and n < 3:
 					Imperio.meus_terrenos()[t] = {"dia": Jogo.dia, "preco": float(Imperio.terreno(t)["preco"]), "obra": {}}
 					n += 1
 			Eventos.imperio_mudou.emit()},
-		{"id": "ramo", "cat": "negocios", "icone": "app_vendas", "nome": "lab_ramo", "fecha": true, "opcoes": func(): return Negocio.todos().map(func(r):
+		{"id": "ramo", "cat": "negocios", "icone": "app_vendas", "nome": "lab_ramo", "fecha": true, "opcoes": func(): return Negocio.todos(true).map(func(r):
 			return [Negocio.de(r).nome(), str(Negocio.de(r).dados.get("icone", "")), func(): Laboratorio.ir_pro_ramo(loja, r)])},
-		{"id": "filial", "cat": "negocios", "icone": "app_vendas", "nome": "lab_filial", "opcoes": func(): return Negocio.todos().map(func(r):
+		{"id": "filial", "cat": "negocios", "icone": "app_vendas", "nome": "lab_filial", "opcoes": func(): return Negocio.todos(true).map(func(r):
 			return [Negocio.de(r).nome(), str(Negocio.de(r).dados.get("icone", "")), func(): _filial(r)])},
 		{"id": "computador", "cat": "negocios", "icone": "app_mercadoria", "nome": "lab_computador", "fecha": true, "acao": func(): loja.abrir_computador()},
 		{"id": "abrir", "cat": "negocios", "icone": "certo", "nome": "lab_abrir", "fecha": true, "se": Jogo.fase == "fechada", "acao": func(): loja.abrir_loja()},
@@ -115,9 +115,9 @@ static func contratar(cargo: String) -> void:
 
 
 static func _filial(ramo: String) -> void:
-	for t: String in Imperio.terrenos():
-		if Imperio.situacao(t) == "livre":
-			Imperio.montar_demo(t, str(Negocio.de(ramo).portes()[0]))
-			Eventos.avisar(Dados.t("lab_filial_feita", {"nome": Imperio.nome(t)}), "bom")
-			return
+	var t := Laboratorio.lote_livre(ramo)
+	if t != "":
+		Imperio.montar_demo(t, str(Negocio.de(ramo).portes()[0]))
+		Eventos.avisar(Dados.t("lab_filial_feita", {"nome": Imperio.nome(t)}), "bom")
+		return
 	Eventos.avisar(Dados.t("lab_sem_terreno"), "ruim")

@@ -36,9 +36,9 @@ static func atual() -> Negocio:
 
 
 ## Os que se constroem em qualquer terreno (o quiosque só existe nos pontos da praia).
-static func todos() -> Array:
+static func todos(com_praia := false) -> Array:
 	return Dados.negocios.keys().filter(func(k): return not str(k).begins_with("_") and not Dados.negocios[k].get("em_obras", false) \
-		and not Dados.negocios[k].get("so_na_praia", false))
+		and (com_praia or not Dados.negocios[k].get("so_na_praia", false)))
 
 
 ## A loja jogável da unidade em que o jogador está.

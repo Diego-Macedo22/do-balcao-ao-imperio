@@ -291,7 +291,7 @@ func _distribuicao() -> void:
 			Jogo.desbloquear("ingrediente", i)
 		Jogo.liberar_acompanhamentos()
 		for r: String in Dados.ramo("lanchonete")["cardapio"]:
-			var abriu: bool = (Dados.ramo("lanchonete")["cardapio"][r]["ingredientes"] as Array).all(func(i): return Jogo.liberados.has(i))
+			var abriu: bool = (Dados.ramo("lanchonete")["cardapio"][r]["ingredientes"] as Array).all(func(i): return Jogo.liberados.has(i)) and n >= int(Dados.ramo("lanchonete")["cardapio"][r].get("nivel", 1))
 			if abriu != (AppRede.nivel_do_prato(r) <= n):
 				erros.append("%s no %d" % [r, n])
 	checar(erros.is_empty(), "comprando tudo a cada nível, os pratos abrem quando a tela promete %s" % [erros])
