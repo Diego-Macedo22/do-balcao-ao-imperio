@@ -102,6 +102,7 @@ Vídeos: `tests/video_universo.tscn -- <parte>`, sete partes, jogadas por um rob
 
 ## Problemas conhecidos
 
+- **O APK ainda não sai do GitHub:** falta o segredo `ANDROID_DEBUG_KEYSTORE_BASE64` no repositório (Settings → Secrets and variables → Actions), e o workflow para em "Conferir a chave" desde a primeira rodada (28/12). Com o segredo criado, basta disparar o workflow **APK de teste** em Actions → Run workflow, na `main`.
 - **Encostão raro de carros** (rotatória e pátio cheio): apareceu uma vez em cinco rodadas de `teste_vida` e uma em três de `teste_patio`, na 0.17.0. O trânsito é sorteado e o código dele não mudou nesta versão; falta guardar a semente da rodada pra reproduzir. Não trava ninguém.
 
 - **Primeiro dia num Redmi Note 12, Gráficos Baixa, versão 0.10.1** (duas pessoas que nunca tinham jogado; folha completa no `COMUNICACAO.md`, Duet, 28/12): 15 a 31 FPS (o perfil Baixa limita a 30), mínimo de 9 no Dia 0, sem esquentar. O Dia 0 desenha pouco (51 a 119 chamadas por quadro), então a queda parece engasgo de momento, ainda sem causa confirmada. Travaram no interruptor e no que limpa cada sujeira do Dia 0, na mesa de montagem, chapa, fogão e louça, e acharam o fim do dia abrupto. Os quatro pontos foram tratados na 0.12.2 (abaixo), mas **falta repetir no celular**: da 0.11.0 em diante nada foi visto num. A loja cheia desenha de 270 a 410 chamadas por quadro sem contar a cidade.
