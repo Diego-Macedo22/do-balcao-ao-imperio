@@ -370,7 +370,7 @@ func ingrediente_para_repor(fora: Array = []) -> String:
 
 
 func estacao_cheia(ingrediente: String) -> bool:
-	var cap := capacidade_estacao()
+	var cap := capacidade_estacao(ingrediente)
 	return int(estoque_estacao.get(ingrediente, 0)) >= cap
 
 
@@ -388,12 +388,16 @@ func devolver_caixa_a_reserva(ingrediente: String) -> void:
 
 
 ## Unidades que cabem na cuba de cada ingrediente (as refrigeradas guardam mais, e cada geladeira ou congelador a mais também).
-func capacidade_estacao() -> int:
-	return int(round(float(Dados.ramo(ramo).get("capacidade_estacao", 20)) * float(efeito("capacidade_mult", 1.0)) * Operacao.mult_estoque(layout)))
+## Copo e xarope vêm em caixa grande: cabe sempre pelo menos uma caixa e meia.
+func capacidade_estacao(ingrediente := "") -> int:
+	var base := float(Dados.ramo(ramo).get("capacidade_estacao", 20))
+	if Bebidas.eh_insumo(ingrediente):
+		base = maxf(base, float(Dados.produtos[ingrediente]["unidades_caixa"]) * 1.5)
+	return int(round(base * float(efeito("capacidade_mult", 1.0)) * Operacao.mult_estoque(layout)))
 
 
 func repor_estacao(ingrediente: String) -> void:
-	var cap := capacidade_estacao()
+	var cap := capacidade_estacao(ingrediente)
 	var unidades := int(Dados.produtos.get(ingrediente, {}).get("unidades_caixa", 10))
 	estoque_estacao[ingrediente] = mini(cap, int(estoque_estacao.get(ingrediente, 0)) + unidades)
 	Eventos.estoque_mudou.emit()
@@ -614,6 +618,8 @@ static func liberados_iniciais() -> Array:
 	var lista: Array = []
 	var ings: Dictionary = Dados.progressao.get("ingredientes", {})
 	for id in Dados.ramo("lanchonete").get("ingredientes", []):
+		if ings.get(id, {}).get("da_bebida", false):
+			continue  # vem com a máquina
 		if int(ings.get(id, {}).get("nivel", 1)) <= 1 and float(ings.get(id, {}).get("preco_liberar", 0)) <= 0:
 			lista.append(id)
 	return lista
@@ -864,6 +870,10 @@ func remanejar(d: Dictionary, cargo: String) -> bool:
 
 
 func receita_disponivel(id_receita: String) -> bool:
+	if nivel < int(Dados.ramo(ramo).get("cardapio", {}).get(id_receita, {}).get("nivel", 1)):
+		return false  # duplo, triplo e companhia chegam com o nível da casa
+	if id_receita == EspecialDaCasa.ID and not EspecialDaCasa.a_venda():
+		return false  # acabou um ingrediente: hoje ninguém mais pede
 	var em_uso := _em_uso()
 	for ing in Dados.ramo(ramo).get("cardapio", {}).get(id_receita, {}).get("ingredientes", []):
 		if not em_uso.has(ing):
@@ -970,6 +980,7 @@ func fechar_dia(balanco: Dictionary) -> void:
 	DiaEspecial.sortear(dia, Lousa.dado(rng, dia), receitas_disponiveis().filter(Cardapio.ativo))
 	Lousa.virar()
 	Cardapio.virou_o_dia()
+	EspecialDaCasa.virou_o_dia()
 	Bairro.novo_dia(rng)
 	Conversas.novo_dia(rng)
 	RedeVaral.novo_dia()

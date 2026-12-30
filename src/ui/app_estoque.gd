@@ -21,6 +21,9 @@ static func do_cardapio(loja: Loja) -> Array:
 	for id in (loja.receitas_possiveis() if loja != null else Jogo.receitas_disponiveis()):
 		for i in cardapio.get(id, {}).get("ingredientes", []):
 			usados[i] = true
+	for s in Bebidas.do_layout(Jogo.layout):
+		for i in Bebidas.gasta(s):
+			usados[i] = true
 	return liberados().filter(func(i): return usados.has(i))
 
 
@@ -38,7 +41,7 @@ static func esta_acabando(ing: String) -> bool:
 
 ## Cozinhas em que o ingrediente entra ("lanchonete" pros de sempre).
 static func cozinhas_do(ing: String) -> Array:
-	var lista: Array = []
+	var lista: Array = ["bebidas"] if Bebidas.eh_insumo(ing) else []
 	var cardapio: Dictionary = Dados.ramo(Jogo.ramo).get("cardapio", {})
 	for id in cardapio:
 		var c := Cardapio.cozinha(id)

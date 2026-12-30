@@ -148,6 +148,8 @@ func servir(ctx: Dictionary, de: float, ate: float) -> void:
 	for f in cozinha + salao:
 		capricho += Carreira.nota(f) / maxf(cozinha.size() + salao.size(), 1)
 	var cardapio: Dictionary = Dados.ramo(ramo).get("cardapio", {})
+	var sabores := Bebidas.do_layout(Jogo.layout if not Jogo.layout.is_empty() else Dados.layout_inicial(ramo))
+	Bebidas.liberar(sabores)
 	var clientes := 0
 	var perdidos := 0
 	var vendas := 0.0
@@ -170,8 +172,7 @@ func servir(ctx: Dictionary, de: float, ate: float) -> void:
 		if Imperio._porcoes("batata") > 0 and rng.randf() < 0.35:
 			Imperio._gastar_porcao("batata")
 			paga += 7.0
-		if rng.randf() < 0.35:
-			paga += 6.0
+		paga += _bebida_do_dia(rng, sabores)
 		var nota := clampf(2.2 + capricho / 100.0 * 2.6 + float(u.get("condicao", 100.0)) / 100.0 * 0.6 + rng.randf_range(-0.7, 0.5), 0.5, 5.0)
 		clientes += 1
 		vendas += paga * float((ctx["lugar"] as Dictionary).get("renda", 1.0))
@@ -189,6 +190,20 @@ func servir(ctx: Dictionary, de: float, ate: float) -> void:
 	r["gorjetas"] = float(r["gorjetas"]) + gorjetas
 	r["soma_notas"] = float(r["soma_notas"]) + soma_notas
 	Jogo.dinheiro += vendas + gorjetas
+
+
+## Quem pede bebida gasta copo e dose de verdade; sem máquina ou sem estoque, a casa não vende. Devolve o que pagou.
+func _bebida_do_dia(rng: RandomNumberGenerator, sabores: Array) -> float:
+	var chance := float(Dados.ramo(ramo).get("acompanhamentos", {}).get("bebida", {}).get("chance", 0.5)) * 0.7
+	if sabores.is_empty() or rng.randf() >= chance:
+		return 0.0
+	var da_pra := sabores.filter(Bebidas.tem_guardado)
+	if da_pra.is_empty():
+		return 0.0
+	var qual: String = da_pra[rng.randi() % da_pra.size()]
+	for ing in Bebidas.gasta(qual):
+		Imperio._gastar_porcao(ing)
+	return Bebidas.preco(qual)
 
 
 func resumir(ctx: Dictionary) -> void:

@@ -1,0 +1,29 @@
+{
+  "_doc": "Tudo que se bebe (src/bebidas/bebidas.gd). insumos: o que se compra na Feira Express (viram ingredientes comuns: caixa, geladeira, estação). bebidas: cada sabor gasta 1 dose de cada insumo em `usa` e, se tiver `copo`, 1 copo. familia: refrigerante, agua, suco, quente, batida, drink. modelo = o copo em assets/modelos/produtos/lanchonete. icone = assets/ui/icones/<icone>.png. preco vai pra conta do pedido. receita = drink montado no Bar da Praia (MiniDrink): gelo, usa na ordem, jeito (mexer, bater ou macerar) e enfeite. alcool: classificação do drink; só entra no jogo quem tem 'sem' (Bebidas.liberada). Ver docs/BEBIDAS.md pra pôr mais uma.",
+  "alcool_liberado": false,
+  "insumos": {
+    "copo": {"custo_caixa": 12, "unidades_caixa": 30, "cor": "#F4F1EA", "altura": 0.1},
+    "xarope_cola": {"custo_caixa": 22, "unidades_caixa": 20, "cor": "#4A2416", "altura": 0.1},
+    "xarope_laranja": {"custo_caixa": 20, "unidades_caixa": 20, "cor": "#F29A2E", "altura": 0.1},
+    "xarope_guarana": {"custo_caixa": 22, "unidades_caixa": 20, "cor": "#C9852B", "altura": 0.1},
+    "xarope_limao": {"custo_caixa": 20, "unidades_caixa": 20, "cor": "#CFE07A", "altura": 0.1},
+    "galao_agua": {"custo_caixa": 9, "unidades_caixa": 20, "cor": "#A9D8EE", "altura": 0.1},
+    "polpa_laranja": {"custo_caixa": 24, "unidades_caixa": 16, "cor": "#F7A823", "altura": 0.08},
+    "polpa_uva": {"custo_caixa": 26, "unidades_caixa": 16, "cor": "#5B2A6E", "altura": 0.08},
+    "polpa_maracuja": {"custo_caixa": 26, "unidades_caixa": 16, "cor": "#F2C230", "altura": 0.08},
+    "cafe_grao": {"custo_caixa": 18, "unidades_caixa": 24, "cor": "#3B2014", "altura": 0.08},
+    "base_milkshake": {"custo_caixa": 30, "unidades_caixa": 12, "cor": "#F4A9C6", "altura": 0.08}
+  },
+  "bebidas": {
+    "cola": {"familia": "refrigerante", "usa": ["xarope_cola"], "copo": true, "cor": "#4A2416", "preco": 6, "icone": "bebida_cola"},
+    "laranja": {"familia": "refrigerante", "usa": ["xarope_laranja"], "copo": true, "cor": "#F29A2E", "preco": 6, "icone": "bebida_laranja"},
+    "guarana": {"familia": "refrigerante", "usa": ["xarope_guarana"], "copo": true, "cor": "#C9852B", "preco": 6, "icone": "bebida_guarana"},
+    "limao": {"familia": "refrigerante", "usa": ["xarope_limao"], "copo": true, "cor": "#E3D34A", "preco": 6, "icone": "bebida_limao"},
+    "agua": {"familia": "agua", "usa": ["galao_agua"], "copo": true, "cor": "#CFEAF5", "preco": 4, "icone": "bebida_agua"},
+    "suco_laranja": {"familia": "suco", "usa": ["polpa_laranja"], "copo": true, "cor": "#F7A823", "preco": 8, "modelo": "copo_suco", "icone": "bebida_suco_laranja"},
+    "suco_uva": {"familia": "suco", "usa": ["polpa_uva"], "copo": true, "cor": "#5B2A6E", "preco": 8, "modelo": "copo_suco", "icone": "bebida_suco_uva"},
+    "suco_maracuja": {"familia": "suco", "usa": ["polpa_maracuja"], "copo": true, "cor": "#F2C230", "preco": 8, "modelo": "copo_suco", "icone": "bebida_suco_maracuja"},
+    "cafe": {"familia": "quente", "usa": ["cafe_grao"], "copo": false, "cor": "#3B2014", "preco": 5, "icone": "cafe"},
+    "milkshake": {"familia": "batida", "usa": ["base_milkshake"], "copo": true, "cor": "#F4A9C6", "preco": 10, "modelo": "milkshake", "icone": "milkshake"}
+  }
+}

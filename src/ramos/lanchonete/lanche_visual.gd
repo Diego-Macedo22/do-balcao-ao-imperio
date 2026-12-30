@@ -62,17 +62,6 @@ static func _peca(ing: String, ramo: String, largura_pao: float = 0.0) -> Node3D
 	var cor := Color(str(dados.get("cor_placeholder", "#999999")))
 	if ing in Dados.progressao.get("molhos", []):
 		return _disco(cor, base * 0.86, 0.012)  # calda espalhada (o modelo do molho é a bisnaga)
-	if ing == "ovo" and not ResourceLoader.exists(Visuais.caminho("produto", "ovo", ramo)):  # sem modelo: clara e gema
-		var ovo := _disco(cor, base * 0.9, 0.012)
-		var gema := MeshInstance3D.new()
-		var s := SphereMesh.new()
-		s.radius = base * 0.17
-		s.height = base * 0.17
-		gema.mesh = s
-		gema.material_override = Visuais.material(Color("#F2B233"))
-		gema.position.y = 0.012
-		ovo.add_child(gema)
-		return ovo
 	if ing == "picles" and not ResourceLoader.exists(Visuais.caminho("produto", "picles", ramo)):
 		var raiz := Node3D.new()
 		for k in 4:  # rodelinhas espalhadas
@@ -82,12 +71,12 @@ static func _peca(ing: String, ramo: String, largura_pao: float = 0.0) -> Node3D
 		return raiz
 	if ing == "carne":  # no lanche a carne já passou pela chapa
 		return Visuais.carne("", Vector3(largura, altura, largura), Chapa.COR_CRUA, Chapa.COR_PRONTA, Chapa.COR_QUEIMADA)
-	if Proteina.eh(ing):  # frango, linguiça e peixe já fritos, do tamanho do pão
+	if Proteina.eh(ing):  # frango, linguiça, peixe e ovo já fritos, do tamanho do pão
 		var v := Proteina.visual(ing, "ponto")
-		v.scale = Vector3.ONE * (base / 0.2 * 1.05)
+		v.scale = Vector3.ONE * (base / 0.2 * (1.24 if ing == "ovo" else 1.05))  # a clara sobra pra fora do pão
 		return v
-	if ing in ["ovo", "picles"]:  # modelos da Marin: acompanham a largura do pão
-		largura = base * (0.92 if ing == "ovo" else 0.8)
+	if ing == "picles":  # modelo da Marin: acompanha a largura do pão
+		largura = base * 0.8
 	if id == ing:  # não muda de forma na pilha: o ingrediente como ele é (os da pizza e da Estação do Chef têm outro nome)
 		return Visuais.modelo_ingrediente(ing, Vector3(largura, altura, largura))
 	var peca := Visuais.modelo("produto", id, ramo, Vector3(largura, altura, largura),

@@ -622,6 +622,10 @@ static func consumo_previsto(receitas: Array, clientes: int) -> Dictionary:
 			usa[ing] = float(usa.get(ing, 0.0)) + clientes * float(cardapio[x].get("peso", 1)) / peso
 	if Jogo.liberados.has("batata"):
 		usa["batata"] = float(usa.get("batata", 0.0)) + clientes * 0.35
+	var sabores := Bebidas.do_layout(Jogo.layout if not Jogo.layout.is_empty() else Dados.layout_inicial(Jogo.ramo))
+	for s in sabores:
+		for ing in Bebidas.gasta(s):
+			usa[ing] = float(usa.get(ing, 0.0)) + clientes * 0.4 / sabores.size()
 	return usa
 
 
@@ -656,6 +660,8 @@ static func _desperdicio(r: Dictionary, org: float, sem_gerente: bool) -> void:
 	var taxa := _sim("desperdicio_max", 0.09) * (1.6 if sem_gerente else 1.0 - 0.85 * org / 100.0)
 	var perdeu := 0.0
 	for ing in Jogo.estoque_estacao:
+		if ing == Bebidas.COPO:
+			continue
 		var n := int(float(Jogo.estoque_estacao[ing]) * taxa + 0.35)
 		if n > 0 and int(Jogo.estoque_estacao[ing]) >= n:
 			Jogo.estoque_estacao[ing] = int(Jogo.estoque_estacao[ing]) - n

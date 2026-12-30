@@ -141,7 +141,7 @@ static func aceita_pressa(paciencia_do_tipo: float) -> bool:
 ## Quantas coisas o pedido junta: ingredientes, fritas, bebida e extra.
 static func complexidade(p: Pedido) -> int:
 	var receita: Dictionary = Dados.ramo(Jogo.ramo).get("cardapio", {}).get(p.receita, {})
-	return (receita.get("ingredientes", []) as Array).size() - p.sem.size() + int(p.fritas) + int(p.bebida != "") + int(p.extra != "")
+	return (receita.get("ingredientes", []) as Array).size() - p.sem.size() + p.mais.size() + int(p.fritas) + int(p.bebida != "") + int(p.extra != "")
 
 
 ## Quanto tempo a mais a comida pronta espera no fogo antes de queimar.

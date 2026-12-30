@@ -278,8 +278,10 @@ func _servir_mesa(andando: bool) -> void:
 				_levar_ao_cliente()
 			elif _bico < 0 and not andando:
 				var i := m.bico_do_sabor(cliente.pedido.bebida)
-				if i >= 0 and m.bicos[i]["no"] == null:
-					m.servir(i)
+				if i < 0 or (m.bicos[i]["no"] == null and not m.servir(i, true)):
+					Eventos.avisar(Dados.t("aviso_bebida_acabou", {"nome": nome(), "bebida": MaquinaBebida.nome(cliente.pedido.bebida).to_lower()}), "ruim")
+					_buscar_extra_ou_levar()  # sem copo ou sem xarope: não segura o prato por isso
+				elif m.bicos[i]["t"] >= 0.0:
 					_bico = i
 			elif _bico >= 0 and m.cheio(_bico):
 				_lanche["bebida"] = str(m.tirar(_bico).get("sabor", ""))

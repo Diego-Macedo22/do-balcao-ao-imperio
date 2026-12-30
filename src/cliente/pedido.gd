@@ -5,6 +5,7 @@ extends RefCounted
 var numero: int = 0
 var receita: String = ""
 var sem: Array = []
+var mais: Array = []  # o que ele pediu a mais: ["carne", "queijo"] = dobra a carne e o queijo
 var fritas := false  # quer porção de fritas junto
 var bebida := ""  # sabor da bebida que quer junto ("" = sem bebida)
 var extra := ""  # salgado/doce/sorvete que quer junto ("" = nenhum; ver Extras)
@@ -52,6 +53,7 @@ static func gerar(ramo_dados: Dictionary, rng: RandomNumberGenerator, dados_clie
 		removiveis = cardapio[p.receita]["tirar"]
 	if not removiveis.is_empty() and rng.randf() < float(dados_clientes.get("chance_modificacao", 0.3)):
 		p.sem.append(removiveis[rng.randi() % removiveis.size()])
+	p.mais = sortear_mais(p.receita, p.sem, ramo_dados, rng)
 	# pizza e prato da Estação do Chef vêm só com bebida
 	var so_bebida := not aceita_fritas(p.receita, ramo_dados)
 	if str(cardapio[p.receita].get("prato", "")) == "pizza":
@@ -68,6 +70,74 @@ static func gerar(ramo_dados: Dictionary, rng: RandomNumberGenerator, dados_clie
 		p.extra = str(extras[rng.randi() % extras.size()])
 	p.fala = p._montar_fala(rng, dados_clientes)
 	return p
+
+
+# --- "Capricha": carne, queijo, ovo e bacon a mais ------------------------------------------------------
+
+## Só no lanche de pão (nada de pizza, cachorro ou prato), só com o que a loja usa, e nunca além do que para em pé.
+static func mais_possiveis(id: String, sem_: Array, ramo_dados: Dictionary) -> Array:
+	var cfg: Dictionary = ramo_dados.get("mais", {})
+	var r: Dictionary = ramo_dados.get("cardapio", {}).get(id, {})
+	if cfg.is_empty() or r.has("prato") or not (r.get("ingredientes", []) as Array).has("pao"):
+		return []
+	var ja := contar(r["ingredientes"])
+	var em_uso := Jogo.ingredientes_em_uso()
+	return (cfg["itens"] as Dictionary).keys().filter(func(i):
+		return em_uso.has(i) and not sem_.has(i) and int(ja.get(i, 0)) < int(cfg["itens"][i]["max"]) \
+			and (int(ja.get(i, 0)) > 0 or not cfg["itens"][i].get("so_se_tem", false)))
+
+
+static func sortear_mais(id: String, sem_: Array, ramo_dados: Dictionary, rng: RandomNumberGenerator) -> Array:
+	var cfg: Dictionary = ramo_dados.get("mais", {})
+	if cfg.is_empty() or Jogo.nivel < int(cfg.get("nivel", 3)) or (ramo_dados["cardapio"][id]["ingredientes"] as Array).size() > int(cfg.get("max_receita", 6)):
+		return []
+	var opcoes := mais_possiveis(id, sem_, ramo_dados)
+	if opcoes.is_empty() or rng.randf() >= float(cfg.get("chance", 0.15)):
+		return []
+	var r: Array = []
+	var ja := contar(ramo_dados["cardapio"][id]["ingredientes"])
+	for k in (1 if rng.randf() < 0.65 else int(cfg.get("max", 2))):
+		var pode := opcoes.filter(func(i): return int(ja.get(i, 0)) + r.count(i) < int(cfg["itens"][i]["max"]))
+		if pode.is_empty():
+			break
+		var total := 0.0
+		for i in pode:
+			total += float(cfg["itens"][i]["peso"])
+		var s := rng.randf() * total
+		for i in pode:
+			s -= float(cfg["itens"][i]["peso"])
+			if s <= 0.0:
+				r.append(i)
+				break
+	return r
+
+
+## O costume guardado ainda dá pra fazer? (a loja pode ter tirado o ovo do cardápio)
+static func mais_que_da(lista: Array, id: String) -> Array:
+	var pode := mais_possiveis(id, [], Dados.ramo(Jogo.ramo))
+	return lista.filter(func(i): return pode.has(i))
+
+
+func preco_mais(lanche: Dictionary = {}) -> float:
+	var itens: Dictionary = Dados.ramo(Jogo.ramo).get("mais", {}).get("itens", {})
+	var falta := {}
+	if lanche.has("ingredientes"):  # só cobra o que veio
+		var quer := contar(esperado(Dados.ramo(Jogo.ramo)))
+		for i in mais:
+			falta[i] = maxi(0, int(quer[i]) - (lanche["ingredientes"] as Array).count(i))
+	var total := 0.0
+	for i in mais:
+		if int(falta.get(i, 0)) > 0:
+			falta[i] -= 1
+			continue
+		total += float(itens.get(i, {}).get("preco", 0.0))
+	return snappedf(total * Jogo.preco_mult, 0.5)
+
+
+## "2 carnes e ovo a mais"
+func texto_mais() -> String:
+	var c := contar(mais)
+	return Dados.t("lista_e").join(c.keys().map(func(i): return ("%d× " % c[i] if c[i] > 1 else "") + Dados.nome_ingrediente(i).to_lower()))
 
 
 ## Lanche leva fritas do lado; pizza e prato da Estação do Chef, não.
@@ -105,6 +175,7 @@ func _montar_fala(rng: RandomNumberGenerator, dados_clientes: Dictionary) -> Str
 		for ing in sem:
 			var ms: Array = dados_clientes.get("falas_modificacao", ["Sem {ing}!"])
 			t += " " + str(ms[rng.randi() % ms.size()]).format({"ing": Dados.nome_ingrediente(ing).to_lower()})
+		t += _fala_mais(rng, dados_clientes)
 		return t + _fala_extra(rng, dados_clientes)
 	var falas: Array = dados_clientes.get("falas_pedido", ["{item}"])
 	var texto := str(falas[rng.randi() % falas.size()]).format({"item": Dados.nome_receita(receita)})
@@ -119,6 +190,7 @@ func _montar_fala(rng: RandomNumberGenerator, dados_clientes: Dictionary) -> Str
 	for ing in sem:
 		var mods: Array = dados_clientes.get("falas_modificacao", ["Sem {ing}!"])
 		texto += " " + str(mods[rng.randi() % mods.size()]).format({"ing": Dados.nome_ingrediente(ing).to_lower()})
+	texto += _fala_mais(rng, dados_clientes)
 	if pedacos > 0:
 		var fp: Array = dados_clientes.get("falas_pedacos", ["Em {n} pedaços."])
 		texto += " " + str(fp[rng.randi() % fp.size()]).format({"n": pedacos})
@@ -129,6 +201,13 @@ func _montar_fala(rng: RandomNumberGenerator, dados_clientes: Dictionary) -> Str
 		var b: Array = dados_clientes.get("falas_bebida", ["E um {bebida}!"])
 		texto += " " + str(b[rng.randi() % b.size()]).format({"bebida": MaquinaBebida.nome(bebida).to_lower()})
 	return texto + _fala_extra(rng, dados_clientes)
+
+
+func _fala_mais(rng: RandomNumberGenerator, dados_clientes: Dictionary) -> String:
+	if mais.is_empty():
+		return ""
+	var f: Array = dados_clientes.get("falas_mais", ["Com {ings} a mais!"])
+	return " " + str(f[rng.randi() % f.size()]).format({"ings": texto_mais()})
 
 
 func _fala_extra(rng: RandomNumberGenerator, dados_clientes: Dictionary) -> String:
@@ -153,7 +232,7 @@ func esperado(ramo_dados: Dictionary) -> Array:
 	for ing in ramo_dados["cardapio"][receita]["ingredientes"]:
 		if not sem.has(ing):
 			lista.append(ing)
-	return lista
+	return lista + mais
 
 
 ## Texto curto para ticket: "X-Salada s/ tomate"
@@ -163,6 +242,8 @@ func resumo() -> String:
 		texto = Dados.t("pedido_combo") + " " + texto
 	for ing in sem:
 		texto += " " + Dados.t("pedido_sem", {"ing": Dados.nome_ingrediente(ing).to_lower()})
+	if not mais.is_empty():
+		texto += " " + Dados.t("pedido_mais", {"ings": texto_mais()})
 	if pedacos > 0:
 		texto += " " + Dados.t("pedido_pedacos", {"n": pedacos})
 	if fritas:
@@ -258,12 +339,12 @@ func avaliar(lanche: Dictionary, ramo_dados: Dictionary, rigoroso: bool = false)
 ## Preço do pedido: a receita mais fritas e bebida, se pediu e vieram (a bebida só no sabor certo).
 ## Combo completo leva o desconto.
 func preco(lanche: Dictionary, ramo_dados: Dictionary) -> float:
-	var total := Embalagens.preco(self, lanche, Jogo.preco_receita(receita))
+	var total := Embalagens.preco(self, lanche, Jogo.preco_receita(receita)) + preco_mais(lanche)
 	if fritas and str(lanche.get("fritas", "")) != "":
 		total += float(ramo_dados.get("acompanhamentos", {}).get("fritas", {}).get("preco", 0.0))
 	if bebida != "" and str(lanche.get("bebida", "")) == bebida:
 		var beb: Dictionary = ramo_dados.get("acompanhamentos", {}).get("bebida", {})
-		total += float(beb.get("precos", {}).get(bebida, beb.get("preco", 0.0)))
+		total += Bebidas.preco(bebida, float(beb.get("preco", 0.0)))
 	if extra != "" and str(lanche.get("extra", "")) == extra:
 		total += Extras.preco(extra)
 	if combo_completo(lanche):

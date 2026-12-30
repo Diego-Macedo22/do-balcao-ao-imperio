@@ -366,7 +366,7 @@ func segurar(item: Dictionary) -> void:
 # --- Pilha de caixas (só as caixas de estoque empilham na mão) ---------------------
 
 const PILHA_CAIXAS := 3
-const SOLTAVEIS := ["carne", "lanche", "fritas", "batata_palito", "bebida", "extra", "pizza", "asinhas", "pastel_cru", "caixa", "embalagem"]
+const SOLTAVEIS := ["carne", "lanche", "fritas", "batata_palito", "bebida", "copo", "extra", "pizza", "asinhas", "pastel_cru", "caixa", "embalagem"]
 
 
 ## Todas as caixas na mão, a de cima primeiro.
@@ -570,8 +570,8 @@ func _montar_visual_mao() -> void:
 			mao.add_child(ex)
 			ex.scale = Vector3.ONE * 0.4
 			create_tween().tween_property(ex, "scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		"bebida":
-			var copo := MaquinaBebida.copo(str(segurando.get("sabor", "")))
+		"bebida", "copo":
+			var copo := MaquinaBebida.copo(str(segurando.get("sabor", "cola")), 1.0 if t == "bebida" else 0.0)
 			copo.scale = Vector3.ONE * 0.7
 			copo.position = Vector3(-0.12, -0.12, 0.0)
 			mao.add_child(copo)

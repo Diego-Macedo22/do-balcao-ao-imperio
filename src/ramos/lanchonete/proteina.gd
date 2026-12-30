@@ -5,7 +5,7 @@ extends RefCounted
 ## Com o modelo da Marin (`frango_file`, `linguica_aberta`, `peixe_empanado`, com malhas
 ## `carne_cima`/`carne_baixo`) usa o dela; sem, monta um placeholder bonitinho em código.
 
-const ONDE := {"carne": "chapa", "frango": "fogao", "linguica": "fogao", "peixe": "fritadeira", "salsicha": "fogao"}
+const ONDE := {"carne": "chapa", "ovo": "chapa", "frango": "fogao", "linguica": "fogao", "peixe": "fritadeira", "salsicha": "fogao"}
 const MODELO := {"frango": "frango_file", "linguica": "linguica_aberta", "peixe": "peixe_empanado", "salsicha": "salsicha_cru"}
 const CORES := {
 	"carne": [Color("#D98A80"), Color("#8A4A2A"), Color("#241812")],
@@ -13,6 +13,7 @@ const CORES := {
 	"linguica": [Color("#C8665E"), Color("#93412A"), Color("#2A1A14")],
 	"peixe": [Color("#EFDDB4"), Color("#DB9234"), Color("#33231A")],
 	"salsicha": [Color("#E08A7A"), Color("#B4532F"), Color("#3A2416")],
+	"ovo": [Color("#E9EDE0"), Color("#FFFDF4"), Color("#3A2A1C")],
 }
 ## Tamanho no fogo (largura, altura, profundidade), em metros.
 const TAMANHO := {
@@ -21,6 +22,7 @@ const TAMANHO := {
 	"linguica": Vector3(0.2, 0.04, 0.12),
 	"peixe": Vector3(0.2, 0.035, 0.12),
 	"salsicha": Vector3(0.205, 0.025, 0.03),
+	"ovo": Vector3(0.17, 0.03, 0.17),
 }
 
 
@@ -71,6 +73,8 @@ static func cor_do_lado(ing: String, s: float, lado: float, margem_s: float) -> 
 
 ## Peça crua pra ir pro fogo (a cor muda com `pintar`). Carne fica com a chapa (Visuais.carne).
 static func criar(ing: String) -> Node3D:
+	if ing == "ovo":
+		return OvoFrito.criar()
 	var t: Vector3 = TAMANHO.get(ing, TAMANHO["carne"])
 	var id := str(MODELO.get(ing, ""))
 	if id != "" and Visuais.existe("produto", id, Jogo.ramo):
@@ -110,6 +114,10 @@ static func visual(ing: String, ponto: String) -> Node3D:
 		return Pratos.modelo("salsicha_" + Pratos.ponto_do_modelo(ponto))
 	if ing == "carne":
 		return Visuais.carne(ponto, TAMANHO["carne"], cor_crua(ing), cor_pronta(ing), cor_queimada(ing))
+	if ing == "ovo":
+		var o := OvoFrito.criar()
+		OvoFrito.cozinhar(o, 0.0 if ponto == "cru" else 1.0, ponto)
+		return o
 	var no := criar(ing)
 	var cor := cor_do_ponto(ing, ponto)
 	pintar(no, cor, cor.darkened(0.08))

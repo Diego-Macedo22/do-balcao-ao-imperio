@@ -157,6 +157,7 @@ func _pedido_vip(p: Pedido, receitas: Array, rng: RandomNumberGenerator) -> void
 	caros.sort_custom(func(a, b): return float(ramo["cardapio"][a].get("preco", 0)) > float(ramo["cardapio"][b].get("preco", 0)))
 	p.receita = str(caros[rng.randi() % mini(3, caros.size())])
 	p.sem.clear()
+	p.mais.clear()
 	p.pedacos = Pedido.sortear_pedacos(ramo, rng) if str(ramo["cardapio"][p.receita].get("prato", "")) == "pizza" else 0
 	p.fritas = loja.fritadeira != null and Pedido.aceita_fritas(p.receita, ramo) and not (ramo.get("acompanhamentos", {}).get("fritas", {}) as Dictionary).is_empty()
 	var beb := loja.sabores_disponiveis()

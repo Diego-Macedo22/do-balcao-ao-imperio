@@ -28,6 +28,7 @@ func preparar() -> void:
 		_placeholder_chapa()
 		for rot in visual.find_children("*", "Label3D", false, false):
 			rot.queue_free()  # o nome em cima atrapalha as etiquetas das carnes
+	_por_cartela()
 
 
 ## Placeholder enquanto a Marin não manda a chapa nova: bancada de inox com a placa preta em cima.
@@ -65,6 +66,20 @@ func margem() -> float:
 	return float(limites().get("margem", 10.0)) * Ritmo.margem_fogo()
 
 
+## Tempo de cada comida: o ovo frita mais rápido que a carne e não se vira (ramos.json → chapa.ovo).
+func tempo_de(c: Dictionary) -> float:
+	return float((limites().get(str(c.get("ing", "carne")), {}) as Dictionary).get("lado", tempo_lado())) if limites().get(str(c.get("ing", "carne"))) is Dictionary else tempo_lado()
+
+
+func margem_de(c: Dictionary) -> float:
+	var l: Variant = limites().get(str(c.get("ing", "carne")))
+	return float((l as Dictionary).get("margem", 10.0)) * Ritmo.margem_fogo() if l is Dictionary else margem()
+
+
+func so_um_lado(c: Dictionary) -> bool:
+	return str(c.get("ing", "carne")) == "ovo"
+
+
 ## "cru" (falta algum lado), "ponto" (os dois lados prontos) ou "queimado" (algum lado passou da margem).
 static func ponto_de(lados: Array, lado: float, margem_s: float) -> String:
 	if float(lados[0]) > lado + margem_s or float(lados[1]) > lado + margem_s:
@@ -75,16 +90,16 @@ static func ponto_de(lados: Array, lado: float, margem_s: float) -> String:
 
 
 func ponto(c: Dictionary) -> String:
-	return ponto_de(c["lados"], tempo_lado(), margem())
+	return ponto_de(c["lados"], tempo_de(c), margem_de(c))
 
 
 func precisa_virar(c: Dictionary) -> bool:
-	return not c["virando"] and ponto(c) == "cru" and float(c["lados"][c["baixo"]]) >= tempo_lado()
+	return not c["virando"] and ponto(c) == "cru" and float(c["lados"][c["baixo"]]) >= tempo_de(c)
 
 
 ## Segundos até essa carne queimar (pelo lado que está na chapa).
 func tempo_ate_queimar(c: Dictionary) -> float:
-	return tempo_lado() + margem() - float(c["lados"][c["baixo"]])
+	return tempo_de(c) + margem_de(c) - float(c["lados"][c["baixo"]])
 
 
 func lugares() -> int:
@@ -135,7 +150,7 @@ func acao(j: Jogador) -> String:
 	if not c.is_empty():
 		match ponto(c):
 			"ponto":
-				return Dados.t("acao_tirar_carne")
+				return Dados.t("acao_tirar_ovo") if so_um_lado(c) else Dados.t("acao_tirar_carne")
 			"queimado":
 				return Dados.t("acao_tirar_queimada")
 			_:
@@ -144,6 +159,9 @@ func acao(j: Jogador) -> String:
 		return "!" + Dados.t("diag_cozinhando")  # numa lição, uma de cada vez
 	if lugar_livre() < 0:
 		return Dados.t("acao_chapa_cheia")
+	if quer_ovo(j):
+		var ovos := int(Jogo.estoque_estacao.get("ovo", 0))
+		return Dados.t("acao_quebrar_ovo", {"n": ovos}) if ovos > 0 else Dados.t("acao_sem_ovo")
 	var n := int(Jogo.estoque_estacao.get("carne", 0))
 	if n <= 0:
 		return Dados.t("acao_sem_carne")
@@ -168,7 +186,74 @@ func interagir(j: Jogador) -> void:
 		else:
 			j.segurar(tirar(c))
 		return
+	if quer_ovo(j):
+		if lugar_livre() >= 0 and Jogo.tem_na_estacao("ovo"):
+			loja.abrir_ovo(self)
+		return
 	colocar_carne()
+
+
+# --- Ovo: a cartela fica do lado da chapa ----------------------------------------------------------
+
+const LUGAR_CARTELA := Vector3(0.47, 0.0, 0.27)
+
+var _cartela: Node3D
+
+
+## Mirando a cartela, é ovo. Sem mirar nela, vai pelo pedido: se a carne dele já está encaminhada e falta ovo, é ovo.
+func quer_ovo(j: Jogador) -> bool:
+	if not Jogo.ingredientes_em_uso().has("ovo") or not aceita("ovo"):
+		return false
+	if _cartela != null and _cartela.visible and j != null and j._raio != null and j._raio.is_colliding():
+		var p := to_local(j._raio.get_collision_point())
+		if Vector2(p.x - _cartela.position.x, p.z - _cartela.position.z).length() < 0.15:
+			return true
+	return falta_pro_pedido("ovo") > 0 and falta_pro_pedido("carne") <= 0
+
+
+## O fogão é uma chapa também, mas ovo se frita na chapa.
+func aceita(ing: String) -> bool:
+	return Proteina.onde(ing) == "chapa"
+
+
+## Quantos desse os pedidos do jogador ainda querem, fora o que já está no fogo, na mão e na bancada.
+func falta_pro_pedido(ing: String) -> int:
+	if loja == null:
+		return 0
+	var n := 0
+	for t in loja.tickets:
+		if t is Pedido and not PratosChef.eh_receita(t.receita):
+			n += t.esperado(Dados.ramo(Jogo.ramo)).count(ing)
+	for c in carnes:
+		n -= int(c.get("dono") == null and str(c.get("ing", "carne")) == ing and ponto(c) != "queimado")
+	if is_instance_valid(loja.bancada):
+		n -= loja.bancada.montagem.count(ing)
+	return n
+
+
+func _por_cartela() -> void:
+	if not aceita("ovo"):
+		return
+	_cartela = Visuais.modelo("loja", "cartela_ovos", "lanchonete", Vector3(0.2, 0.06, 0.13), {"cor": Color("#C9B79A"), "cru": true})
+	_cartela.position = Vector3(minf(LUGAR_CARTELA.x, tamanho.x / 2.0 - 0.12), tamanho.y, LUGAR_CARTELA.z)
+	add_child(_cartela)
+	if not Eventos.estoque_mudou.is_connected(_ver_ovos):
+		Eventos.estoque_mudou.connect(_ver_ovos)
+	_ver_ovos()
+
+
+func _ver_ovos() -> void:
+	var n := int(Jogo.estoque_estacao.get("ovo", 0))
+	_cartela.visible = Jogo.liberados.has("ovo")
+	for k in 6:
+		var o := _cartela.find_child("ovo%d" % k, true, false) as Node3D
+		if o != null:
+			o.visible = k < n
+
+
+func _exit_tree() -> void:
+	if Eventos.estoque_mudou.is_connected(_ver_ovos):
+		Eventos.estoque_mudou.disconnect(_ver_ovos)
 
 
 ## Peça crua que o jogador pegou pra arremessar (Arremesso): de perto também dá pra só pôr.
@@ -188,7 +273,9 @@ func colocar_carne(dono: Node = null, ing := "carne") -> bool:
 	if lugar < 0 or not Jogo.usar_da_estacao(ing):
 		return false
 	var no: Node3D
-	if ing != "carne":
+	if ing == "ovo":
+		no = OvoFrito.criar()
+	elif ing != "carne":
 		no = Proteina.criar(ing)
 	elif Visuais.comida_kaykit:
 		no = Node3D.new()  # suporte: o modelo de dentro troca conforme o ponto (crua, pronta, queimada)
@@ -210,6 +297,21 @@ func colocar_carne(dono: Node = null, ing := "carne") -> bool:
 	_avisou_queimando = false
 	Visuais.tocar("chapa_chiando")
 	return true
+
+
+## O ovo que saiu do minijogo: cai na chapa com a nota dele (e a gema inteira ou não).
+func colocar_ovo(nota: String, estourou := false) -> bool:
+	if not colocar_carne(null, "ovo"):
+		return false
+	var c: Dictionary = carnes[-1]
+	c["gema"] = nota
+	if estourou:
+		OvoFrito.estourar(c["no"])
+	return true
+
+
+func lugar(i: int) -> Vector3:
+	return _posicao_lugar(i)
 
 
 ## Vira a carne: pulinho com duas voltinhas, e o lado de cima passa a ficar na chapa.
@@ -274,7 +376,10 @@ func tirar(c: Dictionary) -> Dictionary:
 	(c["etiqueta"] as Node).queue_free()
 	if c["fumaca"] != null:
 		(c["fumaca"] as Node).queue_free()
-	return {"tipo": "carne", "ponto": p, "ingrediente": str(c.get("ing", "carne"))}
+	var item := {"tipo": "carne", "ponto": p, "ingrediente": str(c.get("ing", "carne"))}
+	if c.has("gema"):
+		item["gema"] = c["gema"]  # como saiu da casca (MiniQuebrarOvo): conta no capricho do lanche
+	return item
 
 
 ## Centro do lugar `lugar` (0..3) no tampo: Empty slot_N da chapa da Marin, ou calculado.
@@ -319,8 +424,10 @@ func _process(delta: float) -> void:
 		var antes_lado := float(c["lados"][c["baixo"]])
 		c["lados"][c["baixo"]] = float(c["lados"][c["baixo"]]) + delta
 		if c.get("dono") == null and Escola.segura_fogo(loja):
-			c["lados"][c["baixo"]] = minf(float(c["lados"][c["baixo"]]), tempo_lado() + margem() * 0.5)
-		if antes_lado < tempo_lado() and float(c["lados"][c["baixo"]]) >= tempo_lado():
+			c["lados"][c["baixo"]] = minf(float(c["lados"][c["baixo"]]), tempo_de(c) + margem_de(c) * 0.5)
+		if so_um_lado(c):  # ovo estrelado: a clara firma por cima junto
+			c["lados"][1 - int(c["baixo"])] = c["lados"][c["baixo"]]
+		if antes_lado < tempo_de(c) and float(c["lados"][c["baixo"]]) >= tempo_de(c):
 			Visuais.tocar("apito_pronto", -3.0)  # lado pronto: hora de virar (ou tirar)
 		var agora := ponto(c)
 		if agora == "queimado" and antes != "queimado":
@@ -346,15 +453,17 @@ static func cor_do_lado(segundos: float, lado: float, margem_s: float) -> Color:
 ## A carne mostra a cor do lado de cima (e um pouco do de baixo, que vai cozinhando por dentro).
 ## O selo em cima diz o que fazer: anel enchendo (cozinhando), virar, pronta ou queimou.
 func _pintar(c: Dictionary) -> void:
-	var lado := tempo_lado()
-	var m := margem()
+	var lado := tempo_de(c)
+	var m := margem_de(c)
 	var ing := str(c.get("ing", "carne"))
 	var cima := Proteina.cor_do_lado(ing, float(c["lados"][1 - int(c["baixo"])]), lado, m)
 	var baixo := Proteina.cor_do_lado(ing, float(c["lados"][c["baixo"]]), lado, m)
 	if ponto(c) == "queimado":  # queimou: preta dos dois lados
 		cima = cima.lerp(Proteina.cor_queimada(ing), 0.85)
 		baixo = baixo.lerp(Proteina.cor_queimada(ing), 0.85)
-	if ing != "carne":
+	if ing == "ovo":
+		OvoFrito.cozinhar(c["no"], float(c["lados"][0]) / lado, ponto(c))
+	elif ing != "carne":
 		Proteina.pintar(c["no"], cima, baixo)
 	elif (c["no"] as Node).has_meta("kaykit"):
 		_trocar_carne_kaykit(c, lado)

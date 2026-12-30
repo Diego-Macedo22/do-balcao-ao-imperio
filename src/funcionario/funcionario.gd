@@ -518,7 +518,8 @@ func _pegou_da_janela(l: LanchePronto) -> void:
 		return
 	_lanche_mao = l.lanche.duplicate()
 	loja.lanche_pronto_retirado(l)
-	if cliente.pedido.bebida != "" and str(_lanche_mao.get("bebida", "")) == "" and is_instance_valid(loja.maquina_do_sabor(cliente.pedido.bebida)):
+	if cliente.pedido.bebida != "" and str(_lanche_mao.get("bebida", "")) == "" and is_instance_valid(loja.maquina_do_sabor(cliente.pedido.bebida)) \
+			and Bebidas.gastar_da_equipe(cliente.pedido.bebida):
 		_lanche_mao["bebida"] = cliente.pedido.bebida
 	if cliente.pedido.extra != "" and str(_lanche_mao.get("extra", "")) == "" and is_instance_valid(loja.estacao_do_extra(cliente.pedido.extra)):
 		_lanche_mao["extra"] = str(loja.estacao_do_extra(cliente.pedido.extra).tirar(cliente.pedido.extra).get("item", ""))

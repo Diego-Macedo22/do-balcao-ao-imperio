@@ -248,6 +248,7 @@ static func ajustar_pedido(p: Pedido, f: Dictionary, rng: RandomNumberGenerator,
 	if (nascido(id) or ensaio.has("costume")) and _da_pra_fazer(costume, loja, receitas):
 		p.receita = str(costume["receita"])
 		p.sem = (costume.get("sem", []) as Array).duplicate()
+		p.mais = Pedido.mais_que_da(costume.get("mais", []), p.receita)
 		p.fritas = bool(costume.get("fritas", false))
 		p.bebida = str(costume.get("bebida", ""))
 		p.extra = ""
@@ -275,7 +276,7 @@ static func _da_pra_fazer(c: Dictionary, loja: Loja, receitas: Array) -> bool:
 
 
 static func _igual(c: Dictionary, p: Pedido) -> bool:
-	return not c.is_empty() and p.extra == "" and str(c["receita"]) == p.receita and c.get("sem", []) == p.sem \
+	return not c.is_empty() and p.extra == "" and str(c["receita"]) == p.receita and c.get("sem", []) == p.sem and c.get("mais", []) == p.mais \
 		and bool(c.get("fritas", false)) == p.fritas and str(c.get("bebida", "")) == p.bebida
 
 
@@ -764,7 +765,7 @@ static func _atendeu(id: String, c: Cliente, nota: float) -> void:
 
 
 static func _guardar(p: Pedido) -> Dictionary:
-	return {"receita": p.receita, "sem": p.sem.duplicate(), "fritas": p.fritas, "bebida": p.bebida, "pedacos": p.pedacos}
+	return {"receita": p.receita, "sem": p.sem.duplicate(), "mais": p.mais.duplicate(), "fritas": p.fritas, "bebida": p.bebida, "pedacos": p.pedacos}
 
 
 ## Um cliente comum saiu contente: às vezes ele fica na memória, com o mesmo rosto e o mesmo pedido, e volta.

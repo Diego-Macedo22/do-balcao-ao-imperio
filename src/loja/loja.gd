@@ -2187,7 +2187,7 @@ var _cozinhou_em := -99.0
 func _voce_cozinhando() -> bool:
 	if jogador == null or not is_instance_valid(jogador):
 		return false
-	if montagem_aberta() or str(jogador.segurando.get("tipo", "")) in ["carne", "fritas", "batata_palito", "lanche", "pizza", "massa", "bebida", "extra"]:
+	if montagem_aberta() or str(jogador.segurando.get("tipo", "")) in ["carne", "fritas", "batata_palito", "lanche", "pizza", "massa", "bebida", "copo", "extra"]:
 		return true
 	var perto := func(o: Variant) -> bool: return is_instance_valid(o) and (o as Node3D).global_position.distance_to(jogador.global_position) < 4.0
 	if perto.call(bancada) and (bancada.preparando() or not bancada.montagem.is_empty() or bancada.palitos):
@@ -2589,10 +2589,14 @@ func _novo_cliente() -> void:
 			and _rng.randf() < float(DiaEspecial.cfg("eventos").get("festival_chance", 0.35)):
 		pedido.receita = festa  # festival: muita gente pede a receita do dia
 		pedido.sem.clear()
+		pedido.mais.clear()
 		pedido.fala = pedido._montar_fala(_rng, Dados.clientes)
 	var do_tema := Cardapio.pedido_do_tema(_rng, receitas_pra_pedir()) if fixo.is_empty() else ""
 	if do_tema != "":  # dia temático: a freguesia veio por causa daquela cozinha
 		pedido = Pedido.gerar(Dados.ramo(Jogo.ramo), _rng, Dados.clientes, fritadeira != null, [do_tema], sabores_disponiveis(), extras_disponiveis())
+	if fixo.is_empty() and do_tema == "" and EspecialDaCasa.vale_hoje() and receitas_pra_pedir().has(EspecialDaCasa.ID) \
+			and _rng.randf() < float(EspecialDaCasa.cfg().get("chance", 0.24)) * float(Dados.ramo(Negocio.PADRAO)["cardapio"][EspecialDaCasa.ID]["peso"]) / 3.0:
+		pedido = Pedido.gerar(Dados.ramo(Jogo.ramo), _rng, Dados.clientes, fritadeira != null, [EspecialDaCasa.ID], sabores_disponiveis(), extras_disponiveis())  # leu o quadro do balcão
 	if Escola.ativa():
 		var antes := pedido.resumo()
 		Escola.ajustar(pedido)
@@ -2820,7 +2824,7 @@ func sabores_disponiveis() -> Array:
 	for m in maquinas_bebida:
 		if is_instance_valid(m):
 			for s in (m as MaquinaBebida).sabores:
-				if not lista.has(s):
+				if not lista.has(s) and Bebidas.liberada(str(s)) and Bebidas.tem_guardado(str(s)):  # acabou de vez: ninguém pede
 					lista.append(s)
 	return lista
 
@@ -3480,7 +3484,7 @@ func abrir_montagem(p_bancada: BancadaMontagem) -> void:
 
 
 func montagem_aberta() -> bool:
-	return _tela_aberta is TelaMontagem or _tela_aberta is TelaPizza or _tela_aberta is TelaChef
+	return _tela_aberta is TelaMontagem or _tela_aberta is TelaPizza or _tela_aberta is TelaChef or _tela_aberta is TelaMini
 
 
 func abrir_pizza(p_bancada: BancadaPizza) -> void:
@@ -3494,6 +3498,16 @@ func abrir_chef(p_estacao: EstacaoChef) -> void:
 	var tela := TelaChef.new()
 	tela.estacao = p_estacao
 	tela.loja = self
+	abrir_tela(tela)
+
+
+## Quebrar o ovo na chapa: um minijogo rápido, e o ovo cai onde você soltou.
+func abrir_ovo(p_chapa: Chapa) -> void:
+	var tela := TelaMini.new()
+	tela.loja = self
+	tela.movel = p_chapa
+	tela.mini = MiniQuebrarOvo.new()
+	tela.bancada_da_receita = bancada
 	abrir_tela(tela)
 
 

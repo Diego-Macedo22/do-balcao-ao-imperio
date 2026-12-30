@@ -66,6 +66,7 @@ static func pedido(fixo: Dictionary, ramo_dados: Dictionary, rng: RandomNumberGe
 	elif receita != "":
 		favorito_ok = false
 	p.sem = []
+	p.mais = []
 	for ing in quer.get("sem", []):
 		if (cardapio[p.receita]["ingredientes"] as Array).has(ing) and not (ramo_dados.get("ingredientes_fixos", []) as Array).has(ing):
 			p.sem.append(ing)

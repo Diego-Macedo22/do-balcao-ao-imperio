@@ -952,6 +952,24 @@
         ]
       }
     },
+    "refresqueira": {
+      "categoria": "cozinha",
+      "tamanho": [0.8, 1.2, 0.5],
+      "cor": "#6FA8A0",
+      "grupo": "cozinha",
+      "interagivel": true,
+      "bloqueia": true,
+      "movel": true,
+      "preco": 260,
+      "caixa": "m",
+      "script": "maquina_bebida",
+      "rotulo": "obj_refresqueira",
+      "papel": "bebida",
+      "sabores": ["agua", "suco_laranja", "suco_uva", "suco_maracuja"],
+      "tempo": 2.8,
+      "cru": true,
+      "pontos": {"ponto_uso": [0, 0, 0.65]}
+    },
     "maquina_cafe": {
       "categoria": "cozinha",
       "tamanho": [

@@ -61,8 +61,8 @@ static func _do_fogo(loja: Loja, ing: String) -> Dictionary:
 			return {"id": "virar", "alvo": f, "ing": ing}
 	if not minhas.is_empty():
 		var c: Dictionary = minhas[0]
-		var segundo := float(c["lados"][1 - int(c["baixo"])]) >= f.tempo_lado()
-		return {"id": "esperar_2" if segundo else "esperar", "alvo": f, "ing": ing, "frac": clampf(float(c["lados"][c["baixo"]]) / f.tempo_lado(), 0.0, 1.0)}
+		var segundo := float(c["lados"][1 - int(c["baixo"])]) >= f.tempo_de(c)
+		return {"id": "esperar_2" if segundo else "esperar", "alvo": f, "ing": ing, "frac": clampf(float(c["lados"][c["baixo"]]) / f.tempo_de(c), 0.0, 1.0)}
 	if int(Jogo.estoque_estacao.get(ing, 0)) <= 0:
 		return {"id": "sem_estoque", "alvo": null, "ing": ing}
 	return {"id": "chapa", "alvo": f, "ing": ing}

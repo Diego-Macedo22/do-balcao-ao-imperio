@@ -96,6 +96,8 @@ static func pratos_da(coz: String) -> Array:
 
 ## Um prato foi entregue com essa nota (balcão, mesa ou delivery).
 static func serviu(id: String, nota: float) -> void:
+	if id == EspecialDaCasa.ID:
+		EspecialDaCasa.vendeu()
 	if id == "" or nota < float(cfg("nota_boa", 4.0)):
 		return
 	var antes := estrelas(id)

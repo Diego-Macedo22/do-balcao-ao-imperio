@@ -155,6 +155,7 @@ static func pedido(id: String) -> Pedido:
 	var p := Pedido.new()
 	p.receita = str(v["receita"])
 	p.sem = (v.get("sem", []) as Array).duplicate()
+	p.mais.clear()
 	p.fritas = bool(v.get("fritas", false))
 	p.fala = "%s: %s" % [nome(id), Dados.t("fam_%s_chegou" % id)]
 	return p
@@ -195,6 +196,7 @@ static func filtrar_receitas(lista: Array) -> Array:
 static func ajustar(p: Pedido) -> void:
 	if not ativa():
 		return
+	p.mais.clear()  # na escola, o lanche é o da receita
 	if not sabe("sem"):
 		p.sem.clear()
 	if not sabe("fritas"):

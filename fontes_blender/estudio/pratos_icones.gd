@@ -30,7 +30,16 @@ func _ready() -> void:
 	sol.light_color = Color("#FFF4E2")
 	vp.add_child(sol)
 	for id in (args.slice(1) if args.size() > 1 else Dados.ramo("lanchonete")["cardapio"].keys()):
-		var no := TelaReceitas.prato_pronto(id)
+		var no: Node3D
+		var nome := str(id)
+		if nome.begins_with("copo:"):  # bebida: "copo:agua" -> bebida_agua.png
+			no = MaquinaBebida.copo(nome.trim_prefix("copo:"))
+			nome = Bebidas.icone(nome.trim_prefix("copo:"))
+		elif nome.ends_with(".glb"):  # qualquer modelo: sai com o nome do arquivo
+			no = (load("res://" + nome) as PackedScene).instantiate()
+			nome = nome.get_file().get_basename()
+		else:
+			no = TelaReceitas.prato_pronto(id)
 		vp.add_child(no)
 		var caixa := AABB()
 		var primeiro := true
@@ -45,6 +54,6 @@ func _ready() -> void:
 		for q in 4:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
-		vp.get_texture().get_image().save_png("%s/%s.png" % [args[0], id])
+		vp.get_texture().get_image().save_png("%s/%s.png" % [args[0], nome])
 		no.free()
 	get_tree().quit()

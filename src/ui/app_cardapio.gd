@@ -56,6 +56,16 @@ static func montar_cardapio(pc: TelaComputador, area: VBoxContainer) -> void:
 			cozinhas.append(Cardapio.cozinha(id))
 	if not cozinhas.has(filtro):
 		filtro = "todas"
+	if Jogo.ramo == Negocio.PADRAO and loja != null:  # Especial do Dia: criar, publicar e ver como está
+		var be := Tema.botao(Dados.t("especial_hoje", {"nome": EspecialDaCasa.nome(), "n": EspecialDaCasa.vendidos()}) if EspecialDaCasa.vale_hoje() else Dados.t("especial_abrir"), func():
+			var t := TelaEspecial.new()
+			t.loja = loja
+			loja.fechar_tela()
+			loja.abrir_tela(t), Vector2(0, 58))
+		be.name = "EspecialDoDia"
+		Tema.pintar_botao(be, Tema.SUCESSO)
+		Tema.por_icone(be, "prato_x_tudo", 44)
+		area.add_child(be)
 	var topo := HFlowContainer.new()
 	topo.add_theme_constant_override("h_separation", 6)
 	topo.add_theme_constant_override("v_separation", 6)

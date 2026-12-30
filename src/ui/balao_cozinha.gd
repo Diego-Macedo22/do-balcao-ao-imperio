@@ -33,12 +33,12 @@ static func ler(e: Node) -> Array:
 	var r: Array = []
 	if e is Chapa:
 		var ch := e as Chapa
-		var lado := ch.tempo_lado()
-		var m := ch.margem()
 		var lista := ch.carnes.duplicate()
 		lista.sort_custom(func(a, b): return int(a["lugar"]) < int(b["lugar"]))
 		for c in lista:
 			var ing := str(c.get("ing", "carne"))
+			var lado := ch.tempo_de(c)
+			var m := ch.margem_de(c)
 			var p := ch.ponto(c)
 			var s := float(c["lados"][c["baixo"]])
 			var u := {"ing": ing, "cor": Proteina.cor_do_lado(ing, float(c["lados"][1 - int(c["baixo"])]), lado, m),
@@ -286,6 +286,11 @@ static func comida(em: CanvasItem, ing: String, c: Vector2, r: float, cor: Color
 			for i in [-0.45, 0.0, 0.45]:
 				var h := sqrt(1.0 - i * i) * r * 0.72
 				em.draw_line(c + Vector2(i * r, -h).rotated(0.5), c + Vector2(i * r, h).rotated(0.5), esc, r * 0.11, true)
+		"ovo":
+			var claro := Color(0.99, 0.97, 0.9, cor.a) if cor.v > 0.45 else cor
+			_mancha(em, c, Vector2(r, r * 0.86), claro, claro.darkened(0.2), [1.0, 0.92, 1.05, 0.9, 1.02, 0.95, 1.08, 0.9])
+			em.draw_circle(c, r * 0.4, Color("#E8961E") if cor.v > 0.45 else cor.darkened(0.3), true, -1.0, true)
+			em.draw_circle(c, r * 0.33, Color("#F7B733") if cor.v > 0.45 else cor.darkened(0.2), true, -1.0, true)
 		"frango":
 			_mancha(em, c, Vector2(r, r * 0.72), cor, esc, [1.0, 1.05, 0.9, 0.82, 0.95, 1.06, 0.98, 0.86])
 			em.draw_line(c + Vector2(-r * 0.5, r * 0.1), c + Vector2(r * 0.55, -r * 0.12), cla, r * 0.1, true)

@@ -15,6 +15,7 @@ func preparar() -> void:
 	# o modelo da Marin tem a gaveta pro +Z; aqui o +Z é o lado do cliente, então vira pro operador
 	visual.rotation.y = PI
 	var t := tamanho
+	QuadroEspecial.por_no_balcao(self)
 	if Visuais.caminho("loja", "caixa_registradora", Jogo.ramo).contains("/lanchonete/"):
 		visor = VisorCaixa.new()
 		visor.loja = loja

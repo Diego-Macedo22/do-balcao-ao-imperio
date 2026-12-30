@@ -14,4 +14,4 @@ for f in sorted(glob.glob(sys.argv[1] + '/*.png')):
     borda = tela.getchannel('A').filter(ImageFilter.MaxFilter(17)).filter(ImageFilter.GaussianBlur(1.5))
     fundo = Image.new('RGBA', (512, 512), (255, 246, 226, 0)); fundo.putalpha(borda)
     fundo.alpha_composite(tela)
-    fundo.resize((256, 256), Image.LANCZOS).save(os.path.join(RAIZ, 'assets/ui/icones/prato_%s.png' % os.path.basename(f)[:-4]))
+    fundo.resize((256, 256), Image.LANCZOS).save(os.path.join(RAIZ, 'assets/ui/icones/%s%s.png' % ('' if 'solto' in sys.argv else 'prato_', os.path.basename(f)[:-4])))

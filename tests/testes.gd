@@ -2156,12 +2156,12 @@ func _teste_progressao() -> void:
 	Jogo.nivel = 15  # o presunto é do 15
 	for ing in ["cebola", "picles", "ovo", "presunto", "ketchup", "mostarda"]:
 		Jogo.desbloquear("ingrediente", ing)
-	checar(Jogo.ingredientes_nas_cubas().size() == 6 and Jogo.sem_cuba() == ["picles", "ovo", "presunto"],
-		"6 cubas: picles, ovo e presunto ficam sem lugar %s" % [Jogo.sem_cuba()])
-	checar(not Jogo.receita_disponivel("x_egg") and Jogo.receita_disponivel("x_cebola") and Jogo.ingredientes_em_uso().has("ketchup"),
-		"sem cuba não sai X-Egg; molho não precisa de cuba")
+	checar(Jogo.ingredientes_nas_cubas().size() == 6 and Jogo.sem_cuba() == ["picles", "presunto"],
+		"6 cubas: picles e presunto ficam sem lugar %s" % [Jogo.sem_cuba()])
+	checar(not Jogo.ingredientes_em_uso().has("picles") and Jogo.receita_disponivel("x_egg") and Jogo.receita_disponivel("x_cebola") and Jogo.ingredientes_em_uso().has("ketchup"),
+		"sem cuba não tem picles; ovo mora na cartela da chapa e molho na bisnaga")
 	Jogo.desbloquear("equipamento", "cubas_m")
-	checar(Jogo.ingredientes_nas_cubas().size() == 9 and Jogo.sem_cuba().is_empty() and Jogo.receita_disponivel("x_egg"),
+	checar(Jogo.ingredientes_nas_cubas().size() == 8 and Jogo.sem_cuba().is_empty() and Jogo.receita_disponivel("x_egg"),
 		"cubas M: 9 vagas, todo mundo cabe")
 	# equipamentos mudam o jogo
 	var da_casa := 1.0 + Progressao.bonus("gorjeta")  # as vantagens dos níveis entram por cima do equipamento

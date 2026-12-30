@@ -257,6 +257,8 @@ func interagir(j: Jogador) -> void:
 			return
 		var item := j.esvaziar_mao()
 		adicionar_carne(str(item.get("ponto", "ponto")), str(item.get("ingrediente", "carne")))
+		if item.has("gema"):
+			miras.append(str(item["gema"]))  # como o ovo saiu da casca
 	elif j.segura("fritas"):
 		if str(j.segurando.get("ponto", "")) == "queimado":
 			Eventos.avisar(Dados.t("aviso_fritas_queimadas_lixo"), "ruim")

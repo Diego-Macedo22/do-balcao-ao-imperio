@@ -143,8 +143,15 @@
     },
     "chapa": {
       "lado": 15.0,
-      "margem": 14.0
+      "margem": 14.0,
+      "ovo": {"lado": 8.0, "margem": 10.0}
     },
+    "mais": {"nivel": 3, "chance": 0.16, "max": 2, "max_receita": 6, "itens": {
+      "carne": {"preco": 6, "peso": 4, "max": 3, "so_se_tem": true},
+      "queijo": {"preco": 3, "peso": 3, "max": 3},
+      "ovo": {"preco": 3, "peso": 2, "max": 2},
+      "bacon": {"preco": 5, "peso": 2, "max": 2}
+    }},
     "fogao": {
       "lado": 12.0,
       "margem": 9.0
@@ -269,6 +276,42 @@
         ],
         "preco": 29,
         "peso": 2
+      },
+      "x_burger_duplo": {
+        "ingredientes": ["pao", "carne", "queijo", "carne", "queijo"],
+        "preco": 20,
+        "peso": 2,
+        "nivel": 2
+      },
+      "x_burger_triplo": {
+        "ingredientes": ["pao", "carne", "queijo", "carne", "queijo", "carne", "queijo"],
+        "preco": 28,
+        "peso": 1,
+        "nivel": 4
+      },
+      "x_egg_duplo": {
+        "ingredientes": ["pao", "carne", "queijo", "carne", "queijo", "ovo"],
+        "preco": 24,
+        "peso": 1.5,
+        "nivel": 5
+      },
+      "x_duplo_bacon": {
+        "ingredientes": ["pao", "carne", "queijo", "bacon", "carne", "queijo", "bacon"],
+        "preco": 28,
+        "peso": 1.5,
+        "nivel": 4
+      },
+      "x_dois_ovos": {
+        "ingredientes": ["pao", "carne", "queijo", "ovo", "ovo"],
+        "preco": 20,
+        "peso": 1,
+        "nivel": 6
+      },
+      "monstro": {
+        "ingredientes": ["pao", "carne", "queijo", "ovo", "carne", "queijo", "bacon", "carne", "queijo", "cebola"],
+        "preco": 38,
+        "peso": 0.5,
+        "nivel": 7
       },
       "x_frango": {
         "ingredientes": [

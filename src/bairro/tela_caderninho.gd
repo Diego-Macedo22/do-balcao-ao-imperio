@@ -128,6 +128,7 @@ func _da_pessoa(id: String) -> void:
 		var q := Pedido.new()
 		q.receita = str(costume["receita"])
 		q.sem = costume.get("sem", [])
+		q.mais = costume.get("mais", [])
 		q.fritas = bool(costume.get("fritas", false))
 		q.bebida = str(costume.get("bebida", ""))
 		c.add_child(AppKit.paragrafo(Dados.t("bai_o_de_sempre", {"pedido": q.resumo()}), 20))

@@ -33,6 +33,7 @@
    "¡En {n} porciones!",
    "¿Me la cortas en {n}?"
   ],
+  "falas_mais": ["¡Con {ings} extra!", "Cárgalo bien: {ings} extra.", "Hoy tengo mucha hambre: ¡{ings} extra, por favor!"],
   "falas_fritas": [
    "¡Y unas papas!",
    "Con papas fritas, por favor.",

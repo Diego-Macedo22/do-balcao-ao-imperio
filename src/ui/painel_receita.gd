@@ -63,7 +63,7 @@ static func linhas(p: Pedido, b: Node) -> Array:
 	var tem := Pedido.contar(na_bancada(b))
 	var pontos: Array = (b.pontos_carne as Array).duplicate() if b is BancadaMontagem else []
 	var tabua: String = b.na_tabua if b is BancadaMontagem else ""
-	var receita: Array = Dados.ramo(Jogo.ramo).get("cardapio", {}).get(p.receita, {}).get("ingredientes", []) if p != null else []
+	var receita: Array = Dados.ramo(Jogo.ramo).get("cardapio", {}).get(p.receita, {}).get("ingredientes", []) + p.mais if p != null else []
 	var quer := Pedido.contar(receita)
 	for ing in quer:
 		var l := {"ing": ing, "quer": int(quer[ing]), "tem": mini(int(tem.get(ing, 0)), int(quer[ing])),
@@ -210,7 +210,7 @@ static func fogo(l: Loja, so_pizza: bool) -> Array:
 				continue  # a do cozinheiro é dele
 			var virar: bool = c_fogo.precisa_virar(c)
 			saida.append(no_fogo(str(c.get("ing", "carne")), c_fogo.ponto(c), float(c["lados"][c["baixo"]]),
-				c_fogo.tempo_lado(), c_fogo.margem(), virar))
+				c_fogo.tempo_de(c), c_fogo.margem_de(c), virar))
 	if l.fritadeira != null:
 		for i in l.fritadeira.cestos.size():
 			var c: Dictionary = l.fritadeira.cestos[i]

@@ -413,6 +413,7 @@ static func _trocar_pedido(c: Cliente, receita: String) -> void:
 	var loja: Loja = c.loja
 	var q := Pedido.gerar(Dados.ramo(Jogo.ramo), loja._rng, Dados.clientes, loja.fritadeira != null, [receita], loja.sabores_disponiveis(), loja.extras_disponiveis())
 	q.numero = c.pedido.numero
+	q.mais.clear()
 	q.sem.clear()  # quem pede sugestão come do jeito que vem
 	Escola.ajustar(q)  # nada do que ainda não foi ensinado
 	q.fala = q.resumo()

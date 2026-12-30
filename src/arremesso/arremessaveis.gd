@@ -89,6 +89,8 @@ static func _da_loja(loja: Node, o: Node, item: Dictionary, t: String) -> bool:
 				return false
 			if o is Fritadeira:
 				return o._da_fritadeira(str(item.get("ingrediente", "")))
+			if o is MaquinaBebida:
+				return o._aceita_caixa(str(item.get("ingrediente", "")))
 			return o is Chapa or o is BancadaMontagem
 	return false
 

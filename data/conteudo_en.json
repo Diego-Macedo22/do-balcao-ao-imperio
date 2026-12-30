@@ -33,6 +33,7 @@
    "In {n} slices!",
    "Can you cut it in {n} for me?"
   ],
+  "falas_mais": ["With extra {ings}!", "Load it up: extra {ings}.", "I'm starving today: extra {ings}, please!"],
   "falas_fritas": [
    "And some fries!",
    "With fries, please.",

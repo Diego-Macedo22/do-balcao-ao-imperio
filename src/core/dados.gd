@@ -37,6 +37,7 @@ var identidade: Dictionary = {}  # fachada, letreiro e emblema de cada ramo (Ide
 var negocios: Dictionary = {}  # os ramos da empresa (Negocio)
 var varejo: Dictionary = {}  # ramo de varejo -> produtos, marcas, fornecedores, setores... (data/varejo/<ramo>.json)
 var mundo: Dictionary = {}  # Cozinhas do Mundo: estações, ingredientes e pratos (entram no cardápio em _juntar_mundo)
+var bebidas: Dictionary = {}  # Bebidas
 
 
 func _enter_tree() -> void:
@@ -58,6 +59,7 @@ func carregar() -> void:
 	niveis_antigos = _ler("res://data/niveis_antigos.json")
 	evolucao = _ler("res://data/evolucao.json")
 	mundo = _ler("res://data/pratos_mundo.json")
+	bebidas = _ler("res://data/bebidas.json")
 	imperio = _ler("res://data/imperio.json")
 	negocios = _ler("res://data/negocios.json")
 	identidade = _ler("res://data/identidade.json")
@@ -81,6 +83,7 @@ func carregar() -> void:
 			if p.has("ramos") and not (p["ramos"] as Array).has(id):
 				(p["ramos"] as Array).append(id)
 	_juntar_mundo()
+	_juntar_bebidas()
 	var cfg := ConfigFile.new()
 	cfg.load(arquivo_opcoes)
 	definir_idioma(str(cfg.get_value("geral", "idioma", IDIOMA_PADRAO)), false)
@@ -184,6 +187,20 @@ func _juntar_mundo() -> void:
 			"estacao": q["estacao"], "cozinha": q["cozinha"], "tirar": q.get("tirar", [])}
 		r["chef"]["passos"][id] = q["passos"]
 		r["chef"]["lugares"][id] = q.get("lugares", {})
+
+
+## Copo, xarope, galão, polpa: ingredientes que chegam com a máquina de bebida (Bebidas.liberar).
+func _juntar_bebidas() -> void:
+	for id: String in bebidas.get("insumos", {}):
+		var i: Dictionary = bebidas["insumos"][id]
+		produtos[id] = {"ramo": "lanchonete", "custo_caixa": i["custo_caixa"], "unidades_caixa": i["unidades_caixa"],
+			"cor_placeholder": i["cor"], "altura": i["altura"], "bebida": true}
+		if not (progressao["ingredientes"] as Dictionary).has(id):
+			progressao["ingredientes"][id] = {"nivel": 1, "preco_liberar": 0, "preco_no_lanche": 0.0, "da_bebida": true, "acompanha": true}
+			(progressao["fora_das_cubas"] as Array).append(id)
+		for r: String in ramos:
+			if ramos[r] is Dictionary and ramos[r].has("cardapio") and not (ramos[r]["ingredientes"] as Array).has(id):
+				(ramos[r]["ingredientes"] as Array).append(id)
 
 
 ## Dados de uma peça do catálogo de construção (vazio se não existir).
