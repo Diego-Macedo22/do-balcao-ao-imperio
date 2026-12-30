@@ -102,6 +102,8 @@ Vídeos: `tests/video_universo.tscn -- <parte>`, sete partes, jogadas por um rob
 
 ## Problemas conhecidos
 
+- **Encostão raro de carros** (rotatória e pátio cheio): apareceu uma vez em cinco rodadas de `teste_vida` e uma em três de `teste_patio`, na 0.17.0. O trânsito é sorteado e o código dele não mudou nesta versão; falta guardar a semente da rodada pra reproduzir. Não trava ninguém.
+
 - **Primeiro dia num Redmi Note 12, Gráficos Baixa, versão 0.10.1** (duas pessoas que nunca tinham jogado; folha completa no `COMUNICACAO.md`, Duet, 28/12): 15 a 31 FPS (o perfil Baixa limita a 30), mínimo de 9 no Dia 0, sem esquentar. O Dia 0 desenha pouco (51 a 119 chamadas por quadro), então a queda parece engasgo de momento, ainda sem causa confirmada. Travaram no interruptor e no que limpa cada sujeira do Dia 0, na mesa de montagem, chapa, fogão e louça, e acharam o fim do dia abrupto. Os quatro pontos foram tratados na 0.12.2 (abaixo), mas **falta repetir no celular**: da 0.11.0 em diante nada foi visto num. A loja cheia desenha de 270 a 410 chamadas por quadro sem contar a cidade.
 - O ritmo dos 25 níveis veio de simulação. Falta ver com gente jogando.
 - As aulas foram testadas por um robô, nunca por alguém que não conhece o jogo. É o teste que mais falta: ver uma pessoa jogar o primeiro dia sem ajuda.
@@ -347,7 +349,28 @@ Achado por um robô que aperta tudo sem parar, nos cinco ramos, com virada de di
 4. Visita de amigos em casa e aba do caderninho no computador.
 5. Um ramo novo só com motores prontos: papelaria ou bicicletaria.
 
-## Última rodada de testes (28/12/2026, versão 0.13.0)
+## Última rodada de testes (30/12/2026, versão 0.17.0)
+
+| Teste | Resultado |
+|---|---|
+| `testes` (12 fatias) | 2455/2456, e 31/31 na parte de som depois do conserto (um som com nome errado na pesca) |
+| Dia 0 nas três câmeras | 74/74 cada |
+| `teste_quiosque` (10 provas, com um dia inteiro tocado só pela equipe) | 198/198 |
+| `teste_restaurante` (bebidas, duplos, triplos, ovo, Especial do Dia) | 156/156 |
+| `teste_vida`, com quem senta na areia olhando pro mar | 77/77 em quatro de cinco rodadas; numa, dois carros se encostaram na rotatória |
+| `teste_laboratorio` (lanchonete, quiosque, correios, geek: todo comando do Mod Menu) | sem falha |
+| `teste_filial_viva`, `teste_imperio`, `teste_inicio` | 636/636, 221/221, 384/384 |
+| `teste_operacao`, `teste_sem_voce`, `teste_equipe`, `teste_colegas` | 175/175, 29/29, 71/71, 80/80 |
+| `teste_clientes_presos` | 91/91 |
+| `teste_progressao` | 281/281, depois de dar metas próprias ao quiosque |
+| `teste_obra`, `teste_drive`, `teste_mapa`, `teste_rolagem`, `teste_correios` | 308/308, 78/78, 141/141, 423/423, 94/94 |
+| `teste_patio` | 118/119: um encostão de dois carros no pátio cheio, que não se repetiu em duas rodadas |
+| `teste_oficina` | 586/587: "geek: dá pra atender qualquer um", que não se repetiu (110/110 na geek) |
+| Conteúdo exportado, rodado fora do projeto | menu abre, 96/96 no quiosque |
+
+Peso no perfil Desempenho (celular): balcão do quiosque com 110 draw calls e 49 mil triângulos (lanchonete: 154 e 143 mil); vista da areia pra cidade inteira, 254 e 282 mil. A cidade ficou igual à 0.16.0, com 3 MB a mais de vídeo. **FPS não foi medido num celular.**
+
+## Rodada anterior (28/12/2026, versão 0.13.0)
 
 | Teste | Resultado |
 |---|---|

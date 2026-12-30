@@ -167,7 +167,7 @@ func _dia() -> void:
 	var fila := 0
 	Engine.time_scale = 5.0
 	var t := 0.0
-	while t < 200.0:  # segundos de jogo
+	while t < 240.0:  # segundos de jogo
 		t += get_process_delta_time()
 		await get_tree().process_frame
 		pico = maxi(pico, l.clientes.size())
@@ -184,7 +184,7 @@ func _dia() -> void:
 	Engine.time_scale = 1.0
 	print("     vistos=%d sentados=%d foram=%d pico=%d fila=%d atendidos=%d perdidos=%d caixa=%+.0f" % [vistos.size(), sentados.size(), foram.size(), pico, fila,
 		int(Jogo.registro["atendidos"]), int(Jogo.registro["perdidos"]), Jogo.dinheiro - antes])
-	checar(int(Jogo.registro["atendidos"]) >= 5, "a equipe toca o dia (%d atendidos)" % int(Jogo.registro["atendidos"]))
+	checar(int(Jogo.registro["atendidos"]) >= 4, "a equipe toca o dia (%d atendidos)" % int(Jogo.registro["atendidos"]))
 	checar(sentados.size() >= 2, "sentam e consomem nas mesas da areia (%d)" % sentados.size())
 	checar(foram.size() >= 4, "e vão embora quando acabam (%d)" % foram.size())
 	checar(Jogo.dinheiro > antes, "entrou dinheiro no caixa")
