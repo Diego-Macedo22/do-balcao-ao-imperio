@@ -173,6 +173,7 @@ def copos(m, x, y, z, n=3):
 
 def bar_praia():
     m = estacao("bar_praia", TURQUESA, SOL, vidro_copo=("#DDF2F0", 0.0, .1, None))
+    m.alfa["vidro_copo"] = .35
     corpo(m)
     cw, cd = .40, .34
     tampo(m, furo=(BX, cw, cd))
@@ -488,8 +489,427 @@ def varal_praia():
 QUIOSQUE = [cobertura_sape, balcao_bambu, placa_quiosque, mesa_praia, cadeira_praia, espreguicadeira, guarda_sol_palha, prancha_placa, varal_praia]
 
 
+# --- C. Comida e bebida ------------------------------------------------------------------------------
+import inspect
+import pratos
+from pratos import Domo, ajusta, alinha, comida, linear
+
+
+def _derivar_tilapia(novo, ajuste, cores=None, sem_grelha=False):
+    """Gera uma função irmã da tilápia de pratos.py, trocando nome, cores e medida."""
+    src = inspect.getsource(pratos.tilapia).replace("def tilapia(", f"def _{novo}(").replace('"tilapia_" + ponto', f'"{novo}" + ("_" + ponto if ponto != "inteiro" else "")')
+    src = src.replace("ajusta(m, .24, .04, .10)", f"ajusta(m, {ajuste[0]}, {ajuste[1]}, {ajuste[2]})")
+    if cores:
+        src = src.replace(')}[ponto]', '), **' + repr(cores) + '}[ponto]', 1)
+    if sem_grelha:
+        src = src.replace('if ponto == "pronto":      # grelha', 'if False:')
+    ns = dict(vars(pratos))
+    exec(src, ns)
+    return ns["_" + novo]
+
+
+_frito = _derivar_tilapia("peixe_frito", (.22, .038, .092), {
+    "pronto": ("#A8601C", "#D99A3E", "#EDC277", "#B06A22", "#7A4314", "#F3E6CC", "#3A241A")}, sem_grelha=True)
+_inteiro = _derivar_tilapia("peixe_inteiro", (.22, .038, .092), {
+    "inteiro": ("#5F7C8A", "#B9CCD2", "#EEE6DE", "#9FB3BA", "#6E8790", "#F6EEDF", "#2B2A30")})
+
+
+def peixe_frito_cru(): _frito("cru")
+def peixe_frito_pronto(): _frito("pronto")
+def peixe_frito_queimado(): _frito("queimado")
+def peixe_inteiro(): _inteiro("inteiro")
+
+
+PONTOS = {"cru": 0, "pronto": 1, "queimado": 2}
+
+
+def tubo_arco(j, pts, raios, cores, lados=8, achata=1.0):
+    """Tubo por pontos com raio e cor por ponto, fechado nas pontas (camarão, linguiça)."""
+    pts = np.array(pts, float)
+    P, C, F = [], [], []
+    for i, (p, r) in enumerate(zip(pts, raios)):
+        t = pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]
+        t /= np.linalg.norm(t)
+        u = np.cross(t, [0, 1.0, 0]) if abs(t[1]) < .9 else np.cross(t, [1.0, 0, 0])
+        u /= np.linalg.norm(u)
+        v = np.cross(u, t)
+        for a in np.arange(lados) * 2 * np.pi / lados:
+            P.append(p + r * (np.cos(a) * u + achata * np.sin(a) * v))
+            C.append(linear(cores[i]) if isinstance(cores[i], str) else cores[i])
+    n = len(pts)
+    F = [(k * lados + i, k * lados + (i + 1) % lados, (k + 1) * lados + (i + 1) % lados, (k + 1) * lados + i) for k in range(n - 1) for i in range(lados)]
+    F += [tuple(range(lados))[::-1], tuple(range((n - 1) * lados, n * lados))]
+    j.poe(P, F, np.array(C))
+
+
+def arco_camarao(n=9, comp=.09, curva=1.6):
+    t = np.linspace(0, 1, n)
+    a = t * curva
+    R = comp / curva
+    return np.stack([-R * np.cos(a) + R, np.zeros(n) + .0, R * np.sin(a)], 1) - [comp * .35, 0, comp * .25], t
+
+
+def camarao_limpo(j, pos, Rm, s=1.0, ponto=1):
+    cor = [("#E9A99A", "#F3D0C4"), ("#EE6232", "#FFB08A"), ("#3A2722", "#5B3E33")][ponto]
+    pts, t = arco_camarao(9, .075 * s, 2.2)
+    raios = [(.0035 + .0095 * np.sin(np.pi * min(1, (1 - u) * 1.15)) ** .6) * s for u in t]
+    cores = [mistura(cor[1], cor[0], .5 + .5 * np.cos(u * 28)) for u in t]
+    jj = Junta()
+    tubo_arco(jj, pts, raios, cores, lados=8, achata=.85)
+    P = np.concatenate(jj.P) @ np.asarray(Rm).T + pos
+    j.poe(P, jj.F, np.concatenate(jj.C))
+    rabo = np.array([[.0, 0, 0], [-.012, 0, .010], [-.016, 0, -.004], [-.004, 0, -.012]]) * s
+    q = rabo @ giro(0, 40, 0).T + pts[-1] + [0, 0, 0]
+    j.poe(q @ np.asarray(Rm).T + pos, [(0, 1, 2), (0, 2, 3)], cor[0] if ponto != 1 else "#E2553A", dois_lados=True)
+
+
+def camarao_casca():
+    m = comida("camarao_casca", alcance=.02, sombra=.5)
+    L = .13
+    segs = [(-.020, .030, .0150), (.010, .040, .0140), (.040, .062, .0122), (.062, .082, .0102), (.082, .100, .0082)]
+    m.pivo("corpo", (0, 0, 0))
+    for k, (x0, x1, r) in enumerate(segs):
+        xs = np.linspace(x0, x1, 3)
+        arco = lambda x: (x, .016 + .010 * np.sin(np.pi * (x + .04) / .17), 0)
+        j = Junta()
+        tubo_arco(j, [arco(x) for x in xs], [r * .82] * 3, ["#F4D9CC", "#F0CFC0", "#F4D9CC"], lados=8, achata=.85)
+        j.solta(m, "atlas", no="corpo", lim=70)
+        if k == 0:
+            continue
+        no = f"casca_{k}"
+        c = np.array(arco((x0 + x1) / 2))
+        m.pivo(no, c)
+        j = Junta()
+        tubo_arco(j, [arco(x) for x in np.linspace(x0 - .003, x1 + .003, 3)], [r, r * 1.03, r * .97], ["#C9734E", "#E39A72", "#C9734E"], lados=8, achata=.85)
+        j.solta(m, "atlas", no=no, lim=70)
+    rabo = [(.098, 0), (.118, -.013), (.128, -.008), (.124, 0), (.128, .008), (.118, .013)]
+    m.prisma("atlas", rabo, .004, (0, .016, 0), ch=.001, seg=1, no="corpo", cor="#D65A3A")
+    m.pivo("cabeca", (-.020, .02, 0))
+    j = Junta()
+    tubo_arco(j, [(-.020, .018, 0), (-.035, .020, 0), (-.048, .019, 0), (-.056, .016, 0)], [.0165, .016, .012, .004], ["#C76A48", "#E08A62", "#E39A72", "#C76A48"], lados=9, achata=.8)
+    j.solta(m, "atlas", no="cabeca", lim=70)
+    for z in (-.008, .008):
+        m.torno("atlas", [(.0028, 0), (.0024, .002), (0, .0026)], (-.044, .028, z), lados=6, no="cabeca", cor="#1E1A1A")
+        m.tubo("atlas", [(-.054, .020, z * .5), (-.064, .025, z * 2.0), (-.072, .023, z * 3.5)], .0009, lados=4, no="cabeca", cor="#B85A3A")
+    for i in range(4):
+        for z in (-.007, .007):
+            m.tubo("atlas", [(-.030 - .006 * i, .006, z), (-.032 - .006 * i, -.0, z * 1.8)], .0008, lados=4, no="cabeca", cor="#C76A48")
+    T = np.concatenate([p["P"] for p in m.pecas])
+    c = np.array([(T[:, 0].min() + T[:, 0].max()) / 2, T[:, 1].min(), 0])
+    f = .13 / (T[:, 0].max() - T[:, 0].min())
+    for p in m.pecas:
+        p["P"] = (p["P"] - c) * f
+    for k in m.pivos:
+        m.pivos[k] = (m.pivos[k] - c) * f
+    return m.exportar()
+
+
+def _monte(id, w, h, d, seed, base_cor):
+    m = comida(id, alcance=.02, sombra=.55)
+    dm = Domo(w, h, d, p=1.8, q=.7, seed=seed)
+    j = Junta()
+    P, F = dm.malha(16, (1, .85, .55))
+    j.poe(P, F, base_cor)
+    return m, dm, j, np.random.default_rng(seed)
+
+
+def camarao_alho_monte():
+    m, d, j, r = _monte("camarao_alho_monte", .08, .02, .07, 11, "#E7A57E")
+    for k, (rho, t) in enumerate(d.espalha(9, .9, 2, .5)):
+        camarao_limpo(j, d.ponto(rho, t) + [0, .004, 0], alinha(d.normal(rho, t), r.uniform(0, 6.28)), s=.42, ponto=1)
+    for rho, t in d.espalha(16, .97, 5, .5):
+        P, F = bola(.0034, .0022, .003, 5, 1)
+        j.poe(P, F, ["#F2D38A", "#D9A64A"][r.integers(2)], d.ponto(rho, t) + [0, .006, 0])
+    for rho, t in d.espalha(10, .9, 8, .5):
+        P, F = bola(.003, .0008, .0016, 4, 1)
+        j.poe(P, F, "#3F7A2C", d.ponto(rho, t) + [0, .0085, 0], alinha(d.normal(rho, t), r.uniform(0, 6.28)))
+    j.solta(m, lim=70)
+    ajusta(m, .085, .034, .074).exportar()
+
+
+def linguica_acebolada_monte():
+    m, d, j, r = _monte("linguica_acebolada_monte", .08, .018, .07, 12, "#8E4A2C")
+    for k, (rho, t) in enumerate(d.espalha(13, .92, 3, .5)):
+        P, F = bola(.0095, .0045, .0095, 9, 2)
+        P = np.array(P)
+        cor = np.array([mistura("#E7B9A0", "#A3492B", suave(.55, 1.0, np.hypot(p[0], p[2]) / .0095 + abs(p[1]) / .0045 * .4)) for p in P])
+        j.poe(P, F, cor, d.ponto(rho, t) + [0, .005, 0], alinha(d.normal(rho, t) + r.normal(0, .25, 3), 0))
+    for k, (rho, t) in enumerate(d.espalha(14, .95, 6, .5)):
+        a = np.linspace(0, np.pi * r.uniform(.9, 1.3), 6)
+        pts = [(.009 * np.cos(x), 0, .009 * np.sin(x)) for x in a]
+        jj = Junta()
+        tubo_arco(jj, pts, [.0016] * 6, ["#F2E0B8"] * 3 + ["#C9935A"] * 3, lados=5)
+        P = np.concatenate(jj.P) @ alinha(d.normal(rho, t), r.uniform(0, 6.28)).T + d.ponto(rho, t) + [0, .009, 0]
+        j.poe(P, jj.F, np.concatenate(jj.C))
+    j.solta(m, lim=70)
+    ajusta(m, .085, .03, .074).exportar()
+
+
+def carne_sol_bloco():
+    m = comida("carne_sol_bloco", alcance=.02, sombra=.5)
+    m.caixa("atlas", (.11, .032, .07), base=(0, 0, 0), ch=.009, seg=2, topo=(.94, .92), cor=lambda L: mistura("#7A2E24", "#B5574A", .5 + .5 * np.sin(L[:, 0] * 160 + L[:, 2] * 70)) * 1.0, lim=60)
+    m.caixa("atlas", (.104, .006, .064), base=(0, .0315, 0), ch=.004, seg=1, topo=(.95, .93), cor=lambda L: mistura("#F1E4D6", "#D9B5A0", .5 + .5 * np.sin(L[:, 0] * 300) * np.sin(L[:, 2] * 260)))
+    m.caixa("atlas", (.11, .010, .072), base=(0, .010, 0), ch=.004, seg=1, cor="#F2E5D2", fora=("y+", "y-"))
+    return m.exportar()
+
+
+def carne_sol_monte():
+    m, d, j, r = _monte("carne_sol_monte", .08, .02, .07, 13, "#6B3524")
+    for k, (rho, t) in enumerate(d.espalha(16, .94, 4, .5)):
+        a, b, c = r.uniform(.008, .011), .0055, r.uniform(.006, .008)
+        P = [(x * a, y * b, z * c) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]
+        F = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+        j.poe(P, F, ["#8A3F28", "#A55234", "#6E2F1F"][k % 3], d.ponto(rho, t) + [0, .005, 0], giro(r.uniform(-30, 30), r.uniform(0, 360), r.uniform(-30, 30)))
+    for rho, t in d.espalha(10, .9, 9, .5):
+        a = np.linspace(0, np.pi, 5)
+        jj = Junta()
+        tubo_arco(jj, [(.008 * np.cos(x), 0, .008 * np.sin(x)) for x in a], [.0015] * 5, ["#F4E6C4"] * 5, lados=5)
+        P = np.concatenate(jj.P) @ alinha(d.normal(rho, t), r.uniform(0, 6.28)).T + d.ponto(rho, t) + [0, .010, 0]
+        j.poe(P, jj.F, np.concatenate(jj.C))
+    j.solta(m, lim=60)
+    ajusta(m, .085, .032, .074).exportar()
+
+
+def mandioca_frita_monte():
+    m, d, j, r = _monte("mandioca_frita_monte", .085, .02, .075, 14, "#D9A24E")
+    for k in range(11):
+        L = r.uniform(.05, .068)
+        a, b = r.uniform(.0075, .0095), r.uniform(.006, .008)
+        P = [(x * L / 2, y * b, z * a) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]
+        F = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+        cor = np.array([mistura("#F3D08A", "#C8832F", .5 + .5 * np.sign(p[1]) * .6) for p in P])
+        h = .006 + .007 * (k // 4)
+        j.poe(P, F, cor, (r.uniform(-.018, .018), h, r.uniform(-.02, .02)), giro(r.uniform(-12, 12), r.uniform(0, 180), r.uniform(-10, 10)))
+    j.solta(m, lim=35)
+    ajusta(m, .09, .032, .078).exportar()
+
+
+def farofa_peixe_monte():
+    m, d, j, r = _monte("farofa_peixe_monte", .077, .027, .067, 15, "#C89448")
+    for k, (rho, t) in enumerate(d.espalha(66, .99, 2, .43)):
+        e = k % 9
+        if e == 2:
+            P, F = bola(.0045, .0026, .0034, 5, 1); c = "#F3EAD8"
+        elif e == 5:
+            P, F = bola(.0034, .0012, .0020, 4, 1); c = "#3F7A2C"
+        elif e == 7:
+            P, F = bola(.0030, .0020, .0030, 4, 1); c = "#D64B2E"
+        else:
+            s = r.uniform(.0021, .0036)
+            P, F = bola(s * 1.15, s, s, 4, 1); c = ["#E0B466", "#D29A46", "#EBC982"][r.integers(3)]
+        j.poe(P, F, c, d.ponto(rho, t), alinha(d.normal(rho, t), r.uniform(0, 6.28)))
+    j.solta(m, lim=60)
+    ajusta(m, .08, .03, .07).exportar()
+
+
+def palito(m, L=.20, r=.0022):
+    m.cilindro("atlas", r, L, (-L / 2, .012, 0), eixo="x", lados=6, ch=.0008, seg=1, cor="#E2C38E", r2=r * .6)
+
+
+def queijo_espeto(ponto):
+    m = comida("queijo_espeto_" + ponto, alcance=.02, sombra=.5)
+    k = PONTOS[ponto]
+    palito(m)
+    face = ["#F6EBC8", "#D9963A", "#3E2C22"][k]
+    lado = ["#F1E2B6", "#F3D893", "#5A3E2C"][k]
+    m.caixa("atlas", (.075, .022, .024), (.02, .012, 0), ch=.004, seg=1, cor=lambda L: mistura(lado, face, suave(.006, .011, np.abs(L[:, 1]))), lim=60)
+    if k == 1:
+        for x in (-.005, .012, .029, .046):
+            for y in (-1, 1):
+                m.caixa("atlas", (.004, .001, .024), (x, .012 + y * .0111, 0), ch=0, rot=(0, 30, 0), cor="#9A5A1E", fora=("y-" if y > 0 else "y+",))
+    return m.exportar()
+
+
+def queijo_espeto_cru(): queijo_espeto("cru")
+def queijo_espeto_pronto(): queijo_espeto("pronto")
+def queijo_espeto_queimado(): queijo_espeto("queimado")
+
+
+def camarao_espeto(ponto):
+    m = comida("camarao_espeto_" + ponto, alcance=.02, sombra=.5)
+    palito(m)
+    j = Junta()
+    for i in range(4):
+        camarao_limpo(j, (-.05 + .034 * i, .006, .004), giro(0, 90, 0), s=.62, ponto=PONTOS[ponto])
+    j.solta(m, lim=70)
+    return m.exportar()
+
+
+def camarao_espeto_cru(): camarao_espeto("cru")
+def camarao_espeto_pronto(): camarao_espeto("pronto")
+def camarao_espeto_queimado(): camarao_espeto("queimado")
+
+
+def isca_peixe(ponto):
+    m = comida("isca_peixe_" + ponto, alcance=.015, sombra=.5)
+    k = PONTOS[ponto]
+    c1, c2 = [("#F2E6DE", "#E8D3C6"), ("#F0B85A", "#C97C28"), ("#3A2A22", "#1E1714")][k]
+    r = np.random.default_rng(7)
+    P, F = bola(.035, .009, .012, 12, 4)
+    P = np.array(P) * (1 + (r.uniform(-.06, .06, (len(P), 1)) if k else 0))
+    cor = np.array([mistura(c1, c2, .5 + .5 * np.sin(p[0] * 300 + p[2] * 500)) for p in P])
+    m.malha("atlas", P, F, (0, .009, 0), cor=lambda L: cor, lim=70)
+    return m.exportar()
+
+
+def isca_peixe_cru(): isca_peixe("cru")
+def isca_peixe_pronto(): isca_peixe("pronto")
+def isca_peixe_queimado(): isca_peixe("queimado")
+
+
+def travessa_praia():
+    m = comida("travessa_praia", alcance=.03, sombra=.45, acab={"madeira": MADEIRA_PRAIA})
+    m.prisma("madeira", elipse(.30, .22, 30), .016, (0, 0, 0), ch=.006, seg=2)
+    m.prisma("madeira", elipse(.27, .19, 30), .006, (0, .014, 0), ch=.003, seg=1, tom=.9)
+    pts = [(.115 * np.cos(t) * (1 - .1 * np.sin(t * 2) ** 2), .075 * np.sin(t) * abs(np.cos(t / 2)) ** .3) for t in np.linspace(0, 2 * np.pi, 22, endpoint=False)]
+    m.prisma("atlas", pts, .0015, (0, .0205, 0), ch=0, cor=lambda L: mistura("#4E9A45", "#7FC160", suave(.0, .07, np.abs(L[:, 2]))))
+    m.caixa("atlas", (.22, .0012, .003), (0, .022, 0), ch=0, cor="#A9D68A")
+    return m.exportar()
+
+
+def copo(id, perfil):
+    m = comida(id, alcance=.02, sombra=.35, acab={"vidro": ("#E6F4F2", 0.0, .06, None)})
+    m.alfa["vidro"] = .28
+    fora = perfil
+    dentro = [(max(r - .0025, 0), y + .004) for r, y in perfil[::-1]]
+    m.torno("vidro", fora + dentro[1:] + [(0, perfil[0][1] + .006)], (0, 0, 0), lados=18, lim=80, faz_sombra=False)
+    return m.exportar()
+
+
+def copo_alto():
+    copo("copo_alto", [(0, 0), (.031, 0), (.033, .004), (.0375, .15)])
+
+
+def copo_tropical():
+    copo("copo_tropical", [(0, 0), (.030, 0), (.031, .006), (.010, .016), (.010, .040), (.026, .062), (.036, .095), (.030, .125), (.034, .15)])
+
+
+def coco_verde():
+    m = comida("coco_verde", alcance=.03, sombra=.5)
+    perf = [(0, 0), (.045, .006), (.075, .04), (.085, .09), (.075, .14), (.05, .175)]
+    m.torno("atlas", perf, (0, 0, 0), lados=16, lim=60, cor=lambda L: mistura("#5E9E3A", "#8CC34E", suave(0, .17, L[:, 1])))
+    m.pivo("tampa", (0, .175, 0))
+    m.torno("atlas", [(.05, .175), (.042, .19), (.02, .2), (0, .202)], (0, 0, 0), lados=16, no="tampa", cor="#9ACB5B")
+    m.torno("atlas", [(.043, .1755), (0, .1755)], (0, 0, 0), lados=16, no="tampa", cor="#F6F1E2", faz_sombra=False)
+    m.torno("atlas", [(.044, .1745), (0, .1745)], (0, 0, 0), lados=16, cor="#F6F1E2", faz_sombra=False)
+    return m.exportar()
+
+
+def gelo_cubo():
+    m = comida("gelo_cubo", alcance=.01, sombra=.2, acab={"vidro": ("#EAF7FB", 0.0, .1, None)})
+    m.alfa["vidro"] = .55
+    m.caixa("vidro", (.028, .028, .028), base=(0, 0, 0), ch=.005, seg=2, faz_sombra=False)
+    return m.exportar()
+
+
+def rodela(id, casca, gomo, miolo, r=.025):
+    m = comida(id, alcance=.01, sombra=.3)
+    m.cilindro("atlas", r, .006, (0, 0, 0), lados=20, ch=.0015, seg=1, cor=casca)
+    for k in range(9):
+        a = k * 2 * np.pi / 9
+        pts = [(0, 0)] + [(r * .86 * np.cos(a + d), r * .86 * np.sin(a + d)) for d in np.linspace(.05, 2 * np.pi / 9 - .05, 4)]
+        m.prisma("atlas", [(x * 1.0, z) for x, z in pts], .0008, (0, .006, 0), ch=0, cor=gomo, faz_sombra=False)
+    m.cilindro("atlas", r * .12, .0009, (0, .006, 0), lados=8, ch=0, cor=miolo, faz_sombra=False)
+    return m.exportar()
+
+
+def rodela_limao(): rodela("rodela_limao", "#6DB33F", "#CFE58A", "#F1F6D2")
+def rodela_laranja(): rodela("rodela_laranja", "#F28C28", "#FFB654", "#FFE6B0", r=.03)
+
+
+def cunha_abacaxi():
+    m = comida("cunha_abacaxi", alcance=.015, sombra=.4)
+    R, h, a = .05, .018, np.radians(50)
+    pts = [(0, 0)] + [(R * np.cos(t), R * np.sin(t)) for t in np.linspace(-a / 2, a / 2, 7)]
+
+    def cor(L):
+        rr = np.hypot(L[:, 0], L[:, 2]) / R
+        polpa = mistura("#FFE07A", "#F5C443", suave(0, .8, rr))
+        casca = mistura("#7A5A26", "#B08A3A", .5 + .5 * np.sin(L[:, 1] * 900))
+        k = suave(.86, .9, rr)[:, None]
+        return polpa * (1 - k) + casca * k
+    m.prisma("atlas", pts, h, (0, 0, 0), ch=.0015, seg=1, cor=cor)
+    return m.exportar()
+
+
+def guarda_chuvinha():
+    m = comida("guarda_chuvinha", alcance=.01, sombra=.3, acab={"papel": ("#FFFFFF", 0.0, .7, None)})
+    m.cilindro("atlas", .0012, .09, (0, 0, 0), lados=5, ch=0, cor="#E9D7B0")
+    n = 16
+    cor = lambda L: mistura(CORAL, SOL, (np.floor((np.arctan2(L[:, 2], L[:, 0]) + np.pi) / (2 * np.pi) * 8) % 2))
+    m.torno("papel", [(.032, .078), (.02, .087), (0, .093)], (0, 0, 0), lados=n, cor=cor, lim=30)
+    m.torno("papel", [(0, .0925), (.02, .0865), (.032, .0775)], (0, 0, 0), lados=n, cor=cor, lim=30)
+    return m.exportar()
+
+
+def hortela_ramo():
+    m = comida("hortela_ramo", alcance=.01, sombra=.3)
+    m.tubo("atlas", [(0, 0, 0), (0, .03, .003), (.002, .06, 0)], .0012, lados=5, cor="#5E8F3A")
+    j = Junta()
+    for k, (y, a) in enumerate(((.02, 0), (.02, 180), (.038, 90), (.038, 270), (.054, 30), (.054, 210), (.064, 120))):
+        s = 1 - k * .08
+        P = [(0, 0, 0)] + [(.011 * s * np.cos(t) + .011 * s, .002 * np.sin(t * 3), .0065 * s * np.sin(t)) for t in np.linspace(0, 2 * np.pi, 9, endpoint=False)]
+        F = [(0, 1 + (i + 1) % 9, 1 + i) for i in range(9)]
+        j.poe(P, F, "#4E9A3A" if k % 2 else "#69B24A", (0, y, 0), giro(0, a, 25), dois_lados=True)
+    j.solta(m, lim=60)
+    return m.exportar()
+
+
+def canudo_papel():
+    m = comida("canudo_papel", alcance=.01, sombra=.3)
+    m.cilindro("atlas", .003, .20, (0, 0, 0), lados=10, ch=0, cor=lambda L: mistura(CORAL, "#FFF6E8", (np.floor((L[:, 1] + np.arctan2(L[:, 2], L[:, 0]) * .006) / .012) % 2)), tampas=(False, False))
+    m.cilindro("atlas", .0024, .20, (0, 0, 0), lados=10, ch=0, cor="#F6E8DA", tampas=(False, False), vira=True)
+    return m.exportar()
+
+
+def coqueteleira():
+    m = comida("coqueteleira", alcance=.02, sombra=.4, acab={"metal": INOX})
+    m.torno("metal", [(0, 0), (.036, 0), (.038, .004), (.042, .14), (.040, .15)], (0, 0, 0), lados=20, lim=60)
+    m.pivo("tampa", (0, .15, 0))
+    m.torno("metal", [(.043, .148), (.043, .17), (.028, .20), (.016, .21), (.016, .225)], (0, 0, 0), lados=20, lim=60, no="tampa")
+    m.torno("metal", [(.019, .225), (.019, .24), (.012, .245), (0, .246)], (0, 0, 0), lados=16, lim=60, no="tampa", tom=1.05)
+    return m.exportar()
+
+
+def abacaxi():
+    m = comida("abacaxi", alcance=.03, sombra=.5)
+    perf = [(0, 0), (.04, .004), (.055, .03), (.06, .08), (.055, .13), (.04, .155), (.02, .162), (0, .163)]
+    m.torno("atlas", perf, (0, 0, 0), lados=16, lim=180, cor=lambda L: mistura("#B9792E", "#E9B14C", .5 + .5 * np.sin(L[:, 1] * 170 + np.arctan2(L[:, 2], L[:, 0]) * 8)))
+    j = Junta()
+    for k in range(14):
+        a = k * 2.4
+        L = .07 + .05 * (k % 5) / 4
+        inc = 15 + 25 * (k / 14)
+        P = [(-.007, 0, 0), (.007, 0, 0), (.0, L, 0)]
+        j.poe(P, [(0, 1, 2)], mistura("#3F8A3A", "#79B84E", (k % 3) / 2), (0, .155, 0), giro(0, np.degrees(a), 0) @ giro(inc, 0, 0), dois_lados=True)
+    j.solta(m, lim=60)
+    return m.exportar()
+
+
+def maracuja_metade():
+    m = comida("maracuja_metade", alcance=.015, sombra=.45)
+    r = .035
+    m.torno("atlas", [(0, 0), (r * .7, .004), (r, .022), (r * .98, .032), (r * .9, .034)], (0, 0, 0), lados=18, cor="#6B2A4E")
+    m.torno("atlas", [(r * .9, .034), (r * .84, .0345), (r * .82, .028), (0, .022)], (0, 0, 0), lados=18, cor="#F6E9C0")
+    j = Junta()
+    rng = np.random.default_rng(2)
+    for k in range(26):
+        rr, t = r * .72 * np.sqrt(rng.uniform()), rng.uniform(0, 6.28)
+        P, F = bola(.0033, .0026, .0033, 5, 1)
+        j.poe(P, F, "#2A1E14" if k % 2 else "#F2B233", (rr * np.cos(t), .027, rr * np.sin(t)))
+    j.solta(m, lim=60)
+    return m.exportar()
+
+
+COMIDAS = [camarao_casca, camarao_alho_monte, linguica_acebolada_monte, carne_sol_bloco, carne_sol_monte, mandioca_frita_monte, farofa_peixe_monte,
+           queijo_espeto_cru, queijo_espeto_pronto, queijo_espeto_queimado, camarao_espeto_cru, camarao_espeto_pronto, camarao_espeto_queimado,
+           isca_peixe_cru, isca_peixe_pronto, isca_peixe_queimado, peixe_frito_cru, peixe_frito_pronto, peixe_frito_queimado, peixe_inteiro,
+           travessa_praia, copo_alto, copo_tropical, coco_verde, gelo_cubo, rodela_limao, rodela_laranja, cunha_abacaxi, guarda_chuvinha,
+           hortela_ramo, canudo_papel, coqueteleira, abacaxi, maracuja_metade]
+
+
 ESTACOES = [fogareiro_praia, brasa_praia, tacho_praia, bar_praia, mesa_peixe, caixa_gelo_praia]
-TODOS = ESTACOES + QUIOSQUE
+TODOS = ESTACOES + QUIOSQUE + COMIDAS
 
 if __name__ == "__main__":
     for f in TODOS:
