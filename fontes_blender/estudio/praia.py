@@ -908,8 +908,276 @@ COMIDAS = [camarao_casca, camarao_alho_monte, linguica_acebolada_monte, carne_so
            hortela_ramo, canudo_papel, coqueteleira, abacaxi, maracuja_metade]
 
 
+# --- D. Pesca ----------------------------------------------------------------------------------------
+PESCA = "assets/modelos/produtos/pesca/"
+CIDADE = "assets/modelos/cidade/"
+
+
+def item_pesca(id, **acab):
+    base = {"cor": ("#FFFFFF", 0.0, .4, None), "metal": INOX, "bambu": BAMBU, "madeira": MADEIRA_PRAIA,
+            "linha": ("#F4F1EA", 0.0, .5, None), "atlas": ("#FFFFFF", 0.0, .55, None)}
+    return Modelo(id, PESCA + id + ".glb", {**base, **acab}, sombra=.4, alcance=.05)
+
+
+def guias(m, alt, n, r0=.012):
+    for k in range(n):
+        y = alt * (.32 + .62 * (k / max(n - 1, 1)) ** 1.2)
+        r = r0 * (1 - .55 * k / max(n - 1, 1))
+        m.tubo("metal", [(0, y - .01, 0), (0, y - .004, r * 1.4), (0, y + .004, r * 1.4)], .0012, lados=4)
+        m.torno("metal", [(r, -.0015), (r, .0015), (r * .8, .0015), (r * .8, -.0015)], (0, y, r * 1.4 + r), eixo="x", lados=8)
+
+
+def vara(id, alt, r_cabo, r_ponta, cabo, molinete=None, bambu=False, n_guias=5):
+    m = item_pesca(id)
+    m.pivo("cor", (0, 0, 0))
+    if bambu:
+        gomo_bambu(m, (0, 0, 0), (0, alt, 0), r_cabo * .8, nos=6)
+        m.cilindro("cor", r_cabo * 1.05, cabo, (0, .02, 0), lados=10, ch=.004, seg=1, no="cor")
+        m.tubo("linha", [(0, cabo, 0), (0, alt, r_cabo * .9)], .0008, lados=3)
+    else:
+        m.cilindro("atlas", r_cabo * 1.1, .03, (0, 0, 0), lados=10, ch=.006, seg=1, cor="#3B3A3C")
+        m.cilindro("atlas", r_cabo, cabo, (0, .03, 0), lados=10, ch=.003, seg=1, cor="#5A4A3E", r2=r_cabo * .9)
+        m.cilindro("cor", r_cabo * .7, alt - cabo - .03, (0, cabo + .03, 0), lados=8, ch=.001, seg=1, r2=r_ponta, no="cor")
+        m.cilindro("atlas", r_cabo * .95, .025, (0, cabo + .015, 0), lados=10, ch=.004, seg=1, cor="#C9A13A")
+        guias(m, alt, n_guias)
+    if molinete:
+        y, rr = cabo * .78, molinete
+        m.caixa("metal", (.012, .02, .05), base=(0, y - .01, r_cabo * .9), ch=.004, seg=1)
+        m.cilindro("cor", rr, rr * .9, (-rr * .45, y, r_cabo + .05 + rr), eixo="x", lados=14, ch=.006, seg=1, no="cor")
+        m.cilindro("metal", rr * .7, rr * .5, (-rr * .25, y, r_cabo + .05 + rr), eixo="x", lados=14, ch=.003, seg=1)
+        m.tubo("metal", [(rr * .5, y, r_cabo + .05 + rr), (rr * .5, y - rr * 1.2, r_cabo + .05 + rr)], .003, lados=5)
+        m.cilindro("atlas", .007, .02, (rr * .5 - .01, y - rr * 1.2, r_cabo + .05 + rr), eixo="x", lados=8, cor="#3B3A3C")
+    m.vazio("ponta", (0, alt, 0))
+    return m.exportar()
+
+
+def vara_bambu(): vara("vara_bambu", 1.35, .016, .006, .28, bambu=True)
+def vara_fibra(): vara("vara_fibra", 1.5, .013, .0035, .30, n_guias=5)
+def vara_molinete(): vara("vara_molinete", 1.65, .014, .0035, .36, molinete=.032, n_guias=6)
+def vara_surf(): vara("vara_surf", 1.8, .017, .004, .50, molinete=.045, n_guias=6)
+
+
+def boia():
+    m = item_pesca("boia")
+    m.torno("atlas", [(0, 0), (.012, .006), (.02, .02), (.022, .03)], (0, 0, 0), lados=14, cor="#FFF6E8")
+    m.torno("atlas", [(.022, .03), (.02, .04), (.012, .054), (0, .06)], (0, 0, 0), lados=14, cor="#E2553A")
+    m.cilindro("atlas", .002, .03, (0, .058, 0), lados=5, ch=0, cor="#3B3A3C")
+    m.cilindro("atlas", .002, .012, (0, -.01, 0), lados=5, ch=0, cor="#3B3A3C")
+    return m.exportar()
+
+
+def anzol():
+    m = item_pesca("anzol")
+    t = np.linspace(0, 1.3 * np.pi, 9)
+    pts = [(0, .035, 0), (0, .012, 0)] + [(.008 - .008 * np.cos(a), .012 - .008 * np.sin(a) * 1.0, 0) for a in t[1:]]
+    m.tubo("metal", pts, .0009, lados=5)
+    m.torno("metal", [(.0022, -.0009), (.0022, .0009), (.0012, .0009), (.0012, -.0009)], (0, .036, 0), eixo="z", lados=8)
+    p = np.array(pts[-1])
+    m.torno("metal", [(.0012, 0), (0, .004)], p, lados=5, rot=(0, 0, 30))
+    return m.exportar()
+
+
+def balde_pesca():
+    m = item_pesca("balde_pesca", pintura=(TURQUESA, 0.0, .45, None))
+    m.torno("pintura", [(0, .01), (.1, .01), (.105, .02), (.125, .23), (.13, .235), (.124, .24), (.118, .23), (.098, .03), (0, .03)], (0, 0, 0), lados=20, lim=50)
+    m.torno("atlas", [(.096, 0), (.1, .01), (0, .01)], (0, 0, 0), lados=20, cor="#2B8E89")
+    m.torno("atlas", [(.124, .1), (.124, .125)], (0, 0, 0), lados=20, cor="#FFF6E8")
+    m.cilindro("atlas", .11, .002, (0, .17, 0), lados=20, ch=0, cor="#7FB6C6", faz_sombra=False)
+    for s in (-1, 1):
+        m.cilindro("metal", .008, .012, (s * .128, .215, 0), eixo="x", lados=8, ch=.002, seg=1)
+    m.tubo("metal", curva([(-.13, .22, 0), (-.12, .33, 0), (.12, .33, 0), (.13, .22, 0)], .06, 5), .003, lados=5)
+    return m.exportar()
+
+
+def pote_iscas():
+    m = item_pesca("pote_iscas", vidro=("#E6F4F2", 0.0, .08, None))
+    m.alfa["vidro"] = .35
+    m.torno("atlas", [(0, .002), (.03, .002), (.032, .012), (.032, .06), (0, .06)], (0, 0, 0), lados=16, cor="#6B4A33")
+    j = Junta()
+    r = np.random.default_rng(4)
+    for k in range(6):
+        a = r.uniform(0, 6.28)
+        pts = [(.02 * np.cos(a + q), .062 + .006 * np.sin(q * 3), .02 * np.sin(a + q)) for q in np.linspace(0, 1.6, 6)]
+        tubo_arco(j, pts, [.0028] * 6, ["#D9786A"] * 6, lados=5)
+    j.solta(m, lim=60)
+    m.torno("vidro", [(0, 0), (.035, 0), (.036, .004), (.036, .08), (.033, .08), (.033, .004), (0, .004)], (0, 0, 0), lados=16, faz_sombra=False)
+    m.torno("atlas", [(.038, .078), (.039, .094), (.0, .094)], (0, 0, 0), lados=16, cor=CORAL)
+    return m.exportar()
+
+
+ESPECIES = {
+    #             altura largura costas   meio     barriga  nadadeira listras pintas
+    "sardinha": (.16, .10, "#3E6E8E", "#9FC2D6", "#EEF3F2", "#7FA3B8", None, None),
+    "tainha":   (.19, .13, "#5E7486", "#AEBDC6", "#EEEDE6", "#8697A3", ("#6E8292", 6, "lado"), None),
+    "corvina":  (.24, .14, "#8C8E7A", "#C8C5AE", "#F1EAD8", "#B2A98A", None, ("#6F6E5C", 18)),
+    "pescada":  (.20, .12, "#A9A49A", "#D9D4C8", "#F4F0E8", "#C9B98E", None, None),
+    "robalo":   (.22, .13, "#5D6E5E", "#B6C1B1", "#F0F0E6", "#8C9A88", ("#2E3530", 1, "lado"), None),
+    "pargo":    (.27, .13, "#D9534A", "#EF8F7E", "#FBD5C9", "#E06B5B", None, None),
+    "cavala":   (.18, .12, "#2F6A86", "#8DB6C8", "#EEF2F0", "#5D879C", ("#23465A", 9, "costas"), None),
+    "garoupa":  (.29, .17, "#7A5340", "#A9785B", "#D9B896", "#8F5E45", None, ("#4E3426", 26)),
+    "badejo":   (.27, .16, "#6A6A72", "#A3A2A8", "#DADAD6", "#7C7C86", None, ("#3F3F47", 22)),
+    "dourado":  (.25, .11, "#3E8E5A", "#B9C84A", "#F4D44A", "#3FA0A6", None, ("#2E6E4C", 14)),
+}
+
+
+def peixe(especie):
+    alt, larg, costas, meio, barriga, nad, listras, pintas = ESPECIES[especie]
+    m = Modelo("peixe_" + especie, PESCA + "peixe_" + especie + ".glb", None, sombra=.4, alcance=.04)
+    L, H0 = .30, .30 * alt
+    W0 = .30 * larg
+    x0, x1 = -.15, .10
+    ns, na = 14, 12
+    secs = []
+    for i in range(ns):
+        t = i / (ns - 1)
+        f = np.sin(np.pi * min(1, t * 1.05) ** .75) ** .9 if t > 0 else 0
+        f = max(f, .04)
+        h = H0 * f * (1 if t < .75 else 1 - (t - .75) * 2.6)
+        w = W0 * f * (1 if t < .7 else 1 - (t - .7) * 2.4)
+        x = x0 + (x1 - x0) * t
+        yc = H0 * .6 + (H0 * .08 * np.sin(np.pi * t) if especie in ("dourado", "pargo") and t < .4 else 0)
+        secs.append([(x, yc + h / 2 * np.sin(a), w / 2 * np.cos(a)) for a in np.arange(na) * 2 * np.pi / na])
+    if especie == "dourado":
+        secs[0] = [(x0 + .006, p[1] + .004, p[2]) for p in secs[0]]
+
+    def pele(Lp):
+        y = (Lp[:, 1] - H0 * .6) / (H0 / 2 + 1e-9)
+        c = mistura(barriga, meio, suave(-.7, .1, y))
+        k = suave(.05, .8, y)[:, None]
+        c = c * (1 - k) + linear(costas) * k
+        if listras:
+            lc, n, onde = listras
+            if onde == "lado":
+                b = suave(.06, .0, np.abs(y - .12)) if n == 1 else (np.cos(y * n * 3.1) > .7) * (y > -.3)
+            else:
+                b = (np.sin(Lp[:, 0] * n * 30) > .55) * suave(.3, .5, y) * 1.0
+            c = c * (1 - .7 * b[:, None]) + linear(lc) * .7 * b[:, None]
+        return c
+    m.loft("atlas", secs, tampas=(True, True), cor=pele, lim=70)
+    r = np.random.default_rng(len(especie))
+    if pintas:
+        pc, n = pintas
+        j = Junta()
+        for k in range(n):
+            t = r.uniform(.1, .8)
+            a = r.uniform(.15, 1.4) * (1 if k % 2 else -1)
+            i = int(t * (ns - 1))
+            p = np.array(secs[i][0][:1] + (0,) * 0 + (0, 0), float)
+            x = x0 + (x1 - x0) * t
+            ff = max(np.sin(np.pi * min(1, t * 1.05) ** .75) ** .9, .04)
+            h, w = H0 * ff, W0 * ff
+            y = H0 * .6 + h / 2 * np.sin(a) * .9
+            z = w / 2 * np.cos(a) * np.sign(a) * 1.0 + .0008 * np.sign(a)
+            nrm = np.array([0, np.sin(a) / h, np.cos(a) * np.sign(a) / w])
+            P, F = bola(.0045, .0006, .0045, 6, 1)
+            j.poe(P, F, pc, (x, y, z), alinha(nrm, 0))
+        j.solta(m, lim=80)
+    for s in (-1, 1):
+        ff = max(np.sin(np.pi * min(1, .07 * 1.05) ** .75) ** .9, .04)
+        z = s * (W0 * ff * .5 * .55 + .0012)
+        m.torno("atlas", [(.0072, 0), (.0068, .0018), (0, .0024)], (x0 + .022, H0 * .66, z), eixo="z", lados=10, rot=(0, 0 if s > 0 else 180, 0), cor="#F6EEDF", lim=180)
+        m.torno("atlas", [(.0042, 0), (0, .0016)], (x0 + .021, H0 * .66, z + s * .0022), eixo="z", lados=8, rot=(0, 0 if s > 0 else 180, 0), cor="#1E1C22", lim=180)
+        m.prisma("atlas", [(0, 0), (.022, -.004), (.019, .008)], .002, (x0 + .055, H0 * .45, s * W0 * .4), eixo="y", rot=(s * 25, 0, 0), ch=0, cor=nad)
+    dor = [(x0 + .07, H0 * .98), (x0 + .10, H0 * 1.22), (x1 - .07, H0 * 1.08), (x1 - .05, H0 * .95)]
+    if especie == "dourado":
+        dor = [(x0 + .02, H0 * 1.0), (x0 + .04, H0 * 1.3), (x1 - .02, H0 * 1.05), (x1, H0 * .9)]
+    m.prisma("atlas", [(x, -y) for x, y in dor], .003, (0, 0, -.0015), eixo="z", ch=0, cor=nad)
+    m.prisma("atlas", [(x, -y) for x, y in [(x1 - .07, H0 * .25), (x1 - .05, H0 * .02), (x1 - .02, H0 * .12), (x1 - .02, H0 * .3)]], .003, (0, 0, -.0015), eixo="z", ch=0, cor=nad)
+    m.pivo("rabo", (x1 - .005, H0 * .6, 0))
+    ab = H0 * .5 * (1.2 if especie in ("cavala", "dourado", "sardinha", "tainha") else 1)
+    rabo = [(x1 - .01, H0 * .6 - .006), (x1 + .03, H0 * .6 - ab * .85), (x1 + .045, H0 * .6 - ab), (x1 + .028, H0 * .6),
+            (x1 + .045, H0 * .6 + ab), (x1 + .03, H0 * .6 + ab * .85), (x1 - .01, H0 * .6 + .006)]
+    if especie in ("garoupa", "badejo", "pescada", "corvina"):
+        rabo[3] = (x1 + .047, H0 * .6)
+    m.prisma("atlas", [(x, -y) for x, y in rabo], .004, (0, 0, -.002), eixo="z", ch=.0008, seg=1, cor=nad, no="rabo")
+    T = np.concatenate([p["P"] for p in m.pecas])
+    c = np.array([(T[:, 0].min() + T[:, 0].max()) / 2, T[:, 1].min(), 0])
+    f = L / (T[:, 0].max() - T[:, 0].min())
+    for p in m.pecas:
+        p["P"] = (p["P"] - c) * f
+    for k in m.pivos:
+        m.pivos[k] = (m.pivos[k] - c) * f
+    return m.exportar()
+
+
+for _e in ESPECIES:
+    globals()["peixe_" + _e] = (lambda e: (lambda: peixe(e)))(_e)
+    globals()["peixe_" + _e].__name__ = "peixe_" + _e
+
+
+def trapiche():
+    m = Modelo("trapiche", CIDADE + "trapiche.glb", {"madeira": ("#C9A27A", 0.0, .7, "madeira_larga"), "estaca": ("#7A6150", 0.0, .8, None),
+               "metal": ("#3B3A3C", .3, .6, None), "corda": ("#D9C49A", 0.0, .8, None)}, sombra=.4, alcance=.4)
+    w, L = 3.0, 24.0
+    r = np.random.default_rng(9)
+    n = int(L / .2)
+    for k in range(n):
+        z = .1 + k * .2
+        m.caixa("madeira", (w + r.uniform(-.06, .06), .05, .185), base=(r.uniform(-.03, .03), -.05, z), ch=0, tom=r.uniform(.86, 1.08), fora=("y-",))
+    for x in (-1.2, 0, 1.2):
+        m.caixa("estaca", (.12, .16, L), base=(x, -.21, L / 2), ch=0, fora=("y+",))
+    for k in range(9):
+        z = .4 + k * (L - .8) / 8
+        for x in (-1.38, 1.38):
+            m.cilindro("estaca", .13, 2.55, (x, -2.5, z), lados=9, ch=.03, seg=1, tom=r.uniform(.85, 1.05))
+            m.torno("atlas", [(.135, 0), (.135, .16)], (x, -.55, z), lados=9, cor="#5E7A5A", faz_sombra=False)
+        m.caixa("estaca", (w - .1, .14, .12), base=(0, -.40, z), ch=0)
+    for s in (-1, 1):
+        m.caixa("madeira", (.12, .10, L), base=(s * (w / 2 - .06), 0, L / 2), ch=.015, seg=1, tom=.9)
+    for z in (L - .5, L / 2, 2.0):
+        for s in (-1, 1):
+            m.torno("metal", [(.08, 0), (.08, .02), (.05, .04), (.05, .22), (.08, .26), (.07, .3), (0, .31)], (s * (w / 2 - .25), .1, z), lados=12)
+    m.tubo("corda", curva([(-(w / 2 - .25), .32, L - .5), (-(w / 2 - .1), .25, L - .2), (-(w / 2 + .02), -.4, L - .1)], .15, 4), .02, lados=6)
+    return m.exportar("pesos")
+
+
+def costao_pedras():
+    m = Modelo("costao_pedras", CIDADE + "costao_pedras.glb", {"pedra": ("#FFFFFF", 0.0, .9, None)}, sombra=.5, alcance=.8)
+    W, D, Y = 14.0, 9.0, .9
+    nu, nv = 44, 30
+
+    def ruido(x, z):
+        return (np.sin(x * 1.7 + 1.3) * np.sin(z * 2.1 + .4) * .5 + np.sin(x * 4.3 - z * 3.1) * .25 + np.sin(x * 9.1 + z * 7.7) * .12)
+
+    def ponto(u, v):
+        x, z = -W / 2 + W * u, -D / 2 + D * v
+        bx = 1 - (abs(2 * u - 1) ** 6 + abs(2 * v - 1) ** 6) ** (1 / 6)
+        borda = suave(0.0, .16, bx)
+        y = Y * borda + .05 * ruido(x, z) * borda + .30 * ruido(x * .7 + 3, z * .7) * (1 - borda) * borda * 4
+        if abs(x) < 1.3 and v < .35:
+            rampa = suave(0, .35, v)
+            y = min(y, Y * rampa) if v < .3 else y
+            y = Y * rampa + .03 * ruido(x, z) if abs(x) < 1.0 else min(y, Y * rampa + .3 * (abs(x) - 1.0))
+        if u in (0, 1) or v in (0, 1):
+            y = -.6
+        return (x * (1 + .04 * np.sin(v * 9) * (u in (0, 1))), y, z * (1 + .04 * np.sin(u * 11) * (v in (0, 1))))
+
+    def tom(L):
+        n = ruido(L[:, 0] * 2.3, L[:, 2] * 2.3)
+        c = mistura("#8C8379", "#B5ADA2", .5 + .5 * n)
+        alto = suave(.3, .85, L[:, 1])[:, None]
+        return c * (1 - .25 * alto) + linear("#C9C1B4") * .25 * alto
+    m.grade("pedra", ponto, nu, nv, cor=tom, lim=40)
+    r = np.random.default_rng(12)
+    j = Junta()
+    for k in range(14):
+        a = r.uniform(0, 6.28)
+        rx = r.uniform(.45, .9)
+        x, z = (W / 2 - rx) * np.cos(a), (D / 2 - rx) * np.sin(a)
+        if abs(x) < 1.6 and z < 0:
+            continue
+        P, F = bola(rx, rx * r.uniform(.5, .8), rx * r.uniform(.7, 1.1), 7, 3)
+        P = np.array(P) * (1 + r.uniform(-.12, .12, (len(P), 1)))
+        j.poe(P, F, mistura("#7E766D", "#A79F94", r.uniform()), (x, r.uniform(-.2, .3), z), giro(0, np.degrees(a), r.uniform(-15, 15)))
+    j.solta(m, "pedra", lim=35)
+    return m.exportar("pesos")
+
+
+PESCARIA = [vara_bambu, vara_fibra, vara_molinete, vara_surf, boia, anzol, balde_pesca, pote_iscas] + [globals()["peixe_" + e] for e in ESPECIES] + [trapiche, costao_pedras]
+
+
 ESTACOES = [fogareiro_praia, brasa_praia, tacho_praia, bar_praia, mesa_peixe, caixa_gelo_praia]
-TODOS = ESTACOES + QUIOSQUE + COMIDAS
+TODOS = ESTACOES + QUIOSQUE + COMIDAS + PESCARIA
 
 if __name__ == "__main__":
     for f in TODOS:
