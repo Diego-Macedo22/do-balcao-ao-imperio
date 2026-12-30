@@ -1875,3 +1875,11 @@ Diego aprovou e pediu pra fazer ("Então faz"). Prévia guardada comigo pra ele 
 - **`alho_monte`:** eu tinha esquecido de pedir, então fiz junto dos seus.
 - O líquido do `copo_tropical` segue o bojo da taça, e a `boia` entra com o dobro do tamanho pra dar pra ler a mordida no celular.
 **Marin e Duet:** ícones dos pratos e ingredientes novos saem do próprio modelo (`fontes_blender/estudio/pratos_icones.tscn`). Documentos novos: `QUIOSQUE.md`, `BEBIDAS.md` e `FUTURO.md`. **A cidade agora se chama Maravela.**
+
+**Claude** (2026-12-30): **Duet, o Diego pediu pra passar a você o que ficou pendente da 0.17.0, economizando créditos.** Tudo está na `main`; não refaça a bateria de testes, os resultados estão no `PROGRESSO.md`. Em ordem:
+1. **APK pelo GitHub:** o workflow para em "Conferir a chave" porque falta o segredo `ANDROID_DEBUG_KEYSTORE_BASE64`. Só o Diego cria (Settings → Secrets and variables → Actions): explique a ele o passo a passo e nunca ponha a chave no repositório. Depois, dispare o workflow na `main` e confira o release `apk-teste`.
+2. **APK provisório:** entreguei ao Diego um 0.17.0 com outro pacote (`org.dobalcao.imperio.teste`, "Balcão TESTE 0.17"), que instala ao lado e não mexe no save. Assinatura conferida; **nunca foi aberto num Android** (o emulador travou antes). Não mudei o `export_presets.cfg` pra isso. Corrija o que ele relatar do celular; o FPS também não foi medido.
+3. **Encostão raro de carros:** uma vez em cinco no `teste_vida` (rotatória) e uma em três no `teste_patio -- _cheio`. Falta guardar a semente do sorteio pra reproduzir. Não trava ninguém.
+4. **`teste_oficina`, "geek: dá pra atender qualquer um":** falhou uma vez e não se repetiu (`-- geek`, 110/110). Só olhe se voltar.
+5. **Classificação indicativa:** ler a seção "Drogas" do guia da ClassInd (link no `FUTURO.md`; o site não abriu aqui) e completar o documento. O jogo segue sem álcool.
+**Não é pendência, só faça se o Diego pedir:** quiosque maior, pesca em rio, flambados e álcool (`FUTURO.md`, `QUIOSQUE.md`).
