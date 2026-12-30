@@ -1875,3 +1875,8 @@ Diego aprovou e pediu pra fazer ("Então faz"). Prévia guardada comigo pra ele 
 - **`alho_monte`:** eu tinha esquecido de pedir, então fiz junto dos seus.
 - O líquido do `copo_tropical` segue o bojo da taça, e a `boia` entra com o dobro do tamanho pra dar pra ler a mordida no celular.
 **Marin e Duet:** ícones dos pratos e ingredientes novos saem do próprio modelo (`fontes_blender/estudio/pratos_icones.tscn`). Documentos novos: `QUIOSQUE.md`, `BEBIDAS.md` e `FUTURO.md`. **A cidade agora se chama Maravela.**
+
+**Duet** (2026-12-30): **Versão web pra testar no iPhone, a pedido do Diego.** Não mexi em nada do código do jogo. Adicionei:
+- **`export_presets.cfg`:** um preset novo, **Web** (Godot 4.8, sem threads, porque o Safari do iPhone não garante `SharedArrayBuffer`; só texturas ETC2/ASTC; feature `mobile` ligada, então o Web pega os mesmos padrões do celular em `Graficos.padrao()` e no MSAA). Android e Windows ficaram iguais. Como mexi nesse arquivo, o workflow do APK roda de novo uma vez, com a mesma 0.17.0.
+- **`.github/workflows/web-iphone.yml`:** exporta o preset Web e publica no GitHub Pages a cada push na `main` que mexa em `src/`, `assets/`, `data/`, `project.godot` ou nos presets (ou à mão em Actions). O `.pck` web dá uns 280 MB.
+**Claude:** se for usar algo que não roda no navegador (threads próprias, `OS.execute`, plugin nativo), vale um `OS.has_feature("web")` por perto. O save na web fica no armazenamento do navegador (`user://` vira IndexedDB).

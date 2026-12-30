@@ -1,0 +1,66 @@
+name: Versão web (iPhone)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [export_presets.cfg, project.godot, "src/**", "assets/**", "data/**"]
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+env:
+  GODOT_VERSAO: "4.8"
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache do Godot
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSAO }}-stable-web
+
+      - name: Baixar o Godot e os modelos Web
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSAO}-stable"
+          destino="$HOME/.local/share/godot/export_templates/${GODOT_VERSAO}.stable"
+          mkdir -p ~/godot "$destino"
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" "$base/Godot_v${GODOT_VERSAO}-stable_linux.x86_64.zip"
+          unzip -q -o "$RUNNER_TEMP/godot.zip" -d ~/godot
+          curl -fsSL -o "$RUNNER_TEMP/modelos.tpz" "$base/Godot_v${GODOT_VERSAO}-stable_export_templates.tpz"
+          unzip -j -o "$RUNNER_TEMP/modelos.tpz" templates/web_nothreads_release.zip templates/web_nothreads_debug.zip templates/version.txt -d "$destino"
+          rm "$RUNNER_TEMP/godot.zip" "$RUNNER_TEMP/modelos.tpz"
+
+      - name: Importar o projeto
+        run: ~/godot/Godot_v${GODOT_VERSAO}-stable_linux.x86_64 --headless --import
+
+      - name: Exportar para Web
+        run: |
+          mkdir -p build/web
+          ~/godot/Godot_v${GODOT_VERSAO}-stable_linux.x86_64 --headless --export-release "Web" build/web/index.html
+          test -s build/web/index.pck
+          ls -la build/web
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+      - id: publicar
+        uses: actions/deploy-pages@v4
