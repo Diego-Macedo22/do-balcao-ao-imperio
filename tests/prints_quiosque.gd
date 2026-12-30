@@ -59,7 +59,7 @@ func _ready() -> void:
 		get_tree().quit()
 		return
 	for f in [["frente", Vector3(0.5, 2.2, 11.5), Vector3(0, 1.3, -1)], ["lado", Vector3(9.5, 3.2, 6.5), Vector3(-0.5, 0.6, 0.5)], ["cozinha", Vector3(-0.4, 1.9, 1.6), Vector3(0.8, 0.6, -3.2)],
-			["mar", Vector3(0.0, 1.8, -1.2), Vector3(0.6, 0.6, 9.0)], ["alto", Vector3(-7.0, 8.0, 10.0), Vector3(0.5, 0, 1.0)], ["equipe", Vector3(1.6, 1.5, -0.2), Vector3(0.4, 0.8, -3.4)]] + ([["praia", Vector3(-14, 5.5, 2.0), Vector3(-2, 0, 14.0)], ["orla", Vector3(0, 14, -26), Vector3(0, 0, 12)], ["pesca", Vector3(3.0, 1.9, 8.0), Vector3(8, 0.9, 16)], ["letreiro", Vector3(20, 2.0, -50), Vector3(22, 1.4, -30)], ["trapiche", Vector3(46, 2.6, 9), Vector3(50, 0.4, 24)], ["costao", Vector3(-42, 2.6, 10), Vector3(-48, 0.2, 22)]] if "cidade" in args else []):
+			["mar", Vector3(0.0, 1.8, -1.2), Vector3(0.6, 0.6, 9.0)], ["alto", Vector3(-7.0, 8.0, 10.0), Vector3(0.5, 0, 1.0)], ["equipe", Vector3(1.6, 1.5, -0.2), Vector3(0.4, 0.8, -3.4)]] + ([["praia", Vector3(-14, 5.5, 2.0), Vector3(-2, 0, 14.0)], ["orla", Vector3(0, 14, -26), Vector3(0, 0, 12)], ["pesca", Vector3(3.0, 1.9, 8.0), Vector3(8, 0.9, 16)], ["letreiro", Vector3(20, 2.0, -50), Vector3(22, 1.4, -30)], ["trapiche", Vector3(25, 3.2, 7), Vector3(31, 0.4, 26)], ["costao", Vector3(-42, 2.6, 10), Vector3(-48, 0.2, 22)]] if "cidade" in args else []):
 		if args.size() > 2 and args[-1] != "cidade" and not f[0] in args[-1]:
 			continue
 		_cam.global_position = l.to_global(f[1])

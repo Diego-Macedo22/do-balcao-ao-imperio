@@ -40,12 +40,12 @@ especies = {
 }
 # x, z na cidade; giro: pra onde se arremessa (0 = +Z da cidade)
 locais = {
-    T: dict(x=69.0, z=-89.0, nivel=1, quiosque=[6.6, 12.4]),
+    T: dict(x=69.0, z=-92.5, nivel=1, quiosque=[6.6, 12.4]),
     P: dict(x=54.0, z=-88.0, nivel=5, modelo="trapiche"),
     C: dict(x=132.0, z=-93.5, nivel=8, modelo="costao_pedras"),
 }
 json.dump({
-    "_doc": "Pesca (src/pesca/, gerado por fontes_dados/pesca.py). Alternativa ao fornecedor: dá trabalho, sai mais barato e o peixe fresco rende gorjeta. Rio fica pra depois: basta um local novo com espécies próprias (docs/QUIOSQUE.md).",
+    "_doc": "Pesca (src/pesca/, gerado por fontes_dados/pesca.py). Alternativa ao fornecedor: dá trabalho, sai mais barato e o peixe fresco rende gorjeta. Rio fica pra depois: basta um local novo com espécies próprias (QUIOSQUE.md).",
     "varas": varas, "iscas": iscas, "especies": especies, "locais": locais,
     "gelo": {"base": 4, "por_caixa": 12, "dias": 2}, "porcoes_por_kg": {"file_peixe": 2.6, "peixe_inteiro": 1.5}, "conserto": 0.25, "gorjeta_fresco": 1.2,
     "atividades": {"pescar": {"cat": "mundo", "xp": 7}, "limpar_peixe": {"cat": "producao", "xp": 5}},

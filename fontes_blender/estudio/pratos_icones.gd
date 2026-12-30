@@ -36,9 +36,12 @@ func _ready() -> void:
 			no = MaquinaBebida.copo(nome.trim_prefix("copo:"))
 			nome = Bebidas.icone(nome.trim_prefix("copo:"))
 		elif nome.ends_with(".glb"):  # qualquer modelo: sai com o nome do arquivo
-			no = (load("res://" + nome) as PackedScene).instantiate()
-			nome = nome.get_file().get_basename()
+			var partes := nome.split("=")  # "coco_verde=assets/....glb" escolhe o nome
+			no = (load("res://" + partes[-1]) as PackedScene).instantiate()
+			nome = partes[0] if partes.size() > 1 else nome.get_file().get_basename()
 		else:
+			if not Dados.ramo(Jogo.ramo)["cardapio"].has(id):
+				Jogo.ramo = "quiosque"
 			no = TelaReceitas.prato_pronto(id)
 		vp.add_child(no)
 		var caixa := AABB()

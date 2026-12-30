@@ -58,6 +58,7 @@ e_laranja = {"m": "rodela_laranja", "p": [0.034, 0.142, 0], "g": 90}
 e_abacaxi = {"m": "cunha_abacaxi", "p": [0.034, 0.138, 0]}
 e_hort = {"m": "hortela_ramo", "p": [-0.012, 0.132, 0.010]}
 e_guarda = {"m": "guarda_chuvinha", "p": [-0.020, 0.120, -0.014], "g": 25}
+e_canudo_t = {"m": "canudo_papel", "p": [0.004, 0.052, -0.006], "g": 9}  # na taça, acima da haste
 e_canudo = {"m": "canudo_papel", "p": [0.006, 0.02, -0.018], "g": 10}
 
 receitas = {
@@ -104,7 +105,7 @@ receitas = {
         {"polvilhar": {"ing": "farinha_mandioca", "cor": "#EBCB7A", "grao": 0.003, "raio": 0.07, "y": 0.05, "cena": [{"m": "peixe_inteiro", "p": [0, 0, 0]}], "modelo": "tigela_farinha", "txt": "peixe"},
          "fritar": {"n": 1, "modelo": "peixe_frito", "tempo": 5.2, "margem": 2.6, "vira": 1, "raio": 0, "oleo": "#D9A03A", "txt": "peixe"}},
         ["vinagrete", "limao"], {"vinagrete": [-0.06, 0.055, 0.014, 0], "limao": [0.07, 0.055, 0.03, 20]}, modelos={"limao": "limao_metade"}),
-    # --- bar: cada drink é uma combinação própria. `alcool` já existe no dado e está sempre falso (docs/FUTURO.md)
+    # --- bar: cada drink é uma combinação própria. `alcool` já existe no dado e está sempre falso (FUTURO.md)
     "agua_de_coco": drink(["coco_verde"], 12, 5, ["coco"], "#EAF5E4", "#EAF5E4", {"coco": {"txt": "gelado"}}, [], copo="coco_aberto"),
     "limonada_hortela": drink(["limao", "hortela", "gelo", "agua_gas"], 14, 5, ["macerar", "decorar"], "#CFE39A", "#EEF6D2",
         {"macerar": {"itens": ["limao", "hortela"], "cor": "#A9C96B", "batidas": 6, "txt": "limao"}}, [e_limao, e_hort, e_canudo]),
@@ -116,7 +117,7 @@ receitas = {
         {"bater": {"itens": ["laranja", "gelo"], "cor": "#F7A823", "segundos": 4.0, "ritmo": 2.0, "txt": "laranja"}, "camadas_copo": {"ing": "xarope_acerola", "copo": "copo_tropical", "cor": "#E2453A", "cor2": "#F7A823", "txt": "sol"}},
         [e_laranja, e_guarda], copo="copo_tropical", nivel=2),
     "brisa_maravela": drink(["leite_coco_praia", "abacaxi", "gelo"], 22, 4, ["bater", "decorar"], "#FBF3DC", "#FFE9A8",
-        {"bater": {"itens": ["leite_coco_praia", "abacaxi", "gelo"], "cor": "#FBF3DC", "segundos": 6.0, "ritmo": 3.0, "txt": "brisa"}}, [e_abacaxi, e_guarda, e_canudo], copo="copo_tropical", nivel=3),
+        {"bater": {"itens": ["leite_coco_praia", "abacaxi", "gelo"], "cor": "#FBF3DC", "segundos": 6.0, "ritmo": 3.0, "txt": "brisa"}}, [e_abacaxi, e_guarda, e_canudo_t], copo="copo_tropical", nivel=3),
 }
 
 R = {"ramos": ["quiosque"]}

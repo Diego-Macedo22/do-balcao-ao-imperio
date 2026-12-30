@@ -450,6 +450,19 @@ func _praia() -> void:
 		quantos[h] = vida.praia.gente.size()
 	print("     ", tem, " ", quantos)
 	checar(tem[11.0].size() >= 6 and quantos[11.0] <= int(vida.nivel()["praia"]) + 5, "de dia a praia tem de tudo um pouco (%d pessoas)" % quantos[11.0])
+	# cadeira, guarda-sol e gente sentada: tudo olha pro mar (-Z da cidade), em todas as cenas da areia
+	var de_costas := 0
+	var sentados := 0
+	for a in vida.praia.ancoras:
+		if a["tipo"] in ["guarda_sol", "familia", "casal"] and a["cena"] == "":
+			vida.praia._montar(a, a["tipo"])
+			for p in vida.praia._dono:
+				if vida.praia._dono[p] == a and p.pose in [Pessoa.SENTADA, Pessoa.RECLINADA]:
+					sentados += 1
+					de_costas += int(cos(p.giro) < 0.7)
+	checar(sentados > 20 and de_costas == 0, "quem senta na areia olha pro mar (%d sentados, %d de costas)" % [sentados, de_costas])
+	checar(Cidade.lugar_do_item({"tipo": "guarda_sol", "x": 0, "y": 0, "z": 0}).basis.z.z < -0.99, "o conjunto de guarda-sol do cenário vira pro mar")
+	vida.praia.limpar()
 	checar(tem[17.5].has("casal") and not tem[17.5].has("guarda_sol"), "no pôr do sol, casais olhando o mar")
 	checar(tem[19.9].has("luau") and not tem[19.9].has("mar") and quantos[19.9] < quantos[11.0], "de noite, luau e pouca gente (%d)" % quantos[19.9])
 	var juntos := 0

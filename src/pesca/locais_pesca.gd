@@ -3,12 +3,20 @@ extends Node3D
 ## Onde se pesca: a beira do mar, o trapiche e o costão (data/pesca.json → locais, em metros da cidade). Sem a cidade, só o
 ## ponto ao lado do quiosque. Cada um é um PontoToque com uma placa; o +Z do nó olha pro mar.
 
+const AGUA := -0.1  # altura do mar na cidade (cidade2_chao.glb, malha "mar")
 const VISTA := 140.0
 
 var loja: Loja
+var _placas: Array[Label3D] = []
+
+
+func _traduzir() -> void:
+	for l in _placas:
+		l.text = Dados.t("pesca_placa")
 
 
 func montar(p_loja: Loja) -> LocaisPesca:
+	Dados.idioma_mudou.connect(_traduzir)  # método, não função solta: some junto com o nó
 	name = "LocaisPesca"
 	loja = p_loja
 	if loja.cidade != null:
@@ -40,7 +48,7 @@ func _ponto(no: Node3D, id: String, l: Dictionary) -> void:
 	var alvo := Node3D.new()  # de onde se arremessa (o `movel` do minijogo)
 	alvo.name = "Alvo"
 	alvo.position = onde
-	alvo.set_meta("agua", -0.28 - onde.y)
+	alvo.set_meta("agua", (AGUA - no.position.y - onde.y) if loja.cidade != null else 0.03)
 	no.add_child(alvo)
 	var placa := Node3D.new()
 	placa.position = onde + Vector3(1.0, 0, -2.4)  # atrás de quem pesca, fora da vista do mar
@@ -58,9 +66,8 @@ func _ponto(no: Node3D, id: String, l: Dictionary) -> void:
 	letra.position = Vector3(0, 1.15, -0.05)
 	letra.rotation.y = PI  # lida por quem vem da areia
 	placa.add_child(letra)
-	var escrever := func(): letra.text = Dados.t("pesca_placa")
-	escrever.call()
-	Dados.idioma_mudou.connect(escrever)
+	letra.text = Dados.t("pesca_placa")
+	_placas.append(letra)
 	PontoToque.criar(placa, Vector3(1.1, 1.7, 0.6), Vector3(0, 0.85, 0),
 		func(): return Dados.t("acao_pescar", {"l": Dados.t("local_" + id)}),
 		func(_j: Jogador): loja.abrir_tela(TelaPesca.nova(id, alvo)))

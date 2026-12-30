@@ -23,7 +23,7 @@ static func alcool_liberado() -> bool:
 	return bool(Dados.bebidas.get("alcool_liberado", false))
 
 
-## Drink com álcool fica fora do jogo enquanto "alcool_liberado" for falso (docs/BEBIDAS.md).
+## Drink com álcool fica fora do jogo enquanto "alcool_liberado" for falso (BEBIDAS.md).
 static func liberada(sabor: String) -> bool:
 	return existe(sabor) and (str(dados(sabor).get("alcool", "sem")) == "sem" or alcool_liberado())
 

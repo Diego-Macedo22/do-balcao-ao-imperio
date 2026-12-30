@@ -346,6 +346,7 @@ func _especial() -> void:
 	var q := loja.caixa.get_node_or_null("QuadroEspecial") as QuadroEspecial
 	checar(q != null and q.visible and q._nomes[0].text == "Torre do Balcão", "o quadro do balcão mostra o nome")
 	var ch := 0
+	loja._rng.seed = 20261230  # sorteio repetível: com 60 fregueses ao acaso a conta oscila
 	for i in 60:
 		var c := await _cliente_novo()
 		ch += int(c != null and c.pedido.receita == EspecialDaCasa.ID)

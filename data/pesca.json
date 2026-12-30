@@ -1,5 +1,5 @@
 {
- "_doc": "Pesca (src/pesca/, gerado por fontes_dados/pesca.py). Alternativa ao fornecedor: dá trabalho, sai mais barato e o peixe fresco rende gorjeta. Rio fica pra depois: basta um local novo com espécies próprias (docs/QUIOSQUE.md).",
+ "_doc": "Pesca (src/pesca/, gerado por fontes_dados/pesca.py). Alternativa ao fornecedor: dá trabalho, sai mais barato e o peixe fresco rende gorjeta. Rio fica pra depois: basta um local novo com espécies próprias (QUIOSQUE.md).",
  "varas": {
   "bambu": {
    "modelo": "vara_bambu",
@@ -347,7 +347,7 @@
  "locais": {
   "beira": {
    "x": 69.0,
-   "z": -89.0,
+   "z": -92.5,
    "nivel": 1,
    "quiosque": [
     6.6,

@@ -901,7 +901,27 @@ def maracuja_metade():
     return m.exportar()
 
 
-COMIDAS = [camarao_casca, camarao_alho_monte, linguica_acebolada_monte, carne_sol_bloco, carne_sol_monte, mandioca_frita_monte, farofa_peixe_monte,
+def alho_monte():
+    """Cabeça de alho e três dentes soltos."""
+    m = comida("alho_monte", alcance=.012, sombra=.45)
+    n = 16
+    j = Junta()
+    perfil = [(0, .004), (.017, .001), (.024, .010), (.022, .021), (.012, .029), (.005, .034), (.0035, .046)]
+    P = [(r * (1 + .10 * abs(np.cos(k * np.pi / n * 4)) * (r > .01)) * np.cos(2 * np.pi * k / n), y, r * (1 + .10 * abs(np.cos(k * np.pi / n * 4)) * (r > .01)) * np.sin(2 * np.pi * k / n)) for r, y in perfil for k in range(n)]
+    F = [(a * n + k, (a + 1) * n + k, (a + 1) * n + (k + 1) % n, a * n + (k + 1) % n) for a in range(len(perfil) - 1) for k in range(n)]
+    F.append(tuple((len(perfil) - 1) * n + k for k in range(n))[::-1])
+    L = np.array(P)
+    j.poe(P, F, mistura("#F7F0E4", "#D9B7C6", .5 * (np.arange(len(L)) % 2) * (L[:, 1] > .005) * (L[:, 1] < .03)))
+    for k, (x, z, a) in enumerate(((.034, .012, 20), (.030, -.016, -50), (-.012, .034, 100))):
+        P, F = bola(.0125, .0075, .0065, 9, 5)
+        P = np.array(P) * [[1, 1, 1]]
+        P[:, 2] *= 1 - .45 * np.clip(P[:, 0] / .0125, 0, 1)
+        j.poe(P, F, "#FBF4E6" if k % 2 else "#F1DFD2", (x, .0072, z), giro(0, a, 0))
+    j.solta(m, lim=50)
+    return m.exportar()
+
+
+COMIDAS = [alho_monte, camarao_casca, camarao_alho_monte, linguica_acebolada_monte, carne_sol_bloco, carne_sol_monte, mandioca_frita_monte, farofa_peixe_monte,
            queijo_espeto_cru, queijo_espeto_pronto, queijo_espeto_queimado, camarao_espeto_cru, camarao_espeto_pronto, camarao_espeto_queimado,
            isca_peixe_cru, isca_peixe_pronto, isca_peixe_queimado, peixe_frito_cru, peixe_frito_pronto, peixe_frito_queimado, peixe_inteiro,
            travessa_praia, copo_alto, copo_tropical, coco_verde, gelo_cubo, rodela_limao, rodela_laranja, cunha_abacaxi, guarda_chuvinha,

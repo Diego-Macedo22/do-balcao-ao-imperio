@@ -1,7 +1,7 @@
 class_name Drinks
 extends RefCounted
 ## O que os drinks do bar têm de desenho próprio: o líquido em duas cores ("liq:#cima:#baixo") e o vidro. As receitas estão em
-## data/quiosque.json, feitas na mesma EstacaoChef dos pratos: um drink novo é só dado (docs/BEBIDAS.md).
+## data/quiosque.json, feitas na mesma EstacaoChef dos pratos: um drink novo é só dado (BEBIDAS.md).
 
 const PLACEHOLDER := ["copo_alto", "copo_tropical", "coco_aberto", "coco_verde", "coqueteleira", "canudo_papel", "rodela_limao", "rodela_laranja", "gelo_cubo", "guarda_chuvinha", "hortela_ramo", "cunha_abacaxi"]
 
