@@ -182,7 +182,7 @@ func _embala(p: Dictionary, oficio: float, rng: RandomNumberGenerator) -> void:
 	Correio.embalar(p, str(p["tam"]), p["fragil"] and certo, "bom", str(p["destino"]))
 	if p.has("duvida"):
 		Correio.conferida(p, rng.randf() < 0.6 + 0.4 * oficio)
-	Correio.por(p, "gaiola", str(p["destino"]))
+	Correio.por(p, "gaiola" if not Correio.gigante(p) else "van", str(p["destino"]))
 
 
 ## Quem entrou só pela papelaria: escolhe da prateleira e paga.

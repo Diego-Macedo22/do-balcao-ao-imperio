@@ -1,7 +1,7 @@
 extends Node
 ## Fotos da empresa de correios.
 ## xvfb-run -a godot --fixed-fps 60 --rendering-method gl_compatibility res://tests/prints_correios.tscn -- pasta parte[,parte]
-## Partes: salao, minis, cliente, equipe, van, entrega, app, moveis, portes, mesa, carga
+## Partes: salao, minis, cliente, equipe, van, entrega, app, moveis, portes, mesa, carga, especiais, rastreio
 
 var pasta := "/tmp"
 var loja: LojaCorreios
@@ -210,6 +210,80 @@ func _carga() -> void:
 	m.soltar()
 	await quadros(30)
 	await foto("mini_carga2")
+
+
+## As encomendas especiais: na loja e nos trabalhos delas.
+func _especiais() -> void:
+	Jogo.nivel = 8
+	Jogo.xp = Jogo.xp_do_nivel(8)
+	var i := 0
+	for c in ["caracol", "sorvete", "tapete", "mala"]:
+		for pronto in [false, true]:
+			var p := Correio.receber(Correio.sortear(loja._rng, c, "serra"))
+			if pronto:
+				Correio.embalar(p, p["tam"], false, "bom", "serra")
+			Correio.por(p, "chao", "", Vector3(-1.2 + 1.15 * (i / 2), 0, 3.4 + 0.75 * (i % 2)))
+			i += 1
+	await quadros(40)
+	_olhar(Vector3(0.6, 1.9, 6.3), Vector3(0.5, 0.0, 3.5), 50.0)
+	await foto("especiais")
+	_soltar_camera()
+	for q in [["furos", "caracol"], ["gelo", "sorvete"], ["lacre", "mala"], ["carimbo", "tapete"], ["pesar", "tapete"], ["medir", "mala"]]:
+		var t := TelaCorreio.new()
+		t.loja = loja
+		t.movel = loja.com_papel("embalar")[0] if not q[0] in TelaCorreio.DO_BALCAO else loja.balcao_de(null).palco_movel()
+		t.pacote = Correio.sortear(loja._rng, q[1], "serra")
+		t.passos = [q[0]]
+		t.ao_fim = func(_f: Dictionary, _n: Array): pass
+		loja.abrir_tela(t)
+		await quadros(50)
+		var m := t.palco.mini
+		if m is MiniFuros:
+			for k in 3:
+				if not m.gesto().is_empty():
+					m.ponta = m.gesto()[0]
+					m.apertar()
+				await quadros(20)
+		elif m is MiniGelo:
+			for k in 2:
+				m.ponta = m.gesto()[0]
+				m.apertar()
+				m.ponta = m.gesto()[1]
+				m.soltar()
+			await quadros(20)
+		elif m is MiniLacre:
+			for k in 40:
+				m.apertado = true
+				m.andar(0.045)
+			m.apertado = false
+			m.soltar()
+			await quadros(40)
+		await foto("mini_%s_%s" % q)
+		t.fechar()
+		await quadros(40)
+
+
+func _rastreio() -> void:
+	Jogo.nivel = 8
+	Jogo.xp = Jogo.xp_do_nivel(8)
+	for k in 5:
+		var p := Correio.receber(Correio.sortear(loja._rng, "", ["serra", "capital"][k % 2]))
+		Correio.embalar(p, p["tam"], p["fragil"], "bom", p["destino"])
+		Correio.por(p, "van", p["destino"])
+	Correio.despachar()
+	loja.proximo_motivo = "rastrear"
+	loja._novo_cliente()
+	var c := loja.clientes[-1] as ClienteCorreios
+	for k in 1500:
+		if c.estado == "caixa" and c.chegou():
+			break
+		await quadros(1)
+	loja.rastrear(c)
+	await quadros(30)
+	var t := loja._tela_aberta as TelaRastreio
+	t._abrir_ficha(c.pacote)
+	await quadros(20)
+	await foto("rastreio")
 
 
 func _cliente() -> void:

@@ -92,8 +92,16 @@ func comecar() -> void:
 	_sombra.visible = false
 	add_child(_sombra)
 	_escolher_blocos()
-	for i in blocos.size():
-		_montar_bloco(blocos[i], i)
+	var total := -0.022
+	for b in blocos:
+		total += b.t.x * CASA * NA_FILA + 0.022
+	var de := -total / 2.0
+	var aperta := minf(1.06 / total, 1.0)
+	for b in blocos:
+		var larga := b.t.x * CASA * NA_FILA
+		b.casa = centro() + Vector3((de + larga / 2.0) * aperta, 0.012, 0.30)
+		de += larga + 0.022
+		_montar_bloco(b)
 
 
 func _desenho(t: Vector3, p: Vector3, cor: Color, prioridade: int) -> void:
@@ -161,7 +169,9 @@ func _tentar(ordem: Array, i: int, alturas: PackedInt32Array) -> bool:
 		return false
 	var b: Bloco = ordem[i]
 	for c in range(COLUNAS - b.t.x, -1, -1):
-		var l := alturas[c] if b.t.x == 1 else maxi(alturas[c], alturas[c + 1])
+		var l := 0
+		for x in b.t.x:
+			l = maxi(l, alturas[c + x])
 		if l + b.t.y > LINHAS:
 			continue
 		b.pos = Vector2i(c, l)
@@ -185,10 +195,12 @@ func _tentar(ordem: Array, i: int, alturas: PackedInt32Array) -> bool:
 
 
 static func tamanho_de(p: Dictionary) -> Vector2i:
+	if Correio.gigante(p):
+		return Vector2i(4, 1)
 	return TAM[p["caixa"] if str(p.get("caixa", "")) != "" else p["tam"]]
 
 
-func _montar_bloco(b: Bloco, i: int) -> void:
+func _montar_bloco(b: Bloco) -> void:
 	b.no = Node3D.new()
 	add_child(b.no)
 	var t := Vector3(b.t.x * CASA - 0.006, 0.02, b.t.y * CASA - 0.006)
@@ -213,8 +225,6 @@ func _montar_bloco(b: Bloco, i: int) -> void:
 	b.aviso = marca(MiniEtiqueta._quadro(Vector3(t.x + 0.012, 0.018, t.z + 0.012)), Color("#E2574C"), 4)
 	b.aviso.visible = false
 	b.no.add_child(b.aviso)
-	var n := blocos.size()
-	b.casa = centro() + Vector3((i - (n - 1) / 2.0) * minf(0.118, 1.08 / n), 0.012, 0.30)
 	b.no.position = b.casa
 	b.no.scale = Vector3.ONE * NA_FILA
 

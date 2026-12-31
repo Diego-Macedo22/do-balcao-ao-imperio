@@ -265,6 +265,8 @@ func _embalou() -> void:
 		selo = str(Correio.rotas().pick_random())
 	var n := "bom" if certo else "torto"
 	Correio.embalar(_pac, str(_pac["tam"]) if str(_pac["caixa"]) == "" else str(_pac["caixa"]), bool(_pac["fragil"]), n, selo)
+	if Correio.especial(_pac) == "gelado":
+		_pac["gelo"] = 1.0 if certo else 0.5
 	if _pac.has("duvida"):
 		Correio.conferida(_pac, not _erra(0.6))
 	_pac.erase("voltou")
@@ -274,7 +276,7 @@ func _embalou() -> void:
 	var linha: MapaEsteiras.Trecho = loja.rede.entrada_da_mesa(_mesa) if is_instance_valid(_mesa) else null
 	if is_instance_valid(_mesa):
 		_mesa.remove_meta("quem")
-	if linha != null:  # a mesa tem esteira do lado: a caixa vai sozinha e quem embala fica embalando
+	if linha != null and not Correio.gigante(_pac):  # a mesa tem esteira do lado: a caixa vai sozinha e quem embala fica embalando
 		loja.rede.por(_pac, linha, 0.0, _mesa.to_global(Vector3(0, 0.8, 0)))
 		_mesa = null
 		_terminou("guardar")
@@ -301,7 +303,7 @@ func _levar_pra_casa() -> void:
 				_por_no_chao())
 		return
 	var g: GaiolaDestino = loja.gaiola_de(str(_pac["selo"]))
-	if g == null or g.cabe() <= 0:
+	if g == null or g.cabe() <= 0 or Correio.gigante(_pac):
 		g = null
 		if loja.van.parada() and Correio.cabe_na_van() > 0:  # rota sem gaiola: direto pra van
 			estado = "levando_van"

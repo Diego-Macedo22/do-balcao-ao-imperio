@@ -35,6 +35,8 @@ func acao(j: Jogador) -> String:
 	if j.segura("pacote"):
 		if tipo() == "passagem":
 			return ""
+		if Correio.gigante(Correio.pacote(j.segurando["id"])):
+			return "!" + Dados.t("cor_gigante_esteira")
 		return Dados.t("cor_acao_por_esteira") if _tem_lugar(j) else "!" + Dados.t("cor_esteira_cheia")
 	if not j.mao_vazia():
 		return ""
@@ -126,7 +128,7 @@ func _meio() -> Array:
 
 
 func aceita_arremesso(item: Dictionary) -> bool:
-	return str(item.get("tipo", "")) == "pacote" and not Correio.pacote(item.get("id", 0)).is_empty() and not _meio().is_empty()
+	return str(item.get("tipo", "")) == "pacote" and not Correio.pacote(item.get("id", 0)).is_empty() and not Correio.gigante(Correio.pacote(item["id"])) and not _meio().is_empty()
 
 
 func ponto_de_encaixe(_item: Dictionary) -> Vector3:

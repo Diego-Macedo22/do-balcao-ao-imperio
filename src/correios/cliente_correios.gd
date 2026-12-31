@@ -1,6 +1,7 @@
 class_name ClienteCorreios
 extends ClienteVarejo
-## Quem vem pelo correio: traz uma coisa pra mandar (nos braços, e depois em cima do balcão) ou vem buscar uma encomenda pelo código.
+## Quem vem pelo correio: traz uma coisa pra mandar (nos braços, e depois em cima do balcão), vem buscar uma encomenda pelo código ou
+## vem saber por onde anda o que mandou.
 
 var motivo := "enviar"
 var pacote: Dictionary = {}
@@ -50,9 +51,14 @@ func _process(delta: float) -> void:
 
 
 func pergunta() -> String:
+	if motivo == "rastrear":
+		return Dados.t("cor_fala_rastrear_%d" % (1 + numero % 3), {"o": Correio.conteudo(pacote).to_lower(), "c": Correio.codigo(pacote)})
 	if motivo == "retirar":
 		return Dados.t("cor_fala_buscar_%d" % (1 + numero % 2), {"c": Correio.codigo(pacote)})
 	var t := Dados.t("cor_fala_enviar_%d" % (1 + numero % 3), {"o": Correio.conteudo(pacote).to_lower(), "d": Correio.nome_destino(pacote["destino"])})
+	var esp := Correio.especial(pacote)
+	if esp != "":
+		return Dados.t("cor_fala_" + esp, {"d": Correio.nome_destino(pacote["destino"])})
 	return t + (" " + Dados.t("cor_fala_fragil") if pacote["fragil"] else "") + (" " + Dados.t("cor_fala_expresso") if pacote["expresso"] else "")
 
 
@@ -86,6 +92,8 @@ func acao(j: Jogador) -> String:
 		return ""
 	if motivo == "enviar":
 		return Dados.t("cor_acao_receber", {"o": Correio.conteudo(pacote)}) if j.mao_vazia() else ""
+	if motivo == "rastrear":
+		return Dados.t("cor_acao_rastrear", {"c": Correio.codigo(pacote)}) if j.mao_vazia() else ""
 	if j.segura("pacote"):
 		return Dados.t("cor_acao_entregar", {"c": Correio.codigo(Correio.pacote(j.segurando["id"]))})
 	return Dados.t("cor_acao_codigo", {"c": Correio.codigo(pacote)}) if j.mao_vazia() else ""
@@ -96,6 +104,8 @@ func interagir(j: Jogador) -> void:
 		return
 	if motivo == "enviar":
 		loja.receber_pacote(self)
+	elif motivo == "rastrear":
+		loja.rastrear(self)
 	elif j.segura("pacote"):
 		if int(j.segurando["id"]) == int(pacote["id"]):
 			j.esvaziar_mao()
@@ -112,6 +122,9 @@ func interagir(j: Jogador) -> void:
 
 ## Pesado e medido: paga o frete e o pacote passa pro lado de dentro. `capricho`: 0 a 1.
 func pagar(capricho := 0.5) -> void:
+	if motivo == "rastrear":  # atendente
+		informado(true, capricho)
+		return
 	if motivo != "enviar":
 		return
 	var p := Correio.receber(pacote)
@@ -124,6 +137,19 @@ func pagar(capricho := 0.5) -> void:
 	if is_instance_valid(b):
 		loja.mostrar_peso(b, float(p["peso"]))
 	_despedir(capricho, Correio.resumo(p) + " · R$ " + Dados.reais(valor))
+
+
+## Soube (ou não) por onde anda o pacote. Verdade ruim é melhor que mentira boa: quem ouve que ainda está aqui cobra, e dá pra resolver
+## mandando hoje.
+func informado(verdade: bool, capricho := 0.7) -> void:
+	var onde := Correio.pe(pacote)
+	if not verdade:
+		_notas.append(2.0)
+	elif onde == "loja":
+		pacote["cobrado"] = true
+		capricho *= 0.6
+	_despedir(capricho, Dados.t("cor_rastreou", {"c": Correio.codigo(pacote)}))
+	falar(Dados.t("cor_fala_rastreio_" + (onde if verdade else "mentira")), 3.5, "feliz" if verdade and onde != "loja" else ("" if verdade else "bravo"))
 
 
 ## A encomenda certa na mão dele.
@@ -186,4 +212,4 @@ func _exit_tree() -> void:
 func _atualizar_textos(delta: float) -> void:
 	super(delta)
 	if _tempo_fala <= 0.0 and estado == "caixa":
-		_balao.text = "🔎 " + Correio.codigo(pacote) if motivo == "retirar" else "📦 %s → %s" % [Correio.conteudo(pacote), Correio.nome_destino(pacote["destino"])]
+		_balao.text = "📍 " + Correio.codigo(pacote) if motivo == "rastrear" else "🔎 " + Correio.codigo(pacote) if motivo == "retirar" else "📦 %s → %s" % [Correio.conteudo(pacote), Correio.nome_destino(pacote["destino"])]

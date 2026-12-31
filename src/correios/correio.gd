@@ -18,6 +18,7 @@ const NA_MAO := ["mao", "braco"]
 const TAMANHOS := ["p", "m", "g"]
 const MEDIDAS := {"p": Vector3(0.26, 0.18, 0.22), "m": Vector3(0.36, 0.26, 0.30), "g": Vector3(0.48, 0.36, 0.40)}
 const PAPELAO := Color("#C99A63")
+const ISOPOR := Color("#F1F6F8")
 const RENDE := {"bolha": 5, "fita": 10}  # quantos pacotes um rolo embala
 
 static var _cfg := {}
@@ -91,6 +92,34 @@ static func nivel(item: Dictionary) -> int:
 ## Trabalho que só aparece com a loja mais rodada: "etiqueta", "protecao", "rastrear", "carga".
 static func liberado(trabalho: String) -> bool:
 	return Jogo.nivel_aqui() >= nivel(cfg()["trabalhos"][trabalho])
+
+
+# --- Encomendas especiais -----------------------------------------------------------------------------
+
+## "vivo" (furos na caixa, foge se dormir aqui solto), "gelado" (isopor e gelo, derrete), "gigante" (só cabe na van), "diplomatico" (não se
+## abre nem se encaixota: lacre) ou "" pra encomenda comum.
+static func especial(p: Dictionary) -> String:
+	return str((cfg()["conteudos"].get(str(p.get("cont", "")), {}) as Dictionary).get("especial", ""))
+
+
+static func gigante(p: Dictionary) -> bool:
+	return especial(p) == "gigante"
+
+
+## Viaja como veio, sem caixa em volta.
+static func sem_caixa(p: Dictionary) -> bool:
+	return especial(p) in ["gigante", "diplomatico"]
+
+
+## O que o freguês traz: quase sempre coisa comum; de vez em quando, uma especial das que a casa já aceita.
+static func _o_que_vem(rng: RandomNumberGenerator, comum := false) -> String:
+	var cs: Dictionary = cfg()["conteudos"]
+	var normais := cs.keys().filter(func(c): return not cs[c].has("especial"))
+	if not comum and rng.randf() < num("especial", 0.0):
+		var especiais := cs.keys().filter(func(c): return cs[c].has("especial") and liberado(cs[c]["especial"]))
+		if not especiais.is_empty():
+			return especiais[rng.randi() % especiais.size()]
+	return normais[rng.randi() % normais.size()]
 
 
 static func motivo(item: Dictionary) -> String:
@@ -275,17 +304,19 @@ static func _sorteia_destino(rng: RandomNumberGenerator) -> String:
 
 
 ## O que um freguês traz pra despachar (ainda não entrou na lista: só depois de receber).
-static func sortear(rng: RandomNumberGenerator, cont := "", dest := "") -> Dictionary:
+static func sortear(rng: RandomNumberGenerator, cont := "", dest := "", comum := false) -> Dictionary:
 	var cs: Dictionary = cfg()["conteudos"]
 	var qualquer := cont == ""
 	if not cs.has(cont):
-		cont = str(cs.keys()[rng.randi() % cs.size()])
+		cont = _o_que_vem(rng, comum)
 	var c: Dictionary = cs[cont]
 	var p := {"cont": cont, "tam": str(c["tam"]), "peso": snappedf(rng.randf_range(float(c["peso"][0]), float(c["peso"][1])), 0.1), "fragil": bool(c["fragil"]),
 		"expresso": rng.randf() < 0.22, "destino": dest if destinos().has(dest) else _sorteia_destino(rng), "etapa": "recebido", "caixa": "", "bolha": false,
 		"fita": "", "selo": "", "onde": "cliente", "lugar": "", "nota": 0.0}
+	if especial(p) in ["vivo", "gelado", "diplomatico"]:
+		p["expresso"] = true
 	p["preco"] = preco(p)
-	if qualquer and liberado("etiqueta") and rng.randf() < num("duvida", 0.3):
+	if qualquer and especial(p) != "diplomatico" and liberado("etiqueta") and rng.randf() < num("duvida", 0.3):
 		p["duvida"] = true
 		if rng.randf() < num("duvida_erra", 0.65):
 			p["erro"] = ["cidade", "cep", "num", "nome"][mini(rng.randi() % 4, 1 + int(estado().get("conferidos", 0)) / 3)]  # os primeiros são os fáceis de ver
@@ -296,7 +327,7 @@ static func sortear(rng: RandomNumberGenerator, cont := "", dest := "") -> Dicti
 static func preco(p: Dictionary) -> float:
 	var t: Dictionary = cfg()["tarifa"]
 	var v := (float(t["base"]) + float(t["por_kg"]) * float(p["peso"])) * float(destino(p["destino"])["mult"]) * (float(t["expresso"]) if p["expresso"] else 1.0)
-	return snappedf(v * Jogo.preco_mult, 0.5)
+	return snappedf(v * float((cfg()["conteudos"].get(str(p.get("cont", "")), {}) as Dictionary).get("extra", 1.0)) * Jogo.preco_mult, 0.5)
 
 
 ## Pagou: o pacote ganha número e passa a ser responsabilidade da casa.
@@ -313,7 +344,7 @@ static func receber(p: Dictionary) -> Dictionary:
 
 ## Encomenda que chegou de fora pra alguém da cidade vir buscar.
 static func chegar(rng: RandomNumberGenerator) -> Dictionary:
-	var p := receber(sortear(rng))
+	var p := receber(sortear(rng, "", "", true))
 	p.merge({"etapa": "chegada", "caixa": p["tam"], "bolha": p["fragil"], "fita": "bom", "selo": "bairro", "destino": "bairro", "preco": 0.0, "prazo": dia() + int(num("guarda_dias", 5))}, true)
 	hoje("recebidos", -1)
 	for k in ["duvida", "erro"]:
@@ -349,8 +380,11 @@ static func quantos_tem(prod: String) -> int:
 ## Fecha e carimba. `caixa`: p/m/g; `fita`: nota do lacre; `selo`: o destino carimbado (pode ser o errado!).
 ## `enchimento`: "bolha" (do estoque), "papel" ou "flocos" (comprados por punhado); `protege`: 0 a 1.
 static func embalar(p: Dictionary, caixa: String, bolha: bool, fita: String, selo: String, enchimento := "bolha", protege := 1.0) -> void:
-	if str(p["caixa"]) == "":  # o que voltou por endereço errado já está na caixa: só leva carimbo novo
-		gastar_material("caixa_" + caixa)
+	if str(p["caixa"]) == "" and not sem_caixa(p):  # o que voltou por endereço errado já está na caixa: só leva carimbo novo
+		if especial(p) == "gelado":
+			Jogo.gastar(minf(num("isopor", 2.0), maxf(Jogo.dinheiro, 0.0)), "compras")
+		else:
+			gastar_material("caixa_" + caixa)
 		gastar_material("fita")
 		if bolha and enchimento == "bolha":
 			gastar_material("bolha")
@@ -370,7 +404,15 @@ static func na_van() -> int:
 
 ## Em lugares; com o peso no limite, não cabe mais nada.
 static func cabe_na_van() -> int:
-	return int(veiculo()["cabe"]) - na_van() if peso_na_van() < float(veiculo().get("kg", 9999.0)) else 0
+	return maxi(int(veiculo()["cabe"]) - lugares_na_van(), 0) if peso_na_van() < float(veiculo().get("kg", 9999.0)) else 0
+
+
+## O gigante ocupa por três.
+static func lugares_na_van() -> int:
+	var n := 0
+	for p in em("van"):
+		n += int(num("ocupa_gigante", 3)) if gigante(p) else 1
+	return n
 
 
 static func peso_na_van() -> float:
@@ -418,7 +460,9 @@ static func despachar(em_ordem := false) -> int:
 static func _viajar(p: Dictionary, rota: String) -> void:
 	Progressao.serviu("rota_" + rota)
 	por(p, "viagem", rota)
-	for k in ["voltou", "porque"]:
+	if p.has("cobrado"):  # o dono veio perguntar e ele saiu no mesmo dia
+		p["nota"] = clampf(float(p["nota"]) + 0.4, 1.0, 5.0)
+	for k in ["voltou", "porque", "cobrado"]:
 		p.erase(k)
 	p["etapa"] = "viagem"
 	p["chega"] = dia() + int(destino(rota)["dias"]) - (1 if p["expresso"] and int(destino(rota)["dias"]) > 1 else 0)
@@ -444,19 +488,22 @@ static func devolver(p: Dictionary, porque: String) -> void:
 		p["etapa"] = "pronto"
 
 
-## Como esse pacote se sai na viagem: "ok", "quebrou" ou "voltou".
+## Como esse pacote se sai na viagem: "ok", "quebrou", "derreteu" ou "voltou".
 static func fim_da_viagem(p: Dictionary, rng: RandomNumberGenerator) -> String:
 	if porque_volta(p) != "":
-		return "voltou"
+		return "voltou" if especial(p) != "gelado" else "derreteu"  # sorvete não aguenta passear
 	var risco := 0.0
 	if p["fragil"]:
 		risco += 0.65 * (1.0 - (float(p.get("protege", 1.0)) if p["bolha"] else 0.0))
 	if p.get("caiu", false) and p["fragil"]:
 		risco += 0.2
-	risco += {"torto": 0.22, "": 0.3}.get(str(p["fita"]), 0.0)
+	if especial(p) == "gelado":
+		risco += 0.6 * (1.0 - float(p.get("gelo", 1.0)))
+	if not sem_caixa(p):
+		risco += {"torto": 0.22, "": 0.3}.get(str(p["fita"]), 0.0)
 	if rng.randf() < risco:
-		return "quebrou"
-	return "voltou" if not p.has("tentou") and liberado("rastrear") and rng.randf() < num("ausente", 0.0) else "ok"
+		return "quebrou" if especial(p) != "gelado" else "derreteu"
+	return "voltou" if not p.has("tentou") and especial(p) != "gelado" and liberado("rastrear") and rng.randf() < num("ausente", 0.0) else "ok"
 
 
 ## Fim do dia: quem chegou, chegou; quem voltou, voltou; quem ficou parado além do prazo reclama. Devolve quanto saiu do caixa.
@@ -472,7 +519,10 @@ static func virar_dia(rng: RandomNumberGenerator, saudar := true) -> float:
 		if p["etapa"] == "viagem":
 			if dia() < int(p["chega"]):
 				continue
-			match fim_da_viagem(p, rng):
+			var fim := fim_da_viagem(p, rng)
+			if fim != "voltou":
+				anotar(p, fim)
+			match fim:
 				"ok":
 					if saudar:
 						Acontecimentos.registrar("pacote_entregue", {"cont": p["cont"], "destino": p["destino"], "cod": codigo(p)})
@@ -481,11 +531,11 @@ static func virar_dia(rng: RandomNumberGenerator, saudar := true) -> float:
 							Jogo.reputacao = minf(Jogo.reputacao + 0.03, 5.0)
 					nov.append(["ok", p["cont"], p["destino"]])
 					tirar(p)
-				"quebrou":
+				"quebrou", "derreteu":
 					devolve += float(p["preco"]) + num("multa")
 					Jogo.penalizar_reputacao(0.06)
 					Acontecimentos.registrar("pacote_perdido", {"cont": p["cont"], "destino": p["destino"], "como": "quebrou"})
-					nov.append(["quebrou", p["cont"], p["destino"]])
+					nov.append([fim, p["cont"], p["destino"]])
 					tirar(p)
 				"voltou":  # vem na van da manhã, com faixa de devolvido e o motivo escrito: cada um se conserta de um jeito
 					var porque := porque_volta(p)
@@ -499,6 +549,21 @@ static func virar_dia(rng: RandomNumberGenerator, saudar := true) -> float:
 					devolver(p, porque)
 					por(p, "chao", "", lugar_na_calcada(em("chao").size()))
 			continue
+		if p.has("cobrado"):  # prometeu pro dono e não mandou
+			p.erase("cobrado")
+			Jogo.penalizar_reputacao(0.03)
+			nov.append(["cobrado", p["cont"], p["destino"]])
+		var noite := passar_a_noite(p)
+		if noite != "":
+			nov.append([noite, p["cont"], p["destino"]])
+			if noite == "fugiu":  # sem caixa não fica em gaiola nem van: está na calçada, a caminho
+				por(p, "chao", "", lugar_na_calcada(em("chao").size()))
+			if noite == "derreteu":
+				devolve += float(p["preco"])
+				Jogo.penalizar_reputacao(0.03)
+				anotar(p, noite)
+				tirar(p)
+				continue
 		var atraso := dia() - int(p["prazo"])
 		if atraso <= 0:
 			continue
@@ -523,6 +588,50 @@ static func virar_dia(rng: RandomNumberGenerator, saudar := true) -> float:
 	if devolve > 0.0:
 		Jogo.lancar("compras", -devolve)
 	return devolve
+
+
+## A encomenda especial que dormiu na loja. Pronta, aguenta uma noite; solta, nenhuma. "fugiu" (o caracol: volta pra fazer os furos de
+## novo), "derreteu" ou "".
+static func passar_a_noite(p: Dictionary) -> String:
+	var esp := especial(p)
+	if not esp in ["vivo", "gelado"] or not p["etapa"] in ["recebido", "pronto"]:
+		return ""
+	p["noites"] = int(p.get("noites", 0)) + 1
+	if int(p["noites"]) <= (1 if p["etapa"] == "pronto" else 0):
+		return ""
+	if esp == "gelado":
+		return "derreteu"
+	p.merge({"etapa": "recebido", "caixa": "", "selo": "", "noites": 0}, true)
+	p["nota"] = maxf(float(p["nota"]) - 0.6, 1.0)
+	return "fugiu"
+
+
+## O que já teve fim fica um tempo no livro: é o que o rastreio responde.
+static func anotar(p: Dictionary, como: String) -> void:
+	var e := estado()
+	if not e.has("livro"):
+		e["livro"] = []
+	(e["livro"] as Array).append({"id": int(p["id"]), "cont": p["cont"], "destino": p["destino"], "dia": dia(), "como": como, "expresso": false})
+	while (e["livro"] as Array).size() > 24:
+		(e["livro"] as Array).pop_front()
+
+
+static func livro() -> Array:
+	return estado().get("livro", [])
+
+
+## Em que pé está: "loja", "estrada" ou "entregue".
+static func pe(p: Dictionary) -> String:
+	if p.has("como"):
+		return "entregue"
+	return "estrada" if p.get("etapa", "") == "viagem" else "loja"
+
+
+## Alguém que pode vir perguntar pelo pacote que mandou: em viagem, parado aqui de um dia pro outro ou entregue há pouco.
+static func perguntavel(rng: RandomNumberGenerator) -> Dictionary:
+	var l := pacotes().values().filter(func(p): return p["etapa"] == "viagem" or p["etapa"] in ["recebido", "pronto"] and int(p["dia"]) < dia() and not p.has("cobrado"))
+	l += livro().filter(func(p): return p["como"] == "ok")
+	return l[rng.randi() % l.size()] if not l.is_empty() else {}
 
 
 static func num_lista(chave: String, rng: RandomNumberGenerator) -> int:
@@ -556,11 +665,23 @@ static func visual(p: Dictionary) -> Node3D:
 	raiz.name = "Pacote"
 	var mi := MeshInstance3D.new()
 	raiz.add_child(mi)
-	var fechado := str(p.get("caixa", "")) != ""
+	var fechado := str(p.get("caixa", "")) != "" and not sem_caixa(p)
 	if fechado:
-		mi.mesh = ModeloMercadoria.malha_tipo("pacote_" + str(p["caixa"]), PAPELAO, cor_destino(p["selo"]) if str(p["selo"]) != "" else Color("#B9B2A6"))
+		mi.mesh = ModeloMercadoria.malha_tipo("pacote_" + str(p["caixa"]), cor_da_caixa(p), cor_destino(p["selo"]) if str(p["selo"]) != "" else Color("#B9B2A6"))
 	else:
-		mi.mesh = ModeloMercadoria.malha_tipo("coisa_" + str(p["cont"]), Color.WHITE, Color.WHITE)
+		mi.mesh = ModeloMercadoria.malha_tipo("coisa_" + str(p["cont"]), Color.WHITE, cor_destino(p["selo"]) if sem_caixa(p) and str(p.get("selo", "")) != "" else Color.WHITE)
+	if especial(p) == "diplomatico" and str(p.get("caixa", "")) != "":  # lacrada
+		var c := CylinderMesh.new()
+		c.top_radius = 0.034
+		c.bottom_radius = 0.038
+		c.height = 0.014
+		c.radial_segments = 14
+		c.material = Forma.material(Color("#E2574C"), 0.5)
+		var cera := MeshInstance3D.new()
+		cera.mesh = c
+		cera.rotation.x = PI / 2.0
+		cera.position = Vector3(0, 0.10, 0.068)
+		raiz.add_child(cera)
 	if p.get("voltou", false) and fechado:
 		var m: Vector3 = MEDIDAS[p["caixa"]]
 		var faixa := MeshInstance3D.new()
@@ -574,7 +695,14 @@ static func visual(p: Dictionary) -> Node3D:
 	return raiz
 
 
+## Papelão, ou isopor branco pro que é gelado.
+static func cor_da_caixa(p: Dictionary) -> Color:
+	return ISOPOR if especial(p) == "gelado" else PAPELAO
+
+
 static func medida(p: Dictionary) -> Vector3:
+	if sem_caixa(p):
+		return Vector3(0.96, 0.21, 0.21) if gigante(p) else Vector3(0.34, 0.28, 0.14)
 	return MEDIDAS[p["caixa"]] if str(p.get("caixa", "")) != "" else Vector3(0.24, 0.24, 0.22) if p["tam"] != "g" else Vector3(0.36, 0.3, 0.3)
 
 
@@ -603,6 +731,10 @@ static func resumo(p: Dictionary) -> String:
 		t.append(Dados.t("cor_fragil"))
 	if p["expresso"] and p["etapa"] != "chegada":
 		t.append(Dados.t("cor_expresso"))
+	if gigante(p):
+		t.append(Dados.t("cor_so_van"))
+	if p.has("cobrado"):
+		t.append(Dados.t("cor_cobrado"))
 	if p.has("porque"):
 		t.append(Dados.t("cor_porque_" + str(p["porque"])))
 	return " · ".join(t)

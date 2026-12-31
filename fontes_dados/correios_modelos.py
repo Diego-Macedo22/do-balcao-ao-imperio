@@ -631,6 +631,39 @@ def coisas():
         m.bola(0.036, (s * 0.105, 0.13, 0.02), "#A6723F", (0.8, 1.5, 0.8), (0, 0, s * 28), 10, 6); m.bola(0.042, (s * 0.06, 0.03, 0.07), "#A6723F", (0.9, 0.8, 1.5), lados=10, aneis=6)
     m.caixa((0.09, 0.03, 0.02), (0, 0.175, 0.075), "#D8433B", 0.01)
     m.salvar(PROD)
+    # --- especiais
+    m = Malha("coisa_caracol")  # de corrida: número no casco e óculos
+    m.bola(0.035, (0.0, 0.026, 0.0), "#E8C58F", (2.7, 0.75, 1.0)); m.bola(0.03, (0.085, 0.055, 0), "#E8C58F", (0.9, 1.3, 0.9), lados=12, aneis=7)
+    m.bola(0.066, (-0.02, 0.09, 0), "#D8433B", (1.05, 1.0, 0.72)); m.tubo(0.045, 0.10, (-0.02, 0.09, 0), CREME, (90, 0, 0), lados=16); m.tubo(0.014, 0.104, (-0.018, 0.094, 0), ESCURO, (90, 0, 0), lados=8); m.caixa((0.012, 0.045, 0.104), (-0.02, 0.09, 0), ESCURO, 0.002)
+    m.tubo(0.032, 0.012, (0.092, 0.083, 0), "#3D7EA6", (0, 0, 14), lados=12)
+    for s in (-1, 1):
+        m.tubo(0.0045, 0.05, (0.10, 0.112, s * 0.016), "#E8C58F", (s * 14, 0, -14), lados=6); m.bola(0.011, (0.107, 0.138, s * 0.022), BRANCO, lados=8, aneis=5); m.bola(0.006, (0.116, 0.139, s * 0.022), ESCURO, lados=6, aneis=4)
+    m.salvar(PROD)
+    m = Malha("coisa_sorvete")
+    m.tubo(0.085, 0.13, (0, 0.065, 0), "#F2A6B8", r2=0.105, lados=18); m.tubo(0.107, 0.022, (0, 0.075, 0), CREME, r2=0.110, lados=18); m.tubo(0.112, 0.014, (0, 0.132, 0), "#D86A86", lados=18)
+    for x, z, c in ((-0.045, 0.02, "#F7E4C4"), (0.045, 0.025, "#8A5A3C"), (0.0, -0.045, "#F2A6B8")):
+        m.bola(0.05, (x, 0.155, z), c, lados=12, aneis=7)
+    m.bola(0.05, (0, 0.195, 0), "#BFE3C8", lados=12, aneis=7); m.bola(0.017, (0.005, 0.25, 0), "#C8303B", lados=10, aneis=6); m.tubo(0.003, 0.03, (0.012, 0.27, 0), "#4C7A3A", (0, 0, -18), lados=5)
+    m.salvar(PROD)
+    m = Malha("coisa_tapete")  # enrolado, comprido: não cabe em caixa, gaiola nem esteira
+    m.tubo(0.105, 0.96, (0, 0.105, 0), "#A83A4A", (0, 0, 90), lados=20)
+    for s in (-1, 1):
+        for r, e, c in ((0.092, 0.004, "#E9D3A0"), (0.072, 0.007, "#A83A4A"), (0.052, 0.010, "#E9D3A0"), (0.032, 0.013, "#A83A4A"), (0.014, 0.016, ESCURO)):
+            m.tubo(r, e * 2, (s * 0.48, 0.105, 0), c, (0, 0, 90), lados=16)
+        m.tubo(0.107, 0.05, (s * 0.40, 0.105, 0), AMARELO, (0, 0, 90), lados=20); m.tubo(0.109, 0.03, (s * 0.22, 0.105, 0), PAPELAO_E, (0, 0, 90), lados=20)
+        for k in range(5):
+            m.caixa((0.05, 0.006, 0.008), (s * 0.505, 0.012, -0.05 + k * 0.025), CREME, 0.002)
+    m.caixa((0.17, 0.012, 0.10), (0, 0.208, 0), BRANCO, 0.003); m.caixa((0.05, 0.015, 0.05), (0.05, 0.209, 0.01), D, 0.003)
+    m.salvar(PROD)
+    m = Malha("coisa_mala")  # diplomática: ninguém abre, ninguém pergunta
+    m.caixa((0.34, 0.24, 0.12), (0, 0.125, 0), "#2B3A55", 0.022); m.caixa((0.345, 0.012, 0.124), (0, 0.155, 0), AMARELO, 0.004); m.caixa((0.12, 0.022, 0.03), (0, 0.285, 0), "#6B4A34", 0.008)
+    for s in (-1, 1):
+        m.caixa((0.02, 0.04, 0.026), (s * 0.052, 0.262, 0), AMARELO, 0.005); m.caixa((0.035, 0.03, 0.016), (s * 0.10, 0.157, 0.062), AMARELO, 0.005)
+        for y in (0.022, 0.228):
+            m.caixa((0.04, 0.04, 0.127), (s * 0.152, y, 0), AMARELO, 0.008)
+    m.caixa((0.04, 0.245, 0.126), (0, 0.126, 0), "#C8303B", 0.004)  # a fita; a cera só entra quando lacram
+    m.caixa((0.085, 0.055, 0.008), (0.088, 0.075, 0.064), BRANCO, 0.003); m.caixa((0.03, 0.03, 0.010), (0.106, 0.078, 0.065), D, 0.003)
+    m.salvar(PROD)
 
 
 def papelaria():

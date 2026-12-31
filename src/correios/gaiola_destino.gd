@@ -65,6 +65,8 @@ func acao(j: Jogador) -> String:
 		var p := Correio.pacote(j.segurando["id"])
 		if p.is_empty() or p["etapa"] != "pronto":
 			return "!" + Dados.t("cor_nao_pronto" if p.get("etapa", "") != "chegada" else "cor_e_da_estante")
+		if Correio.gigante(p):
+			return "!" + Dados.t("cor_gigante_van")
 		return Dados.t("cor_acao_por", {"d": Correio.nome_destino(destino())}) if cabe() > 0 else "!" + Dados.t("cor_gaiola_cheia")
 	if j.segura("malote"):
 		return Dados.t("cor_acao_devolver") if str(j.segurando["destino"]) == destino() else ""
@@ -137,7 +139,7 @@ func por(p: Dictionary) -> void:
 # --- Arremesso ------------------------------------------------------------------------------------
 
 func aceita_arremesso(item: Dictionary) -> bool:
-	return str(item.get("tipo", "")) == "pacote" and str(Correio.pacote(item.get("id", 0)).get("etapa", "")) == "pronto" and cabe() > 0
+	return str(item.get("tipo", "")) == "pacote" and str(Correio.pacote(item.get("id", 0)).get("etapa", "")) == "pronto" and cabe() > 0 and not Correio.gigante(Correio.pacote(item["id"]))
 
 
 func ponto_de_encaixe(_item: Dictionary) -> Vector3:

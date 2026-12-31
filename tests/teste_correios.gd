@@ -36,7 +36,7 @@ func _ready() -> void:
 	Engine.max_fps = 0
 	robo = RoboOficina.new()
 	add_child(robo)
-	var testes := [_contas, _fluxo, _errado, _retirada, _entrega, _etiqueta, _enchimento, _carga, _cargas, _volta, _arremesso, _esteira_e_aparelhos, _equipe, _sem_jogador, _save, _viagem, _tutorial, _aplicativo]
+	var testes := [_contas, _fluxo, _errado, _retirada, _entrega, _etiqueta, _enchimento, _carga, _cargas, _volta, _especiais, _noite, _rastreio, _equipe_especial, _longe_especial, _arremesso, _esteira_e_aparelhos, _equipe, _sem_jogador, _save, _viagem, _tutorial, _aplicativo]
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		testes = testes.filter(func(t): return args.has(t.get_method()))
@@ -139,6 +139,17 @@ func _jogar(carimbo := "") -> bool:
 			await robo.ir(m.centro())
 			robo.botao(true)
 			await _ate(func(): return not robo.vivo() or m._nivel >= 0.8, 5.0)
+			robo.botao(false)
+			continue
+		if m is MiniLacre:
+			await robo.ir(m._alvo)
+			robo.botao(true)
+			await _ate(func(): return not robo.vivo() or m._cera >= 0.8, 5.0)
+			robo.botao(false)
+			await _quadros(3)
+			await _ate(func(): return not robo.vivo() or (m._t > 0.5 and absf(m._sinete.position.x - m._alvo.x) < 0.006), 6.0)
+			robo.botao(true)
+			await _quadros(2)
 			robo.botao(false)
 			continue
 		if m is MiniEtiqueta and m.linha_errada() < 0:
@@ -549,6 +560,131 @@ func _volta() -> void:
 		Correio.tirar(p)
 
 
+## Cada encomenda especial muda o trabalho: os passos na mesa e onde ela pode ir.
+func _especiais() -> void:
+	await _abrir()
+	await _abre_porta()
+	var j := loja.jogador
+	var antes := 0
+	for i in 200:
+		antes += int(Correio.especial(Correio.sortear(loja._rng)) != "")
+	_casa_no(8)
+	var agora := {}
+	for i in 400:
+		var e := Correio.especial(Correio.sortear(loja._rng))
+		agora[e] = int(agora.get(e, 0)) + 1
+	checar(antes == 0 and agora.size() == 5 and int(agora[""]) > 300, "no nível 1 nenhuma especial; no 8, as quatro de vez em quando %s" % str(agora))
+	checar(Correio.chegar(loja._rng).size() > 0 and range(60).all(func(_i): return Correio.especial(Correio.chegar(loja._rng)) == ""), "de fora só chega coisa comum")
+	var passos := {"caracol": ["caixa", "furos", "fita", "carimbo"], "sorvete": ["gelo", "fita", "carimbo"], "tapete": ["carimbo"], "mala": ["lacre", "carimbo"]}
+	var g: GaiolaDestino = loja.gaiola_de("serra")
+	for c: String in passos:
+		var p := Correio.receber(Correio.sortear(loja._rng, c, "serra"))
+		var caixas := Correio.quantos_tem("caixa_" + str(p["tam"]))
+		Correio.por(p, "mao")
+		j.segurar({"tipo": "pacote", "id": p["id"]})
+		(loja.com_papel("embalar")[0] as MesaEmbalar).interagir(j)
+		await _quadros(3)
+		checar((loja._tela_aberta as TelaCorreio).passos == passos[c], "%s: %s" % [c, str(passos[c])])
+		checar(await _jogar() and p["etapa"] == "pronto", "%s: pronto (gelo %s, nota %.1f)" % [c, str(p.get("gelo", "-")), float(p["nota"])])
+		checar(caixas - Correio.quantos_tem("caixa_" + str(p["tam"])) == (1 if c == "caracol" else 0), "caixa de papelão só pro caracol")
+		checar(j.segura("pacote") and j.mao.get_child_count() > 0, "e está na mão")
+		var item := {"tipo": "pacote", "id": p["id"]}
+		if c == "tapete":
+			checar(g.acao(j).begins_with("!") and not g.aceita_arremesso(item), "o tapete não entra na gaiola")
+			checar(not loja.van.acao(j).begins_with("!") and loja.van.acao(j) != "", "vai direto pra van")
+			var livre := Correio.cabe_na_van()
+			loja.van.interagir(j)
+			checar(livre - Correio.cabe_na_van() == 3, "e ocupa o lugar de três")
+			checar(MiniCarga.tamanho_de(p) == Vector2i(4, 1), "na carga, quatro casas")
+		else:
+			checar(g.aceita_arremesso(item), "%s vai pra gaiola" % c)
+			j.esvaziar_mao()
+			Correio.por(p, "gaiola", "serra")
+
+
+## O que não pode dormir aqui: sorvete derrete, caracol foge. Pronto, aguenta uma noite.
+func _noite() -> void:
+	await _abrir()
+	var fim := {}
+	for c in ["caracol", "sorvete"]:
+		for pronto in [false, true]:
+			var p := Correio.receber(Correio.sortear(loja._rng, c, "serra"))
+			if pronto:
+				Correio.embalar(p, p["tam"], false, "bom", "serra")
+			Correio.por(p, "chao", "", Vector3.ZERO)
+			var r := []
+			for n in 2:
+				r.append(Correio.passar_a_noite(p))
+			fim[c + ("_pronto" if pronto else "")] = r
+	checar(fim == {"caracol": ["fugiu", "fugiu"], "caracol_pronto": ["", "fugiu"], "sorvete": ["derreteu", "derreteu"], "sorvete_pronto": ["", "derreteu"]}, "%s" % str(fim))
+	for p in Correio.pacotes().values():
+		Correio.tirar(p)
+	var s := Correio.receber(Correio.sortear(loja._rng, "sorvete", "serra"))
+	Correio.por(s, "chao", "", Vector3.ZERO)
+	checar(Correio.virar_dia(loja._rng) >= float(s["preco"]) and Correio.pacote(s["id"]).is_empty() and Correio.livro()[-1]["como"] == "derreteu", "sorvete esquecido vira milk-shake e devolve o dinheiro")
+	var c2 := Correio.receber(Correio.sortear(loja._rng, "caracol", "serra"))
+	Correio.embalar(c2, "p", false, "bom", "serra")
+	Correio.por(c2, "gaiola", "serra")
+	Correio.virar_dia(loja._rng)
+	checar(c2["etapa"] == "pronto", "caracol com furos dorme uma noite")
+	Correio.virar_dia(loja._rng)
+	checar(c2["onde"] == "chao" and Correio.em("gaiola", "serra").is_empty(), "e sai da gaiola: não viaja solto")
+	checar(c2["etapa"] == "recebido" and c2["caixa"] == "" and TelaCorreio.passos_de(c2).has("furos"), "na segunda ele foge, e é embalar de novo")
+
+
+## Freguês perguntando do pacote: achar o código e contar a verdade.
+func _rastreio() -> void:
+	await _abrir()
+	_casa_no(3)
+	await _abre_porta()
+	var j := loja.jogador
+	var na_loja := Correio.receber(Correio.sortear(loja._rng, "meias", "serra"))
+	na_loja["dia"] = Correio.dia() - 1
+	Correio.embalar(na_loja, "p", false, "bom", "serra")
+	Correio.por(na_loja, "gaiola", "serra")
+	for i in 3:
+		var p := Correio.receber(Correio.sortear(loja._rng, "livros", "capital"))
+		Correio.embalar(p, "p", false, "bom", "capital")
+		Correio.por(p, "van", "capital")
+	Correio.despachar()
+	for certo in [true, false]:
+		loja._numero_cliente += 1
+		var c := ClienteCorreios.new()
+		loja.add_child(c)
+		c.preparar(loja, loja._numero_cliente, "normal", Pedido.new(), loja._rng)
+		c.global_position = loja.nascer
+		loja.clientes.append(c)
+		c.trazer("rastrear", na_loja, Fregues.sortear(loja._rng))
+		await _ate(func(): return not is_instance_valid(c) or (c.estado == "caixa" and c.chegou()), 40.0)
+		checar(c.acao(j) == Dados.t("cor_acao_rastrear", {"c": Correio.codigo(na_loja)}), "pergunta pelo %s" % Correio.codigo(na_loja))
+		c.interagir(j)
+		await _quadros(4)
+		var t := loja._tela_aberta as TelaRastreio
+		checar(t != null and t._lista.get_child_count() == 4 and (t._botoes.get_child(0) as Button).disabled, "lista de códigos; sem olhar, não responde")
+		(t.find_child("Cod_%d" % int(na_loja["id"]), true, false) as Button).pressed.emit()
+		await _quadros(3)
+		checar(t._ficha.get_child_count() == 4, "a história dele, linha por linha")
+		var n: int = (Jogo.registro["clientes"] as Array).size()
+		(t.find_child("R_loja" if certo else "R_entregue", true, false) as Button).pressed.emit()
+		await _quadros(40)
+		var nota := float(Jogo.registro["clientes"][n]["nota"])
+		if certo:
+			checar(nota > 3.8 and na_loja.get("cobrado", false), "a verdade dá nota %.1f, e o pacote fica marcado" % nota)
+		else:
+			checar(nota < 3.0, "a mentira dá nota %.1f" % nota)
+		await _ate(func(): return not is_instance_valid(c) or c.estado != "caixa", 5.0)
+	var antes := float(na_loja["nota"])
+	Correio.por(na_loja, "van", "serra")
+	Correio.despachar()
+	checar(float(na_loja["nota"]) >= antes and not na_loja.has("cobrado"), "despachado no dia: promessa cumprida")
+	var livro := Correio.livro().size()
+	Correio.virar_dia(loja._rng)
+	checar(Correio.livro().size() > livro, "entregue entra no livro")
+	loja.proximo_motivo = "rastrear"
+	loja._novo_cliente()
+	checar((loja.clientes[-1] as ClienteCorreios).motivo == "rastrear", "freguês sorteado pergunta por um pacote de verdade")
+
+
 func _arremesso() -> void:
 	await _abrir()
 	await _abre_porta()
@@ -620,6 +756,52 @@ func _equipe() -> void:
 	loja.proximo_dia(Jogo.calcular_balanco())
 	await _ate(func(): return Jogo.fase == "fechada", 20.0)
 	checar(Jogo.fase == "fechada" and Correio.em("braco").is_empty(), "e amanhece outro dia")
+
+
+## A equipe dá conta sozinha das encomendas especiais e de quem pergunta pelo pacote.
+func _equipe_especial() -> void:
+	await _abrir("cor_bairro", 9, ["atendente", "separador"])
+	_casa_no(8)
+	loja.jogador.global_position = Vector3(-7, 0.05, 11)
+	await _abre_porta()
+	var ps := {}
+	var i := 0
+	for c in ["caracol", "sorvete", "tapete", "mala"]:
+		var p := Correio.receber(Correio.sortear(loja._rng, c, "serra"))
+		Correio.por(p, "chao", "", loja.ponto_livre_perto(Vector3(-1.5 + 0.9 * i, 0, -2.0)))
+		ps[c] = p
+		i += 1
+	await _ate(func(): return ps.values().all(func(p): return p["etapa"] == "pronto" and p["onde"] in ["gaiola", "van"]), 150.0)
+	checar(ps["tapete"]["onde"] == "van", "o separador leva o tapete direto pra van (%s)" % ps["tapete"]["onde"])
+	checar(["caracol", "sorvete", "mala"].all(func(c): return ps[c]["onde"] == "gaiola"), "e o resto pra gaiola %s" % str(ps.values().map(func(p): return p["onde"])))
+	Correio.anotar(ps["mala"].duplicate().merged({"id": 900}, true), "ok")
+	loja.proximo_motivo = "rastrear"
+	var n: int = (Jogo.registro["clientes"] as Array).size()
+	loja._novo_cliente()
+	checar((loja.clientes[-1] as ClienteCorreios).motivo == "rastrear", "chega alguém perguntando")
+	checar(await _ate(func(): return (Jogo.registro["clientes"] as Array).size() > n, 60.0), "o atendente responde e ele vai embora")
+
+
+## Agência grande sem o jogador por perto: as especiais passam por ela sem travar nada.
+func _longe_especial() -> void:
+	var id := _empresa("cor_central", 13)
+	Imperio.trocar(id)
+	_casa_no(9)
+	for c in ["atendente", "separador", "carteiro", "atendente", "separador", "carteiro", "gerente"]:
+		Jogo.funcionarios.append(_pessoa(c))
+	Imperio.trocar(Imperio.MATRIZ)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4
+	var foi := 0
+	for d in 12:
+		Jogo.dia += 1
+		foi += int(Imperio.simular(id, rng)["clientes"])
+	Imperio.trocar(id)
+	var tipos := {}
+	for p in Correio.livro() + Correio.pacotes().values():
+		tipos[Correio.especial(p)] = true
+	checar(foi > 100 and tipos.size() >= 2, "%d fregueses em 12 dias; passaram %s" % [foi, str(tipos.keys())])
+	checar(Correio.em("gaiola").all(func(p): return not Correio.gigante(p) and p["etapa"] == "pronto"), "nenhum gigante nem pacote aberto na gaiola")
 
 
 func _sem_jogador() -> void:

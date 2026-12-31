@@ -182,6 +182,67 @@ cor_desp_fica|Fica|Leave|Se queda
 cor_desp_total|{n}/{c} lugares · {kg}/{k} kg · combustível R$ {v}|{n}/{c} spots · {kg}/{k} kg · fuel R$ {v}|{n}/{c} sitios · {kg}/{k} kg · combustible R$ {v}
 cor_desp_arrumar|Arrumar a carga|Load it neatly|Ordenar la carga
 cor_desp_ir|Despachar|Send it off|Despachar
+cor_cont_caracol|Caracol de corrida|Racing snail|Caracol de carreras
+cor_cont_sorvete|Balde de sorvete|Bucket of ice cream|Cubo de helado
+cor_cont_tapete|Tapete gigante|Giant rug|Alfombra gigante
+cor_cont_mala|Mala diplomática|Diplomatic pouch|Valija diplomática
+cor_fala_vivo|Esse é o Relâmpago. Ele corre domingo em: {d}. Precisa de ar!|This is Lightning. He races on Sunday in: {d}. He needs air!|Este es Relámpago. Corre el domingo en: {d}. ¡Necesita aire!
+cor_fala_gelado|Dois litros de sorvete pra: {d}. Corre que ele sua!|Two liters of ice cream for: {d}. Hurry, it's sweating!|Dos litros de helado para: {d}. ¡Corre que suda!
+cor_fala_gigante|É um tapete. Pra: {d}. Não, não dobra. Já tentaram.|It's a rug. For: {d}. No, it doesn't fold. We tried.|Es una alfombra. Para: {d}. No, no se dobla. Ya lo intentaron.
+cor_fala_diplomatico|Mala diplomática pra: {d}. Não abra. Não pergunte. Não escute o zumbido.|Diplomatic pouch for: {d}. Don't open it. Don't ask. Ignore the humming.|Valija diplomática para: {d}. No la abra. No pregunte. Ignore el zumbido.
+cor_so_van|só na van|van only|solo en la furgo
+cor_gigante_van|Não cabe na gaiola: direto pra van|Doesn't fit the cage: straight to the van|No cabe en la jaula: directo a la furgo
+cor_gigante_esteira|Comprido demais pra esteira|Too long for the belt|Demasiado largo para la cinta
+cor_cobrado|o dono perguntou por ele|the owner asked about it|el dueño preguntó por él
+cor_nov_derreteu|{o} virou milk-shake ({d}): dinheiro de volta e multa|{o} turned into a milkshake ({d}): refund and a fine|{o} se volvió batido ({d}): reembolso y multa
+cor_nov_fugiu|{o} fugiu de noite! Foi achado a 40 cm da caixa. Embale de novo.|{o} escaped overnight! Found 40 cm from the box. Pack it again.|¡{o} se escapó de noche! Lo hallamos a 40 cm de la caja. Embálalo de nuevo.
+cor_nov_cobrado|O dono veio perguntar e {o} dormiu aqui de novo|The owner came asking and {o} slept here again|El dueño vino a preguntar y {o} durmió aquí otra vez
+mini_cor_furos|Furos pra respirar|Air holes|Agujeros para respirar
+mini_cor_furos_dica|Fure os seis pontos, mas só quando o passageiro não estiver embaixo.|Punch the six dots, but only when the passenger isn't underneath.|Perfora los seis puntos, pero solo cuando el pasajero no esté debajo.
+cor_furo_ai|Ui!|Ouch!|¡Ay!
+cor_furo_pronto|Ele agradece. Devagar.|He's grateful. Slowly.|Te lo agradece. Despacio.
+mini_cor_gelo|Isopor e gelo|Cooler and ice|Hielera y hielo
+mini_cor_gelo_dica|Encaixe as quatro barras em volta antes que esquente.|Fit the four ice packs around it before it warms up.|Encaja las cuatro barras alrededor antes de que se caliente.
+cor_gelo_perfeito|Polo Norte!|North Pole!|¡Polo Norte!
+cor_gelo_bom|Friozinho bom|Nice and cool|Fresquito
+cor_gelo_torto|Meio sopa|Kind of soup|Medio sopa
+cor_gelo_pingando|Está pingando!|It's dripping!|¡Está goteando!
+mini_cor_lacre|Lacrar a mala|Seal the pouch|Lacrar la valija
+mini_cor_lacre_dica|Segure pra pingar a cera e solte no trecho verde.|Hold to drip the wax and let go in the green zone.|Mantén para gotear la cera y suelta en la zona verde.
+mini_cor_lacre_dica2|Toque quando o sinete passar pelo meio da cera.|Tap when the seal passes over the middle of the wax.|Toca cuando el sello pase por el centro de la cera.
+cor_lacre_escorreu|Escorreu!|It ran!|¡Se corrió!
+cor_lacre_perfeito|Digno de embaixada!|Worthy of an embassy!|¡Digno de embajada!
+cor_lacre_bom|Oficial o bastante|Official enough|Bastante oficial
+cor_lacre_torto|O Pombo saiu de perfil|The Pigeon came out sideways|La Paloma salió de perfil
+cor_fala_rastrear_1|Cadê {o}? O código é {c}.|Where's {o}? The code is {c}.|¿Dónde está {o}? El código es {c}.
+cor_fala_rastrear_2|Mandei {o} e não durmo desde então. {c}.|I sent {o} and haven't slept since. {c}.|Mandé {o} y no duermo desde entonces. {c}.
+cor_fala_rastrear_3|Vim saber por onde anda {o}. {c}. Sem pressa. Mentira: com pressa.|I'm here to find out where {o} is. {c}. No rush. That's a lie: rush.|Vengo a saber por dónde anda {o}. {c}. Sin prisa. Mentira: con prisa.
+cor_acao_rastrear|Rastrear {c}|Track {c}|Rastrear {c}
+cor_rastreou|perguntou por {c}|asked about {c}|preguntó por {c}
+cor_fala_rastreio_loja|Ainda aqui?! Pelo menos você foi sincero. Manda hoje!|Still here?! At least you were honest. Send it today!|¿¡Todavía aquí!? Al menos fuiste sincero. ¡Mándalo hoy!
+cor_fala_rastreio_estrada|Na estrada! Já imagino ele olhando pela janela.|On the road! I can picture it looking out the window.|¡En camino! Ya lo imagino mirando por la ventana.
+cor_fala_rastreio_entregue|Já chegou? E ninguém me ligou. Família, viu...|It arrived? And nobody called me. Family, huh...|¿Ya llegó? Y nadie me llamó. La familia, ya ves...
+cor_fala_rastreio_mentira|Não foi isso que o meu primo me disse...|That's not what my cousin told me...|Eso no fue lo que me dijo mi primo...
+cor_ras_titulo|Rastreio|Tracking|Rastreo
+cor_ras_ache|Ache o código dele na lista.|Find their code in the list.|Busca su código en la lista.
+cor_ras_r_loja|Ainda está aqui|It's still here|Todavía está aquí
+cor_ras_r_estrada|Está na estrada|It's on the road|Está en camino
+cor_ras_r_entregue|Já foi entregue|It was delivered|Ya fue entregado
+cor_ras_recebido|Recebido no dia {n}|Received on day {n}|Recibido el día {n}
+cor_ras_embalar|Falta embalar|Still to be packed|Falta embalar
+cor_ras_embalado|Embalado e carimbado|Packed and stamped|Embalado y sellado
+cor_ras_na_loja|Esperando a van|Waiting for the van|Esperando la furgo
+cor_ras_saiu|Saiu pra: {d}|Left for: {d}|Salió para: {d}
+cor_ras_chega|Chega no dia {n}|Arrives on day {n}|Llega el día {n}
+cor_ras_chegou|Entregue no dia {n}|Delivered on day {n}|Entregado el día {n}
+cor_ras_acidente|Não resistiu à viagem (dia {n})|Didn't survive the trip (day {n})|No resistió el viaje (día {n})
+cor_app_rastreio|Rastreio|Tracking|Rastreo
+cor_app_ras_vazio|Nada na estrada agora.|Nothing on the road right now.|Nada en camino ahora.
+cor_app_ras_chega|{d} · dia {n}|{d} · day {n}|{d} · día {n}
+lab_cor_rastrear|Freguês perguntando do pacote|Customer asking about a parcel|Cliente preguntando por su paquete
+lab_cor_etiqueta|Pacotes com etiqueta errada (+3)|Parcels with wrong labels (+3)|Paquetes con etiqueta mala (+3)
+lab_cor_especiais|Um de cada encomenda especial|One of each special parcel|Uno de cada paquete especial
+lab_cor_carga|Encher a van pra arrumar a carga|Fill the van to load it neatly|Llenar la furgo para ordenar la carga
 cor_acao_por_esteira|Pôr na esteira|Put on the belt|Poner en la cinta
 cor_acao_virar|Virar a alavanca|Flip the lever|Girar la palanca
 cor_esteira_cheia|Sem espaço na esteira aqui|No room on the belt here|No hay sitio en la cinta aquí

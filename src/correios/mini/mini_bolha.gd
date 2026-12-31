@@ -169,7 +169,7 @@ func _comecar_com(q: String) -> void:
 			r.position = centro() + Vector3(0, 0.004, 0)
 			add_child(r)
 		"papel":
-			_paredes_da_caixa(0.12)
+			paredes(0.12)
 			for k in CANTOS:
 				var p := centro() + Vector3(cos(k * TAU / CANTOS + 0.5) * 0.135, 0.0, sin(k * TAU / CANTOS + 0.5) * 0.115)
 				var a := anel(0.03, 0.007, Color("#FFD23F"))
@@ -177,7 +177,7 @@ func _comecar_com(q: String) -> void:
 				add_child(a)
 				_cantos.append([p, a, false])
 		"flocos":
-			_paredes_da_caixa(0.17)
+			paredes(0.17)
 			_monte = MeshInstance3D.new()
 			var b := BoxMesh.new()
 			b.size = Vector3(0.36, 1.0, 0.29)
@@ -188,13 +188,6 @@ func _comecar_com(q: String) -> void:
 			var linha := marca(MiniEtiqueta._quadro(Vector3(0.37, 0.004, 0.004)), Mira.COR_PERFEITO, 4)
 			linha.position = centro() + Vector3(0, 0.17 * LINHA_BOA.x, 0.152)
 			add_child(linha)
-
-
-## A caixa aberta em volta, só as beiradas.
-func _paredes_da_caixa(alto: float) -> void:
-	for l: Array in [[Vector3(0.38, alto, 0.008), Vector3(0, alto / 2.0, -0.15)], [Vector3(0.38, alto * 0.45, 0.008), Vector3(0, alto * 0.225, 0.15)],
-			[Vector3(0.008, alto, 0.30), Vector3(-0.19, alto / 2.0, 0)], [Vector3(0.008, alto, 0.30), Vector3(0.19, alto / 2.0, 0)]]:
-		add_child(Forma.caixa(l[0], Correio.PAPELAO, centro() + l[1], 0.1))
 
 
 func texto(sufixo := "") -> String:

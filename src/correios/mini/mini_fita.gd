@@ -28,7 +28,7 @@ func comecar() -> void:
 	_x0 = -b.size.x / 2.0 - 0.01
 	_x1 = b.size.x / 2.0 + 0.01
 	# a caixa ainda está aberta: papelão por cima da fita do modelo, com a emenda das abas
-	add_child(Forma.caixa(Vector3(b.size.x * 0.985, 0.004, 0.075), Correio.PAPELAO, Vector3(0, centro().y + _topo, centro().z), 0.1))
+	add_child(Forma.caixa(Vector3(b.size.x * 0.985, 0.004, 0.075), Correio.cor_da_caixa(p), Vector3(0, centro().y + _topo, centro().z), 0.1))
 	add_child(Forma.caixa(Vector3(b.size.x * 0.985, 0.0045, 0.005), Color("#7A5630"), Vector3(0, centro().y + _topo + 0.0005, centro().z), 0.1))
 	add_child(marca_linha(b.size.x))
 	_faixa = Node3D.new()

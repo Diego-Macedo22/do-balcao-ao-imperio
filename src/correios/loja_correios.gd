@@ -340,6 +340,8 @@ func embalar(j: Jogador, p: Dictionary, m: MesaEmbalar) -> void:
 	t.ao_fim = func(fez: Dictionary, notas: Array):
 		Correio.embalar(p, str(fez.get("caixa", p["caixa"])), bool(fez.get("bolha", p["bolha"])), str(fez.get("fita", p["fita"])), str(fez.get("selo", p["destino"])),
 			str(fez.get("enchimento", "bolha")), float(fez.get("protege", 1.0)))
+		if fez.has("gelo"):
+			p["gelo"] = float(fez["gelo"])
 		if p.has("duvida"):
 			var tinha := str(p.get("erro", "")) != ""
 			Correio.conferida(p, bool(fez.get("etiqueta", false)))
@@ -354,7 +356,7 @@ func embalar(j: Jogador, p: Dictionary, m: MesaEmbalar) -> void:
 		p.erase("voltou")
 		p.erase("porque")
 		var linha := rede.entrada_da_mesa(m)
-		if linha != null:  # mesa com esteira do lado: a caixa pronta já sai andando
+		if linha != null and not Correio.gigante(p):  # mesa com esteira do lado: a caixa pronta já sai andando
 			rede.por(p, linha, 0.0, Correio.pos_de(p) if p["onde"] == "mesa" else m.to_global(Vector3(0, 0.8, 0)))
 		elif j.mao_vazia():
 			pegar_pacote(j, p)
@@ -428,6 +430,17 @@ func arrumar_carga(v: VanCorreio) -> void:
 	abrir_tela(t)
 
 
+## "Cadê o meu pacote?": achar pelo código e contar a verdade.
+func rastrear(c: ClienteCorreios) -> void:
+	if tem_tela_aberta():
+		return
+	c.reservado = true
+	var t := TelaRastreio.new()
+	t.loja = self
+	t.cliente = c
+	abrir_tela(t)
+
+
 func van_saiu(n: int) -> void:
 	Jogo.contar("pacotes_despachados", n)
 	Progressao.contar("pacotes", n)
@@ -440,10 +453,14 @@ func van_saiu(n: int) -> void:
 func _novo_cliente() -> void:
 	var motivo := proximo_motivo
 	proximo_motivo = ""
+	var procura := {}
+	if motivo == "rastrear" or motivo == "" and Correio.liberado("rastrear") and _rng.randf() < Correio.num("rastrear"):
+		procura = Correio.perguntavel(_rng)
+		motivo = "rastrear" if not procura.is_empty() else ""
 	if motivo == "":
 		var x := _rng.randf()
 		motivo = "enviar" if x < Correio.num("enviar") else ("retirar" if x < Correio.num("enviar") + Correio.num("retirar") else "compra")
-	var p := {}
+	var p := procura
 	if motivo == "retirar":
 		var espera := Correio.pacotes().values().filter(func(q): return q["etapa"] == "chegada" and not q.has("dono") and q["onde"] in ["estante", "chao"])
 		if espera.is_empty():

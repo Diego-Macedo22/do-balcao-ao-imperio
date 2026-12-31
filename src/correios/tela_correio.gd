@@ -19,10 +19,16 @@ var _acabou := false
 
 
 static func passos_de(p: Dictionary) -> Array:
+	var carimba := ["carimbo"] if not Correio.tem_equip("carimbeira") else []
 	var confere := ["etiqueta"] if p.get("duvida", false) else []
 	if str(p.get("caixa", "")) != "":
 		return confere + ["carimbo"]
-	return ["caixa"] + (["bolha"] if p["fragil"] else []) + ["fita"] + confere + (["carimbo"] if not Correio.tem_equip("carimbeira") else [])
+	match Correio.especial(p):
+		"gigante": return confere + ["carimbo"]
+		"diplomatico": return ["lacre", "carimbo"]
+		"gelado": return ["gelo", "fita"] + confere + carimba
+		"vivo": return ["caixa", "furos", "fita"] + confere + carimba
+	return ["caixa"] + (["bolha"] if p["fragil"] else []) + ["fita"] + confere + carimba
 
 
 func montar() -> void:
@@ -49,6 +55,9 @@ static func _mini(id: String) -> MiniCorreio:
 		"caixa": return MiniCaixa.new()
 		"bolha": return MiniBolha.new()
 		"fita": return MiniFita.new()
+		"furos": return MiniFuros.new()
+		"gelo": return MiniGelo.new()
+		"lacre": return MiniLacre.new()
 		"etiqueta": return MiniEtiqueta.new()
 		"carga": return MiniCarga.new()
 		"triagem": return MiniTriagem.new()

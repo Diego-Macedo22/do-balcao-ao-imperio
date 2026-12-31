@@ -16,6 +16,8 @@ static func montar(pc: TelaComputador, area: VBoxContainer) -> void:
 	AppKit.par(hoje, Dados.t("cor_app_viajando"), str(Correio.em("viagem").size()))
 	AppKit.par(hoje, Dados.t("cor_app_esperando"), str(soltos.filter(func(p): return p["etapa"] == "chegada").size()))
 	AppKit.par(hoje, Dados.t("cor_app_enviados"), str(int(Correio.estado()["enviados"])))
+	if Correio.liberado("rastrear"):
+		_rastreio(AppKit.cartao(esq, Color("#DCEBF7")))
 	var mat := AppKit.cartao(esq, Color("#E7F0E2"))
 	mat.add_child(AppKit.rot(Dados.t("cor_app_material"), 22, Tema.DESTAQUE))
 	for id in ["caixa_p", "caixa_m", "caixa_g", "bolha", "fita"]:
@@ -52,6 +54,21 @@ static func montar(pc: TelaComputador, area: VBoxContainer) -> void:
 				Visuais.tocar("comprou")
 				pc._mostrar_aba("correio"))
 		achou = achou or atual
+
+
+## Quem está na estrada e quando chega; o que voltou aparece primeiro.
+static func _rastreio(c: Control) -> void:
+	c.name = "Rastreio"
+	c.add_child(AppKit.rot(Dados.t("cor_app_rastreio"), 22, Tema.DESTAQUE))
+	var voltou := Correio.pacotes().values().filter(func(p): return p.has("porque"))
+	for p in voltou.slice(0, 4):
+		AppKit.par(c, "%s  %s" % [Correio.codigo(p), Correio.conteudo(p)], Dados.t("cor_porque_" + str(p["porque"])), Color("#C8402F"), 16)
+	var fora := Correio.em("viagem")
+	fora.sort_custom(func(a, b): return int(a["chega"]) < int(b["chega"]))
+	for p in fora.slice(0, 8):
+		AppKit.par(c, "%s  %s" % [Correio.codigo(p), Correio.conteudo(p)], Dados.t("cor_app_ras_chega", {"d": Correio.nome_destino(str(p["lugar"])), "n": int(p["chega"])}), Tema.TEXTO, 16)
+	if voltou.is_empty() and fora.is_empty():
+		c.add_child(AppKit.paragrafo(Dados.t("cor_app_ras_vazio"), 16, Tema.fraco(0.8)))
 
 
 static func _item(pai: Control, nome: String, sub: String, tem: bool, q: Dictionary, id: String, compra: Callable, cor := Color.TRANSPARENT) -> void:

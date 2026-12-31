@@ -15,7 +15,7 @@ func comecar() -> void:
 	var p := pacote.duplicate()
 	p["selo"] = ""
 	p["voltou"] = false
-	_cx = Forma.ajustar(Correio.visual(p), {"p": 0.25, "m": 0.27, "g": 0.3}[p["caixa"]])
+	_cx = Forma.ajustar(Correio.visual(p), {"p": 0.25, "m": 0.27, "g": 0.3}[p["caixa"] if str(p["caixa"]) != "" else p["tam"]] if not Correio.gigante(p) else 0.62)
 	_cx.position = centro() + Vector3(0, 0, 0.1)
 	add_child(_cx)
 	_topo = Forma.medida(_cx).size.y

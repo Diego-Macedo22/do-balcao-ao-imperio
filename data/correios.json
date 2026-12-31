@@ -122,6 +122,34 @@
       "tam": "g",
       "peso": [4.0, 9.0],
       "fragil": false
+    },
+    "caracol": {
+      "tam": "p",
+      "peso": [0.2, 0.4],
+      "fragil": false,
+      "especial": "vivo",
+      "extra": 1.4
+    },
+    "sorvete": {
+      "tam": "m",
+      "peso": [2.0, 4.0],
+      "fragil": false,
+      "especial": "gelado",
+      "extra": 1.4
+    },
+    "tapete": {
+      "tam": "g",
+      "peso": [12.0, 19.0],
+      "fragil": false,
+      "especial": "gigante",
+      "extra": 1.25
+    },
+    "mala": {
+      "tam": "m",
+      "peso": [2.0, 5.0],
+      "fragil": false,
+      "especial": "diplomatico",
+      "extra": 2.6
     }
   },
   "protecoes": {
@@ -149,6 +177,18 @@
     },
     "carga": {
       "nivel": 9
+    },
+    "vivo": {
+      "nivel": 9
+    },
+    "gelado": {
+      "nivel": 10
+    },
+    "gigante": {
+      "nivel": 11
+    },
+    "diplomatico": {
+      "nivel": 13
     }
   },
   "enderecos": {
@@ -195,6 +235,10 @@
     "duvida": 0.3,
     "duvida_erra": 0.65,
     "ausente": 0.04,
+    "especial": 0.14,
+    "rastrear": 0.08,
+    "isopor": 2.0,
+    "ocupa_gigante": 3,
     "combustivel_ordem": 0.75,
     "volta_ordem": 0.7
   },

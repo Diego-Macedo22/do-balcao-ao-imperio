@@ -673,7 +673,7 @@ func _puxar() -> void:
 	for t in mapa.trechos:
 		if t.fila.is_empty() and _tem_bracos(t) and _mesa_dos_bracos(t) != null:
 			for p: Dictionary in Correio.em("balcao"):
-				if p["etapa"] == "recebido" and _livre(p) and Correio.pos_de(p).distance_to(t.xf.origin) < LONGE_BRACO:
+				if p["etapa"] == "recebido" and _livre(p) and not Correio.gigante(p) and Correio.pos_de(p).distance_to(t.xf.origin) < LONGE_BRACO:
 					por(p, t, 0.15, Correio.pos_de(p))
 					break
 
@@ -687,7 +687,7 @@ func _tem_saida(t: MapaEsteiras.Trecho) -> bool:
 func _o_que_puxar(o: ObjetoLoja) -> Dictionary:
 	var mesa := o is MesaEmbalar
 	for p: Dictionary in Correio.em("mesa" if mesa else "balcao"):
-		if p["etapa"] == ("pronto" if mesa else "recebido") and _livre(p) and Correio.pos_de(p).distance_to(o.global_position) < 1.45:
+		if p["etapa"] == ("pronto" if mesa else "recebido") and _livre(p) and not Correio.gigante(p) and Correio.pos_de(p).distance_to(o.global_position) < 1.45:
 			return p
 	return {}
 
@@ -716,7 +716,7 @@ func encalhados() -> Array:
 
 ## A entrada encostada neste balcão (ou mesa) vai levar este pacote sozinha? Então ninguém precisa carregar.
 func vai_puxar(p: Dictionary) -> bool:
-	if not str(p["onde"]) in ["balcao", "mesa"] or p["etapa"] != ("recebido" if p["onde"] == "balcao" else "pronto"):
+	if not str(p["onde"]) in ["balcao", "mesa"] or p["etapa"] != ("recebido" if p["onde"] == "balcao" else "pronto") or Correio.gigante(p):
 		return false
 	for t: MapaEsteiras.Trecho in _fontes:
 		if not _tem_saida(t) or _congelada(t) or (t.fila.size() > 0 and t.fila[-1].parou > 6.0):  # linha entupida: melhor levar na mão
@@ -821,9 +821,9 @@ func _multi(nome: String, m: Mesh, cores: bool) -> MultiMeshInstance3D:
 
 ## Cada tipo de coisa é uma MultiMesh; a etiqueta da caixa é outra, na cor do carimbo.
 func _chaves(p: Dictionary) -> Array:
-	if str(p.get("caixa", "")) == "":
+	if str(p.get("caixa", "")) == "" or Correio.sem_caixa(p):
 		return [["coisa_" + str(p["cont"]), Color.WHITE]]
-	var r := [["corpo_" + str(p["caixa"]), Color.WHITE], ["selo_" + str(p["caixa"]), Correio.cor_destino(p["selo"]) if str(p["selo"]) != "" else Color("#B9B2A6")]]
+	var r := [[("corpo_" if Correio.especial(p) != "gelado" else "isopor_") + str(p["caixa"]), Color.WHITE], ["selo_" + str(p["caixa"]), Correio.cor_destino(p["selo"]) if str(p["selo"]) != "" else Color("#B9B2A6")]]
 	if p.get("voltou", false):
 		r.append(["faixa_" + str(p["caixa"]), Color("#D8433B")])
 	return r
@@ -898,13 +898,13 @@ static func malha_do_grupo(chave: String) -> Mesh:
 			m = JuntaMalhas.ja([[a, Transform3D(Basis(Vector3.UP, 0.35), Vector3(0, t.y + 0.004, -t.z * 0.18))]])
 			m.surface_set_material(0, _mat_cor())
 		_:
-			m = _partes_da_caixa(tam, qual == "selo")
+			m = _partes_da_caixa(tam, qual == "selo", Correio.ISOPOR if qual == "isopor" else Correio.PAPELAO)
 	_malhas[chave] = m
 	return m
 
 
 ## A caixa fechada sem a etiqueta, ou só a etiqueta em branco (a cor vem da instância).
-static func _partes_da_caixa(tam: String, so_selo: bool) -> Mesh:
+static func _partes_da_caixa(tam: String, so_selo: bool, cor := Correio.PAPELAO) -> Mesh:
 	var base := Visuais.modelo("produto", "pacote_" + tam, "correios", Vector3.ONE * 0.2, {"cor": Correio.PAPELAO})
 	var nova := ArrayMesh.new()
 	for mi: MeshInstance3D in base.find_children("*", "MeshInstance3D", true, false):
@@ -918,7 +918,7 @@ static func _partes_da_caixa(tam: String, so_selo: bool) -> Mesh:
 			if comp in ["pintura", "detalhe"]:
 				var cores := PackedColorArray()
 				cores.resize((a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
-				cores.fill(Color.WHITE if so_selo else Correio.PAPELAO)
+				cores.fill(Color.WHITE if so_selo else cor)
 				a[Mesh.ARRAY_COLOR] = cores
 				mat = _mat_cor()
 			nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
