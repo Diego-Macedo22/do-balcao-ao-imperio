@@ -26,7 +26,10 @@ leve e quanto; **não diz quantos FPS o iPhone faz.** Esse número só ele dá.
 | Motor pronto, com rede limitada | 25,7 s | 7,0 s |
 | Pixels que piscam no quiosque com a câmera parada | 0,73 % | 0,43 % |
 
-O que sobra na abertura é quase tudo **compilar shader** (uns 11 dos 15 s do quiosque aqui). O navegador não deixa guardar o
+Última medida da carga no navegador, com o código final (Chromium, placa por software): quiosque 12,3 s, salão 17,3 s (tem mais
+materiais diferentes).
+
+O que sobra na abertura é quase tudo **compilar shader** (uns 10 dos 12 s do quiosque aqui). O navegador não deixa guardar o
 resultado, e a placa de verdade do iPhone compila bem mais rápido que esta por software.
 
 ## As quatro qualidades no celular
@@ -50,6 +53,8 @@ transparência nem leitura da tela, que é o que custa caro no celular. O horizo
 
 ## Regras pra não piorar
 
+- A tela de carga mostra a loja em levas escondendo **só o desenho** (`RenderingServer.instance_set_visible`). Não troque por `visible`: a
+  loja já está viva nessa hora, e cadeira ou esteira escondida deixa de existir pra quem pergunta.
 - Nada de `TIME` no shader do céu; nada de procurar nó por quadro; nada de `Label3D` solto em minijogo (`MiniJogo.letreiro`).
 - Material ou efeito que aparece de repente ganha uma amostra em `Carregamento._olhar_em_volta`.
 - Modelo novo que é juntado em tempo de execução entra sozinho no `assar_modelos`.

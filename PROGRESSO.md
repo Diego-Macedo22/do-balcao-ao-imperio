@@ -71,6 +71,7 @@ versão foi visto num iPhone ou Android de verdade ainda.**
 
 - **FPS no iPhone 15 não foi medido depois das mudanças.** Roteiro de medida em `DESEMPENHO.md`.
 - A abertura no navegador ainda gasta a maior parte do tempo compilando shader.
+- O site de testes sai com o álcool ligado. Pra divulgar, exportar com o recurso `sem_alcool` (`FUTURO.md`); essa exportação ainda não foi testada.
 - O APK do GitHub continua parado por falta do segredo da chave (ver "Problemas conhecidos", abaixo).
 - Os preços das estações e do salão saíram de conta e de simulação, não de uma carreira longa jogada por gente.
 - Os ícones novos são provisórios até a Marin redesenhar.
@@ -410,7 +411,31 @@ Achado por um robô que aperta tudo sem parar, nos cinco ramos, com virada de di
 4. Visita de amigos em casa e aba do caderninho no computador.
 5. Um ramo novo só com motores prontos: papelaria ou bicicletaria.
 
-## Última rodada de testes (30/12/2026, versão 0.17.0)
+## Última rodada de testes (31/12/2026, versão 0.18.0)
+
+No código final (os que têm * rodaram um pouco antes: depois deles só mudaram a tela de carga, as fantasias e a chegada na filial).
+
+| Teste | Resultado |
+|---|---|
+| `testes` (12 fatias) e Dia 0 nas três câmeras | 2457/2457 e 74/74 cada |
+| `teste_oficina` (cada serviço de cada ramo jogado do começo ao fim, regras, vitrine, fantasias) | 1799/1799 |
+| `teste_salao` | 63, sem falha |
+| `teste_quiosque`, `teste_quiosque_completo` | 408 e 119, sem falha |
+| `teste_bigode_recorrente` | 267, sem falha |
+| `teste_correios`, `teste_esteiras`, `teste_correios_rua`* | 178, 108 e 25, sem falha |
+| `teste_varejo`, `teste_geek_roupas`, `teste_tecnologia`, `teste_ramos` | 124, 60, 43 e 369, sem falha |
+| `teste_filial_viva`, `teste_imperio`, `teste_operacao`, `teste_inicio`, `teste_laboratorio` | 636, 221, 184, 450 e 2053, sem falha |
+| `teste_progressao`, `teste_restaurante`, `teste_primeiro_dia`, `teste_casa`, `teste_vida` | 296, 156, 87, 96 e 77, sem falha |
+| `teste_tombo`, `teste_toque`, `teste_arremesso`, `teste_embalagem` | 41, 15, 42 e 64, sem falha |
+| `teste_obra`*, `teste_sem_voce`, `teste_equipe`*, `teste_colegas`*, `teste_clientes_presos`*, `teste_seguranca`* | 308, 29, 71, 80, 91 e 88, sem falha |
+| `teste_drive`*, `teste_mapa`*, `teste_rolagem`*, `teste_patio`*, `teste_moto_chao`*, `teste_grupos`*, `teste_fogos`* e o resto* | sem falha |
+| Conteúdo do APK aberto no Linux | menu da 0.18.0, sem erro de script |
+
+- **Instável:** `teste_embalagem` falhou uma vez em "contente" (a nota do freguês), e passou nas oito seguintes. A mensagem agora mostra a avaliação.
+- **Achado da rodada:** a carga em levas escondia as cadeiras enquanto a filial sorteava quem já estava sentado. Corrigido (`DESEMPENHO.md`, "Regras").
+- **Não testado:** iPhone, Android de verdade e emulador. O FPS não foi medido em celular.
+
+## Rodada anterior (30/12/2026, versão 0.17.0)
 
 | Teste | Resultado |
 |---|---|
