@@ -70,6 +70,13 @@ func _ready() -> void:
 		await _copos(l as LojaQuiosque)
 		get_tree().quit()
 		return
+	if "opcoes" in args:
+		l.ui.visible = true
+		l.abrir_tela(TelaOpcoes.new())
+		await _esperar(1.0)
+		await _print("opcoes")
+		get_tree().quit()
+		return
 	if "covo" in args:
 		await _covo(l as LojaQuiosque)
 		get_tree().quit()

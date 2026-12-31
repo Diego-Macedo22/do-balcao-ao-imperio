@@ -102,12 +102,18 @@ No computador do quiosque: Móveis → Reforma → Ampliar. Usa as mesmas `ampli
 
 `LojaQuiosque.ampliar` paga e põe os móveis; `_crescer` desenha o que é fixo; `por_fora` mostra o mesmo pra quem está em outra unidade.
 
-**Ainda não está no jogo:** cozinha fechada ou segundo andar (a Obra segue desligada aqui por não ter parede) e outros pontos de praia (mais itens em `imperio.praias`; a compra, o mapa e a viagem já leem a lista).
+**Ainda não está no jogo:**
+
+- cozinha fechada ou segundo andar (a Obra segue desligada aqui por não ter parede);
+- outros pontos de praia (mais itens em `imperio.praias`; a compra, o mapa e a viagem já leem a lista);
+- pesca em rio (ver acima);
+- equipe puxando o covo: armar e puxar é só com o jogador;
+- modelos em `.glb` da lixeira, do covo e dos ingredientes e copos novos: hoje são desenhados em código (`ModelosPraia`). Nos ingredientes, o `.glb` entra no lugar sozinho quando existir; na lixeira e no covo é preciso trocar a chamada.
 
 ## Testes
 
 ```
 godot --headless res://tests/teste_quiosque.tscn             # 13 provas; `-- _pesca` roda uma
 godot --headless res://tests/teste_quiosque_completo.tscn    # 14 provas de ponta a ponta, com um dia inteiro da equipe
-xvfb-run -a godot --rendering-method gl_compatibility res://tests/prints_quiosque.tscn -- <pasta> [cidade] [maior] [minis] [areia] [copos] [covo] [cenas]
+xvfb-run -a godot --rendering-method gl_compatibility res://tests/prints_quiosque.tscn -- <pasta> [cidade] [maior] [minis] [areia] [copos] [covo] [opcoes] [cenas]
 ```
