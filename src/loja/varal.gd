@@ -37,5 +37,5 @@ func _montar(loja: Loja, cores: Array) -> void:
 					novo.albedo_color = Color(cores[int(nome == "cor_b") ^ (k % 2)])
 					(mi as MeshInstance3D).set_surface_override_material(s, novo)
 		m.scale.x *= passo / VAO
-		m.position = Vector3(a.position.x + passo * (k + 0.5), 2.62 if Negocio.atual().eh_varejo() else 2.86, loja.porta.global_position.z + 0.34)
+		m.position = Vector3(a.position.x + passo * (k + 0.5), 2.44 if Negocio.atual().eh_varejo() else 2.86, loja.porta.global_position.z + 0.34)
 		add_child(m)
