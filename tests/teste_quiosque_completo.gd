@@ -557,7 +557,7 @@ func _dia_inteiro() -> void:
 					sem += 1
 		if com == 0:  # o sorteio pode não trazer nenhum: quem acaba de entrar, adulto, pede caipirinha
 			for c in l.clientes:
-				if is_instance_valid(c) and c.estado == "entrando" and c.numero == 0 and not c.crianca and c.pedido != null and not Bebidas.receita_com_alcool(c.pedido.receita):
+				if is_instance_valid(c) and c.estado in ["entrando", "fila", "grupo"] and c.numero == 0 and not c.crianca and c.pedido != null and not Bebidas.receita_com_alcool(c.pedido.receita):
 					c.pedido.receita = "caipirinha"
 					break
 		if (t > 210.0 and com > 0 or t > 360.0) and Bebidas.alcool_liberado():  # no meio do dia a opção é desligada

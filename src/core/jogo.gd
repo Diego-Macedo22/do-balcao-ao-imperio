@@ -679,7 +679,8 @@ func desbloquear(tipo: String, id: String) -> bool:
 		return false
 	(liberados if tipo == "ingrediente" else equipamentos).append(id)
 	novidades[id] = dia
-	Progressao.ganhar("desbloquear", 1, id, Progressao.xp_de_desbloquear(preco_progressao(tipo, id)))
+	if preco_progressao(tipo, id) > 0.0:  # o que vem de graça com o ramo não é investimento
+		Progressao.ganhar("desbloquear", 1, id, Progressao.xp_de_desbloquear(preco_progressao(tipo, id)))
 	liberar_acompanhamentos()
 	Eventos.desbloqueio.emit(tipo, id)
 	Eventos.estoque_mudou.emit()
