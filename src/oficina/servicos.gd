@@ -49,6 +49,14 @@ static func estado() -> Dictionary:
 	return e
 
 
+## As estações que o nível já deixa comprar e esta loja ainda não tem.
+static func estacoes_pra_comprar() -> Array:
+	var tem := estacoes()
+	return (Dados.construcao["pecas"] as Dictionary).keys().filter(func(p):
+		var d := Dados.peca(p)
+		return str(d.get("script", "")) == "bancada_servico" and d.get("estacao", false) and d.has("ramos") and (d["ramos"] as Array).has(Jogo.ramo) and not tem.has(p) and Jogo.movel_liberado(p))
+
+
 ## Quantas vezes já fez este serviço.
 static func feitos(id: String) -> int:
 	return int(estado()["feitos"].get(id, 0))

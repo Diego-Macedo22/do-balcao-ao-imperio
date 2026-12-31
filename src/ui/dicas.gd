@@ -11,7 +11,7 @@ const LISTA := [
 	["bebida", "acao_servir"], ["mesa", "acao_servir"], ["louca", "conquista_louca_brilhando"], ["sujeira", "vassoura"], ["lixo_areia", "lixo_copo"], ["reposicao", "estoque_vazio"],
 	["caixa", "estoque_cheio"], ["delivery", "icone_mapa"], ["pilotar", "icone_mapa"], ["obra", "novo"], ["melhoria", "estrela_xp"], ["cardapio", "livro_receitas"],
 	["tema", "conquista_freguesia"],
-	["v_caixa", "moeda"], ["v_chamou", "app_vendas"], ["v_buscar", "estoque_cheio"], ["v_repor", "estoque_vazio"], ["v_comprar", "app_fornecedores"], ["v_setor", "app_mercadoria"],
+	["v_caixa", "moeda"], ["v_chamou", "app_vendas"], ["v_buscar", "estoque_cheio"], ["v_repor", "estoque_vazio"], ["v_comprar", "app_fornecedores"], ["v_setor", "app_mercadoria"], ["v_estacao", "est_montagem"],
 	["equipe", "chapeu_bone"], ["moto", "icone_mapa"], ["camera", "camera_inclinada"], ["charme", "flor"], ["ajuda", "info"]]
 ## As que só fazem sentido onde tem cozinha (as "v_" são das lojas de prateleira).
 const SO_COZINHA := ["lixo", "estacao", "forno", "fritadeira", "fogao", "bebida", "mesa", "louca", "reposicao", "delivery", "melhoria", "cardapio", "tema"]
@@ -306,6 +306,7 @@ func _quando(id: String) -> bool:
 		"v_repor": return j.mao_vazia() and _movel_vazio() != null
 		"v_comprar": return Mercadoria.ocupado() < 25 and (Mercadoria.estado()["pedidos"] as Array).is_empty()
 		"v_setor": return Jogo.fase == "fechada" and Mercadoria.dados()["setores"].keys().any(func(s): return Mercadoria.motivo_setor(s) == "")
+		"v_estacao": return Jogo.fase == "fechada" and Servicos.feitos_no_ramo() > 0 and Servicos.estacoes_pra_comprar().any(func(p): return Jogo.dinheiro >= float(Dados.peca(p)["preco"]))
 		"lixo": return _na_mao_queimado() and is_instance_valid(loja.lixeira)
 		"estacao": return j.mao_vazia() and _estacao_nova() != null
 		"forno": return is_instance_valid(loja.forno_pizza) and str(j.segurando.get("tipo", "")) in ["pizza"] and str(j.segurando.get("ponto", "cru")) == "cru"
@@ -422,7 +423,7 @@ func _alvo(id: String) -> Variant:
 		"moto": return loja.moto.global_position + Vector3.UP * 1.9
 		"obra": return loja.hud.botao_obra
 		"camera": return loja.hud._bt_camera
-		"reposicao", "melhoria", "cardapio", "equipe", "tema", "charme", "v_comprar", "v_setor":
+		"reposicao", "melhoria", "cardapio", "equipe", "tema", "charme", "v_comprar", "v_setor", "v_estacao":
 			for o in loja.pecas:
 				if o is Computador:
 					return _em_cima(o)
@@ -447,7 +448,7 @@ func _feito(id: String) -> bool:
 		"v_repor": return _movel_vazio() == null or j.segura("reposicao")
 		"v_comprar": return not (Mercadoria.estado()["pedidos"] as Array).is_empty()
 		"v_setor": return (Mercadoria.estado()["setores"] as Array).size() > int(_marca["setores"])
-		"charme": return Jogo.encomendas.size() > int(_marca["encomendas"])
+		"charme", "v_estacao": return Jogo.encomendas.size() > int(_marca["encomendas"])
 		"ajuda": return int(_marca.get("ajudas", 0)) != TelaAjuda.abertas
 		"lixo": return j.mao_vazia()
 		"estacao":

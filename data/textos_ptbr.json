@@ -2458,7 +2458,7 @@
   "dica_v_buscar": "Pegue o número certo na estante do estoque e leve pra quem pediu.",
   "dica_v_repor": "Prateleira vazia não vende. Pegue uma caixa na estante do estoque e encha o móvel.",
   "dica_v_comprar": "O estoque está no fim. No computador, em Fornecedores, a Sugestão monta o pedido pra você.",
-  "dica_v_setor": "Dá pra abrir outro esporte! No computador: Mercadoria, aba Setores.",
+  "dica_v_setor": "Dá pra abrir outro setor! No computador: Mercadoria, aba Setores.",
   "pc_obra_titulo_varejo": "Parede do estoque:",
   "pc_cozinha_maior_varejo": "Estoque maior (+0,5 m) R$ {p}",
   "pc_cozinha_menor_varejo": "Estoque menor (−0,5 m) R$ {p}",

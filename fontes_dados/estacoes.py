@@ -313,6 +313,7 @@ for k, v in {
     "of_nao_entra": ("Não é aí!", "Not that one!", "¡Ahí no va!"), "of_seq_olhe": ("olhe", "watch", "mira"), "of_seq_repita": ("sua vez", "your turn", "tu turno"),
     "of_seq_errou": ("Fora de ordem!", "Out of order!", "¡Fuera de orden!"), "of_colar": ("Colar aqui", "Stick here", "Pegar aquí"), "of_entregar": ("Entregar", "Deliver", "Entregar"),
     "of_passou_verba": ("Passou da verba!", "Over budget!", "¡Se pasó del presupuesto!"),
+    "dica_v_estacao": ("Já dá pra ter uma estação de serviço nova: ela traz clientes e trabalhos diferentes. No computador: Móveis.", "You can get a new service station: it brings new customers and jobs. On the computer: Furniture.", "Ya puedes tener una estación de servicio nueva: trae clientes y trabajos distintos. En la computadora: Muebles."),
     "of_destrava": ("Destrava: {lista}", "Unlocks: {lista}", "Desbloquea: {lista}"),
     "of_moda": ("Em alta: {setor}. Vende mais por {n} dia(s).", "Trending: {setor}. Sells more for {n} day(s).", "De moda: {setor}. Vende más por {n} día(s)."),
     "of_moda_titulo": ("Modalidade da vez", "Sport of the moment", "Deporte del momento"),

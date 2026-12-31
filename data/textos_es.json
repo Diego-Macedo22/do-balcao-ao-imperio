@@ -3012,7 +3012,7 @@
   "dica_v_buscar": "Toma la talla correcta del estante del depósito y llévala a quien la pidió.",
   "dica_v_repor": "Un estante vacío no vende. Toma una caja del depósito y llena el mueble.",
   "dica_v_comprar": "El depósito se acaba. En la computadora, en Proveedores, Sugerir arma el pedido por ti.",
-  "dica_v_setor": "¡Puedes abrir otro deporte! En la computadora: Mercadería, pestaña Sectores.",
+  "dica_v_setor": "¡Puedes abrir otro sector! En la computadora: Mercadería, pestaña Sectores.",
   "pc_obra_titulo_varejo": "Pared del depósito:",
   "pc_cozinha_maior_varejo": "Depósito más grande (+0,5 m) R$ {p}",
   "pc_cozinha_menor_varejo": "Depósito más chico (−0,5 m) R$ {p}",

@@ -538,6 +538,10 @@ func _dicas() -> void:
 	confere.call("v_comprar", func(): Mercadoria.estado()["reserva"].clear(), func(): Mercadoria.estado()["pedidos"].append({"forn": "meio_campo", "itens": {}, "dia": 99}))
 	Jogo.fase = "fechada"
 	confere.call("v_setor", func(): Jogo.dinheiro = 5000.0, func(): Mercadoria.abrir_setor("academia"))
+	confere.call("v_estacao", func():
+		Jogo.nivel = 25
+		Jogo.dinheiro = 5000.0
+		Servicos.estado()["feitos"]["encher_bolas"] = 1, func(): Jogo.encomendas.append({"id": "est_bike", "t": 9.0}))
 
 
 func _dois_no_caixa() -> void:

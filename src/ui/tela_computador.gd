@@ -478,6 +478,8 @@ func _escolher(id: String) -> void:
 	var charme := Charme.da_peca(id)
 	if charme > 0.0:
 		_det_info.text += "\n" + Dados.t("pc_charme_peca", {"pontos": int(round(charme))})
+	if cat.get("estacao", false) and cat.get("papel", "") == "servico":  # estação de serviço: o que ela passa a oferecer aqui
+		_det_info.text += "\n" + Dados.t("of_destrava", {"lista": ", ".join(Servicos.da_estacao(id, Jogo.ramo).map(func(s): return Servicos.nome(s)))})
 	if EstacaoEmbalagem.eh_daqui(id):
 		_det_info.text += "\n" + Dados.t("emb_dica")
 	if PecaSeguranca.eh_daqui(id):
