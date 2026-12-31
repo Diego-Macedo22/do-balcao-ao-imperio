@@ -42,26 +42,31 @@ func comecar() -> void:
 		var z := lerpf(-0.17, 0.21, c / maxf(n - 1.0, 1.0))
 		for k in tres.size():
 			var d: Dictionary = tres[k]
-			var p := centro() + Vector3(-0.17 + k * 0.20, 0, z)
-			var fundo := Forma.caixa(Vector3(0.185, 0.006, minf(0.36 / n, 0.12)), Color("#F6F1E7"), p + Vector3(0, 0.003, 0), 0.2)
+			var p := centro() + Vector3(-0.21 + k * 0.245, 0, z)
+			var fundo := Forma.caixa(Vector3(0.23, 0.006, minf(0.36 / n, 0.12)), Color("#F6F1E7"), p + Vector3(0, 0.003, 0), 0.2)
 			add_child(fundo)
 			var cr: Array = d.get("cores", ["#E8E2D6", "#3A3D45"])
 			var no: Node3D
 			if d.has("roupa"):
 				no = Node3D.new()
 				var r := Tecido.peca_aberta(str(d["roupa"]), Color(str(cr[0])), Color(str(cr[1])))
-				r.scale = Vector3(0.36, 1, 0.36)
+				r.scale = Vector3(0.82 / n, 1, 0.82 / n)
 				no.add_child(r)
 			else:
-				no = Forma.ajustar(Forma.peca(str(d["modelo"]), Color(str(cr[0])), Color(str(cr[1]))), minf(0.085, 0.30 / n))
-			no.position = p + Vector3(-0.045, 0.007, 0)
+				var pc := Forma.peca(str(d["modelo"]), Color(str(cr[0])), Color(str(cr[1])))
+				var b := Forma.medida(pc)
+				if b.size.y > maxf(b.size.x, b.size.z) * 0.9:  # gravata, cinto, garrafa: deita, que a câmera olha de cima
+					for f: Node3D in pc.get_children():
+						f.transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0)) * f.transform
+				no = Forma.ajustar(pc, minf(0.085, 0.30 / n))
+			no.position = p + Vector3(-0.062, 0.007, 0)
 			add_child(no)
-			var l := letreiro(Dados.t("esi_" + str(d["id"])) + "\nR$ %d" % int(d.get("preco", 0)), 19)
-			l.position = p + Vector3(0.042, 0.03, 0)
+			var l := letreiro(Dados.t("esi_" + str(d["id"])) + "\nR$ %d" % int(d.get("preco", 0)), 23)
+			l.position = p + Vector3(0.048, 0.03, 0)
 			add_child(l)
 			_itens.append({"c": c, "d": d, "p": p, "no": no, "placa": fundo})
 	_total = letreiro("", 30)
-	_total.position = centro() + Vector3(-0.36, 0.05, 0.19)
+	_total.position = centro() + Vector3(-0.39, 0.05, 0.19)
 	add_child(_total)
 	_somar()
 
@@ -101,7 +106,7 @@ func apertar() -> void:
 		return
 	for i in _itens.size():
 		var x: Dictionary = _itens[i]
-		if absf(ponta.x - x["p"].x) > 0.095 or absf(ponta.z - x["p"].z) > minf(0.19 / _colunas.size(), 0.062):
+		if absf(ponta.x - x["p"].x) > 0.118 or absf(ponta.z - x["p"].z) > minf(0.19 / _colunas.size(), 0.062):
 			continue
 		_escolhido[x["c"]] = i
 		for y: Dictionary in _itens:

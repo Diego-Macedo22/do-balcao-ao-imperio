@@ -182,7 +182,7 @@ sv("geek", "montar_baralho", "est_cartas", "cliente", 3, 68, [["escolher", {"tem
 sv("geek", "campeonato_cartas", "est_campeonato", "ambos", 2, 104, [["escolher", {"tema": "baralho"}], ["memoria", {"pares": 5, "cor": "#2A2D33"}], ["sequencia", {"rodadas": 3, "teclas": 4, "txt": "combo"}]],
    ("Partida do campeonato", "Tournament match", "Partida del campeonato"), ("Baralho, memória e o combo final contra um freguês.", "Deck, memory and the final combo against a customer.", "Mazo, memoria y el combo final contra un cliente."),
    ("Desafio a casa. Se eu perder, foi o baralho.", "I challenge the house. If I lose, blame the deck.", "Desafío a la casa. Si pierdo, fue el mazo."), item={"modelo": "pacote_cartas", "largura": 0.2}, xp=26)
-sv("geek", "narrar_mesa", "est_campeonato", "encomenda", 5, 88, [["conferir", {"cena": "tabuleiro"}], ["sequencia", {"rodadas": 3, "teclas": 5, "txt": "feitico"}], ["ritmo", {"desenho": "costas_mesa", "n": 8, "txt": "tambor"}]],
+sv("geek", "narrar_mesa", "est_campeonato", "encomenda", 5, 88, [["conferir", {"cena": "tabuleiro"}], ["sequencia", {"rodadas": 3, "teclas": 5, "txt": "feitico"}], ["ritmo", {"desenho": "tambor", "n": 8, "txt": "tambor"}]],
    ("Narrar uma aventura", "Run an adventure", "Narrar una aventura"), ("Confira as peças, repita o feitiço e bata o tambor.", "Check the pieces, repeat the spell, beat the drum.", "Revisa las piezas, repite el hechizo y toca el tambor."))
 sv("geek", "capacete_heroi", "est_pintura", "cliente", 5, 96, [["pintar", {"desenho": "capacete", "paleta": ["#8C4FB0", "#4BE0C4", "#F2B33D"]}], ["ponto", {"n": 2, "ferramenta": "pistola", "txt": "calor", "cores": ["#8C4FB0", "#2A2D33"]}]],
    ("Capacete de herói", "Hero helmet", "Casco de héroe"), ("Pinte as placas e molde a espuma no calor certo.", "Paint the plates and shape the foam with the right heat.", "Pinta las placas y moldea la espuma con el calor justo."),
@@ -491,7 +491,7 @@ def modelos():
     m.salvar("loja/esportes")
 
     m, l = base("est_pisada", 0.0)
-    m.caixa((0.62, 0.05, 0.30), (-0.44, 0.79, -0.22), ESCURO, 0.016); m.caixa((0.54, 0.012, 0.24), (-0.44, 0.82, -0.22), "#50565F", 0.004)  # miniesteira
+    m.caixa((0.62, 0.05, 0.17), (-0.44, 0.79, -0.28), ESCURO, 0.016); m.caixa((0.54, 0.012, 0.13), (-0.44, 0.82, -0.28), "#50565F", 0.004)  # miniesteira
     m.tubo(0.016, 0.42, (-0.72, 1.0, -0.33), METAL, lados=8); m.tubo(0.016, 0.42, (-0.16, 1.0, -0.33), METAL, lados=8); m.caixa((0.60, 0.08, 0.05), (-0.44, 1.22, -0.33), "pintura:" + CORES["est_pisada"], 0.02)
     tela(m, 0.34, 1.16, -0.29, 0.62, 0.42, "#123A2C"); pe(m, 0.34, -0.27, h=0.26)
     for x in (0.24, 0.44):  # as pegadas na tela
@@ -557,7 +557,7 @@ def modelos():
     for i in range(8):  # cartas emolduradas
         x, y = -0.58 + (i % 4) * 0.155, 1.20 - (i // 4) * 0.21
         m.caixa((0.125, 0.18, 0.018), (x, y, -0.315), ("#8C4FB0", AMARELO, "#2F6FD6", "#D9382E")[(i + i // 4) % 4], 0.010); m.caixa((0.095, 0.085, 0.008), (x, y + 0.025, -0.304), "#FFF8EE", 0.004)
-    m.tubo(0.014, 0.30, (0.30, 0.91, -0.27), METAL, lados=8); m.tubo(0.012, 0.22, (0.30, 1.06, -0.18), METAL, (70, 0, 0), lados=8); m.tubo(0.095, 0.022, (0.30, 1.085, -0.06), ESCURO, (15, 0, 0)); m.tubo(0.078, 0.026, (0.30, 1.085, -0.06), "vidro:#BFE6F5", (15, 0, 0))
+    m.tubo(0.014, 0.30, (0.30, 0.91, -0.27), METAL, lados=8); m.tubo(0.012, 0.22, (0.30, 1.06, -0.23), METAL, (70, 0, 0), lados=8); m.tubo(0.075, 0.022, (0.30, 1.085, -0.20), ESCURO, (15, 0, 0)); m.tubo(0.060, 0.026, (0.30, 1.085, -0.20), "vidro:#BFE6F5", (15, 0, 0))
     m.caixa((0.22, 0.30, 0.16), (0.62, 0.91, -0.24), "#2A2D33", 0.014)
     for i in range(3):
         m.caixa((0.18, 0.07, 0.02), (0.62, 0.82 + i * 0.09, -0.155), AMARELO, 0.008)

@@ -1,7 +1,7 @@
 class_name MiniRitmo
 extends MiniOficina
 ## Tocar cada ponto quando o anel fecha nele: os raios da roda da bicicleta, a máquina de costura, a massagem.
-## cfg: desenho ("roda", "linha", "costas"), n (toques), modelo/base opcional.
+## cfg: desenho ("roda", "linha", "costas", "tambor"), n (toques), modelo/base opcional.
 
 const JANELA := 0.17
 
@@ -47,12 +47,26 @@ func comecar() -> void:
 			add_child(Forma.caixa(Vector3(0.16, 0.055, 0.29), Color("#4BA3A0"), c + Vector3(0.23, 0.022, 0.02), 0.1))
 			for k in 6:
 				_pontos.append(c + Vector3(-0.10 + (k % 3) * 0.10, 0.055, -0.045 if k < 3 else 0.085))
+		"tambor":  # quatro tambores de mesa, cada um de uma cor
+			for k in 4:
+				var p := c + Vector3(-0.255 + k * 0.17, 0, 0.05 * (1 if k % 2 == 0 else -1))
+				add_child(Forma.cilindro(0.074, 0.05, Color(["#D9382E", "#2F6FD6", "#F2B33D", "#1F7A4D"][k]), p + Vector3(0, 0.025, 0), 0.3))
+				add_child(Forma.cilindro(0.078, 0.008, Color("#8F6038"), p + Vector3(0, 0.05, 0), 0.3))
+				add_child(Forma.cilindro(0.068, 0.010, Color("#F6E9CF"), p + Vector3(0, 0.054, 0), 0.2))
+				_pontos.append(p + Vector3(0, 0.062, 0))
 		_:
 			var pano := Tecido.peca_aberta(str(cfg.get("roupa", "calca")), cores()[0], cores()[1])
 			pano.position = c + Vector3(0, 0, -0.04)
 			add_child(pano)
-			for k in 7:
-				_pontos.append(c + Vector3(-0.24 + k * 0.08, 0.015, 0.10 + 0.012 * sin(k * 1.7)))
+			var qual := str(cfg.get("roupa", "calca"))
+			for k in 7:  # a costura segue a peça: a lateral da calça, a barra das outras
+				var u := k / 6.0
+				if qual in ["calca", "short"]:
+					var alto := 0.23 if qual == "calca" else 0.11
+					_pontos.append(c + Vector3(lerpf(0.085, 0.105, u), 0.015, lerpf(-alto, alto, u) - 0.04))
+				else:
+					var larga: float = {"vestido": 0.14}.get(qual, 0.10)
+					_pontos.append(c + Vector3(lerpf(-larga, larga, u), 0.015, (0.21 if qual in ["vestido", "casaco"] else 0.16) - 0.04))
 	var n := int(cfg.get("n", 10)) + roundi(dif() * 5.0)
 	var passo_s := lerpf(0.85, 0.56, dif())
 	var ant := -1

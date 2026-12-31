@@ -19,7 +19,7 @@ func _ready() -> void:
 	var vistos := {}
 	for id: String in Servicos.do_ramo().keys():
 		var est := Servicos.estacao_de(id)
-		if est == "bancada_servico" or (a.size() > 3 and not a.slice(3).has(id)):
+		if est == "bancada_servico" or (a.size() > 2 and not a.slice(2).has(id)):
 			continue
 		var b := l.colocar_peca({"id": est, "pos": [balcao.position.x, 0, balcao.position.z], "giro": 0}) as BancadaServico
 		balcao.visible = false
