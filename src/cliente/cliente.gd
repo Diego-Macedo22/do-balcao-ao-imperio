@@ -98,7 +98,7 @@ func preparar(p_loja: Node, p_numero: int, p_tipo: String, p_pedido: Pedido, rng
 	_corpo = Visuais.modelo("personagem", _modelo_id, "", Vector3(0.6, 1.6, 0.6), {"forma": "capsula", "cor": cor})
 	if fixo.has("familia"):
 		Escola.tingir(_corpo, fixo["familia"])
-	_visual = (turma as GrupoMesa).visual(turma.membros.size()) if turma is GrupoMesa else {}
+	_visual = (turma as GrupoMesa).visual(turma.membros.size()) if turma is GrupoMesa else Fantasia.sortear(rng)
 	RoupaGrupo.vestir(_corpo, _visual)
 	_animado = Visuais.animar(_corpo, "parado")
 	add_child(_corpo)

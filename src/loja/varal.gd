@@ -1,6 +1,6 @@
 class_name Varal
 extends Node3D
-## Varal de bandeirinhas nas cores da cozinha do dia temático, na testeira da loja. Some no dia seguinte.
+## Varal de bandeirinhas nas cores da cozinha do dia temático (ou do dia especial da loja de prateleira), na testeira da loja. Some no dia seguinte.
 
 const VAO := 2.0
 
@@ -12,17 +12,17 @@ static func atualizar(loja: Loja) -> void:
 		velho.name = "VaralVelho"
 		velho.queue_free()
 	var coz := Cardapio.tema()
-	if coz == "":
+	var cores: Array = Cardapio.CORES[coz] if coz != "" else Fantasia.bandeirinhas()
+	if cores.is_empty():
 		return
 	var v := Varal.new()
 	v.name = "Varal"
 	loja.add_child(v)
-	v._montar(loja, coz)
+	v._montar(loja, cores)
 
 
-func _montar(loja: Loja, coz: String) -> void:
+func _montar(loja: Loja, cores: Array) -> void:
 	var a := loja.retangulo_lote()
-	var cores: Array = Cardapio.CORES[coz]
 	var n := maxi(int(a.size.x / VAO), 2)
 	var passo := a.size.x / n
 	for k in n:
@@ -37,5 +37,5 @@ func _montar(loja: Loja, coz: String) -> void:
 					novo.albedo_color = Color(cores[int(nome == "cor_b") ^ (k % 2)])
 					(mi as MeshInstance3D).set_surface_override_material(s, novo)
 		m.scale.x *= passo / VAO
-		m.position = Vector3(a.position.x + passo * (k + 0.5), 2.86, loja.porta.global_position.z + 0.34)
+		m.position = Vector3(a.position.x + passo * (k + 0.5), 2.62 if Negocio.atual().eh_varejo() else 2.86, loja.porta.global_position.z + 0.34)
 		add_child(m)

@@ -23,8 +23,10 @@ static func faltam() -> int:
 
 
 static func puxa(setor: String) -> float:
-	var v := atual()
-	return float(PUXA[str(v["nota"])]) if not v.is_empty() and str(v["setor"]) == setor else 1.0
+	var v: Dictionary = (Servicos.estado()["vitrines"] as Dictionary).get(str(Imperio.atual()), {})
+	if v.is_empty() or str(v["setor"]) != setor or atual().is_empty():  # roda por produto e por freguês: o barato primeiro
+		return 1.0
+	return float(PUXA[str(v["nota"])])
 
 
 static func montar(setor: String, itens: Array, nota: String) -> void:

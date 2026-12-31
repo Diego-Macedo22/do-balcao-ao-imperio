@@ -32,6 +32,8 @@ func _ready() -> void:
 		await _cliente()
 	if args.is_empty() or args.has("banquetas"):
 		await _banquetas()
+	if args.is_empty() or args.has("fantasia"):
+		await _fantasia()
 	if args.is_empty() or args.has("vitrine"):
 		await _vitrine()
 	for ramo in ["esportes", "tecnologia", "geek", "roupas", "salao"]:
@@ -101,6 +103,51 @@ func _servicos(ramo: String) -> void:
 		if b != balcao:
 			b.get_parent().remove_child(b)
 			b.free()
+	remove_child(l)
+	l.free()
+	Laboratorio.sair()
+
+
+## No dia especial a rua vem a caráter e a testeira ganha bandeirinhas; em dia comum, não.
+func _fantasia() -> void:
+	var eventos: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/servicos/eventos.json"))
+	var sem := []
+	for r: String in eventos:
+		if eventos[r] is Array:
+			sem.append_array((eventos[r] as Array).map(func(e): return e["id"]).filter(func(i): return not Fantasia.DO_DIA.has(i) or not Fantasia.CORES.has(i)))
+	checar(sem.is_empty(), "todo dia especial tem fantasia e cor %s" % [sem])
+	for dia: Array in Fantasia.DO_DIA.values():
+		for id: String in dia:
+			for tipo in ["personagem", "personagem_sentado"]:
+				var c := Visuais.modelo(tipo, "cliente_normal", "", Vector3(0.6, 1.6, 0.6))
+				RoupaGrupo.vestir(c, {"chapeu" if id in ["cartola", "coco"] else "fantasia": id, "cor": "#8E4FC2"})
+				var n := c.find_child("RoupaGrupo", true, false)
+				if n == null or n.find_children("*", "MeshInstance3D", true, false).size() < 2:
+					sem.append("%s %s" % [id, tipo])
+				c.free()
+	checar(sem.is_empty(), "todas se vestem, em pé e sentado %s" % [sem])
+	var l := await _loja("geek")
+	Jogo.layout["pecas"].append({"id": "est_costura", "pos": [0, 0, 0], "giro": 0})
+	for id in ["est_campeonato", "est_pintura", "est_cartas"]:
+		Jogo.layout["pecas"].append({"id": id, "pos": [0, 0, 0], "giro": 0})
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var viu := {}
+	for d in range(3, 40):
+		Jogo.dia = d
+		var hoje := EventosRamo.hoje()
+		var n := 0
+		for k in 60:
+			var v := Fantasia.sortear(rng)
+			n += int(not v.is_empty())
+		if hoje.is_empty():
+			checar(n == 0 and Fantasia.bandeirinhas().is_empty(), "dia %d comum: ninguém fantasiado" % d)
+		elif not viu.has(hoje["id"]):
+			viu[hoje["id"]] = true
+			checar(n > 22 and n < 50 and Fantasia.bandeirinhas().size() == 2, "%s: %d de 60 a caráter" % [hoje["id"], n])
+			Varal.atualizar(l)
+			checar(l.get_node_or_null("Varal") != null, "%s: bandeirinhas na testeira" % hoje["id"])
+	checar(viu.size() >= 3, "vários dias especiais em cinco semanas: %s" % [viu.keys()])
 	remove_child(l)
 	l.free()
 	Laboratorio.sair()

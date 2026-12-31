@@ -60,6 +60,9 @@ diz o que ela traz.
 
 - A cada três dias o ramo tem um dia especial (campeonato de cartas, corrida de rua, desfile, mutirão do computador lento...).
   O setor dele chama 1,8 vez mais gente e o serviço da estação paga mais. Só aparece se a loja já tem a estação.
+- No dia especial a loja se enfeita sozinha: bandeirinhas na testeira (`varal.gd`) e seis em cada dez fregueses a caráter
+  (`src/cliente/fantasia.gd`): orelhas de gato, chapéu de mago e capa de herói no encontro de cosplay, capacete na pedalada, véu no
+  sábado das noivas. Dia especial novo precisa de uma linha em `DO_DIA` e outra em `CORES`; o teste cobra.
 - A cada quatro dias um setor entra na moda (1,5 vez). Na loja de esportes é a **modalidade da vez**, com cartão no app do
   campeonato: serve pra loja não viver só de camisa de futebol.
 - **Vitrine da semana** (`src/oficina/vitrine_tema.gd`, minijogo `mini_palco.gd`): no palco da vitrine você escolhe um setor aberto e

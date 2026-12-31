@@ -6,6 +6,9 @@ const OURO := Color("#E3B04B")
 
 
 static func vestir(corpo: Node3D, v: Dictionary) -> void:
+	if corpo != null and v.has("fantasia"):
+		Fantasia.vestir(corpo, v)
+		return
 	if corpo == null or (not v.has("chapeu") and not v.get("oculos", false)):
 		return
 	var n := Figurino.na_cabeca(corpo, "RoupaGrupo")

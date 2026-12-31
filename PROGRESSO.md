@@ -55,7 +55,7 @@ versão foi visto num iPhone ou Android de verdade ainda.**
 | Tecnologia | 5 estações, 14 serviços novos (diagnóstico, limpeza, montagem, micro conserto, teste de desempenho), usados | peças avulsas como estoque do conserto |
 | Esportes | 4 estações, modalidade da vez, liga | aluguel de equipamento; quadra de teste |
 | Roupas e luxo | 5 estações, looks, costura, estampa, vitrine da semana | encomenda sob medida com prova no freguês |
-| Geek | 5 estações, campeonato, pintura, cartas | exposição com público na loja; concurso de cosplay com desfile |
+| Geek | 6 estações, campeonato, pintura, cartas, fregueses fantasiados nos dias especiais | concurso de cosplay com votação e desfile |
 | Salão | 11 estações e 20 serviços, agenda com hora marcada, cabelo muda de cor de verdade | corte e penteado não aparecem no boneco |
 
 ### Decisões desta versão
