@@ -22,10 +22,10 @@ var pode_vender := false
 var _joy_idx := -1
 var _joy_centro := Vector2.ZERO
 var _joy_pos := Vector2.ZERO
-var _olhar_idx := -1
+var _olhando := {}  # dedo -> última posição: todos os que podem virar a câmera
+var _olhar_idx := -1  # o que virou por último
+var _olhou_em := 0
 var _arr_idx := -1
-var _olhar_pos := Vector2.ZERO
-var _arr_pos := Vector2.ZERO
 var _brilho_acao := 0.0
 var _desenhado: Array = []  # o que está na tela agora
 var _fonte: Font
@@ -92,70 +92,121 @@ func _botao_em(p: Vector2) -> Button:
 		return null
 	for no in loja.ui.find_children("*", "Button", true, false):
 		var b := no as Button
-		if b.is_visible_in_tree() and not b.disabled and b.get_global_rect().has_point(p):
+		if b.is_visible_in_tree() and not b.disabled and b.mouse_filter != MOUSE_FILTER_IGNORE \
+				and b.get_global_rect().has_point(p) and _da_pra_ver(b):
 			return b
 	return null
 
 
+## Cartão que já sumiu (ou ainda vai aparecer) está transparente, não escondido: o botão dele não pode comer o toque.
+func _da_pra_ver(no: Control) -> bool:
+	var a := no.self_modulate.a
+	var n: Node = no
+	while n is CanvasItem and a > 0.05:
+		a *= (n as CanvasItem).modulate.a
+		n = n.get_parent()
+	return a > 0.05
+
+
 func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and not event.pressed:
+		if _dedo_saiu(event.index) and ativo and is_visible_in_tree():  # vale até com os controles escondidos
+			get_viewport().set_input_as_handled()
+		return
 	if not ativo or not is_visible_in_tree():
 		return
 	if event is InputEventScreenTouch:
-		var p: Vector2 = event.position
-		if event.pressed:
-			if p.distance_to(_centro_acao()) < 120.0 * Acesso.escala_botoes:
-				_brilho_acao = 0.15
-				loja.jogador.interagir()
-			elif pode_soltar and _rect_soltar().has_point(p):
-				loja.jogador.soltar_item()
-			elif pode_mover and _rect_mover().has_point(p):
-				loja.jogador.mover()
-			elif pode_vender and _rect_mover().has_point(p):
-				loja.jogador.vender()
-			elif texto_arremessar != "" and _arr_idx == -1 and _rect_arremessar().has_point(p):
-				_arr_idx = event.index
-				_arr_pos = p
-				loja.arremesso.apertar()
-			elif _rect_pausa().has_point(p):
-				loja.abrir_pausa()
-			elif _rect_livro().has_point(p):
-				loja.abrir_receitas()
-			elif _botao_em(p) != null:
-				_botao_em(p).pressed.emit()
-			elif p.x < size.x * 0.45 and _joy_idx == -1:
-				_joy_idx = event.index
-				_joy_centro = p
-				_joy_pos = p
-			elif _olhar_idx == -1:
-				_olhar_idx = event.index
-				_olhar_pos = p
-		else:
-			if event.index == _arr_idx:
-				_arr_idx = -1
-				loja.arremesso.soltar()
-			elif event.index == _joy_idx:
-				_joy_idx = -1
-				loja.jogador.mover_toque = Vector2.ZERO
-			elif event.index == _olhar_idx:
-				_olhar_idx = -1
+		_dedo_encostou(event.index, event.position)
 		get_viewport().set_input_as_handled()
 		queue_redraw()
 	elif event is InputEventScreenDrag:
-		if event.index == _joy_idx:
-			_joy_pos = event.position
-			var v: Vector2 = (_joy_pos - _joy_centro) / RAIO_JOY
-			loja.jogador.mover_toque = v.limit_length(1.0)
-		elif event.index == _olhar_idx:
-			loja.jogador.olhar(event.position - _olhar_pos, SENSIBILIDADE)
-			_olhar_pos = event.position
-		elif event.index == _arr_idx:
-			loja.jogador.olhar(event.position - _arr_pos, SENSIBILIDADE)
-			_arr_pos = event.position
+		_dedo_andou(event.index, event.position)
 		get_viewport().set_input_as_handled()
 		queue_redraw()
 
 
+func _dedo_encostou(i: int, p: Vector2) -> void:
+	_largar_sumidos()
+	if p.distance_to(_centro_acao()) < 120.0 * Acesso.escala_botoes:
+		_brilho_acao = 0.15
+		_vai_olhar(i, p)  # apertou e arrastou: o mesmo dedo já olha em volta
+		loja.jogador.interagir()
+	elif pode_soltar and _rect_soltar().has_point(p):
+		loja.jogador.soltar_item()
+	elif pode_mover and _rect_mover().has_point(p):
+		loja.jogador.mover()
+	elif pode_vender and _rect_mover().has_point(p):
+		loja.jogador.vender()
+	elif texto_arremessar != "" and _arr_idx == -1 and _rect_arremessar().has_point(p):
+		_arr_idx = i
+		_vai_olhar(i, p)
+		loja.arremesso.apertar()
+	elif _rect_pausa().has_point(p):
+		loja.abrir_pausa()
+	elif _rect_livro().has_point(p):
+		loja.abrir_receitas()
+	else:
+		var b := _botao_em(p)
+		if b != null:
+			b.pressed.emit()
+		elif p.x < size.x * 0.45 and _joy_idx == -1:
+			_joy_idx = i
+			_joy_centro = p
+			_joy_pos = p
+		else:
+			_vai_olhar(i, p)
+
+
+func _vai_olhar(i: int, p: Vector2) -> void:
+	_olhando[i] = p
+	_olhar_idx = i
+	_olhou_em = Time.get_ticks_msec()
+
+
+## A câmera segue qualquer dedo que esteja olhando, o último que encostou ou se mexeu. Não existe mais "o dono da câmera": um dono que sumia
+## sem avisar deixava a tela morta até abrir alguma tela.
+func _dedo_andou(i: int, p: Vector2) -> void:
+	if i == _joy_idx:
+		_joy_pos = p
+		var v: Vector2 = (_joy_pos - _joy_centro) / RAIO_JOY
+		loja.jogador.mover_toque = v.limit_length(1.0)
+	elif not _olhando.has(i):
+		_olhando[i] = p  # encostou quando uma tela estava aberta e ela fechou: daqui pra frente ele já olha
+	else:
+		var antes: Vector2 = _olhando[i]
+		_olhando[i] = p
+		if _olhar_idx != i and _olhando.size() > 1 and Time.get_ticks_msec() - _olhou_em < 90:
+			return  # dois dedos olhando ao mesmo tempo não brigam: fica o que já estava mexendo
+		_olhar_idx = i
+		_olhou_em = Time.get_ticks_msec()
+		loja.jogador.olhar(p - antes, SENSIBILIDADE)
+
+
+## Devolve se era um dedo daqui.
+func _dedo_saiu(i: int) -> bool:
+	var era := i in [_joy_idx, _arr_idx] or _olhando.has(i)
+	if i == _joy_idx:
+		_joy_idx = -1
+		loja.jogador.mover_toque = Vector2.ZERO
+	_olhando.erase(i)
+	if i == _olhar_idx:
+		_olhar_idx = -1
+	if i == _arr_idx:
+		_arr_idx = -1
+		loja.arremesso.soltar()
+	queue_redraw()
+	return era
+
+
+## Um dedo novo encostou: quem o navegador já não vê sai antes, pra não segurar o direcional nem o arremesso.
+func _largar_sumidos() -> void:
+	for i in _olhando.keys() + [_joy_idx, _arr_idx]:
+		if i != -1 and Toques.sumiu(i):
+			_dedo_saiu(i)
+
+
 func _soltar_tudo() -> void:
+	_olhando.clear()
 	_joy_idx = -1
 	_olhar_idx = -1
 	_arr_idx = -1

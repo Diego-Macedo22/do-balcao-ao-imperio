@@ -43,6 +43,7 @@ var desvio := 0.0
 var desvio_alvo := 0.0
 var devendo := 0.0  # tempo que ainda não andou (quem está longe anda de 3 em 3 quadros)
 var dist := 0.0  # até o jogador
+var cambalhota: Cambalhota = null  # levou uma vassourada
 
 
 func meio() -> Vector2:
@@ -54,12 +55,13 @@ func entre_eixos() -> float:
 
 
 ## O carro no espaço da cidade: a origem do modelo é o meio dele, no chão, com a frente em -Z.
-func transform(calma := false) -> Transform3D:
+func transform(calma := false, no_chao := false) -> Transform3D:
 	var b := Basis(Vector3.UP, giro)
 	if not calma:
 		b = b * Basis(Vector3.RIGHT, clampf(acel * 0.006, -0.03, 0.02))
 	var c := meio()
-	return Transform3D(b, Vector3(c.x, y, c.y))
+	var onde := Transform3D(b, Vector3(c.x, y, c.y))
+	return onde if cambalhota == null or no_chao else cambalhota.aplicar(onde)
 
 
 func dados(noite: bool) -> Color:

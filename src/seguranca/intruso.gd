@@ -220,7 +220,8 @@ func levar_pancada(item: Dictionary, de: Vector3, forca: float, quem: Node) -> v
 	tonto = maxf(tonto, clampf(0.7 + forca, 0.9, 2.6))
 	# empurrado pra trás, sem atravessar parede
 	var p := loja.ponto_livre_perto(global_position + (de * Vector3(1, 0, 1)).normalized() * 0.45 * forca) if dentro() else global_position + (de * Vector3(1, 0, 1)).normalized() * 0.4 * forca
-	create_tween().tween_property(self, "global_position", Vector3(p.x, global_position.y, p.z), 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if not has_meta(Tombo.META):  # voando, quem leva ele é o Tombo
+		create_tween().tween_property(self, "global_position", Vector3(p.x, global_position.y, p.z), 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_por_estrelas()
 	apanhou(item, forca, quem)
 

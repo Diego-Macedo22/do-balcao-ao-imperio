@@ -20,6 +20,7 @@ Eventos="*res://src/core/eventos.gd"
 Jogo="*res://src/core/jogo.gd"
 Rolagem="*res://src/core/rolagem.gd"
 TecladoWeb="*res://src/ui/teclado_web.gd"
+Toques="*res://src/core/toques.gd"
 
 [display]
 

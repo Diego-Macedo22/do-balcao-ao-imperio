@@ -24,6 +24,7 @@ var povo: PovoDaCidade
 var bichos: BichosDaCidade
 var praia: VidaPraia
 var fregueses: FreguesesDaRua
+var petelecos := {}  # vaga do meio-fio -> Cambalhota do carro parado nela
 var multidao: Multidao
 var ligada := true
 var na_zebra := {}  # travessia -> quantos grupos estão nela
@@ -500,6 +501,8 @@ func desenhar() -> void:
 		if not na_vista(q, 3.0):
 			continue
 		var t := Transform3D(Basis(Vector3.UP, v.z), Vector3(v.x, 0.0, v.y))
+		if not petelecos.is_empty() and petelecos.has(v):
+			t = (petelecos[v] as Cambalhota).aplicar(t)
 		_por_carro(e[3], t, Color(0, 0, float(e[2]), 0), d < perto_c * 0.75, e[1] == "van")
 		if d < 45.0:
 			_por_sombra(t, 1.8, 3.6, 0.3, 0.55)
@@ -607,7 +610,7 @@ func _encostar_corpos() -> void:
 		c.acompanhar()
 	for i in _corpos_carro.size():
 		if _quem_carro[i] is Carro:
-			_corpos_carro[i].transform = (_quem_carro[i] as Carro).transform(true)
+			_corpos_carro[i].transform = (_quem_carro[i] as Carro).transform(true, true)
 
 
 func dizer(q: Vector3, texto: String) -> void:

@@ -18,5 +18,13 @@
   "arr_fala_susto_3": "¡Uy! Pasó cerca.",
   "arr_fala_voou_1": "¿Eso era una... moto?",
   "arr_fala_voou_2": "¡¿Qué escoba es esa?!",
-  "arr_fala_voou_3": "Lo grabé. Nadie me va a creer."
+  "arr_fala_voou_3": "Lo grabé. Nadie me va a creer.",
+  "arr_pof_1": "¡PUM!",
+  "arr_pof_2": "¡ZAS!",
+  "arr_pof_3": "¡PLAF!",
+  "arr_pof_4": "¡PAF!",
+  "arr_pof_5": "¡BOING!",
+  "arr_boliche": "¡PLENO!",
+  "arr_recorde": "Récord de la escoba: ¡{m} m de vuelo!",
+  "arr_fala_crianca": "¡Fallaaaste! ¡Jajaja!"
 }

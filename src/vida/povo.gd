@@ -180,6 +180,8 @@ func passo(dt: float) -> void:
 
 
 func _viver(p: Pessoa, dt: float) -> void:
+	if p.cambalhota != null:
+		return  # está no ar: a rota espera
 	var antes := p.pos
 	match p.estado:
 		Pessoa.ANDA:

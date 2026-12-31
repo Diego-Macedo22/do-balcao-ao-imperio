@@ -94,12 +94,86 @@ static func acertar(j: Jogador, tipo: String, c: Dictionary) -> int:
 				if no.has_method("ser_lancado"):
 					no.ser_lancado(f, Arremessaveis.cfg()["lancaveis"].get(str(par[2]), {}), float(c["lanca"]), j)
 		n += 1
+	n += _na_rua(j, f, c, tipo, gente)
 	if n > 0:
 		Visuais.tocar("vassoura_lancou", 0.0, 1.0 if tipo == "vassoura" else 0.8)
 		if not Acesso.calma:
 			loja.camera_jogo.tranco(0.35)
+			_tranco_no_olho(j)
 		j.loja.arremesso.contar_golpe(tipo, n)
 	return n
+
+
+## Em primeira pessoa a cabeça vai junto com o golpe.
+static func _tranco_no_olho(j: Jogador) -> void:
+	if j.de_cima() or j.moto != null:
+		return
+	var tw := j.create_tween()
+	tw.tween_property(j.camera, "rotation:z", -0.045, 0.05).set_ease(Tween.EASE_OUT)
+	tw.tween_property(j.camera, "rotation:z", 0.0, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Gente e carro da rua, carro do drive-thru, cadeira e lixeira: dão cambalhota e voltam pro lugar. Bicho, nunca.
+static func _na_rua(j: Jogador, f: Vector3, c: Dictionary, tipo: String, ja_foi_gente: bool) -> int:
+	var loja := j.loja
+	var n := 0
+	var alcance := float(c["alcance"])
+	var serve := func(p: Vector3, folga: float) -> bool:
+		var d := (p - j.global_position) * Vector3(1, 0, 1)
+		return d.length() - folga <= alcance and absf(p.y - j.global_position.y) < 1.7 and d.length() > 0.05 \
+				and rad_to_deg(d.angle_to(f)) <= float(c["abre"]) + rad_to_deg(atan2(folga, maxf(d.length(), 0.3)))
+	for o: ObjetoLoja in loja.pecas:
+		if n < 2 and is_instance_valid(o) and _pula(loja, o) and not o.has_meta("cambalhota") and serve.call(o.global_position, 0.2):
+			Cambalhota.em(loja, "movel", o, f)
+			n += 1
+	var vida: VidaCidade = loja.vida
+	if vida == null or not is_instance_valid(vida) or not vida.is_visible_in_tree():
+		return n
+	if not ja_foi_gente:
+		for p: Pessoa in vida.povo.gente + vida.praia.gente:
+			if p.cambalhota == null and p.visivel() and not p.crianca and p.deitar == 0.0 and p.dist < 40.0 and serve.call(vida.no_mundo(p.pos, p.y), 0.3):
+				Cambalhota.em(loja, "pessoa", p, f, float(c["lanca"]))
+				var onde := vida.no_mundo(p.pos, p.y)
+				Tombo.letreiro(loja, onde + Vector3(0, 1.75, 0), Dados.t("arr_pof_%d" % (1 + randi() % 5)), Color("#FFD94A"))
+				Visuais.tocar_em("pancada_oca", onde + Vector3.UP)
+				Visuais.tocar_em("apito_voa", onde + Vector3.UP, -9.0)
+				Visuais.tocar_em("resmungo_surpreso", onde + Vector3.UP * 1.4, -3.0)
+				vida.dizer(Vector3(p.pos.x, p.y + 1.9, p.pos.y), Dados.t("arr_fala_bravo_%d" % (1 + randi() % 4)))
+				Jogo.penalizar_reputacao(Arremessaveis.num("reputacao_por_inocente") * 0.5)
+				n += 1
+				break
+	if tipo != "vassoura":
+		return n
+	for k: Carro in vida.transito.carros:
+		if k.cambalhota == null and k.dist < 30.0 and serve.call(vida.no_mundo(k.meio()), k.comp * 0.5):
+			Cambalhota.em(loja, "carro", k, f)
+			return n + _carro_voou(loja, vida.no_mundo(k.meio()), j, tipo)
+	for e: Array in vida.estacionados:
+		if not vida.petelecos.has(e[0]) and serve.call(vida.no_mundo(Vector2(e[0].x, e[0].y)), 1.6):
+			Cambalhota.em(loja, "carro", null, f, 1.0, e[0])
+			return n + _carro_voou(loja, vida.no_mundo(Vector2(e[0].x, e[0].y)), j, tipo)
+	if loja.drive != null and is_instance_valid(loja.drive):
+		for d: CarroDrive in loja.drive.carros:
+			if is_instance_valid(d) and not d.has_meta("cambalhota") and serve.call(d.global_position, 1.5):
+				Cambalhota.em(loja, "carro", d, f)
+				return n + _carro_voou(loja, d.global_position, j, tipo)
+	return n
+
+
+static func _carro_voou(loja: Loja, onde: Vector3, j: Jogador, tipo: String) -> int:
+	Visuais.tocar_em("pancada_oca", onde + Vector3.UP, 0.0, 0.7)
+	Visuais.tocar_em("apito_voa", onde + Vector3.UP, -7.0, 0.8)
+	Tombo.letreiro(loja, onde + Vector3(0, 2.2, 0), Dados.t("arr_pof_%d" % (1 + randi() % 5)), Color("#FF8A3C"))
+	Acontecimentos.registrar("veiculo_voou", {"o_que": "carro", "com": tipo}, Acontecimentos.testemunhas(loja, j.global_position, 12.0))
+	Jogo.contar("veiculos_voados")
+	return 1
+
+
+## Móvel leve, sem ninguém sentado nem nada em cima.
+static func _pula(loja: Loja, o: ObjetoLoja) -> bool:
+	if o.tamanho.y > 1.3 or maxf(o.tamanho.x, o.tamanho.z) > 0.85 or o.tamanho.y < 0.15:
+		return false
+	return not loja.clientes.any(func(k): return is_instance_valid(k) and k.sentado and k.global_position.distance_to(o.global_position) < 0.8)
 
 
 ## A velocidade que leva a coisa até "longe" m, subindo "alto" m.

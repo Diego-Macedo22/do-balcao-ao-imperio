@@ -49,6 +49,7 @@ var devendo := 0.0
 var dist := 0.0
 var falou := 0.0
 var sumir := false  # o povo tira na próxima volta
+var cambalhota: Cambalhota = null  # levou uma vassourada
 
 
 func visivel() -> bool:
@@ -63,7 +64,8 @@ func transform() -> Transform3D:
 	var b := Basis(Vector3.UP, giro)
 	if deitar != 0.0:
 		b = b * Basis(Vector3.RIGHT, deitar)
-	return Transform3D(b.scaled_local(Vector3.ONE * escala) if escala != 1.0 else b, Vector3(pos.x, y, pos.y))
+	var onde := Transform3D(b.scaled_local(Vector3.ONE * escala) if escala != 1.0 else b, Vector3(pos.x, y, pos.y))
+	return onde if cambalhota == null else cambalhota.aplicar(onde)
 
 
 func dados(longe: bool) -> Color:

@@ -18,5 +18,13 @@
   "arr_fala_susto_3": "Opa! Passou perto.",
   "arr_fala_voou_1": "Aquilo era uma... moto?",
   "arr_fala_voou_2": "Que vassoura é essa?!",
-  "arr_fala_voou_3": "Eu filmei. Ninguém vai acreditar."
+  "arr_fala_voou_3": "Eu filmei. Ninguém vai acreditar.",
+  "arr_pof_1": "PÓF!",
+  "arr_pof_2": "TUM!",
+  "arr_pof_3": "PLAFT!",
+  "arr_pof_4": "PÁ!",
+  "arr_pof_5": "TÓIM!",
+  "arr_boliche": "STRIKE!",
+  "arr_recorde": "Recorde da vassoura: {m} m de voo!",
+  "arr_fala_crianca": "Errooou! Hahaha!"
 }

@@ -366,6 +366,9 @@ func _reservar(c: Carro) -> bool:
 
 
 func _andar(c: Carro, dt: float) -> void:
+	if c.cambalhota != null:  # no ar não se acelera
+		c.v = 0.0
+		return
 	var i := c.cam
 	var v0 := Vias.vel[i] * c.animo
 	var folga := INF
@@ -464,7 +467,7 @@ func _virar_pagina(c: Carro) -> void:
 
 ## Rota avulsa (o pátio da loja): mesma direção e mesmo freio, com o ponto de parada que o dono manda.
 func _andar_avulso(c: Carro, dt: float) -> void:
-	if c.pts.size() < 2:
+	if c.pts.size() < 2 or c.cambalhota != null:
 		c.v = 0.0
 		return
 	var folga := minf(c.parar_em, c.m) - c.s

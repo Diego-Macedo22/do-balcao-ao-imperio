@@ -1,9 +1,11 @@
 class_name Pancada
 extends RefCounted
 ## Alguém levou alguma coisa na cabeça (ou uma vassourada). Aqui mora a reação: cambaleia, fala, fica sujo de comida. Quem não
-## fez nada fica chateado, e quem apanha de novo vai embora. Ninguém se machuca: é desenho animado.
+## fez nada fica chateado, e quem apanha de novo vai embora. Ninguém se machuca: é desenho animado. Pancada forte (vassoura, taco,
+## caixa na testa) manda a pessoa longe: quem cuida do voo e de pôr todo mundo de volta é o Tombo.
 ## Ladrão, arruaceiro e o Seu Bigode têm reação própria em `levar_pancada(item, de, forca, quem)`.
 
+const VOA := 1.0  # daqui pra cima a pessoa sai do chão
 const CORES_COMIDA := [Color("#D9482B"), Color("#E9B44C"), Color("#6FA04A"), Color("#8A4B2A")]
 
 
@@ -16,7 +18,16 @@ static func todos(loja: Node) -> Array:
 
 
 static func em(loja: Node, no: Node3D, item: Dictionary, de: Vector3, forca: float, quem: Node = null) -> void:
+	if no.get("crianca") == true:  # criança é mais rápida que a vassoura: pula, ri e vai embora
+		if no is Cliente:
+			no.falar(Dados.t("arr_fala_crianca"), 2.2, "feliz")
+			Efeitos.pulinho(no.get("_corpo"), 0.35)
+		return
 	Efeitos.rajada(loja, no.global_position + Vector3(0, 1.45, 0), Color("#FFD94A"), 8, 0.09, 1.8, -2.0, 0.6)
+	if forca >= VOA:
+		Tombo.letreiro(loja, no.global_position + Vector3(0, 1.75, 0), Dados.t("arr_pof_%d" % (1 + randi() % 5)), Color("#FFD94A"))
+		Visuais.tocar_em("pancada_oca", no.global_position + Vector3.UP, 0.0, randf_range(0.9, 1.1))
+		Tombo.derrubar(loja, no, de, forca)
 	if no.has_method("levar_pancada"):
 		no.levar_pancada(item, de, forca, quem)
 		return
@@ -32,6 +43,8 @@ static func em(loja: Node, no: Node3D, item: Dictionary, de: Vector3, forca: flo
 
 
 static func cambalear(corpo: Node3D, de_local: Vector3, forca: float) -> void:
+	if corpo.get_parent() != null and corpo.get_parent().has_meta(Tombo.META):
+		return  # já está voando
 	var d := (de_local * Vector3(1, 0, 1)).normalized()
 	var a := clampf(0.22 * forca, 0.12, 0.6) * (0.5 if Acesso.calma else 1.0)
 	var tw := corpo.create_tween()

@@ -18,5 +18,13 @@
   "arr_fala_susto_3": "Whoa! Close one.",
   "arr_fala_voou_1": "Was that a... motorbike?",
   "arr_fala_voou_2": "What kind of broom is that?!",
-  "arr_fala_voou_3": "I filmed it. Nobody will believe me."
+  "arr_fala_voou_3": "I filmed it. Nobody will believe me.",
+  "arr_pof_1": "POW!",
+  "arr_pof_2": "BAM!",
+  "arr_pof_3": "SPLAT!",
+  "arr_pof_4": "WHAM!",
+  "arr_pof_5": "BOING!",
+  "arr_boliche": "STRIKE!",
+  "arr_recorde": "Broom record: {m} m of airtime!",
+  "arr_fala_crianca": "Missed meee! Hahaha!"
 }
