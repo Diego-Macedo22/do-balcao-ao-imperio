@@ -66,6 +66,7 @@ Para exportar no seu computador: no Godot, **Editor → Gerenciar modelos de exp
 - **Conversas no balcão:** todo dia alguém para pra falar com você antes de pedir, e a resposta que você escolhe muda o pedido, a amizade, o que a rua comenta e quem volta dias depois.
 - **Turmas, lousa de amanhã e preço justo:** gente que chega junta e brinda, um tipo de dia escolhido por você toda noite, e um balanço que diz por que a reputação mexeu.
 - **Estações de serviço** (`ESTACOES.md`): equipamentos que se compram e se põem na loja, cada um com serviços e minijogos novos: montar e diagnosticar PC, microconserto de celular, oficina de bicicleta, teste de pisada, prensa de estampas, costura, looks, pintura de miniaturas, cartas e campeonato.
+- **Vitrine da semana**: um palquinho em cada loja de prateleira. Você escolhe o setor, arruma cinco produtos e a rua vem atrás dele por alguns dias.
 - **Salão de beleza** (`SALAO.md`): corte, cor, unhas, massagem, spa, e tatuagem e piercing de faz de conta.
 - **Seu Bigode** volta quase todo dia, com pontas, trapaças e golpes, em qualquer negócio.
 - **Demo & Testes** no menu, com o **Mod Menu**. Grava num arquivo separado da carreira.

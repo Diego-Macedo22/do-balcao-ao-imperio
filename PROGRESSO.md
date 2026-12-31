@@ -37,7 +37,7 @@ versão foi visto num iPhone ou Android de verdade ainda.**
 | Vassoura no celular | o toque não trava mais depois da vassourada; tombo de desenho animado pra freguês, equipe, bicho, móvel e trânsito, e tudo volta pro lugar | `src/arremesso/tombo.gd`, `teste_tombo` |
 | Desempenho, sombras, carregamento | orçamento de pixels por qualidade no celular, reflexo do céu e sombras estáveis, modelos prontos na exportação, download em pedaços guardados | `DESEMPENHO.md` |
 | Areia e mar | uma aparência por qualidade, da lisa à com ondas, pegadas e luz no fundo; o mar segue a cor do céu | `src/loja/praia.gd` |
-| Estações de serviço | 15 equipamentos, 43 serviços, 9 minijogos, 12 dias especiais e setor em alta em tecnologia, esportes, roupas e geek | `ESTACOES.md` |
+| Estações de serviço | 16 equipamentos, 44 serviços, 10 minijogos, 12 dias especiais e setor em alta em tecnologia, esportes, roupas e geek | `ESTACOES.md` |
 | Salão de beleza | ramo novo: 11 estações, 20 serviços, 4 minijogos só dele | `SALAO.md` |
 | Correios | esteiras que se ligam na Obra, mesa de triagem, etiqueta errada, enchimento, carga da van, devoluções, encomendas especiais e rastreio | `CORREIOS.md` |
 | Quiosque | sujeira de dentro separada do lixo da areia (catar e arremessar), copos e pia, drinks com e sem álcool, 4 petiscos, covo, garçom e bartender | `QUIOSQUE.md`, `BEBIDAS.md` |
@@ -54,7 +54,7 @@ versão foi visto num iPhone ou Android de verdade ainda.**
 | Correios | recebe, tria, embala, despacha, devolve, rastreia; esteiras e desviador | leitor automático de etiqueta e rotas com mais de uma van por vez |
 | Tecnologia | 5 estações, 14 serviços novos (diagnóstico, limpeza, montagem, micro conserto, teste de desempenho), usados | peças avulsas como estoque do conserto |
 | Esportes | 4 estações, modalidade da vez, liga | aluguel de equipamento; quadra de teste |
-| Roupas e luxo | 4 estações, looks, costura, estampa | vitrine que muda com a estação do ano; encomenda sob medida com prova no freguês |
+| Roupas e luxo | 5 estações, looks, costura, estampa, vitrine da semana | encomenda sob medida com prova no freguês |
 | Geek | 5 estações, campeonato, pintura, cartas | exposição com público na loja; concurso de cosplay com desfile |
 | Salão | 11 estações e 20 serviços, cabelo muda de cor de verdade | corte e penteado não aparecem no boneco; agenda com hora marcada |
 
@@ -80,7 +80,7 @@ versão foi visto num iPhone ou Android de verdade ainda.**
 1. Diego: medir o quiosque no iPhone nas quatro qualidades e contar o que ainda engasga.
 2. Acertar o que ele relatar de toque nos minijogos novos (foram feitos pro dedo, mas testados com ponteiro).
 3. Equilíbrio: jogar cada ramo do nível 1 ao 10 com as estações e rever preços.
-4. O que ficou "raso ou faltando" na tabela acima, começando por agenda do salão e vitrine de roupas.
+4. O que ficou "raso ou faltando" na tabela acima, começando pela agenda do salão e pela encomenda de roupa sob medida.
 5. Segredo da chave do APK, quando ele quiser voltar ao Android.
 
 ## O que existe agora

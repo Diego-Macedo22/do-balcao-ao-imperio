@@ -333,6 +333,13 @@ func _olhar_em_volta(loja: Loja) -> void:
 		QueimaFogos.por_pontos(fogo.multimesh, QueimaFogos.figura("bola"))
 		fogo.visible = true
 		fogo.scale = Vector3.ONE * 0.02
+	if loja is LojaVarejo:  # o que os minijogos das bancadas têm de seu: peça lisa, película, marca no chão, letreiro e o monte de cabelo
+		for v: Node3D in [Forma.caixa(Vector3.ONE * 0.1, Color.WHITE), Forma.caixa(Vector3.ONE * 0.1, Color(1, 1, 1, 0.5)), MiniJogo.letreiro("★ 1")]:
+			amostras.add_child(v)
+		if Jogo.ramo == "salao":
+			var tufo := BonecoSalao.monte(BonecoSalao.bola_barata(0.05), 2)
+			amostras.add_child(tufo)
+			BonecoSalao.por(tufo, 0, Vector3.ZERO, Vector3.ONE, Color.WHITE)
 	if loja is LojaQuiosque:  # opaco e vidro dos modelos da praia: o primeiro lixo e o primeiro copo
 		for id: String in ["lixo_copo", "tulipa", "copo_prateleira"]:
 			var v := ModelosPraia.peca(id)
