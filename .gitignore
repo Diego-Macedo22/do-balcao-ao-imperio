@@ -7,3 +7,5 @@ build/
 *.aab
 *.whl
 __pycache__/
+assets/assados/
+data/assados.json

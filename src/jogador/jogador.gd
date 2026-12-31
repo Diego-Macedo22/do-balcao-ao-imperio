@@ -56,7 +56,7 @@ func _ready() -> void:
 	camera = Camera3D.new()
 	camera.position = OLHO
 	camera.fov = FOV
-	camera.near = 0.05
+	camera.near = 0.09  # 0,05 gastava quase toda a precisão da profundidade nos primeiros centímetros: a cidade piscava ao longe
 	add_child(camera)
 	camera.current = true
 

@@ -409,6 +409,10 @@ func guardar_cena(c: String, cena: PackedScene) -> void:
 ## `esconder`: nomes de partes do .glb que ficam de fora (ex.: a comida de enfeite em cima da mesa).
 func _instanciar(c: String, esconder: Array = []) -> Node3D:
 	var chave := c if esconder.is_empty() else c + "|" + ",".join(esconder)
+	if not _mesclados.has(chave) and esconder.is_empty():
+		var pronto := ModelosProntos.modelo(chave)
+		if not pronto.is_empty():
+			_mesclados[chave] = pronto
 	if not _mesclados.has(chave):
 		var cena = load(c)
 		if not cena is PackedScene:
@@ -516,11 +520,18 @@ func _mesclar(original: Node3D) -> Dictionary:
 		if g["ok"] and indices is PackedInt32Array and (indices as PackedInt32Array).size() == g["idx"] \
 				and (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() == g["vtx"]:
 			lods = _lods_mesclados(g["pecas"], indices)
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods)
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods, _aperto(arrays))
 		mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
 		lods_por_superficie.append(lods)
 	mesh.set_meta("lods", lods_por_superficie)
 	return {"mesh": mesh, "pontos": pontos}
+
+
+var apertar := false  # assando: vértice em 16 bits (metade da memória de vídeo e do arquivo)
+
+
+func _aperto(arrays: Array) -> int:
+	return Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES if apertar and arrays[Mesh.ARRAY_NORMAL] != null else 0
 
 
 ## Níveis de detalhe das malhas mescladas, pelo erro em metros. A Marin modela esferas e cilindros
@@ -765,10 +776,13 @@ func _vidro(mat: Material) -> bool:
 
 
 func _material_vidro(mat: Material) -> Material:
-	var chave := "vidro:" + mat.resource_name
+	return vidro_de(mat.resource_name, (mat as StandardMaterial3D).albedo_color if mat is StandardMaterial3D else Color("#C0E9F5"))
+
+
+func vidro_de(nome: String, cor: Color) -> Material:
+	var chave := "vidro:" + nome
 	if not _materiais.has(chave):
 		var m := StandardMaterial3D.new()
-		var cor: Color = (mat as StandardMaterial3D).albedo_color if mat is StandardMaterial3D else Color("#C0E9F5")
 		cor.a = 0.3
 		m.albedo_color = cor
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

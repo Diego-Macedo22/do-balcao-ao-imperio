@@ -46,7 +46,7 @@ func _roda(d: DetalheAdaptativo, s: float, ms: Callable) -> int:
 	var mudou := 0
 	var t := 0.0
 	while t < s:
-		var dt := maxf(float(ms.call(d.fator)) / 1000.0, d.alvo)  # o limite de FPS segura quem é rápido
+		var dt := maxf(float(ms.call(d.fator) if ms.get_argument_count() == 1 else ms.call(d.fator, d.resolucao)) / 1000.0, d.alvo)  # o limite de FPS segura quem é rápido
 		t += dt
 		mudou += int(d.medir(dt))
 	return mudou
@@ -58,8 +58,17 @@ func _adaptativo() -> void:
 	_roda(d, 120.0, func(_f: float) -> float: return 8.0)
 	checar(is_equal_approx(d.fator, 1.25), "máquina folgada: o detalhe estica até o limite (%.2f)" % d.fator)
 	d.comecar(0.45, 1.25, 60.0)
-	_roda(d, 60.0, func(_f: float) -> float: return 45.0)
-	checar(is_equal_approx(d.fator, 0.45) and is_equal_approx(d.escala_3d(), 0.8), "máquina fraca: encolhe até o limite e aí a resolução cai (%.2f, %.2f)" % [d.fator, d.escala_3d()])
+	_roda(d, 90.0, func(f: float, r: float) -> float: return 10.0 + 30.0 * f * r)
+	checar(is_equal_approx(d.fator, 0.45) and is_equal_approx(d.resolucao, 0.8), "máquina fraca: a resolução e o detalhe caem até o limite (%.2f, %.2f)" % [d.fator, d.resolucao])
+	d.comecar(0.45, 1.25, 60.0, 0.6)
+	_roda(d, 90.0, func(_f: float, r: float) -> float: return 30.0 * r * r)
+	checar(d.resolucao <= 0.8 and d.fator >= 1.0, "gargalo de pixel: só a resolução cai (%.2f), a cidade fica inteira" % d.resolucao)
+	d.comecar(0.45, 1.25, 60.0, 0.6)
+	_roda(d, 60.0, func(f: float, _r: float) -> float: return 26.0 * f)
+	checar(is_equal_approx(d.resolucao, 1.0) and d.fator < 0.8, "gargalo de objeto: a nitidez volta e a cidade encolhe (%.2f, %.2f)" % [d.fator, d.resolucao])
+	d.comecar(0.45, 1.25, 60.0, 0.6)
+	_roda(d, 90.0, func(_f: float) -> float: return 33.4)
+	checar(d.preso > 0.0 and is_equal_approx(d.fator, 1.0) and is_equal_approx(d.resolucao, 1.0), "aparelho preso em 30 quadros: devolve a imagem inteira (%.2f, %.2f)" % [d.fator, d.resolucao])
 	d.comecar(0.45, 1.25, 60.0)
 	_roda(d, 60.0, func(f: float) -> float: return 24.0 * f)
 	var assentou := d.fator

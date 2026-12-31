@@ -115,7 +115,12 @@ func _respiro(f: float) -> void:
 ## Os modelos das casas e árvores, pra ler antes de montar.
 static func arquivos() -> Array:
 	var d = JSON.parse_string(FileAccess.get_file_as_string(DADOS))
-	return (d.get("modelos", {}) as Dictionary).values().filter(func(c): return not _malhas.has(c))
+	var r := []
+	for c: String in (d.get("modelos", {}) as Dictionary).values():
+		if not _malhas.has(c):
+			var pronto := ModelosProntos.arquivo(c + "#cidade")
+			r.append(pronto if pronto != "" else c)
+	return r
 
 
 ## O tempo de quadro de agora conta pro detalhe adaptativo? (tela aberta e modo obra desenham outra coisa)
@@ -646,6 +651,10 @@ static func _malha(caminho: String) -> Mesh:
 	if caminho == "" or not ResourceLoader.exists(caminho):
 		return null
 	if not _malhas.has(caminho):
+		var pronta := ModelosProntos.ler(caminho + "#cidade") as Mesh
+		if pronta != null:
+			_malhas[caminho] = pronta
+			return pronta
 		var no := Visuais._instanciar(caminho)
 		var mi := no.get_node_or_null("Mesh") as MeshInstance3D if no != null else null
 		var tipo := caminho.get_file().get_basename()
@@ -667,7 +676,8 @@ static func _com_niveis(m: Mesh, tipo: String) -> Mesh:
 	var lods := {}
 	for erro: float in n["lods"]:
 		lods[erro * RIGOR] = n["lods"][erro]
-	r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m.surface_get_arrays(0), [], lods)
+	var arrays := m.surface_get_arrays(0)
+	r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods, Visuais._aperto(arrays))
 	r.surface_set_material(0, m.surface_get_material(0))
 	return r
 

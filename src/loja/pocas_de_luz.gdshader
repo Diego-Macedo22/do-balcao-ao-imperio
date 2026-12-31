@@ -13,6 +13,8 @@ void vertex() {
 		vec3 meio = (MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 		float tam = length(MODEL_MATRIX[0].xyz);
 		POSITION = PROJECTION_MATRIX * vec4(meio + vec3(VERTEX.x, VERTEX.z, 0.0) * tam + vec3(0.0, 0.0, 0.12), 1.0);
+	} else {
+		POSITION = PROJECTION_MATRIX * vec4((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz * 0.9955, 1.0);  // por cima do piso e da sombra de contato, sem piscar
 	}
 }
 

@@ -175,7 +175,7 @@ func definir_hora(h: float) -> void:
 	if _luz != null:
 		var dir := lua if de_lua else sol
 		dir.y = maxf(dir.y, 0.10)
-		_luz.look_at_from_position(Vector3.ZERO, -dir.normalized(), Vector3.UP)
+		_mirar_sol(dir.normalized())
 		# apaga dos dois lados da troca, senão a sombra pula
 		_luz.light_energy = float(c["forca"]) * smoothstep(0.0, 0.10, absf(sol.y + 0.06)) * fora
 		_luz.light_color = c["sol"]
@@ -189,14 +189,52 @@ func definir_hora(h: float) -> void:
 		var cor_dentro := AMBIENTE_DENTRO_DIA.lerp(AMBIENTE_DENTRO_NOITE, maxf(noite, smoothstep(16.0, 18.5, h) * 0.6))
 		_ambiente.ambient_light_color = (c["amb"] as Color).lerp(cor_dentro, _dentro)
 		_ambiente.ambient_light_energy = lerpf(float(c["amb_f"]), float(c["dentro"]) * Graficos.fator_ambiente(), _dentro) * lerpf(1.0, 0.4, escuro)
-		_ambiente.fog_light_color = c["horiz"]
-	if _ceu_mat != null:
+	if _ceu_mat != null and absf(h - _hora_pintada) >= 0.07:
+		_hora_pintada = h
+		_ambiente.fog_light_color = c["horiz"]  # a cor da névoa também refaz o reflexo
 		for par in [["cor_topo", "topo"], ["cor_meio", "meio"], ["cor_horizonte", "horiz"], ["cor_nuvem", "nuvem"],
 				["sombra_nuvem", "sombra"], ["brilho_sol", "brilho"], ["noite", "noite"], ["cobertura", "cob"]]:
 			_ceu_mat.set_shader_parameter(par[0], c[par[1]])
 		_ceu_mat.set_shader_parameter("cor_baixo", (c["horiz"] as Color).lerp(COR_CHAO, 0.35))
 		_ceu_mat.set_shader_parameter("dir_sol", sol)
 		_ceu_mat.set_shader_parameter("dir_lua", lua)
+
+
+var _hora_pintada := -99.0  # cada pintada do céu refaz o cubo de reflexo: 4 min do jogo bastam
+var _alvo_sol := Vector3.ZERO
+var _dir_sol := Vector3.ZERO  # pra onde a luz direta aponta agora
+var _andando := false
+var _olhar_antes := Vector3.ZERO
+
+const PULO_SOL := 0.075  # radianos (4,3°): o sol espera juntar isto e aí desliza até o lugar
+const DESLIZA := 0.035  # radianos por segundo
+const DESLIZA_ESCONDIDO := 0.25  # com a câmera girando ninguém vê a sombra andar
+
+
+## A luz direta não muda de direção a cada minuto do jogo: a sombra inteira era redesenhada em outros pixels 1,5 vez por
+## segundo e a beirada dela tremia. Agora fica parada e, de vez em quando, desliza (de preferência com a câmera girando).
+func _mirar_sol(dir: Vector3) -> void:
+	_alvo_sol = dir
+	if _dir_sol == Vector3.ZERO or _dir_sol.angle_to(dir) > 0.4:  # primeira vez, hora pulada, troca de sol pra lua
+		_por_sol(dir)
+
+
+func _por_sol(dir: Vector3) -> void:
+	_dir_sol = dir
+	_luz.look_at_from_position(Vector3.ZERO, -dir, Vector3.UP)
+
+
+func _deslizar_sol(delta: float, cam: Camera3D) -> void:
+	var olhar := -cam.global_basis.z
+	var girando := delta > 0.0 and olhar.angle_to(_olhar_antes) / delta > 0.7
+	_olhar_antes = olhar
+	var falta := _dir_sol.angle_to(_alvo_sol)
+	if falta < 0.0005:
+		_andando = false
+		return
+	_andando = _andando or falta > PULO_SOL
+	if girando or _andando:
+		_por_sol(_dir_sol.slerp(_alvo_sol, minf((DESLIZA_ESCONDIDO if girando else DESLIZA) * delta / falta, 1.0)).normalized())
 
 
 ## O chão do horizonte anda com a câmera (nunca se chega na beirada). `_fator` ficou da cúpula antiga.
@@ -208,11 +246,14 @@ var _segue_camera := false
 
 
 func _process(delta: float) -> void:
-	if _ceu_mat != null:
-		_ceu_mat.set_shader_parameter("tempo", Time.get_ticks_msec() / 1000.0)
+	RenderingServer.global_shader_parameter_set("tempo_ceu", fmod(Time.get_ticks_msec() / 1000.0, 100000.0))
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
+	if _luz != null and _luz.shadow_enabled:
+		_deslizar_sol(delta, cam)
+	elif _luz != null and _dir_sol != _alvo_sol and _alvo_sol != Vector3.ZERO:
+		_por_sol(_alvo_sol)
 	var p := cam.global_position
 	if _segue_camera:
 		global_position = Vector3(p.x, 0, p.z)

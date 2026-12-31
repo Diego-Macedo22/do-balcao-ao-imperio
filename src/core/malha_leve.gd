@@ -76,6 +76,8 @@ static func inteira(mi: MeshInstance3D) -> Mesh:
 
 
 static func _leve(mi: MeshInstance3D) -> Mesh:
+	if mi.mesh.has_meta("leve") and _de_fabrica(mi):
+		return mi.mesh.get_meta("leve")
 	var chave := str(mi.mesh.get_instance_id())
 	var mats: Array = []
 	for s in mi.mesh.get_surface_count():
@@ -86,6 +88,14 @@ static func _leve(mi: MeshInstance3D) -> Mesh:
 		return _prontas[chave]
 	_prontas[chave] = _montar(mi.mesh, mats)
 	return _prontas[chave]
+
+
+## Ninguém trocou o acabamento de nenhuma parte: a malha leve que veio assada (ModelosProntos) serve.
+static func _de_fabrica(mi: MeshInstance3D) -> bool:
+	for s in mi.get_surface_override_material_count():
+		if mi.get_surface_override_material(s) != null:
+			return false
+	return true
 
 
 static func _resumo(m: StandardMaterial3D) -> String:
@@ -209,7 +219,7 @@ static func _juntar(nova: ArrayMesh, mesh: ArrayMesh, mats: Array, g: Dictionary
 	dados[Mesh.ARRAY_TEX_UV2] = uv2
 	dados[Mesh.ARRAY_INDEX] = ind
 	var lods: Dictionary = Visuais._lods_mesclados(pecas, ind)
-	nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados, [], lods)
+	nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados, [], lods, Visuais._aperto(dados))
 	nova.surface_set_material(nova.get_surface_count() - 1, _material(g["tex"], g["orm"], vaza))
 	return lods
 

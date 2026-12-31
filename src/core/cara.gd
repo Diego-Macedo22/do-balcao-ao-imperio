@@ -60,9 +60,25 @@ static func _mostrar(cabeca: MeshInstance3D, humor: String, fechados) -> void:
 		return
 	var feitas: Dictionary = _feitas.get_or_add(normal, {})
 	var chave := "%s|%s" % [humor, olhos]
+	if not feitas.has(chave) and _assada(normal) != null:
+		var g := _assada(normal).get_meta("caras") as Dictionary
+		if g.has(chave):
+			feitas[chave] = g[chave]
+			if g[chave] != null:
+				(g[chave] as Mesh).surface_set_material(0, cabeca.get_active_material(0))
 	if not feitas.has(chave):
 		feitas[chave] = _montar(normal, cabeca.get_active_material(0), humor, olhos)
 	cabeca.mesh = feitas[chave] if feitas[chave] != null else normal
+
+
+## O rosto que já veio pronto (ModelosProntos): a leitura da textura e as caras que ele sabe fazer.
+static func _assada(malha: Mesh) -> Resource:
+	if not _assadas.has(malha):
+		_assadas[malha] = ModelosProntos.ler("cara|" + malha.resource_path) if malha.resource_path.contains("::") else null
+	return _assadas[malha]
+
+
+static var _assadas := {}
 
 
 static func _cabeca(modelo: Node3D) -> MeshInstance3D:
@@ -77,6 +93,10 @@ static func _cabeca(modelo: Node3D) -> MeshInstance3D:
 ## Acha os pedacinhos do rosto pela cor: {"boca": {vértice: true}, "olhos": [vértices], "z": frente, "e": escala, "pele": cor}.
 static func ler(malha: Mesh, material: Material) -> Dictionary:
 	if _lidas.has(malha):
+		return _lidas[malha]
+	var pronto := _assada(malha)
+	if pronto != null:
+		_lidas[malha] = pronto.get_meta("rosto")
 		return _lidas[malha]
 	var r := {"boca": {}, "olhos": [], "z": 0.0, "e": 1.0, "pele": Color("#D49A74")}
 	_lidas[malha] = r

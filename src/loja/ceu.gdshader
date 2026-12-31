@@ -14,7 +14,7 @@ uniform vec3 dir_sol = vec3(0.3, 0.8, 0.4);
 uniform vec3 dir_lua = vec3(-0.3, 0.6, 0.5);
 uniform float noite : hint_range(0.0, 1.0) = 0.0;
 uniform float cobertura : hint_range(0.0, 1.0) = 0.5;
-uniform float tempo = 0.0;  // relógio das nuvens (o Ceu manda; assim a reflexão não é refeita à toa)
+global uniform float tempo_ceu;  // relógio das nuvens (o Ceu manda). Global de propósito: um parâmetro do material mexido a cada quadro fazia o motor redesenhar o cubo de reflexo sem parar
 uniform vec3 reflexo_alto : source_color = vec3(1.0, 0.96, 0.88);
 uniform vec3 reflexo_meio : source_color = vec3(0.62, 0.56, 0.48);
 uniform vec3 reflexo_chao : source_color = vec3(0.36, 0.25, 0.16);
@@ -60,7 +60,7 @@ void sky() {
 		c = mix(c, mix(vec3(1.0, 0.97, 0.88), cor_topo * 1.5, mordida * 0.92), dl);
 		if (h > -0.01) {
 			vec2 uv = plano * 0.17;
-			vec2 v = vec2(tempo * 0.0011, tempo * 0.0004);
+			vec2 v = vec2(tempo_ceu * 0.0011, tempo_ceu * 0.0004);
 			float a = texture(nuvens, uv + v).r;
 			float f = texture(nuvens, uv * 2.7 + v * 2.1).g;
 			float n = a * 0.80 + f * 0.20;

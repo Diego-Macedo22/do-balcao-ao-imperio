@@ -55,6 +55,24 @@ const PERFIS := {
 	},
 }
 
+## O que muda no celular (e no navegador do celular). A tela dele tem 3 milhões de pixels num painel de 15 cm: o que pesa é
+## pixel, não triângulo. Cada perfil tem um orçamento de pixels pro 3D ("mpx", em milhões; a interface fica sempre nítida) e
+## gasta a sobra no que se VÊ: sombra macia, lâmpadas de verdade, brilho, cidade mais longe, areia e mar mais ricos.
+## MSAA 8× não existe no WebGL do iPhone (o motor pedia, o Safari dava 4× e cobrava caro).
+const CELULAR := {
+	"maxima": {"mpx": 2.6, "msaa": Viewport.MSAA_4X, "sombra_atlas": 4096, "sombra_filtro": 3, "sombra_alcance": 22.0, "res_minima": 0.6,
+		"cidade_perto": 420.0, "cidade_detalhe": 200.0, "cidade_miudo": 60.0, "lod": 0.7, "anisotropia": Viewport.ANISOTROPY_8X},
+	"ultra": {"mpx": 2.0, "msaa": Viewport.MSAA_2X, "sombra_atlas": 2048, "sombra_filtro": 2, "sombra_alcance": 16.0, "res_minima": 0.6,
+		"cidade_perto": 360.0, "cidade_detalhe": 160.0, "cidade_miudo": 45.0, "lod": 1.0, "anisotropia": Viewport.ANISOTROPY_4X},
+	"normal": {"mpx": 1.5, "msaa": Viewport.MSAA_2X, "sombra_atlas": 2048, "sombra_filtro": 1, "sombra_alcance": 12.0, "res_minima": 0.65,
+		"brilho": false, "cidade_perto": 300.0, "cidade_detalhe": 130.0, "cidade_miudo": 32.0, "lod": 1.5, "anisotropia": Viewport.ANISOTROPY_2X},
+	"desempenho": {"mpx": 1.0, "res_minima": 0.7},
+}
+
+static var _celular := OS.has_feature("mobile") or OS.has_feature("web_ios") or OS.has_feature("web_android")
+var _perfil: Dictionary = {}
+var _perfil_de := ""
+
 var qualidade := "ultra"
 var vida := "auto"  # quanta gente e quantos carros na rua: VidaCidade.DENSIDADES ("auto" acompanha a qualidade)
 var detalhe := DetalheAdaptativo.new()
@@ -73,6 +91,7 @@ func _ready() -> void:
 		qualidade = padrao()
 	get_tree().node_added.connect(_no_novo)
 	detalhe.ligado = DisplayServer.get_name() != "headless"
+	get_tree().root.size_changed.connect(_por_escala)
 	_aplicar_global()
 
 
@@ -86,7 +105,7 @@ func _process(_delta: float) -> void:
 	var antes := _relogio
 	_relogio = agora
 	if antes > 0 and detalhe.medir((agora - antes) / 1000000.0):
-		get_tree().root.scaling_3d_scale = float(perfil()["escala_3d"]) * detalhe.escala_3d()
+		_por_escala()
 		detalhe_mudou.emit(detalhe.fator)
 
 
@@ -112,7 +131,38 @@ static func padrao() -> String:
 
 
 func perfil() -> Dictionary:
-	return PERFIS[qualidade]
+	if _perfil_de != qualidade:
+		_perfil_de = qualidade
+		_perfil = (PERFIS[qualidade] as Dictionary).duplicate()
+		if _celular:
+			_perfil.merge(CELULAR[qualidade], true)
+	return _perfil
+
+
+## Testes e medidas: os perfis como o celular os vê (ou não).
+func fingir_celular(sim: bool) -> void:
+	_celular = sim
+	_perfil_de = ""
+
+
+## Quanto o 3D encolhe na tela de agora: o do perfil, ou o que couber no orçamento de pixels dele.
+func escala_da_tela(tela: Vector2) -> float:
+	var p := perfil()
+	var pixels := maxf(tela.x * tela.y, 1.0)
+	var e := float(p["escala_3d"]) if not p.has("mpx") else minf(1.0, sqrt(float(p["mpx"]) * 1000000.0 / pixels))
+	return snappedf(clampf(e * detalhe.escala_3d(), 0.35, 1.0), 0.01)
+
+
+## Depois de a tela de carregamento encolher o 3D pra preparar os materiais.
+func voltar_escala() -> void:
+	_por_escala()
+
+
+func _por_escala() -> void:
+	var vp := get_tree().root
+	var e := escala_da_tela(Vector2(vp.size))
+	if not is_equal_approx(vp.scaling_3d_scale, e):
+		vp.scaling_3d_scale = e
 
 
 func definir(q: String, salvar := true) -> void:
@@ -190,13 +240,14 @@ func _aplicar_global() -> void:
 	var p := perfil()
 	var vp := get_tree().root
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-	vp.scaling_3d_scale = float(p["escala_3d"])
 	vp.msaa_3d = p["msaa"]
 	vp.anisotropic_filtering_level = p["anisotropia"]
 	vp.mesh_lod_threshold = float(p["lod"])
 	_por_ritmo()
 	var tela := DisplayServer.screen_get_refresh_rate()  # -1 quando o sistema não conta
-	detalhe.comecar(p["adapta"][0], p["adapta"][1], minf(float(p["fps"]), tela) if tela > 20.0 else float(p["fps"]))
+	detalhe.comecar(p["adapta"][0], p["adapta"][1], minf(float(p["fps"]), tela) if tela > 20.0 else float(p["fps"]), float(p.get("res_minima", 0.8)))
+	_por_escala()
+	RenderingServer.directional_soft_shadow_filter_set_quality(int(p.get("sombra_filtro", 3 if qualidade == "maxima" else 2 if qualidade == "ultra" else 1)))
 	Engine.physics_ticks_per_second = int(p["fisica"])
 	Engine.max_physics_steps_per_frame = 8 if int(p["fisica"]) >= 60 else 4
 	RenderingServer.directional_shadow_atlas_set_size(int(p["sombra_atlas"]), true)

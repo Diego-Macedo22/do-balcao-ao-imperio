@@ -6,8 +6,9 @@ extends CanvasLayer
 ##   3. desenha a loja pronta por trás da tela até os quadros estabilizarem: é quando a placa de vídeo prepara os materiais.
 ## Quem usa: o menu (main.gd), a ida pra outra unidade (Viagem) e o laboratório (Laboratorio).
 
-const FATIA_MS := 24  # quanto se trabalha antes de deixar a tela respirar
-const PESO := {"ler": 0.45, "montar": 0.47, "aquecer": 0.08}
+const FATIA_MS := 45  # quanto se trabalha antes de deixar a tela respirar (a barra anda a uns 15 quadros por segundo)
+const PESO := {"ler": 0.15, "montar": 0.45, "aquecer": 0.40}  # medido no navegador
+const LEVAS := 16  # em quantas partes a cena aparece pela primeira vez pra placa de vídeo
 const DICAS := 14  # carga_dica_1 ... carga_dica_14
 const TROCA_DICA := 6.0
 const ARTE := "res://assets/ui/carga/%s.jpg"
@@ -16,6 +17,9 @@ var ramo := ""
 var valor := 0.0  # 0 a 1, só cresce
 var etapa := ""
 var tempos: Dictionary = {}  # etapa -> ms, pra medir
+var lentos: Array = []  # [etapa, fração, ms] dos pedaços que seguraram a tela por mais de 100 ms
+var _pedaco := 0
+var aquecidos: Array = []  # ms de cada quadro do aquecimento
 var _barra: ProgressBar
 var _pct: Label
 var _texto: Label
@@ -145,6 +149,9 @@ func _process(delta: float) -> void:
 
 ## Um pedaço ficou pronto. `f`: quanto da etapa já foi (0 a 1). Só espera um quadro quando a fatia de tempo acabou.
 func passo(p_etapa: String, f: float) -> void:
+	var agora := Time.get_ticks_msec()
+	if _pedaco > 0 and agora - _pedaco > 100:
+		lentos.append([p_etapa, snappedf(f, 0.01), agora - _pedaco])
 	var base := 0.0
 	for k: String in PESO:
 		if k == p_etapa:
@@ -158,12 +165,15 @@ func passo(p_etapa: String, f: float) -> void:
 	if Time.get_ticks_msec() - _ultimo >= FATIA_MS:
 		await get_tree().process_frame
 		_ultimo = Time.get_ticks_msec()
+	_pedaco = Time.get_ticks_msec()
 
 
 ## Lê, monta e aquece. Devolve a loja pronta, já na árvore e parada até a tela sair.
 func carregar_loja(pai: Node) -> Loja:
 	await get_tree().process_frame  # a tela aparece antes do primeiro trabalho
 	await get_tree().process_frame
+	# a loja pela metade não é desenhada atrás da tela: cada respiro da barra custava um quadro 3D inteiro da cidade
+	get_viewport().disable_3d = true
 	await _ler(recursos())
 	var loja := Negocio.nova_loja()
 	loja.carga = self
@@ -172,15 +182,29 @@ func carregar_loja(pai: Node) -> Loja:
 	if not loja.pronta:
 		await loja.montada
 	loja.carga = null
+	# pra preparar os materiais o tamanho da imagem não importa: pequena, sai num instante
+	var vp := get_tree().root
+	vp.scaling_3d_scale = 0.25
+	await passo("aquecer", 0.0)
+	await _revelar(loja)
 	await _aquecer(loja)
+	Graficos.voltar_escala()
 	return loja
+
+
+func _exit_tree() -> void:
+	if get_viewport() != null:
+		get_viewport().disable_3d = false
 
 
 ## Os arquivos grandes que a loja da vez usa. O que faltar aqui não quebra nada: é lido na hora, como sempre.
 func recursos() -> Array:
 	var r := {}
 	var guardar := func(c: String) -> void:
-		if c != "" and ResourceLoader.exists(c):
+		var pronto := ModelosProntos.arquivo(c)  # já juntado na exportação: lê esse no lugar do .glb
+		if pronto != "":
+			r[pronto] = true
+		elif c != "" and ResourceLoader.exists(c):
 			r[c] = true
 	if bool(Dados.cfg("cidade", {}).get("ligada", true)) and Cidade.disponivel():
 		for c in [Cidade.CHAO, Cidade.LOJAS, Cidade.NIVEIS, Cidade.ATLAS, Cidade.COLISAO_CHAO] + Cidade.arquivos():
@@ -236,18 +260,47 @@ var _segura: Array = []  # o que foi lido e a loja ainda vai usar
 ## Antes, uma câmera olha em volta de quatro lugares, com uma amostra de cada efeito na frente: a placa só prepara o que já
 ## apareceu na tela, e a primeira virada de câmera travava o jogo por mais de um segundo.
 func _aquecer(loja: Loja) -> void:
-	await passo("aquecer", 0.0)
 	await _olhar_em_volta(loja)  # com a loja ainda parada: ninguém entra nem anda enquanto a tela está fechada
 	loja.process_mode = Node.PROCESS_MODE_INHERIT
 	var bons := 0
+	var antes := 0
 	for k in 40:
 		var t := Time.get_ticks_msec()
 		await get_tree().process_frame
-		bons = bons + 1 if Time.get_ticks_msec() - t < 60 else 0
-		valor = maxf(valor, 1.0 - float(PESO["aquecer"]) * (1.0 - maxf(k / 40.0, bons / 3.0)))
+		# leve, ou pelo menos igual ao anterior (aparelho lento não vai melhorar esperando mais)
+		var levou := Time.get_ticks_msec() - t
+		aquecidos.append(levou)
+		bons = bons + 1 if levou < 60 or absi(levou - antes) < antes * 0.15 else 0
+		antes = levou
+		valor = maxf(valor, 1.0 - float(PESO["aquecer"]) * 0.1 * (1.0 - maxf(k / 40.0, bons / 3.0)))
 		if bons >= 3:
 			break
 	valor = 1.0
+
+
+## O primeiro quadro em 3D prepara todos os materiais de uma vez: no navegador eram 10 segundos com a barra parada, parecendo
+## travamento. A cena aparece em levas: a mesma conta, em pedaços, com a barra andando.
+func _revelar(loja: Loja) -> void:
+	var nos: Array[Node3D] = []
+	for n in loja.get_children():
+		if n is Cidade:
+			for m in n.get_children():
+				if m is Node3D and (m as Node3D).visible:
+					nos.append(m)
+		elif n is Node3D and not n is Light3D and not n is Ceu and (n as Node3D).visible and not n.is_ancestor_of(get_viewport().get_camera_3d()):
+			nos.append(n)
+	for n in nos:
+		n.visible = false
+	get_viewport().disable_3d = false
+	var por_leva := maxi(1, ceili(nos.size() / float(LEVAS)))
+	for i in range(0, nos.size(), por_leva):
+		for n in nos.slice(i, i + por_leva):
+			if is_instance_valid(n):
+				n.visible = true
+		var t := Time.get_ticks_msec()
+		await get_tree().process_frame
+		aquecidos.append(Time.get_ticks_msec() - t)
+		valor = maxf(valor, 1.0 - float(PESO["aquecer"]) * (1.0 - 0.55 * (i + por_leva) / nos.size()))
 
 
 func _olhar_em_volta(loja: Loja) -> void:
@@ -317,8 +370,10 @@ func _olhar_em_volta(loja: Loja) -> void:
 				await get_tree().process_frame
 		if is_instance_valid(de) and not cam.current:
 			cam.current = true  # a câmera do jogo se escolheu de novo
+		var t := Time.get_ticks_msec()
 		await get_tree().process_frame
-		valor = maxf(valor, 1.0 - float(PESO["aquecer"]) * (1.0 - 0.6 * k / (lugares.size() * 4.0)))
+		aquecidos.append(Time.get_ticks_msec() - t)
+		valor = maxf(valor, 1.0 - float(PESO["aquecer"]) * (0.45 - 0.35 * k / (lugares.size() * 4.0)))
 	if is_instance_valid(de):
 		de.current = true
 	palco.queue_free()
