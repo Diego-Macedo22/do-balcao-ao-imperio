@@ -16,6 +16,7 @@ est_estampa
 est_limpeza
 est_looks
 est_montagem
+est_palco
 est_pintura
 est_pisada
 est_testes
@@ -53,6 +54,7 @@ sv_mala_viagem
 sv_mesa_da_vitrine
 sv_montar_baralho
 sv_montar_look
+sv_montar_vitrine
 sv_narrar_mesa
 sv_nome_na_camisa
 sv_pares_meia

@@ -32,6 +32,8 @@ func _ready() -> void:
 		await _cliente()
 	if args.is_empty() or args.has("banquetas"):
 		await _banquetas()
+	if args.is_empty() or args.has("vitrine"):
+		await _vitrine()
 	for ramo in ["esportes", "tecnologia", "geek", "roupas", "salao"]:
 		if args.has(ramo) or (args.is_empty() and Negocio.todos().has(ramo)):
 			await _servicos(ramo)
@@ -102,6 +104,47 @@ func _servicos(ramo: String) -> void:
 	remove_child(l)
 	l.free()
 	Laboratorio.sair()
+
+
+## A vitrine da semana: montada, aparece no palco, puxa só o setor dela, tem prazo e some com o móvel.
+func _vitrine() -> void:
+	for ramo in ["roupas", "geek"]:
+		var l := await _loja(ramo)
+		var balcao := l.bancada_servico()
+		var ficha := {"id": VitrineTema.ESTACAO, "pos": [balcao.position.x, 0, balcao.position.z], "giro": 0}
+		Jogo.layout["pecas"].append(ficha)
+		var b := l.colocar_peca(ficha) as BancadaServico
+		checar(VitrineTema.atual().is_empty() and VitrineTema.setores().size() >= 1, ramo + ": palco vazio, com setor pra escolher")
+		b._mostrar_vitrine()
+		checar(b._placa.text != "" and b._palco == null, ramo + ": o palco vazio pede uma vitrine")
+		b.abrir(null)
+		var t := l._tela_aberta as TelaOficina
+		checar(t.find_child("Fazer_" + VitrineTema.SERVICO, true, false) != null, ramo + ": o cartão da vitrine está na tela")
+		l.fechar_tela()
+		var antes := {}
+		for s: String in VitrineTema.setores():
+			antes[s] = EventosRamo.puxa(s)
+		robo.tela = b.abrir(null, Servicos.criar(VitrineTema.SERVICO, 0.0))
+		checar(await robo.jogar(), ramo + ": vitrine montada")
+		l.fechar_tela()
+		await robo.q(3)
+		var v := VitrineTema.atual()
+		checar(not v.is_empty() and (v["itens"] as Array).size() == 5 and v["nota"] == "perfeito", "%s: em cartaz, com cinco produtos (%s)" % [ramo, v.get("nota", "nada")])
+		b._mostrar_vitrine()
+		checar(b._palco != null and b._palco.get_child_count() == 5 and b._placa.text == "", ramo + ": e aparece em cima do palco")
+		checar(antes.keys().all(func(s): return is_equal_approx(EventosRamo.puxa(s), antes[s] * (VitrineTema.PUXA["perfeito"] if s == v["setor"] else 1.0))), ramo + ": só o setor dela chama mais gente")
+		checar(Array(v["itens"]).all(func(i): return Mercadoria.produto(i[0])["setor"] == v["setor"]), ramo + ": os produtos são do setor")
+		var copia: Dictionary = JSON.parse_string(JSON.stringify(Jogo.extras))
+		checar(int(copia["oficina"]["vitrines"][str(Imperio.atual())]["ate"]) == int(v["ate"]), ramo + ": vai pro save")
+		var n := VitrineTema.faltam()
+		Jogo.dia += n - 1
+		checar(n == VitrineTema.DURA["perfeito"] and VitrineTema.faltam() == 1, ramo + ": no último dia ainda vale")
+		Jogo.dia += 1
+		b._mostrar_vitrine()
+		checar(VitrineTema.atual().is_empty() and b._palco == null and EventosRamo.puxa(str(v["setor"])) <= EventosRamo.PUXA_MODA * EventosRamo.PUXA_DIA, ramo + ": depois sai de cartaz")
+		remove_child(l)
+		l.free()
+		Laboratorio.sair()
 
 
 func _cliente() -> void:

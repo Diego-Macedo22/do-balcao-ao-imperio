@@ -41,6 +41,7 @@ E = {
     "est_looks": (["roupas"], 4, 760, [1.7, 1.9, 0.85], 12, ("Camarim de looks", "Style dressing room", "Camerino de looks"), {}),
     "est_pintura": (["geek"], 2, 440, [1.6, 1.4, 0.85], 6, ("Mesa de pintura", "Painting table", "Mesa de pintura"), {}),
     "est_cartas": (["geek"], 3, 480, [1.7, 1.35, 0.85], 6, ("Mesa de avaliação", "Card grading table", "Mesa de evaluación"), {}),
+    "est_palco": (["tecnologia", "esportes", "roupas", "geek"], 3, 390, [1.8, 1.75, 0.85], 14, ("Palco da vitrine", "Display stage", "Escenario de vitrina"), {"lugares": []}),
     "est_campeonato": (["geek"], 5, 940, [1.9, 1.6, 0.85], 14, ("Arena de campeonato", "Tournament arena", "Arena de campeonato"), {}),
 }
 
@@ -351,6 +352,20 @@ for k, v in {
 }.items():
     t(k, *v)
 
+# A vitrine da semana: a mesma em todos os ramos; quem paga é o fornecedor, pra aparecer. As regras estão em src/oficina/vitrine_tema.gd.
+for _r in S:
+    sv(_r, "montar_vitrine", "est_palco", "vitrine", 0, 45, [["vitrine", {}]], ("Vitrine da semana", "Window of the week", "Vitrina de la semana"),
+       ("Escolha um setor e arrume cinco produtos dele. O fornecedor paga pra aparecer, e a rua vem ver.", "Pick a section and arrange five of its products. The supplier pays to be seen, and the street comes to look.", "Elige un sector y acomoda cinco productos. El proveedor paga por aparecer y la calle viene a mirar."))
+for k, v in {
+    "mini_of_vitrine": ("Montar a vitrine", "Dress the window", "Montar la vitrina"), "mini_of_vitrine_dica": ("Os maiores atrás e o mais caro na luz.", "Bigger ones at the back, the priciest in the light.", "Los más grandes atrás y el más caro en la luz."),
+    "vit_qual": ("Qual setor vai pra vitrine? O da estrela está em alta.", "Which section goes on display? The starred one is trending.", "¿Qué sector va a la vitrina? El de la estrella está de moda."),
+    "vit_abrir": ("Acender as luzes", "Lights on", "Encender las luces"),
+    "vit_vazia": ("O palco está vazio. Uma vitrine bem montada chama gente pro setor dela por alguns dias.", "The stage is empty. A well-dressed window draws people to its section for a few days.", "El escenario está vacío. Una vitrina bien montada atrae gente a su sector por unos días."),
+    "vit_em_cartaz": ("Em cartaz: {setor}. Procura +{p}%, ainda por {n} dia(s).", "On display: {setor}. Demand +{p}%, {n} day(s) left.", "En cartelera: {setor}. Demanda +{p}%, quedan {n} día(s)."),
+    "vit_pronta": ("Vitrine no ar! {setor} vai chamar mais gente por {n} dia(s).", "Window is up! {setor} will draw more people for {n} day(s).", "¡Vitrina lista! {setor} atraerá más gente por {n} día(s)."),
+}.items():
+    t(k, *v)
+
 # --- Escrever --------------------------------------------------------------------------------------------------------------------------
 
 
@@ -386,7 +401,7 @@ def modelos():
     from correios_modelos import Malha, METAL, ESCURO, BRANCO, AMARELO, PAPELAO
     MAD, MAD_E = "#C08A55", "#8F6038"
     CORES = {"est_diagnostico": "#6A4BD8", "est_limpeza": "#3FA7C9", "est_montagem": "#4B57C9", "est_celular": "#8A5BD0", "est_testes": "#5A3FC0", "est_estampa": "#D9563A", "est_bike": "#2F7FD6",
-             "est_pisada": "#2E9E6B", "est_ajustes": "#3D78B8", "est_costura": "#C9607F", "est_dobra": "#5FA08A", "est_looks": "#9C4668", "est_pintura": "#B8328C", "est_cartas": "#7A3FB0", "est_campeonato": "#A02E7E"}
+             "est_pisada": "#2E9E6B", "est_ajustes": "#3D78B8", "est_costura": "#C9607F", "est_dobra": "#5FA08A", "est_looks": "#9C4668", "est_pintura": "#B8328C", "est_cartas": "#7A3FB0", "est_campeonato": "#A02E7E", "est_palco": "#C2413B"}
 
     def base(id_, painel=0.62):
         m = Malha(id_)
@@ -455,6 +470,23 @@ def modelos():
     for i in range(6):  # celulares na parede
         m.caixa((0.075, 0.14, 0.016), (0.24 + (i % 3) * 0.13, 1.21 - (i // 3) * 0.20, -0.315), ("#D9382E", "#2A2D33", "#4BA3E0", AMARELO, "#1F9D5C", "#8C4FB0")[i], 0.008); m.caixa((0.06, 0.115, 0.006), (0.24 + (i % 3) * 0.13, 1.21 - (i // 3) * 0.20, -0.306), "#BFE6F5", 0.004)
     m.salvar("loja/tecnologia")
+
+    m = Malha("est_palco")  # um palquinho de teatro: saia de pano, degrau, disco da luz, cortina e lâmpadas
+    COR = CORES["est_palco"]
+    m.caixa((1.8, 0.05, 0.80), (0, 0.735, 0), "tampo:" + MAD, 0.018); m.caixa((1.70, 0.68, 0.70), (0, 0.37, 0), "pintura:" + COR, 0.03)
+    for i in range(12):
+        m.tubo(0.045, 0.62, (-0.77 + i * 0.14, 0.36, 0.345), "pintura:" + COR, lados=10)
+    m.caixa((1.74, 0.07, 0.74), (0, 0.035, 0), ESCURO, 0.012); m.caixa((1.72, 0.035, 0.03), (0, 0.70, 0.385), AMARELO, 0.01)
+    m.caixa((1.0, 0.075, 0.24), (0, 0.80, -0.17), "detalhe:" + BRANCO, 0.015); m.tubo(0.11, 0.035, (0, 0.7825, 0.01), AMARELO, lados=28)
+    m.caixa((1.72, 0.92, 0.03), (0, 1.22, -0.37), "#3A2B52", 0.01)
+    for s in (-1, 1):
+        for i in range(4):  # a cortina presa dos lados
+            m.tubo(0.05 - i * 0.004, 0.90, (s * (0.82 - i * 0.07), 1.21, -0.325), "pintura:" + COR, (0, 0, -s * (2 + i * 4)), lados=10)
+        m.caixa((0.06, 0.98, 0.10), (s * 0.87, 1.24, -0.32), AMARELO, 0.015)
+    m.caixa((1.82, 0.13, 0.14), (0, 1.68, -0.30), AMARELO, 0.025); m.caixa((1.70, 0.07, 0.02), (0, 1.68, -0.225), "pintura:" + COR, 0.01)
+    for i in range(9):
+        m.bola(0.022, (-0.76 + i * 0.19, 1.68, -0.21), "#FFF3C4", lados=10, aneis=6)
+    m.salvar("loja/comum")
 
     m, l = base("est_testes", 0.0)
     m.caixa((l, 0.10, 0.045), (0, 0.80, -0.355), "pintura:" + CORES["est_testes"], 0.015)

@@ -43,6 +43,26 @@ func _ready() -> void:
 			robo.tela.process_mode = Node.PROCESS_MODE_ALWAYS
 			await robo.espera(0.9)
 			await _foto(a[0], "%s_%d" % [id, i])
+			if id == VitrineTema.SERVICO:  # escolhe o setor, põe dois no palco, termina e mostra na loja
+				robo.tela.palco.mini.escolher(0)
+				await robo.espera(0.8)
+				await _foto(a[0], id + "_mesa")
+				await robo.jogar()
+				await robo.espera(0.4)
+				l.fechar_tela()
+				VitrineTema.montar(str(u["passos"][0][1]["setor"]), u["passos"][0][1]["itens"], "perfeito")
+				Jogo.layout["pecas"].append({"id": VitrineTema.ESTACAO, "pos": [0, 0, 0], "giro": 0})
+				b.livre(false)
+				b._mostrar_vitrine()
+				var c2 := Camera3D.new()
+				c2.fov = 40
+				b.add_child(c2)
+				c2.position = Vector3(0.7, 1.7, 2.4)
+				c2.look_at(b.to_global(Vector3(0, 0.95, 0)))
+				c2.current = true
+				await robo.q(12)
+				await _foto(a[0], id + "_pronta")
+				c2.free()
 			l.fechar_tela()
 			await robo.q(3)
 		b.get_parent().remove_child(b)

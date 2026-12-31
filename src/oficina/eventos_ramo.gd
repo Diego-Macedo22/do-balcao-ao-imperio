@@ -69,7 +69,7 @@ static func puxa(setor: String) -> float:
 	var v := PUXA_MODA if c["moda"] == setor and setor != "" else 1.0
 	if str((c["dia"] as Dictionary).get("setor", "")) == setor and setor != "":
 		v *= PUXA_DIA
-	return v
+	return v * VitrineTema.puxa(setor)
 
 
 ## Quanto o serviço paga a mais hoje.

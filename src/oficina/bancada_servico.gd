@@ -14,6 +14,8 @@ var _banquetas: Array[Node3D] = []
 var _item: Node3D
 var _de_quem: Node = null
 var _placa: Label3D
+var _palco: Node3D  # a vitrine da semana em cima do palco (VitrineTema)
+var _palco_de := ""
 var _t := 0.0
 var _ocupado := false  # tem minijogo no tampo
 
@@ -111,8 +113,27 @@ func _process(delta: float) -> void:
 	if c != _de_quem and not _ocupado:  # quem chega no meio de um serviço espera pra pôr a coisa dele na mesa
 		_mostrar_item(c)
 	var meu := estacao()
+	if meu == VitrineTema.ESTACAO:
+		_mostrar_vitrine()
+		return
 	var faltam := Servicos.encomendas().filter(func(e): return not e["feito"] and Servicos.estacao_de(e["id"]) == meu).size() if not Jogo.demo else 0
 	_placa.text = "🔧 !" if c != null else ("📋 %d" % faltam if faltam > 0 else "")
+
+
+## O palco mostra a vitrine em cartaz; vazio, pede uma.
+func _mostrar_vitrine() -> void:
+	var v := VitrineTema.atual()
+	_placa.text = "🔧 !" if v.is_empty() and not _ocupado else ""
+	var chave := str(v)
+	if chave == _palco_de or _ocupado:
+		return
+	_palco_de = chave
+	if _palco != null:
+		_palco.queue_free()
+		_palco = null
+	if not v.is_empty():
+		_palco = VitrineTema.desenho(v)
+		add_child(_palco)
 
 
 ## O primeiro da fila de serviço que já chegou na bancada.
@@ -155,6 +176,8 @@ func livre(sim: bool) -> void:
 	_t = 0.0  # terminou: a mesa se acerta no próximo quadro
 	if _item != null:
 		_item.visible = not sim
+	if _palco != null:
+		_palco.visible = not sim
 
 
 func ocupada() -> bool:

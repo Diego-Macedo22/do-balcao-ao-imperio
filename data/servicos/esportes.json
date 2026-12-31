@@ -18,5 +18,6 @@
   "kit_modalidade": {"estacao": "est_pisada", "quem": "ambos", "precisa": 3, "paga": 76, "item": {"modelo": "caixa_presente", "cores": ["#2F6FD6", "#F2B33D"]}, "passos": [["escolher", {"tema": "modalidade"}], ["traco", {"desenho": "laco", "cores": ["#2F6FD6", "#F2B33D"]}]]},
   "pintar_capacete": {"estacao": "est_ajustes", "quem": "cliente", "precisa": 1, "paga": 58, "item": {"modelo": "tipo:capacete_bike", "cores": ["#2F6FD6", "#F5F5F5"], "largura": 0.24}, "passos": [["pintar", {"desenho": "capacete"}], ["posicionar", {"base": "tipo:capacete_bike", "cores": ["#2F6FD6", "#F5F5F5"], "largura": 0.24, "txt": "adesivo", "arte": [{"t": [0.06, 0.06], "cor": "#F2B33D", "sinal": "★", "letra": 54, "p": [0, 0]}]}]]},
   "ajustar_barraca": {"estacao": "est_ajustes", "quem": "cliente", "precisa": 2, "paga": 52, "item": {"modelo": "tipo:barraca", "cores": ["#1F7A4D", "#F2B33D"], "largura": 0.34}, "passos": [["cabos", {"n": 4, "txt": "varetas"}], ["ritmo", {"desenho": "linha", "roupa": "calca", "cores": ["#1F7A4D", "#F2B33D"], "n": 7, "txt": "lona"}]]},
-  "luva_perfeita": {"estacao": "est_ajustes", "quem": "encomenda", "precisa": 0, "paga": 38, "passos": [["memoria", {"pares": 5, "cor": "#D9382E", "txt": "luvas"}]]}
+  "luva_perfeita": {"estacao": "est_ajustes", "quem": "encomenda", "precisa": 0, "paga": 38, "passos": [["memoria", {"pares": 5, "cor": "#D9382E", "txt": "luvas"}]]},
+  "montar_vitrine": {"estacao": "est_palco", "quem": "vitrine", "precisa": 0, "paga": 45, "passos": [["vitrine", {}]]}
 }

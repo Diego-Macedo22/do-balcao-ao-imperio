@@ -23,5 +23,6 @@
   "conector_carga": {"estacao": "est_celular", "quem": "cliente", "precisa": 6, "paga": 98, "item": {"conjunto": "celular", "largura": 0.2}, "passos": [["traco", {"desenho": "solda"}], ["cabos", {"n": 4}]]},
   "formatar_pc": {"estacao": "est_testes", "quem": "cliente", "precisa": 3, "paga": 74, "item": {"conjunto": "notebook"}, "passos": [["sequencia", {"rodadas": 3, "teclas": 4}], ["equilibrio", {"txt": "bench", "segundos": 8}]]},
   "rede_casa": {"estacao": "est_testes", "quem": "encomenda", "precisa": 5, "paga": 82, "passos": [["cabos", {"n": 5}], ["sequencia", {"rodadas": 3, "teclas": 5}]]},
-  "pc_usado": {"estacao": "est_testes", "quem": "usado", "precisa": 4, "vale": 520, "item": {"conjunto": "pc"}, "sorteia": {"marcas": [0, 1, 2, 3, 4]}, "passos": [["lupa", {"conjunto": "pc", "marcas": "$marcas"}], ["equilibrio", {"txt": "bench", "segundos": 8}]]}
+  "pc_usado": {"estacao": "est_testes", "quem": "usado", "precisa": 4, "vale": 520, "item": {"conjunto": "pc"}, "sorteia": {"marcas": [0, 1, 2, 3, 4]}, "passos": [["lupa", {"conjunto": "pc", "marcas": "$marcas"}], ["equilibrio", {"txt": "bench", "segundos": 8}]]},
+  "montar_vitrine": {"estacao": "est_palco", "quem": "vitrine", "precisa": 0, "paga": 45, "passos": [["vitrine", {}]]}
 }

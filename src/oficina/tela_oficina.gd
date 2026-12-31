@@ -67,10 +67,15 @@ func _lista() -> void:
 	var rol := AppKit.rolagem(conteudo)
 	(rol.get_parent() as Control).custom_minimum_size = Vector2(760, 460)
 	var enc := Servicos.encomendas().filter(func(e): return Servicos.estacao_de(e["id"]) == minha)
+	if minha == VitrineTema.ESTACAO:
+		var v := VitrineTema.atual()
+		AppKit.cartao(rol, Color("#FFF1C9")).add_child(AppKit.paragrafo(Dados.t("vit_vazia") if v.is_empty() else Dados.t("vit_em_cartaz",
+			{"setor": Dados.t("setor_" + str(v["setor"])), "n": VitrineTema.faltam(), "p": roundi((VitrineTema.puxa(str(v["setor"])) - 1.0) * 100.0)}), 20, Tema.DESTAQUE))
+		enc = [{"id": VitrineTema.SERVICO, "feito": not v.is_empty() and not Jogo.demo}]
 	var dia := EventosRamo.hoje()
 	if not dia.is_empty() and str(dia["estacao"]) == minha:
 		AppKit.cartao(rol, Color("#FFF1C9")).add_child(AppKit.paragrafo("🎉 " + Dados.t("of_evento_paga", {"nome": Dados.t("ev_" + str(dia["id"])), "p": roundi((float(dia["mult"]) - 1.0) * 100.0)}), 20, Tema.DESTAQUE))
-	if enc.all(func(e): return e["feito"]):
+	if minha != VitrineTema.ESTACAO and enc.all(func(e): return e["feito"]):
 		rol.add_child(AppKit.paragrafo(Dados.t("of_sem_encomenda"), 20))
 	if enc.is_empty() and minha != "bancada_servico":  # o que esta estação faz, e o que ainda falta praticar
 		for id: String in Servicos.da_estacao(minha):
@@ -231,6 +236,10 @@ func _acabou() -> void:
 		return
 	var n := Servicos.nota(trabalho)
 	var paga := Servicos.terminar(trabalho)
+	if trabalho["id"] == VitrineTema.SERVICO:
+		var cv: Dictionary = trabalho["passos"][0][1]
+		VitrineTema.montar(str(cv["setor"]), cv["itens"], n)
+		Eventos.avisar(Dados.t("vit_pronta", {"setor": Dados.t("setor_" + str(cv["setor"])), "n": VitrineTema.DURA[n]}), "bom")
 	if cliente != null and is_instance_valid(cliente):
 		cliente.servico_pronto(n, paga)
 		cliente = null
