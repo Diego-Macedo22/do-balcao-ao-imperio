@@ -8,7 +8,7 @@ var robo: RoboOficina
 
 
 func provas() -> Array:
-	return [_catalogo, _plantas, _mao_ruim, _cadeiras, _comprar_e_atender, _movimento, _cabelo, _salvar]
+	return [_catalogo, _plantas, _mao_ruim, _cadeiras, _comprar_e_atender, _movimento, _cabelo, _agenda, _salvar]
 
 
 func _loja(nivel := 25) -> LojaVarejo:
@@ -241,6 +241,54 @@ func _cabelo() -> void:
 	CabeloNovo.ao_terminar("coloracao", "perfeito", l)
 	var mi := c._corpo.find_child("head-mesh", true, false) as MeshInstance3D
 	checar(mi.get_surface_override_material(0) != null, "quem fez coloração troca de cor (%s)" % c._modelo_id)
+
+
+## Hora marcada: marca na tela, a pessoa chega na hora, paga mais; quem fica na mão reclama; o save guarda.
+func _agenda() -> void:
+	var l := await _loja()
+	Servicos.estado()["feitos"]["corte_cabelo"] = 30
+	var lista := AgendaSalao.hoje()
+	checar(lista.size() == 3 and lista.all(func(a): return a["hora"] >= 9.5 and a["hora"] <= 18.0 and a["estado"] == "pedido" and Servicos.lista("cliente").has(a["servico"])), "três pedidos de horário: %s" % [lista.map(func(a): return [AgendaSalao.relogio(a["hora"]), a["servico"]])])
+	checar(AgendaSalao.hoje() == lista, "a agenda do dia não muda sozinha")
+	l.abrir_loja()
+	l._proximo_cliente = 9999.0
+	var b := l.bancada_servico("corte_cabelo")
+	b.abrir(null)
+	var t := l._tela_aberta as TelaOficina
+	(t.find_child("Horario_0", true, false) as Button).pressed.emit()
+	await robo.q(3)
+	checar(lista[0]["estado"] == "marcado", "o botão marca")
+	(t.find_child("Horario_0", true, false) as Button).pressed.emit()
+	await robo.q(3)
+	checar(lista[0]["estado"] == "pedido", "e desmarca")
+	(t.find_child("Horario_0", true, false) as Button).pressed.emit()
+	(t.find_child("Horario_1", true, false) as Button).pressed.emit()
+	l.fechar_tela()
+	var hora := func(h: float): l.tempo_dia = Ritmo.duracao_dia() * (h - 8.0) / 12.0
+	hora.call(float(lista[0]["hora"]) - 0.3)
+	l._hora_marcada()
+	checar(lista[0]["estado"] == "avisado" and l.clientes.is_empty(), "um aviso pouco antes, ninguém ainda")
+	hora.call(float(lista[0]["hora"]) + 0.02)
+	l._hora_marcada()
+	var c := l.clientes[-1] as ClienteServico if not l.clientes.is_empty() else null
+	checar(c != null and c.servico == lista[0]["servico"] and c.marcado == lista[0] and lista[0]["estado"] == "chegou", "na hora marcada a pessoa entra com o serviço certo")
+	checar(c != null and c.fala_do_servico().contains(str(lista[0]["nome"])), "e diz quem é")
+	l._hora_marcada()
+	checar(l.clientes.size() == 1, "entra uma vez só")
+	var casa := AgendaSalao.da_casa()
+	checar(is_equal_approx(AgendaSalao.fez(lista[0], "perfeito", 100.0), 35.0) and AgendaSalao.da_casa() == casa + 1 and lista[0]["estado"] == "feito", "atendido no horário paga 35% a mais e vira gente da casa")
+	checar(AgendaSalao.fez({}, "perfeito", 100.0) == 0.0, "quem veio sem marcar não")
+	var notas: int = (Jogo.registro["notas"] as Array).size()
+	AgendaSalao.fechar_dia()
+	checar(lista[1]["estado"] == "furou" and (Jogo.registro["notas"] as Array).size() == notas + 1 and lista[2]["estado"] == "pedido", "marcou e não atendeu: nota ruim; quem não foi marcado não reclama")
+	AgendaSalao._minha()["casa"] = 8
+	Jogo.dia += 1
+	checar(AgendaSalao.hoje().size() == 5 and AgendaSalao.hoje() != lista, "com oito da casa, cinco pedidos no dia seguinte")
+	AgendaSalao.marcar(AgendaSalao.hoje()[2])
+	Jogo.salvar()
+	Servicos.estado()["agenda"].clear()
+	Jogo.carregar()
+	checar(AgendaSalao.da_casa() == 8 and AgendaSalao.hoje()[2]["estado"] == "marcado", "o save guarda a agenda")
 
 
 func _salvar() -> void:

@@ -91,6 +91,8 @@ func _preparar_dia() -> void:
 		_noticia_do_campeonato()
 	super()
 	EventosRamo.avisar()
+	if AgendaSalao.existe():
+		AgendaSalao.avisar()
 	for cx: Dictionary in Fornecedores.chegar():  # o pedido de hoje vem no caminhão
 		entregas.a_caminho.append({"id": Entregas.PREFIXO_MERC + str(cx["id"]), "t": 3.0})
 
@@ -107,6 +109,7 @@ func _noticia_do_campeonato() -> void:
 func _terminar_dia() -> void:
 	if modo_obra != null:
 		modo_obra.fechar()
+	AgendaSalao.fechar_dia()
 	# gerente ou supervisor em casa: o salão amanhece arrumado
 	if tem_funcao("repositor") or tem_funcao("gerente"):
 		Mercadoria.organizar(true)
@@ -145,6 +148,8 @@ func _process(delta: float) -> void:
 	if _organiza <= 0.0:
 		_organiza = 0.5
 		_puxar_filas()
+		if AgendaSalao.existe():
+			_hora_marcada()
 
 
 # --- Fregueses ------------------------------------------------------------------------------------
@@ -201,6 +206,18 @@ func _sorteia_servico() -> String:
 	if not do_dia.is_empty() and _rng.randf() < 0.6:
 		ids = do_dia
 	return str(ids[_rng.randi() % ids.size()]) if not ids.is_empty() else ""
+
+
+## Salão: quem marcou horário entra na hora, por cima do sorteio de sempre.
+func _hora_marcada() -> void:
+	if Jogo.fase != "aberta" or (is_instance_valid(tutorial) and tutorial is TutorialVarejo and (tutorial as TutorialVarejo).segura_servico()):
+		return
+	var a := AgendaSalao.passar(hora_atual())
+	if a.is_empty():
+		return
+	proximo_servico = str(a["servico"])
+	_novo_cliente()
+	(clientes[-1] as ClienteServico).marcado = a
 
 
 func _novo_cliente() -> void:

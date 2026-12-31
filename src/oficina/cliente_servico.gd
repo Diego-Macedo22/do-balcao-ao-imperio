@@ -6,6 +6,7 @@ extends ClienteVarejo
 var servico := ""
 var bancada: BancadaServico
 var banqueta := -1  # qual lugar da bancada é dele
+var marcado: Dictionary = {}  # o horário dele na AgendaSalao ({} = veio sem marcar)
 
 
 func trazer(p_servico: String, p_bancada: BancadaServico, p_f: Dictionary) -> void:
@@ -58,6 +59,8 @@ func _bancada_mudou() -> bool:
 
 
 func fala_do_servico() -> String:
+	if not marcado.is_empty():
+		return Dados.t("agenda_cheguei", {"nome": marcado["nome"], "hora": AgendaSalao.relogio(marcado["hora"])})
 	return Dados.t("sv_%s_fala" % servico)
 
 
@@ -81,6 +84,7 @@ func _atualizar_paciencia(delta: float) -> void:
 		Cara.zangar(_corpo, true)
 		resmungar("bravo")
 	if paciencia <= -queda:
+		AgendaSalao.furou(marcado)
 		Jogo.registrar_perda()
 		Eventos.avisar(Dados.t("of_desistiu"), "ruim")
 		sair("vfala_ninguem_atende")
@@ -91,7 +95,7 @@ func _atualizar_textos(delta: float) -> void:
 	if estado != "esperando_servico":
 		return
 	if _tempo_fala <= 0.0:
-		_balao.text = ("💰 " if quer_vender() else "🔧 ") + Servicos.nome(servico)
+		_balao.text = ("💰 " if quer_vender() else ("⏰ " if not marcado.is_empty() else "🔧 ")) + Servicos.nome(servico)
 	_anel.visible = chegou()
 	_anel.mostrar(coracoes, paciencia / maxf(paciencia_max, 0.01), paciencia < 0.0, nota_espera())
 
@@ -108,6 +112,7 @@ func interagir(j: Jogador) -> void:
 ## Serviço entregue: paga na hora e deixa a nota.
 func servico_pronto(nota_mini: String, paga: float) -> void:
 	reservado = false
+	paga += AgendaSalao.fez(marcado, nota_mini, paga)
 	var gorjeta := snappedf(paga * (0.15 if nota_mini == "perfeito" else 0.0) * maxf(nota_espera(), 0.0), 0.5)
 	loja.guardar_dinheiro(paga + gorjeta, 0.0)
 	Mercadoria.hoje()["clientes"] = int(Mercadoria.hoje()["clientes"]) + 1

@@ -36,6 +36,11 @@ Depois de mexer: `python3 fontes_dados/salao_modelos.py; python3 fontes_dados/sa
 Coloração e mechas mudam o cabelo do freguês de verdade (`src/oficina/salao/cabelo_novo.gd`): repinta o quadrado do cabelo na paleta dele, até ele
 ir embora. Corte e penteado não mudam a forma: os bonecos têm o cabelo colado na cabeça.
 
+## Agenda
+Todo dia chegam três pedidos de horário (até seis, conforme a casa cria fregueses fixos). Você marca os que dá conta na tela de qualquer
+estação; a pessoa entra na hora, paga 35% a mais e, com nota boa, vira gente da casa. Marcou e não atendeu: nota ruim. O especialista contratado
+também atende quem marcou. Tudo em `src/oficina/agenda_salao.gd`.
+
 ## Um serviço novo
 Uma linha `servico(...)` em `salao_servicos.py`: id, estação, `precisa`, preço, passos `[minijogo, ajustes]` e os textos nos 3 idiomas. O que varia de
 freguês pra freguês vai em `sorteia` e entra nos ajustes como `"$nome"`. Ícone `sv_<id>` em `salao_icones.py`. Desenho novo de tatuagem: um contorno

@@ -56,7 +56,7 @@ versão foi visto num iPhone ou Android de verdade ainda.**
 | Esportes | 4 estações, modalidade da vez, liga | aluguel de equipamento; quadra de teste |
 | Roupas e luxo | 5 estações, looks, costura, estampa, vitrine da semana | encomenda sob medida com prova no freguês |
 | Geek | 5 estações, campeonato, pintura, cartas | exposição com público na loja; concurso de cosplay com desfile |
-| Salão | 11 estações e 20 serviços, cabelo muda de cor de verdade | corte e penteado não aparecem no boneco; agenda com hora marcada |
+| Salão | 11 estações e 20 serviços, agenda com hora marcada, cabelo muda de cor de verdade | corte e penteado não aparecem no boneco |
 
 ### Decisões desta versão
 
@@ -80,7 +80,7 @@ versão foi visto num iPhone ou Android de verdade ainda.**
 1. Diego: medir o quiosque no iPhone nas quatro qualidades e contar o que ainda engasga.
 2. Acertar o que ele relatar de toque nos minijogos novos (foram feitos pro dedo, mas testados com ponteiro).
 3. Equilíbrio: jogar cada ramo do nível 1 ao 10 com as estações e rever preços.
-4. O que ficou "raso ou faltando" na tabela acima, começando pela agenda do salão e pela encomenda de roupa sob medida.
+4. O que ficou "raso ou faltando" na tabela acima, começando pela encomenda de roupa sob medida.
 5. Segredo da chave do APK, quando ele quiser voltar ao Android.
 
 ## O que existe agora

@@ -152,3 +152,11 @@ func gente(so: Array) -> void:
 			CabeloNovo.pintar(c, Color("#4FA39A"))
 			olhar(o + Vector3(1.0, 1.4, 1.6), o + Vector3(0, 1.0, 0.3), 40.0)
 			await foto("gente_cabelo")
+
+
+## A agenda de hoje na tela da estação.
+func agenda(_x: Array) -> void:
+	AgendaSalao.marcar(AgendaSalao.hoje()[0])
+	loja.bancadas()[0].abrir(null)
+	await robo.q(20)
+	await foto("agenda")

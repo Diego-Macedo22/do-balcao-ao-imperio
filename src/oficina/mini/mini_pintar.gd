@@ -105,7 +105,7 @@ func apertar() -> void:
 		if perto(_potes[i]["p"], 0.055):
 			_cor = i
 			_cerda.material_override = Forma.material(_potes[i]["cor"], 0.7)
-			Visuais.tocar("mergulho" if ResourceLoader.exists("res://assets/audio/sfx/mergulho.wav") else "pegar", -10.0)
+			Visuais.tocar("mergulho", -10.0)
 			return
 
 

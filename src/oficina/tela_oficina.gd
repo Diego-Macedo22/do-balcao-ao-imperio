@@ -72,6 +72,7 @@ func _lista() -> void:
 		AppKit.cartao(rol, Color("#FFF1C9")).add_child(AppKit.paragrafo(Dados.t("vit_vazia") if v.is_empty() else Dados.t("vit_em_cartaz",
 			{"setor": Dados.t("setor_" + str(v["setor"])), "n": VitrineTema.faltam(), "p": roundi((VitrineTema.puxa(str(v["setor"])) - 1.0) * 100.0)}), 20, Tema.DESTAQUE))
 		enc = [{"id": VitrineTema.SERVICO, "feito": not v.is_empty() and not Jogo.demo}]
+	_agenda(rol)
 	var dia := EventosRamo.hoje()
 	if not dia.is_empty() and str(dia["estacao"]) == minha:
 		AppKit.cartao(rol, Color("#FFF1C9")).add_child(AppKit.paragrafo("🎉 " + Dados.t("of_evento_paga", {"nome": Dados.t("ev_" + str(dia["id"])), "p": roundi((float(dia["mult"]) - 1.0) * 100.0)}), 20, Tema.DESTAQUE))
@@ -97,6 +98,35 @@ func _lista() -> void:
 		v.add_child(AppKit.rot(Dados.t("of_restaurar", {"nome": Dados.t(str(u["nome"]))}), 22))
 		v.add_child(AppKit.paragrafo(Dados.t("of_restaurar_sub", {"v": Dados.reais(float(u["vale"]))}), 16, Tema.fraco(0.8)))
 		AppKit.botao(h, Dados.t("of_fazer"), _restaurar.bind(u), Tema.SUCESSO, Vector2(150, 58), 20)
+
+
+## Salão: os horários de hoje, pra marcar os que dá conta. A mesma lista em qualquer estação.
+func _agenda(rol: Control) -> void:
+	var lista := AgendaSalao.hoje()
+	if lista.is_empty():
+		return
+	var agora := loja.hora_atual() if Jogo.fase == "aberta" else 0.0
+	var c := AppKit.coluna(AppKit.cartao(rol, Color("#FFF1C9")), 6)
+	c.name = "Agenda"
+	c.add_child(AppKit.rot("📅 " + Dados.t("agenda_titulo", {"n": AgendaSalao.da_casa()}), 22, Tema.DESTAQUE))
+	c.add_child(AppKit.paragrafo(Dados.t("agenda_como"), 16, Tema.fraco(0.8)))
+	for a: Dictionary in lista:
+		var h := AppKit.linha(c, 10)
+		h.add_child(_foto(str(a["servico"]), 44.0))
+		var v := AppKit.coluna(h, 0)
+		v.add_child(AppKit.rot("%s · %s" % [AgendaSalao.relogio(a["hora"]), a["nome"]], 20))
+		v.add_child(AppKit.paragrafo("%s   R$ %s" % [Servicos.nome(a["servico"]), Dados.reais(AgendaSalao.valor(a))], 16, Tema.fraco(0.85)))
+		var pode := AgendaSalao.pode_marcar(a, agora)
+		var marcado: bool = a["estado"] == "marcado"
+		var texto: String = "agenda_marcar" if pode else ("agenda_passou" if a["estado"] == "pedido" else "agenda_" + {"furou": "furado"}.get(a["estado"], str(a["estado"])))
+		var b := AppKit.botao(h, Dados.t(texto), func():
+			if AgendaSalao.pode_marcar(a, loja.hora_atual() if Jogo.fase == "aberta" else 0.0):
+				AgendaSalao.marcar(a)
+			else:
+				AgendaSalao.desmarcar(a)
+			_lista(), Tema.SUCESSO if pode else Tema.CREME, Vector2(170, 52), 18)
+		b.name = "Horario_%d" % lista.find(a)
+		b.disabled = not pode and not marcado
 
 
 ## Restaurar usado é limpeza: na estação que limpa, se a loja tem uma; senão na bancada.

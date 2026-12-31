@@ -45,7 +45,7 @@ static func icone(id: String) -> String:
 
 static func estado() -> Dictionary:
 	var e := Jogo.extra("oficina")
-	e.merge({"feitos": {}, "encomendas": {}, "usados": {}, "vitrines": {}})
+	e.merge({"feitos": {}, "encomendas": {}, "usados": {}, "vitrines": {}, "agenda": {}})
 	return e
 
 
