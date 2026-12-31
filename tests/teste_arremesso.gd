@@ -122,10 +122,20 @@ func _lanche_pra_quem_pediu() -> void:
 	checar(not c.avaliacao.is_empty() and float(c.avaliacao["nota"]) > 0.0, "pegou no ar e avaliou")
 
 
+## Criança pula e escapa da vassoura (Pancada.em): quem leva é sempre gente grande.
+func adulto(loja: Loja) -> Cliente:
+	var c := freguesa(loja)
+	while c.get("crianca") == true:
+		c.queue_free()
+		loja.clientes.erase(c)
+		c = freguesa(loja)
+	return c
+
+
 func _pancada() -> void:
 	var loja := await nova_loja()
 	var j := loja.jogador
-	var c := freguesa(loja)
+	var c := adulto(loja)
 	c.fixo = {}
 	var rep := Jogo.reputacao
 	var pac := c.paciencia
@@ -162,10 +172,10 @@ func _vassoura_e_taco() -> void:
 	checar(caixa.global_position.distance_to(de) > 1.2, "a caixa também (%.1f m)" % caixa.global_position.distance_to(de))
 	var f := loja.funcionarios_nos
 	j.segurar({"tipo": "taco"})
-	var c := freguesa(loja)
+	var c := adulto(loja)
 	c.global_position = j.global_position + Vector3(0, 0, -1.2)
 	Golpe.acertar(j, "taco", Arremessaveis.cfg()["ferramentas"]["taco"])
-	checar(c.has_meta("pancadas") and float(c.get_meta("pancadas")) >= 1.9, "a tacada empurra mais que a vassourada")
+	checar(c.has_meta("pancadas") and float(c.get_meta("pancadas")) >= 1.9, "a tacada empurra mais que a vassourada (%s; por perto: %s)" % [c.get_meta("pancadas", 0), loja.get_children().filter(func(x): return x is CharacterBody3D and x.global_position.distance_to(j.global_position) < 2.5).map(func(x): return x.name)])
 	checar(f != null, "equipe intacta")
 
 

@@ -280,6 +280,8 @@ func _aquecer(loja: Loja) -> void:
 
 ## O primeiro quadro em 3D prepara todos os materiais de uma vez: no navegador eram 10 segundos com a barra parada, parecendo
 ## travamento. A cena aparece em levas: a mesma conta, em pedaços, com a barra andando.
+## Some só o desenho, direto no servidor de vídeo: o `visible` dos nós não muda, porque a loja já está viva e pergunta por ele (cadeira
+## escondida não recebe freguês, esteira escondida sai da rede).
 func _revelar(loja: Loja) -> void:
 	var nos: Array[Node3D] = []
 	for n in loja.get_children():
@@ -289,18 +291,28 @@ func _revelar(loja: Loja) -> void:
 					nos.append(m)
 		elif n is Node3D and not n is Light3D and not n is Ceu and (n as Node3D).visible and not n.is_ancestor_of(get_viewport().get_camera_3d()):
 			nos.append(n)
+	var desenhos: Array = []  # o que cada nó desenha
 	for n in nos:
-		n.visible = false
+		var d := n.find_children("*", "VisualInstance3D", true, false)
+		if n is VisualInstance3D:
+			d.append(n)
+		_mostrar(d, false)
+		desenhos.append(d)
 	get_viewport().disable_3d = false
 	var por_leva := maxi(1, ceili(nos.size() / float(LEVAS)))
 	for i in range(0, nos.size(), por_leva):
-		for n in nos.slice(i, i + por_leva):
-			if is_instance_valid(n):
-				n.visible = true
+		for k in range(i, mini(i + por_leva, nos.size())):
+			_mostrar(desenhos[k], true)
 		var t := Time.get_ticks_msec()
 		await get_tree().process_frame
 		aquecidos.append(Time.get_ticks_msec() - t)
 		valor = maxf(valor, 1.0 - float(PESO["aquecer"]) * (1.0 - 0.55 * (i + por_leva) / nos.size()))
+
+
+static func _mostrar(quais: Array, sim: bool) -> void:
+	for v in quais:
+		if is_instance_valid(v) and (v as Node).is_inside_tree():
+			RenderingServer.instance_set_visible((v as VisualInstance3D).get_instance(), sim and (v as Node3D).is_visible_in_tree())
 
 
 func _olhar_em_volta(loja: Loja) -> void:

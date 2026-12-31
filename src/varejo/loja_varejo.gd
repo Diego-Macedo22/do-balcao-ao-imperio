@@ -250,11 +250,19 @@ func _encher(n: int) -> void:
 	if not is_inside_tree() or Jogo.fase != "aberta":
 		return
 	sem_rua = true
-	for k in mini(n, max_clientes()):
+	var faltam := mini(n, max_clientes())
+	for k in faltam * 2:
+		if faltam <= 0:
+			break
 		_novo_cliente()
 		var c: ClienteVarejo = clientes[-1]
 		c.proximo()
+		if c.estado == "saindo":  # não tinha nada pra ele: quem já estava na loja é quem achou o que ver
+			cliente_saiu(c)
+			c.queue_free()
+			continue
 		c.ja_estava(_rng)
+		faltam -= 1
 	sem_rua = false
 
 

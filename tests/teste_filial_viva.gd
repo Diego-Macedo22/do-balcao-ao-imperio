@@ -372,7 +372,7 @@ func _esportes() -> void:
 	await _quadros(5)
 	var nova: LojaVarejo = await _viajar(loja, esportes)
 	checar(Jogo.fase == "aberta" and nova.clientes.size() >= 2, "a loja de esportes está aberta e com fregueses (%d)" % nova.clientes.size())
-	checar(nova.clientes.all(func(c): return _dentro(nova, c)), "já na frente das prateleiras")
+	checar(nova.clientes.all(func(c): return _dentro(nova, c)), "já na frente das prateleiras %s" % [nova.clientes.filter(func(c): return not _dentro(nova, c)).map(func(c): return [c.get_script().get_global_name(), c.estado, c.global_position])])
 	checar(int(Mercadoria.hoje()["itens"]) > 0 and _perto(float(Mercadoria.hoje()["valor"]), float(Jogo.registro["vendas"]), 0.5), "o painel de vendas mostra o que saiu antes")
 	var pecas := _pecas_no_estoque() + int(Mercadoria.hoje()["itens"])
 	await _quadros(60 * 50)

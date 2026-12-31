@@ -177,7 +177,7 @@ func _fregues_leva() -> void:
 	l["embalagem"]["fechada"] = true
 	c.receber_lanche(l, 1.0)
 	checar(c.estado == "saindo" and c.has_node("Pacote"), "sai com o pacote nas mãos")
-	checar(float(c.avaliacao["nota"]) >= 4.5, "contente")
+	checar(float(c.avaliacao["nota"]) >= 4.5, "contente (%s)" % [c.avaliacao])
 
 
 func _equipe_embala() -> void:
