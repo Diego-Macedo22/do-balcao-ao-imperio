@@ -185,6 +185,16 @@ static func liberar(sabores: Array) -> void:
 		Eventos.estoque_mudou.emit()
 
 
+## Copo descartável à venda (o bar do quiosque usa quando falta copo limpo). true = a primeira caixa chegou agora.
+static func liberar_copos() -> bool:
+	if Jogo.liberados.has(COPO):
+		return false
+	Jogo.liberados.append(COPO)
+	Jogo.estoque_estacao[COPO] = int(Jogo.estoque_estacao.get(COPO, 0)) + 10
+	Jogo.estoque_reserva[COPO] = int(Jogo.estoque_reserva.get(COPO, 0)) + 1
+	return true
+
+
 # --- Unidade sem o jogador ------------------------------------------------------------------------------
 
 ## Os sabores que os móveis de um layout servem.

@@ -276,7 +276,7 @@ func _olhar_em_volta(loja: Loja) -> void:
 	realce.material_override = RealceObjeto.material()
 	amostras.add_child(realce)
 	if loja is LojaQuiosque:  # opaco e vidro dos modelos da praia: o primeiro lixo e o primeiro copo
-		for id: String in ["lixo_copo", "tulipa"]:
+		for id: String in ["lixo_copo", "tulipa", "copo_prateleira"]:
 			var v := ModelosPraia.peca(id)
 			v.scale = Vector3.ONE * 0.3
 			amostras.add_child(v)

@@ -219,7 +219,7 @@ func _tirar_gente_da_frente() -> void:
 	if tela.loja == null or not is_instance_valid(tela.loja):
 		return
 	var c := _cam.global_position
-	for n: Node3D in tela.loja.funcionarios_nos + tela.loja.clientes:
+	for n in tela.loja.funcionarios_nos + tela.loja.clientes:  # sem tipo: pode ter um que já foi embora
 		if is_instance_valid(n) and n.is_inside_tree():
 			var perto := Vector2(n.global_position.x - c.x, n.global_position.z - c.z).length() < NA_FRENTE and absf(n.global_position.y - c.y) < 2.5
 			if perto and n.visible:

@@ -3408,7 +3408,7 @@ func louca_recolhida(p: PratoNaMesa) -> void:
 		p.queue_free()
 	Visuais.tocar("pratos_louca", -4.0)
 	if pia != null and is_instance_valid(pia):
-		pia.receber(1)
+		pia.receber(1, p.de_vidro() if is_instance_valid(p) else 0)
 	else:
 		Eventos.avisar(Dados.t("aviso_louca_recolhida"))
 

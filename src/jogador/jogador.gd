@@ -612,7 +612,7 @@ func _montar_visual_mao() -> void:
 			punhado.scale = Vector3.ONE * 0.5
 			create_tween().tween_property(punhado, "scale", Vector3.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		"louca":
-			var pilha := Pia.visual_na_mao(int(segurando.get("n", 1)))
+			var pilha := Pia.visual_na_mao(int(segurando.get("n", 1)), int(segurando.get("copos", 0)))
 			pilha.position = Vector3(0, -0.06, 0)
 			mao.add_child(pilha)
 		"carne":

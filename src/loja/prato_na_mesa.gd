@@ -65,6 +65,12 @@ func _montar(p_sujo: bool) -> void:
 		b.position.y = -0.014
 		_visual.add_child(b)
 		_visual.position.y = 0.014
+	if p_sujo and de_vidro() == 1:
+		var vazio := Pia.copo_sujo()
+		vazio.scale = Vector3.ONE * PratosChef.ESCALA * ESCALA_LANCHE
+		vazio.position.x = x_prato
+		_visual.add_child(vazio)
+		return
 	if p_sujo:
 		var prato_sujo := Visuais.modelo("produto", "prato_sujo", Jogo.ramo, Vector3(0.26, 0.03, 0.26), {"cor": Color("#F4F1EA")})
 		if prato_sujo.name == "Placeholder":
@@ -302,8 +308,15 @@ func sujar() -> void:
 		return
 	sujo = true
 	cliente = null
+	if loja is LojaQuiosque and (loja as LojaQuiosque).virou_lixo(self):
+		return
 	_montar(true)
 	collision_layer = 2
+
+
+## 1 se o que sobrou é copo de vidro do bar.
+func de_vidro() -> int:
+	return int(bool(lanche.get("vidro", false)))
 
 
 func acao(j: Jogador) -> String:
@@ -326,7 +339,7 @@ func interagir(j: Jogador) -> void:
 	var n := int(j.segurando.get("n", 0)) if j.segura("louca") else 0
 	if loja != null:
 		loja.pratos_na_mesa.erase(self)
-	j.segurar({"tipo": "louca", "n": n + 1})
+	j.segurar({"tipo": "louca", "n": n + 1, "copos": (int(j.segurando.get("copos", 0)) if n > 0 else 0) + de_vidro()})
 	Visuais.tocar("pratos_louca", -6.0)
 	queue_free()
 

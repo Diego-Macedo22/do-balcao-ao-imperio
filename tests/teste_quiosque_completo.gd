@@ -4,7 +4,7 @@ extends "res://tests/caso.gd"
 
 
 func provas() -> Array:
-	return [_dentro_e_fora, _catar_e_jogar, _cesta_de_longe, _saco, _bancada, _auxiliar, _dia_inteiro]
+	return [_dentro_e_fora, _catar_e_jogar, _cesta_de_longe, _saco, _bancada, _auxiliar, _copos, _lavar_copos, _maquina, _agua, _dia_inteiro]
 
 
 func _quiosque(nivel := 8) -> LojaQuiosque:
@@ -213,6 +213,166 @@ func _auxiliar() -> void:
 	checar(await ate(func(): return l.sujeira_no_chao() == 0 and l.areia.lixos.is_empty(), 40.0), "o auxiliar cata a areia, varre a cozinha e passa o pano (%d)" % l.sujeira_no_chao())
 	checar(await ate(func(): return l.areia.coleta._sacos.size() >= 1, 20.0), "e leva o saco cheio pra coleta")
 	Engine.time_scale = 1.0
+
+
+func _drink(l: LojaQuiosque, receita := "limonada_hortela") -> Dictionary:
+	var bar: EstacaoChef = l.estacoes["bar_praia"]
+	if not bar.comecar(receita):
+		return {}
+	while bar.passo_atual() != "":
+		bar.passar("bom")
+	for i in PratosChef.ingredientes(receita):
+		if not bar.montagem.has(i):
+			bar.por(i)
+	return bar.servir()
+
+
+func _copos() -> void:
+	var l := await _quiosque()
+	var c := l.copos
+	var bar: EstacaoChef = l.estacoes["bar_praia"]
+	Jogo.estoque_estacao["copo"] = 2
+	checar(c.limpos == c.total() and Jogo.liberados.has("copo"), "abre com %d copos limpos e o descartável à venda" % c.total())
+	var d := _drink(l)
+	checar(d.get("vidro", false) and c.limpos == c.total() - 1, "cada drink leva um copo da prateleira")
+	checar(bar.get_node("Copos").multimesh.visible_instance_count == c.limpos, "e a prateleira mostra")
+	checar(not _drink(l, "agua_de_coco").get("vidro", false) and c.limpos == c.total() - 1, "coco não usa copo")
+	# tomou na mesa: o copo sujo vai pra pia
+	var pr := PratoNaMesa.new()
+	l.add_child(pr)
+	pr.global_position = Vector3(3.7, 0.75, 3.1)
+	pr.preparar(l, d, null)
+	l.pratos_na_mesa.append(pr)
+	pr.sujar()
+	checar(pr.sujo and pr.collision_layer == 2, "sobra o copo na mesa")
+	pr.interagir(l.jogador)
+	checar(int(l.jogador.segurando.get("copos", 0)) == 1, "recolhe o copo")
+	l.pia.interagir(l.jogador)
+	checar(l.pia.copos == 1 and l.pia.suja == 1 and l.jogador.mao_vazia(), "e põe na pia")
+	# jogou fora: o copo volta pra lavar
+	l.jogador.segurar(_drink(l))
+	l.lixeira.interagir(l.jogador)
+	checar(l.pia.copos == 2, "drink jogado fora: o copo fica")
+	bar.comecar("limonada_hortela")
+	bar.descartar()
+	checar(l.pia.copos == 3 and c.limpos == c.total() - 3, "preparo descartado também")
+	# viagem: descartável
+	var p := Pedido.new()
+	p.receita = "limonada_hortela"
+	p.viagem = true
+	l.tickets.append(p)
+	var v := _drink(l)
+	checar(v.get("descartavel", false) and c.limpos == c.total() - 3 and int(Jogo.estoque_estacao["copo"]) == 1, "pra viagem vai no descartável")
+	l.tickets.clear()
+	c.limpos = 0
+	checar(_drink(l).get("descartavel", false) and bar.falta("limonada_hortela") == Dados.t("chef_falta_copo"), "sem limpo gasta o descartável; sem nenhum, avisa")
+	checar(bar.falta("agua_de_coco") == "", "água de coco continua saindo")
+	c.garantir("limonada_hortela")
+	checar(c.limpos == 1 and l.pia.copos == 2, "a equipe lava um na hora")
+	var antes := l.areia.lixos.size()
+	var pd := PratoNaMesa.new()
+	l.add_child(pd)
+	pd.global_position = Vector3(3.7, 0.75, 3.1)
+	pd.preparar(l, v, null)
+	l.pratos_na_mesa.append(pd)
+	pd.sujar()
+	checar(l.areia.lixos.size() == antes + 1 and not l.pratos_na_mesa.has(pd), "o descartável vira lixo na areia, não louça")
+	l.copos.voltar()
+	checar(c.limpos == c.total() - 2, "dia novo: só faltam os que dormiram na pia")
+	# bartender à toa lava
+	_contratar(l, ["bartender"])
+	l.pia.receber(2)
+	l.abrir_loja()
+	l._proximo_cliente = 9999.0
+	Engine.time_scale = 4.0
+	checar(await ate(func(): return l.pia.copos == 0 and c.limpos == c.total(), 30.0), "o bartender lava os copos quando ninguém pede (%d)" % l.pia.copos)
+	_contratar(l, ["auxiliar"])
+	checar(await ate(func(): return l.pia.suja == 0, 30.0), "e o auxiliar, a louça (%d)" % l.pia.suja)
+	Engine.time_scale = 1.0
+
+
+## O bartender manda água com o drink com álcool; com criança e com a opção desligada nunca sai álcool.
+func _agua() -> void:
+	var l := await _quiosque()
+	_contratar(l, ["bartender"])
+	var veio := 0
+	for k in 30:
+		var c := Cliente.new()
+		l.add_child(c)
+		c.pedido = Pedido.new()
+		c.pedido.receita = "caipirinha"
+		c.prato = PratoNaMesa.new()
+		l.add_child(c.prato)
+		c.prato.preparar(l, {"tipo": "lanche", "chef": true, "prato": "caipirinha", "receita": "caipirinha", "ingredientes": PratosChef.ingredientes("caipirinha"), "arranjo": {}, "arte": {}, "vidro": true}, c)
+		var n := c.prato._visual.get_child_count()
+		if l._rng.randf() < LojaQuiosque.AGUA_JUNTO:
+			l._agua_da_casa(c)
+			veio += int(c.prato._visual.get_child_count() == n + 1)
+		c.prato.free()
+		c.free()
+	checar(veio > 4, "água da casa na mesa (%d de 30)" % veio)
+	Acesso.definir("alcool", false, false)
+	checar(not l.receitas_possiveis().has("caipirinha") and l.receitas_possiveis().has("caipirinha_sem"), "opção desligada: só o par sem álcool")
+	checar(not Dados.ramo("quiosque")["ingredientes"].has("cachaca"), "e a cachaça sai até do fornecedor")
+	Acesso.definir("alcool", true, false)
+	checar(l.receitas_possiveis().has("caipirinha"), "ligou, voltou")
+
+
+func _lavar_copos() -> void:
+	var l := await _quiosque()
+	l.copos.limpos = l.copos.total() - 3
+	l.pia.receber(3, 3)
+	checar(l.pia.acao(l.jogador) == Dados.t("acao_lavar_copos", {"n": 3}), "a pia chama pra lavar os copos")
+	var m := MiniLavarCopos.new()
+	m.movel = l.pia
+	l.pia.add_child(m)
+	m.comecar()
+	var nota := [""]
+	m.acabou.connect(func(n: String): nota[0] = n)
+	# primeiro, com pressa: solta sem lavar
+	m.ponta = m._vaga(0)
+	m.apertar()
+	for k in 20:
+		m.andar(0.02)
+	m.soltar()
+	checar(l.pia.copos == 3 and m._voltou == 1, "copo sujo não vai pro escorredor")
+	var t := 0.0
+	while t < 40.0 and not m.terminou:
+		if m._copo != null and not m._segura:
+			m.apertar()
+		var alvo := m._na_escova() + Vector3(0, 0, sin(t * 14.0) * 0.05) if m._sujo > 0.0 else (m._bico() if m._sabao > 0.05 else m._vaga(1) + Vector3(0, 0.1, 0))
+		m.ponta = m.ponta.move_toward(alvo, 0.03)
+		m.andar(0.02)
+		if m._sujo <= 0.0 and m._sabao <= 0.05 and m.ponta.x > m._vaga(0).x:
+			m.soltar()
+		t += 0.02
+	await ate(func(): return nota[0] != "", 3.0)
+	checar(nota[0] in ["bom", "perfeito"] and l.pia.copos == 0 and l.copos.limpos == l.copos.total(), "lava os três em %.1f s (%s)" % [t, nota[0]])
+	m.queue_free()
+	l.pia.receber(1, 1)
+	l.jogador.esvaziar_mao()
+	l.pia.interagir(l.jogador)
+	await esperar(0.5)
+	checar(l.tem_tela_aberta(), "abre pela pia")
+	l.fechar_tela()
+
+
+## Máquina de refrigerante e refresqueira na cozinha do quiosque: abastecem, servem e entram no pedido.
+func _maquina() -> void:
+	var l := await _quiosque(12)
+	for par: Array in [["maquina_refrigerante", [3.4, 0, -1.6], "guarana"], ["refresqueira", [2.2, 0, -1.6], "agua"]]:
+		l.colocar_peca({"id": par[0], "pos": par[1]})
+		var mq: MaquinaBebida = l.pecas.filter(func(o): return is_instance_valid(o) and o.id_peca == par[0])[0]
+		checar(mq.sabores.has(par[2]) and Bebidas.falta(par[2]) == "", "%s chega com a primeira carga" % par[0])
+		var copos := int(Jogo.estoque_estacao["copo"])
+		var k: int = mq.sabores.find(par[2])
+		checar(mq.servir(k), "tira o copo e abre o bico")
+		checar(await ate(func(): return float(mq.bicos[k]["t"]) >= mq.tempo_encher, 8.0) and int(Jogo.estoque_estacao["copo"]) == copos - 1, "enche o copo de %s" % par[2])
+	var com := 0
+	for k in 60:
+		var p := Pedido.gerar(Dados.ramo("quiosque"), l._rng, Dados.clientes, false, l.receitas_possiveis(), l.sabores_disponiveis())
+		com += int(p.bebida != "")
+	checar(com > 8, "o freguês pede refrigerante junto (%d de 60)" % com)
 
 
 func _dia_inteiro() -> void:

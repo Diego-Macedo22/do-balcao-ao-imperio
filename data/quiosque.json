@@ -3880,7 +3880,10 @@
      0,
      0.75
     ]
-   }
+   },
+   "esconder": [
+    "vidro_copo"
+   ]
   },
   "brasa_praia": {
    "categoria": "cozinha",

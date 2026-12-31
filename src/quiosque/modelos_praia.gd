@@ -7,7 +7,8 @@ extends RefCounted
 const IDS := ["garrafa_cachaca", "barril_chope", "barril_mate", "tulipa", "chope_pronto", "mate_pronto", "dosador", "torneira_chope",
 	"milho_espeto_cru", "milho_espeto_pronto", "milho_espeto_queimado", "caranguejo", "caranguejo_pronto", "martelo_toc", "caneca_caldinho", "caldinho_cheio",
 	"abanador", "pincel_manteiga", "lixo_copo", "lixo_latinha", "lixo_embalagem", "lixo_canudos", "lixo_coco", "lixo_sabugo", "lixo_espeto", "lixo_guardanapo",
-	"lixeira_praia", "saco_praia", "pano_bancada", "marcas_brasa", "coleta_praia", "coleta_tampa", "escova_aco", "restos_bancada"]
+	"lixeira_praia", "saco_praia", "pano_bancada", "marcas_brasa", "coleta_praia", "coleta_tampa", "escova_aco", "restos_bancada",
+	"escova_copo", "copo_prateleira", "copo_agua", "luva_papel"]
 const VIDRO := Color(0.85, 0.95, 1.0, 0.28)
 
 static var _malhas := {}
@@ -152,6 +153,10 @@ static func _partes(id: String) -> Array:
 		"caranguejo": return _caranguejo(Color("#7F8C6E"), Color("#A7B08C"))
 		"caranguejo_pronto": return _caranguejo(Color("#D9472B"), Color("#F0805A"))
 		"martelo_toc": return [[cil(0.006, 0.005, 0.15, 8), Color("#C99A5B"), Vector3(0, 0.075, 0)], [cil(0.017, 0.017, 0.05, 12), Color("#A9753F"), em(Vector3(0, 0.155, 0), Vector3(0, 0, 90))]]
+		"escova_copo": return _escova_copo()
+		"copo_prateleira": return [[cil(0.021, 0.018, 0.006, 10), Color(0.8, 0.93, 1.0, 0.85), Vector3(0, 0.003, 0)], [cil(0.018, 0.027, 0.1, 12), Color(0.82, 0.94, 1.0, 0.45), Vector3(0, 0.055, 0)], [rosca(0.0255, 0.0285, 12), Color(0.95, 1.0, 1.0, 0.9), Vector3(0, 0.105, 0)]]
+		"copo_agua": return [[cil(0.0185, 0.0245, 0.07, 12), Color(0.62, 0.85, 0.96, 0.6), Vector3(0, 0.041, 0)]] + _partes("copo_prateleira")
+		"luva_papel": return [[cil(0.0335, 0.0362, 0.075, 16), Color("#FFF8EE"), Vector3(0, 0.075, 0)], [cil(0.0349, 0.0356, 0.02, 16), Color("#2BA6A0"), Vector3(0, 0.082, 0)], [cil(0.0343, 0.0347, 0.012, 16), Color("#FF7A59"), Vector3(0, 0.06, 0)]]
 		"caneca_caldinho": return _caneca(false)
 		"caldinho_cheio": return _caneca(true)
 		"abanador": return _abanador()
@@ -252,6 +257,15 @@ static func espuma(y: float, alto: float) -> Array:
 		var a := k * TAU / 7.0
 		r.append([bola(0.0115, 8, 4), Color("#FFFDF4"), em(Vector3(cos(a) * 0.021, y + alto, sin(a) * 0.021), Vector3.ZERO, Vector3(1, 0.6, 1))])
 	r.append([bola(0.018, 8, 4), Color("#FFFDF4"), em(Vector3(0, y + alto + 0.001, 0), Vector3.ZERO, Vector3(1, 0.6, 1))])
+	return r
+
+
+## Escova de lavar copo: ventosa, cabo e as cerdas em anéis.
+static func _escova_copo() -> Array:
+	var r: Array = [[cil(0.045, 0.04, 0.014, 16), Color("#23918B"), Vector3(0, 0.007, 0)], [cil(0.008, 0.008, 0.16, 8), Color("#FFF1D6"), Vector3(0, 0.09, 0)]]
+	for k in 6:
+		r.append([cil(0.026, 0.021, 0.013, 12), Color("#2BA6A0") if k % 2 == 0 else Color("#FFF8EE"), Vector3(0, 0.055 + 0.02 * k, 0)])
+	r.append([bola(0.02, 10, 6), Color("#2BA6A0"), Vector3(0, 0.172, 0)])
 	return r
 
 

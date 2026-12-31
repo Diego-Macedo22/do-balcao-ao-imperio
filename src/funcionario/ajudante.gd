@@ -805,9 +805,14 @@ func _auxiliar(andando: bool) -> void:
 			if not loja.tem_funcao("garcom") and loja.louca_suja_perto(global_position, self) != null:
 				_servir_mesa(andando)  # sem garçom, a louça é com ele (e o prato pronto também)
 				return
+			if loja.sujeira_no_chao() == 0 and _ir_lavar_louca():
+				return
 			_zelar(andando)
 		"buscando_caixa", "levando_caixa", "repondo":
 			_gerenciar(andando)
+		"lavando_louca":
+			if not andando and _tempo <= 0.0:
+				estado = "livre"
 		"limpando_peixe":
 			_rotulo.text = _titulo() + "\n" + Dados.t("aux_limpando")
 			if not andando and _tempo <= 0.0:
@@ -818,6 +823,23 @@ func _auxiliar(andando: bool) -> void:
 				estado = "livre"
 		_:
 			_zelar(andando)
+
+
+## Louça na pia e nada mais urgente: lava até quatro e olha em volta de novo.
+func _ir_lavar_louca() -> bool:
+	if not is_instance_valid(loja.pia) or loja.pia.suja <= 0 or loja.pia.lavando:
+		return false
+	estado = "lavando_louca"
+	_tempo = 9999.0
+	_ir(_ponto_de(loja.pia), func():
+		_olhar(loja.pia.global_position)
+		for k in 4:
+			if estado != "lavando_louca" or not is_instance_valid(loja.pia) or loja.pia.suja <= 0 or loja.pia.lavando:
+				break
+			await loja.pia.lavar(true)
+			Carreira.fez(dados, "esfregar")
+		_tempo = 0.0)
+	return true
 
 
 func _ir_limpar_peixe() -> bool:

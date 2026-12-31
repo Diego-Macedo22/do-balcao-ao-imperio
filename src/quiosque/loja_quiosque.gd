@@ -17,9 +17,11 @@ const LIXEIRA := [1.6, 0, 4.2]
 ## O chão de tábua da cozinha, do balcão pra trás: só aqui existe sujeira de vassoura e pano. Dali pra fora é areia.
 const COZINHA := Rect2(-4.7, -4.4, 9.4, 4.4)
 const SUJA_POR_PRATO := 0.17  # seis pratos e a bancada pede pano de qualquer jeito
+const AGUA_JUNTO := 0.45  # chance de o bartender mandar água com o drink com álcool
 const RESTO_NO_CHAO := 0.22  # chance de um prato derrubar resto no chão da cozinha
 
 var areia: PraiaLimpa
+var copos: CoposPraia
 var cobertura: Node3D
 var _varal: Array = []  # lâmpadas do beiral: OmniLight3D
 
@@ -83,6 +85,36 @@ func derrubar_migalhas() -> void:
 	sujar(_chao_da_cozinha(balcao.global_position + Vector3(0, 0, -1.0)), "sujeira", 0)
 
 
+## Copo de papel e coco ninguém leva pra pia: saiu da mesa, é lixo na areia.
+func virou_lixo(p: PratoNaMesa) -> bool:
+	var qual := CoposPraia.lixo_da_mesa(p.lanche)
+	if qual == "" or areia.soltar(p.global_position + Vector3(0.5, 0, 0.5), qual, p.global_position) == null:
+		return false
+	pratos_na_mesa.erase(p)
+	p.queue_free()
+	return true
+
+
+## Tomou em pé: o copo de vidro fica no balcão (o de quem levou pra viagem só volta amanhã).
+func lanche_entregue(c: Cliente, vai_pagar: bool, lanche: Dictionary = {}) -> void:
+	super(c, vai_pagar, lanche)
+	if c.prato == null and c.pedido != null and not c.pedido.viagem and c.pedido.delivery == "":
+		copos.devolver(lanche)
+	elif vai_pagar and is_instance_valid(c.prato) and Bebidas.receita_com_alcool(str(lanche.get("receita", ""))) and tem_funcao("bartender") and _rng.randf() < AGUA_JUNTO:
+		_agua_da_casa(c)
+
+
+## Drink com álcool: de vez em quando o bartender manda um copo d'água junto. Não custa, não rende: é cuidado.
+func _agua_da_casa(c: Cliente) -> void:
+	var agua := ModelosPraia.peca("copo_agua")
+	agua.scale = Vector3.ONE * 1.1
+	agua.position = Vector3(-0.13, 0.0, 0.05)
+	c.prato._visual.add_child(agua)
+	get_tree().create_timer(2.5).timeout.connect(func():
+		if is_instance_valid(c) and c.estado == "comendo":
+			c.falar(Dados.t("bar_agua_%d" % _rng.randi_range(1, 3)), 3.0, "feliz"))
+
+
 func usou_estacao(est: ObjetoLoja) -> void:
 	if not est is EstacaoChef:
 		return
@@ -138,6 +170,7 @@ func reconstruir_navegacao() -> void:
 func _preparar_dia() -> void:
 	super()
 	areia.voltar()
+	copos.voltar()
 
 
 func _montar_chao_de_fora() -> void:
@@ -155,6 +188,10 @@ func _montar_chao_de_fora() -> void:
 func _montar_piso() -> ObjetoLoja:
 	areia = PraiaLimpa.new()
 	areia.montar(self)
+	copos = CoposPraia.new()
+	copos.name = "CoposDoBar"
+	copos.loja = self
+	add_child(copos)
 	add_child(avental())
 	var corpo := StaticBody3D.new()
 	corpo.name = "ChaoDoQuiosque"
@@ -307,6 +344,9 @@ func _depois_de_montar() -> void:
 	for o in pecas:
 		if is_instance_valid(o) and o is EstacaoChef:
 			(o as EstacaoChef).suja = float((o.get_meta("dados", {}) as Dictionary).get("suja", 0.0))
+	copos.voltar()
+	if Bebidas.liberar_copos():
+		Eventos.estoque_mudou.emit()
 
 
 static func vitrine(ident: Dictionary, nome: String) -> Node3D:

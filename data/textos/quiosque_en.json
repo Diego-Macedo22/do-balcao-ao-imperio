@@ -278,5 +278,17 @@
  "ajuda_coleta": "The bag goes in the green dumpster by the kiosk.",
  "ajuda_bancada_t": "Dirty counter",
  "ajuda_bancada": "Many dishes leave a dirty counter. With empty hands, use it to clean.",
- "dica_lixo_areia": "Litter on the sand? Pick it up and throw it in the bin. Long shots count: release when the ring is green!"
+ "dica_lixo_areia": "Litter on the sand? Pick it up and throw it in the bin. Long shots count: release when the ring is green!",
+ "acao_lavar_copos": "Wash the bar glasses ({n})",
+ "chef_falta_copo": "No clean glass: wash some or restock paper cups",
+ "copos_poucos": "Clean glasses at the bar: {n}. The dirty ones are on the tables and in the sink.",
+ "mini_lavar_copos": "Wash the glasses",
+ "mini_lavar_copos_dica": "Take the glass to the brush and scrub until the mark is gone.",
+ "mini_lavar_copos_dica_agua": "Now under the tap, until the foam is gone.",
+ "mini_lavar_copos_dica_solta": "Sparkling! Drop it on the rack.",
+ "mini_lavar_copos_marca": "Still has a mark!",
+ "mini_lavar_copos_espuma": "Still has foam!",
+ "bar_agua_1": "The bartender sent some water too. Nice!",
+ "bar_agua_2": "Water on the house? Sure.",
+ "bar_agua_3": "With this sun, water is just right."
 }

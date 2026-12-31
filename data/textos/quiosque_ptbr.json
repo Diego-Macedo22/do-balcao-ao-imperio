@@ -278,5 +278,17 @@
  "ajuda_coleta": "O saco vai no contêiner verde, do lado do quiosque.",
  "ajuda_bancada_t": "Bancada suja",
  "ajuda_bancada": "Muitos pratos sujam a bancada. De mão vazia, toque nela pra limpar.",
- "dica_lixo_areia": "Lixo na areia? Cate com a mão e jogue na lixeira. De longe vale cesta: solte com o anel verde!"
+ "dica_lixo_areia": "Lixo na areia? Cate com a mão e jogue na lixeira. De longe vale cesta: solte com o anel verde!",
+ "acao_lavar_copos": "Lavar os copos do bar ({n})",
+ "chef_falta_copo": "Sem copo limpo: lave na pia ou reponha o descartável",
+ "copos_poucos": "Copos limpos no bar: {n}. Os sujos estão nas mesas e na pia.",
+ "mini_lavar_copos": "Lavar os copos",
+ "mini_lavar_copos_dica": "Leve o copo até a escova e esfregue até a marca sumir.",
+ "mini_lavar_copos_dica_agua": "Agora embaixo da torneira, até a espuma ir embora.",
+ "mini_lavar_copos_dica_solta": "Brilhando! Solte no escorredor.",
+ "mini_lavar_copos_marca": "Ainda tem marca!",
+ "mini_lavar_copos_espuma": "Ainda tem espuma!",
+ "bar_agua_1": "O bartender mandou uma água junto. Boa!",
+ "bar_agua_2": "Água da casa? Aceito.",
+ "bar_agua_3": "Sol desse jeito, água vem bem."
 }

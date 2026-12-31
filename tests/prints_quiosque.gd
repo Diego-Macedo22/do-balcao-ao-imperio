@@ -66,6 +66,10 @@ func _ready() -> void:
 		await _areia(l as LojaQuiosque)
 		get_tree().quit()
 		return
+	if "copos" in args:
+		await _copos(l as LojaQuiosque)
+		get_tree().quit()
+		return
 	for f in [["frente", Vector3(0.5, 2.2, 11.5), Vector3(0, 1.3, -1)], ["lado", Vector3(9.5, 3.2, 6.5), Vector3(-0.5, 0.6, 0.5)], ["cozinha", Vector3(-0.4, 1.9, 1.6), Vector3(0.8, 0.6, -3.2)],
 			["mar", Vector3(0.0, 1.8, -1.2), Vector3(0.6, 0.6, 9.0)], ["alto", Vector3(-7.0, 8.0, 10.0), Vector3(0.5, 0, 1.0)], ["equipe", Vector3(1.6, 1.5, -0.2), Vector3(0.4, 0.8, -3.4)]] + ([["praia", Vector3(-14, 5.5, 2.0), Vector3(-2, 0, 14.0)], ["orla", Vector3(0, 14, -26), Vector3(0, 0, 12)], ["pesca", Vector3(3.0, 1.9, 8.0), Vector3(8, 0.9, 16)], ["letreiro", Vector3(20, 2.0, -50), Vector3(22, 1.4, -30)], ["trapiche", Vector3(25, 3.2, 7), Vector3(31, 0.4, 26)], ["costao", Vector3(-42, 2.6, 10), Vector3(-48, 0.2, 22)]] if "cidade" in args else []):
 		if args.size() > 2 and args[-1] != "cidade" and not f[0] in args[-1]:
@@ -130,6 +134,56 @@ func _areia(l: LojaQuiosque) -> void:
 		m.queue_free()
 		l.fechar_tela()
 		await _esperar(0.4)
+
+
+## Os copos do bar: a prateleira esvaziando, a pia, o copo sujo e o descartável na mesa, e o minijogo passo a passo.
+func _copos(l: LojaQuiosque) -> void:
+	for f in l.funcionarios_nos.duplicate():
+		f.queue_free()
+	var bar: EstacaoChef = l.estacoes["bar_praia"]
+	await _foto(l, "copos_cheia", bar.position + Vector3(0.1, 1.6, 1.3), bar.position + Vector3(0, 0.9, -0.2))
+	l.copos.limpos = 3
+	l.pia.receber(5, 4)
+	await _foto(l, "copos_tres", bar.position + Vector3(0.8, 1.8, 1.5), bar.position + Vector3(0.8, 0.85, -0.2))
+	var k := 0
+	for caso: Array in [["limonada_hortela", "vidro"], ["mate_pressao", "vidro"], ["por_do_sol", "descartavel"], ["limonada_hortela", "descartavel"]]:
+		var pr := PratoNaMesa.new()
+		l.add_child(pr)
+		pr.global_position = Vector3(-0.45 + 0.3 * k, 0.86, 0.0)
+		pr.preparar(l, {"tipo": "lanche", "chef": true, "prato": caso[0], "receita": caso[0], "ingredientes": PratosChef.ingredientes(caso[0]), "arranjo": {}, "arte": {}, caso[1]: true}, null)
+		if k == 1:
+			pr.sujar()
+		k += 1
+	await _foto(l, "copos_mesa", Vector3(0, 1.4, 1.0), Vector3(0, 0.95, 0))
+	l.ui.visible = true
+	l.pia.interagir(l.jogador)
+	await _esperar(1.0)
+	await _print("lavar_0")
+	var m: MiniLavarCopos = l.pia.get_children().filter(func(n): return n is MiniLavarCopos)[0]
+	m.por_tecla = false
+	m.set_process(false)
+	var palco: PalcoMini = (l._tela_aberta as TelaMini).palco
+	palco.set_process(false)
+	m.apertar()
+	for f in 30:
+		m.ponta = m._na_escova() + Vector3(0, 0, sin(f * 0.6) * 0.03)
+		m.andar(0.02)
+	await _print("lavar_1")
+	for f in 60:
+		m.ponta = m._na_escova() + Vector3(0, 0, sin(f * 0.6) * 0.05)
+		m.andar(0.02)
+	for f in 16:
+		m.ponta = m._bico()
+		m.andar(0.02)
+	await _print("lavar_2")
+	for f in 60:
+		m.andar(0.02)
+	m.ponta = m._vaga(0) + Vector3(0, 0.1, 0)
+	for f in 20:
+		m.andar(0.02)
+	m.soltar()
+	await _esperar(0.4)
+	await _print("lavar_3")
 
 
 func _foto(l: Loja, nome: String, de: Vector3, ate: Vector3) -> void:

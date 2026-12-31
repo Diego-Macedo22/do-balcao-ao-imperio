@@ -36,6 +36,8 @@ func preparar() -> void:
 	if id_peca == PratosMundo.ESTACAO_PADRAO:
 		Jogo.liberar_do_chef()
 	Jogo.liberar_acompanhamentos(id_peca)
+	if id_peca == "bar_praia" and loja is LojaQuiosque:
+		(loja as LojaQuiosque).copos.enfeitar(self)
 	var t := TrilhoTickets.criar(loja, minf(tamanho.x - 0.1, 0.9), func(p): return PratosChef.estacao_da_receita(p.receita) == id_peca)
 	add_child(t)
 	t.position = Vector3(0, tamanho.y + TrilhoTickets.ALTURA_BARRA, -tamanho.z / 2.0 + 0.06)
@@ -185,7 +187,7 @@ func falta(id: String) -> String:
 			return Dados.t("chef_falta", {"ing": Dados.nome_ingrediente(ing).to_lower()})
 		elif PratosMundo.tem(id) and int(Jogo.estoque_estacao.get(ing, 0)) <= 0 and not ing in PratosMundo.receita(id).get("tirar", []):
 			return Dados.t("chef_falta", {"ing": Dados.nome_ingrediente(ing).to_lower()})
-	return ""
+	return Dados.t("chef_falta_copo") if loja is LojaQuiosque and (loja as LojaQuiosque).copos.falta(id) else ""
 
 
 ## O que sai do estoque assim que começa (o que vai pro fogo ou pra tigela).
@@ -213,6 +215,8 @@ func comecar(id: String) -> bool:
 		Jogo.usar_da_estacao(ing, int(quer.get(ing, 1)))
 	preparo = {"receita": id, "tipo": tipo, "passos": PratosChef.passos(tipo).duplicate(), "passo": 0, "montagem": [],
 		"minis": [], "pontos": [], "arranjo": {}, "arte": {}, "pronto": false}
+	if loja is LojaQuiosque:
+		preparo["copo"] = (loja as LojaQuiosque).copos.pegar(id)
 	if PratosMundo.tem(id):
 		preparo["montagem"] = _de_uma_vez(id).duplicate()
 	if tipo == "asinhas_molho":
@@ -284,6 +288,9 @@ func servir() -> Dictionary:
 		"arte": (p.get("arte", {}) as Dictionary).duplicate(true),
 		"pontos_carne": (p["pontos"] as Array).duplicate(), "mira": (p["minis"] as Array).duplicate(),
 		"fritas": "", "bebida": bebida, "extra": ""}
+	match str(p.get("copo", "")):
+		"vidro": lanche["vidro"] = true
+		"descartavel": lanche["descartavel"] = true
 	preparo = {}
 	por_bebida("")
 	_desenhar()
@@ -291,6 +298,9 @@ func servir() -> Dictionary:
 	if fresco > 1.0:
 		lanche["gorjeta_mult"] = fresco
 		lanche["fresco"] = true
+	if lanche.has("vidro") and (loja as LojaQuiosque).copos.brilhando > 0:
+		(loja as LojaQuiosque).copos.brilhando -= 1
+		lanche["gorjeta_mult"] = float(lanche.get("gorjeta_mult", 1.0)) * CoposPraia.BRILHO
 	Jogo.contar("pratos_chef")
 	loja.usou_estacao(self)
 	if PratosMundo.tem(p["receita"]):
@@ -299,6 +309,8 @@ func servir() -> Dictionary:
 
 
 func descartar() -> void:
+	if loja is LojaQuiosque:
+		(loja as LojaQuiosque).copos.devolver({"vidro": preparo.get("copo", "") == "vidro"})
 	preparo = {}
 	_desenhar()
 

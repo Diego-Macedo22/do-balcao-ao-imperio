@@ -178,6 +178,8 @@ static func visual(lanche: Dictionary) -> Node3D:
 	var pontos: Array = lanche.get("pontos_carne", [])
 	if PratosMundo.tem(tipo):
 		com.add_child(PratosMundo.comida(lanche))
+		if lanche.get("descartavel", false):
+			lou.add_child(ModelosPraia.peca("luva_papel"))
 		return raiz
 	match tipo:
 		"sopa":

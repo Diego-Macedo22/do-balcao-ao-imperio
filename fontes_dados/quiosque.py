@@ -190,7 +190,7 @@ def estacao(id, preco):
 
 
 pecas = {
-    FOGO: estacao(FOGO, 520), BAR: estacao(BAR, 480), BRASA: estacao(BRASA, 700), OLEO: estacao(OLEO, 850),
+    FOGO: estacao(FOGO, 520), BAR: {**estacao(BAR, 480), "esconder": ["vidro_copo"]}, BRASA: estacao(BRASA, 700), OLEO: estacao(OLEO, 850),
     "balcao_bambu": peca("loja", [2.1, 0.7, 0.8], "salao", 260, "g", cor="#C9A46A", interagivel=False, papel="balcao", superficie=True,
                          pontos={"ponto_pedido": [0, 0, 1.1], "ponto_cliente": [0, 0, 0.9], "ponto_uso": [0, 0, -0.8]}),
     "placa_quiosque": peca("loja", [0.62, 1.15, 0.45], "salao", 0, "p", cor="#E9C98F", interagivel=True, script="placa_quiosque", rotulo="obj_placa_quiosque", papel="porta",

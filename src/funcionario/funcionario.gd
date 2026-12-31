@@ -879,6 +879,8 @@ func _preparar_chef(delta: float) -> void:
 				_passar_pano(_chef, true)
 				_montar = float(funcao_dados.get("tempo_passo_chef", 2.6)) * 1.6
 				return
+			if _chef.preparo.is_empty() and loja is LojaQuiosque:
+				(loja as LojaQuiosque).copos.garantir(receita)
 			if _chef.preparo.is_empty() and not _chef.comecar(receita):
 				_soltar_estacao()
 				estado = "sem_estoque"
@@ -939,6 +941,15 @@ func _passar_pano(est: EstacaoChef, na_hora := false) -> void:
 	Carreira.fez(dados, "esfregar")
 
 
+## Bartender sem pedido lava os copos do bar, um por um, até chegar alguém.
+func _lavar_copos() -> void:
+	_pano = true
+	while is_instance_valid(loja.pia) and loja.pia.copos > 0 and not loja.pia.lavando and estado == "livre":
+		await loja.pia.lavar(true)
+		Carreira.fez(dados, "esfregar")
+	_pano = false
+
+
 ## Sem pedido: cuida das sobras (vira, tira o que ficou pronto/queimou e joga fora). true se foi fazer algo.
 func _cuidar_sobras() -> bool:
 	if _pano:
@@ -947,6 +958,9 @@ func _cuidar_sobras() -> bool:
 		if is_instance_valid(o) and o is EstacaoChef and o.suja >= EstacaoChef.PEDE_PANO and o.pede_pano() and o.livre_pra(self) and (o.id_peca == "bar_praia") == (str(dados.get("funcao", "")) == "bartender"):
 			_ir(_ponto_de(o), _passar_pano.bind(o))
 			return true
+	if str(dados.get("funcao", "")) == "bartender" and is_instance_valid(loja.pia) and loja.pia.copos > 0 and not loja.pia.lavando:
+		_ir(_ponto_de(loja.pia), _lavar_copos)
+		return true
 	if _segurando != "":
 		_ir(_ponto_de(loja.lixeira), func():
 			loja.lixeira.jogar_fora()

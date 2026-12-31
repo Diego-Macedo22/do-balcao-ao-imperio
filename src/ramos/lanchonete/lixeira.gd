@@ -73,7 +73,9 @@ func interagir(j: Jogador) -> void:
 	if not str(j.segurando.get("tipo", "")) in ACEITA:
 		return
 	itens += maxi(LixoAreia.na_mao(j.segurando).size() - 1, 0)  # o punhado da praia enche mais
-	j.esvaziar_mao()
+	var item := j.esvaziar_mao()
+	if loja is LojaQuiosque:
+		(loja as LojaQuiosque).copos.devolver(item)
 	jogar_fora()
 
 

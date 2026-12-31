@@ -278,5 +278,17 @@
  "ajuda_coleta": "La bolsa va en el contenedor verde, al lado del quiosco.",
  "ajuda_bancada_t": "Mesada sucia",
  "ajuda_bancada": "Muchos platos ensucian la mesada. Con las manos vacías, tócala para limpiar.",
- "dica_lixo_areia": "¿Basura en la arena? Recógela y tírala al cesto. De lejos vale canasta: ¡suelta con el anillo verde!"
+ "dica_lixo_areia": "¿Basura en la arena? Recógela y tírala al cesto. De lejos vale canasta: ¡suelta con el anillo verde!",
+ "acao_lavar_copos": "Lavar los vasos del bar ({n})",
+ "chef_falta_copo": "Sin vaso limpio: lava en el fregadero o repón los desechables",
+ "copos_poucos": "Vasos limpios en el bar: {n}. Los sucios están en las mesas y en el fregadero.",
+ "mini_lavar_copos": "Lavar los vasos",
+ "mini_lavar_copos_dica": "Lleva el vaso al cepillo y frota hasta que se vaya la marca.",
+ "mini_lavar_copos_dica_agua": "Ahora bajo el grifo, hasta que se vaya la espuma.",
+ "mini_lavar_copos_dica_solta": "¡Brillante! Suéltalo en el escurridor.",
+ "mini_lavar_copos_marca": "¡Todavía tiene marca!",
+ "mini_lavar_copos_espuma": "¡Todavía tiene espuma!",
+ "bar_agua_1": "El bartender mandó un agua también. ¡Bien!",
+ "bar_agua_2": "¿Agua de la casa? Acepto.",
+ "bar_agua_3": "Con este sol, el agua viene bien."
 }
