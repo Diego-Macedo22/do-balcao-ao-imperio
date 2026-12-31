@@ -22,7 +22,7 @@
     e.textContent = "#dbai-carga{position:fixed;inset:0;z-index:5;background:#2a1c16 url(capa.jpg) center/cover no-repeat;font-family:system-ui,-apple-system,sans-serif;color:#fff4e0;display:flex;align-items:flex-end;transition:opacity .5s}" +
       "#dbai-carga>div{width:100%;box-sizing:border-box;padding:16px max(28px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(28px,env(safe-area-inset-left));background:rgba(36,23,18,.9);border-top:5px solid #ff7a3d}" +
       "#dbai-carga b{font-size:22px;display:block;margin-bottom:10px}#dbai-carga .t{height:16px;border-radius:8px;background:rgba(255,255,255,.18);overflow:hidden}" +
-      "#dbai-carga .t i{display:block;height:100%;width:0;border-radius:8px;background:#ff9a5c;transition:width .25s linear}#dbai-carga p{margin:9px 0 0;font-size:15px;color:#e9cfa8}#dbai-carga p.d{color:#fff4e0;font-size:16px;min-height:2.6em}" +
+      "#dbai-carga .t i{display:block;height:100%;width:0;border-radius:8px;background:#ff9a5c;transition:width .25s linear}#dbai-carga p{margin:9px 0 0;font-size:15px;color:#e9cfa8}#dbai-carga p.d{color:#fff4e0;font-size:16px;min-height:2.6em;max-width:calc(50% - 90px)}" +
       "#dbai-carga .t.abre i{width:100%!important;background:linear-gradient(90deg,#ff9a5c 25%,#ffd2ad 50%,#ff9a5c 75%);background-size:200% 100%;animation:dbai 1.2s linear infinite}@keyframes dbai{to{background-position:-200% 0}}" +
       "@media (prefers-reduced-motion:reduce){#dbai-carga .t.abre i{animation:none}}#status{background:none!important}#status-splash,#status-progress{visibility:hidden!important}";
     document.head.appendChild(e);

@@ -223,7 +223,13 @@ func _rua() -> void:
 		j.rotation.y = 0.0
 		j.segurar({"tipo": "vassoura"})
 		var n := Golpe.acertar(j, "vassoura", _vassoura())
-		checar(n > 0 and p.cambalhota != null, "pedestre leva a dele")
+		# passou alguém ainda mais perto? é essa pessoa que voa, e ninguém mais
+		var voou: Array = (vida.povo.gente + vida.praia.gente).filter(func(q): return q.cambalhota != null)
+		checar(n > 0 and voou.size() == 1, "pedestre leva a dele")
+		if voou.size() == 1 and voou[0] != p:
+			var dele := vida.no_mundo(voou[0].pos, voou[0].y).distance_to(j.global_position)
+			checar(dele <= vida.no_mundo(p.pos, p.y).distance_to(j.global_position) + 0.01, "e é quem está mais perto")
+			p = voou[0]
 		var alto := 0.0
 		for k in 40:
 			await get_tree().process_frame

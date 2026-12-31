@@ -130,18 +130,25 @@ static func _na_rua(j: Jogador, f: Vector3, c: Dictionary, tipo: String, ja_foi_
 	if vida == null or not is_instance_valid(vida) or not vida.is_visible_in_tree():
 		return n
 	if not ja_foi_gente:
-		for p: Pessoa in vida.povo.gente + vida.praia.gente:
-			if p.cambalhota == null and p.visivel() and not p.crianca and p.deitar == 0.0 and p.dist < 40.0 and serve.call(vida.no_mundo(p.pos, p.y), 0.3):
-				Cambalhota.em(loja, "pessoa", p, f, float(c["lanca"]))
-				var onde := vida.no_mundo(p.pos, p.y)
-				Tombo.letreiro(loja, onde + Vector3(0, 1.75, 0), Dados.t("arr_pof_%d" % (1 + randi() % 5)), Color("#FFD94A"))
-				Visuais.tocar_em("pancada_oca", onde + Vector3.UP)
-				Visuais.tocar_em("apito_voa", onde + Vector3.UP, -9.0)
-				Visuais.tocar_em("resmungo_surpreso", onde + Vector3.UP * 1.4, -3.0)
-				vida.dizer(Vector3(p.pos.x, p.y + 1.9, p.pos.y), Dados.t("arr_fala_bravo_%d" % (1 + randi() % 4)))
-				Jogo.penalizar_reputacao(Arremessaveis.num("reputacao_por_inocente") * 0.5)
-				n += 1
-				break
+		# quem está mais perto, não o primeiro da lista: antes o vizinho voava e o da frente ficava olhando
+		var p: Pessoa = null
+		var menor := INF
+		for g: Pessoa in vida.povo.gente + vida.praia.gente:
+			if g.cambalhota == null and g.visivel() and not g.crianca and g.deitar == 0.0 and g.dist < 40.0 and serve.call(vida.no_mundo(g.pos, g.y), 0.3):
+				var d := vida.no_mundo(g.pos, g.y).distance_squared_to(j.global_position)
+				if d < menor:
+					menor = d
+					p = g
+		if p != null:
+			Cambalhota.em(loja, "pessoa", p, f, float(c["lanca"]))
+			var onde := vida.no_mundo(p.pos, p.y)
+			Tombo.letreiro(loja, onde + Vector3(0, 1.75, 0), Dados.t("arr_pof_%d" % (1 + randi() % 5)), Color("#FFD94A"))
+			Visuais.tocar_em("pancada_oca", onde + Vector3.UP)
+			Visuais.tocar_em("apito_voa", onde + Vector3.UP, -9.0)
+			Visuais.tocar_em("resmungo_surpreso", onde + Vector3.UP * 1.4, -3.0)
+			vida.dizer(Vector3(p.pos.x, p.y + 1.9, p.pos.y), Dados.t("arr_fala_bravo_%d" % (1 + randi() % 4)))
+			Jogo.penalizar_reputacao(Arremessaveis.num("reputacao_por_inocente") * 0.5)
+			n += 1
 	if tipo != "vassoura":
 		return n
 	for k: Carro in vida.transito.carros:

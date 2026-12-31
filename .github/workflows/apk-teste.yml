@@ -71,7 +71,10 @@ jobs:
           echo "GODOT=$HOME/godot/Godot_v${GODOT_VERSAO}-stable_linux.x86_64" >> "$GITHUB_ENV"
 
       - name: Importar o projeto
-        run: $GODOT --headless --import
+        run: |
+          $GODOT --headless --import
+          $GODOT --headless res://tests/assar_modelos.tscn | tee "$RUNNER_TEMP/assar.log"
+          grep -q "ASSAR pronto" "$RUNNER_TEMP/assar.log"
 
       - name: Exportar o APK
         env:
