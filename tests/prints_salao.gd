@@ -104,3 +104,45 @@ func minis(so: Array) -> void:
 			await foto("mini_%s_%d_c" % [id, i])
 			loja.fechar_tela()
 			await robo.q(5)
+
+
+## Um freguês sentado em cada estação; os da cor saem com o cabelo novo (foto "cabelo").
+func gente(so: Array) -> void:
+	Jogo.funcionarios.clear()
+	loja.abrir_loja()
+	loja._proximo_cliente = 9999.0
+	await robo.q(5)
+	for e: String in Dados.construcao["pecas"].keys().filter(func(p): return Dados.peca(p).get("estacao", false) and (Dados.peca(p).get("ramos", []) as Array).has("salao")):
+		if not so.is_empty() and not so.has(e):
+			continue
+		for c in loja.clientes.duplicate():
+			loja.clientes.erase(c)
+			c.free()
+		for p in loja.pecas.duplicate():
+			if is_instance_valid(p) and p is BancadaServico:
+				loja.pecas.erase(p)
+				p.get_parent().remove_child(p)
+				p.free()
+		Jogo.layout["pecas"] = (Jogo.layout["pecas"] as Array).filter(func(x): return not Dados.peca(x["id"]).get("estacao", false))
+		var d := {"id": e, "pos": [-3.2, 0, -1.2], "giro": 0}
+		(Jogo.layout["pecas"] as Array).append(d)
+		var b := loja.colocar_peca(d) as BancadaServico
+		await robo.q(3)
+		CmdOficina.chamar(loja, str(Servicos.da_estacao(e)[0]))
+		var c := loja.clientes[-1] as ClienteServico
+		c.paciencia = 9999.0
+		c.paciencia_max = 9999.0
+		for k in 1500:
+			await robo.q()
+			if c.sentado:
+				break
+		await robo.espera(0.5)
+		var o := b.global_position
+		olhar(o + Vector3(1.5, 1.7, 2.1), o + Vector3(0, 0.7, 0.3), 50.0)
+		await foto("gente_" + e)
+		olhar(o + Vector3(-2.3, 1.2, 0.6), o + Vector3(0, 0.7, 0.3), 50.0)
+		await foto("gente_%s_lado" % e)
+		if e == "bancada_cor":
+			CabeloNovo.pintar(c, Color("#4FA39A"))
+			olhar(o + Vector3(1.0, 1.4, 1.6), o + Vector3(0, 1.0, 0.3), 40.0)
+			await foto("gente_cabelo")

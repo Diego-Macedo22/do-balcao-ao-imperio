@@ -134,7 +134,7 @@ DUAS = [[-.80, .06, .50], [.80, .06, .50]]
 estacao("cadeira_corte", [2.2, 1.9, .9], 520, ("Penteadeira de corte", "Styling station", "Tocador de corte"), DUAS)
 estacao("lavatorio", [2.2, 1.4, 1.05], 480, ("Lavatório", "Shampoo basin", "Lavacabezas"), [[-.80, -.12, .50], [.80, -.12, .50]])
 estacao("mesa_manicure", [1.5, 1.2, .8], 380, ("Mesa de manicure", "Manicure table", "Mesa de manicura"))
-estacao("secador_capacete", [2.2, 1.6, .9], 560, ("Secadores de capacete", "Hood dryers", "Secadores de casco"), DUAS, nivel=8)
+estacao("secador_capacete", [2.2, 1.85, .9], 560, ("Secadores de capacete", "Hood dryers", "Secadores de casco"), DUAS, nivel=8)
 estacao("bancada_cor", [2.2, 1.85, .9], 690, ("Laboratório da cor", "Color lab", "Laboratorio del color"), DUAS, nivel=9)
 estacao("trono_pedicure", [2.2, 1.45, 1.05], 760, ("Tronos de pedicure", "Pedicure thrones", "Tronos de pedicura"), [[-.80, -.12, .53, 180], [.80, -.12, .53, 180]], nivel=10, charme=8)
 estacao("maca_massagem", [2.2, 1.45, .95], 820, ("Maca de massagem", "Massage table", "Camilla de masajes"), [[.62, .22, .765, 180]], nivel=11, charme=8)

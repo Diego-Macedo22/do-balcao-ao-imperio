@@ -156,7 +156,7 @@ func andar(delta: float) -> void:
 			_pegou = false
 			errou(q, "of_escapou")
 			return
-		(m["notas"] as Array).append(1.0 if _calor >= 0.30 and _calor <= 0.78 else 0.35)
+		(m["notas"] as Array).append(1.0 if _calor >= 0.30 and _calor <= 0.78 and _vel < IDEAL * 2.4 else 0.35)  # num puxão o calor nem reage
 		m["i"] = int(m["i"]) + 1
 		_gomo(_vez, int(m["i"]) - 1)
 	if int(m["i"]) >= GOMOS:

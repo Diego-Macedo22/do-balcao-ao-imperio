@@ -143,12 +143,12 @@ def estacoes():
     frasco(m, 0.41, TOPO, -0.32, PESSEGO, 0.11)
     for x in (-0.80, 0.80):
         cadeira(m, x, 0.06, PESSEGO_E, 1.0)
-        m.tubo(0.025, 1.50, (x, 0.75, -0.37), METAL, lados=10)
-        m.caixa((0.05, 0.05, 0.40), (x, 1.50, -0.19), METAL, 0.015)
-        m.bola(0.235, (x, 1.34, 0.05), "pintura:" + MENTA, (1, 0.86, 1.05), lados=18, aneis=10)
-        m.tubo(0.238, 0.05, (x, 1.27, 0.05), OURO, lados=20)
-        m.tubo(0.222, 0.10, (x, 1.21, 0.05), CREME, r2=0.236, lados=20)
-        m.bola(0.03, (x, 1.545, 0.05), OURO, lados=8, aneis=6)
+        m.tubo(0.025, 1.76, (x, 0.88, -0.37), METAL, lados=10)
+        m.caixa((0.05, 0.05, 0.36), (x, 1.76, -0.21), METAL, 0.015)
+        m.bola(0.325, (x, 1.53, 0.04), "pintura:" + MENTA, (1, 0.86, 1.02), lados=18, aneis=10)  # cabe a cabeça grande dos fregueses
+        m.tubo(0.329, 0.05, (x, 1.47, 0.04), OURO, lados=20)
+        m.tubo(0.312, 0.09, (x, 1.41, 0.04), CREME, r2=0.326, lados=20)
+        m.bola(0.035, (x, 1.815, 0.04), OURO, lados=8, aneis=6)
     m.salvar(LOJA)
 
     m = Malha("bancada_cor")  # o laboratório da cor: parede de tubos e potes de mistura

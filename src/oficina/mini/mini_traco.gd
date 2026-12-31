@@ -198,7 +198,8 @@ func andar(delta: float) -> void:
 			break
 		var prox := _pts[mini(_i + 1, _pts.size() - 1)]
 		var dir := (prox - _pts[_i]).normalized()
-		var passou := (v - _pts[_i]).dot(dir) >= 0.006 or v.distance_to(prox) < 0.022  # numa quina basta chegar perto
+		var passou := (v - _pts[_i]).dot(dir) >= 0.006 or v.distance_to(prox) < 0.022 \
+			or v.distance_to(_pts[mini(_i + 3, _pts.size() - 1)]) < 0.010  # numa quina basta chegar perto, ou já ter virado
 		if not passou or v.distance_to(prox) > _passe() * 1.4:
 			break
 		_soma += absf((v - prox).dot(dir.orthogonal()))

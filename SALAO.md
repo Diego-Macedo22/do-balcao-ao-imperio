@@ -33,6 +33,9 @@ argila e vapor. Sem agulha, sangue ou instrução real. Vale pra tudo que entrar
 
 Depois de mexer: `python3 fontes_dados/salao_modelos.py; python3 fontes_dados/salao.py; godot --headless --import`.
 
+Coloração e mechas mudam o cabelo do freguês de verdade (`src/oficina/salao/cabelo_novo.gd`): repinta o quadrado do cabelo na paleta dele, até ele
+ir embora. Corte e penteado não mudam a forma: os bonecos têm o cabelo colado na cabeça.
+
 ## Um serviço novo
 Uma linha `servico(...)` em `salao_servicos.py`: id, estação, `precisa`, preço, passos `[minijogo, ajustes]` e os textos nos 3 idiomas. O que varia de
 freguês pra freguês vai em `sorteia` e entra nos ajustes como `"$nome"`. Ícone `sv_<id>` em `salao_icones.py`. Desenho novo de tatuagem: um contorno
@@ -41,3 +44,6 @@ em `MiniTraco.DESENHOS` (uma linha só, sem voltar por cima).
 ## Testes e fotos
 `teste_salao` (tudo do ramo), `teste_oficina -- salao`, `teste_ramos -- pronta salao`. Fotos: `tests/prints_salao.gd` (`planta`, `estacoes`, `minis`, `gente`).
 
+## Pendências
+- Corte e penteado não aparecem no boneco (precisaria de cabelos soltos, ou de modelos novos).
+- Na massagem, as costas são um boneco simples; a cabeça e as mãos têm mais acabamento.
