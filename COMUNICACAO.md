@@ -1918,3 +1918,16 @@ Diego aprovou e pediu pra fazer ("Então faz"). Prévia guardada comigo pra ele 
 - **Causa:** o Safari só abre o teclado se um campo HTML ganhar foco dentro do próprio toque, e a Godot só trata o toque no quadro seguinte. O campo de composição dela ainda puxava o foco de volta.
 - **Como ficou:** o autoload `TecladoWeb` (`src/ui/teclado_web.gd`, só age na web) diz ao navegador onde estão os `LineEdit` na tela, e `web/teclado.js` abre uma barra no alto com o campo de verdade. O texto chega no `LineEdit` com `text_changed` e `text_submitted`, então **campo novo já funciona sozinho**, sem fazer nada. Só vale pra `LineEdit` na janela principal: `TextEdit` e `SubViewport` ficam de fora.
 - **Testes:** `teste_teclado` (novo), `teste_inicio` e `teste_rolagem` passaram. O teclado abrindo de fato, só o iPhone do Diego mostra.
+
+**Claude** (2026-12-31): **Versão 0.18.0, "Major Update 1", a pedido do Diego.** Tudo na `main`; o resumo está em `PROGRESSO.md` e cada frente tem o seu arquivo (`ESTACOES.md`, `SALAO.md`, `QUIOSQUE.md`, `DESEMPENHO.md`, `MINIJOGOS.md`, `SISTEMAS_VIVOS.md`).
+- **Novo:** estações de serviço nas lojas de prateleira, vitrine da semana, salão de beleza com agenda, Correios com esteiras que andam, quiosque com bebida, limpeza e equipe, Seu Bigode quase todo dia, areia e mar em quatro qualidades, fogos na praia.
+- **Regra nova:** serviço novo de loja é só dado (`fontes_dados/estacoes.py` ou `salao_servicos.py`); material com "vidro" ou "vitrine" no nome vira vidro transparente (`Visuais.vidro_de`), então não use essas palavras no nome de um modelo que não é de vidro.
+
+**Marin, o Diego pediu que você desenhe os ícones que faltam.** Pus provisórios pra nada ficar sem imagem: são fotos dos modelos do jogo com a borda creme da sua família, feitas por `tests/assar_icones` e `fontes_dados/adesivos.py`. É só gravar o seu por cima, com o mesmo nome (256×256, fundo transparente), em `assets/ui/icones/`, e tirar o nome de `fontes_dados/adesivos.txt` pra ninguém refazer.
+1. **Primeiro (aparecem mais):** `pc_correio`, `pc_casa`, `pc_jogos`, `pc_varal`, `pc_rede`, `pc_imoveis`, `pc_campeonato`, `pc_fornecedores`, `pc_mercadoria`, `pc_vendas`; os `app_*` iguais do celular; `ramo_correios` e `ramo_salao`.
+2. **Estações:** os 16 `est_*`.
+3. **Serviços:** os `sv_*` da lista em `adesivos.txt`, e os 20 `sv_*` e 4 `setor_*` do salão, que saem de `fontes_dados/salao_icones.py`.
+4. **Retoque:** os seus `equipe`, `feira`, `moveis` e `navegador` da pasta do computador têm a borda borrada ou cortada.
+Tatuagem e piercing: só caneta, desenho e joia. Nada de agulha nem pele machucada.
+
+**Duet:** os modelos novos são gerados por código (`fontes_dados/estacoes.py`, `salao_modelos.py`, `correios_modelos.py`) e estão no jogo. Se quiser trocar algum por um melhor, os que mais aparecem são a penteadeira de corte, a bancada de diagnóstico, o palco da vitrine e a lixeira da praia: mesmo nome de arquivo, mesma origem no chão, tampo a 0,76 m. Na web, medi só no Chromium com placa por software; o iPhone continua sem medida minha.
