@@ -8,11 +8,12 @@ extends Node
 ## - calma: menos movimento. Sem confete, tremida, balanço nem lente que abre na corrida; as janelas só aparecem;
 ## - legendas: o que o som avisa também aparece escrito, com a direção (LegendaSom);
 ## - confusao: ladrões, arruaceiros e o Seu Bigode: normal, pouca (metade dos dias) ou nenhuma (Seguranca);
+## - alcool: bebidas com álcool no bar do quiosque; desligada, o cardápio e os pedidos viram os pares sem álcool (Bebidas);
 ## - botoes: tamanho dos controles de toque; olhar: velocidade da câmera (mouse, dedo e analógico).
 
 signal mudou(opcao: String)
 
-const PADRAO := {"texto": 0, "contraste": false, "cores": false, "calma": false, "legendas": false, "botoes": 0, "confusao": 0, "olhar": 1.0}
+const PADRAO := {"texto": 0, "contraste": false, "cores": false, "calma": false, "legendas": false, "botoes": 0, "confusao": 0, "olhar": 1.0, "alcool": true}
 const TEXTOS := [1.0, 1.15, 1.3]  # normal, grande, muito grande
 const CONFUSAO := [1.0, 0.4, 0.0]  # normal, pouca, nenhuma
 const BOTOES := [1.0, 1.2]  # normais, grandes
@@ -84,6 +85,8 @@ var calma: bool:
 	get: return _valores["calma"]
 var legendas: bool:
 	get: return _valores["legendas"]
+var alcool: bool:
+	get: return _valores["alcool"]
 
 
 func _aplicar() -> void:
@@ -91,6 +94,7 @@ func _aplicar() -> void:
 	Mira.usar_cores(cores)
 	PainelReceita.usar_cores(cores)
 	Dados.trocar_verde = cores
+	Bebidas.aplicar()
 
 
 ## O que já está na tela: letras no tamanho novo e cores da paleta nova. Tela aberta depois já nasce certa.

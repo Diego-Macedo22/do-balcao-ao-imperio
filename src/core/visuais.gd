@@ -166,6 +166,8 @@ func modelo(categoria: String, id: String, ramo: String, tamanho: Vector3, opcoe
 				for g in no.find_children("*", "GeometryInstance3D", true, false):
 					(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			return no
+	if categoria == "produto" and ModelosPraia.tem(id):  # desenhado em código, enquanto não chega o .glb
+		return ModelosPraia.peca(id)
 	_marcar_faltando(c, categoria)
 	return placeholder(tamanho, opcoes)
 

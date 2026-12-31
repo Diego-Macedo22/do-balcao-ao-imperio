@@ -415,6 +415,8 @@ static func _trocar_pedido(c: Cliente, receita: String) -> void:
 	q.numero = c.pedido.numero
 	q.mais.clear()
 	q.sem.clear()  # quem pede sugestão come do jeito que vem
+	if c.crianca:
+		Bebidas.tirar_alcool(q)
 	Escola.ajustar(q)  # nada do que ainda não foi ensinado
 	q.fala = q.resumo()
 	Embalagens.ajustar(loja, q, loja._rng, false)

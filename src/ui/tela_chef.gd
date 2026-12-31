@@ -9,7 +9,8 @@ const ICONE_PASSO := {"panela": "tigela_sopa", "mexer": "acao_mexer", "concha": 
 	"fritar": "acao_fritar", "virar": "acao_fogao", "dourar": "acao_fogao", "cozer": "acao_cozer", "saltear": "acao_wok", "ninho": "acao_garfo",
 	"polvilhar": "acao_sacudir", "ralar": "acao_ralar", "macarico": "acao_macarico", "dobrar": "acao_dobrar", "pregas": "acao_pregas", "abafar": "acao_abafar", "servir": "acao_servir", "espremer": "acao_espremer",
 	"camadas": "acao_camadas", "regar": "acao_regar", "descascar": "camarao_casca", "brasa": "acao_fogao", "coco": "coco_verde",
-	"macerar": "acao_moldar", "bater": "acao_sacudir", "camadas_copo": "acao_regar", "decorar": "acao_mexer"}
+	"macerar": "acao_moldar", "bater": "acao_sacudir", "camadas_copo": "acao_regar", "decorar": "acao_mexer",
+	"chope": "acao_servir", "dosar": "acao_regar", "pincelar": "acao_espalhar", "martelar": "caranguejo", "abanar": "acao_abafar"}
 
 var estacao: EstacaoChef
 var palco: PalcoMini
@@ -129,6 +130,11 @@ static func mini_do_passo(passo: String) -> MiniJogo:
 		"bater": return MiniBater.new()
 		"camadas_copo": return MiniCamadasCopo.new()
 		"decorar": return MiniDecorar.new()
+		"chope": return MiniChope.new()
+		"dosar": return MiniDosar.new()
+		"pincelar": return MiniPincelar.new()
+		"martelar": return MiniMartelar.new()
+		"abanar": return MiniAbanar.new()
 		"pregas": return MiniPregas.new()
 		"abafar": return MiniAbafar.new()
 	return MiniVitrine.new()
@@ -161,17 +167,20 @@ func _montar_lista() -> void:
 		return
 	var pedidos := loja.tickets.map(func(p): return p.receita)
 	var ids: Array = Dados.ramo(Jogo.ramo).get("cardapio", {}).keys().filter(func(i): return PratosChef.estacao_da_receita(i) == estacao.id_peca)
+	# o sem álcool de um drink só entra na lista quando alguém pede (ou quando o par dele está desligado)
+	ids = ids.filter(func(i): return pedidos.has(i) or not (Dados.ramo(Jogo.ramo)["cardapio"][i].has("par_de") and Bebidas.alcool_liberado()))
 	ids.sort_custom(func(a, b): return int(pedidos.has(a)) > int(pedidos.has(b)))
+	var muitos := ids.size() > 9
 	for id in ids:
 		var falta := estacao.falta(id)
 		var quantos := pedidos.count(id)
 		var b := Tema.botao(Dados.nome_receita(id) + ("" if quantos == 0 else " (%d)" % quantos) + ("" if falta == "" else "\n" + falta),
-			_escolher.bind(id), Vector2(264, 84))
-		Tema.letra(b, 19 if falta == "" else 16)
+			_escolher.bind(id), Vector2(222, 74) if muitos else Vector2(264, 84))
+		Tema.letra(b, (17 if muitos else 19) if falta == "" else 16)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.focus_mode = Control.FOCUS_NONE
-		Tema.por_icone(b, "prato_" + id, 62)
+		Tema.por_icone(b, "prato_" + id, 50 if muitos else 62)
 		b.disabled = falta != ""
 		if quantos > 0 and falta == "":
 			Tema.pintar_botao(b, Tema.DESTAQUE)

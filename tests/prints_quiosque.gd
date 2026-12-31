@@ -87,7 +87,7 @@ func _minis(l: Loja) -> void:
 	for id: String in Dados.ramo("quiosque")["cardapio"]:
 		var est: EstacaoChef = l.estacoes[PratosChef.estacao_da_receita(id)]
 		for passo in Dados.mundo["receitas"][id]["passos"]:
-			if vistos.has(passo) or not passo in ["descascar", "brasa", "coco", "macerar", "bater", "camadas_copo", "decorar"]:
+			if vistos.has(passo) or not passo in (["chope", "dosar", "pincelar", "martelar", "abanar", "polvilhar", "abafar", "mexer"] if "novos" in OS.get_cmdline_user_args() else ["descascar", "brasa", "coco", "macerar", "bater", "camadas_copo", "decorar"]):
 				continue
 			vistos[passo] = true
 			var m := TelaChef.mini_do_passo(passo)
@@ -96,6 +96,14 @@ func _minis(l: Loja) -> void:
 			est.comecar(id)
 			await _abrir(l, est, m, "mini_" + passo)
 			est.preparo = {}
+	if "novos" in OS.get_cmdline_user_args():
+		l.abrir_chef(l.estacoes["bar_praia"])
+		await _esperar(0.6)
+		await _print("lista_do_bar")
+		l.fechar_tela()
+		await _esperar(0.2)
+		await _pratos_prontos(l)
+		return
 	var esc := MiniEscamar.new()
 	esc.especie = "pargo"
 	var mesa: Array = l.pecas.filter(func(o): return o is MesaPeixe)
@@ -110,6 +118,11 @@ func _minis(l: Loja) -> void:
 	var p := MiniPesca.new()
 	await _abrir(l, alvo, p, "pesca_lancar")
 	p = null
+	await _pratos_prontos(l)
+
+
+## Tudo que sai do quiosque, lado a lado.
+func _pratos_prontos(l: Loja) -> void:
 	var prato_de := func(id: String) -> Node3D:
 		var est: EstacaoChef = l.estacoes[PratosChef.estacao_da_receita(id)]
 		est.comecar(id)
@@ -123,11 +136,11 @@ func _minis(l: Loja) -> void:
 	for id: String in Dados.ramo("quiosque")["cardapio"]:
 		var v: Node3D = prato_de.call(id)
 		l.add_child(v)
-		v.position = Vector3(-0.85 + 0.34 * (k % 6), 0.8, 9.0 + 0.34 * (k / 6))
+		v.position = Vector3(-1.2 + 0.34 * (k % 8), 0.8, 9.0 + 0.32 * (k / 8))
 		k += 1
 	var tampo := MeshInstance3D.new()
 	tampo.mesh = BoxMesh.new()
-	(tampo.mesh as BoxMesh).size = Vector3(2.3, 0.05, 1.3)
+	(tampo.mesh as BoxMesh).size = Vector3(3.0, 0.05, 1.5)
 	tampo.position = Vector3(0, 0.77, 9.34)
 	tampo.material_override = Visuais.material(Color("#C99B66"))
 	l.add_child(tampo)
@@ -145,6 +158,8 @@ func _abrir(l: Loja, movel: Node3D, m: MiniJogo, nome: String) -> void:
 	t.movel = movel
 	t.mini = m
 	l.abrir_tela(t)
+	if movel is EstacaoChef:
+		(movel as EstacaoChef).mostrar_cena(false)  # como a TelaChef: a louça é do minijogo
 	await _esperar(0.9)
 	await _print(nome)
 	if m is MiniPesca:
@@ -161,8 +176,29 @@ func _abrir(l: Loja, movel: Node3D, m: MiniJogo, nome: String) -> void:
 		m._pegou()
 		await _esperar(0.8)
 		await _print("pesca_pegou")
+	elif "novos" in OS.get_cmdline_user_args():  # no meio do gesto
+		_mexer(m)
+		await _esperar(0.05)
+		m.set_process(false)
+		await _print(nome + "_meio")
 	l.fechar_tela()
 	await _esperar(0.15)
+
+
+func _mexer(m: MiniJogo) -> void:
+	var c := m.centro()
+	for k in 60:
+		m.apertado = true
+		if m is MiniChope:
+			m.ponta.x = c.x + 0.08
+		elif m is MiniDosar:
+			m.apertado = k < 38
+		elif m is MiniPincelar:
+			m.ponta = c + Vector3(sin(k * 0.12) * 0.1, 0.07, 0)
+		elif m is MiniAbanar:
+			m.ponta = c + Vector3(0.07 if k % 8 < 4 else -0.07, 0, 0.1)
+		if k < 50 or not m is MiniMartelar:
+			m.andar(0.03)
 
 
 func _esperar(s: float) -> void:

@@ -3,7 +3,7 @@ extends "res://tests/caso.gd"
 
 
 func provas() -> Array:
-	return [_dados, _compra_do_ponto, _carreira, _aulas, _loja, _crescer, _pratos, _equipe, _dia, _save, _pesca, _mini_pesca, _limpeza]
+	return [_dados, _compra_do_ponto, _carreira, _aulas, _loja, _crescer, _pratos, _minis_novos, _equipe, _dia, _save, _pesca, _mini_pesca, _limpeza]
 
 
 func _quiosque(nivel := 8) -> LojaQuiosque:
@@ -25,18 +25,42 @@ func _dados() -> void:
 		var q: Dictionary = Dados.mundo["receitas"][id]
 		checar((c["ingredientes"] as Array).all(func(i): return Dados.produtos.has(i) and Dados.textos.has("ing_" + i)) and Dados.textos.has("receita_" + id) and Dados.textos.has("sobre_" + id), id + ": ingredientes e textos")
 		checar((q["passos"] as Array).all(func(p): return not TelaChef.mini_do_passo(p) is MiniVitrine and TelaChef.ICONE_PASSO.has(p)), id + ": minijogos existem")
-		checar(not c["alcool"], id + ": sem álcool")
 	var gestos := {}
 	for id: String in r["cardapio"]:
 		gestos[str(Dados.mundo["receitas"][id]["passos"])] = true
 	checar(gestos.size() >= 9, "preparos diferentes (%d)" % gestos.size())
-	r["cardapio"]["brisa_maravela"]["alcool"] = true
 	Jogo.novo_jogo("mina", false, "quiosque")
 	Jogo.nivel = 20
 	for i in r["ingredientes"]:
 		Jogo.liberados.append(i)
-	checar(not Jogo.receita_disponivel("brisa_maravela") and Jogo.receita_disponivel("por_do_sol"), "trava do álcool segura o drink futuro")
-	r["cardapio"]["brisa_maravela"]["alcool"] = false
+	_alcool(r)
+
+
+## Uma pergunta só (Bebidas.alcool_liberado) liga e desliga: cardápio, Feira e pedido trocam pelo par sem álcool.
+func _alcool(r: Dictionary) -> void:
+	var com := (r["cardapio"] as Dictionary).keys().filter(func(i): return r["cardapio"][i]["alcool"])
+	checar(Bebidas.alcool_liberado() and com.size() >= 6, "ambiente de desenvolvimento: drinks com álcool no cardápio (%d)" % com.size())
+	for id: String in com:
+		var par := Bebidas.par_sem(id)
+		checar(par != id and not Bebidas.receita_com_alcool(par) and r["cardapio"].has(par), "%s: tem o par sem álcool (%s)" % [id, par])
+		checar(PratosChef.ingredientes(par).all(func(i): return not Bebidas.tem_alcool_no_estoque(i)), par + ": nenhum ingrediente com álcool")
+		checar(PratosMundo.receita(id)["passos"] == PratosMundo.receita(par)["passos"], id + ": o par tem os mesmos gestos")
+		checar(float(PratosMundo.receita(id)["preco"]) - float(PratosMundo.receita(par)["preco"]) <= 3.0, id + ": sem vantagem grande em vender com álcool")
+	Jogo.nivel = 20
+	checar(Jogo.receita_disponivel("caipirinha") and r["ingredientes"].has("cachaca"), "ligado: caipirinha à venda")
+	var p := Pedido.new()
+	p.receita = "caipirinha"
+	Acesso.definir("alcool", false, false)
+	checar(not Jogo.receita_disponivel("caipirinha") and not r["cardapio"].has("chope") and not r["ingredientes"].has("cachaca") and not r["ingredientes"].has("barril_chope"), "desligado: some do cardápio e da Feira")
+	checar(Jogo.receita_disponivel("caipirinha_sem") and int(r["cardapio"]["caipirinha_sem"]["peso"]) == 4, "e o sem álcool fica com a freguesia dele")
+	checar(Bebidas.tirar_alcool(p) and p.receita == "caipirinha_sem", "o pedido em aberto troca de par")
+	Acesso.definir("alcool", true, false)
+	checar(Jogo.receita_disponivel("caipirinha") and int(r["cardapio"]["caipirinha_sem"]["peso"]) == 1, "religado: tudo volta")
+	Dados.bebidas["alcool_liberado"] = false
+	Bebidas.aplicar()
+	checar(not Bebidas.alcool_liberado() and not r["cardapio"].has("caipirinha"), "a versão do jogo sem álcool vale mais que a opção")
+	Dados.bebidas["alcool_liberado"] = true
+	Bebidas.aplicar()
 
 
 func _compra_do_ponto() -> void:
@@ -256,6 +280,88 @@ func _pratos() -> void:
 		var v := LancheVisual.criar_do(lanche)
 		checar(v.find_children("*", "GeometryInstance3D", true, false).size() > 0, id + ": tem desenho")
 		v.free()
+
+
+## Monta o minijogo na estação e devolve ele pronto pra jogar por código (sem o palco).
+func _mini(l: Loja, id: String, passo: String) -> MiniJogo:
+	var est: EstacaoChef = l.estacoes[PratosChef.estacao_da_receita(id)]
+	est.descartar()
+	checar(est.comecar(id), "%s: começa %s" % [id, est.falta(id)])
+	var m := TelaChef.mini_do_passo(passo)
+	m.movel = est
+	m.passo = passo
+	m.cfg = PratosMundo.cfg(id, passo)
+	est.add_child(m)
+	m.comecar()
+	m.ponta = m.centro()
+	return m
+
+
+## Passa o tempo do minijogo (`cada`: o que a mão faz a cada quadro). Devolve a nota ("" = não acabou).
+func _jogar(m: MiniJogo, segundos: float, cada: Callable) -> String:
+	var nota := [""]
+	m.acabou.connect(func(n: String): nota[0] = n)
+	var t := 0.0
+	while t < segundos and nota[0] == "" and not m.terminou:
+		cada.call(t)
+		m.andar(0.02)
+		t += 0.02
+		if roundi(t / 0.02) % 4 == 0:
+			await get_tree().process_frame
+	await ate(func(): return nota[0] != "", 3.0)
+	m.queue_free()
+	return nota[0]
+
+
+## Os cinco gestos novos jogados de verdade: do jeito certo sai perfeito, do jeito errado sai torto.
+func _minis_novos() -> void:
+	var l := await _quiosque(20)
+	l.colocar_peca({"id": "brasa_praia", "pos": [3.4, 0, -2.0]})
+	await get_tree().process_frame
+	# chope: enche deitado e endireita no fim
+	var c := await _mini(l, "chope", "chope") as MiniChope
+	c.apertado = true
+	checar(await _jogar(c, 12.0, func(_t): c.ponta.x = c.centro().x + (0.09 if c._liquido + c._espuma < 0.7 else 0.0)) == "perfeito", "chope: copo deitado e depois de pé, colarinho certo")
+	c = await _mini(l, "mate_pressao", "chope") as MiniChope
+	c.apertado = true
+	checar(await _jogar(c, 12.0, func(_t): pass) == "torto", "mate: copo sempre de pé vira espuma")
+	# dose: solta antes da linha; quem não solta passa
+	var d := await _mini(l, "batida_coco", "dosar") as MiniDosar
+	checar(await _jogar(d, 14.0, func(_t): d.apertado = d._nivel < d._marca() - 0.11) == "perfeito", "dosar: duas doses na linha")
+	d = await _mini(l, "caipirinha", "dosar") as MiniDosar
+	d.apertado = true
+	checar(await _jogar(d, 8.0, func(_t): pass) == "torto", "dosar: sem soltar, passa da dose")
+	# manteiga: de ponta a ponta
+	var p := await _mini(l, "milho_manteiga", "pincelar") as MiniPincelar
+	p.apertado = true
+	checar(await _jogar(p, 30.0, func(t): p.ponta.x = p.centro().x + sin(t * 5.0) * 0.11) in ["perfeito", "bom"], "milho: manteiga de ponta a ponta")
+	# toc-toc: no fecho da argola
+	var a := await _mini(l, "caranguejo_toc", "martelar") as MiniMartelar
+	checar(await _jogar(a, 20.0, func(_t):
+		a.ponta = a._onde(a._feitas)
+		if a._t >= a._ritmo() - 0.02:
+			a.apertar()) == "perfeito", "caranguejo: no ritmo das argolas")
+	a = await _mini(l, "caranguejo_toc", "martelar") as MiniMartelar
+	checar(await _jogar(a, 20.0, func(_t):
+		a.ponta = a._onde(a._feitas)
+		a.apertar()) == "torto", "caranguejo: bater sem olhar sai torto")
+	# brasa: abanar até o verde, segurar lá e virar
+	var b := await _mini(l, "peixe_brasa", "abanar") as MiniAbanar
+	checar(await _jogar(b, 30.0, func(t):
+		b.apertado = true
+		if b._calor < 0.55:
+			b.ponta.x = b.centro().x + (0.06 if fmod(t, 0.2) < 0.1 else -0.06)
+		if b._lado_pronto() and b._baixo == 0:
+			b.ponta = b.centro()
+			b.apertar()) == "perfeito", "peixe: calor no verde e virou na hora")
+	checar((l.estacoes["brasa_praia"] as EstacaoChef).preparo["pontos"] == ["ponto"], "o peixe saiu no ponto")
+	b = await _mini(l, "peixe_brasa", "abanar") as MiniAbanar
+	checar(await _jogar(b, 40.0, func(t):
+		b.apertado = true
+		b.ponta.x = b.centro().x + (0.06 if fmod(t, 0.12) < 0.06 else -0.06)
+		if b._lado_pronto() and b._baixo == 0:
+			b.ponta = b.centro()
+			b.apertar()) == "torto", "peixe: labareda queima")
 
 
 func _equipe() -> void:

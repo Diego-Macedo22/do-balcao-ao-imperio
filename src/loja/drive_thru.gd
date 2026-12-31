@@ -395,6 +395,7 @@ func chegar(o: Carro = null) -> CarroDrive:
 		return null
 	loja._numero_cliente += 1
 	var p := Pedido.gerar(Dados.ramo(Jogo.ramo), _rng, Dados.clientes, loja.fritadeira != null, Escola.filtrar_receitas(receitas), loja.sabores_disponiveis(), loja.extras_disponiveis())
+	Bebidas.tirar_alcool(p, _rng)  # quem dirige não bebe
 	p.numero = loja._numero_cliente
 	Embalagens.ajustar(loja, p, _rng, true)
 	var c := CarroDrive.new()

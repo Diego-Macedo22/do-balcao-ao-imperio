@@ -19,11 +19,71 @@ static func existe(sabor: String) -> bool:
 	return todas().has(sabor)
 
 
+# --- Bebida com álcool ------------------------------------------------------------------------------------
+# Uma pergunta só: alcool_liberado(). Esta versão traz (o dado e o recurso de exportação) E o jogador quer (Opções).
+# Quem responde "não" nunca vê: Bebidas.aplicar() tira do cardápio, da Feira e da cozinha, e o par sem álcool fica no lugar.
+
 static func alcool_liberado() -> bool:
-	return bool(Dados.bebidas.get("alcool_liberado", false))
+	return versao_com_alcool() and Acesso.alcool
 
 
-## Drink com álcool fica fora do jogo enquanto "alcool_liberado" for falso (BEBIDAS.md).
+## A versão do jogo traz os drinks com álcool? Pra uma loja que não aceite, exporta-se com o recurso "sem_alcool" (FUTURO.md).
+static func versao_com_alcool() -> bool:
+	return bool(Dados.bebidas.get("alcool_liberado", false)) and not OS.has_feature("sem_alcool")
+
+
+static var _cardapio_todo := {}
+static var _ingredientes_todos: Array = []
+
+
+## Refaz o cardápio do quiosque pro que vale agora. Chamado quando o jogo abre e quando a opção muda (Acesso).
+static func aplicar() -> void:
+	var r := Dados.ramo("quiosque")
+	if r.is_empty():
+		return
+	if _cardapio_todo.is_empty():
+		_cardapio_todo = (r["cardapio"] as Dictionary).duplicate()
+		_ingredientes_todos = (r["ingredientes"] as Array).duplicate()
+	var com := alcool_liberado()
+	var c: Dictionary = r["cardapio"]
+	c.clear()
+	for id: String in _cardapio_todo:
+		var item: Dictionary = _cardapio_todo[id]
+		if com or not item["alcool"]:
+			c[id] = item
+			if item.has("par_de"):  # sem o par alcoólico no cardápio, o sem álcool ganha a freguesia dele
+				item["peso"] = item["peso_com"] if com else item["peso_so"]
+	r["ingredientes"] = _ingredientes_todos.filter(func(i): return com or not tem_alcool_no_estoque(i))
+
+
+static func tem_alcool_no_estoque(ing: String) -> bool:
+	return bool(PratosMundo.ingrediente(ing).get("alcool", false))
+
+
+static func receita_com_alcool(id: String) -> bool:
+	return bool(PratosMundo.receita(id).get("alcool", false))
+
+
+## A mesma bebida sem álcool (ou ela mesma, se já é).
+static func par_sem(id: String) -> String:
+	return str(PratosMundo.receita(id).get("par", id)) if receita_com_alcool(id) else id
+
+
+## O pedido passa a ser do par sem álcool: criança no balcão, entrega na casa ou a opção desligada no meio do dia.
+static func tirar_alcool(p: Pedido, rng: RandomNumberGenerator = null) -> bool:
+	if p == null or not receita_com_alcool(p.receita):
+		return false
+	var antes := Dados.nome_receita(p.receita)
+	p.receita = par_sem(p.receita)
+	p.sem = p.sem.filter(func(i): return PratosChef.ingredientes(p.receita).has(i))
+	if rng != null:
+		p.fala = p._montar_fala(rng, Dados.clientes)
+	else:
+		p.fala = p.fala.replace(antes, Dados.nome_receita(p.receita))
+	return true
+
+
+## Drink com álcool fica fora do jogo enquanto alcool_liberado() for falso (BEBIDAS.md).
 static func liberada(sabor: String) -> bool:
 	return existe(sabor) and (str(dados(sabor).get("alcool", "sem")) == "sem" or alcool_liberado())
 

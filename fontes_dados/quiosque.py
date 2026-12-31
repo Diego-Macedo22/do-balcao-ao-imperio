@@ -1,5 +1,5 @@
-"""Gera data/quiosque.json: cozinha de praia, bar sem álcool, móveis e preços do quiosque. Rodar: python3 fontes_dados/quiosque.py"""
-import json, os
+"""Gera data/quiosque.json: cozinha de praia, bar (com e sem álcool), móveis e preços do quiosque. Rodar: python3 fontes_dados/quiosque.py"""
+import copy, json, os
 
 FOGO, OLEO, BRASA, BAR = "fogareiro_praia", "tacho_praia", "brasa_praia", "bar_praia"
 
@@ -26,6 +26,11 @@ ingredientes = {
     "leite_coco_praia": ing([BAR], 2, 24, 12, "#FBF6EA", "leite_coco_garrafinha", [0.045, 0.13, 0.045]),
     "xarope_acerola": ing([BAR], 2, 18, 20, "#D8322F", "garrafa_acerola", [0.045, 0.14, 0.045]),
     "agua_gas": ing([BAR], 1, 14, 20, "#CFEAF5", "garrafa_agua_gas", [0.045, 0.14, 0.045]),
+    "cachaca": ing([BAR], 1, 40, 20, "#F4E9BE", "garrafa_cachaca", [0.045, 0.15, 0.045], alcool=True),
+    "barril_chope": ing([BAR], 2, 96, 24, "#E3A72B", "barril_chope", [0.12, 0.14, 0.12], alcool=True),
+    "barril_mate": ing([BAR], 2, 58, 24, "#7A3E16", "barril_mate", [0.12, 0.14, 0.12]),
+    "milho_espeto": ing([BRASA], 2, 26, 14, "#F0B92F", "milho_espeto_cru", [0.2, 0.04, 0.04]),
+    "caranguejo": ing([FOGO], 3, 72, 9, "#D9472B", "caranguejo", [0.17, 0.06, 0.15], pescado=True),
 }
 
 TRAV = {"m": "travessa_praia", "p": [0, 0, 0]}
@@ -43,10 +48,28 @@ def petisco(est, ings, preco, peso, passos, mao, visual, cfg, tirar=(), lugares=
     return r
 
 
+def dose(cor="#F4E9BE", marcas=(0.62,), copo="copo_alto", cor2=None):
+    """Dose medida no dosador: a linha é a mesma pra cachaça e pra água com gás."""
+    return {"ing": "cachaca", "cor": cor, "cor2": cor2 or cor, "marcas": list(marcas), "copo": copo, "txt": "cachaca"}
+
+
+def par(id_com, id_sem, troca, peso_sem=1, desconto=2, **k):
+    """Um drink com álcool e o par dele sem: mesmo copo, mesmos gestos, outro ingrediente. Quem liga ou desliga a opção
+    'bebidas com álcool' troca um pelo outro (Bebidas.aplicar); criança no balcão pede sempre o par."""
+    com = drink(**copy.deepcopy(k))
+    com.update(alcool=True, par=id_sem)
+    texto = json.dumps(drink(**copy.deepcopy(k)))
+    for a, b in troca.items():
+        texto = texto.replace(json.dumps(a), json.dumps(b))
+    sem = json.loads(texto)
+    sem.update(par_de=id_com, peso_so=k["peso"], peso=peso_sem, preco=k["preco"] - desconto)
+    return {id_com: com, id_sem: sem}
+
+
 def drink(ings, preco, peso, passos, cor, cor2, cfg, enfeites, copo="copo_alto", nivel=1, **k):
     r = dict(ramo="quiosque", estacao=BAR, cozinha="bar", drink=True, alcool=False, ingredientes=ings, preco=preco, peso=peso, nivel=nivel, passos=passos, louca=copo,
              base=[ings[0]], mao=["@colher", cor], tirar=[], lugares={}, cor=cor, cor2=cor2, enfeites=enfeites,
-             visual=[{"m": "liq:%s:%s%s" % (cor, cor2, ":t" if copo == "copo_tropical" else ""), "p": [0, 0.012, 0]}] + enfeites, cfg=cfg, esconde=1, **k)
+             visual=k.pop("visual", None) or [{"m": "liq:%s:%s%s" % (cor, cor2, ":t" if copo == "copo_tropical" else ""), "p": [0, 0.012, 0]}] + enfeites, cfg=cfg, esconde=1, **k)
     if "decorar" in passos:
         cfg["decorar"] = {"copo": copo, "cor": cor, "cor2": cor2, "enfeites": enfeites}
     return r
@@ -105,7 +128,25 @@ receitas = {
         {"polvilhar": {"ing": "farinha_mandioca", "cor": "#EBCB7A", "grao": 0.003, "raio": 0.07, "y": 0.05, "cena": [{"m": "peixe_inteiro", "p": [0, 0, 0]}], "modelo": "tigela_farinha", "txt": "peixe"},
          "fritar": {"n": 1, "modelo": "peixe_frito", "tempo": 5.2, "margem": 2.6, "vira": 1, "raio": 0, "oleo": "#D9A03A", "txt": "peixe"}},
         ["vinagrete", "limao"], {"vinagrete": [-0.06, 0.055, 0.014, 0], "limao": [0.07, 0.055, 0.03, 20]}, modelos={"limao": "limao_metade"}),
-    # --- bar: cada drink é uma combinação própria. `alcool` já existe no dado e está sempre falso (FUTURO.md)
+    "caldinho_peixe": petisco(FOGO, ["file_peixe", "mandioca", "cheiro_verde"], 24, 4, ["fatiar", "mexer", "polvilhar"], ["@colher", "#E9A24B"],
+        [{"m": "caldinho_cheio", "p": [0, 0, 0]}, "@pitadas"],
+        {"fatiar": {"pecas": 6, "alvo": "peixe", "bloco": "peixe_branco_bloco", "cena": [], "txt": "peixe"},
+         "mexer": {"vaso": "loja:panela_doce", "raio": 0.095, "liquido": ["#F3E2A9", "#E9A24B"], "alto": 0.055, "junto": 1, "segundos": 6.5, "lento": 1.6, "rapido": 4.4, "txt": "caldinho"},
+         "polvilhar": {"ing": "cheiro_verde", "cor": "#4F9A3F", "grao": 0.0035, "raio": 0.03, "y": 0.074, "cena": [{"m": "caldinho_cheio", "p": [0, 0, 0]}], "modelo": "cheiro_verde", "txt": "caldinho"}},
+        base=["file_peixe", "mandioca"]),
+    "caranguejo_toc": petisco(FOGO, ["caranguejo", "vinagrete", "limao"], 48, 3, ["abafar", "martelar", "empratar"], ["@garfo", "caranguejo_pronto"],
+        sobre(("caranguejo_pronto", [-0.02, 0.014, 0], 12, 0.92)),
+        {"abafar": {"panela": 1, "abre": [{"m": "caranguejo_pronto", "p": [0, 0.115, 0], "e": 1.25}], "tempo": 4.6, "margem": 1.8, "alto": 0.15, "e": 1.1, "raio": 0.175, "txt": "caranguejo"},
+         "martelar": {"modelo": "caranguejo_pronto", "lento": 1.35, "rapido": 0.8, "txt": "caranguejo"}},
+        ["vinagrete", "limao"], {"vinagrete": [0.09, -0.03, 0.014, 0], "limao": [0.095, 0.04, 0.03, 20]}, modelos={"limao": "limao_metade"}, caldo="#E9A24B"),
+    "milho_manteiga": petisco(BRASA, ["milho_espeto", "manteiga"], 16, 5, ["brasa", "pincelar"], ["milho_espeto_pronto", 0.8],
+        sobre(("milho_espeto~", [-0.01, 0.016, -0.035], 8, 1), ("milho_espeto~", [-0.01, 0.016, 0.03], -6, 1)),
+        {"brasa": {"n": 2, "modelo": "milho_espeto", "tempo": 3.0, "txt": "milho"}, "pincelar": {"ing": "manteiga", "modelo": "milho_espeto_pronto", "txt": "milho"}}),
+    "peixe_brasa": petisco(BRASA, ["peixe_inteiro", "farinha_mandioca", "limao"], 58, 4, ["abanar", "empratar"], ["@garfo", "peixe_frito_pronto"],
+        sobre(("peixe_frito~", [0, 0.014, -0.03], 0, 1.08), ("marcas_brasa", [0, 0.014, -0.03], 0, 1.08)),
+        {"abanar": {"modelos": {"cru": "peixe_inteiro", "pronto": "peixe_frito_pronto", "queimado": "peixe_frito_queimado"}, "escala": 1.0, "tempo": 4.4, "txt": "peixe"}},
+        ["farinha_mandioca", "limao"], {"farinha_mandioca": [-0.06, 0.055, 0.014, 0], "limao": [0.07, 0.055, 0.03, 20]}, modelos={"limao": "limao_metade", "farinha_mandioca": "farofa_monte"}),
+    # --- bar: cada drink é uma combinação própria. Os que levam álcool nascem em par com o sem álcool (par() e BEBIDAS.md)
     "agua_de_coco": drink(["coco_verde"], 12, 5, ["coco"], "#EAF5E4", "#EAF5E4", {"coco": {"txt": "gelado"}}, [], copo="coco_aberto"),
     "limonada_hortela": drink(["limao", "hortela", "gelo", "agua_gas"], 14, 5, ["macerar", "decorar"], "#CFE39A", "#EEF6D2",
         {"macerar": {"itens": ["limao", "hortela"], "cor": "#A9C96B", "batidas": 6, "txt": "limao"}}, [e_limao, e_hort, e_canudo]),
@@ -119,6 +160,23 @@ receitas = {
     "brisa_maravela": drink(["leite_coco_praia", "abacaxi", "gelo"], 22, 4, ["bater", "decorar"], "#FBF3DC", "#FFE9A8",
         {"bater": {"itens": ["leite_coco_praia", "abacaxi", "gelo"], "cor": "#FBF3DC", "segundos": 6.0, "ritmo": 3.0, "txt": "brisa"}}, [e_abacaxi, e_guarda, e_canudo_t], copo="copo_tropical", nivel=3),
 }
+SEM = {"cachaca": "agua_gas", "#F4E9BE": "#DDF2FA"}
+receitas.update(par("caipirinha", "caipirinha_sem", SEM, ings=["limao", "cachaca", "gelo"], preco=20, peso=4, passos=["macerar", "dosar", "decorar"], cor="#E3EDB4", cor2="#F1F6D6",
+    cfg={"macerar": {"itens": ["limao"], "cor": "#C5DD7B", "batidas": 5, "txt": "caipirinha"}, "dosar": dose()}, enfeites=[e_limao, e_canudo]))
+receitas.update(par("caipifruta", "caipifruta_sem", SEM, ings=["maracuja", "cachaca", "hortela", "gelo"], preco=22, peso=2, passos=["macerar", "dosar", "decorar"], cor="#F2C24A", cor2="#F8DE8A", nivel=2,
+    cfg={"macerar": {"itens": ["maracuja", "hortela"], "cor": "#F2B632", "batidas": 6, "txt": "maracuja"}, "dosar": dose()}, enfeites=[e_hort, e_canudo]))
+receitas.update(par("batida_coco", "batida_sem", SEM, ings=["leite_coco_praia", "cachaca", "gelo"], preco=24, peso=2, passos=["dosar", "bater", "decorar"], cor="#FFFDF4", cor2="#F6EEDC", nivel=2, copo="copo_tropical",
+    cfg={"dosar": dose(marcas=(0.5, 0.72), copo="copo_tropical"), "bater": {"itens": ["leite_coco_praia", "gelo"], "cor": "#FFFDF4", "segundos": 5.5, "ritmo": 2.8, "txt": "coco"}}, enfeites=[e_guarda, e_canudo_t]))
+receitas.update(par("chope", "mate_pressao", {"barril_chope": "barril_mate", "#E8A21D": "#7A3E16", "#F2B940": "#A85E22", "chope_pronto": "mate_pronto", "chope": "mate"}, ings=["barril_chope"], preco=14, peso=4, passos=["chope"],
+    cor="#E8A21D", cor2="#F2B940", nivel=2, copo="tulipa", peso_sem=2, visual=[{"m": "chope_pronto", "p": [0, 0, 0]}], cfg={"chope": {"ing": "barril_chope", "cor": "#E8A21D", "txt": "chope"}}, enfeites=[]))
+receitas["mate_pressao"]["passos"] = ["chope"]
+receitas["mate_pressao"]["cfg"] = {"chope": {"ing": "barril_mate", "cor": "#7A3E16", "txt": "mate"}}
+receitas.update(par("siri_smoking", "siri_sunga", SEM, ings=["limao", "cachaca", "xarope_acerola", "gelo"], preco=26, peso=2, passos=["dosar", "bater", "camadas_copo", "decorar"], cor="#D8322F", cor2="#F4F1DC", nivel=3, copo="copo_tropical",
+    cfg={"dosar": dose(marcas=(0.45,), copo="copo_tropical"), "bater": {"itens": ["limao", "gelo"], "cor": "#F4F1DC", "segundos": 4.0, "ritmo": 2.4, "txt": "siri"},
+         "camadas_copo": {"ing": "xarope_acerola", "copo": "copo_tropical", "cor": "#D8322F", "cor2": "#F4F1DC", "txt": "siri"}}, enfeites=[e_limao, e_guarda]))
+receitas.update(par("chinelo_perdido", "chinelo_no_pe", SEM, ings=["abacaxi", "hortela", "cachaca", "gelo"], preco=28, peso=2, passos=["macerar", "dosar", "bater", "decorar"], cor="#F7DF7A", cor2="#BFE0C0", nivel=4,
+    cfg={"macerar": {"itens": ["abacaxi", "hortela"], "cor": "#E9CF55", "batidas": 5, "txt": "abacaxi"}, "dosar": dose(marcas=(0.7,)),
+         "bater": {"itens": ["gelo"], "cor": "#F7DF7A", "segundos": 3.5, "ritmo": 2.6, "txt": "abacaxi"}}, enfeites=[e_abacaxi, e_hort, e_canudo]))
 
 R = {"ramos": ["quiosque"]}
 
@@ -149,11 +207,11 @@ pecas = {
 
 dados = {
     "_doc": "Quiosque de praia (fontes_dados/quiosque.py gera este arquivo). ingredientes, estacoes e receitas têm a forma de data/pratos_mundo.json e entram no mesmo lugar (Dados._juntar_praia), com ramo = quiosque. "
-            "drink = feito no bar, pelo bartender; alcool existe pra expansão futura e segue falso em tudo.",
+            "drink = feito no bar, pelo bartender. alcool = leva álcool e tem `par` (a versão sem, com `par_de` e `peso_so`): quem manda é Bebidas.alcool_liberado (BEBIDAS.md).",
     "estacoes": {FOGO: {"nivel": 1, "cor": "#2BA6A0"}, BAR: {"nivel": 1, "cor": "#FFC24B"}, BRASA: {"nivel": 2, "cor": "#FF7A59"}, OLEO: {"nivel": 2, "cor": "#2F6F7E"}},
     "ingredientes": ingredientes, "receitas": receitas, "pecas": pecas,
     "niveis": {"mesa_peixe": 1, "caixa_gelo_praia": 1, "espreguicadeira": 2, "varal_praia": 2},
-    "do_mundo": ["limao", "laranja", "abacaxi", "manteiga", "cebola_roxa", "farinha_rosca", "vinagrete", "mel"],
+    "do_mundo": ["limao", "laranja", "abacaxi", "manteiga", "cebola_roxa", "farinha_rosca", "vinagrete", "mel", "cheiro_verde"],
     "serve": ["caixa_registradora", "mesa_computador", "geladeira", "lixeira", "suporte_vassoura", "pia_simples", "maquina_refrigerante", "refresqueira", "congelador", "estacao_embalagem", "placa_funcionamento"],
     "serve_grupos": ["decoracao", "plantas", "jardim"],
     "imperio": {
@@ -174,7 +232,7 @@ dados = {
         "custo_abrir": 0, "aluguel_dia": 12, "luz_dia": 6, "estacao": FOGO, "ingredientes": [], "ingredientes_fixos": [], "cortar": [], "fritar": [],
         "fritadeira": {"tempo": 12.0, "margem": 8.0}, "acompanhamentos": {"fritas": {"preco": 0, "chance": 0.0}, "bebida": {"preco": 6, "precos": {}, "chance": 0.45}, "combo": {"desconto": 0.0, "gorjeta": 1.0}},
         "capacidade_estacao": 20, "estoque_inicial_estacao": {"camarao_casca": 8, "alho": 10, "manteiga": 10, "limao": 12, "linguica_fina": 8, "cebola_roxa": 10, "farinha_mandioca": 12, "vinagrete": 10,
-                                                           "coco_verde": 10, "gelo": 16, "hortela": 10, "maracuja": 8, "laranja": 10, "agua_gas": 12, "abacaxi": 8},
+                                                           "coco_verde": 10, "gelo": 16, "hortela": 10, "maracuja": 8, "laranja": 10, "agua_gas": 14, "abacaxi": 8, "cachaca": 12},
         "estoque_inicial_reserva": {"camarao_casca": 1, "linguica_fina": 1, "coco_verde": 1}, "chapa": {"lado": 15.0, "margem": 14.0}, "fogao": {"lado": 12.0, "margem": 9.0},
         "cardapio": {}, "extras": {"chance": 0.0, "itens": {}}, "chef": {"passos": {}, "lugares": {}}},
 }

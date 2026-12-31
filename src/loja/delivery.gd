@@ -242,6 +242,7 @@ func novo_pedido(endereco := {}) -> Dictionary:
 		endereco = lista[_rng.randi() % lista.size()]
 	loja._numero_cliente += 1
 	var p := Pedido.gerar(Dados.ramo(Jogo.ramo), _rng, Dados.clientes, false, possiveis, [], [])
+	Bebidas.tirar_alcool(p)  # não dá pra saber quem abre a porta: entrega vai sempre sem álcool
 	p.numero = loja._numero_cliente
 	p.responsavel = "jogador"
 	p.delivery = str(endereco["nome"])

@@ -77,7 +77,9 @@ func _bebidas_dados() -> void:
 			checar(Dados.produtos.has(ing) and Dados.textos.has("ing_" + ing) and ResourceLoader.exists("res://assets/ui/icones/%s.png" % ing), "%s: %s se compra, tem nome e ícone" % [s, ing])
 	checar(Bebidas.todas().keys().all(Bebidas.liberada), "tudo sem álcool")
 	Dados.bebidas["bebidas"]["teste_alcool"] = {"familia": "drink", "alcool": "com", "usa": []}
-	checar(not Bebidas.liberada("teste_alcool"), "bebida com álcool fica fora do jogo")
+	Acesso.definir("alcool", false, false)
+	checar(not Bebidas.liberada("teste_alcool"), "bebida com álcool fica fora do jogo com a opção desligada")
+	Acesso.definir("alcool", true, false)
 	Dados.bebidas["bebidas"].erase("teste_alcool")
 
 

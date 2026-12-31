@@ -17,6 +17,37 @@ var cobertura: Node3D
 var _varal: Array = []  # lâmpadas do beiral: OmniLight3D
 
 
+func _ready() -> void:
+	Acesso.mudou.connect(func(k: String):
+		if k == "alcool":
+			_alcool_mudou())
+	await super()
+
+
+## Ligou ou desligou "bebidas com álcool" com a loja andando: quem já pediu e o copo no meio do preparo trocam de par na hora.
+func _alcool_mudou() -> void:
+	var pode := Bebidas.alcool_liberado()
+	if not pode:
+		for c in clientes:
+			if is_instance_valid(c):
+				Bebidas.tirar_alcool((c as Cliente).pedido)
+		for p in tickets:
+			Bebidas.tirar_alcool(p as Pedido)
+	for o in pecas:
+		if not is_instance_valid(o) or not o is EstacaoChef:
+			continue
+		var e := o as EstacaoChef
+		if pode:
+			Jogo.liberar_acompanhamentos(e.id_peca)
+		elif Bebidas.receita_com_alcool(str(e.preparo.get("receita", ""))):
+			e.preparo["receita"] = Bebidas.par_sem(e.preparo["receita"])
+			e.preparo["tipo"] = e.preparo["receita"]
+			e._desenhar()
+	Eventos.pedidos_mudaram.emit()
+	Eventos.estoque_mudou.emit()
+	Eventos.avisar(Dados.t("quiosque_alcool_voltou" if pode else "quiosque_alcool_saiu"), "info")
+
+
 func _montar_chao_de_fora() -> void:
 	var areia := _peca_fixa("rua", "areia_longe", Vector3(0, -0.36, 4.0), Vector3(90, 0.2, 60), AREIA)
 	rua = [areia]

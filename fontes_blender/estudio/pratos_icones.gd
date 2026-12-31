@@ -35,6 +35,10 @@ func _ready() -> void:
 		if nome.begins_with("copo:"):  # bebida: "copo:agua" -> bebida_agua.png
 			no = MaquinaBebida.copo(nome.trim_prefix("copo:"))
 			nome = Bebidas.icone(nome.trim_prefix("copo:"))
+		elif nome.begins_with("peca:"):  # peça desenhada em código (ModelosPraia): "peca:cachaca=garrafa_cachaca" escolhe o nome
+			var q := nome.trim_prefix("peca:").split("=")
+			no = PratosMundo.peca(q[-1])
+			nome = q[0]
 		elif nome.ends_with(".glb"):  # qualquer modelo: sai com o nome do arquivo
 			var partes := nome.split("=")  # "coco_verde=assets/....glb" escolhe o nome
 			no = (load("res://" + partes[-1]) as PackedScene).instantiate()

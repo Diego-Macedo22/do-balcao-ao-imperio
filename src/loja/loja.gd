@@ -2042,6 +2042,8 @@ func _comendo_ja(k: int) -> void:
 	c.name = "Cliente%d" % _numero_cliente
 	add_child(c)
 	c.preparar(self, _numero_cliente, "normal", p, _rng)
+	if c.crianca:
+		Bebidas.tirar_alcool(p)
 	c.global_position = nascer
 	if not reservar_assento(c):
 		c.queue_free()
@@ -2708,6 +2710,8 @@ func _entrar(pedido: Pedido, tipo: String, fixo: Dictionary, critico := false, t
 	c.turma = turma
 	add_child(c)
 	c.preparar(self, _numero_cliente, tipo, pedido, _rng)
+	if c.crianca:
+		Bebidas.tirar_alcool(pedido, _rng)  # bebida com álcool, só adulto pede
 	# paciência menor quando o preço está alto
 	c.paciencia_max /= pow(Jogo.preco_mult, 1.2)
 	c.paciencia_max *= Charme.mult_paciencia(charme_estrelas()) * Ambiente.mult_paciencia(self)  # loja bonita: o cliente espera mais feliz

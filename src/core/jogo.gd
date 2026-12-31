@@ -878,7 +878,7 @@ func remanejar(d: Dictionary, cargo: String) -> bool:
 func receita_disponivel(id_receita: String) -> bool:
 	if nivel < int(Dados.ramo(ramo).get("cardapio", {}).get(id_receita, {}).get("nivel", 1)):
 		return false  # duplo, triplo e companhia chegam com o nível da casa
-	if bool(Dados.ramo(ramo).get("cardapio", {}).get(id_receita, {}).get("alcool", false)) and not Bebidas.alcool_liberado():
+	if Bebidas.receita_com_alcool(id_receita) and not Bebidas.alcool_liberado():
 		return false
 	if id_receita == EspecialDaCasa.ID and not EspecialDaCasa.a_venda():
 		return false  # acabou um ingrediente: hoje ninguém mais pede

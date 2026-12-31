@@ -228,6 +228,8 @@ func _juntar_praia() -> void:
 		mundo["receitas"][id] = q
 		r["cardapio"][id] = {"prato": id, "ingredientes": q["ingredientes"], "preco": q["preco"], "peso": q["peso"], "nivel": q.get("nivel", 1),
 			"estacao": q["estacao"], "cozinha": q["cozinha"], "tirar": q.get("tirar", []), "drink": q.get("drink", false), "alcool": q.get("alcool", false)}
+		if q.has("par_de"):  # a versão sem álcool de um drink: pesa pouco ao lado do par, e o que ele pesava sem ele (Bebidas.aplicar)
+			(r["cardapio"][id] as Dictionary).merge({"par_de": q["par_de"], "peso_com": q["peso"], "peso_so": q["peso_so"]})
 		r["chef"]["passos"][id] = q["passos"]
 		r["chef"]["lugares"][id] = q.get("lugares", {})
 
