@@ -92,6 +92,9 @@
 		"rival": {"cat": "mundo", "xp": 12, "cheio": 2},
 		"vigiar": {"cat": "mundo", "xp": 8, "cheio": 4},
 		"pegar_ladrao": {"cat": "mundo", "xp": 25, "cheio": 3},
+		"bigode_reagiu": {"cat": "mundo", "xp": 10, "cheio": 2},
+		"bigode_desfez": {"cat": "mundo", "xp": 12, "cheio": 2},
+		"bigode_golpe": {"cat": "mundo", "xp": 70, "cheio": 1},
 		"moradia": {"cat": "mundo", "xp": 500, "unico": true},
 
 		"conquista": {"cat": "conquista", "xp": 0},

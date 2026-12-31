@@ -271,10 +271,12 @@ static func _publicar(pc: TelaComputador, v: VBoxContainer) -> void:
 	var tipos := ["foto", "loja", "promo", "rival", "obrigado"]
 	if Negocio.atual().eh_varejo():
 		tipos = ["loja", "rival", "obrigado"]  # sem cozinha não tem prato
+	if RedeVaral.motivo("prova") == "":
+		tipos.push_front("prova")  # a câmera pegou o Seu Bigode no flagra
 	for t: String in tipos:
 		var falta := RedeVaral.motivo(t)
 		var b := AppKit.botao(c, Dados.t("soc_pub_" + t), func():
-			if t in ["loja", "obrigado"]:
+			if t in ["loja", "obrigado", "prova"]:
 				_vai(pc, t, {"estrelas": pc.loja.charme_estrelas() if pc.loja != null else 0.0})
 				return
 			compondo = t
@@ -290,7 +292,7 @@ static func _publicar(pc: TelaComputador, v: VBoxContainer) -> void:
 static func _vai(pc: TelaComputador, tipo: String, d: Dictionary) -> void:
 	compondo = ""
 	if not RedeVaral.publicar(tipo, d).is_empty():
-		Visuais.tocar("camera_troca" if tipo in ["foto", "loja"] else "pop_ui", -4.0)
+		Visuais.tocar("camera_troca" if tipo in ["foto", "loja", "prova"] else "pop_ui", -4.0)
 	await _de_novo(pc)
 	if is_instance_valid(pc) and is_instance_valid(pc._area):  # o seu post acabou de ser pendurado: mostra ele
 		for m in pc._area.find_children("Mural*", "ScrollContainer", true, false):

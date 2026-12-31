@@ -10,6 +10,14 @@ static func comandos(loja: Loja) -> Array:
 		{"id": "seg_arruaceiro", "cat": "npcs", "icone": "alerta", "nome": "lab_seg_arruaceiro", "fecha": true, "acao": func(): _aberta(loja); loja.seguranca.chamar_arruaceiro()},
 		{"id": "seg_bigode", "cat": "npcs", "icone": "alerta", "nome": "lab_seg_bigode", "fecha": true, "opcoes": func():
 			return (Bigode.cfg()["planos"] as Dictionary).keys().map(func(p): return [Dados.t("lab_seg_plano_" + str(p)), "alerta", func(): _aberta(loja); loja.seguranca.chamar_bigode(p)])},
+		{"id": "bg_ponta", "cat": "npcs", "icone": "alerta", "nome": "lab_bg_ponta", "fecha": true, "opcoes": func():
+			return (Bigode.cfg()["pontas"] as Dictionary).keys().map(func(p): return [str(p).capitalize(), "alerta", func(): _aberta(loja); loja.seguranca.chamar_ponta(p)])},
+		{"id": "bg_estrago", "cat": "npcs", "icone": "alerta", "nome": "lab_bg_estrago", "fecha": true, "opcoes": func():
+			return (Bigode.cfg()["estragos"] as Dictionary).keys().map(func(p): return [str(p).capitalize(), "alerta", func(): _aberta(loja); EstragoBigode.por(loja, p)])},
+		{"id": "bg_golpe", "cat": "npcs", "icone": "alerta", "nome": "lab_bg_golpe", "fecha": true, "opcoes": func():
+			return (Bigode.cfg()["golpes"] as Dictionary).keys().map(func(p): return [Dados.t("bg_g_%s_nome" % p), "alerta", func(): _aberta(loja); loja.seguranca.chamar_golpe(p)])},
+		{"id": "bg_fase", "cat": "npcs", "icone": "alerta", "nome": "lab_bg_fase", "opcoes": func():
+			return ["inimigo", "rival", "respeito"].map(func(f): return [Dados.t("lab_bg_fase_" + f), "certo", func(): Bigode.memoria()["respeito"] = int(Bigode.cfg()["respeito"].get(f, 0))])},
 		{"id": "seg_devolve", "cat": "npcs", "icone": "moeda", "nome": "lab_seg_devolve", "fecha": true, "acao": func():
 			_aberta(loja)
 			loja.seguranca.gente.append(Arrependido.entrar(loja, {"persona": "larica", "valor": 20.0, "coisa": Dados.t("seg_saque_lanche")}))},

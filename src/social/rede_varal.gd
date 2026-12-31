@@ -415,6 +415,9 @@ static func motivo(tipo: String) -> String:
 		"rival":
 			if not DiaEspecial.rival_aberto() or Projetos.socio_do_bigode():
 				return "soc_nao_rival"
+		"prova":  # a câmera filmou o Seu Bigode aprontando (hoje ou ontem)
+			if int(Bigode.memoria()["prova"]) <= 0 or Jogo.dia - int(Bigode.memoria()["prova"]) > 1:
+				return "soc_nao_prova"
 		"obrigado":
 			if (Jogo.registro.get("clientes", []) as Array).is_empty():
 				return "soc_nao_obrigado"
@@ -426,7 +429,7 @@ static func cansou(chave: String) -> bool:
 	return estado()["usou"].has(chave) and Jogo.dia - int(estado()["usou"][chave]) < int(regra("cansa_dias", 3))
 
 
-## `d`: foto {receita}, loja {estrelas}, promo {receita, desc}, rival {tom}, obrigado {}. Devolve o post ({} = não deu).
+## `d`: foto {receita}, loja {estrelas}, promo {receita, desc}, rival {tom}, obrigado {}, prova {}. Devolve o post ({} = não deu).
 static func publicar(tipo: String, d := {}) -> Dictionary:
 	if not ligado() or motivo(tipo) != "":
 		return {}
@@ -461,6 +464,15 @@ static func publicar(tipo: String, d := {}) -> Dictionary:
 			if not TONS.has(str(d.get("tom", ""))):
 				return {}
 			k = "m_rival_" + str(d["tom"])
+		"prova":  # o filme fala mais alto que o boato: acaba com ele e com a pose do autor
+			var m := Bigode.memoria()
+			m["prova"] = 0
+			m["boato_ate"] = 0
+			_ganhar(8.0)
+			_esquentar(0.1)
+			_reputar(0.02)
+			AgendaBigode.respeitar(1)
+			Progressao.ganhar("bigode_reagiu")
 		"obrigado":
 			var id := _quem_agradecer()
 			if id != "":

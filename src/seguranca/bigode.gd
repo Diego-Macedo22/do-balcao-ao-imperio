@@ -5,14 +5,19 @@ extends Intruso
 ##             uns dias vendendo a cópia (dá pra ir lá e trocar a receita: InteriorRival);
 ##   sabotar   puxa a tomada da câmera ou do alarme, leva uma caixa da calçada ou ensaboa o chão;
 ##   recrutar  oferece emprego pra alguém da equipe (quem está feliz bota ele pra correr);
-##   boato     na calçada, de megafone, espanta quem ia entrar.
+##   boato     na calçada, de megafone, espanta quem ia entrar;
+##   aprontar  deixa uma trapaça no lugar (EstragoBigode), a que combina com o ramo da loja.
 ## Só age quando ninguém está olhando. Puxar o bigode dele desmascara; daí é correr atrás, segurar ou acertar alguma coisa nele.
 ##
-## Memória (Jogo.extra "bigode"): planos {id: {tentou, deu}}, disfarces {id: {usou, pego}}, copias, vergonha (até que dia some), rancor.
+## Quando ele vem (e as aparições e os golpes, que não são deste arquivo) é com a AgendaBigode.
+##
+## Memória (Jogo.extra "bigode"): planos {id: {tentou, deu}}, disfarces {id: {usou, pego}}, copias, vergonha (até que dia não apronta),
+## rancor, respeito, e o que a AgendaBigode guarda.
 
 static var _cfg := {}
 
 var plano := ""
+var estrago := ""  # o que ele vai deixar no lugar (plano "aprontar")
 var disfarce := ""
 var descoberto := false
 var levando := {}  # o que ele conseguiu (vale quando virar a esquina)
@@ -23,6 +28,7 @@ var _roupa: Node3D
 var _escondido := false  # planta ou caixa: anda por baixo
 var _alvo: Node = null
 var _alvo_pos := Vector3.ZERO
+var _onde := {}  # EstragoBigode.lugar
 var _ouviram: Array = []
 var _megafone: Node3D
 var _caixa: Node3D
@@ -37,7 +43,9 @@ static func cfg() -> Dictionary:
 
 static func memoria() -> Dictionary:
 	var e := Jogo.extra("bigode")
-	e.merge({"planos": {}, "disfarces": {}, "copias": [], "vergonha": 0, "rancor": 0, "ultimo": 0, "boato_ate": 0})
+	e.merge({"planos": {}, "disfarces": {}, "copias": [], "vergonha": 0, "rancor": 0, "ultimo": 0, "boato_ate": 0, "respeito": 0, "rancor_dia": 0,
+		"hoje": {}, "hist": [], "vezes": {}, "ultima": 0, "ultima_trapaca": 0, "venceu": -1, "apanhou": -1, "panfletos": 0, "prova": 0,
+		"golpe": {}, "golpe_id": "", "golpe_ultimo": 0, "frustrados": 0, "trofeu": false})
 	return e
 
 
@@ -52,25 +60,35 @@ static func _conta_de(grupo: String, id: String, chaves: Array) -> Dictionary:
 
 # --- Quando ele vem -------------------------------------------------------------------------------
 
+## Já dá pra aprontar? (aparecer, ele aparece antes: AgendaBigode)
 static func anda_por_ai() -> bool:
-	var c := cfg()
-	return DiaEspecial.rival_aberto() and not Projetos.socio_do_bigode() and Jogo.dia >= int(c["dia_min"]) and Jogo.nivel >= int(c["nivel_min"])
+	return DiaEspecial.rival_aberto() and Jogo.dia >= int(AgendaBigode.num("trapaca_dia")) and not Escola.ainda_aprendendo()
 
 
+## A chance de ter trapaça hoje: cresce com os dias e com o rancor, cai depois de uma, com a loja protegida e com o respeito.
+## Pego, ele passa uns dias só espiando de longe. O sócio só "ajuda", de vez em quando.
 static func chance() -> float:
-	if not anda_por_ai() or Jogo.dia < int(memoria()["vergonha"]) or Jogo.dia - int(memoria()["ultimo"]) <= int(cfg()["folga_dias"]):
+	if not anda_por_ai() or Jogo.dia < int(memoria()["vergonha"]):
 		return 0.0
-	var c := cfg()
-	return clampf(float(c["base"]) + float(c["por_nivel"]) * (Jogo.nivel - int(c["nivel_min"])) + float(c["por_reputacao"]) * maxf(Jogo.reputacao - 3.0, 0.0)
-		+ float(c["por_rancor"]) * int(memoria()["rancor"]), 0.0, float(c["chance_max"])) * (1.0 - Seguranca.protecao() * 0.003)
+	var m := memoria()
+	var c := clampf(AgendaBigode.num("trapaca") + AgendaBigode.num("por_dia") * (Jogo.dia - AgendaBigode.num("trapaca_dia")) + AgendaBigode.num("por_rancor") * int(m["rancor"]),
+		0.0, AgendaBigode.num("trapaca_max"))
+	match AgendaBigode.fase():
+		"respeito": c *= AgendaBigode.num("respeito_tira")
+		"socio": c = 0.15
+	if int(m["ultima_trapaca"]) == Jogo.dia - 1:
+		c *= AgendaBigode.num("repete")
+	return c * (1.0 - Seguranca.protecao() * AgendaBigode.num("tira_protecao")) * Acesso.confusao
 
 
 ## O plano da vez: o que é possível agora, puxado pro que já deu certo e pra longe do que já deu vexame.
 static func escolher_plano(loja: Loja) -> String:
+	if Projetos.socio_do_bigode():
+		return "aprontar"  # agora ele "ajuda"
 	var urna := {}
 	var total := 0.0
 	for p: String in cfg()["planos"]:
-		if not _possivel(p, loja):
+		if not _possivel(p, loja) or (p != "aprontar" and AgendaBigode.recente("t:" + p, 3)):
 			continue
 		var m := _conta_de("planos", p, ["tentou", "deu"])
 		var peso := float(cfg()["planos"][p]["peso"]) + 1.5 * int(m["deu"]) - 0.9 * (int(m["tentou"]) - int(m["deu"]))
@@ -106,7 +124,7 @@ static func melhor_receita() -> String:
 
 
 static func escolher_disfarce(p: String) -> String:
-	var lista: Array = (cfg()["disfarces"] as Array).filter(func(d): return p in ["receita", "sabotar"] or not d in ["planta", "caixa"])
+	var lista: Array = (cfg()["disfarces"] as Array).filter(func(d): return p in ["receita", "sabotar", "aprontar"] or not d in ["planta", "caixa"])
 	lista.sort_custom(func(a, b): return _queimado(a) < _queimado(b))
 	return lista[randi() % mini(3, lista.size())]
 
@@ -128,25 +146,33 @@ static func mult_intervalo(loja: Loja) -> float:
 		m *= float(cfg()["copia"]["intervalo"])
 	if int(memoria()["boato_ate"]) >= Jogo.dia:
 		m *= float(cfg()["boato"]["resto"])
-	if loja.seguranca != null and loja.seguranca.gente.any(func(g): return is_instance_valid(g) and g is Bigode and g.estado == "boato"):
-		m *= float(cfg()["boato"]["intervalo"])
-	return m
+	if loja.seguranca != null:
+		for g in loja.seguranca.gente:
+			if not is_instance_valid(g):
+				continue
+			if g is Bigode and g.estado == "boato":
+				m *= float(cfg()["boato"]["intervalo"])
+			elif g is PontaBigode or g is GolpeBigode:
+				m *= g.mult()
+	return m * EstragoBigode.mult(loja)
 
 
 ## Você foi lá e trocou a receita dele (InteriorRival): a cópia sai do cardápio com vergonha.
 static func estragar_copias() -> Array:
 	var c := copias()
 	memoria()["copias"] = []
-	memoria()["rancor"] = mini(int(memoria()["rancor"]) + 1, 5)
+	AgendaBigode.irritar()
 	return c
 
 
 # --- Chegar ---------------------------------------------------------------------------------------
 
-static func entrar(p_loja: Loja, p_plano := "", p_disfarce := "") -> Bigode:
+static func entrar(p_loja: Loja, p_plano := "", p_disfarce := "", p_estrago := "") -> Bigode:
 	var b := Bigode.new()
 	b.name = "SeuBigode"
 	b.plano = p_plano if (cfg()["planos"] as Dictionary).has(p_plano) else escolher_plano(p_loja)
+	if b.plano == "aprontar":
+		b.estrago = p_estrago if (cfg()["estragos"] as Dictionary).has(p_estrago) else AgendaBigode.escolher_estrago(Jogo.ramo)
 	b.disfarce = p_disfarce if p_disfarce in cfg()["disfarces"] else escolher_disfarce(b.plano)
 	b._seg = p_loja.seguranca
 	p_loja.add_child(b)
@@ -155,8 +181,8 @@ static func entrar(p_loja: Loja, p_plano := "", p_disfarce := "") -> Bigode:
 	b.anda = float(cfg()["anda"])
 	b.corre = float(cfg()["corre"])
 	b.global_position = p_loja.nascer + Vector3([-6.0, 6.0].pick_random(), 0, 0)
-	var e := memoria()
-	e["ultimo"] = Jogo.dia
+	memoria()["ultima_trapaca"] = Jogo.dia
+	AgendaBigode.veio("e:" + b.estrago if b.estrago != "" else "t:" + b.plano)
 	var m := _conta_de("planos", b.plano, ["tentou", "deu"])
 	m["tentou"] = int(m["tentou"]) + 1
 	var d := _conta_de("disfarces", b.disfarce, ["usou", "pego"])
@@ -164,6 +190,8 @@ static func entrar(p_loja: Loja, p_plano := "", p_disfarce := "") -> Bigode:
 	if b.plano == "boato":
 		var p: Vector3 = p_loja.porta_entrada
 		b.ir(Vector3(p.x + [-2.4, 2.4].pick_random(), b.global_position.y, minf(p.z + 2.2, p_loja.nascer.z)))
+	elif b.estrago != "" and EstragoBigode.na_calcada(b.estrago):
+		b._ir_pro_alvo()  # o que ele quer está na porta: nem entra
 	else:
 		b.ir(p_loja.ponto_livre_perto(p_loja.porta_entrada + Vector3(0, 0, -1.6)))
 	return b
@@ -229,6 +257,11 @@ func _ir_pro_alvo() -> void:
 	mudar("indo")
 	_alvo = null
 	match plano:
+		"aprontar":
+			_onde = EstragoBigode.lugar(loja, estrago)
+			_alvo_pos = _onde["pos"]
+			ir(_onde["agir"])
+			return
 		"receita":
 			_alvo = loja.janela_entrega() if loja.janela_entrega() != null else loja.caixa
 		"recrutar":
@@ -258,7 +291,7 @@ func _agir(delta: float) -> void:
 	_conta -= delta
 	if _conta <= 0.0:
 		_conta = 2.2
-		falar(Dados.t("big_plano_%s_%d" % [plano, 1 + int(_feito / 2.2) % 3]), 2.1)
+		falar(Dados.t("bg_e_%s_faz" % estrago if estrago != "" else "big_plano_%s_%d" % [plano, 1 + int(_feito / 2.2) % 3]), 2.1)
 	_feito += delta
 	if _feito >= float(cfg()["tempo_agir"]):
 		_conseguiu()
@@ -274,6 +307,14 @@ func _conseguiu() -> void:
 			_sabotar()
 		"recrutar":
 			_recrutar()
+		"aprontar":
+			EstragoBigode.por(loja, estrago, _onde)
+			levando = {"tipo": "estrago", "coisa": estrago}
+			falar(Dados.t("big_fala_missao"), 2.4)
+	if _seg.gravando(global_position) and plano != "recrutar":
+		memoria()["prova"] = Jogo.dia  # a câmera filmou: dá pra pendurar no Varal
+		Eventos.avisar(Dados.t("bg_aviso_prova"), "bom")
+		_seg.piscar_cameras(global_position)
 	if not descoberto:
 		_sair_de_fininho()
 
@@ -471,6 +512,8 @@ func desmascarar(quem: String) -> void:
 	falar(Dados.t("big_fala_descoberto_%d" % (1 + randi() % 3)), 3.0, "surpreso")
 	Acontecimentos.registrar("bigode_desmascarado", {"disfarce": disfarce, "plano": plano, "quem": quem}, Acontecimentos.testemunhas(loja, global_position))
 	Progressao.ganhar("rival")
+	if estrago != "" and levando.is_empty() and quem == "jogador":
+		Eventos.avisar(Dados.t("bg_e_pego"), "bom")
 	_seg._aplaudir(global_position)
 	tonto = 0.7  # o susto dá uma chance de segurar
 	anda = float(cfg()["anda"])
@@ -494,8 +537,9 @@ func segurado(quem: String) -> void:
 	estado = "fugindo"
 	falar(Dados.t("big_fala_segurado_%d" % (1 + randi() % 3)), 3.4, "bravo")
 	var e := memoria()
-	e["vergonha"] = Jogo.dia + int(cfg()["vergonha_dias"])
-	e["rancor"] = mini(int(e["rancor"]) + 1, 5)
+	e["vergonha"] = Jogo.dia + 1 + int(cfg()["vergonha_dias"])
+	AgendaBigode.irritar()
+	AgendaBigode.respeitar(1)
 	if Jogo.rival.size() > 0:
 		Jogo.rival["prevenido"] = Jogo.dia + 1  # no bolso dele estava o plano de amanhã
 	Acontecimentos.registrar("bigode_pego", {"plano": plano, "quem": quem, "com_prova": tinha}, Acontecimentos.testemunhas(loja, global_position))
@@ -527,9 +571,9 @@ func _perder_o_que_leva() -> void:
 func apanhou(_item: Dictionary, _forca: float, quem: Node) -> void:
 	if not descoberto:
 		desmascarar("jogador" if quem is Jogador else "equipe")
-	else:
-		falar(Dados.t("big_fala_ai"), 2.0, "surpreso")
 	_perder_o_que_leva()
+	JeitoBigode.apanhou(self, quem)
+	memoria()["vergonha"] = maxi(int(memoria()["vergonha"]), Jogo.dia + int(cfg()["vergonha_dias"]))
 	tonto = maxf(tonto, 1.2)
 
 
@@ -539,6 +583,7 @@ func escapou() -> void:
 		return
 	var m := _conta_de("planos", plano, ["tentou", "deu"])
 	m["deu"] = int(m["deu"]) + 1
+	memoria()["venceu"] = Jogo.dia
 	match str(levando["tipo"]):
 		"receita":
 			var r := str(levando["receita"])
@@ -553,6 +598,8 @@ func escapou() -> void:
 			Acontecimentos.registrar("sabotagem", {"coisa": levando["coisa"]})
 		"sabotagem":
 			Acontecimentos.registrar("sabotagem", {"coisa": levando["coisa"]})
+		"estrago":
+			Acontecimentos.registrar("bigode_trapaca", {"coisa": levando["coisa"]})
 		"proposta":
 			Acontecimentos.registrar("bigode_proposta", {"nome": levando["nome"]})
 		"boato":

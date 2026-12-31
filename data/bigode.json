@@ -1,25 +1,428 @@
 {
-  "_doc": "O Seu Bigode em campo (src/seguranca/bigode.gd). Chance por dia = base + nível + reputação + rancor, vezes quanto a proteção assusta. O que deu certo ele repete; o que deu errado ele larga por um tempo.",
-  "dia_min": 6,
-  "nivel_min": 4,
-  "folga_dias": 3,
-  "vergonha_dias": 4,
-  "base": 0.12,
-  "por_nivel": 0.02,
-  "por_reputacao": 0.05,
+ "_doc": "Gerado por fontes_dados/bigode.py. O Seu Bigode: agenda (AgendaBigode), aparições (PontaBigode), trapaças (Bigode), o que ele deixa pra trás (EstragoBigode) e os grandes golpes (GolpeBigode).",
+ "anda": 1.35,
+ "corre": 3.35,
+ "tempo_agir": 6.0,
+ "vergonha_dias": 2,
+ "agenda": {
+  "dia_min": 2,
+  "ponta": 0.9,
+  "segunda_dia": 8,
+  "segunda": 0.3,
+  "horas": [
+   [
+    0.1,
+    0.32
+   ],
+   [
+    0.62,
+    0.84
+   ]
+  ],
+  "trapaca_dia": 3,
+  "trapaca": 0.24,
+  "por_dia": 0.016,
   "por_rancor": 0.03,
-  "chance_max": 0.5,
-  "anda": 1.35,
-  "corre": 3.35,
-  "tempo_agir": 6.0,
-  "planos": {
-    "receita": {"peso": 3.0, "dentro": true},
-    "sabotar": {"peso": 2.0, "dentro": true},
-    "recrutar": {"peso": 1.5, "dentro": true},
-    "boato": {"peso": 2.0, "dentro": false}
+  "trapaca_max": 0.6,
+  "repete": 0.55,
+  "hora_trapaca": [
+   0.36,
+   0.6
+  ],
+  "tira_protecao": 0.003,
+  "respeito_tira": 0.7,
+  "golpe_dia": 9,
+  "golpe_nivel": 4,
+  "golpe_folga": 6,
+  "golpe": 0.4,
+  "hora_golpe": [
+   0.3,
+   0.45
+  ],
+  "adia": 0.82,
+  "espera_longe": 0.2,
+  "lembra": 5
+ },
+ "respeito": {
+  "max": 12,
+  "rival": 4,
+  "respeito": 9,
+  "rancor_max": 5,
+  "rancor_passa": 4
+ },
+ "planos": {
+  "receita": {
+   "peso": 3.0,
+   "dentro": true
   },
-  "disfarces": ["turista", "vovo", "fiscal", "planta", "caixa"],
-  "copia": {"dias": 3, "intervalo": 1.1},
-  "boato": {"dura": 34, "raio": 6.0, "intervalo": 1.35, "resto": 1.08},
-  "recrutar": {"leal": 55, "tira": 12}
+  "sabotar": {
+   "peso": 1.5,
+   "dentro": true
+  },
+  "recrutar": {
+   "peso": 1.5,
+   "dentro": true
+  },
+  "boato": {
+   "peso": 2.0,
+   "dentro": false
+  },
+  "aprontar": {
+   "peso": 5.0,
+   "dentro": true
+  }
+ },
+ "disfarces": [
+  "turista",
+  "vovo",
+  "fiscal",
+  "planta",
+  "caixa"
+ ],
+ "copia": {
+  "dias": 3,
+  "intervalo": 1.1
+ },
+ "boato": {
+  "dura": 34,
+  "raio": 6.0,
+  "intervalo": 1.35,
+  "resto": 1.08
+ },
+ "recrutar": {
+  "leal": 55,
+  "tira": 12
+ },
+ "pontas": {
+  "provoca": {
+   "onde": "porta",
+   "dura": 13,
+   "aula": true
+  },
+  "binoculo": {
+   "onde": "janela",
+   "coisa": "binoculo",
+   "dura": 18,
+   "aula": true
+  },
+  "cardapio": {
+   "onde": "porta",
+   "coisa": "prancheta",
+   "dura": 17,
+   "aula": true
+  },
+  "placa": {
+   "onde": "vaivem",
+   "coisa": "placa",
+   "dura": 26,
+   "aula": true,
+   "mult": 1.05
+  },
+  "medir": {
+   "onde": "fachada",
+   "coisa": "trena",
+   "dura": 16,
+   "aula": true
+  },
+  "pipoca": {
+   "onde": "janela",
+   "coisa": "pipoca",
+   "dura": 20
+  },
+  "selfie": {
+   "onde": "porta",
+   "coisa": "celular",
+   "dura": 14
+  },
+  "contador": {
+   "onde": "porta",
+   "coisa": "prancheta",
+   "dura": 18
+  },
+  "violao": {
+   "onde": "vaivem",
+   "coisa": "violao",
+   "dura": 24
+  },
+  "freguesia": {
+   "onde": "dentro",
+   "dura": 20
+  },
+  "panfleto": {
+   "onde": "porta",
+   "coisa": "panfletos",
+   "dura": 13,
+   "deixa": "panfletos"
+  },
+  "saco": {
+   "onde": "janela",
+   "coisa": "saco",
+   "dura": 16,
+   "fases": [
+    "vergonha"
+   ]
+  },
+  "costas": {
+   "onde": "passa",
+   "coisa": "jornal",
+   "dura": 9,
+   "fases": [
+    "vergonha"
+   ]
+  },
+  "elogio": {
+   "onde": "dentro",
+   "dura": 18,
+   "fases": [
+    "rival",
+    "respeito"
+   ]
+  },
+  "coxinha": {
+   "onde": "porta",
+   "coisa": "marmita",
+   "dura": 16,
+   "fases": [
+    "respeito",
+    "socio"
+   ],
+   "agrada": 0.12
+  },
+  "socio_visita": {
+   "onde": "dentro",
+   "coisa": "prancheta",
+   "dura": 20,
+   "fases": [
+    "socio"
+   ],
+   "agrada": 0.1
+  },
+  "socio_placa": {
+   "onde": "vaivem",
+   "coisa": "placa",
+   "dura": 26,
+   "fases": [
+    "socio"
+   ],
+   "agrada": 0.06
+  },
+  "pista": {
+   "onde": "porta",
+   "coisa": "papel",
+   "dura": 12,
+   "fases": [
+    "-"
+   ],
+   "deixa": "papel"
+  },
+  "ensaio_toupeira": {
+   "onde": "fachada",
+   "coisa": "pa",
+   "dura": 18,
+   "fases": [
+    "-"
+   ]
+  },
+  "ensaio_barraca": {
+   "onde": "fachada",
+   "coisa": "tabuas",
+   "dura": 18,
+   "fases": [
+    "-"
+   ]
+  },
+  "ensaio_caixas": {
+   "onde": "vaivem",
+   "coisa": "presente",
+   "dura": 20,
+   "fases": [
+    "-"
+   ]
+  }
+ },
+ "estragos": {
+  "panfletos": {
+   "onde": "porta",
+   "toques": 2,
+   "mult": 1.05,
+   "som": "anotar"
+  },
+  "papel": {
+   "onde": "porta",
+   "toques": 1,
+   "mult": 1.0,
+   "som": "anotar",
+   "carta": true
+  },
+  "placa_fechado": {
+   "onde": "porta",
+   "toques": 2,
+   "mult": 1.18,
+   "som": "bola_quica"
+  },
+  "seta": {
+   "onde": "porta",
+   "toques": 2,
+   "mult": 1.08,
+   "som": "bola_quica",
+   "atrasa": 14
+  },
+  "rato": {
+   "onde": "chao",
+   "toques": 1,
+   "mult": 1.1,
+   "som": "interruptor",
+   "anda": 1.1
+  },
+  "sal_acucar": {
+   "onde": "balcao",
+   "toques": 2,
+   "mult": 1.1,
+   "som": "encaixe_perfeito"
+  },
+  "almofada": {
+   "onde": "movel",
+   "toques": 1,
+   "mult": 1.08,
+   "som": "puf"
+  },
+  "bolas_murchas": {
+   "onde": "movel",
+   "toques": 3,
+   "mult": 1.1,
+   "som": "bola_quica"
+  },
+  "cabos": {
+   "onde": "movel",
+   "toques": 3,
+   "mult": 1.1,
+   "som": "interruptor"
+  },
+  "parafuso": {
+   "onde": "balcao",
+   "toques": 2,
+   "mult": 1.08,
+   "som": "encaixe_perfeito"
+  },
+  "cartas": {
+   "onde": "movel",
+   "toques": 3,
+   "mult": 1.1,
+   "som": "anotar"
+  },
+  "araras": {
+   "onde": "movel",
+   "toques": 3,
+   "mult": 1.1,
+   "som": "cabide_arara"
+  },
+  "etiquetas": {
+   "onde": "balcao",
+   "toques": 3,
+   "mult": 1.1,
+   "som": "carimbo"
+  },
+  "panfletos_areia": {
+   "onde": "chao",
+   "toques": 3,
+   "mult": 1.1,
+   "som": "anotar"
+  },
+  "guarda_sol": {
+   "onde": "porta",
+   "toques": 2,
+   "mult": 1.1,
+   "som": "encaixe_perfeito"
+  },
+  "tintas": {
+   "onde": "balcao",
+   "toques": 2,
+   "mult": 1.1,
+   "som": "encaixe_perfeito"
+  }
+ },
+ "estrago_regra": {
+  "mult_max": 1.25,
+  "raio": 5.0,
+  "impaciencia": 0.06,
+  "ouvem": 3
+ },
+ "por_ramo": {
+  "lanchonete": [
+   "sal_acucar",
+   "almofada"
+  ],
+  "esportes": [
+   "bolas_murchas"
+  ],
+  "tecnologia": [
+   "cabos",
+   "parafuso"
+  ],
+  "geek": [
+   "cartas"
+  ],
+  "roupas": [
+   "araras"
+  ],
+  "correios": [
+   "etiquetas"
+  ],
+  "quiosque": [
+   "panfletos_areia",
+   "guarda_sol",
+   "sal_acucar"
+  ],
+  "salao": [
+   "tintas"
+  ]
+ },
+ "gerais": [
+  "placa_fechado",
+  "seta",
+  "rato"
+ ],
+ "golpes": {
+  "toupeira": {
+   "buracos": 4,
+   "acertos": 3,
+   "fora": 3.4,
+   "some": 1.1,
+   "dura": 75,
+   "mult": 1.12
+  },
+  "barraca": {
+   "dura": 90,
+   "mult": 1.3,
+   "pancadas": 3
+  },
+  "caixas": {
+   "quantas": 5,
+   "dura": 90,
+   "mult": 1.1
+  }
+ },
+ "premio": {
+  "reputacao": 0.04,
+  "agrada": 0.15
+ },
+ "conversas": {
+  "olheiro": 3,
+  "inimigo": 7,
+  "rival": 4,
+  "respeito": 3,
+  "socio": 3,
+  "vergonha": 2
+ },
+ "ditados": 8,
+ "falas_fase": {
+  "olheiro": 4,
+  "inimigo": 5,
+  "rival": 4,
+  "respeito": 4,
+  "socio": 4,
+  "vergonha": 3,
+  "venceu": 3,
+  "apanhou": 3
+ }
 }

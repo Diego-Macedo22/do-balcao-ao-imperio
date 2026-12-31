@@ -4,6 +4,7 @@ extends ObjetoLoja
 ## de lado e solta faísca até alguém consertar (interagir).
 
 const IDS := ["camera_seguranca", "alarme_loja", "antena_porta", "espelho_curvo", "cofre_loja"]
+const TROFEU := "bigode_ouro"  # não vende: é o prêmio de três golpes do Seu Bigode frustrados (JeitoBigode.premiar)
 const FERRO := Color("#4A4F5C")
 const BRANCO := Color("#F1EFEA")
 const VERMELHO := Color("#E0413A")
@@ -16,7 +17,7 @@ var _faisca := 1.0
 
 
 static func eh_daqui(id: String) -> bool:
-	return id in IDS
+	return id in IDS or id == TROFEU
 
 
 func montar(p_loja: Node, _categoria: String, id: String, p_tamanho: Vector3, opcoes: Dictionary = {}, _interagivel := true) -> ObjetoLoja:
@@ -203,6 +204,17 @@ static func desenho(id: String) -> Node3D:
 			_cil(r, 0.075, 0.04, Vector3(-0.06, 0.38, 0.285), _mat(Color("#D9C27A"), 0.3), Vector3(PI / 2, 0, 0))
 			for k in 3:
 				_caixa(r, Vector3(0.2, 0.022, 0.022), Vector3(0.12, 0.27, 0.3), _mat(Color("#D9C27A"), 0.3)).rotation.z = k * PI / 3.0
+		TROFEU:
+			_caixa(r, Vector3(0.7, 0.42, 0.04), Vector3(0, 0.21, -0.02), _mat(Color("#6B4326"), 0.7))
+			_caixa(r, Vector3(0.6, 0.32, 0.02), Vector3(0, 0.21, 0.005), _mat(Color("#7B3FA6"), 0.8))
+			for l: float in [-1.0, 1.0]:
+				var b := _por(r, _bola(0.1), Vector3(0.1 * l, 0.24, 0.03), _mat(Color("#F2C04A"), 0.25))
+				b.scale = Vector3(1.3, 0.5, 0.4)
+				b.rotation.z = -0.3 * l
+				var ponta := _por(r, _bola(0.05), Vector3(0.23 * l, 0.265, 0.03), _mat(Color("#F2C04A"), 0.25))
+				ponta.scale = Vector3(1.2, 0.7, 0.5)
+				ponta.rotation.z = 0.7 * l
+			_caixa(r, Vector3(0.24, 0.05, 0.01), Vector3(0, 0.1, 0.02), _mat(Color("#F2C04A"), 0.3))
 	return r
 
 

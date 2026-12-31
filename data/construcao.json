@@ -124,6 +124,7 @@
     }
   },
   "pecas": {
+    "bigode_ouro": {"movel": true, "grupo": "decoracao", "caixa": "p", "categoria": "decoracao", "script": "peca_seguranca", "visual_proprio": true, "interagivel": false, "bloqueia": false, "charme": 9, "tamanho": [0.7, 0.42, 0.08], "na_parede": true, "elevar": 1.55},
     "camera_seguranca": {"movel": true, "grupo": "seguranca", "preco": 180, "caixa": "p", "categoria": "decoracao", "script": "peca_seguranca", "visual_proprio": true, "interagivel": true, "bloqueia": false, "tamanho": [0.2, 0.3, 0.3], "na_parede": true, "elevar": 1.75},
     "alarme_loja": {"movel": true, "grupo": "seguranca", "preco": 220, "caixa": "p", "categoria": "decoracao", "script": "peca_seguranca", "visual_proprio": true, "interagivel": true, "bloqueia": false, "tamanho": [0.3, 0.34, 0.14], "na_parede": true, "elevar": 1.7},
     "antena_porta": {"movel": true, "grupo": "seguranca", "preco": 380, "caixa": "alta", "categoria": "decoracao", "script": "peca_seguranca", "visual_proprio": true, "interagivel": true, "bloqueia": false, "tamanho": [1.4, 1.25, 0.34]},

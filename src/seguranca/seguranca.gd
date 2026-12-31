@@ -5,6 +5,7 @@ extends Node3D
 ##
 ## Tentativas do dia = quanto a loja chama atenção (nível, ponto, valor à mostra) vezes o que a proteção deixa passar. Nada antes do
 ## dia_min, nunca durante a escola, e depois de um dia com furto vem folga. Números em data/seguranca.json.
+## O Seu Bigode tem agenda própria (AgendaBigode), da rede toda: aqui ele só entra em cena, na loja em que o jogador está.
 ##
 ## Estado (Jogo.extra "seguranca"): por unidade {dia, plano, ultimo, gravacoes}; fichas dos ladrões {persona: {vezes, pego, escapou, ate}}.
 
@@ -12,6 +13,7 @@ const PASSO := 0.25
 
 var loja: Loja
 var gente: Array = []  # intrusos na loja agora
+var estragos: Array = []  # o que o Seu Bigode deixou no lugar (EstragoBigode)
 var _t := 0.0
 var _gritou := false
 
@@ -102,7 +104,6 @@ func _planejar() -> void:
 	if Escola.ainda_aprendendo() or randf() >= Acesso.confusao:  # quem prefere sossego escolhe nas opções
 		return
 	_marcar_gente(u)
-	_marcar_bigode(u)
 
 
 func _marcar_gente(u: Dictionary) -> void:
@@ -165,18 +166,31 @@ func _process(delta: float) -> void:
 			_planejar()
 		if gente.is_empty():
 			_proximo_do_plano(u)
+		if gente.is_empty():
+			_cena_do_bigode()
 	elif Jogo.fase == "fechando":
 		for g in gente:  # fechou: quem ainda não aprontou desiste
 			if g is Ladrao and g.saque.is_empty() and not g.estado in ["saindo", "fugindo"]:
 				g._desistir()
 			elif g is Arruaceiro and g.estado in ["entrando", "indo", "aprontando"]:
 				g.sair(false)
+			elif g is PontaBigode or g is Bigode:
+				if not g.estado in ["saindo", "fugindo", "de_fininho"]:
+					g.sair(false)
+			elif g is GolpeBigode:
+				g.desfazer()
 
 
-## Dia sem ladrão marcado pode ser dia do Seu Bigode.
-func _marcar_bigode(u: Dictionary) -> void:
-	if (u["plano"] as Array).is_empty() and randf() < Bigode.chance():
-		(u["plano"] as Array).append({"tipo": "bigode", "quem": Bigode.escolher_plano(loja), "hora": randf_range(0.2, 0.75)})
+## A próxima cena da agenda dele, se já é hora. Com ladrão na loja ele espera a vez.
+func _cena_do_bigode() -> void:
+	var c := AgendaBigode.na_hora(loja.fracao_do_dia(), loja.voce_longe())
+	if c.is_empty():
+		return
+	AgendaBigode.feita(c)
+	match str(c["tipo"]):
+		"golpe": chamar_golpe(str(c["id"]))
+		"trapaca": chamar_bigode(str(c["id"]))
+		_: chamar_ponta(str(c["id"]))
 
 
 func _proximo_do_plano(u: Dictionary) -> void:
@@ -192,7 +206,7 @@ func _proximo_do_plano(u: Dictionary) -> void:
 		if str(p["tipo"]) == "ladrao":
 			chamar_ladrao(str(p["quem"]))
 		elif str(p["tipo"]) == "bigode":
-			chamar_bigode(str(p["quem"]))
+			continue  # save antigo: agora quem marca é a AgendaBigode
 		else:
 			chamar_arruaceiro()
 		return
@@ -220,10 +234,23 @@ func chamar_arruaceiro(persona := "") -> Arruaceiro:
 	return a
 
 
-func chamar_bigode(plano := "", disfarce := "") -> Bigode:
-	var b := Bigode.entrar(loja, plano, disfarce)
+## `plano`: um de bigode.json (vazio = ele escolhe). `estrago`: o que ele deixa, no plano "aprontar".
+func chamar_bigode(plano := "", disfarce := "", estrago := "") -> Bigode:
+	var b := Bigode.entrar(loja, plano, disfarce, estrago)
 	gente.append(b)
 	return b
+
+
+func chamar_ponta(id := "") -> PontaBigode:
+	var b := PontaBigode.entrar(loja, id)
+	gente.append(b)
+	return b
+
+
+func chamar_golpe(id := "") -> GolpeBigode:
+	var g := GolpeBigode.comecar(loja, id)
+	gente.append(g)
+	return g
 
 
 ## Fim do dia, viagem pra outra loja: ninguém fica pra trás e o que estava na mão de alguém volta pro chão.
@@ -232,6 +259,10 @@ func limpar() -> void:
 		if is_instance_valid(g) and g.has_method("desfazer"):
 			g.desfazer()
 	gente.clear()
+	for e in estragos:
+		if is_instance_valid(e):
+			e.desfazer()
+	estragos.clear()
 
 
 # --- Quem está olhando ----------------------------------------------------------------------------

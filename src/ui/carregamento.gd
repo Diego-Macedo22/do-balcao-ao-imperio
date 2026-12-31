@@ -333,6 +333,9 @@ func _olhar_em_volta(loja: Loja) -> void:
 			var v := ModelosPraia.peca(id)
 			v.scale = Vector3.ONE * 0.3
 			amostras.add_child(v)
+	var tralha := CoisasBigode.fazer("assinatura")  # o Seu Bigode chega com as coisas dele: o material já está pronto
+	tralha.scale = Vector3.ONE * 0.2
+	amostras.add_child(tralha)
 	if loja.drive != null and loja.drive.ativo():  # o primeiro carro não pode travar a tela
 		for id: String in CarroDrive.MODELOS:
 			if ResourceLoader.exists(CarroDrive.caminho(id)):

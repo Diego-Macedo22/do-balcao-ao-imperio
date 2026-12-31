@@ -20,6 +20,7 @@ func _aberta(ramo := "lanchonete", nivel := 8) -> Loja:
 	Jogo.dia = 10
 	Seguranca.aqui()["dia"] = Jogo.dia  # sem sorteio: quem entra é quem a prova chama
 	Seguranca.aqui()["plano"] = []
+	Bigode.memoria()["hoje"] = {"dia": Jogo.dia, "cenas": []}
 	return loja
 
 
@@ -350,7 +351,6 @@ func _plano_do_dia() -> void:
 	var n := 0
 	for k in 60:
 		Seguranca.aqui()["ultimo"] = 0
-		Bigode.memoria()["ultimo"] = 0
 		loja.seguranca._planejar()
 		n += (Seguranca.aqui()["plano"] as Array).size()
 	checar(n > 3 and n < 80, "visitas dosadas: %d em 60 dias seguidos sem folga" % n)

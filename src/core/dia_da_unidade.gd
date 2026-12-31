@@ -228,3 +228,4 @@ static func _fechar(ctx: Dictionary) -> void:
 		Imperio._fato(r, "rel_subiu", "bom", {"n": Jogo.nivel})
 	if (r["fatos"] as Array).is_empty():
 		Imperio._fato(r, "rel_tranquilo")
+	AgendaBigode.na_filial(r, ctx["rng"])
