@@ -278,6 +278,7 @@ func _distribuicao() -> void:
 	Jogo.dinheiro = 9999999.0
 	for n in range(1, 25):
 		Jogo.nivel = n
+		var subiu := 0
 		var pecas: Array = Jogo.layout.get("pecas", [])
 		for m: String in Dados.progressao["moveis"]:
 			if Dados.peca(m).get("script", "") != "" and Jogo.movel_liberado(m) and not Jogo.tem_peca(m):
@@ -288,7 +289,12 @@ func _distribuicao() -> void:
 		if Jogo.tem_peca("estacao_chef"):
 			Jogo.liberar_do_chef()
 		for i: String in Dados.progressao["ingredientes"]:
+			subiu = maxi(subiu, Jogo.nivel - n)
+			Jogo.nivel = n  # comprar rende XP, e com dinheiro infinito a casa subia de nível no meio da compra
 			Jogo.desbloquear("ingrediente", i)
+		if subiu > 0:
+			print("        (comprando tudo no %d ela subiria %d)" % [n, subiu])
+		Jogo.nivel = n
 		Jogo.liberar_acompanhamentos()
 		for r: String in Dados.ramo("lanchonete")["cardapio"]:
 			var abriu: bool = (Dados.ramo("lanchonete")["cardapio"][r]["ingredientes"] as Array).all(func(i): return Jogo.liberados.has(i)) and n >= int(Dados.ramo("lanchonete")["cardapio"][r].get("nivel", 1))
