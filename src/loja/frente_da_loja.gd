@@ -4,7 +4,7 @@ extends RefCounted
 ## estado da loja) e a placa de aberto/fechado. Entram sozinhas uma vez, também nas lojas de saves antigos; depois são do
 ## jogador: dá pra mover, trocar de modelo ou tirar no modo Obra.
 
-const PORTAS := {"tecnologia": "porta_moderna", "geek": "porta_moderna", "roupas": "porta_vidro", "esportes": "porta_vidro"}
+const PORTAS := {"tecnologia": "porta_moderna", "geek": "porta_moderna", "roupas": "porta_vidro", "esportes": "porta_vidro", "salao": "porta_vidro"}
 
 
 ## Com as peças já no lugar, antes de abrir os vãos (Paredes.abrir_casca).

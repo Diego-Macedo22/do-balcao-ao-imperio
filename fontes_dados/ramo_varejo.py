@@ -43,6 +43,7 @@ class Ramo:
     def __init__(self, id_, lotes, acabamento=None):
         self.acabamento = acabamento  # {componente: "tinta/pitaya"} dos móveis emprestados
         self.id, self.lotes = id_, lotes  # lotes: onde -> de quantos em quantos o fornecedor vende
+        self.pintura = self.piso = id_  # parede e chão de fábrica (parede_<id>, piso_<id>); ramo sem os próprios aponta pra outros
         self.T, self.P, self.M, self.niveis, self.textos = {}, {}, {}, {}, {}
         self.setores, self.fornecedores, self.perfis, self.marcas = {}, {}, {}, {}
 
@@ -176,7 +177,7 @@ class Ramo:
         self._escreve("layouts/%s.json" % self.id, "{\n%s\n}\n" % linhas({
             "_doc": "Loja do ramo %s (fontes_dados/%s.py). plantas: a loja já montada em cada tamanho; as filiais grandes nascem com a delas." % (self.id, self.id),
             "lote": {"x": L[0][0], "z": L[0][1]}, "rua": {"x": [-10.0, 10.0], "z": [7.2, 13.0], "nascer": [0, 0, 11.0]},
-            "pintura": self.id, "piso": self.id, "versao": 1, "pecas": plantas[0],
+            "pintura": self.pintura, "piso": self.piso, "versao": 1, "pecas": plantas[0],
             "ampliacoes": [{"lote": {"x": x, "z": z}, **e} for (x, z), e in zip(L, niveis.ampliacoes(self.id, ampliacoes))], "plantas": plantas}, "  "))
         for k, i in enumerate(IDIOMAS):
             self._escreve("textos/%s_%s.json" % (self.id, i), "{\n%s\n}\n" % linhas({c: v[k] for c, v in self.textos.items()}, "  "))

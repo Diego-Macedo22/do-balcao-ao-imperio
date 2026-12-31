@@ -13,14 +13,16 @@
       "mostra": ["maquina_brindes", "totem_quindim", "mesa_rpg"], "nomes": ["Toca do Dado", "Capa & Dragão", "Fase Secreta", "Clube do Gibi"]},
     "roupas": {"parede": ["madeira", "#E9D3C0"], "toldo": ["ondas", "#D9698A", "#FFF6F0"], "letreiro": "madeira", "placa": "#8A5A3C", "letra": "#FFF3E4", "marca": ["redondo", "ramo_roupas"], "luz": "#FFD9B0", "enfeite": "vasos",
       "mostra": ["manequim", "espelho_loja", "provador"], "nomes": ["Ateliê da Praça", "Linha & Botão", "Vista-se Bem", "Casa Cetim"]},
-    "correios": {"parede": ["madeira", "#F6EBD2"], "toldo": ["ondas", "#159A8C", "#FFF6E4"], "letreiro": "madeira", "placa": "#0E6F66", "letra": "#FFF3DC", "marca": ["redondo", "ramo_correios"], "luz": "#FFE2B0", "enfeite": "vasos", "mostra": ["pombo_ligeiro", "gaiola_postal", "estante_retirada"], "nomes": ["Pombo Ligeiro", "Chega Já Encomendas", "Carta & Cia", "Malote da Praça"]}
+    "correios": {"parede": ["madeira", "#F6EBD2"], "toldo": ["ondas", "#159A8C", "#FFF6E4"], "letreiro": "madeira", "placa": "#0E6F66", "letra": "#FFF3DC", "marca": ["redondo", "ramo_correios"], "luz": "#FFE2B0", "enfeite": "vasos", "mostra": ["pombo_ligeiro", "gaiola_postal", "estante_retirada"], "nomes": ["Pombo Ligeiro", "Chega Já Encomendas", "Carta & Cia", "Malote da Praça"]},
+    "salao": {"parede": ["reboco", "#F7D3B8"], "toldo": ["ondas", "#7A2A3F", "#FFF3E6"], "letreiro": "madeira", "placa": "#7A2A3F", "letra": "#FFE9C9", "marca": ["redondo", "ramo_salao"], "luz": "#FFD9B0", "enfeite": "vasos",
+      "mostra": ["cadeira_corte", "secador_capacete", "torre_esmaltes"], "nomes": ["Salão da Ivete", "Fio & Flor", "Tesoura de Ouro", "Cacho Feliz"]}
   },
   "paredes": ["reboco", "tijolo", "pastilha", "madeira", "chapa", "pedra"],
   "toldos": ["listrado", "reto", "ondas", "nenhum"],
   "letreiros": ["caixa", "luminoso", "neon", "madeira", "letras"],
   "formas": ["redondo", "escudo", "hexagono", "quadrado", "balao"],
   "enfeites": ["nenhum", "vasos", "cavalete", "bandeirinhas", "baloes"],
-  "icones": ["hamburguer", "prato_agua_de_coco", "chapeu_chef", "ramo_esportes", "ramo_tecnologia", "ramo_geek", "ramo_roupas", "ramo_correios", "estrela", "flor", "acao_fogao", "cafe", "acao_forno", "prato_pizza_calabresa", "setor_futebol", "setor_skate", "setor_consoles", "setor_computadores", "setor_figuras", "setor_mangas", "setor_tabuleiro", "setor_moda", "moeda", "donut", "pf", "lampada"],
+  "icones": ["hamburguer", "prato_agua_de_coco", "chapeu_chef", "ramo_esportes", "ramo_tecnologia", "ramo_geek", "ramo_roupas", "ramo_correios", "ramo_salao", "estrela", "flor", "acao_fogao", "cafe", "acao_forno", "prato_pizza_calabresa", "setor_futebol", "setor_skate", "setor_consoles", "setor_computadores", "setor_figuras", "setor_mangas", "setor_tabuleiro", "setor_moda", "moeda", "donut", "pf", "lampada"],
   "cores": ["#FFFFFF", "#F3E3C3", "#E9D3C0", "#F2C94C", "#FFC93C", "#F08A24", "#E4572E", "#C8402F", "#D9698A", "#B8328C", "#7A3A8C", "#6A4BD8", "#2F7FD6", "#1F4E8C", "#5BE7DF", "#35A0A0", "#3E8A5E", "#8BC46A", "#8A5A3C", "#4A4F5C", "#1D1B30"],
   "luzes": ["#FFC27A", "#FFFFFF", "#8FB8FF", "#FF9BE0", "#9BFFB0"]
 }

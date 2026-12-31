@@ -3,7 +3,7 @@ extends Node
 ## no meio não perde nada; todo ponto da rua é um lugar onde se cabe em pé.
 ## godot --headless --path . res://tests/teste_mundo_vivo.tscn -- [regras | rua | eventos | viagem | terrenos] [ramo]
 
-const RAMOS := ["lanchonete", "esportes", "tecnologia", "geek", "roupas"]
+const RAMOS := ["lanchonete", "esportes", "tecnologia", "geek", "roupas", "salao"]
 
 var ok := 0
 var falhas := 0

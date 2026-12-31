@@ -3,7 +3,7 @@ extends Node
 ## pronta), o guarda-roupa, a porta própria, a placa, paredes originais, piso por quadradinhos e ferramenta encostada.
 ## godot --headless --fixed-fps 60 res://tests/teste_ramos.tscn   (`-- <teste> [ramo]` roda só um)
 
-const RAMOS := ["roupas", "esportes", "geek", "tecnologia", "correios"]
+const RAMOS := ["roupas", "esportes", "geek", "tecnologia", "correios", "salao"]
 
 var _falhas := 0
 var _total := 0

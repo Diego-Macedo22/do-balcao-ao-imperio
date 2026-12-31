@@ -43,5 +43,14 @@
     "kit": ["gondola", "expositor_ganchos", "expositor_ganchos", "mapa_rotas"],
     "produtos": [["", 6]],
     "caminho": [{"id": "pacotes", "contador": "pacotes_despachados", "n": 5, "premio": 80}, {"id": "nivel", "nivel": 2, "premio": 120}, {"id": "pacotes_2", "contador": "pacotes_despachados", "n": 20, "premio": 150}, {"id": "equipe", "equipe": 1, "premio": 150}, {"id": "nivel_3", "nivel": 3, "premio": 250}]
+  },
+  "salao": {
+    "mentor": {"corpo": "mina", "chapeu": "sem", "ap": {"corpo": 1, "pele": "#A5694A", "cabelo": "#7A2A3F", "roupa": "colete", "avental_fora": true}},
+    "ver": ["caixa_registradora", "cadeira_corte", "lavatorio", "mesa_manicure", "estante_estoque"],
+    "moveis": [{"nome": "corte", "de": ["cadeira_corte"], "n": 1}, {"nome": "manicure", "de": ["mesa_manicure", "lavatorio"], "n": 1}, {"nome": "frascos", "de": ["prateleira_beleza"], "n": 1}, {"nome": "esmaltes", "de": ["torre_esmaltes"], "n": 1}],
+    "kit": ["cadeira_corte", "lavatorio", "mesa_manicure", "prateleira_beleza", "torre_esmaltes", "expositor_ganchos"],
+    "produtos": [["cabelo", 8], ["unhas", 6]],
+    "servico": "corte_cabelo",
+    "caminho": [{"id": "vendas", "contador": "vendas_varejo", "n": 8, "premio": 80}, {"id": "servicos", "contador": "servicos", "n": 5, "premio": 110}, {"id": "nivel", "nivel": 2, "premio": 120}, {"id": "setor", "setor": "bemestar", "premio": 150}, {"id": "equipe", "equipe": 1, "premio": 150}, {"id": "peca", "peca": ["maca_massagem", "estacao_tatuagem", "ofuro_spa"], "premio": 250}]
   }
 }

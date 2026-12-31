@@ -1,13 +1,18 @@
 class_name MiniTraco
 extends MiniOficina
 ## Seguir o risco sem escapar: fita do presente, corda da raquete, costura da barra, solda da placa, adesivo.
-## cfg: desenho ("laco", "raquete", "costura", "solda"), cor.
+## cfg: desenho ("laco", "raquete", "costura", "solda", "estrela", "ancora", "coracao", "folha", "flor"), cores ([fundo, tinta]),
+## tela ("braco" ou "unha": onde o desenho do salão é feito) e cheio (cor que preenche o desenho no fim).
 
 const DESENHOS := {
 	"laco": [[-0.17, 0.0], [0.17, 0.0], [0.17, -0.12], [0.0, -0.12], [0.0, 0.12], [0.0, 0.0], [0.06, -0.045], [0.10, 0.0], [0.0, 0.0], [-0.06, -0.045], [-0.10, 0.0], [0.0, 0.0]],
 	"costura": [[-0.21, 0.09], [-0.15, 0.08], [-0.07, 0.10], [0.0, 0.08], [0.08, 0.10], [0.15, 0.08], [0.21, 0.09]],
 	"solda": [[-0.13, -0.08], [-0.04, -0.08], [-0.04, 0.0], [0.05, 0.0], [0.05, 0.07], [0.13, 0.07]],
+	"ancora": [[0, -0.09], [0.016, -0.084], [0.022, -0.068], [0.01, -0.052], [0.042, -0.05], [0.042, -0.032], [0.01, -0.032], [0.01, 0.04], [0.034, 0.03], [0.046, 0.008], [0.036, 0.008], [0.058, -0.016], [0.078, 0.01], [0.066, 0.012], [0.048, 0.05], [0, 0.076], [-0.048, 0.05], [-0.066, 0.012], [-0.078, 0.01], [-0.058, -0.016], [-0.036, 0.008], [-0.046, 0.008], [-0.034, 0.03], [-0.01, 0.04], [-0.01, -0.032], [-0.042, -0.032], [-0.042, -0.05], [-0.01, -0.052], [-0.022, -0.068], [-0.016, -0.084], [0, -0.09]],
+	"folha": [[-0.105, 0.045], [-0.095, -0.005], [-0.060, -0.048], [-0.010, -0.068], [0.045, -0.066], [0.100, -0.050], [0.082, 0.000], [0.045, 0.040], [-0.005, 0.060], [-0.055, 0.060],
+		[-0.105, 0.045], [-0.040, 0.012], [0.040, -0.024]],
 }
+const ALTO := {"braco": 0.081, "unha": 0.031}  # altura da tela do salão em cima do tampo
 
 var _pts := PackedVector2Array()
 var _comp := 0.0
@@ -33,6 +38,8 @@ func comecar() -> void:
 				var l := 0.085 * sqrt(maxf(1.0 - pow(z / 0.14, 2.0), 0.05)) + 0.012
 				brutos.append_array([[-l, z], [l, z]] if k % 2 == 0 else [[l, z], [-l, z]])
 			_raquete()
+		"estrela", "coracao", "flor":
+			brutos = _contorno(des)
 		"laco":
 			_embrulho()
 		"costura":
@@ -47,7 +54,9 @@ func comecar() -> void:
 			add_child(Forma.caixa(Vector3(0.34, 0.012, 0.24), Color("#1F7A4D"), centro() + Vector3(0, -0.004, 0), 0.4))
 			for p in [[-0.13, -0.08], [0.13, 0.07], [-0.10, 0.05], [0.09, -0.06]]:
 				add_child(Forma.caixa(Vector3(0.05, 0.02, 0.04), Color("#2A2D33"), centro() + Vector3(p[0] - signf(p[0]) * -0.02, 0.008, p[1])))
-	var esc := float(cfg.get("escala", 1.25))
+	if cfg.has("tela"):
+		_tela()
+	var esc := float(cfg.get("escala", 1.2 if cfg.get("tela", "") == "braco" else (1.0 if cfg.has("tela") else 1.25)))
 	# pontos de 1 em 1 cm
 	for k in brutos.size() - 1:
 		var a := Vector2(brutos[k][0], brutos[k][1]) * esc
@@ -67,6 +76,50 @@ func comecar() -> void:
 	add_child(_rastro)
 	_anel = anel(0.024, 0.006, Color("#FFD23F"), 6)
 	add_child(_anel)
+
+
+## Desenhos que saem de conta: estrela, coração e a flor de quatro pétalas.
+static func _contorno(des: String) -> Array:
+	var r: Array = []
+	match des:
+		"estrela":
+			for k in 11:
+				var q := 0.084 if k % 2 == 0 else 0.038
+				r.append([sin(TAU * k / 10.0) * q, 0.006 - cos(TAU * k / 10.0) * q])
+		"coracao":
+			for k in 25:
+				var t := PI + TAU * k / 24.0
+				r.append([0.0053 * 16.0 * pow(sin(t), 3.0), -0.0048 * (13.0 * cos(t) - 5.0 * cos(2.0 * t) - 2.0 * cos(3.0 * t) - cos(4.0 * t)) - 0.008])
+		"flor":
+			for k in 41:
+				var t := TAU * k / 40.0
+				var q := 0.064 + 0.028 * cos(4.0 * t)
+				r.append([sin(t) * q, -cos(t) * q])
+	return r
+
+
+## O braço de boneco ou a unha gigante em que se desenha: nada de agulha, é caneta mágica.
+func _tela() -> void:
+	if cfg["tela"] == "braco":
+		var b := Forma.ajustar(Forma.peca("boneco_braco", cores()[0], Color("#64293F")), 0.74)
+		b.position = CENTRO + Vector3(0, 0.0, 0.0)
+		add_child(b)
+		return
+	var u := BonecoSalao.bolota(Vector3(0.150, 0.030, 0.130), cores()[0], CENTRO + Vector3(0, 0.0, 0.0), 0.75)
+	add_child(u)
+	add_child(BonecoSalao.bolota(Vector3(0.185, 0.020, 0.170), Color("#E9B58F"), CENTRO + Vector3(0, -0.006, 0.055), 0.2))
+
+
+## A cor que preenche o desenho pronto (estrela, coração, folha).
+func _encher() -> void:
+	var pol := _pts.slice(0, _pts.size() - 1)
+	if str(cfg.get("desenho", "")) == "folha":  # sem a nervura
+		pol = PackedVector2Array(DESENHOS["folha"].slice(0, 10).map(func(p): return Vector2(p[0], p[1]) * (1.2 if cfg.get("tela", "") == "braco" else 1.0)))
+	var mi := BonecoSalao.recorte(pol, 0.0004, Color(str(cfg["cheio"])))
+	mi.position = centro() + Vector3(0, 0.0012, 0)
+	mi.scale = Vector3(0.05, 1, 0.05)
+	add_child(mi)
+	mi.create_tween().tween_property(mi, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _raquete() -> void:
@@ -106,6 +159,8 @@ func plano() -> float:
 
 
 func centro() -> Vector3:
+	if cfg.has("tela"):
+		return CENTRO + Vector3(0, float(ALTO.get(cfg["tela"], 0.0)), 0)
 	return CENTRO + (Vector3(0, 0.092, 0) if str(cfg.get("desenho", "laco")) == "laco" else Vector3.ZERO)
 
 
@@ -161,6 +216,8 @@ func andar(delta: float) -> void:
 		var m := _soma / maxf(_med, 1.0)
 		if str(cfg.get("desenho", "laco")) == "laco":
 			_laco()
+		elif cfg.has("cheio"):
+			_encher()
 		fim(nota_de(1.0 - erros * 0.16 - maxf(m - 0.006, 0.0) * 28.0), 0.9)
 
 

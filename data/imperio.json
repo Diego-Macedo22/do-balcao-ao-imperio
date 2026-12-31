@@ -58,7 +58,10 @@
 		"roupa_mega": {"ramo": "roupas", "nivel": 13, "ampliacao": 2, "preco": 25500, "capital": 2000, "estoque": 20000, "setores": ["vestidos", "passos", "social", "casacos", "premium"], "dias": 3, "lugares": 124, "manutencao": 252, "luz": 108, "andar2": true, "atrai": 1.4, "equipe": 2, "pecas": []},
 		"cor_bairro": {"ramo": "correios", "nivel": 7, "ampliacao": 0, "preco": 6400, "capital": 900, "estoque": 900, "dias": 1, "lugares": 46, "manutencao": 48, "luz": 26, "pecas": []},
 		"cor_avenida": {"ramo": "correios", "nivel": 10, "ampliacao": 1, "preco": 13200, "capital": 1300, "estoque": 1600, "setores": ["cartoes"], "dias": 2, "lugares": 96, "manutencao": 96, "luz": 42, "atrai": 1.45, "pecas": []},
-		"cor_central": {"ramo": "correios", "nivel": 14, "ampliacao": 2, "preco": 23800, "capital": 2000, "estoque": 3200, "setores": ["cartoes", "presentes"], "dias": 3, "lugares": 170, "manutencao": 178, "luz": 76, "atrai": 2.0, "equipe": 2, "pecas": []}
+		"cor_central": {"ramo": "correios", "nivel": 14, "ampliacao": 2, "preco": 23800, "capital": 2000, "estoque": 3200, "setores": ["cartoes", "presentes"], "dias": 3, "lugares": 170, "manutencao": 178, "luz": 76, "atrai": 2.0, "equipe": 2, "pecas": []},
+		"sal_bairro": {"ramo": "salao", "nivel": 7, "ampliacao": 0, "preco": 5600, "capital": 900, "estoque": 2600, "dias": 1, "lugares": 46, "manutencao": 48, "luz": 34, "pecas": []},
+		"sal_avenida": {"ramo": "salao", "nivel": 10, "ampliacao": 1, "preco": 11900, "capital": 1300, "estoque": 4600, "setores": ["bemestar"], "dias": 2, "lugares": 78, "manutencao": 138, "luz": 62, "atrai": 1.2, "pecas": []},
+		"sal_spa": {"ramo": "salao", "nivel": 13, "ampliacao": 2, "preco": 23500, "capital": 2000, "estoque": 9500, "setores": ["bemestar", "estilo"], "dias": 3, "lugares": 120, "manutencao": 236, "luz": 112, "andar2": true, "atrai": 1.4, "equipe": 2, "pecas": []}
 	},
 	"pinturas": ["menta", "creme_cozy", "ceu", "pessego"],
 	"simulacao": {

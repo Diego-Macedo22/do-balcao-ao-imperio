@@ -32,7 +32,7 @@ func _ready() -> void:
 		await _cliente()
 	if args.is_empty() or args.has("banquetas"):
 		await _banquetas()
-	for ramo in ["esportes", "tecnologia", "geek", "roupas"]:
+	for ramo in ["esportes", "tecnologia", "geek", "roupas", "salao"]:
 		if args.has(ramo) or (args.is_empty() and Negocio.todos().has(ramo)):
 			await _servicos(ramo)
 	for a in [Jogo.caminho_save, Laboratorio.save]:
@@ -173,7 +173,7 @@ func _cliente() -> void:
 
 ## Quem vem à bancada espera sentado: um em cada banqueta, o terceiro em pé, e ninguém senta dentro de outro móvel.
 func _banquetas() -> void:
-	for ramo in ["esportes", "tecnologia", "geek", "roupas"]:
+	for ramo in ["esportes", "tecnologia", "geek", "roupas"]:  # no salão se espera na cadeira da estação: teste_salao
 		var l := await _loja(ramo)
 		Jogo.funcionarios.clear()
 		l.abrir_loja()
@@ -245,12 +245,13 @@ func _regras() -> void:
 
 ## Dias especiais, setor em alta e estações: o que destrava, quanto paga e o que chama gente.
 func _dias_especiais() -> void:
-	for ramo in ["esportes", "tecnologia", "geek", "roupas"]:
+	for ramo in ["esportes", "tecnologia", "geek", "roupas", "salao"]:
 		Jogo.novo_jogo("mina", false, ramo, {"preparo": "pronta"})
 		Jogo.nivel = 25
+		var minhas := _estacoes_do(ramo)  # o salão já nasce com três: tira pra ver a lista crescer
+		Jogo.layout["pecas"] = (Jogo.layout["pecas"] as Array).filter(func(p): return not minhas.has(p["id"]))
 		var so_bancada := Servicos.lista("encomenda") + Servicos.lista("cliente") + Servicos.lista("usado")
 		checar(so_bancada.all(func(i): return Servicos.estacao_de(i) == "bancada_servico"), ramo + ": sem estação montada, só o que a bancada faz")
-		var minhas := _estacoes_do(ramo)
 		checar(minhas.size() >= 4, "%s: pelo menos quatro estações (%s)" % [ramo, minhas])
 		for est: String in minhas:
 			(Jogo.layout["pecas"] as Array).append({"id": est, "pos": [0, 0, 0], "giro": 0})

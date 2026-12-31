@@ -1,6 +1,7 @@
 class_name MiniPintar
 extends MiniOficina
 ## Pintar por zonas: molha o pincel no pote e passa em cada parte da cor que a etiqueta dela pede. Cor trocada mancha.
+## base (modelo por baixo, no lugar dos dedos de caixa; precisa de `largura`) e macio (zonas arredondadas: unha, mecha, argila).
 ## cfg: desenho ("miniatura", "unhas", "mechas", "capacete") ou zonas ([[x, z, largura, fundo, cor (índice), altura]]), paleta ([cores]), base (cor do fundo).
 
 const DESENHOS := {
@@ -37,7 +38,12 @@ func comecar() -> void:
 	var zs: Array = cfg.get("zonas", d["zonas"])
 	var crua := Color(str(cfg.get("fundo", d["fundo"])))
 	var c := centro() + Vector3(0.06, 0, 0.02)
-	if d.get("dedos", false):  # a mão embaixo das unhas
+	var macio: bool = cfg.get("macio", false)
+	if cfg.has("base"):
+		var b := MontagemOficina.montar(cfg, true)
+		b.position += c
+		add_child(b)
+	elif d.get("dedos", false):  # a mão embaixo das unhas
 		add_child(Forma.caixa(Vector3(0.30, 0.03, 0.16), crua, c + Vector3(0, 0.012, 0.13), 0.2))
 		for z: Array in zs:
 			add_child(Forma.caixa(Vector3(0.062, 0.026, 0.20), crua, c + Vector3(z[0], 0.012, z[1] + 0.09), 0.2))
@@ -49,6 +55,11 @@ func comecar() -> void:
 		var m := StandardMaterial3D.new()
 		m.albedo_color = crua.lightened(0.25)
 		m.roughness = 0.6
+		if macio:
+			mi.mesh = BonecoSalao.bola_barata(0.5, 20)
+			mi.scale = Vector3(z[2], maxf(minf(z[2], z[3]) * 0.42, 0.014), z[3])
+			mi.position.y = z[5]
+			no.rotation.y = deg_to_rad(float(z[6])) if z.size() > 6 else 0.0
 		mi.material_override = m
 		no.add_child(mi)
 		var bola := marca(SphereMesh.new(), Color(str(pal[z[4]])), 6)

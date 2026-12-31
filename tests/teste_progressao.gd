@@ -319,7 +319,7 @@ func _por_ramo() -> void:
 		var total := 0
 		for n: int in setores:
 			total += (setores[n] as Array).size()
-		checar(total == (Mercadoria.dados()["setores"] as Dictionary).size() and (ramo == "correios" or setores.size() >= 5), "%s: os %d setores aparecem, em %d níveis" % [ramo, total, setores.size()])
+		checar(total == (Mercadoria.dados()["setores"] as Dictionary).size() and (ramo in ["correios", "salao"] or setores.size() >= 5), "%s: os %d setores aparecem, em %d níveis" % [ramo, total, setores.size()])
 		# o que a lista promete é o que a loja vende
 		Jogo.nivel = 6
 		for s: String in Mercadoria.dados()["setores"]:
@@ -458,7 +458,7 @@ func _lugares() -> void:
 
 
 func _varejo_e_correios() -> void:
-	for ramo in ["esportes", "tecnologia", "geek", "roupas", "correios"]:
+	for ramo in ["esportes", "tecnologia", "geek", "roupas", "correios", "salao"]:
 		_zerar(ramo)
 		var motor := Progressao.motor()
 		checar(motor == ("correios" if ramo == "correios" else "varejo") and Progressao.marco(5) != {}, "%s: motor %s, com marcos próprios" % [ramo, motor])

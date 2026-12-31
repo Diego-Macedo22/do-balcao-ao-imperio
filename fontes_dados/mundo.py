@@ -20,7 +20,7 @@ GENTE = {  # id: [nome, modelo] (fixo: usa o retrato do cliente fixo)
     "cabo_nunes": ["Cabo Nunes", "fixo"], "seu_otavio": ["Seu Otávio", "fixo"],
 }
 
-L, S, T, G, R, C = ["lanchonete"], ["esportes"], ["tecnologia"], ["geek"], ["roupas"], ["todos"]
+L, S, T, G, R, B, C = ["lanchonete"], ["esportes"], ["tecnologia"], ["geek"], ["roupas"], ["salao"], ["todos"]
 
 
 def p(dinheiro, xp, **mais):
@@ -149,6 +149,27 @@ MISSOES = [
      ("Na medida certa", "A perfect fit", "A la medida"),
      ("Roupa boa é roupa ajustada. Faz 2 serviços na bancada e eu trago o meu paletó.", "Good clothes are clothes that fit. Finish 2 jobs at the bench and I'll bring in my jacket.", "La buena ropa es la bien ajustada. Haz 2 servicios y te traigo mi saco."),
      ("Serviço de alfaiate! Meu paletó está em boas mãos.", "Tailor-grade work! My jacket is in good hands.", "¡Trabajo de sastre! Mi saco está en buenas manos.")),
+    # --- salão de beleza
+    ("penteado_festa", "servico", B, 1, "yara", dict(tipo="servico", meta=2), p(80, 35),
+     ("Penteado de festa", "Party hair", "Peinado de fiesta"),
+     ("A turma toda vai na festa e ninguém achou o pente! Faz 2 serviços no salão?", "The whole crew is going to the party and nobody can find a comb! Can you do 2 services at the salon?", "¡Todo el grupo va a la fiesta y nadie encuentra el peine! ¿Haces 2 servicios en el salón?"),
+     ("Agora a festa é que tem que ficar à altura!", "Now it's the party that has to keep up!", "¡Ahora la fiesta tiene que estar a la altura!")),
+    ("esmalte_da_vez", "vender", B, 1, "mel", dict(tipo="vender", setor="unhas", meta=3), p(70, 30),
+     ("A cor do momento", "Color of the moment", "El color del momento"),
+     ("Lá no estúdio só se fala de esmalte. Vende 3 produtos de unha pra gente?", "Nail polish is all anyone talks about at the studio. Can you sell us 3 nail products?", "En el estudio solo se habla de esmaltes. ¿Nos vendes 3 productos de uñas?"),
+     ("As fotos de mão ficaram lindas. As de rosto, nem tanto.", "The hand photos came out gorgeous. The face ones, not so much.", "Las fotos de manos quedaron lindas. Las de cara, no tanto.")),
+    ("creme_da_cida", "entrega", B, 1, "nina", dict(tipo="entrega", para="cida", coisa="creme"), p(60, 25),
+     ("Creme da Cida", "Cida's cream", "La crema de Cida"),
+     ("Comprei um creme de presente pra Cida e esqueci de entregar. Leva pra mim?", "I bought Cida a cream as a gift and forgot to deliver it. Can you take it?", "Le compré una crema de regalo a Cida y olvidé dársela. ¿Se la llevas?"),
+     ("Que cheirinho bom! Diz pra Nina que eu amei.", "It smells wonderful! Tell Nina I love it.", "¡Qué rico huele! Dile a Nina que me encantó.")),
+    ("antes_depois", "foto", B, 1, "bia", dict(tipo="foto", lugar="fonte"), p(60, 25),
+     ("Antes e depois", "Before and after", "Antes y después"),
+     ("Seu salão precisa de foto bonita na parede! Tira uma na fonte da rotatória?", "Your salon needs a pretty photo on the wall! Can you take one at the roundabout fountain?", "¡Tu salón necesita una foto bonita en la pared! ¿Sacas una en la fuente de la rotonda?"),
+     ("O cabelo da fonte está ótimo também.", "Even the fountain is having a good hair day.", "Hasta la fuente amaneció bien peinada.")),
+    ("dia_do_noivo", "servico", B, 3, "seu_otavio", dict(tipo="servico", meta=4), p(150, 55),
+     ("Dia do noivo", "Groom's day", "Día del novio"),
+     ("Meu neto casa sábado e os padrinhos parecem um espanador. Faz 4 serviços e salva essa foto?", "My grandson gets married Saturday and the groomsmen look like feather dusters. Do 4 services and save that photo?", "Mi nieto se casa el sábado y los padrinos parecen plumeros. ¿Haces 4 servicios y salvas esa foto?"),
+     ("Até eu fiquei com vontade de casar de novo!", "Now even I feel like getting married again!", "¡Hasta a mí me dieron ganas de casarme otra vez!")),
     # --- cidade (qualquer negócio)
     ("gato", "achar", C, 1, "nina", dict(tipo="achar", coisa="gato"), p(50, 25, movel="arranjo_flores"),
      ("Cadê o Pastel?", "Where's Dumpling?", "¿Dónde está Pastel?"),
@@ -280,7 +301,7 @@ T_ = {  # o resto dos textos: chave -> (pt, en, es)
     "obj_servico": ("Serviços na bancada: {n}/{m}", "Workbench jobs: {n}/{m}", "Servicios en el taller: {n}/{m}"), "obj_ajudar": ("Fale com {nome}", "Talk to {nome}", "Habla con {nome}"),
     "obj_pontos_panfleto": ("Deixe panfletos: {n}/{m}", "Drop off flyers: {n}/{m}", "Deja volantes: {n}/{m}"), "obj_pontos_placa": ("Deixe placas: {n}/{m}", "Place signs: {n}/{m}", "Deja señales: {n}/{m}"),
     "obj_pontos_cartaz": ("Cole cartazes: {n}/{m}", "Put up posters: {n}/{m}", "Pega carteles: {n}/{m}"), "obj_pontos_ronda": ("Passe nos pontos: {n}/{m}", "Check the spots: {n}/{m}", "Pasa por los puntos: {n}/{m}"),
-    "coisa_marmita": ("a marmita", "the lunch box", "la vianda"), "coisa_uniformes": ("os uniformes", "the jerseys", "los uniformes"), "coisa_fone": ("o fone", "the headphones", "los audífonos"),
+    "coisa_marmita": ("a marmita", "the lunch box", "la vianda"), "coisa_creme": ("o creme", "the cream", "la crema"), "coisa_uniformes": ("os uniformes", "the jerseys", "los uniformes"), "coisa_fone": ("o fone", "the headphones", "los audífonos"),
     "coisa_colecao": ("a coleção", "the collection", "la colección"), "coisa_vestido": ("o vestido", "the dress", "el vestido"), "coisa_remedio": ("o remédio", "the medicine", "el remedio"),
     "coisa_caderno": ("o caderno", "the notebook", "el cuaderno"), "coisa_bola": ("a bola", "the ball", "la pelota"), "coisa_gato": ("o gatinho", "the kitty", "el gatito"), "coisa_carteira": ("a carteira", "the wallet", "la billetera"),
     "achou": ("Achou! Agora leve de volta.", "Found it! Now take it back.", "¡Lo encontraste! Ahora llévalo de vuelta."), "ponto_ok": ("Mais um! {n}/{m}", "One more! {n}/{m}", "¡Uno más! {n}/{m}"),
@@ -349,7 +370,7 @@ def main():
         for i, v in T_.items():
             t["mv_" + i] = v[k]
         (DATA / f"textos/mundo_{lingua}.json").write_text(json.dumps(t, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(len(MISSOES), "missões;", {r: sum(m[2] == [r] for m in MISSOES) for r in ("lanchonete", "esportes", "tecnologia", "geek", "roupas", "todos")}, len(t), "textos")
+    print(len(MISSOES), "missões;", {r: sum(m[2] == [r] for m in MISSOES) for r in ("lanchonete", "esportes", "tecnologia", "geek", "roupas", "salao", "todos")}, len(t), "textos")
 
 
 if __name__ == "__main__":

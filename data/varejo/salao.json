@@ -1,0 +1,84 @@
+{
+  "_doc": "Salão de beleza (fontes_dados/salao.py): mesma forma de data/varejo/esportes.json. Marcas inventadas.",
+  "inicial": {"setores": ["cabelo", "unhas"], "verba": 1100, "vitrine": ["secador_ventania", "argola_gema", "roupao_domingo"]},
+  "grades": {
+    "unico": {"U": 1}
+  },
+  "marcas": {
+    "brisa": {"nome": "Brisa Capilar", "cor": "#6FAE95"},
+    "cachola": {"nome": "Cachola", "cor": "#E59E74"},
+    "vidrinho": {"nome": "Vidrinho", "cor": "#C8433B"},
+    "ninho": {"nome": "Ninho de Calma", "cor": "#A9D8C2"},
+    "sol_posto": {"nome": "Sol Posto", "cor": "#D9A441"},
+    "traco_fino": {"nome": "Traço Fino", "cor": "#7A2A3F"}
+  },
+  "setores": {
+    "cabelo": {"nivel": 7, "preco": 0, "cor": "#E59E74"},
+    "unhas": {"nivel": 7, "preco": 0, "cor": "#C8433B"},
+    "bemestar": {"nivel": 8, "preco": 350, "cor": "#6FAE95"},
+    "estilo": {"nivel": 12, "preco": 700, "cor": "#7A2A3F"}
+  },
+  "tipos": {
+    "frasco_xampu": {"onde": "frasco", "categoria": "beleza", "grade": "unico", "vol": 1, "cap": 5},
+    "pote_creme": {"onde": "frasco", "categoria": "beleza", "grade": "unico", "vol": 1, "cap": 5},
+    "oleo_capilar": {"onde": "frasco", "categoria": "beleza", "grade": "unico", "vol": 1, "cap": 6},
+    "caixa_tintura": {"onde": "frasco", "categoria": "beleza", "grade": "unico", "vol": 1, "cap": 6},
+    "secador_mao": {"onde": "frasco", "categoria": "aparelhos", "grade": "unico", "vol": 2, "cap": 2},
+    "vela_aroma": {"onde": "frasco", "categoria": "bem_estar", "grade": "unico", "vol": 1, "cap": 5},
+    "sais_banho": {"onde": "frasco", "categoria": "bem_estar", "grade": "unico", "vol": 1, "cap": 5},
+    "roupao_rolo": {"onde": "frasco", "categoria": "bem_estar", "grade": "unico", "vol": 2, "cap": 2},
+    "esmalte_vidro": {"onde": "esmalte", "categoria": "beleza", "grade": "unico", "vol": 1, "cap": 8},
+    "escova_cabelo": {"onde": "gancho", "categoria": "beleza", "grade": "unico", "vol": 1, "cap": 6},
+    "kit_pentes": {"onde": "gancho", "categoria": "beleza", "grade": "unico", "vol": 1, "cap": 6},
+    "kit_lixas": {"onde": "gancho", "categoria": "beleza", "grade": "unico", "vol": 1, "cap": 6},
+    "unhas_postica": {"onde": "gancho", "categoria": "beleza", "grade": "unico", "vol": 1, "cap": 6},
+    "presilhas": {"onde": "gancho", "categoria": "acessorios", "grade": "unico", "vol": 1, "cap": 6},
+    "mascara_sache": {"onde": "gancho", "categoria": "bem_estar", "grade": "unico", "vol": 1, "cap": 8},
+    "tatuagem_adesiva": {"onde": "gancho", "categoria": "acessorios", "grade": "unico", "vol": 1, "cap": 8},
+    "touca_cetim": {"onde": "gancho", "categoria": "acessorios", "grade": "unico", "vol": 1, "cap": 5},
+    "joia_argola": {"onde": "vidro", "categoria": "acessorios", "grade": "unico", "vol": 1, "cap": 4}
+  },
+  "produtos": {
+    "xampu_brisa": {"nome": "Xampu Brisa", "tipo": "frasco_xampu", "marca": "brisa", "setor": "cabelo", "nivel": 7, "qual": 1, "custo": 16, "preco": 28, "cores": [["#A9D8C2", "#FFF3E6"], ["#F4BE98", "#FFF3E6"]], "tags": ["limpa_leve"], "publico": "todos", "peso": 8, "lote": 5},
+    "xampu_cachos": {"nome": "Xampu Cacho Feliz", "tipo": "frasco_xampu", "marca": "cachola", "setor": "cabelo", "nivel": 7, "qual": 2, "custo": 23, "preco": 39, "cores": [["#E59E74", "#FFF3E6"], ["#8E5BA6", "#FFF3E6"]], "tags": ["pra_cachos", "cheirinho"], "publico": "todos", "peso": 6, "lote": 5},
+    "creme_ninho": {"nome": "Creme de Hidratar", "tipo": "pote_creme", "marca": "brisa", "setor": "cabelo", "nivel": 7, "qual": 1, "custo": 20, "preco": 34, "cores": [["#FFF3E6", "#6FAE95"], ["#F4BE98", "#7A2A3F"]], "tags": ["hidrata"], "publico": "todos", "peso": 7, "lote": 5},
+    "creme_nuvem": {"nome": "Creme Nuvem de Manteiga", "tipo": "pote_creme", "marca": "cachola", "setor": "cabelo", "nivel": 10, "qual": 3, "custo": 43, "preco": 69, "cores": [["#F0D9A8", "#D9A441"]], "tags": ["hidrata", "pra_cachos"], "publico": "adulto", "peso": 3, "lote": 5},
+    "oleo_tres_gotas": {"nome": "Óleo Três Gotas", "tipo": "oleo_capilar", "marca": "sol_posto", "setor": "cabelo", "nivel": 8, "qual": 2, "custo": 32, "preco": 52, "cores": [["#D9A441", "#33303A"], ["#B5713C", "#FFF3E6"]], "tags": ["brilha", "hidrata"], "publico": "adulto", "peso": 5, "lote": 5},
+    "tinta_vinho": {"nome": "Tinta Tom de Festa", "tipo": "caixa_tintura", "marca": "sol_posto", "setor": "cabelo", "nivel": 7, "qual": 1, "custo": 19, "preco": 32, "cores": [["#7A2A3F", "#FFF3E6"], ["#8A4F2E", "#FFF3E6"], ["#D9A441", "#FFF3E6"]], "tags": ["cor_viva"], "publico": "adulto", "peso": 5, "lote": 5},
+    "tinta_fantasia": {"nome": "Tinta Arco-Íris", "tipo": "caixa_tintura", "marca": "sol_posto", "setor": "cabelo", "nivel": 10, "qual": 2, "custo": 30, "preco": 48, "cores": [["#4FA39A", "#FFF3E6"], ["#8E5BA6", "#FFF3E6"], ["#5B7BD0", "#FFF3E6"]], "tags": ["cor_viva", "divertido"], "publico": "adulto", "peso": 4, "lote": 5},
+    "secador_ventania": {"nome": "Secador Ventania", "tipo": "secador_mao", "marca": "brisa", "setor": "cabelo", "nivel": 10, "qual": 2, "custo": 125, "preco": 189, "cores": [["#7A2A3F", "#33303A"], ["#A9D8C2", "#33303A"]], "tags": ["profissional", "seca_rapido"], "publico": "adulto", "peso": 3, "lote": 5},
+    "escova_macia": {"nome": "Escova Desfaz Nó", "tipo": "escova_cabelo", "marca": "brisa", "setor": "cabelo", "nivel": 7, "qual": 1, "custo": 17, "preco": 29, "cores": [["#F4BE98", "#33303A"], ["#A9D8C2", "#33303A"]], "tags": ["macio", "pratico"], "publico": "todos", "peso": 6, "lote": 6},
+    "pentes_dupla": {"nome": "Dupla de Pentes", "tipo": "kit_pentes", "marca": "cachola", "setor": "cabelo", "nivel": 7, "qual": 1, "custo": 10, "preco": 18, "cores": [["#D9A441", "#7A2A3F"]], "tags": ["pratico"], "publico": "todos", "peso": 5, "lote": 6},
+    "presilha_laco": {"nome": "Presilhas de Lacinho", "tipo": "presilhas", "marca": "cachola", "setor": "cabelo", "nivel": 7, "qual": 1, "custo": 9, "preco": 16, "cores": [["#7A2A3F", "#F4BE98"], ["#D9A441", "#A9D8C2"]], "tags": ["divertido"], "publico": "todos", "peso": 6, "lote": 6},
+    "esmalte_dia": {"nome": "Esmalte do Dia", "tipo": "esmalte_vidro", "marca": "vidrinho", "setor": "unhas", "nivel": 7, "qual": 1, "custo": 7, "preco": 12, "cores": [["#C8433B", "#33303A"], ["#E8896B", "#33303A"], ["#FFF3E6", "#33303A"]], "tags": ["cor_viva", "seca_rapido"], "publico": "todos", "peso": 9, "lote": 6},
+    "esmalte_noite": {"nome": "Esmalte de Vitrine", "tipo": "esmalte_vidro", "marca": "vidrinho", "setor": "unhas", "nivel": 7, "qual": 2, "custo": 11, "preco": 19, "cores": [["#7A2A3F", "#D9A441"], ["#3D6E8C", "#D9A441"], ["#4F9379", "#D9A441"]], "tags": ["cor_viva", "brilha"], "publico": "adulto", "peso": 7, "lote": 6},
+    "esmalte_glitter": {"nome": "Esmalte Chuva de Estrela", "tipo": "esmalte_vidro", "marca": "sol_posto", "setor": "unhas", "nivel": 10, "qual": 3, "custo": 20, "preco": 34, "cores": [["#D9A441", "#FFF3E6"], ["#8E5BA6", "#FFF3E6"]], "tags": ["brilha", "divertido"], "publico": "adulto", "peso": 4, "lote": 6},
+    "lixas_trio": {"nome": "Trio de Lixas", "tipo": "kit_lixas", "marca": "vidrinho", "setor": "unhas", "nivel": 7, "qual": 1, "custo": 8, "preco": 14, "cores": [["#F4BE98", "#A9D8C2"], ["#D9A441", "#7A2A3F"]], "tags": ["pratico"], "publico": "todos", "peso": 6, "lote": 6},
+    "unha_pronta": {"nome": "Unha Pronta", "tipo": "unhas_postica", "marca": "vidrinho", "setor": "unhas", "nivel": 8, "qual": 2, "custo": 21, "preco": 36, "cores": [["#C8433B", "#FFF3E6"], ["#A9D8C2", "#D9A441"]], "tags": ["pratico", "divertido"], "publico": "adulto", "peso": 5, "lote": 6},
+    "creme_maos": {"nome": "Creme Mão de Veludo", "tipo": "pote_creme", "marca": "ninho", "setor": "unhas", "nivel": 8, "qual": 2, "custo": 19, "preco": 32, "cores": [["#F4BE98", "#FFF3E6"]], "tags": ["hidrata", "cheirinho"], "publico": "todos", "peso": 5, "lote": 5},
+    "vela_folga": {"nome": "Vela Dia de Folga", "tipo": "vela_aroma", "marca": "ninho", "setor": "bemestar", "nivel": 8, "qual": 1, "custo": 23, "preco": 39, "cores": [["#A9D8C2", "#FFF3E6"], ["#F4BE98", "#7A2A3F"]], "tags": ["cheirinho", "relaxa"], "publico": "adulto", "peso": 6, "lote": 5},
+    "sais_mare": {"nome": "Sais Maré Mansa", "tipo": "sais_banho", "marca": "ninho", "setor": "bemestar", "nivel": 8, "qual": 1, "custo": 26, "preco": 42, "cores": [["#8FD3DE", "#FFF3E6"], ["#F4BE98", "#FFF3E6"]], "tags": ["relaxa", "cheirinho"], "publico": "adulto", "peso": 5, "lote": 5},
+    "mascara_panda": {"nome": "Máscara do Panda", "tipo": "mascara_sache", "marca": "ninho", "setor": "bemestar", "nivel": 8, "qual": 1, "custo": 9, "preco": 15, "cores": [["#A9D8C2", "#FFF3E6"], ["#F4BE98", "#FFF3E6"]], "tags": ["hidrata", "divertido"], "publico": "todos", "peso": 7, "lote": 6},
+    "oleo_massagem": {"nome": "Óleo de Massagem", "tipo": "oleo_capilar", "marca": "ninho", "setor": "bemestar", "nivel": 9, "qual": 2, "custo": 36, "preco": 58, "cores": [["#E8D9A8", "#A9D8C2"]], "tags": ["relaxa", "cheirinho"], "publico": "adulto", "peso": 4, "lote": 5},
+    "roupao_domingo": {"nome": "Roupão de Domingo", "tipo": "roupao_rolo", "marca": "ninho", "setor": "bemestar", "nivel": 11, "qual": 2, "custo": 98, "preco": 149, "cores": [["#FFF3E6", "#D9A441"], ["#A9D8C2", "#FFF3E6"]], "tags": ["macio", "relaxa"], "publico": "adulto", "peso": 3, "lote": 5},
+    "tattoo_folha": {"nome": "Tatuagem Adesiva: jardim", "tipo": "tatuagem_adesiva", "marca": "traco_fino", "setor": "estilo", "nivel": 12, "qual": 1, "custo": 8, "preco": 14, "cores": [["#4F9379", "#D9A441"], ["#7A2A3F", "#D9A441"]], "tags": ["divertido"], "publico": "todos", "peso": 6, "lote": 6},
+    "touca_sono": {"nome": "Touca Sono de Cacho", "tipo": "touca_cetim", "marca": "cachola", "setor": "estilo", "nivel": 12, "qual": 2, "custo": 27, "preco": 44, "cores": [["#7A2A3F", "#D9A441"], ["#3D6E8C", "#FFF3E6"]], "tags": ["pra_cachos", "macio"], "publico": "adulto", "peso": 4, "lote": 6},
+    "argola_sol": {"nome": "Argolinha Solzinho", "tipo": "joia_argola", "marca": "traco_fino", "setor": "estilo", "nivel": 12, "qual": 2, "custo": 55, "preco": 89, "cores": [["#D9A441", "#7A2A3F"], ["#C3C9CF", "#7A2A3F"]], "tags": ["brilha"], "publico": "adulto", "peso": 4, "lote": 3},
+    "argola_gema": {"nome": "Argolinha Gota de Gema", "tipo": "joia_argola", "marca": "traco_fino", "setor": "estilo", "nivel": 15, "qual": 3, "custo": 118, "preco": 179, "cores": [["#D9A441", "#33303A"]], "tags": ["brilha", "edicao_limitada"], "publico": "adulto", "peso": 2, "lote": 3}
+  },
+  "fornecedores": {
+    "distribuidora_brisa": {"nome": "Distribuidora Brisa", "nivel": 7, "prazo": 1, "mult": 1.0, "minimo": 0, "frete": 12, "pechincha": 0.1, "cor": "#6FAE95", "marcas": ["brisa", "cachola", "vidrinho", "ninho", "sol_posto", "traco_fino"]},
+    "beleza_ja": {"nome": "Beleza Já", "nivel": 7, "prazo": 0, "mult": 1.16, "minimo": 0, "frete": 22, "pechincha": 0.04, "cor": "#E59E74", "marcas": ["brisa", "cachola", "vidrinho", "ninho", "sol_posto", "traco_fino"]},
+    "atacado_cachos": {"nome": "Atacado dos Cachos", "nivel": 9, "prazo": 2, "mult": 0.84, "minimo": 400, "frete": 0, "pechincha": 0.06, "cor": "#7A2A3F", "marcas": ["brisa", "cachola", "vidrinho", "sol_posto"]},
+    "atelie_ouro": {"nome": "Ateliê Ouro & Calma", "nivel": 12, "prazo": 2, "mult": 0.92, "minimo": 300, "frete": 18, "pechincha": 0.1, "cor": "#D9A441", "marcas": ["ninho", "traco_fino", "sol_posto"]}
+  },
+  "perfis": {
+    "dia_de_beleza": {"peso": 5, "setores": {"cabelo": 4, "unhas": 4, "bemestar": 3}, "gosto": 1.8, "preco": 0.9, "ajuda": 0.35, "itens": 2.2, "paciencia": 80},
+    "cacheada": {"peso": 4, "setores": {"cabelo": 8, "estilo": 2}, "gosto": 2.2, "preco": 0.8, "ajuda": 0.3, "itens": 2.0, "paciencia": 75},
+    "pressa_do_almoco": {"peso": 4, "setores": {"unhas": 5, "cabelo": 3}, "gosto": 1.2, "preco": 1.2, "ajuda": 0.2, "itens": 1.5, "paciencia": 52},
+    "noiva_da_semana": {"peso": 2, "setores": {"cabelo": 3, "unhas": 4, "bemestar": 3, "estilo": 3}, "gosto": 2.6, "preco": 0.4, "ajuda": 0.7, "itens": 2.6, "paciencia": 70},
+    "mudou_de_vida": {"peso": 3, "setores": {"cabelo": 5, "estilo": 5}, "gosto": 2.0, "preco": 0.9, "ajuda": 0.45, "itens": 1.8, "paciencia": 70},
+    "so_paz": {"peso": 3, "setores": {"bemestar": 9, "cabelo": 1}, "gosto": 1.9, "preco": 0.7, "ajuda": 0.3, "itens": 1.7, "paciencia": 95}
+  },
+  "numeros": {"_doc": "ritmo: segundos entre fregueses na loja aberta. converte: chance de levar o que serviu sem ninguém atender; converte_ajuda: o que um vendedor excelente soma. liquida: desconto da banca de ofertas.", "ritmo": 13.0, "max_clientes": 12, "demanda": 0.75, "liquida": 0.3, "estoque_base": 40, "por_estante": 90, "elasticidade": 2.2, "converte": 0.52, "converte_ajuda": 0.3, "margem_min": 0.6, "margem_max": 1.6, "atende_base": 7, "atende_por_nota": 0.2, "caixa_base": 16, "caixa_por_nota": 0.45, "repoe_base": 14, "repoe_por_nota": 0.5, "guarda_base": 20, "guarda_por_nota": 0.7}
+}

@@ -119,7 +119,7 @@
    },
    "premio": {
     "dinheiro": 45,
-    "xp": 200
+    "xp": 20
    }
   },
   "receita_vo": {
@@ -135,7 +135,7 @@
    },
    "premio": {
     "dinheiro": 60,
-    "xp": 250,
+    "xp": 25,
     "figurinha": true
    }
   },
@@ -153,7 +153,7 @@
    },
    "premio": {
     "dinheiro": 70,
-    "xp": 300
+    "xp": 30
    }
   },
   "prato_limpo": {
@@ -169,7 +169,7 @@
    },
    "premio": {
     "dinheiro": 50,
-    "xp": 200
+    "xp": 20
    }
   },
   "lanche_perfeito": {
@@ -186,7 +186,7 @@
    },
    "premio": {
     "dinheiro": 80,
-    "xp": 350
+    "xp": 35
    }
   },
   "panfleto_combo": {
@@ -203,7 +203,7 @@
    },
    "premio": {
     "dinheiro": 55,
-    "xp": 250
+    "xp": 25
    }
   },
   "bola_perdida": {
@@ -219,7 +219,7 @@
    },
    "premio": {
     "dinheiro": 60,
-    "xp": 250,
+    "xp": 25,
     "figurinha": true
    }
   },
@@ -237,7 +237,7 @@
    },
    "premio": {
     "dinheiro": 60,
-    "xp": 250
+    "xp": 25
    }
   },
   "escolinha": {
@@ -254,7 +254,7 @@
    },
    "premio": {
     "dinheiro": 80,
-    "xp": 300
+    "xp": 30
    }
   },
   "corrida_bairro": {
@@ -271,7 +271,7 @@
    },
    "premio": {
     "dinheiro": 80,
-    "xp": 300
+    "xp": 30
    }
   },
   "treino_agil": {
@@ -287,7 +287,7 @@
    },
    "premio": {
     "dinheiro": 50,
-    "xp": 250
+    "xp": 25
    }
   },
   "rota_corrida": {
@@ -304,7 +304,7 @@
    },
    "premio": {
     "dinheiro": 60,
-    "xp": 250
+    "xp": 25
    }
   },
   "fone_salvador": {
@@ -321,7 +321,7 @@
    },
    "premio": {
     "dinheiro": 60,
-    "xp": 250
+    "xp": 25
    }
   },
   "senhas": {
@@ -337,7 +337,7 @@
    },
    "premio": {
     "dinheiro": 60,
-    "xp": 250,
+    "xp": 25,
     "figurinha": true
    }
   },
@@ -355,7 +355,7 @@
    },
    "premio": {
     "dinheiro": 80,
-    "xp": 300
+    "xp": 30
    }
   },
   "cabos_soltos": {
@@ -372,7 +372,7 @@
    },
    "premio": {
     "dinheiro": 65,
-    "xp": 250
+    "xp": 25
    }
   },
   "sinal_torre": {
@@ -388,7 +388,7 @@
    },
    "premio": {
     "dinheiro": 60,
-    "xp": 250
+    "xp": 25
    }
   },
   "conserto_urgente": {
@@ -404,7 +404,7 @@
    },
    "premio": {
     "dinheiro": 90,
-    "xp": 350
+    "xp": 35
    }
   },
   "caixa_colecao": {
@@ -421,7 +421,7 @@
    },
    "premio": {
     "dinheiro": 60,
-    "xp": 250
+    "xp": 25
    }
   },
   "ficha_mestre": {
@@ -437,7 +437,7 @@
    },
    "premio": {
     "dinheiro": 60,
-    "xp": 250,
+    "xp": 25,
     "figurinha": true
    }
   },
@@ -455,7 +455,7 @@
    },
    "premio": {
     "dinheiro": 75,
-    "xp": 300
+    "xp": 30
    }
   },
   "ensaio_palco": {
@@ -471,7 +471,7 @@
    },
    "premio": {
     "dinheiro": 50,
-    "xp": 250
+    "xp": 25
    }
   },
   "cartaz_torneio": {
@@ -488,7 +488,7 @@
    },
    "premio": {
     "dinheiro": 55,
-    "xp": 250
+    "xp": 25
    }
   },
   "vestido_festa": {
@@ -505,7 +505,7 @@
    },
    "premio": {
     "dinheiro": 60,
-    "xp": 250
+    "xp": 25
    }
   },
   "foto_catalogo": {
@@ -521,7 +521,7 @@
    },
    "premio": {
     "dinheiro": 60,
-    "xp": 250
+    "xp": 25
    }
   },
   "guarda_roupa_novo": {
@@ -538,7 +538,7 @@
    },
    "premio": {
     "dinheiro": 80,
-    "xp": 300
+    "xp": 30
    }
   },
   "camisetas_familia": {
@@ -555,7 +555,7 @@
    },
    "premio": {
     "dinheiro": 80,
-    "xp": 300
+    "xp": 30
    }
   },
   "passarela": {
@@ -571,7 +571,7 @@
    },
    "premio": {
     "dinheiro": 50,
-    "xp": 250
+    "xp": 25
    }
   },
   "ajuste_fino": {
@@ -587,7 +587,89 @@
    },
    "premio": {
     "dinheiro": 90,
-    "xp": 350
+    "xp": 35
+   }
+  },
+  "penteado_festa": {
+   "cat": "servico",
+   "ramos": [
+    "salao"
+   ],
+   "nivel": 1,
+   "quem": "yara",
+   "obj": {
+    "tipo": "servico",
+    "meta": 2
+   },
+   "premio": {
+    "dinheiro": 80,
+    "xp": 35
+   }
+  },
+  "esmalte_da_vez": {
+   "cat": "vender",
+   "ramos": [
+    "salao"
+   ],
+   "nivel": 1,
+   "quem": "mel",
+   "obj": {
+    "tipo": "vender",
+    "setor": "unhas",
+    "meta": 3
+   },
+   "premio": {
+    "dinheiro": 70,
+    "xp": 30
+   }
+  },
+  "creme_da_cida": {
+   "cat": "entrega",
+   "ramos": [
+    "salao"
+   ],
+   "nivel": 1,
+   "quem": "nina",
+   "obj": {
+    "tipo": "entrega",
+    "para": "cida",
+    "coisa": "creme"
+   },
+   "premio": {
+    "dinheiro": 60,
+    "xp": 25
+   }
+  },
+  "antes_depois": {
+   "cat": "foto",
+   "ramos": [
+    "salao"
+   ],
+   "nivel": 1,
+   "quem": "bia",
+   "obj": {
+    "tipo": "foto",
+    "lugar": "fonte"
+   },
+   "premio": {
+    "dinheiro": 60,
+    "xp": 25
+   }
+  },
+  "dia_do_noivo": {
+   "cat": "servico",
+   "ramos": [
+    "salao"
+   ],
+   "nivel": 3,
+   "quem": "seu_otavio",
+   "obj": {
+    "tipo": "servico",
+    "meta": 4
+   },
+   "premio": {
+    "dinheiro": 150,
+    "xp": 55
    }
   },
   "gato": {
@@ -603,7 +685,7 @@
    },
    "premio": {
     "dinheiro": 50,
-    "xp": 250,
+    "xp": 25,
     "movel": "arranjo_flores"
    }
   },
@@ -620,7 +702,7 @@
    },
    "premio": {
     "dinheiro": 70,
-    "xp": 250
+    "xp": 25
    }
   },
   "pneu_murcho": {
@@ -636,7 +718,7 @@
    },
    "premio": {
     "dinheiro": 40,
-    "xp": 200
+    "xp": 20
    }
   },
   "festa_rua": {
@@ -653,7 +735,7 @@
    },
    "premio": {
     "dinheiro": 50,
-    "xp": 250
+    "xp": 25
    }
   },
   "remedio": {
@@ -670,7 +752,7 @@
    },
    "premio": {
     "dinheiro": 50,
-    "xp": 250
+    "xp": 25
    }
   },
   "foto_fonte": {
@@ -686,7 +768,7 @@
    },
    "premio": {
     "dinheiro": 40,
-    "xp": 200
+    "xp": 20
    }
   },
   "foto_parque": {
@@ -702,7 +784,7 @@
    },
    "premio": {
     "dinheiro": 70,
-    "xp": 300
+    "xp": 30
    }
   },
   "foto_praia": {
@@ -718,7 +800,7 @@
    },
    "premio": {
     "dinheiro": 80,
-    "xp": 350,
+    "xp": 35,
     "figurinha": true
    }
   },
@@ -735,7 +817,7 @@
    },
    "premio": {
     "dinheiro": 110,
-    "xp": 400
+    "xp": 40
    }
   },
   "ronda": {
@@ -752,7 +834,7 @@
    },
    "premio": {
     "dinheiro": 75,
-    "xp": 350
+    "xp": 35
    }
   }
  },
@@ -770,7 +852,7 @@
    ],
    "premio": {
     "dinheiro": 30,
-    "xp": 150
+    "xp": 15
    }
   },
   "bem_feito": {
@@ -788,7 +870,7 @@
    ],
    "premio": {
     "dinheiro": 40,
-    "xp": 200
+    "xp": 20
    }
   },
   "limpar": {
@@ -804,7 +886,7 @@
    ],
    "premio": {
     "dinheiro": 25,
-    "xp": 100
+    "xp": 10
    }
   },
   "faturar": {
@@ -820,7 +902,7 @@
    ],
    "premio": {
     "dinheiro": 40,
-    "xp": 150
+    "xp": 15
    }
   },
   "missao": {
@@ -836,7 +918,7 @@
    ],
    "premio": {
     "dinheiro": 40,
-    "xp": 200
+    "xp": 20
    }
   },
   "figurinha": {
@@ -852,7 +934,7 @@
    ],
    "premio": {
     "dinheiro": 35,
-    "xp": 150
+    "xp": 15
    }
   },
   "perfeitos": {
@@ -870,7 +952,7 @@
    ],
    "premio": {
     "dinheiro": 40,
-    "xp": 200
+    "xp": 20
    }
   },
   "louca": {
@@ -888,7 +970,7 @@
    ],
    "premio": {
     "dinheiro": 30,
-    "xp": 150
+    "xp": 15
    }
   },
   "vender": {
@@ -904,7 +986,7 @@
    ],
    "premio": {
     "dinheiro": 40,
-    "xp": 150
+    "xp": 15
    }
   },
   "setor": {
@@ -922,7 +1004,7 @@
    ],
    "premio": {
     "dinheiro": 45,
-    "xp": 200
+    "xp": 20
    }
   },
   "servico": {
@@ -938,7 +1020,7 @@
    ],
    "premio": {
     "dinheiro": 45,
-    "xp": 200
+    "xp": 20
    }
   }
  },
@@ -956,7 +1038,7 @@
    ],
    "premio": {
     "dinheiro": 200,
-    "xp": 800
+    "xp": 80
    }
   },
   "sem_bem": {
@@ -974,7 +1056,7 @@
    ],
    "premio": {
     "dinheiro": 220,
-    "xp": 900
+    "xp": 90
    }
   },
   "sem_missoes": {
@@ -990,7 +1072,7 @@
    ],
    "premio": {
     "dinheiro": 250,
-    "xp": 1000
+    "xp": 100
    }
   },
   "sem_faturar": {
@@ -1006,7 +1088,7 @@
    ],
    "premio": {
     "dinheiro": 220,
-    "xp": 800
+    "xp": 80
    }
   }
  },
@@ -1020,7 +1102,7 @@
    ],
    "premio": {
     "dinheiro": 70,
-    "xp": 350
+    "xp": 35
    },
    "icone": "evento_excursao"
   },
@@ -1033,7 +1115,7 @@
    ],
    "premio": {
     "dinheiro": 60,
-    "xp": 400
+    "xp": 40
    },
    "icone": "evento_influenciador"
   },
@@ -1046,7 +1128,7 @@
    ],
    "premio": {
     "dinheiro": 50,
-    "xp": 300
+    "xp": 30
    },
    "icone": "evento_queda_luz"
   },
@@ -1059,7 +1141,7 @@
    ],
    "premio": {
     "dinheiro": 25,
-    "xp": 200
+    "xp": 20
    },
    "icone": "evento_moedas",
    "moeda": [
@@ -1077,7 +1159,7 @@
    ],
    "premio": {
     "dinheiro": 45,
-    "xp": 300
+    "xp": 30
    },
    "icone": "evento_cachorro"
   },
@@ -1090,7 +1172,7 @@
    ],
    "premio": {
     "dinheiro": 0,
-    "xp": 250
+    "xp": 25
    },
    "icone": "evento_feira",
    "desconto": 0.5
@@ -1104,7 +1186,7 @@
    ],
    "premio": {
     "dinheiro": 60,
-    "xp": 350
+    "xp": 35
    },
    "icone": "evento_relampago"
   },
@@ -1117,7 +1199,7 @@
    ],
    "premio": {
     "dinheiro": 60,
-    "xp": 350
+    "xp": 35
    },
    "icone": "evento_desafio"
   }
@@ -1134,7 +1216,7 @@
    ],
    "premio": {
     "dinheiro": 120,
-    "xp": 400,
+    "xp": 40,
     "movel": "quadro_paisagem"
    }
   },
@@ -1149,7 +1231,7 @@
    ],
    "premio": {
     "dinheiro": 200,
-    "xp": 600,
+    "xp": 60,
     "movel": "lanterna_pendente"
    }
   },
@@ -1164,7 +1246,7 @@
    ],
    "premio": {
     "dinheiro": 250,
-    "xp": 600,
+    "xp": 60,
     "movel": "aquario"
    }
   },
@@ -1179,7 +1261,7 @@
    ],
    "premio": {
     "dinheiro": 300,
-    "xp": 800,
+    "xp": 80,
     "movel": "fonte_salao"
    }
   }

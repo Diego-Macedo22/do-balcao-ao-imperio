@@ -209,8 +209,41 @@ def correios(t):
     return q
 
 
+def salao(t):
+    """Antes e depois: a escova desce, o cabelo arrepiado vira cacho e o espelho aplaude."""
+    q = Q('#F4BE98', '#7A2A3F')
+    for x in (30, 290):
+        for k in range(4):
+            q.c(x, 26 + k * 38, 7, '#FFF3E6' if (t + k) % 2 else '#D9A441')
+    q.r(88, 14, 144, 160, '#D9A441', 26)
+    q.r(96, 22, 128, 144, '#CFE6EC', 20)
+    f = min(t / 5, 1)
+    for s in (-1, 1):
+        for k in range(6):
+            y = 74 + k * 14
+            arrumado = k / 6 < f
+            o = 6 * math.sin(k * 1.7) if arrumado else (11 if k % 2 else -5)
+            q.c(160 + s * (34 + o * .6), y, 13 if arrumado else 9, '#A3542E' if arrumado else '#6E4630')
+    q.r(130, 128, 60, 40, '#7A2A3F', 12)
+    q.c(160, 84, 31, '#D9986C')
+    q.d.pieslice([(160 - 35) * K, (84 - 40) * K, (160 + 35) * K, (84 + 26) * K], 180, 360, fill='#A3542E' if t > 2 else '#6E4630')
+    for s in (-1, 1):
+        q.l([(160 + s * 17, 88), (160 + s * 11, 85 if t > 4 else 88), (160 + s * 6, 88)], '#3A2A2A', 2.6)
+        q.c(160 + s * 20, 98, 4.5, '#E8806A')
+    q.l([(151, 101), (160, 107 if t > 4 else 102), (169, 101)], '#9E3D3D', 3)
+    if t < 5:
+        y = 62 + t * 19
+        q.r(214, y - 7, 46, 14, '#7A2A3F', 6)
+        q.r(200, y - 11, 20, 22, '#FFF3E6', 5)
+    else:
+        for k in range(5):
+            a = k * 1.3 + t
+            q.c(160 + 84 * math.cos(a), 86 + 62 * math.sin(a), 4.5, '#FFE9A8')
+    return q
+
+
 if __name__ == '__main__':
-    for f in (lanchonete, esportes, tecnologia, geek, roupas, correios):
+    for f in (lanchonete, esportes, tecnologia, geek, roupas, correios, salao):
         folha = Image.new('RGB', (W * N, H))
         for t in range(N):
             folha.paste(f(t).pronto(), (W * t, 0))

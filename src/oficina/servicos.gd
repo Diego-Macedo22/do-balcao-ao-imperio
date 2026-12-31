@@ -159,6 +159,10 @@ static func _trocar(v: Variant, sorte: Dictionary) -> Variant:
 
 static func mini(passo: String) -> MiniOficina:
 	match passo:
+		"corte": return MiniCorte.new()
+		"lavar": return MiniLavar.new()
+		"modelar": return MiniModelar.new()
+		"joia": return MiniJoia.new()
 		"encher": return MiniEncher.new()
 		"parafusos": return MiniParafusos.new()
 		"pecas": return MiniPecas.new()

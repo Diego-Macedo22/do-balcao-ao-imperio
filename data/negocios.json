@@ -51,5 +51,14 @@
     "essenciais": ["atendente", "separador", "carteiro", "zelador"],
     "portes": ["cor_bairro", "cor_avenida", "cor_central"],
     "fora_grupos": ["cozinha"]
+  },
+  "salao": {
+    "motor": "varejo", "cor": "#C9785A", "nivel": 7, "icone": "ramo_salao",
+    "cargos": ["vendedor", "especialista", "caixa", "repositor", "estoquista", "zelador", "supervisor", "gerente", "vigia"],
+    "compra_por_tamanho": [6.0, 5.0],
+    "chance_servico": 0.6,
+    "essenciais": ["vendedor", "caixa", "repositor", "zelador"],
+    "portes": ["sal_bairro", "sal_avenida", "sal_spa"],
+    "fora_grupos": ["cozinha"]
   }
 }

@@ -357,7 +357,7 @@ func _altura_da_peca(o: ObjetoLoja) -> float:
 	return CORTE
 
 
-const DA_FRENTE := ["parede_frente_verga", "letreiro", "letreiro_esportes", "letreiro_tecnologia", "letreiro_geek", "letreiro_roupas"]  # em cima da porta da rua
+const DA_FRENTE := ["parede_frente_verga", "letreiro", "letreiro_esportes", "letreiro_tecnologia", "letreiro_geek", "letreiro_roupas", "letreiro_salao"]  # em cima da porta da rua
 
 
 ## A parede de fora que olha pra `fora` tapa a vista? Está do lado da câmera, ou o jogador saiu e está logo atrás dela.

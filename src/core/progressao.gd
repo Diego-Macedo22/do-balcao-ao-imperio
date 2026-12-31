@@ -256,12 +256,12 @@ static func motor(ramo := "") -> String:
 	return str(Dados.negocios.get(Jogo.ramo if ramo == "" else ramo, {}).get("motor", "restaurante"))
 
 
-## Metas do nível `n` pra esta casa: {precisa, metas: [[tipo, alvo]]} ({} = só XP).
+## Metas do nível `n` pra esta casa: {precisa, metas: [[tipo, alvo]]} ({} = só XP). Vale a lista do ramo (salão) antes da do motor.
 static func marco(n: int, ramo := "") -> Dictionary:
 	var m: Dictionary = cfg().get("marcos", {}).get(str(n), {})
 	if m.is_empty():
 		return {}
-	return {"precisa": int(m["precisa"]), "metas": m.get("todos", m.get(motor(ramo), []))}
+	return {"precisa": int(m["precisa"]), "metas": m.get("todos", m.get(Jogo.ramo if ramo == "" else ramo, m.get(motor(ramo), [])))}
 
 
 ## Quanto a casa já tem de uma meta.
