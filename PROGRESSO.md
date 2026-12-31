@@ -1,6 +1,6 @@
 # Progresso: Simulator Universe
 
-Última atualização: 30/12/2026, versão 0.17.0 (bebidas, duplos e triplos, Especial do Dia, o quiosque de Maravela e a pesca; na 0.16.0, cidade viva com trânsito, gente, bichos e praia; estacionamento e faixa do drive-thru construídos na Obra; na 0.15.0, drive-thru e grupos só do tamanho das mesas livres; na 0.14.0, grupos que esperam mesa, salão VIP, cozinheiro que pega o que você anotou, telas de passagem novas e visor do caixa; na 0.13.1, banqueta e provador novos da Duet; na 0.13.0, cada loja com começo, mentor e metas próprios, guarda-roupa, sua porta, janelas, piso por quadradinhos, TVs e ambiente; na 0.12.2, o que travou quem jogou pela primeira vez no celular; na 0.12.1, vó, tio e caixa de pizza da Duet; na 0.12.0, conversas com escolha no balcão e o resto da branch `practical-ptolemy`, ver `SISTEMAS_VIVOS.md`). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
+Última atualização: 31/12/2026, versão 0.18.0 ("Major Update 1": estações de serviço, salão de beleza, Correios com esteiras, quiosque completo, Seu Bigode de volta, areia, mar, desempenho e carregamento). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
 
 Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Só o primeiro dia foi visto num celular de verdade, na 0.10.1 (ver "Problemas conhecidos").
 
@@ -12,7 +12,10 @@ Menu → **Demo & Testes** → escolha o negócio (ou "Rede completa"). Dentro d
 |---|---|
 | Quiosque e pesca | Nível 4 no Império → compre o ponto na praia (computador ou placa) |
 | Deck e ala do bar do quiosque | Demo & Testes → Quiosque → computador → Móveis → Reforma |
-| Qualquer serviço ou minijogo da bancada | Mods → Minijogos |
+| Qualquer serviço ou minijogo da bancada e das estações | Mods → Minijogos |
+| Salão de beleza | Demo & Testes → Salão |
+| Areia e mar por qualidade | Opções → Gráficos, olhando pro mar |
+| Queima de fogos | 31/12 e 1/1 no relógio do aparelho, ou dia 15 do jogo, depois das 19h |
 | Cada etapa da pizza | Mods → Minijogos (dentro do restaurante) |
 | Freguês com conserto ou usado pra vender | Mods → Pessoas → Cliente da bancada |
 | Missão, evento, figurinha | Mods → Missões e eventos |
@@ -23,6 +26,62 @@ Menu → **Demo & Testes** → escolha o negócio (ou "Rede completa"). Dentro d
 | Começo da carreira | Menu → Novo jogo |
 
 O Demo & Testes grava em `user://laboratorio.json`, nunca no arquivo da carreira. Os comandos do Mod Menu conferem `Laboratorio.ativo()` na hora de executar, não só na hora de mostrar o botão.
+
+## Major Update 1 (0.18.0)
+
+Pedido do Diego de 31/12. Conferido no computador, no navegador (Chromium, placa por software) e por robôs que jogam. **Nada desta
+versão foi visto num iPhone ou Android de verdade ainda.**
+
+| Frente | O que entrou | Onde ler |
+|---|---|---|
+| Vassoura no celular | o toque não trava mais depois da vassourada; tombo de desenho animado pra freguês, equipe, bicho, móvel e trânsito, e tudo volta pro lugar | `src/arremesso/tombo.gd`, `teste_tombo` |
+| Desempenho, sombras, carregamento | orçamento de pixels por qualidade no celular, reflexo do céu e sombras estáveis, modelos prontos na exportação, download em pedaços guardados | `DESEMPENHO.md` |
+| Areia e mar | uma aparência por qualidade, da lisa à com ondas, pegadas e luz no fundo; o mar segue a cor do céu | `src/loja/praia.gd` |
+| Estações de serviço | 15 equipamentos, 43 serviços, 9 minijogos, 12 dias especiais e setor em alta em tecnologia, esportes, roupas e geek | `ESTACOES.md` |
+| Salão de beleza | ramo novo: 11 estações, 20 serviços, 4 minijogos só dele | `SALAO.md` |
+| Correios | esteiras que se ligam na Obra, mesa de triagem, etiqueta errada, enchimento, carga da van, devoluções, encomendas especiais e rastreio | `CORREIOS.md` |
+| Quiosque | sujeira de dentro separada do lixo da areia (catar e arremessar), copos e pia, drinks com e sem álcool, 4 petiscos, covo, garçom e bartender | `QUIOSQUE.md`, `BEBIDAS.md` |
+| Seu Bigode | volta quase todo dia, em qualquer ramo, com pontas, trapaças, golpes de três dias e reações do jogador | `SISTEMAS_VIVOS.md` |
+| Ícones | os que faltavam, fotografados dos modelos do jogo e com o contorno da família da Marin | `fontes_dados/adesivos.py` |
+| Surpresa | queima de fogos sobre o mar na virada do ano de verdade e a cada 15 dias do jogo | `src/vida/queima_fogos.gd` |
+
+### Estado de cada negócio
+
+| Negócio | Completo | Ainda raso ou faltando |
+|---|---|---|
+| Restaurante | o mais fundo de todos; nada novo nesta versão além do Bigode | cardápio de combos promocionais; receitas do cliente |
+| Quiosque | do estoque ao freguês na areia, bar, pesca, limpeza, equipe | cozinha maior, segundo ponto de praia, pesca em rio |
+| Correios | recebe, tria, embala, despacha, devolve, rastreia; esteiras e desviador | leitor automático de etiqueta e rotas com mais de uma van por vez |
+| Tecnologia | 5 estações, 14 serviços novos (diagnóstico, limpeza, montagem, micro conserto, teste de desempenho), usados | peças avulsas como estoque do conserto |
+| Esportes | 4 estações, modalidade da vez, liga | aluguel de equipamento; quadra de teste |
+| Roupas e luxo | 4 estações, looks, costura, estampa | vitrine que muda com a estação do ano; encomenda sob medida com prova no freguês |
+| Geek | 5 estações, campeonato, pintura, cartas | exposição com público na loja; concurso de cosplay com desfile |
+| Salão | 11 estações e 20 serviços, cabelo muda de cor de verdade | corte e penteado não aparecem no boneco; agenda com hora marcada |
+
+### Decisões desta versão
+
+- **Uma estação é um móvel.** Nada de sistema paralelo: compra, entrega, Obra, venda, save e nível são os de sempre. Ramo novo ganha estação só com dados.
+- **Um motor de minijogo por gesto, não por serviço.** O mesmo `pintar` faz unha, miniatura e capacete; o que muda é a cena, a ferramenta e a regra de acerto.
+- **O especialista contratado atende as estações**, com nota pior que a de um bom jogador.
+- **Álcool:** fictício, com opção de desligar e par sem álcool de cada drink. Requisitos de loja em `FUTURO.md`; nada de coleta de documento nem verificação de idade improvisada.
+- **Tatuagem, piercing e estética** são faz de conta em boneco, sem agulha, sangue ou instrução.
+- **Consequência do Bigode com teto** (25% no movimento) e nunca em dinheiro direto.
+
+### Problemas conhecidos desta versão
+
+- **FPS no iPhone 15 não foi medido depois das mudanças.** Roteiro de medida em `DESEMPENHO.md`.
+- A abertura no navegador ainda gasta a maior parte do tempo compilando shader.
+- O APK do GitHub continua parado por falta do segredo da chave (ver "Problemas conhecidos", abaixo).
+- Os preços das estações e do salão saíram de conta e de simulação, não de uma carreira longa jogada por gente.
+- Os ícones novos são provisórios até a Marin redesenhar.
+
+### Próximas prioridades
+
+1. Diego: medir o quiosque no iPhone nas quatro qualidades e contar o que ainda engasga.
+2. Acertar o que ele relatar de toque nos minijogos novos (foram feitos pro dedo, mas testados com ponteiro).
+3. Equilíbrio: jogar cada ramo do nível 1 ao 10 com as estações e rever preços.
+4. O que ficou "raso ou faltando" na tabela acima, começando por agenda do salão e vitrine de roupas.
+5. Segredo da chave do APK, quando ele quiser voltar ao Android.
 
 ## O que existe agora
 
