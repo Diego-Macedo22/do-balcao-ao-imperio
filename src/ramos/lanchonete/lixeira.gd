@@ -3,7 +3,7 @@ extends ObjetoLoja
 ## Lixeira da cozinha: carne queimada, carne sobrando e lanche errado vão pra cá.
 ## A tampa abre quando joga alguma coisa (no modelo da Marin, a peça "tampa" com pivô na dobradiça).
 
-const ACEITA := ["carne", "lanche", "fritas", "batata_palito", "bebida", "copo", "extra", "pizza", "asinhas", "pastel_cru", "embalagem"]
+const ACEITA := ["carne", "lanche", "fritas", "batata_palito", "bebida", "copo", "extra", "pizza", "asinhas", "pastel_cru", "embalagem", "lixo_praia"]
 
 var _tampa: Node3D
 var _pedal: Node3D
@@ -72,6 +72,7 @@ func interagir(j: Jogador) -> void:
 		return
 	if not str(j.segurando.get("tipo", "")) in ACEITA:
 		return
+	itens += maxi(LixoAreia.na_mao(j.segurando).size() - 1, 0)  # o punhado da praia enche mais
 	j.esvaziar_mao()
 	jogar_fora()
 
@@ -99,7 +100,7 @@ func _mostrar_saco() -> void:
 	add_child(_saco)
 	_saco.scale = Vector3.ONE * 0.2
 	create_tween().tween_property(_saco, "scale", Vector3.ONE * 0.55, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	Eventos.avisar(Dados.t("aviso_lixeira_cheia"))
+	Eventos.avisar(Dados.t("aviso_lixeira_cozinha_praia" if loja is LojaQuiosque else "aviso_lixeira_cheia"))
 
 
 ## Abre a tampa, cai lá dentro, fecha (jogador ou cozinheiro).

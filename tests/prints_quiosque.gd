@@ -62,6 +62,10 @@ func _ready() -> void:
 		await _minis(l)
 		get_tree().quit()
 		return
+	if "areia" in args:
+		await _areia(l as LojaQuiosque)
+		get_tree().quit()
+		return
 	for f in [["frente", Vector3(0.5, 2.2, 11.5), Vector3(0, 1.3, -1)], ["lado", Vector3(9.5, 3.2, 6.5), Vector3(-0.5, 0.6, 0.5)], ["cozinha", Vector3(-0.4, 1.9, 1.6), Vector3(0.8, 0.6, -3.2)],
 			["mar", Vector3(0.0, 1.8, -1.2), Vector3(0.6, 0.6, 9.0)], ["alto", Vector3(-7.0, 8.0, 10.0), Vector3(0.5, 0, 1.0)], ["equipe", Vector3(1.6, 1.5, -0.2), Vector3(0.4, 0.8, -3.4)]] + ([["praia", Vector3(-14, 5.5, 2.0), Vector3(-2, 0, 14.0)], ["orla", Vector3(0, 14, -26), Vector3(0, 0, 12)], ["pesca", Vector3(3.0, 1.9, 8.0), Vector3(8, 0.9, 16)], ["letreiro", Vector3(20, 2.0, -50), Vector3(22, 1.4, -30)], ["trapiche", Vector3(25, 3.2, 7), Vector3(31, 0.4, 26)], ["costao", Vector3(-42, 2.6, 10), Vector3(-48, 0.2, 22)]] if "cidade" in args else []):
 		if args.size() > 2 and args[-1] != "cidade" and not f[0] in args[-1]:
@@ -70,6 +74,69 @@ func _ready() -> void:
 		_cam.look_at(l.to_global(f[2]))
 		await _print(f[0])
 	get_tree().quit()
+
+
+## O lixo da areia, a lixeira de vazia a cheia, a mira da cesta, o contêiner, a bancada suja e a limpeza dela.
+func _areia(l: LojaQuiosque) -> void:
+	for k in 8:
+		l.areia.soltar(Vector3(-0.6 + 0.55 * (k % 4), 0, 4.6 + 0.7 * (k / 4)), LixoAreia.TIPOS[k])
+	var cesto := l.areia.lixeira_perto(Vector3.ZERO)
+	await _foto(l, "areia_lixo", Vector3(0.2, 1.5, 7.4), Vector3(0.4, 0.1, 4.6))
+	cesto.guardar(6)
+	await _foto(l, "areia_lixeira", Vector3(1.6, 1.7, 6.0), Vector3(1.6, 0.5, 4.2))
+	cesto.guardar(6)
+	await _esperar(0.5)
+	await _foto(l, "areia_cheia", Vector3(2.4, 1.5, 5.8), Vector3(1.6, 0.5, 4.2))
+	cesto.tirar_saco()
+	l.areia.coleta.receber_arremesso({"tipo": "saco_lixo"}, null)
+	l.areia.coleta.receber_arremesso({"tipo": "saco_lixo"}, null)
+	await _esperar(0.25)
+	await _foto(l, "areia_coleta", Vector3(-7.6, 1.8, 0.6), Vector3(-6.0, 0.5, -3.0))
+	for id: String in ["fogareiro_praia", "bar_praia"]:
+		(l.estacoes[id] as EstacaoChef).suja = 1.0
+	for f in l.funcionarios_nos:
+		f.visible = false
+	await _foto(l, "bancada_suja", Vector3(-1.8, 2.0, -1.2), Vector3(-1.8, 0.6, -3.6))
+	for f in l.funcionarios_nos:
+		f.visible = true
+	# a mira: do lado do jogador
+	var j := l.jogador
+	l.ui.visible = true
+	j.segurar({"tipo": "lixo_praia", "qual": "lixo_copo", "pilha": ["lixo_latinha", "lixo_coco"]})
+	j.global_position = cesto.global_position + Vector3(-1.2, 0.05, 6.2)
+	var v := cesto.global_position + Vector3(0, 0.8, 0) - j.camera.global_position
+	j.rotation.y = atan2(-v.x, -v.z)
+	j._pitch = -0.08
+	j.camera.rotation.x = -0.08
+	j.camera.current = true
+	await _esperar(0.3)
+	l.arremesso.apertar()
+	await _esperar(0.25)
+	await _print("cesta_aberta")
+	await _esperar(maxf(PI / 2.0 / LixeiraPraia.RITMO - l.arremesso._t, 0.0))
+	await _print("cesta_fechada")
+	l.arremesso.soltar()
+	await _esperar(1.25)
+	await _print("cesta_foi")
+	for id: String in ["fogareiro_praia", "bar_praia", "brasa_praia"]:
+		j.esvaziar_mao()
+		var e: EstacaoChef = l.estacoes[id] if l.estacoes.has(id) else l.colocar_peca({"id": id, "pos": [3.0, 0, -1.6]})
+		e.preparo = {}
+		e.suja = 1.0
+		e._passar_pano()
+		await _esperar(1.0)
+		var m: MiniLimparBancada = e.get_children().filter(func(n): return n is MiniLimparBancada)[0]
+		await _print("limpar_" + id)
+		m.queue_free()
+		l.fechar_tela()
+		await _esperar(0.4)
+
+
+func _foto(l: Loja, nome: String, de: Vector3, ate: Vector3) -> void:
+	_cam.current = true
+	_cam.global_position = l.to_global(de)
+	_cam.look_at(l.to_global(ate))
+	await _print(nome)
 
 
 ## Cada gesto novo aberto na estação, os quatro momentos da pesca, a limpeza e os pratos e copos prontos lado a lado.

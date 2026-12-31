@@ -45,7 +45,7 @@ static func contar(loja: Loja) -> Dictionary:
 			ocupa += o.tamanho.x * o.tamanho.z
 	var livre := 1.0 - ocupa / maxf(loja.retangulo_lote().get_area(), 1.0)
 	var r := {"decoracao": Charme.estrelas(loja.charme_pontos()) / 5.0, "luz": 0.25 + n["luz"], "conforto": n["conforto"], "diversao": n["diversao"],
-		"limpeza": 1.0 - 0.2 * loja.sujeiras.size(), "espaco": (livre - 0.35) / 0.3}
+		"limpeza": 1.0 - 0.2 * loja.sujeira_no_chao(), "espaco": (livre - 0.35) / 0.3}
 	for k in r:
 		r[k] = clampf(float(r[k]), 0.0, 1.0)
 	return r

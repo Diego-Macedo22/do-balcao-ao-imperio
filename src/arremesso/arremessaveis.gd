@@ -170,6 +170,8 @@ static func visual(item: Dictionary, da_mao: Array = []) -> Node3D:
 			var et := Visuais.modelo_ingrediente(str(item.get("ingrediente", "")), Vector3(0.12, 0.03, 0.12))
 			et.position.y = 0.22
 			raiz.add_child(et)
+		"lixo_praia":
+			raiz.add_child(LixoAreia.visual_na_mao([str(item.get("qual", "lixo_copo"))]))
 		"saco_lixo":
 			raiz.add_child(Ferramentas.modelo("saco_lixo"))
 		"bandeja":

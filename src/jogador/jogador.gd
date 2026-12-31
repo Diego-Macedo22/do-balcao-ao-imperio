@@ -442,6 +442,10 @@ func soltar_item() -> void:
 		_montar_visual_mao()
 		Eventos.mao_mudou.emit()
 		return
+	if segura("lixo_praia") and loja is LojaQuiosque:  # volta pra areia, um por um
+		for q in LixoAreia.na_mao(esvaziar_mao()):
+			(loja as LojaQuiosque).areia.soltar(global_position - global_basis.z * 0.8, str(q))
+		return
 	if segura("dinheiro"):
 		Eventos.avisar(Dados.t("aviso_leve_ao_caixa"))
 		return
@@ -455,7 +459,7 @@ func soltar_item() -> void:
 		Eventos.mao_mudou.emit()
 		return
 	if segura("saco_lixo"):
-		Eventos.avisar(Dados.t("aviso_saco_lixo"))
+		Eventos.avisar(Dados.t("aviso_saco_praia" if loja is LojaQuiosque else "aviso_saco_lixo"))
 		return
 	if segura("louca"):
 		Eventos.avisar(Dados.t("aviso_louca_pia"))
@@ -601,6 +605,12 @@ func _montar_visual_mao() -> void:
 			pastel.scale *= 0.8
 			pastel.position = Vector3(-0.14, -0.06, 0.0)
 			mao.add_child(pastel)
+		"lixo_praia":
+			var punhado := LixoAreia.visual_na_mao(LixoAreia.na_mao(segurando))
+			punhado.position = Vector3(-0.12, -0.08, 0.0)
+			mao.add_child(punhado)
+			punhado.scale = Vector3.ONE * 0.5
+			create_tween().tween_property(punhado, "scale", Vector3.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		"louca":
 			var pilha := Pia.visual_na_mao(int(segurando.get("n", 1)))
 			pilha.position = Vector3(0, -0.06, 0)

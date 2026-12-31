@@ -201,8 +201,40 @@ func _process(delta: float) -> void:
 	_cursor.visible = not _por_mouse
 	_cursor.position = mini.ponta + Vector3(0, 0.004, 0)
 	_desviar_da_receita(delta)
+	_gente_t -= delta
+	if _gente_t <= 0.0:
+		_gente_t = 0.2
+		_tirar_gente_da_frente()
 	mini.andar(delta)
 	_atualizar_cartao()
+
+
+const NA_FRENTE := 1.05  # m da câmera: chapéu de colega tapava a bancada
+var _gente_t := 0.0
+var _escondidos: Array = []
+
+
+## Colega ou freguês parado entre a câmera e a bancada some enquanto estiver ali.
+func _tirar_gente_da_frente() -> void:
+	if tela.loja == null or not is_instance_valid(tela.loja):
+		return
+	var c := _cam.global_position
+	for n: Node3D in tela.loja.funcionarios_nos + tela.loja.clientes:
+		if is_instance_valid(n) and n.is_inside_tree():
+			var perto := Vector2(n.global_position.x - c.x, n.global_position.z - c.z).length() < NA_FRENTE and absf(n.global_position.y - c.y) < 2.5
+			if perto and n.visible:
+				n.visible = false
+				_escondidos.append(n)
+			elif not perto and n in _escondidos:
+				n.visible = true
+				_escondidos.erase(n)
+
+
+func _devolver_gente() -> void:
+	for n in _escondidos:
+		if is_instance_valid(n):
+			n.visible = true
+	_escondidos.clear()
 
 
 ## A receita fica à esquerda e a dica em cima: a imagem anda pro meio do espaço que sobra, e abre
@@ -259,6 +291,7 @@ func sair() -> void:
 		return
 	_saindo = true
 	_devolver_avisos()
+	_devolver_gente()
 	if is_instance_valid(mini):
 		mini.largar()
 		mini.queue_free()
@@ -284,6 +317,7 @@ func sair() -> void:
 
 
 func _exit_tree() -> void:
+	_devolver_gente()
 	if not _saindo and is_instance_valid(mini):
 		_saindo = true
 		_devolver_avisos()

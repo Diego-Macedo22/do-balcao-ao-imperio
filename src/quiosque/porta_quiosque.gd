@@ -42,6 +42,20 @@ func _ready() -> void:
 	_escrever()
 
 
+## O saco cheio vai pra coleta, não pra areia.
+func acao(j: Jogador) -> String:
+	return "!" + Dados.t("aviso_saco_praia") if j.segura("saco_lixo") else super(j)
+
+
+func interagir(j: Jogador) -> void:
+	if not j.segura("saco_lixo"):
+		super(j)
+
+
+func arremessar_saco(de: Vector3) -> void:
+	loja.jogar_saco(de)
+
+
 func _escrever() -> void:
 	for i in 2:  # frente (vista de quem chega da praia) e verso
 		var on := i == 0

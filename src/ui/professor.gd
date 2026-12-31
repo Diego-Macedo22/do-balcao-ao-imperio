@@ -183,7 +183,7 @@ func _depois_de_servir() -> Dictionary:
 		if not _sujou:
 			_sujou = true
 			if loja.sujeiras.is_empty():
-				loja.criar_sujeira()
+				loja.derrubar_migalhas()
 		var chao := loja.sujeiras.filter(func(s): return is_instance_valid(s) and not s.eh_mancha())
 		if not chao.is_empty():
 			if j.segura("vassoura"):

@@ -83,6 +83,12 @@ func _physics_process(delta: float) -> void:
 		if falta.length() > 0.05 and v.length() > 0.5:
 			var novo := v.lerp(falta.normalized() * v.length(), minf(1.0, (9.0 if alvo.is_in_group(Arremessaveis.GENTE) else 5.0) * delta))
 			linear_velocity = Vector3(novo.x, linear_velocity.y, novo.z)
+	if alvo == null and bool(_cfg.get("cesta", false)) and linear_velocity.y < 0.0:  # sem mira travada também vale: entrou, entrou
+		for c: LixeiraPraia in get_tree().get_nodes_in_group(LixeiraPraia.GRUPO):
+			if c.passou_na_boca(_antes, agora) and c.aceita_arremesso(item):
+				alvo = c
+				_encaixar(c.ponto_de_encaixe(item))
+				return
 	if _livre <= 0.0 and linear_velocity.length() > 1.6:
 		var g := _gente_no_caminho(_antes, agora)
 		if g != null:
@@ -186,19 +192,25 @@ func _cair() -> void:
 			Efeitos.rajada(loja, p + Vector3(0, 0.1, 0), Color("#8A4B2A"), 18, 0.06, 2.2)
 			Visuais.tocar_em("ingrediente_agua", p, -2.0)
 			if dentro:
-				Pancada.sujar(loja, p, "mancha" if Ferramentas.tem("spray_limpeza") else "sujeira")
+				loja.sujar(p, "mancha" if Ferramentas.tem("spray_limpeza") else "sujeira")
 			terminou.emit("derramou")
 		"quebra":
 			Efeitos.rajada(loja, p + Vector3(0, 0.1, 0), Color("#F4F1EA"), 20, 0.07, 2.8)
 			Visuais.tocar_em("caramelo_quebra", p, 0.0)
 			if dentro:
-				Pancada.sujar(loja, p, "sujeira")
+				loja.sujar(p)
 			terminou.emit("quebrou")
+		"areia":  # errou a lixeira da praia: volta a ser lixo no chão
+			if loja is LojaQuiosque:
+				(loja as LojaQuiosque).areia.soltar(p, str(item.get("qual", "")))
+			else:
+				ItemSolto.largar(loja, item, _soltar_visual(), p, rotation.y)
+			terminou.emit("caiu")
 		"caixa":  # a do fornecedor volta a ser caixa de entrega: nada se perde
 			loja.entregas.criar_caixa(Entregas.PREFIXO_MERC + str(item.get("id", "")), p + Vector3(0, 0.4, 0), Vector3.ZERO)
 			terminou.emit("caiu")
 		_:
-			if str(item.get("tipo", "")) == "saco_lixo" and not dentro:
+			if str(item.get("tipo", "")) == "saco_lixo" and loja.saco_foi_embora(p):
 				Eventos.avisar(Dados.t("aviso_lixo_fora"), "bom")
 				Efeitos.poeira(loja, p)
 			else:

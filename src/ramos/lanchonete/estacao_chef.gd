@@ -24,6 +24,7 @@ var montagem: Array:  # o que já entrou no prato (o PainelReceita lê)
 		return preparo.get("montagem", [])
 var cozinheiro: Funcionario = null  # contratado fazendo um prato aqui
 var em_uso := false  # a TelaChef está aberta: quem desenha é o minijogo
+var suja := 0.0: set = _sujou  # 0..1, resto de preparo no tampo (LojaQuiosque.usou_estacao); em 1 só se cozinha depois de limpar
 var _cena: Node3D
 var _bebida_visual: Node3D
 var _espera_visual: Node3D
@@ -58,6 +59,8 @@ func acao(j: Jogador) -> String:
 	if j.mao_vazia() or j.bandeja_com_espaco():
 		if is_instance_valid(cozinheiro):
 			return Dados.t("acao_chef_ocupado", {"nome": cozinheiro.nome()})
+		if pede_pano():
+			return Dados.t("acao_limpar_estacao")
 		if preparo.is_empty():
 			return Dados.t("acao_chef")
 		return Dados.t("acao_chef_servir" if preparo.get("pronto", false) else "acao_chef_continuar", {"prato": Dados.nome_receita(preparo["receita"])})
@@ -81,8 +84,65 @@ func interagir(j: Jogador) -> void:
 			Visuais.tocar("repor")
 	elif is_instance_valid(cozinheiro):
 		return  # quem está fazendo é o contratado
+	elif (j.mao_vazia() or j.bandeja_com_espaco()) and pede_pano():
+		_passar_pano()
 	elif j.mao_vazia() or j.bandeja_com_espaco():
 		loja.abrir_chef(self)
+
+
+# --- Resto de preparo no tampo ----------------------------------------------------------------------
+
+const PEDE_PANO := 0.5  # daqui pra cima dá pra limpar quando ninguém está esperando prato daqui
+
+var _restos: Node3D
+
+
+func _sujou(v: float) -> void:
+	suja = clampf(v, 0.0, 1.0)
+	if has_meta("dados"):
+		(get_meta("dados") as Dictionary)["suja"] = snappedf(suja, 0.01)  # vai pro save junto com o móvel
+	if suja < 0.3:
+		if _restos != null:
+			_restos.queue_free()
+			_restos = null
+		return
+	if _restos == null:
+		_restos = ModelosPraia.peca("restos_bancada")
+		_restos.position = Vector3(0, PRATO.y + 0.002, 0)
+		add_child(_restos)
+	_restos.scale = Vector3(0.55 + 0.5 * suja, 1.0, 0.55 + 0.5 * suja)
+
+
+func pede_pano() -> bool:
+	return preparo.is_empty() and (suja >= 1.0 or suja >= PEDE_PANO and not loja.tickets.any(func(p): return p is Pedido and PratosChef.estacao_da_receita(p.receita) == id_peca))
+
+
+func _passar_pano() -> void:
+	em_uso = true
+	mostrar_cena(false)
+	if _restos != null:
+		_restos.visible = false  # quem mostra a sujeira agora é o minijogo
+	var mini_limpar := MiniLimparBancada.new()
+	mini_limpar.estacao = id_peca
+	var t := TelaMini.new()
+	t.loja = loja
+	t.movel = self
+	t.mini = mini_limpar
+	t.ao_acabar = func(nota: String):
+		if nota == "":
+			return
+		suja = 0.0
+		Progressao.ganhar("limpar_bancada")
+		Progressao.contar("limpezas")
+		Missoes.contar("limpeza")
+		for k in mini(mini_limpar.no_chao, 3):  # empurrou resto pro lado errado: foi pro chão da cozinha
+			loja.sujar(global_position + global_basis.z * (0.65 + 0.2 * k) + global_basis.x * randf_range(-0.4, 0.4))
+		Eventos.avisar(Dados.t("aviso_bancada_no_chao" if mini_limpar.no_chao > 0 else "aviso_bancada_limpa"), "info" if mini_limpar.no_chao > 0 else "bom")
+	t.tree_exited.connect(func():
+		mostrar_cena(true)
+		if _restos != null:
+			_restos.visible = true)
+	loja.abrir_tela(t)
 
 
 func receber_asinhas(item: Dictionary) -> void:
@@ -232,6 +292,7 @@ func servir() -> Dictionary:
 		lanche["gorjeta_mult"] = fresco
 		lanche["fresco"] = true
 	Jogo.contar("pratos_chef")
+	loja.usou_estacao(self)
 	if PratosMundo.tem(p["receita"]):
 		Jogo.contar("pratos_mundo")
 	return lanche

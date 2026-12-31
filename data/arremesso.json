@@ -21,7 +21,8 @@
     "louca": {"raio": 0.12, "massa": 0.9, "cai": "quebra", "susto": 1.1},
     "bandeja": {"raio": 0.15, "massa": 0.5, "cai": "fica", "susto": 0.9, "frisbee": true},
     "pacote": {"raio": 0.17, "massa": 1.5, "cai": "fica", "susto": 0.9},
-    "embalagem": {"raio": 0.16, "massa": 0.4, "cai": "fica", "susto": 0.5, "frisbee": true}
+    "embalagem": {"raio": 0.16, "massa": 0.4, "cai": "fica", "susto": 0.5, "frisbee": true},
+    "lixo_praia": {"raio": 0.09, "massa": 0.25, "cai": "areia", "susto": 0.3, "cesta": true}
   },
   "ferramentas": {
     "vassoura": {"alcance": 2.3, "abre": 60, "golpe": 0.16, "lanca": 1.0, "empurra": 1.0},

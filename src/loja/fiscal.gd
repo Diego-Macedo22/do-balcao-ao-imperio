@@ -102,7 +102,7 @@ func falar(texto: String) -> void:
 
 ## Problemas: cada sujeira no chão, louça suja acima de 2 na pia e lixo transbordando.
 static func avaliar(p_loja: Loja) -> Dictionary:
-	var problemas := p_loja.sujeiras.size()
+	var problemas := p_loja.sujeira_no_chao()
 	if p_loja.pia != null and is_instance_valid(p_loja.pia):
 		problemas += maxi(p_loja.pia.suja - 2, 0)
 	var c := DiaEspecial.cfg("fiscal")

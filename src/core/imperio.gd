@@ -417,7 +417,7 @@ static func trocar(id: String, ficou := {}, caminho := 0.0) -> bool:
 
 
 static func _tem_zelador() -> bool:
-	return Jogo.funcionarios.any(func(f): return str(f["funcao"]) == "zelador" and not Carreira.em_treino(f))
+	return Jogo.funcionarios.any(func(f): return str(f["funcao"]) in ["zelador", "auxiliar"] and not Carreira.em_treino(f))
 
 
 static func _tirar() -> Dictionary:

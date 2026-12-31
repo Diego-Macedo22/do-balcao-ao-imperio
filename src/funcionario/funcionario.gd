@@ -875,6 +875,10 @@ func _preparar_chef(delta: float) -> void:
 		return
 	if _montar < 0.0:
 		_ir(_ponto_de(_chef), func():
+			if _chef.preparo.is_empty() and _chef.suja >= 1.0:  # tampo imundo: primeiro o pano
+				_passar_pano(_chef, true)
+				_montar = float(funcao_dados.get("tempo_passo_chef", 2.6)) * 1.6
+				return
 			if _chef.preparo.is_empty() and not _chef.comecar(receita):
 				_soltar_estacao()
 				estado = "sem_estoque"
@@ -886,6 +890,8 @@ func _preparar_chef(delta: float) -> void:
 	if _montar > 0.0:
 		return
 	_montar = -1.0
+	if _chef.preparo.is_empty():
+		return  # estava só limpando: agora começa o prato
 	var passo := _chef.passo_atual()
 	Visuais.tocar(str(SOM_PASSO.get(passo, "colherada_prato")), -10.0)
 	Efeitos.rajada(_chef, _chef.to_global(EstacaoChef.BOCA + Vector3(0, 0.12, 0)), Color("#FFFFFF", 0.6), 10, 0.02, 0.4, 0.8, 0.5)
@@ -916,8 +922,31 @@ func _conferir_sobras() -> void:
 	_sobras = _sobras.filter(func(c): return _fogo_de(c) != null and c.get("dono") == self)
 
 
+var _pano := false  # esfregando a própria bancada
+
+
+func _passar_pano(est: EstacaoChef, na_hora := false) -> void:
+	if not is_instance_valid(est) or _pano:
+		return
+	Visuais.tocar_em("esfregar", global_position, -8.0)
+	if not na_hora:
+		_pano = true
+		await get_tree().create_timer(float(funcao_dados.get("tempo_passo_chef", 2.6)) * 1.6 * _mult_oficio("preparo")).timeout
+		_pano = false
+		if not is_instance_valid(est) or not est.livre_pra(self) or est.suja <= 0.0:
+			return
+	est.suja = 0.0
+	Carreira.fez(dados, "esfregar")
+
+
 ## Sem pedido: cuida das sobras (vira, tira o que ficou pronto/queimou e joga fora). true se foi fazer algo.
 func _cuidar_sobras() -> bool:
+	if _pano:
+		return true
+	for o in loja.pecas:  # quiosque: bancada pedindo pano e ninguém esperando prato dela
+		if is_instance_valid(o) and o is EstacaoChef and o.suja >= EstacaoChef.PEDE_PANO and o.pede_pano() and o.livre_pra(self) and (o.id_peca == "bar_praia") == (str(dados.get("funcao", "")) == "bartender"):
+			_ir(_ponto_de(o), _passar_pano.bind(o))
+			return true
 	if _segurando != "":
 		_ir(_ponto_de(loja.lixeira), func():
 			loja.lixeira.jogar_fora()

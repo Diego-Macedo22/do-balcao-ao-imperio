@@ -8,7 +8,7 @@ extends Node
 const LISTA := [
 	# id, ícone. Na ordem de importância: a primeira que servir aparece.
 	["lixo", "acao_lixo"], ["estacao", "chapeu_chef"], ["forno", "acao_forno"], ["fritadeira", "acao_fritar"], ["fogao", "acao_fogao"],
-	["bebida", "acao_servir"], ["mesa", "acao_servir"], ["louca", "conquista_louca_brilhando"], ["sujeira", "vassoura"], ["reposicao", "estoque_vazio"],
+	["bebida", "acao_servir"], ["mesa", "acao_servir"], ["louca", "conquista_louca_brilhando"], ["sujeira", "vassoura"], ["lixo_areia", "lixo_copo"], ["reposicao", "estoque_vazio"],
 	["caixa", "estoque_cheio"], ["delivery", "icone_mapa"], ["pilotar", "icone_mapa"], ["obra", "novo"], ["melhoria", "estrela_xp"], ["cardapio", "livro_receitas"],
 	["tema", "conquista_freguesia"],
 	["v_caixa", "moeda"], ["v_chamou", "app_vendas"], ["v_buscar", "estoque_cheio"], ["v_repor", "estoque_vazio"], ["v_comprar", "app_fornecedores"], ["v_setor", "app_mercadoria"],
@@ -193,7 +193,7 @@ func _abrir(id: String, icone: String) -> void:
 	atual = id
 	_resta = DURA
 	_mostradas[id] = int(_mostradas.get(id, 0)) + 1
-	_marca = {"limpas": loja.sujeiras.duplicate(), "sujos": _sujos(), "mao": loja.jogador.segurando, "moto": loja.moto.global_position,
+	_marca = {"cestas": int(Jogo.contadores.get("cestas_praia", 0)), "limpas": loja.sujeiras.duplicate(), "sujos": _sujos(), "mao": loja.jogador.segurando, "moto": loja.moto.global_position,
 		"equipe": Jogo.funcionarios.size(), "vista": loja.camera_jogo.modo, "encomendas": Jogo.encomendas.size(), "setores": (Mercadoria.estado()["setores"] as Array).size() if Negocio.atual().eh_varejo() else 0, "ajudas": TelaAjuda.abertas, "obras": int(Jogo.contadores.get("obras_feitas", 0))}
 	_escrever()
 	_icone.texture = Visuais.icone(icone)
@@ -315,6 +315,7 @@ func _quando(id: String) -> bool:
 		"mesa": return j.segura("lanche") and loja.esperando.any(func(c): return is_instance_valid(c) and c.sentado)
 		"louca": return j.mao_vazia() and _sujos() > 0
 		"sujeira": return j.mao_vazia() and not loja.sujeiras.is_empty() and loja.esperando.is_empty()
+		"lixo_areia": return j.mao_vazia() and not loja.lixo_solto().is_empty() and loja.esperando.is_empty()
 		"reposicao": return aberta and _faltando() != "" and loja.entregas.a_caminho.is_empty() and loja.entregas.caixas.is_empty()
 		"caixa": return j.mao_vazia() and loja.entregas.caixas.any(func(c): return is_instance_valid(c) and c.linear_velocity.length() < 0.2)
 		"delivery": return loja.delivery.ativo() and not loja.delivery.na_cozinha().is_empty()
@@ -404,6 +405,13 @@ func _alvo(id: String) -> Variant:
 			if j.mao_vazia() and is_instance_valid(loja.suporte_vassoura):
 				return _em_cima(loja.suporte_vassoura)
 			return loja.sujeiras[0].global_position + Vector3.UP * 0.7 if not loja.sujeiras.is_empty() and is_instance_valid(loja.sujeiras[0]) else null
+		"lixo_areia":
+			if j.segura("lixo_praia"):
+				return _em_cima((loja as LojaQuiosque).areia.lixeira_perto(j.global_position))
+			for l in loja.lixo_solto():
+				if is_instance_valid(l):
+					return l.global_position + Vector3.UP * 0.7
+			return null
 		"caixa":
 			if j.segura("caixa"):
 				return null
@@ -454,6 +462,7 @@ func _feito(id: String) -> bool:
 		"bebida": return not j.mao_vazia()
 		"louca": return _sujos() < int(_marca["sujos"]) or not j.mao_vazia()
 		"sujeira": return (_marca["limpas"] as Array).any(func(s): return not is_instance_valid(s))
+		"lixo_areia": return int(Jogo.contadores.get("cestas_praia", 0)) > int(_marca["cestas"]) or loja.lixo_solto().is_empty() and j.mao_vazia()
 		"reposicao": return not loja.entregas.a_caminho.is_empty() or not loja.entregas.caixas.is_empty()
 		"caixa": return not j.mao_vazia() or loja.entregas.caixas.is_empty()
 		"delivery": return loja.delivery.na_cozinha().is_empty()

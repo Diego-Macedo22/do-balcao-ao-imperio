@@ -4081,6 +4081,34 @@
    "interagivel": false,
    "de_praia": true
   },
+  "lixeira_praia": {
+   "categoria": "loja",
+   "tamanho": [
+    0.62,
+    0.8,
+    0.62
+   ],
+   "grupo": "salao",
+   "movel": true,
+   "bloqueia": true,
+   "preco": 60,
+   "caixa": "p",
+   "ramos": [
+    "quiosque"
+   ],
+   "cor": "#2BA6A0",
+   "interagivel": true,
+   "script": "lixeira_praia",
+   "rotulo": "obj_lixeira_praia",
+   "papel": "lixeira_praia",
+   "pontos": {
+    "ponto_uso": [
+     0,
+     0,
+     0.7
+    ]
+   }
+  },
   "prancha_placa": {
    "categoria": "loja",
    "tamanho": [
@@ -4179,6 +4207,33 @@
   "caixa_gelo_praia": 1,
   "espreguicadeira": 2,
   "varal_praia": 2
+ },
+ "atividades": {
+  "catar_lixo": {
+   "cat": "limpeza",
+   "xp": 3,
+   "cheio": 20
+  },
+  "cesta_praia": {
+   "cat": "limpeza",
+   "xp": 3,
+   "cheio": 10
+  },
+  "cesta_longe": {
+   "cat": "limpeza",
+   "xp": 5,
+   "cheio": 6
+  },
+  "praia_limpa": {
+   "cat": "limpeza",
+   "xp": 10,
+   "cheio": 3
+  },
+  "limpar_bancada": {
+   "cat": "limpeza",
+   "xp": 7,
+   "cheio": 6
+  }
  },
  "do_mundo": [
   "limao",

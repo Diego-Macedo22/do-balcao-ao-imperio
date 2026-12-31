@@ -199,6 +199,7 @@ pecas = {
     "cadeira_praia": peca("loja", [0.52, 0.86, 0.55], "salao", 45, "p", cor="#2BA6A0", interagivel=False, assento={"altura": 0.42}, de_praia=True),
     "guarda_sol_palha": peca("loja", [2.3, 2.3, 2.3], "salao", 110, "alta", cor="#D9B36A", interagivel=False, pe=0.25, de_praia=True),
     "espreguicadeira": peca("loja", [0.66, 0.8, 1.75], "salao", 140, "g", cor="#FF7A59", interagivel=False, de_praia=True),
+    "lixeira_praia": peca("loja", [0.62, 0.8, 0.62], "salao", 60, "p", cor="#2BA6A0", interagivel=True, script="lixeira_praia", rotulo="obj_lixeira_praia", papel="lixeira_praia", pontos={"ponto_uso": [0, 0, 0.7]}),
     "prancha_placa": peca("loja", [0.5, 1.9, 0.2], "decoracao", 80, "alta", cor="#FFC24B", interagivel=False),
     "varal_praia": peca("loja", [4.0, 0.3, 0.12], "decoracao", 95, "p", cor="#FFE1A0", interagivel=False, bloqueia=False),
     "mesa_peixe": peca("cozinha", [1.2, 0.9, 0.7], "cozinha", 380, "g", cor="#B9C7C9", interagivel=True, script="mesa_peixe", rotulo="obj_mesa_peixe", papel="mesa_peixe", pontos={"ponto_uso": [0, 0, 0.75]}),
@@ -211,6 +212,9 @@ dados = {
     "estacoes": {FOGO: {"nivel": 1, "cor": "#2BA6A0"}, BAR: {"nivel": 1, "cor": "#FFC24B"}, BRASA: {"nivel": 2, "cor": "#FF7A59"}, OLEO: {"nivel": 2, "cor": "#2F6F7E"}},
     "ingredientes": ingredientes, "receitas": receitas, "pecas": pecas,
     "niveis": {"mesa_peixe": 1, "caixa_gelo_praia": 1, "espreguicadeira": 2, "varal_praia": 2},
+    # areia limpa (PraiaLimpa) e bancada limpa (EstacaoChef.suja)
+    "atividades": {"catar_lixo": {"cat": "limpeza", "xp": 3, "cheio": 20}, "cesta_praia": {"cat": "limpeza", "xp": 3, "cheio": 10}, "cesta_longe": {"cat": "limpeza", "xp": 5, "cheio": 6},
+                   "praia_limpa": {"cat": "limpeza", "xp": 10, "cheio": 3}, "limpar_bancada": {"cat": "limpeza", "xp": 7, "cheio": 6}},
     "do_mundo": ["limao", "laranja", "abacaxi", "manteiga", "cebola_roxa", "farinha_rosca", "vinagrete", "mel", "cheiro_verde"],
     "serve": ["caixa_registradora", "mesa_computador", "geladeira", "lixeira", "suporte_vassoura", "pia_simples", "maquina_refrigerante", "refresqueira", "congelador", "estacao_embalagem", "placa_funcionamento"],
     "serve_grupos": ["decoracao", "plantas", "jardim"],
@@ -260,7 +264,7 @@ layout = {
     "pecas": [P("placa_quiosque", 1.9, 6.7), P("balcao_bambu", -2.1, 0), P("balcao_bambu", 0, 0), P("balcao_bambu", 2.1, 0), P("caixa_registradora", 2.4, 0, y=0.7),
               P("mesa_computador", 3.95, -3.65), P("geladeira", -4.2, -3.6), P(FOGO, -2.6, -3.6), P(BAR, -1.0, -3.6), P("pia_simples", 0.6, -3.6), P("lixeira", 1.8, -3.7), P("suporte_vassoura", 2.7, -3.7)]
     + conjuntos(mesas)
-    + [P("prancha_placa", 4.9, 0.9)],
+    + [P("prancha_placa", 4.9, 0.9), P("lixeira_praia", 1.6, 4.2)],
     "ampliacoes": ampliacoes,
 }
 json.dump(layout, open(os.path.join(os.path.dirname(aqui), "layouts", "quiosque.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)

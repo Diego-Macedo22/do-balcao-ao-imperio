@@ -69,6 +69,9 @@ func calcular() -> Dictionary:
 		return {"id": "varrer", "alvo": lixo[0]} if not lixo.is_empty() else {"id": "guardar_vassoura", "alvo": loja.suporte_vassoura}
 	if tipo in ["dinheiro", "louca", "caixa"]:
 		return GuiaPedido.mao_cheia(loja)
+	if tipo in ["lixo_praia", "saco_lixo"] and loja is LojaQuiosque:
+		var areia := (loja as LojaQuiosque).areia
+		return {"id": "ajuda_coleta", "alvo": areia.coleta} if tipo == "saco_lixo" else {"id": "ajuda_cesta", "alvo": areia.lixeira_perto(j.global_position)}
 	var s := GuiaPedido.passo(loja, p, quem) if p != null and tipo != "movel" else {}
 	if not s.is_empty() and not str(s["id"]) in ESPERA:
 		return s
@@ -88,6 +91,12 @@ func calcular() -> Dictionary:
 				return {"id": "louca", "alvo": prato}
 		if loja.pia.suja > 0:
 			return {"id": "lavar", "alvo": loja.pia}
+	for l in loja.lixo_solto():
+		if is_instance_valid(l):
+			return {"id": "ajuda_catar", "alvo": l}
+	for e in loja.estacoes.values():
+		if is_instance_valid(e) and (e as EstacaoChef).suja >= EstacaoChef.PEDE_PANO and (e as EstacaoChef).pede_pano():
+			return {"id": "ajuda_bancada", "alvo": e}
 	if is_instance_valid(loja.suporte_vassoura):
 		if not _lixo().is_empty():
 			return {"id": "vassoura", "alvo": _gancho("vassoura")}
@@ -131,7 +140,7 @@ func _dono(p: Pedido) -> Cliente:
 func _onde_parou() -> String:
 	var a = _passo_agora.get("alvo")
 	return "%s|%s|%s|%d|%d|%d" % [_passo_agora.get("id", ""), a.get_instance_id() if a is Node and is_instance_valid(a) else 0, loja.jogador.segurando.get("tipo", ""),
-		loja.sujeiras.size(), loja.pia.suja if is_instance_valid(loja.pia) else 0, loja.tickets.size()]
+		loja.sujeiras.size() + loja.lixo_solto().size(), loja.pia.suja if is_instance_valid(loja.pia) else 0, loja.tickets.size()]
 
 
 func _pode() -> bool:

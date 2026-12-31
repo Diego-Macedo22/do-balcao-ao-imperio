@@ -21,6 +21,7 @@ func interagir(j: Jogador) -> void:
 	var mini := MiniEscamar.new()
 	mini.especie = str(Pesca.gelo()[0]["e"])
 	var t := TelaMini.new()
+	t.loja = loja
 	t.movel = self
 	t.mini = mini
 	t.ao_acabar = func(nota: String):

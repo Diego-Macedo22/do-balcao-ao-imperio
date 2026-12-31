@@ -99,14 +99,3 @@ static func _cliente(loja: Node, c: Cliente, forca: float, quem: Node) -> void:
 	c.get_tree().create_timer(5.0).timeout.connect(func():
 		if is_instance_valid(c) and c.paciencia > 0.0:
 			Cara.zangar(c._corpo, false))
-
-
-static func sujar(loja: Node, onde: Vector3, tipo: String) -> void:
-	if loja.sujeiras.size() >= int(Dados.cfg("max_sujeiras", 8)) + 4:
-		return
-	var s := Sujeira.new()
-	s.name = "Sujeira"
-	loja.add_child(s)
-	s.preparar(loja, tipo)
-	s.global_position = Vector3(onde.x, loja.chao_em(onde), onde.z)
-	loja.sujeiras.append(s)

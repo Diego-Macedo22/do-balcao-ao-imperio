@@ -7,7 +7,7 @@ extends RefCounted
 const IDS := ["garrafa_cachaca", "barril_chope", "barril_mate", "tulipa", "chope_pronto", "mate_pronto", "dosador", "torneira_chope",
 	"milho_espeto_cru", "milho_espeto_pronto", "milho_espeto_queimado", "caranguejo", "caranguejo_pronto", "martelo_toc", "caneca_caldinho", "caldinho_cheio",
 	"abanador", "pincel_manteiga", "lixo_copo", "lixo_latinha", "lixo_embalagem", "lixo_canudos", "lixo_coco", "lixo_sabugo", "lixo_espeto", "lixo_guardanapo",
-	"lixeira_praia", "saco_praia", "pano_bancada", "marcas_brasa"]
+	"lixeira_praia", "saco_praia", "pano_bancada", "marcas_brasa", "coleta_praia", "coleta_tampa", "escova_aco", "restos_bancada"]
 const VIDRO := Color(0.85, 0.95, 1.0, 0.28)
 
 static var _malhas := {}
@@ -174,9 +174,44 @@ static func _partes(id: String) -> Array:
 		"lixo_guardanapo": return [[bola(0.036, 6, 3), Color("#FFF8EE"), em(Vector3(0, 0.026, 0), Vector3(20, 0, 10), Vector3(1.1, 0.75, 1))], [caixa(0.06, 0.004, 0.05), Color("#F4E8D2"), em(Vector3(0.03, 0.012, 0.012), Vector3(0, 35, 14))]]
 		"marcas_brasa": return range(5).map(func(k): return [caixa(0.006, 0.001, 0.042), Color("#4A2A18"), em(Vector3(-0.045 + 0.023 * k, 0.0405 - 0.0016 * absf(k - 2), 0), Vector3(0, 24, 0))])
 		"lixeira_praia": return _lixeira()
+		"coleta_praia": return _coleta()
+		"coleta_tampa": return [[caixa(1.29, 0.05, 0.84), Color("#3B8F5A"), Vector3(0, 0.025, 0.42)], [caixa(0.34, 0.035, 0.06), Color("#2A6B43"), Vector3(0, 0.065, 0.78)]]
+		"escova_aco": return [[caixa(0.03, 0.014, 0.15), Color("#8A5A2E"), Vector3(0, 0.034, 0.045)], [caixa(0.046, 0.014, 0.074), Color("#2BA6A0"), Vector3(0, 0.034, -0.05)], [caixa(0.038, 0.026, 0.064), Color("#C9CED3"), Vector3(0, 0.014, -0.05)]]
+		"restos_bancada": return _restos()
 		"saco_praia": return [[bola(0.2, 14, 8), Color("#2F6F7E"), em(Vector3(0, 0.19, 0), Vector3.ZERO, Vector3(1.0, 0.96, 1.0))], [cil(0.07, 0.03, 0.09, 10), Color("#2A6472"), Vector3(0, 0.4, 0)], [cil(0.03, 0.075, 0.06, 10), Color("#377F90"), Vector3(0, 0.47, 0)]]
 		"pano_bancada": return [[caixa(0.13, 0.012, 0.1), Color("#2BA6A0"), em(Vector3(0, 0.008, 0), Vector3(0, 8, 0))], [caixa(0.13, 0.013, 0.014), Color("#FFF8EE"), em(Vector3(0, 0.0085, 0.03), Vector3(0, 8, 0))], [caixa(0.13, 0.013, 0.014), Color("#FFF8EE"), em(Vector3(0, 0.0085, -0.03), Vector3(0, 8, 0))]]
 	return []
+
+
+## Contêiner da prefeitura: caixa verde de rodinhas, com a flecha da reciclagem trocada por um solzinho.
+static func _coleta() -> Array:
+	var v := Color("#46A56A")
+	var r := [[caixa(1.25, 0.06, 0.8), v.darkened(0.25), Vector3(0, 0.12, 0)], [caixa(1.25, 0.78, 0.05), v, Vector3(0, 0.52, 0.375)], [caixa(1.25, 0.78, 0.05), v, Vector3(0, 0.52, -0.375)],
+		[caixa(0.05, 0.78, 0.8), v, Vector3(0.6, 0.52, 0)], [caixa(0.05, 0.78, 0.8), v, Vector3(-0.6, 0.52, 0)], [caixa(1.31, 0.05, 0.06), v.darkened(0.15), Vector3(0, 0.9, 0.4)],
+		[caixa(0.06, 0.05, 0.86), v.darkened(0.15), Vector3(0.625, 0.9, 0)], [caixa(0.06, 0.05, 0.86), v.darkened(0.15), Vector3(-0.625, 0.9, 0)],
+		[cil(0.15, 0.15, 0.012, 20), Color("#FFF8EE"), em(Vector3(0, 0.55, 0.402), Vector3(90, 0, 0))], [cil(0.08, 0.08, 0.016, 16), Color("#F2A93B"), em(Vector3(0, 0.55, 0.404), Vector3(90, 0, 0))]]
+	for k in 8:
+		var a := k * TAU / 8.0
+		r.append([caixa(0.016, 0.035, 0.012), Color("#F2A93B"), em(Vector3(cos(a) * 0.108, 0.55 + sin(a) * 0.108, 0.408), Vector3(0, 0, rad_to_deg(a) + 90.0))])
+	for x in [-0.45, 0.45]:
+		for z in [-0.28, 0.28]:
+			r.append([cil(0.07, 0.07, 0.05, 12), Color("#33373B"), em(Vector3(x, 0.07, z), Vector3(0, 0, 90))])
+	return r
+
+
+## O que sobra em cima da bancada depois de uns pratos: gotas, casca, farelo.
+static func _restos() -> Array:
+	var r := []
+	var cores := [Color("#8A5A2E"), Color("#C98A3B"), Color("#6FA04A"), Color("#D9B163"), Color("#B5482F")]
+	for k in 26:
+		var a := k * 2.4
+		var d := sqrt((k + 0.5) / 26.0)
+		var p := Vector3(cos(a) * d * 0.48, 0.0, sin(a) * d * 0.24)
+		if k % 4 == 0:
+			r.append([cil(0.03 + 0.004 * (k % 5), 0.032 + 0.004 * (k % 5), 0.0016, 12), Color("#7A4A22").lerp(cores[k % 5], 0.35), p + Vector3(0, 0.001 + 0.0002 * k, 0)])
+		else:
+			r.append([caixa(0.012 + 0.004 * (k % 3), 0.007, 0.01), cores[k % 5], em(p + Vector3(0, 0.004, 0), Vector3(0, 40.0 * k, 12.0 * (k % 3)))])
+	return r
 
 
 static func _garrafa() -> Array:

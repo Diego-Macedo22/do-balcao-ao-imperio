@@ -12,7 +12,14 @@ const BORDA := 1.6
 const DECK_MESAS := Rect2(-8.5, -0.8, 3.0, 7.7)
 const ALA_DO_BAR := Vector3(7.0, 0, -1.6)
 const COMPUTADOR := [3.95, 0, -3.65]
+const LIXEIRA := [1.6, 0, 4.2]
 
+## O chão de tábua da cozinha, do balcão pra trás: só aqui existe sujeira de vassoura e pano. Dali pra fora é areia.
+const COZINHA := Rect2(-4.7, -4.4, 9.4, 4.4)
+const SUJA_POR_PRATO := 0.17  # seis pratos e a bancada pede pano de qualquer jeito
+const RESTO_NO_CHAO := 0.22  # chance de um prato derrubar resto no chão da cozinha
+
+var areia: PraiaLimpa
 var cobertura: Node3D
 var _varal: Array = []  # lâmpadas do beiral: OmniLight3D
 
@@ -48,6 +55,91 @@ func _alcool_mudou() -> void:
 	Eventos.avisar(Dados.t("quiosque_alcool_voltou" if pode else "quiosque_alcool_saiu"), "info")
 
 
+# --- Sujeira: dentro é cozinha, fora é areia ---------------------------------------------------------------
+
+static func dentro(p: Vector3) -> bool:
+	return COZINHA.has_point(Vector2(p.x, p.z))
+
+
+## A única porta por onde suja (Loja.sujar): na cozinha, resto de preparo e mancha; na areia, lixo que se cata.
+func sujar(onde: Vector3, tipo := "sujeira", folga := 4) -> Node3D:
+	return super(onde, tipo, folga) if dentro(onde) else areia.soltar(onde)
+
+
+## Freguês deixa lixo na areia; sem freguês, é o vento ou quem passou. Chão de cozinha só suja cozinhando (usou_estacao).
+func criar_sujeira(de: Node3D = null) -> void:
+	if de is Cliente:
+		areia.do_fregues(de)
+	else:
+		areia.trazer()
+
+
+## Lixo na areia pesa a metade (PraiaLimpa.PESO), então aparece mais.
+func chance_de_sujar() -> float:
+	return minf(super() * 2.4, 1.0)
+
+
+func derrubar_migalhas() -> void:
+	sujar(_chao_da_cozinha(balcao.global_position + Vector3(0, 0, -1.0)), "sujeira", 0)
+
+
+func usou_estacao(est: ObjetoLoja) -> void:
+	if not est is EstacaoChef:
+		return
+	(est as EstacaoChef).suja += SUJA_POR_PRATO * (1.0 - Progressao.bonus("limpeza"))
+	if professor() == null and _rng.randf() < RESTO_NO_CHAO * (1.0 - Progressao.bonus("limpeza")):
+		sujar(_chao_da_cozinha(est.global_position + Vector3(_rng.randf_range(-0.6, 0.6), 0, 0.9)), _tipo_de_sujeira(), 0)
+
+
+## Lugar livre do chão da cozinha mais perto de `p`.
+func _chao_da_cozinha(p: Vector3) -> Vector3:
+	var melhor := Vector3.INF
+	for c: Vector3 in nav.celulas_livres_em(_chao_que_se_varre()):
+		if c.distance_squared_to(p) < melhor.distance_squared_to(p) and sujeiras.all(func(s): return not is_instance_valid(s) or s.global_position.distance_to(c) > 0.7):
+			melhor = c
+	return melhor if melhor.is_finite() else Vector3(p.x, 0, clampf(p.z, COZINHA.position.y + 0.3, COZINHA.end.y - 0.6))
+
+
+func _chao_que_se_varre() -> Rect2:
+	return COZINHA.grow(-0.35)
+
+
+func sujeira_no_chao() -> int:
+	return sujeiras.size() + areia.peso() + pecas.filter(func(o): return is_instance_valid(o) and o is EstacaoChef and (o as EstacaoChef).suja >= 1.0).size()
+
+
+func lixo_solto() -> Array:
+	return areia.lixos
+
+
+func lixeiras_cheias() -> Array:
+	return super() + pecas.filter(func(o): return is_instance_valid(o) and o is LixeiraPraia and (o as LixeiraPraia).cheia())
+
+
+func lugar_do_saco() -> Array:
+	return [ponto_livre_perto(ColetaPraia.DE_ONDE), areia.coleta.global_position]
+
+
+func jogar_saco(de: Vector3) -> void:
+	areia.coleta.arremesso_da_equipe(de)
+
+
+## Saco largado na praia não some: fica lá até alguém levar pra coleta.
+func saco_foi_embora(_p: Vector3) -> bool:
+	return false
+
+
+func reconstruir_navegacao() -> void:
+	super()
+	if areia != null:
+		areia.arrumar()
+
+
+func _preparar_dia() -> void:
+	super()
+	areia.voltar()
+
+
 func _montar_chao_de_fora() -> void:
 	var areia := _peca_fixa("rua", "areia_longe", Vector3(0, -0.36, 4.0), Vector3(90, 0.2, 60), AREIA)
 	rua = [areia]
@@ -61,6 +153,8 @@ func _montar_chao_de_fora() -> void:
 
 
 func _montar_piso() -> ObjetoLoja:
+	areia = PraiaLimpa.new()
+	areia.montar(self)
 	add_child(avental())
 	var corpo := StaticBody3D.new()
 	corpo.name = "ChaoDoQuiosque"
@@ -203,10 +297,16 @@ func _por_no_layout(p: Dictionary) -> void:
 
 
 func _depois_de_montar() -> void:
-	if pecas.any(func(o): return is_instance_valid(o) and str(Dados.peca(o.id_peca).get("papel", "")) == "computador"):
-		return
-	_por_no_layout({"id": "mesa_computador", "pos": COMPUTADOR})
-	reconstruir_navegacao()
+	var falta := false
+	for par: Array in [["computador", {"id": "mesa_computador", "pos": COMPUTADOR}], ["lixeira_praia", {"id": "lixeira_praia", "pos": LIXEIRA}]]:  # save de antes delas
+		if not pecas.any(func(o): return is_instance_valid(o) and str(Dados.peca(o.id_peca).get("papel", "")) == par[0]):
+			_por_no_layout(par[1])
+			falta = true
+	if falta or not is_same(Jogo.layout, layout):
+		layout_mudou()  # o lixo da areia e a bancada suja moram no layout: ele tem que ser o do save
+	for o in pecas:
+		if is_instance_valid(o) and o is EstacaoChef:
+			(o as EstacaoChef).suja = float((o.get_meta("dados", {}) as Dictionary).get("suja", 0.0))
 
 
 static func vitrine(ident: Dictionary, nome: String) -> Node3D:

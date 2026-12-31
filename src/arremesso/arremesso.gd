@@ -228,9 +228,14 @@ func velocidade() -> Vector3:
 		var de := origem()
 		if alvo.has_method("velocidade_agora"):  # quem corre: mira onde ele vai estar
 			p += alvo.velocidade_agora() * clampf(de.distance_to(p) / 7.6, 0.45, 1.5)
-		return conta(de, p)
+		return conta(de, p + desvio(de))
 	var d := direcao()
 	return d * forca() + Vector3(0, 2.4 if j.de_cima() else 1.6, 0)
+
+
+## Alvo que balança a mira de longe (LixeiraPraia): o quanto sai torto se soltar agora. ZERO = entra.
+func desvio(de: Vector3) -> Vector3:
+	return alvo.desvio(de, _t) if is_instance_valid(alvo) and alvo.has_method("desvio") else Vector3.ZERO
 
 
 func _desenhar() -> void:
@@ -262,17 +267,20 @@ func _desenhar() -> void:
 	if certo:
 		fim = Arremessaveis.ponto(alvo, _item_da_vez())
 		normal = Vector3.UP
-	_mat.albedo_color = Color(COR_ALVO if certo else COR_LIVRE, 0.95)
+	var aberto: float = alvo.abertura(de, _t) if certo and alvo.has_method("abertura") else 0.0
+	_mat.albedo_color = Color(COR_ALVO if certo and aberto < 0.3 else COR_LIVRE, 0.95)
 	_anel.visible = fim != Vector3.INF
 	if _anel.visible:
 		var pulso := 1.0 + (0.12 * sin(_t * 9.0) if certo and not Acesso.calma else 0.0)
-		_anel.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, normal)).scaled(Vector3.ONE * pulso * (1.25 if certo else 1.0)), fim + normal * 0.03)
+		_anel.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, normal)).scaled(Vector3.ONE * pulso * (1.25 if certo else 1.0) * (1.0 + 2.2 * aberto)), fim + normal * 0.03)
 
 
 # --- Jogar ------------------------------------------------------------------------------------------
 
-## Da pilha de caixas vai só a de cima.
+## Da pilha de caixas (ou do punhado de lixo) vai só a de cima.
 func _item_da_vez() -> Dictionary:
+	if j.segura("lixo_praia"):
+		return {"tipo": "lixo_praia", "qual": str(j.segurando.get("qual", ""))}
 	if j.segura("caixa"):
 		var it := {"tipo": "caixa", "ingrediente": str(j.segurando["ingrediente"])}
 		if j.segurando.get("entrega", false):
@@ -292,9 +300,15 @@ func jogar(no: Node = null) -> Projetil:
 	var v := velocidade()
 	var de := origem()
 	var item := _item_da_vez()
+	var torto := desvio(de) != Vector3.ZERO
 	var visuais := j.mao.get_children()
 	var vis := Arremessaveis.visual(item, visuais)
-	if j.segura("caixa"):
+	if j.segura("lixo_praia"):
+		var sobra := LixoAreia.na_mao(j.segurando).slice(1)
+		j.esvaziar_mao()
+		if not sobra.is_empty():
+			j.segurar({"tipo": "lixo_praia", "qual": sobra[0], "pilha": sobra.slice(1)})
+	elif j.segura("caixa"):
 		var resto := j.caixas().slice(1)
 		j.esvaziar_mao()
 		if not resto.is_empty():
@@ -304,8 +318,8 @@ func jogar(no: Node = null) -> Projetil:
 	else:
 		j.esvaziar_mao()
 	Visuais.tocar("whoosh", -2.0, 1.1)
-	ultimo = Projetil.lancar(loja, item, vis, de, v, j, alvo if is_instance_valid(alvo) else null)
-	ultimo.terminou.connect(_terminou.bind(ultimo.alvo != null))
+	ultimo = Projetil.lancar(loja, item, vis, de, v, j, alvo if is_instance_valid(alvo) and not torto else null)
+	ultimo.terminou.connect(_terminou.bind(ultimo.alvo != null or torto))
 	Jogo.contar("arremessos")
 	alvo = null
 	return ultimo
@@ -314,6 +328,8 @@ func jogar(no: Node = null) -> Projetil:
 func _terminou(como: String, tinha_alvo: bool) -> void:
 	if como in ["caiu", "derramou", "quebrou"] and tinha_alvo:
 		seguidos = 0
+		if loja is LojaQuiosque:
+			(loja as LojaQuiosque).areia.errou()
 
 
 ## Encaixou: brilho, e três seguidos viram festa.

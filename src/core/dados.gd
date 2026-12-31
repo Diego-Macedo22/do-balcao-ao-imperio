@@ -198,6 +198,7 @@ func _juntar_praia() -> void:
 	pesca = _ler("res://data/pesca.json")
 	(evolucao["atividades"] as Dictionary).merge(pesca["atividades"], true)
 	praia = _ler("res://data/quiosque.json")
+	(evolucao["atividades"] as Dictionary).merge(praia["atividades"], true)
 	var r: Dictionary = praia["ramo"]
 	negocios["quiosque"] = praia["negocio"]
 	ramos["quiosque"] = r

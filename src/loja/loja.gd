@@ -1263,6 +1263,7 @@ func _nova_peca(script: String) -> ObjetoLoja:
 		"escada": return Escada.new()
 		"elevador": return Elevador.new()
 		"suporte_vassoura": return SuporteVassoura.new()
+		"lixeira_praia": return LixeiraPraia.new()
 		"bancada": return BancadaMontagem.new()
 		"lixeira": return Lixeira.new()
 		"pia": return Pia.new()
@@ -1775,7 +1776,7 @@ func _desencalhar_sujeiras() -> void:
 		if not is_instance_valid(s) or not _tem_movel_em(s.position):
 			continue
 		if livres.is_empty():
-			livres = nav.celulas_livres_em(retangulo_lote().grow(-0.55))
+			livres = nav.celulas_livres_em(_chao_que_se_varre())
 		var melhor := Vector3.INF
 		for c in livres:
 			if c.distance_squared_to(s.position) < melhor.distance_squared_to(s.position) \
@@ -1785,6 +1786,10 @@ func _desencalhar_sujeiras() -> void:
 			s.create_tween().tween_property(s, "position", melhor, 0.25).set_trans(Tween.TRANS_SINE)
 	if dia_zero != null and is_instance_valid(dia_zero):
 		dia_zero.arrumar()
+
+
+func _chao_que_se_varre() -> Rect2:
+	return retangulo_lote().grow(-0.55)
 
 
 func _tem_movel_em(p: Vector3) -> bool:
@@ -2076,7 +2081,7 @@ func _comendo_ja(k: int) -> void:
 ## fica com a equipe. Devolve {pendentes, sujeira} pro Imperio.trocar.
 func passar_pra_equipe() -> Dictionary:
 	if Jogo.fase != "aberta":
-		return {"sujeira": sujeiras.size()}
+		return {"sujeira": sujeira_no_chao()}
 	seguranca.limpar()
 	for l in lanches_prontos.duplicate():  # prato pronto na janela: entregue
 		if is_instance_valid(l):
@@ -2101,7 +2106,7 @@ func passar_pra_equipe() -> Dictionary:
 	recolher_dinheiro_restante()
 	if valor + gorjeta > 0.0:
 		guardar_dinheiro(valor, gorjeta)
-	return {"pendentes": pendentes, "sujeira": sujeiras.size()}
+	return {"pendentes": pendentes, "sujeira": sujeira_no_chao()}
 
 
 ## Por que não dá pra sair desta loja agora ("" = dá).
@@ -2460,7 +2465,7 @@ func _process(delta: float) -> void:
 					_terminar_dia()
 			elif clientes.is_empty() and (delivery == null or delivery.ocioso()) and drive.ocioso() and not hora_da_limpeza:
 				var louca_suja := pia.suja if pia != null and is_instance_valid(pia) else 0
-				var limpa := sujeiras.is_empty() and louca_suja == 0
+				var limpa := sujeira_no_chao() == 0 and louca_suja == 0
 				if limpa and voce_longe():
 					_baixar_porta()
 				else:
@@ -2545,7 +2550,7 @@ func _terminar_dia() -> void:
 	var emb := Embalagens.estacao(self)
 	if emb != null:
 		emb._limpar()
-	var n := sujeiras.size()
+	var n := sujeira_no_chao()
 	if n > 0:
 		Jogo.penalizar_reputacao(n * float(Dados.cfg("penalidade_reputacao_sujeira_noite", 0.08)))
 	var louca := pia.suja if pia != null and is_instance_valid(pia) else 0
@@ -2812,7 +2817,7 @@ func _atualizar_filas() -> void:
 
 
 func quantidade_sujeira() -> int:
-	var n := sujeiras.size()
+	var n := sujeira_no_chao()
 	for p in pratos_na_mesa:
 		if is_instance_valid(p) and (p as PratoNaMesa).sujo:
 			n += 1  # louça suja largada na mesa também incomoda
@@ -2976,8 +2981,8 @@ func lanche_entregue(c: Cliente, vai_pagar: bool, lanche: Dictionary = {}) -> vo
 		# paga deixando o dinheiro no balcão, na frente de onde recebeu, e vai embora
 		if not c.pagamento.has("fiado"):
 			deixar_dinheiro(c.global_position, float(c.pagamento.get("valor", 0.0)), float(c.pagamento.get("gorjeta", 0.0)))
-		if professor() == null and _rng.randf() < float(Dados.cfg("chance_sujeira_por_cliente", 0.5)) * (1.0 - Progressao.bonus("limpeza")):  # numa lição, a sujeira vem na hora dela
-			criar_sujeira()
+		if professor() == null and _rng.randf() < chance_de_sujar():  # numa lição, a sujeira vem na hora dela
+			criar_sujeira(c)
 	c.sair()
 	_atualizar_filas()
 	Eventos.pedidos_mudaram.emit()
@@ -3370,8 +3375,8 @@ func terminou_de_comer(c: Cliente) -> void:
 		d.set_meta("pegada", Vector2(Superficie.CELULA, Superficie.CELULA))
 		d.preparar(self, float(c.pagamento.get("valor", 0.0)), float(c.pagamento.get("gorjeta", 0.0)))
 		dinheiros.append(d)
-	if professor() == null and _rng.randf() < float(Dados.cfg("chance_sujeira_por_cliente", 0.5)) * (1.0 - Progressao.bonus("limpeza")) * 0.5:
-		criar_sujeira()
+	if professor() == null and _rng.randf() < chance_de_sujar() * 0.5:
+		criar_sujeira(c)
 	c.prato = null
 	liberar_assento(c)
 	c.sair()
@@ -3410,21 +3415,79 @@ func louca_recolhida(p: PratoNaMesa) -> void:
 
 # --- Sujeira e vassoura -------------------------------------------------------
 
-func criar_sujeira() -> void:
-	if sujeiras.size() >= int(Dados.cfg("max_sujeiras", 8)):
-		return
+## Tudo que suja a loja passa por aqui (relógio, freguês, arruaceiro, refri que caiu): cada loja decide o que a sujeira
+## vira naquele lugar (na areia do quiosque ela é lixo pra catar, nunca mancha de pano). null = já tem demais.
+func sujar(onde: Vector3, tipo := "sujeira", folga := 4) -> Node3D:
+	if sujeiras.size() >= int(Dados.cfg("max_sujeiras", 8)) + folga:
+		return null
 	var s := Sujeira.new()
 	s.name = "Sujeira"
 	add_child(s)
-	# refri derramado só depois que o jogador tem com o que limpar (o spray)
-	var mancha := Ferramentas.tem("spray_limpeza") and _rng.randf() < float(Dados.cfg("chance_mancha", 0.35))
-	s.preparar(self, "mancha" if mancha else "sujeira")
-	if _area_sujeira.is_empty():
-		s.position = ponto_pedido + frente_balcao * 2.0
-	else:
-		var c: Vector3 = _area_sujeira[_rng.randi() % _area_sujeira.size()]
-		s.position = c + Vector3(_rng.randf_range(-0.2, 0.2), 0, _rng.randf_range(-0.2, 0.2))
+	s.preparar(self, tipo)
+	s.global_position = Vector3(onde.x, chao_em(onde), onde.z)
 	sujeiras.append(s)
+	return s
+
+
+## Sujeira do dia a dia, num canto qualquer do salão. `_de`: quem sujou, se foi alguém.
+func criar_sujeira(_de: Node3D = null) -> void:
+	var onde := ponto_pedido + frente_balcao * 2.0
+	if not _area_sujeira.is_empty():
+		onde = _area_sujeira[_rng.randi() % _area_sujeira.size()] + Vector3(_rng.randf_range(-0.2, 0.2), 0, _rng.randf_range(-0.2, 0.2))
+	sujar(onde, _tipo_de_sujeira(), 0)
+
+
+## Refri derramado só depois que o jogador tem com o que limpar (o spray).
+func _tipo_de_sujeira() -> String:
+	return "mancha" if Ferramentas.tem("spray_limpeza") and _rng.randf() < float(Dados.cfg("chance_mancha", 0.35)) else "sujeira"
+
+
+## Um freguês atendido deixa sujeira?
+func chance_de_sujar() -> float:
+	return float(Dados.cfg("chance_sujeira_por_cliente", 0.5)) * (1.0 - Progressao.bonus("limpeza"))
+
+
+## A migalha da lição da vassoura: sempre uma que se varre.
+func derrubar_migalhas() -> void:
+	criar_sujeira()
+
+
+## Quanto falta limpar no chão, na conta da nota, do fiscal e do fechamento.
+func sujeira_no_chao() -> int:
+	return sujeiras.size()
+
+
+## Lixo solto que se cata com a mão (só na areia da praia).
+func lixo_solto() -> Array:
+	return []
+
+
+## As lixeiras que pedem pra trocar o saco.
+func lixeiras_cheias() -> Array:
+	return [lixeira] if lixeira != null and is_instance_valid(lixeira) and lixeira.cheia() else []
+
+
+## Onde quem limpa leva o saco cheio (de pé e olhando), e o saco indo embora.
+func lugar_do_saco() -> Array:
+	if not is_instance_valid(porta):
+		return []
+	var dentro := ((ponto_pedido - porta.global_position) * Vector3(1, 0, 1)).normalized()
+	return [porta.global_position + dentro * 0.9, porta.global_position]
+
+
+func jogar_saco(de: Vector3) -> void:
+	if is_instance_valid(porta):
+		porta.arremessar_saco(de)
+
+
+## O saco arremessado que caiu em `p` já está fora da loja?
+func saco_foi_embora(p: Vector3) -> bool:
+	return not retangulo_lote().has_point(Vector2(p.x, p.z))
+
+
+## Saiu mais um prato desta estação (jogador ou equipe).
+func usou_estacao(_est: ObjetoLoja) -> void:
+	pass
 
 
 ## Como sai: "voando" (vassourada cômica), "tacada" (home run), "pa" (a pá recolhe) ou

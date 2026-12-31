@@ -308,7 +308,7 @@ func _sabotar() -> void:
 	else:
 		for k in 3:
 			var p := global_position + Vector3(randf_range(-1.1, 1.1), 0, randf_range(-1.1, 1.1))
-			Pancada.sujar(loja, p, "molho")
+			loja.sujar(p, "molho")
 		Visuais.tocar_em("ingrediente_agua", global_position, 0.0)
 		levando = {"tipo": "sabotagem", "coisa": "chao"}
 

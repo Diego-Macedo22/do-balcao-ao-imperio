@@ -82,7 +82,7 @@ func _aprontar() -> void:
 	match _plano:
 		"sujar":
 			falar(Dados.t("arrua_fala_suja"), 2.4)
-			Pancada.sujar(loja, global_position - global_basis.z * 0.6, "sujeira")
+			loja.sujar(global_position - global_basis.z * 0.6)
 			Efeitos.poeira(loja, global_position - global_basis.z * 0.6)
 			Visuais.tocar_em("lixo", global_position, -2.0)
 		"chutar":

@@ -168,7 +168,7 @@ static func _desgastar(ctx: Dictionary) -> void:
 	var desgaste: Array = Imperio.cfg().get("simulacao", {}).get("desgaste", [3.0, 7.0])
 	var gasta: float = ctx["rng"].randf_range(float(desgaste[0]), float(desgaste[1])) * (1.0 - 0.3 * float(ctx["org"]) / 100.0)
 	for f: Dictionary in Jogo.funcionarios:  # cada zelador cuida do que o outro não alcançou
-		if str(f["funcao"]) == "zelador" and not Carreira.em_treino(f):
+		if str(f["funcao"]) in ["zelador", "auxiliar"] and not Carreira.em_treino(f):
 			gasta *= 1.0 - 0.6 * Carreira.nota(f) / 100.0
 	u["condicao"] = clampf(float(u.get("condicao", 100.0)) - gasta * parte, 0.0, 100.0)
 
@@ -200,7 +200,7 @@ static func _fechar(ctx: Dictionary) -> void:
 	if not g.is_empty() and bool(ordens["consertar"]) and float(u["condicao"]) < 60.0 and Jogo.dinheiro > Imperio._sim("conserto", 60) * 1.5:
 		Imperio.consertar(u, r)
 	_trabalhar(ctx)
-	if int(h["sujeira"]) > 0 and not Jogo.funcionarios.any(func(f): return str(f["funcao"]) == "zelador" and not Carreira.em_treino(f)):
+	if int(h["sujeira"]) > 0 and not Jogo.funcionarios.any(func(f): return str(f["funcao"]) in ["zelador", "auxiliar"] and not Carreira.em_treino(f)):
 		Jogo.reputacao = clampf(Jogo.reputacao - int(h["sujeira"]) * float(Dados.cfg("penalidade_reputacao_sujeira_noite", 0.08)), 0.3, 5.0)
 	# --- o que o jogador fez aqui antes de sair
 	r["clientes"] = int(r["clientes"]) + int(do_jogador.get("atendidos", 0))

@@ -16,6 +16,10 @@ var _sujeira: Sujeira = null
 var _louca: PratoNaMesa = null  # garçom indo recolher a louça suja de uma mesa
 var _na_mao: Node3D = null
 var _saco := false  # zelador levando o saco de lixo pra fora
+var _cheia: Node3D = null  # a lixeira que ele foi esvaziar (da cozinha ou da praia)
+var _lixo: LixoAreia = null  # praia: o lixo que ele vai catar
+var _punhado: Array = []  # e o que já catou
+var _bancada: EstacaoChef = null  # a estação que ele vai limpar
 var _placa_mao: Node3D = null  # zelador: a placa fechada, levada do lado do corpo
 var _balde_chao: Node3D = null  # zelador: o balde no chão do lado enquanto passa o esfregão
 var _placa: Node3D = null  # e a placa de piso molhado
@@ -465,6 +469,8 @@ func _zelar(andando: bool) -> void:
 			if _lixo_pra_tirar():
 				return
 			var s := _sujeira_mais_perto()
+			if _catar_na_areia(s) or s == null and _limpar_bancada():
+				return
 			if s != null:
 				_sujeira = s
 				s.set_meta("zelador", self)
@@ -479,6 +485,23 @@ func _zelar(andando: bool) -> void:
 			_rotulo.text = _titulo()
 			if not is_instance_valid(_sujeira) or not loja.sujeiras.has(_sujeira):
 				_largar_tudo()
+		"indo_catar":
+			_rotulo.text = _titulo()
+			if not is_instance_valid(_lixo) or _lixo.is_queued_for_deletion() or not andando and _tempo <= -8.0:
+				_lixo = null  # alguém catou antes
+				estado = "livre"
+		"indo_cesto":
+			_rotulo.text = _titulo()
+			if not andando and _tempo <= -8.0:
+				_largar_tudo()
+		"jogando_lixo":
+			if _tempo <= 0.0:
+				_jogar_punhado()
+		"limpando_bancada":
+			_rotulo.text = _titulo()
+			if not is_instance_valid(_bancada) or _bancada.suja <= 0.0 or not andando and _tempo <= -8.0:
+				_bancada = null
+				estado = "livre"
 		"varrendo", "esfregando":
 			if not is_instance_valid(_sujeira) or not loja.sujeiras.has(_sujeira):
 				_largar_tudo()
@@ -521,10 +544,8 @@ func _zelar(andando: bool) -> void:
 				_largar_tudo()  # travou no caminho: desiste
 		"arremessando":
 			if _tempo <= 0.0:
-				var porta: Porta = loja.porta
 				var mao_d := _maos.get("direito") as Node3D
-				if is_instance_valid(porta):
-					porta.arremessar_saco(mao_d.global_position if mao_d != null else global_position + Vector3(0, 1.2, 0))
+				loja.jogar_saco(mao_d.global_position if mao_d != null else global_position + Vector3(0, 1.2, 0))
 				_saco = false
 				Carreira.fez(dados, "lixo")
 				estado = "livre"
@@ -566,6 +587,7 @@ func _comecar_a_varrer() -> void:
 		return
 	estado = "varrendo"
 	_tempo = _tempo_de("tempo_varrer", 1.6)
+	_por_na_mao("direito", "vassoura")
 	_por_na_mao("esquerdo", "pa_lixo")
 	Visuais.tocar("vassoura")
 
@@ -635,18 +657,18 @@ func _guardar_balde(segundos: float) -> void:
 
 ## Vassoura na direita, mão esquerda livre (como o zelador anda pela loja).
 func _ferramentas_de_sempre() -> void:
-	if funcao() == "zelador":
-		_por_na_mao("direito", "saco_lixo" if _saco else "vassoura")
+	if funcao() in ["zelador", "auxiliar"]:
+		_por_na_mao("direito", "saco_lixo" if _saco else ("vassoura" if funcao() == "zelador" else ""))
 		_por_na_mao("esquerdo", "")
 
 
 ## Lixeira cheia: vai tirar o saco e jogar lá fora pela porta. true = saiu pra fazer isso.
 func _lixo_pra_tirar() -> bool:
-	var lx: Lixeira = loja.lixeira
-	if lx == null or not is_instance_valid(lx) or not lx.cheia() or not is_instance_valid(loja.porta):
+	var livres: Array = loja.lixeiras_cheias().filter(func(l): return not l.has_meta("zelador") or not is_instance_valid(l.get_meta("zelador")) or l.get_meta("zelador") == self)
+	if livres.is_empty() or loja.lugar_do_saco().is_empty():
 		return false
-	if lx.has_meta("zelador") and is_instance_valid(lx.get_meta("zelador")) and lx.get_meta("zelador") != self:
-		return false
+	var lx: ObjetoLoja = livres[0]
+	_cheia = lx
 	lx.set_meta("zelador", self)
 	estado = "indo_lixeira"
 	_tempo = 0.0
@@ -655,10 +677,11 @@ func _lixo_pra_tirar() -> bool:
 
 
 func _pegar_saco() -> void:
-	var lx: Lixeira = loja.lixeira
-	if not is_instance_valid(lx):
+	if not is_instance_valid(_cheia):
 		_largar_tudo()
 		return
+	var lx := _cheia
+	_cheia = null
 	lx.remove_meta("zelador")
 	if not lx.cheia():
 		_largar_tudo()  # alguém já tirou
@@ -669,15 +692,101 @@ func _pegar_saco() -> void:
 	_por_na_mao("direito", "saco_lixo")
 	estado = "levando_lixo"
 	_tempo = 0.0
-	var porta: Porta = loja.porta
-	var dentro: Vector3 = (loja.ponto_pedido - porta.global_position) * Vector3(1, 0, 1)
-	_ir(_no_chao(porta.global_position + dentro.normalized() * 0.9), _arremessar)
+	_punhado.clear()  # o que ele tinha na mão foi junto no saco
+	_ir(_no_chao(loja.lugar_do_saco()[0]), _arremessar)
 
 
 func _arremessar() -> void:
-	_olhar(loja.porta.global_position)
+	_olhar(loja.lugar_do_saco()[1])
 	estado = "arremessando"
 	_tempo = 0.35
+
+
+# --- Areia da praia e bancada (auxiliar do quiosque) -----------------------------------
+
+const PUNHADO := 3
+
+
+## Lixo na areia: cata até três no caminho e joga na lixeira de uma distância de quem já fez isso muitas vezes.
+func _catar_na_areia(chao: Sujeira) -> bool:
+	var l: LixoAreia = null
+	if _punhado.size() < PUNHADO:
+		for x: LixoAreia in loja.lixo_solto():
+			if is_instance_valid(x) and not x.is_queued_for_deletion() and (not x.has_meta("zelador") or not is_instance_valid(x.get_meta("zelador")) or x.get_meta("zelador") == self) \
+					and (l == null or global_position.distance_squared_to(x.global_position) < global_position.distance_squared_to(l.global_position)):
+				l = x
+	if l != null and _punhado.is_empty() and chao != null and global_position.distance_to(chao.global_position) < global_position.distance_to(l.global_position):
+		return false
+	if l != null:
+		_lixo = l
+		l.set_meta("zelador", self)
+		estado = "indo_catar"
+		_tempo = 0.0
+		var de := (global_position - l.global_position) * Vector3(1, 0, 1)
+		_ir(_no_chao(loja.ponto_livre_perto(l.global_position + (de.normalized() if de.length() > 0.01 else Vector3.BACK) * 0.5)), _catou_um)
+		return true
+	if _punhado.is_empty():
+		return false
+	var cesto: LixeiraPraia = (loja as LojaQuiosque).areia.lixeira_perto(global_position)
+	if cesto == null or cesto.cheia():
+		return false  # _lixo_pra_tirar já vai lá
+	_cheia = cesto
+	estado = "indo_cesto"
+	_tempo = 0.0
+	var de := (global_position - cesto.global_position) * Vector3(1, 0, 1)
+	_ir(_no_chao(loja.ponto_livre_perto(cesto.global_position + (de.normalized() if de.length() > 0.01 else Vector3.BACK) * clampf(de.length(), 0.9, 2.2))), func():
+		if is_instance_valid(_cheia):
+			_olhar(_cheia.global_position)
+		estado = "jogando_lixo"
+		_tempo = 0.4)
+	return true
+
+
+func _catou_um() -> void:
+	if is_instance_valid(_lixo) and not _lixo.is_queued_for_deletion():
+		_olhar(_lixo.global_position)
+		_punhado.append(_lixo.qual)
+		(loja as LojaQuiosque).areia.catou(_lixo, self)
+		Visuais.tocar_em("pegar", global_position, -8.0)
+		Carreira.fez(dados, "varrer")
+	_lixo = null
+	estado = "livre"
+
+
+func _jogar_punhado() -> void:
+	var cesto := _cheia as LixeiraPraia
+	if _punhado.is_empty() or not is_instance_valid(cesto) or cesto.cheia():
+		_cheia = null
+		estado = "livre"
+		return
+	var v := ModelosPraia.peca(str(_punhado.pop_front()))
+	v.scale = Vector3.ONE * LixoAreia.TAMANHO
+	loja.add_child(v)
+	PraiaLimpa.voar(v, global_position + Vector3(0, 1.0, 0), cesto.ponto_de_encaixe({}), 0.55, 0.7, func(): if is_instance_valid(cesto): cesto.guardar(1))
+	_tempo = 0.45
+
+
+## Bancada que está pedindo pano e ninguém usando.
+func _limpar_bancada() -> bool:
+	for o in loja.pecas:
+		if is_instance_valid(o) and o is EstacaoChef and (o as EstacaoChef).pede_pano() and (o as EstacaoChef).livre_pra(self) and not o.is_queued_for_deletion():
+			_bancada = o
+			estado = "limpando_bancada"
+			_tempo = 0.0
+			_ir(_ponto_de(o), func():
+				_por_na_mao("direito", "pano_limpeza")
+				_olhar(o.global_position)
+				await get_tree().create_timer(_tempo_de("tempo_varrer", 1.6) * 1.6).timeout
+				if is_instance_valid(o) and _bancada == o and (o as EstacaoChef).livre_pra(self):
+					(o as EstacaoChef).suja = 0.0
+					Visuais.tocar_em("limpou", global_position, -8.0)
+					Carreira.fez(dados, "esfregar")
+				_ferramentas_de_sempre()
+				_bancada = null
+				if estado == "limpando_bancada":
+					estado = "livre")
+			return true
+	return false
 
 
 # --- Gerente ----------------------------------------------------------------------
@@ -938,10 +1047,15 @@ func _largar_tudo() -> void:
 	_louca = null
 	_guardar_balde(0.0)
 	_soltar_placa_mao()
-	if loja.lixeira != null and is_instance_valid(loja.lixeira) and loja.lixeira.has_meta("zelador") and loja.lixeira.get_meta("zelador") == self:
-		loja.lixeira.remove_meta("zelador")
-	if _saco and is_instance_valid(loja.porta):
-		loja.porta.arremessar_saco(global_position + Vector3(0, 1.0, 0))  # não some com o lixo
+	if is_instance_valid(_cheia) and _cheia.has_meta("zelador") and _cheia.get_meta("zelador") == self:
+		_cheia.remove_meta("zelador")
+	_cheia = null
+	if is_instance_valid(_lixo):
+		_lixo.remove_meta("zelador")
+	_lixo = null
+	_bancada = null
+	if _saco:
+		loja.jogar_saco(global_position + Vector3(0, 1.0, 0))  # não some com o lixo
 	_saco = false
 	var m: MaquinaBebida = loja.maquina_do_sabor(cliente.pedido.bebida) if is_instance_valid(cliente) else loja.maquina_bebida
 	if _bico >= 0 and is_instance_valid(m):
@@ -1054,8 +1168,8 @@ func _animar_bracos() -> void:
 	_pose.segurar("direito", Vector3(-0.22, -1.0, -balanco), 1.0)
 	_pose.segurar("esquerdo", Vector3(0.22, -1.0, balanco), 1.0)
 	match funcao():
-		"zelador":
-			if estado == "arremessando":
+		"zelador", "auxiliar":
+			if estado in ["arremessando", "jogando_lixo"]:
 				_pose.segurar("direito", Vector3(0.0, 0.9, 0.5))  # o braço sobe e solta o saco
 			elif _saco:
 				_pose.segurar("direito", Vector3(0.05, -1.0, 0.12))
@@ -1073,7 +1187,9 @@ func _animar_bracos() -> void:
 				var lado := sin(t * 3.0) * 0.25
 				_pose.segurar("direito", Vector3(lado, -0.75 + vai * 0.12, 0.45 + vai * 0.3))
 				_pose.segurar("esquerdo", Vector3(lado + 0.1, -0.55 + vai * 0.1, 0.7 + vai * 0.3))
-			else:
+			elif estado == "limpando_bancada" and not andando:
+				_pose.segurar("direito", Vector3(sin(t * 7.0) * 0.4, -0.35, 0.9))
+			elif funcao() == "zelador":
 				# andando com a vassoura: braço meio pra frente, cabo apoiado
 				_pose.segurar("direito", Vector3(0.12, -0.85, 0.35), 0.9)
 			if estado == "levando_placa":
