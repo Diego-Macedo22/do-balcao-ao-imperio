@@ -82,6 +82,13 @@ caixa(q, 34, 122, 118, 98)
 q.bola(196, 172, 42, LARANJA); q.bola(196, 172, 17, CREME, 7)
 q.salvar()
 
+q = Q("cor_fragil")  # a taça de sempre, com a rachadura
+q.pol([(70, 34), (186, 34), (178, 104), (150, 138), (106, 138), (78, 104)], "#BFE3F2")
+q.ret(118, 138, 138, 200, "#BFE3F2", 4)
+q.ret(80, 200, 176, 220, "#BFE3F2", 10)
+q.risco([(150, 36), (134, 66), (152, 84), (138, 108)], CONTORNO, 8)
+q.salvar()
+
 q = Q("setor_papelaria")
 envelope(q, 28, 92, 190, 212)
 q.pol([(150, 146), (208, 40), (232, 54), (176, 160), (148, 174)], AMAR)

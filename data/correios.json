@@ -87,17 +87,20 @@
     "bule": {
       "tam": "p",
       "peso": [0.7, 1.5],
-      "fragil": true
+      "fragil": true,
+      "protege": {"bolha": 1.0, "papel": 0.6, "flocos": 0.8}
     },
     "gnomo": {
       "tam": "m",
       "peso": [2.0, 5.0],
-      "fragil": true
+      "fragil": true,
+      "protege": {"bolha": 0.8, "papel": 1.0, "flocos": 0.6}
     },
     "cacto": {
       "tam": "m",
       "peso": [1.2, 3.0],
-      "fragil": true
+      "fragil": true,
+      "protege": {"bolha": 0.0, "papel": 1.0, "flocos": 0.7}
     },
     "trompete": {
       "tam": "m",
@@ -112,13 +115,45 @@
     "globo": {
       "tam": "g",
       "peso": [2.8, 6.0],
-      "fragil": true
+      "fragil": true,
+      "protege": {"bolha": 0.8, "papel": 0.5, "flocos": 1.0}
     },
     "violao": {
       "tam": "g",
       "peso": [4.0, 9.0],
       "fragil": false
     }
+  },
+  "protecoes": {
+    "bolha": {
+      "cor": "#CFEFFF"
+    },
+    "papel": {
+      "cor": "#D9B98A",
+      "custo": 0.6
+    },
+    "flocos": {
+      "cor": "#FFF6E2",
+      "custo": 1.4
+    }
+  },
+  "trabalhos": {
+    "etiqueta": {
+      "nivel": 8
+    },
+    "protecao": {
+      "nivel": 8
+    },
+    "rastrear": {
+      "nivel": 8
+    },
+    "carga": {
+      "nivel": 9
+    }
+  },
+  "enderecos": {
+    "ruas": 12,
+    "nomes": ["Dona Cotinha", "Seu Arlindo", "Tia Zuleide", "Vô Belarmino", "Marisol Pinga", "Otávio Trovão", "Genoveva Lima", "Beto Carambola", "Ivone Pestana", "Dirceu Batuta", "Neide Farofa", "Tobias Cuíca", "Lurdes Vaga-Lume", "Osmar Canjica", "Celeste Moita", "Juvenal Pipoca", "Rosana Ventania", "Plínio Goiaba", "Alzira Bolero", "Nestor Caramujo", "Filó Andorinha", "Waldir Tamanco"]
   },
   "equipamentos": {
     "digital": {
@@ -135,8 +170,8 @@
     }
   },
   "veiculos": [
-    {"id": "van", "nivel": 1, "preco": 0, "cabe": 14, "modelo": "van_postal", "volta": 26},
-    {"id": "furgao", "nivel": 10, "preco": 4600, "cabe": 28, "modelo": "furgao_postal", "volta": 20}
+    {"id": "van", "nivel": 1, "preco": 0, "cabe": 14, "kg": 60, "modelo": "van_postal", "volta": 26},
+    {"id": "furgao", "nivel": 10, "preco": 4600, "cabe": 28, "kg": 140, "modelo": "furgao_postal", "volta": 20}
   ],
   "numeros": {
     "ritmo": 15.0,
@@ -156,7 +191,12 @@
     "demanda": 0.8,
     "esteira_vel": 0.75,
     "auto_aguenta": 45,
-    "auto_erra": [0.03, 0.3]
+    "auto_erra": [0.03, 0.3],
+    "duvida": 0.3,
+    "duvida_erra": 0.65,
+    "ausente": 0.04,
+    "combustivel_ordem": 0.75,
+    "volta_ordem": 0.7
   },
   "varejo": {
     "inicial": {

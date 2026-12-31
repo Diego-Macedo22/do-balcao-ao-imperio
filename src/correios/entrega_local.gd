@@ -110,7 +110,8 @@ func entregar(p: Dictionary) -> void:
 	for c in no.get_children():
 		if c is PontoToque or c.name == "Pino":
 			c.queue_free()
-	var certo := str(p["destino"]) == "bairro" and str(p["selo"]) == "bairro"
+	var porque := "rota" if str(p["destino"]) != "bairro" and str(p["selo"]) == str(p["destino"]) else ("carimbo" if str(p["selo"]) != str(p["destino"]) else ("etiqueta" if str(p.get("erro", "")) != "" else ""))
+	var certo := porque == ""
 	var quebrou: bool = p["fragil"] and not p["bolha"]
 	var fala := MiniJogo.letreiro("", 52)
 	fala.pixel_size = 0.004
@@ -119,7 +120,7 @@ func entregar(p: Dictionary) -> void:
 	Efeitos.pulinho(no, 0.16)
 	if not certo:  # veio parar na bolsa errada: volta pro balcão pra carimbar de novo
 		fala.text = Dados.t("cor_fala_nao_moro")
-		p.merge({"etapa": "recebido", "selo": "", "voltou": true}, true)
+		Correio.devolver(p, porque)
 		Correio.por(p, "chao", "", Correio.lugar_na_calcada(Correio.em("chao").size()))
 		Jogo.penalizar_reputacao(0.02)
 		Visuais.tocar_em("resmungo_medio", no.global_position)

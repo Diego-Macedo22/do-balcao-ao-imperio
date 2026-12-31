@@ -265,7 +265,10 @@ func _embalou() -> void:
 		selo = str(Correio.rotas().pick_random())
 	var n := "bom" if certo else "torto"
 	Correio.embalar(_pac, str(_pac["tam"]) if str(_pac["caixa"]) == "" else str(_pac["caixa"]), bool(_pac["fragil"]), n, selo)
+	if _pac.has("duvida"):
+		Correio.conferida(_pac, not _erra(0.6))
 	_pac.erase("voltou")
+	_pac.erase("porque")
 	Carreira.fez(dados, "embalar")
 	Visuais.tocar_em("embrulhar", global_position, -10.0)
 	var linha: MapaEsteiras.Trecho = loja.rede.entrada_da_mesa(_mesa) if is_instance_valid(_mesa) else null

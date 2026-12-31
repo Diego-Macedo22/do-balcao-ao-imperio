@@ -19,9 +19,10 @@ var _acabou := false
 
 
 static func passos_de(p: Dictionary) -> Array:
+	var confere := ["etiqueta"] if p.get("duvida", false) else []
 	if str(p.get("caixa", "")) != "":
-		return ["carimbo"]
-	return ["caixa"] + (["bolha"] if p["fragil"] else []) + ["fita"] + (["carimbo"] if not Correio.tem_equip("carimbeira") else [])
+		return confere + ["carimbo"]
+	return ["caixa"] + (["bolha"] if p["fragil"] else []) + ["fita"] + confere + (["carimbo"] if not Correio.tem_equip("carimbeira") else [])
 
 
 func montar() -> void:
@@ -48,6 +49,8 @@ static func _mini(id: String) -> MiniCorreio:
 		"caixa": return MiniCaixa.new()
 		"bolha": return MiniBolha.new()
 		"fita": return MiniFita.new()
+		"etiqueta": return MiniEtiqueta.new()
+		"carga": return MiniCarga.new()
 		"triagem": return MiniTriagem.new()
 		"sensor": return MiniSensor.new()
 	return MiniCarimbo.new()

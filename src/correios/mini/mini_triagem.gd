@@ -152,8 +152,10 @@ func _etiqueta(p: Dictionary) -> Node3D:
 	var r := Node3D.new()
 	var rumo := Correio.rumo(p)
 	var pr := pratica()
-	var nome_ := RedeEsteiras.nome_do_rumo(rumo) if rumo in ["mesa", "estante"] else (Correio.nome_destino(str(p["destino"])) if pr < 0.7 else "")
-	var cep_ := "" if rumo in ["mesa", "estante"] else Dados.t("cor_triagem_cep", {"n": Correio.cep(p)})
+	var escrita := Correio.etiqueta(p)
+	var com_nome := pr < 0.7 or str(p.get("erro", "")) == "cidade" or int(p["id"]) % 3 == 0
+	var nome_ := RedeEsteiras.nome_do_rumo(rumo) if rumo in ["mesa", "estante"] else (Correio.nome_destino(str(escrita["cidade"])) if com_nome else "")
+	var cep_ := "" if rumo in ["mesa", "estante"] else Dados.t("cor_triagem_cep", {"n": escrita["cep"]})
 	var cor := RedeEsteiras.cor_do_rumo(rumo if rumo in ["mesa", "estante"] else str(p["destino"])) if pr < 0.35 or cep_ == "" else Color("#B9B2A6")
 	r.add_child(_chapa(Vector3(0.37, 0.19, 0.006), Color("#FFFDF4"), Vector3.ZERO, 3))
 	r.add_child(_chapa(Vector3(0.37, 0.034, 0.008), cor, Vector3(0, 0.078, 0), 4))

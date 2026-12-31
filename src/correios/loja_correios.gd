@@ -99,7 +99,7 @@ func _noticias() -> void:
 	var ok := nov.filter(func(n): return n[0] == "ok").size()
 	if ok > 0:
 		Eventos.avisar(Dados.t("cor_nov_ok", {"n": ok}), "bom")
-	for n: Array in nov.filter(func(x): return x[0] != "ok").slice(0, 2):
+	for n: Array in nov.filter(func(x): return x[0] != "ok").slice(0, 3):
 		Eventos.avisar(Dados.t("cor_nov_" + str(n[0]), {"o": Dados.t("cor_cont_" + str(n[1])), "d": Correio.nome_destino(n[2])}), "ruim")
 	var na_rua := Correio.em("chao").filter(func(p): return p["etapa"] == "chegada").size()
 	if na_rua > 0:
@@ -338,13 +338,21 @@ func embalar(j: Jogador, p: Dictionary, m: MesaEmbalar) -> void:
 		p.erase("reservado")
 		_conferir()
 	t.ao_fim = func(fez: Dictionary, notas: Array):
-		Correio.embalar(p, str(fez.get("caixa", p["caixa"])), bool(fez.get("bolha", p["bolha"])), str(fez.get("fita", p["fita"])), str(fez.get("selo", p["destino"])))
+		Correio.embalar(p, str(fez.get("caixa", p["caixa"])), bool(fez.get("bolha", p["bolha"])), str(fez.get("fita", p["fita"])), str(fez.get("selo", p["destino"])),
+			str(fez.get("enchimento", "bolha")), float(fez.get("protege", 1.0)))
+		if p.has("duvida"):
+			var tinha := str(p.get("erro", "")) != ""
+			Correio.conferida(p, bool(fez.get("etiqueta", false)))
+			Correio.estado()["conferidos"] = int(Correio.estado().get("conferidos", 0)) + 1
+			if tinha and not p.has("erro"):
+				Progressao.ganhar("conferir")
 		var n := MiniJogo.media(notas)
 		p["nota"] = clampf(float(p["nota"]) + {"perfeito": 0.7, "bom": 0.3, "torto": -0.4}[n], 1.0, 5.0)
 		p.erase("reservado")
 		if not p.has("voltou"):  # refazer o que voltou por erro não é trabalho novo
 			Progressao.ganhar("embalar", 1, "", {"perfeito": 15.0, "bom": 12.0, "torto": 6.0}[n])
 		p.erase("voltou")
+		p.erase("porque")
 		var linha := rede.entrada_da_mesa(m)
 		if linha != null:  # mesa com esteira do lado: a caixa pronta já sai andando
 			rede.por(p, linha, 0.0, Correio.pos_de(p) if p["onde"] == "mesa" else m.to_global(Vector3(0, 0.8, 0)))
@@ -385,6 +393,38 @@ func limpar_leitor(o: PecaEsteira) -> void:
 		if is_instance_valid(o):
 			(o.get_meta("dados") as Dictionary).erase("sujeira")
 			Progressao.ganhar("triar", 2)
+	abrir_tela(t)
+
+
+## Van com carga de verdade: a ficha do despacho, com as rotas, o peso e o combustível.
+func preparar_despacho(v: VanCorreio) -> void:
+	var t := TelaDespacho.new()
+	t.loja = self
+	t.van = v
+	abrir_tela(t)
+
+
+## O quebra-cabeça da carga, em cima da prancheta. Acabou, volta pra ficha do despacho.
+func arrumar_carga(v: VanCorreio) -> void:
+	if Correio.na_van() == 0:
+		return
+	var n := Correio.na_van()
+	var t := TelaCorreio.new()
+	t.loja = self
+	t.movel = v
+	t.passos = ["carga"]
+	t.ao_fim = func(fez: Dictionary, _notas: Array):
+		var nota := str(fez.get("carga", "bom"))
+		v.arrumada = nota
+		Correio.estado()["cargas"] = int(Correio.estado().get("cargas", 0)) + 1
+		for id in fez.get("esmagados", []):  # o que ficou embaixo do pesado viaja com menos proteção
+			var p := Correio.pacote(id)
+			p["protege"] = maxf(float(p.get("protege", 1.0)) - 0.4, 0.0)
+		if nota == "perfeito":
+			for p in Correio.em("van"):
+				p["nota"] = clampf(float(p["nota"]) + 0.2, 1.0, 5.0)
+		Progressao.ganhar("arrumar_carga", mini(n, 10), "", {"perfeito": 3.0, "bom": 2.0, "torto": 1.0}[nota])
+		preparar_despacho.call_deferred(v)
 	abrir_tela(t)
 
 

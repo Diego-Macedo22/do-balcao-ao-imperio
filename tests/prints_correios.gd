@@ -1,7 +1,7 @@
 extends Node
 ## Fotos da empresa de correios.
 ## xvfb-run -a godot --fixed-fps 60 --rendering-method gl_compatibility res://tests/prints_correios.tscn -- pasta parte[,parte]
-## Partes: salao, minis, cliente, equipe, van, entrega, app, moveis, portes
+## Partes: salao, minis, cliente, equipe, van, entrega, app, moveis, portes, mesa, carga
 
 var pasta := "/tmp"
 var loja: LojaCorreios
@@ -125,6 +125,91 @@ func _minis() -> void:
 		t.notas.append("bom")
 		if passo != "carimbo":
 			t._seguir()
+
+
+## Os passos novos da mesa: conferir a etiqueta e escolher o enchimento.
+func _mesa() -> void:
+	var j := loja.jogador
+	Jogo.nivel = 8
+	Jogo.xp = Jogo.xp_do_nivel(8)
+	var mesa: MesaEmbalar = loja.com_papel("embalar")[0]
+	var p := Correio.receber(Correio.sortear(loja._rng, "cacto", "serra"))
+	p["duvida"] = true
+	p["erro"] = "num"
+	loja.pegar_pacote(j, p)
+	mesa.interagir(j)
+	var t: TelaCorreio = loja._tela_aberta
+	t.passos = ["bolha"]
+	t.fez["caixa"] = p["tam"]
+	for q in ["", "bolha", "papel", "flocos"]:
+		t.notas.clear()
+		t._seguir()
+		while not (t.palco != null and t.palco.mini is MiniBolha and (t.palco.mini as MiniBolha).qual == ""):
+			await quadros(1)
+		await quadros(50)
+		var m: MiniBolha = t.palco.mini
+		if q == "":
+			await foto("mini_enchimento")
+		else:
+			m._pegou = q
+			m.ponta = m._no.position
+			m.soltar()
+			if q == "papel":
+				for k in 3:
+					m.apertado = true
+					m.ponta = m._cantos[k][0]
+					m.andar(0.02)
+			if q == "flocos":
+				for k in 18:
+					m.apertado = true
+					m.andar(0.05)
+			m.apertado = false
+			await quadros(30)
+			await foto("mini_enc_" + q)
+	t.passos = ["etiqueta"]
+	t.notas.clear()
+	t._seguir()
+	await quadros(60)
+	await foto("mini_etiqueta")
+	var e: MiniEtiqueta = t.palco.mini
+	e.ponta = e._linhas[e.linha_errada()][0]
+	e.apertar()
+	await quadros(30)
+	await foto("mini_etiqueta2")
+
+
+## Despacho com rotas e o quebra-cabeça da carga.
+func _carga() -> void:
+	Jogo.nivel = 8
+	Jogo.xp = Jogo.xp_do_nivel(8)
+	Correio.estado()["cargas"] = 6
+	for p in Correio.em("van"):
+		Correio.tirar(p)
+	var ds := ["serra", "capital", "litoral"]
+	for i in 9:
+		var p := Correio.receber(Correio.sortear(loja._rng, ["bule", "livros", "urso", "cacto", "violao", "meias", "queijo", "globo", "patins"][i], ds[i % 3]))
+		Correio.embalar(p, p["tam"], p["fragil"], "bom", p["destino"])
+		Correio.por(p, "van", p["destino"])
+	loja.van.interagir(loja.jogador)
+	await quadros(60)
+	await foto("despacho")
+	loja.arrumar_carga(loja.van)
+	await quadros(70)
+	await foto("mini_carga")
+	var m: MiniCarga = loja._tela_aberta.palco.mini
+	for k in mini(5, m.solucao.size()):
+		var g := m.gesto()
+		m.ponta = g[0]
+		m.apertar()
+		m.ponta = g[1]
+		m.soltar()
+	var b: MiniCarga.Bloco = m.blocos.filter(func(x): return x.pos.x < 0)[0]
+	m.ponta = b.casa
+	m.apertar()
+	m.ponta = m._canto(0, 2)
+	m.soltar()
+	await quadros(30)
+	await foto("mini_carga2")
 
 
 func _cliente() -> void:

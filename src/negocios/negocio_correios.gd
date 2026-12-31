@@ -180,6 +180,8 @@ func servir(ctx: Dictionary, de: float, ate: float) -> void:
 func _embala(p: Dictionary, oficio: float, rng: RandomNumberGenerator) -> void:
 	var certo := rng.randf() < 0.93 + 0.07 * oficio
 	Correio.embalar(p, str(p["tam"]), p["fragil"] and certo, "bom", str(p["destino"]))
+	if p.has("duvida"):
+		Correio.conferida(p, rng.randf() < 0.6 + 0.4 * oficio)
 	Correio.por(p, "gaiola", str(p["destino"]))
 
 

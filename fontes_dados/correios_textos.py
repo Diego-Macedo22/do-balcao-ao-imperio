@@ -132,6 +132,56 @@ mini_cor_triagem_dica|Arraste cada pacote pra saída do destino dele. Carimbo e 
 mini_cor_triagem_dica_teclas|Setas mandam pra cada saída; pra baixo, Conferir.|Arrow keys pick the exit; down is Check.|Las flechas eligen la salida; abajo, Revisar.
 mini_cor_sensor|Limpar o leitor|Clean the reader|Limpiar el lector
 mini_cor_sensor_dica|Esfregue até sumir a poeira das duas lentes.|Rub until the dust is gone from both lenses.|Frota hasta quitar el polvo de las dos lentes.
+cor_rua_1|Rua do Cuco|Cuckoo Street|Calle del Cuco
+cor_rua_2|Travessa da Sardinha|Sardine Alley|Callejón de la Sardina
+cor_rua_3|Ladeira do Suspiro|Sigh Hill|Cuesta del Suspiro
+cor_rua_4|Avenida Cata-Vento|Pinwheel Avenue|Avenida Molinete
+cor_rua_5|Beco do Pastel|Dumpling Lane|Pasaje de la Empanada
+cor_rua_6|Praça do Coreto|Bandstand Square|Plaza del Quiosco
+cor_rua_7|Rua das Pipas|Kite Street|Calle de las Cometas
+cor_rua_8|Rua Torta|Crooked Street|Calle Torcida
+cor_rua_9|Vila Jabuticaba|Berry Village|Villa Zarzamora
+cor_rua_10|Largo do Relógio|Clock Square|Plaza del Reloj
+cor_rua_11|Estrada do Tatu|Armadillo Road|Camino del Armadillo
+cor_rua_12|Rua do Farol|Lighthouse Street|Calle del Faro
+mini_cor_etiqueta|Conferir a etiqueta|Check the label|Revisar la etiqueta
+mini_cor_etiqueta_dica|Compare com a ficha. Linha errada? Toque nela. Tudo igual? Tudo certo.|Compare it with the form. Wrong line? Tap it. All the same? All good.|Compárala con la ficha. ¿Línea mala? Tócala. ¿Todo igual? Todo bien.
+mini_cor_etiqueta_dica2|Cole em cima o adesivo que bate com a ficha.|Stick the one that matches the form on top.|Pega encima el que coincide con la ficha.
+cor_etq_ficha|Ficha do freguês|Customer's form|Ficha del cliente
+cor_etq_etiqueta|Etiqueta|Label|Etiqueta
+cor_etq_tudo_certo|Tudo certo|All good|Todo bien
+cor_etq_conferida|Conferida|Checked|Revisada
+cor_etq_corrigida|Corrigida!|Fixed!|¡Corregida!
+cor_etq_igual|Essa linha está igual|That line matches|Esa línea está igual
+cor_etq_nao_e_esse|Não bate com a ficha|Doesn't match the form|No coincide con la ficha
+cor_enc_bolha|Plástico-bolha|Bubble wrap|Burbujas
+cor_enc_papel|Papel amassado|Crumpled paper|Papel arrugado
+cor_enc_flocos|Flocos|Packing peanuts|Virutas
+mini_cor_bolha_dica_escolher|O que protege melhor? Arraste até a coisa.|What protects it best? Drag it over.|¿Qué lo protege mejor? Arrástralo encima.
+mini_cor_bolha_dica_papel|Enfie uma bola de papel em cada canto.|Stuff a paper ball in every corner.|Mete una bola de papel en cada rincón.
+mini_cor_bolha_dica_flocos|Segure pra despejar e solte no trecho verde.|Hold to pour and let go in the green zone.|Mantén para verter y suelta en la zona verde.
+cor_enc_estourou|Espinho 1 × 0 plástico-bolha|Spines 1, bubble wrap 0|Espinas 1, burbujas 0
+cor_enc_transbordou|Transbordou!|Overflow!|¡Se desbordó!
+cor_enc_mais_ou_menos|Protege mais ou menos|Protects it so-so|Protege más o menos
+cor_enc_perfeito|O enchimento perfeito|The perfect filler|El relleno perfecto
+mini_cor_carga|Arrumar a carga|Load the van|Ordenar la carga
+mini_cor_carga_dica|Encaixe tudo. A parada 1 perto da porta; nada em cima do frágil.|Fit everything. Stop 1 near the door; nothing on top of fragile ones.|Encájalo todo. La parada 1 cerca de la puerta; nada encima de lo frágil.
+cor_carga_esmaga|Tem peso em cima do frágil!|Something is on top of a fragile one!|¡Hay peso encima de lo frágil!
+cor_carga_preso|Quem sai primeiro está preso lá dentro.|The first to leave is stuck inside.|El primero en salir está atrapado dentro.
+cor_carga_tem_em_cima|Tem coisa em cima|Something's on top|Hay algo encima
+cor_carga_porta|porta|door|puerta
+cor_carga_fechar|Fechar as portas|Close the doors|Cerrar las puertas
+cor_carga_perfeito|Carga de mestre!|Master loading!|¡Carga de maestro!
+cor_carga_bom|Vai chegar|It'll get there|Va a llegar
+cor_carga_torto|Seja o que o CEP quiser|Whatever the ZIP wills|Que sea lo que el CP quiera
+cor_desp_titulo|Despacho da van|Van dispatch|Despacho de la furgo
+cor_desp_linha|{n} 📦 · {kg} kg · {d}d de estrada · R$ {v}|{n} 📦 · {kg} kg · {d}d on the road · R$ {v}|{n} 📦 · {kg} kg · {d}d de viaje · R$ {v}
+cor_enc_proteger|Proteger o frágil|Protect the fragile|Proteger lo frágil
+cor_desp_pressa|{n} com pressa|{n} urgent|{n} con prisa
+cor_desp_fica|Fica|Leave|Se queda
+cor_desp_total|{n}/{c} lugares · {kg}/{k} kg · combustível R$ {v}|{n}/{c} spots · {kg}/{k} kg · fuel R$ {v}|{n}/{c} sitios · {kg}/{k} kg · combustible R$ {v}
+cor_desp_arrumar|Arrumar a carga|Load it neatly|Ordenar la carga
+cor_desp_ir|Despachar|Send it off|Despachar
 cor_acao_por_esteira|Pôr na esteira|Put on the belt|Poner en la cinta
 cor_acao_virar|Virar a alavanca|Flip the lever|Girar la palanca
 cor_esteira_cheia|Sem espaço na esteira aqui|No room on the belt here|No hay sitio en la cinta aquí
@@ -219,7 +269,14 @@ cor_fala_nao_moro|Isso aí não é pra cá, não...|That's not for here...|Eso n
 cor_fala_quebrou|Era pra vir em pedaços?|Was it supposed to come in pieces?|¿Tenía que venir en pedazos?
 cor_nov_ok|{n} pacotes chegaram direitinho|{n} parcels arrived safe and sound|{n} paquetes llegaron perfectos
 cor_nov_quebrou|{o} chegou quebrado ({d}): dinheiro de volta e multa|{o} arrived broken ({d}): refund and a fine|{o} llegó roto ({d}): reembolso y multa
-cor_nov_voltou|{o} foi passear ({d}) e voltou: carimbe de novo|{o} went touring ({d}) and came back: stamp it again|{o} se fue de paseo ({d}) y volvió: séllalo de nuevo
+cor_nov_voltou_carimbo|{o} foi passear ({d}) e voltou: carimbo errado, carimbe de novo|{o} went touring ({d}) and came back: wrong stamp, stamp it again|{o} se fue de paseo ({d}) y volvió: sello equivocado, séllalo de nuevo
+cor_nov_voltou_rota|{o} foi parar em {d} e voltou: estava na gaiola errada|{o} ended up in {d} and came back: it was in the wrong cage|{o} acabó en {d} y volvió: estaba en la jaula equivocada
+cor_nov_voltou_etiqueta|{o} rodou {d} inteiro e voltou: etiqueta errada, confira na mesa|{o} went all around {d} and came back: wrong label, check it at the table|{o} recorrió {d} entero y volvió: etiqueta mala, revísala en la mesa
+cor_nov_voltou_ausente|{o} voltou de {d}: em casa só estava o gato, e ele não assina|{o} is back from {d}: only the cat was home, and it doesn't sign|{o} volvió de {d}: en casa solo estaba el gato, y no firma
+cor_porque_carimbo|voltou: carimbo errado|returned: wrong stamp|devuelto: sello equivocado
+cor_porque_rota|voltou: é só pôr na gaiola certa|returned: just put it in the right cage|devuelto: solo ponlo en la jaula correcta
+cor_porque_etiqueta|voltou: confira a etiqueta|returned: check the label|devuelto: revisa la etiqueta
+cor_porque_ausente|voltou: ninguém em casa, mande de novo|returned: nobody home, send it again|devuelto: nadie en casa, envíalo de nuevo
 cor_nov_esquecido|{o} mofou aqui ({d}): dinheiro de volta|{o} went stale here ({d}): refunded|{o} se quedó olvidado ({d}): reembolso
 cor_nov_atrasado|{o} está atrasado ({d})|{o} is late ({d})|{o} va con retraso ({d})
 cor_nov_chegou|{n} encomendas na calçada pra guardar na estante|{n} parcels on the sidewalk to shelve|{n} paquetes en la acera para guardar en el estante

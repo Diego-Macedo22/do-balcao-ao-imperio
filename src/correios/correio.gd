@@ -7,6 +7,8 @@ extends RefCounted
 ## Fica em Mercadoria.estado()["correio"] (cada unidade tem o seu e vai no save):
 ##   {dia, prox, pacotes: {"12": {...}}, equip: [..], rotas: [..], veiculo, resto: {bolha, fita}, hoje: {..}, noticias: [..]}
 ## Pacote: {id, cont, tam (p/m/g), peso, fragil, expresso, destino, preco, dia, prazo, etapa, caixa, bolha, fita, selo, onde, lugar, pos, nota}
+##   duvida: etiqueta que alguém tem de conferir na mesa; erro: o que está errado nela ("nome", "num", "cidade", "cep"); protege: 0 a 1, o
+##   quanto o enchimento segura a coisa; voltou / porque: devolvido, e por quê ("carimbo", "rota", "etiqueta", "ausente")
 ##   etapa: recebido (falta embalar) → pronto (fechado e carimbado) → viagem | chegada (alguém vem buscar)
 ##   onde: balcao, mesa, chao (soltos na loja, em `pos`) | mao, braco (com alguém) | esteira (em `pos`: quem anda com ele é a RedeEsteiras)
 ##         | gaiola, malote, van, bolsa, estante, viagem
@@ -79,11 +81,16 @@ static func cor_destino(d: String) -> Color:
 ## O nível (de Jogo.nivel_aqui) que uma rota, uma máquina ou um veículo pede.
 static func nivel(item: Dictionary) -> int:
 	var id := str(item.get("id", ""))
-	for tabela: Dictionary in [destinos(), cfg()["equipamentos"]]:
+	for tabela: Dictionary in [destinos(), cfg()["equipamentos"], cfg()["trabalhos"]]:
 		for k: String in tabela:
 			if is_same(tabela[k], item):
 				id = k
 	return Progressao.nivel_pedido("correio", id, int(item.get("nivel", 1)), Progressao.antes_no_ramo("correios"))
+
+
+## Trabalho que só aparece com a loja mais rodada: "etiqueta", "protecao", "rastrear", "carga".
+static func liberado(trabalho: String) -> bool:
+	return Jogo.nivel_aqui() >= nivel(cfg()["trabalhos"][trabalho])
 
 
 static func motivo(item: Dictionary) -> String:
@@ -173,13 +180,64 @@ static func codigo(p: Dictionary) -> String:
 	return "%s-%02d" % ["ABCDEFGHJKLMNPRSTUVXZ"[(n * 7) % 21], n % 100]
 
 
-## O CEP da etiqueta: o primeiro algarismo é a região do destino. Etiqueta com erro ("cep") traz o de outra rota.
+# --- Etiqueta ---------------------------------------------------------------------------------------
+
+## O que o freguês escreveu na ficha: {nome, rua, num, cidade, cep}. Sai do número do pacote, não precisa ir pro save.
+static func ficha(p: Dictionary) -> Dictionary:
+	var n := int(p.get("id", 0))
+	var nomes: Array = cfg()["enderecos"]["nomes"]
+	return {"nome": nomes[(n * 13 + 5) % nomes.size()], "rua": (n * 7 + 2) % int(cfg()["enderecos"]["ruas"]) + 1, "num": 12 + (n * 37 + 11) % 880,
+		"cidade": str(p["destino"]), "cep": _cep(str(p["destino"]), n)}
+
+
+static func _cep(d: String, n: int) -> String:
+	return "%d%04d" % [int(destino(d)["cep"]), (n * 7919 + 137) % 10000]
+
+
+## Outra rota aberta, sempre a mesma pro mesmo pacote.
+static func _outra_rota(p: Dictionary) -> String:
+	var outras := rotas().filter(func(x): return x != str(p["destino"]))
+	return outras[int(p.get("id", 0)) % outras.size()] if not outras.is_empty() else str(p["destino"])
+
+
+## O que está escrito na etiqueta: a ficha, com o erro que ela tiver.
+static func etiqueta(p: Dictionary) -> Dictionary:
+	var f := ficha(p)
+	if str(p.get("erro", "")) != "":
+		f[p["erro"]] = trocado(p, str(p["erro"]))
+	return f
+
+
+## Como fica um campo escrito errado. `jeito`: 0, 1... dão erros diferentes (as outras opções na hora de corrigir).
+static func trocado(p: Dictionary, campo: String, jeito := 0) -> Variant:
+	var f := ficha(p)
+	match campo:
+		"num":  # dedo gordo: dois algarismos trocados
+			var t := str(f["num"])
+			var v := t.substr(0, t.length() - 2) + t[-1] + t[-2]
+			return int(v) if jeito == 0 and int(v) != int(f["num"]) and v[0] != "0" else int(f["num"]) + 10 + jeito * 7
+		"nome":  # uma vogal por outra
+			var t := str(f["nome"])
+			var vogais := range(t.length()).filter(func(i): return i > 0 and "aeiou".contains(t[i]))
+			var i: int = vogais[(int(p.get("id", 0)) + jeito * 2) % vogais.size()]
+			return t.substr(0, i) + "uaoei"["aeiou".find(t[i])] + t.substr(i + 1)
+		"cidade":
+			var outras := rotas().filter(func(x): return x != str(p["destino"]))
+			return outras[(int(p.get("id", 0)) + jeito) % outras.size()] if not outras.is_empty() else str(p["destino"])
+		"cep":
+			return _cep(str(trocado(p, "cidade", jeito)), int(p.get("id", 0)))
+	return f.get(campo, "")
+
+
 static func cep(p: Dictionary) -> String:
-	var d := str(p["destino"])
-	if str(p.get("erro", "")) == "cep":
-		var outros := destinos().keys().filter(func(x): return x != d)
-		d = outros[int(p["id"]) % outros.size()]
-	return "%d%04d" % [int(destino(d)["cep"]), (int(p["id"]) * 7919 + 137) % 10000]
+	return str(etiqueta(p)["cep"])
+
+
+## Alguém comparou a etiqueta com a ficha. `certa`: ficou tudo no lugar (o erro, se tinha, foi achado e corrigido).
+static func conferida(p: Dictionary, certa: bool) -> void:
+	p.erase("duvida")
+	if certa:
+		p.erase("erro")
 
 
 ## Pra onde ele tem de ir agora, dentro da loja: "mesa" (falta embalar), "estante" (alguém vem buscar) ou o destino do carimbo.
@@ -187,14 +245,16 @@ static func rumo(p: Dictionary) -> String:
 	return {"recebido": "mesa", "chegada": "estante"}.get(str(p["etapa"]), str(p["selo"]))
 
 
-## Carimbo de um lugar e endereço de outro: se viajar assim, volta. É o que a triagem tem de pegar.
+## Carimbo de um lugar e endereço de outro: se viajar assim, volta. É o que a triagem tem de pegar (nome e número errados não se veem ali).
 static func nao_bate(p: Dictionary) -> bool:
-	return p["etapa"] == "pronto" and (str(p["selo"]) != str(p["destino"]) or str(p.get("erro", "")) == "cep")
+	return p["etapa"] == "pronto" and (str(p["selo"]) != str(p["destino"]) or str(p.get("erro", "")) in ["cep", "cidade"])
 
 
 ## Achado na triagem: volta pra mesa, sem carimbo, pra alguém pôr o certo.
 static func refazer(p: Dictionary) -> void:
 	p.merge({"etapa": "recebido", "selo": ""}, true)
+	if str(p.get("erro", "")) != "":
+		p["duvida"] = true
 	hoje("pegos", 1)
 
 
@@ -217,6 +277,7 @@ static func _sorteia_destino(rng: RandomNumberGenerator) -> String:
 ## O que um freguês traz pra despachar (ainda não entrou na lista: só depois de receber).
 static func sortear(rng: RandomNumberGenerator, cont := "", dest := "") -> Dictionary:
 	var cs: Dictionary = cfg()["conteudos"]
+	var qualquer := cont == ""
 	if not cs.has(cont):
 		cont = str(cs.keys()[rng.randi() % cs.size()])
 	var c: Dictionary = cs[cont]
@@ -224,6 +285,10 @@ static func sortear(rng: RandomNumberGenerator, cont := "", dest := "") -> Dicti
 		"expresso": rng.randf() < 0.22, "destino": dest if destinos().has(dest) else _sorteia_destino(rng), "etapa": "recebido", "caixa": "", "bolha": false,
 		"fita": "", "selo": "", "onde": "cliente", "lugar": "", "nota": 0.0}
 	p["preco"] = preco(p)
+	if qualquer and liberado("etiqueta") and rng.randf() < num("duvida", 0.3):
+		p["duvida"] = true
+		if rng.randf() < num("duvida_erra", 0.65):
+			p["erro"] = ["cidade", "cep", "num", "nome"][mini(rng.randi() % 4, 1 + int(estado().get("conferidos", 0)) / 3)]  # os primeiros são os fáceis de ver
 	return p
 
 
@@ -251,6 +316,8 @@ static func chegar(rng: RandomNumberGenerator) -> Dictionary:
 	var p := receber(sortear(rng))
 	p.merge({"etapa": "chegada", "caixa": p["tam"], "bolha": p["fragil"], "fita": "bom", "selo": "bairro", "destino": "bairro", "preco": 0.0, "prazo": dia() + int(num("guarda_dias", 5))}, true)
 	hoje("recebidos", -1)
+	for k in ["duvida", "erro"]:
+		p.erase(k)
 	return p
 
 
@@ -280,12 +347,17 @@ static func quantos_tem(prod: String) -> int:
 
 
 ## Fecha e carimba. `caixa`: p/m/g; `fita`: nota do lacre; `selo`: o destino carimbado (pode ser o errado!).
-static func embalar(p: Dictionary, caixa: String, bolha: bool, fita: String, selo: String) -> void:
+## `enchimento`: "bolha" (do estoque), "papel" ou "flocos" (comprados por punhado); `protege`: 0 a 1.
+static func embalar(p: Dictionary, caixa: String, bolha: bool, fita: String, selo: String, enchimento := "bolha", protege := 1.0) -> void:
 	if str(p["caixa"]) == "":  # o que voltou por endereço errado já está na caixa: só leva carimbo novo
 		gastar_material("caixa_" + caixa)
 		gastar_material("fita")
-		if bolha:
+		if bolha and enchimento == "bolha":
 			gastar_material("bolha")
+		elif bolha:
+			Jogo.gastar(minf(float(cfg()["protecoes"][enchimento].get("custo", 1.0)), maxf(Jogo.dinheiro, 0.0)), "compras")
+		if bolha and p["fragil"]:
+			p["protege"] = protege
 	p.merge({"etapa": "pronto", "caixa": caixa, "bolha": bolha, "fita": fita, "selo": selo}, true)
 	hoje("embalados", 1)
 
@@ -296,15 +368,26 @@ static func na_van() -> int:
 	return em("van").size()
 
 
+## Em lugares; com o peso no limite, não cabe mais nada.
 static func cabe_na_van() -> int:
-	return int(veiculo()["cabe"]) - na_van()
+	return int(veiculo()["cabe"]) - na_van() if peso_na_van() < float(veiculo().get("kg", 9999.0)) else 0
 
 
+static func peso_na_van() -> float:
+	var v := 0.0
+	for p in em("van"):
+		v += float(p["peso"])
+	return v
+
+
+## Da primeira parada pra última: a mais perto primeiro.
 static func rotas_da_van() -> Array:
 	var r := {}
 	for p in em("van"):
 		r[p["lugar"]] = true
-	return r.keys()
+	var l := r.keys()
+	l.sort_custom(func(a, b): return float(destino(a)["combustivel"]) < float(destino(b)["combustivel"]))
+	return l
 
 
 static func combustivel() -> float:
@@ -314,12 +397,12 @@ static func combustivel() -> float:
 	return v
 
 
-## A van sai: tudo que está nela viaja pela rota em que foi posto.
-static func despachar() -> int:
+## A van sai: tudo que está nela viaja pela rota em que foi posto. `em_ordem`: carga arrumada na ordem das paradas gasta menos combustível.
+static func despachar(em_ordem := false) -> int:
 	var lista := em("van")
 	if lista.is_empty():
 		return 0
-	var v := combustivel()
+	var v := combustivel() * (num("combustivel_ordem", 0.75) if em_ordem else 1.0)
 	Jogo.dinheiro -= v
 	Jogo.registro["compras"] = float(Jogo.registro.get("compras", 0.0)) + v
 	Jogo.lancar("compras", -v)
@@ -335,21 +418,45 @@ static func despachar() -> int:
 static func _viajar(p: Dictionary, rota: String) -> void:
 	Progressao.serviu("rota_" + rota)
 	por(p, "viagem", rota)
+	for k in ["voltou", "porque"]:
+		p.erase(k)
 	p["etapa"] = "viagem"
 	p["chega"] = dia() + int(destino(rota)["dias"]) - (1 if p["expresso"] and int(destino(rota)["dias"]) > 1 else 0)
 
 
+## O que está errado nele e só se descobre no fim da viagem: "carimbo", "rota" (carimbo certo, gaiola errada), "etiqueta" ou "".
+static func porque_volta(p: Dictionary) -> String:
+	if str(p["selo"]) != str(p["destino"]):
+		return "carimbo"
+	if str(p["lugar"]) != str(p["destino"]):
+		return "rota"
+	return "etiqueta" if str(p.get("erro", "")) != "" else ""
+
+
+## Volta pra loja: carimbo e etiqueta errados passam na mesa de novo; rota errada e dono fora de casa é só pôr na gaiola certa.
+static func devolver(p: Dictionary, porque: String) -> void:
+	p.merge({"voltou": true, "porque": porque, "prazo": dia() + 3}, true)
+	if porque in ["carimbo", "etiqueta"]:
+		p.merge({"etapa": "recebido", "selo": ""}, true)
+		if porque == "etiqueta":
+			p["duvida"] = true
+	else:
+		p["etapa"] = "pronto"
+
+
 ## Como esse pacote se sai na viagem: "ok", "quebrou" ou "voltou".
 static func fim_da_viagem(p: Dictionary, rng: RandomNumberGenerator) -> String:
-	if str(p["lugar"]) != str(p["destino"]) or str(p["selo"]) != str(p["destino"]):
+	if porque_volta(p) != "":
 		return "voltou"
 	var risco := 0.0
-	if p["fragil"] and not p["bolha"]:
-		risco += 0.65
+	if p["fragil"]:
+		risco += 0.65 * (1.0 - (float(p.get("protege", 1.0)) if p["bolha"] else 0.0))
 	if p.get("caiu", false) and p["fragil"]:
 		risco += 0.2
 	risco += {"torto": 0.22, "": 0.3}.get(str(p["fita"]), 0.0)
-	return "quebrou" if rng.randf() < risco else "ok"
+	if rng.randf() < risco:
+		return "quebrou"
+	return "voltou" if not p.has("tentou") and liberado("rastrear") and rng.randf() < num("ausente", 0.0) else "ok"
 
 
 ## Fim do dia: quem chegou, chegou; quem voltou, voltou; quem ficou parado além do prazo reclama. Devolve quanto saiu do caixa.
@@ -380,11 +487,16 @@ static func virar_dia(rng: RandomNumberGenerator, saudar := true) -> float:
 					Acontecimentos.registrar("pacote_perdido", {"cont": p["cont"], "destino": p["destino"], "como": "quebrou"})
 					nov.append(["quebrou", p["cont"], p["destino"]])
 					tirar(p)
-				"voltou":  # vem na van da manhã, com carimbo de devolvido: é carimbar certo e mandar de novo
-					devolve += num("multa")
-					Jogo.penalizar_reputacao(0.03)
-					nov.append(["voltou", p["cont"], p["lugar"]])
-					p.merge({"etapa": "recebido", "selo": "", "voltou": true, "prazo": dia() + 3}, true)
+				"voltou":  # vem na van da manhã, com faixa de devolvido e o motivo escrito: cada um se conserta de um jeito
+					var porque := porque_volta(p)
+					if porque == "":  # não tinha ninguém em casa: não é culpa da loja, é mandar de novo
+						porque = "ausente"
+						p["tentou"] = true
+					else:
+						devolve += num("multa")
+						Jogo.penalizar_reputacao(0.03)
+					nov.append(["voltou_" + porque, p["cont"], p["lugar"]])
+					devolver(p, porque)
 					por(p, "chao", "", lugar_na_calcada(em("chao").size()))
 			continue
 		var atraso := dia() - int(p["prazo"])
@@ -491,4 +603,6 @@ static func resumo(p: Dictionary) -> String:
 		t.append(Dados.t("cor_fragil"))
 	if p["expresso"] and p["etapa"] != "chegada":
 		t.append(Dados.t("cor_expresso"))
+	if p.has("porque"):
+		t.append(Dados.t("cor_porque_" + str(p["porque"])))
 	return " · ".join(t)

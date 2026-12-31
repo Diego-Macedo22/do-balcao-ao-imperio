@@ -36,7 +36,7 @@ func _ready() -> void:
 	Engine.max_fps = 0
 	robo = RoboOficina.new()
 	add_child(robo)
-	var testes := [_contas, _fluxo, _errado, _retirada, _entrega, _arremesso, _esteira_e_aparelhos, _equipe, _sem_jogador, _save, _viagem, _tutorial, _aplicativo]
+	var testes := [_contas, _fluxo, _errado, _retirada, _entrega, _etiqueta, _enchimento, _carga, _cargas, _volta, _arremesso, _esteira_e_aparelhos, _equipe, _sem_jogador, _save, _viagem, _tutorial, _aplicativo]
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		testes = testes.filter(func(t): return args.has(t.get_method()))
@@ -89,6 +89,12 @@ func _abrir(porte := "cor_bairro", nivel := 9, cargos: Array = []) -> void:
 	await _quadros(4)
 
 
+## O nível desta agência (o próprio dela, contado do 1).
+func _casa_no(n: int) -> void:
+	Jogo.nivel = n
+	Jogo.xp = Jogo.xp_do_nivel(n)
+
+
 func _abre_porta() -> void:
 	loja.abrir_loja()
 	loja._proximo_cliente = 9999.0
@@ -123,7 +129,26 @@ func _jogar(carimbo := "") -> bool:
 		if not robo.vivo():
 			continue
 		var m: MiniCorreio = t.palco.mini
-		if m is MiniBolha:
+		if m is MiniBolha and m.qual == "papel":
+			robo.botao(true)
+			for c in m._cantos.duplicate():
+				await robo.ir(c[0], 3)
+			robo.botao(false)
+			continue
+		if m is MiniBolha and m.qual == "flocos":
+			await robo.ir(m.centro())
+			robo.botao(true)
+			await _ate(func(): return not robo.vivo() or m._nivel >= 0.8, 5.0)
+			robo.botao(false)
+			continue
+		if m is MiniEtiqueta and m.linha_errada() < 0:
+			m.confirmar()
+			continue
+		if m is MiniCarga and m.gesto().is_empty():
+			m.confirmar()
+			await _quadros(20)
+			continue
+		if m is MiniBolha and m.qual == "bolha":
 			await robo.ir(m.centro() + Vector3(MiniBolha.RAIO, 0, 0))
 			robo.botao(true)
 			for k in 90:
@@ -263,6 +288,7 @@ func _errado() -> void:
 	var quebra := 0
 	for i in 100:
 		q["lugar"] = "bairro"
+		q["tentou"] = true
 		quebra += int(Correio.fim_da_viagem(q, loja._rng) == "quebrou")
 	checar(quebra > 45 and quebra < 85, "vidro sem bolha quebra em %d%% das viagens" % quebra)
 
@@ -317,6 +343,210 @@ func _entrega() -> void:
 	checar(Correio.em("bolsa").is_empty() and Jogo.dinheiro > antes, "entregues em mãos, com gorjeta (R$ %.1f)" % (Jogo.dinheiro - antes))
 	await _quadros(260)
 	checar(el.get_child_count() == 0, "e cada um entra em casa")
+
+
+## A etiqueta com erro: a ficha e ela só diferem numa linha; achar e corrigir conserta, deixar passar faz o pacote voltar.
+func _etiqueta() -> void:
+	await _abrir()
+	await _abre_porta()
+	var j := loja.jogador
+	var ruins := []
+	for campo in ["nome", "num", "cidade", "cep"]:
+		for i in 40:
+			var q := {"id": i + 1, "destino": Correio.rotas()[i % 4], "erro": campo}
+			var f := Correio.ficha(q)
+			var e := Correio.etiqueta(q)
+			var dif := f.keys().filter(func(k): return f[k] != e[k])
+			var opcoes := {}
+			for k in 5:
+				opcoes[Correio.trocado(q, campo, k)] = true
+			if dif != [campo] or opcoes.size() < 2 or opcoes.has(f[campo]):
+				ruins.append([campo, i, f[campo], opcoes.keys()])
+	checar(ruins.is_empty(), "160 etiquetas: só a linha do erro muda, e as opções erradas são outras %s" % str(ruins.slice(0, 2)))
+	_casa_no(3)
+	var com := 0
+	for i in 200:
+		com += int(Correio.sortear(loja._rng).has("duvida"))
+	checar(com > 35 and com < 90, "%d de 200 chegam com a etiqueta pra conferir" % com)
+	_casa_no(1)
+	com = 0
+	for i in 100:
+		com += int(Correio.sortear(loja._rng).has("duvida"))
+	checar(com == 0, "na agência recém-aberta, nenhuma")
+	_casa_no(3)
+	for campo in ["num", "cep"]:
+		var p := Correio.receber(Correio.sortear(loja._rng, "livros", "serra"))
+		p["duvida"] = true
+		p["erro"] = campo
+		Correio.por(p, "mao")
+		j.segurar({"tipo": "pacote", "id": p["id"]})
+		(loja.com_papel("embalar")[0] as MesaEmbalar).interagir(j)
+		await _quadros(3)
+		checar((loja._tela_aberta as TelaCorreio).passos == ["caixa", "fita", "etiqueta", "carimbo"], "entra o passo da etiqueta")
+		var xp := int((Progressao._hoje()["feitos"] as Dictionary).get("conferir", [0, 0])[0])
+		checar(await _jogar(), "acha a linha errada (%s) e cola a certa" % campo)
+		checar(not p.has("erro") and not p.has("duvida") and int(Progressao._hoje()["feitos"]["conferir"][0]) == xp + 1, "etiqueta consertada, com XP")
+		j.esvaziar_mao()
+	var q := Correio.receber(Correio.sortear(loja._rng, "livros", "serra"))
+	q.merge({"duvida": true, "erro": "num"}, true)
+	Correio.embalar(q, "p", false, "bom", "serra")
+	Correio.conferida(q, false)
+	q["lugar"] = "serra"
+	checar(Correio.porque_volta(q) == "etiqueta" and Correio.fim_da_viagem(q, loja._rng) == "voltou" and not Correio.nao_bate(q), "número errado que passou: volta (e na triagem não se vê)")
+	q["erro"] = "cep"
+	checar(Correio.nao_bate(q), "CEP de outra rota a triagem pega")
+
+
+## Cada coisa tem o enchimento dela; cacto com plástico-bolha estoura tudo e volta pra escolha.
+func _enchimento() -> void:
+	await _abrir()
+	_casa_no(3)
+	await _abre_porta()
+	var j := loja.jogador
+	for par in [["bule", "bolha"], ["cacto", "papel"], ["globo", "flocos"]]:
+		var p := Correio.receber(Correio.sortear(loja._rng, par[0], "serra"))
+		Correio.por(p, "mao")
+		j.segurar({"tipo": "pacote", "id": p["id"]})
+		(loja.com_papel("embalar")[0] as MesaEmbalar).interagir(j)
+		await _quadros(3)
+		checar(await _jogar() and p["bolha"] and float(p["protege"]) == 1.0, "%s: %s protege de todo" % par)
+		j.esvaziar_mao()
+	var c := Correio.receber(Correio.sortear(loja._rng, "cacto", "serra"))
+	Correio.por(c, "mao")
+	j.segurar({"tipo": "pacote", "id": c["id"]})
+	(loja.com_papel("embalar")[0] as MesaEmbalar).interagir(j)
+	await _quadros(3)
+	robo.tela = loja._tela_aberta
+	var t: TelaCorreio = loja._tela_aberta
+	await _quadros(30)
+	await robo.arrastar(t.palco.mini.gesto()[0], t.palco.mini.gesto()[1], 16)
+	await _ate(func(): return is_instance_valid(t) and t.palco != null and t.palco.mini is MiniBolha, 5.0)
+	await _quadros(30)
+	var m := t.palco.mini as MiniBolha
+	await robo.arrastar(m._ofertas["bolha"][1], m._no.position, 16)
+	checar(m.qual == "bolha", "escolhe plástico-bolha pro cacto")
+	await robo.ir(m.centro() + Vector3(MiniBolha.RAIO, 0, 0))
+	robo.botao(true)
+	for k in 60:
+		if m.qual == "":
+			break
+		await robo.ir(m.centro() + Vector3(cos(k * 0.35), 0, sin(k * 0.35)) * MiniBolha.RAIO, 2)
+	robo.botao(false)
+	checar(m.qual == "" and m.erros == 1 and m._ofertas.size() == 3, "estoura tudo e volta pra escolha")
+	t.fechar()
+	await _quadros(40)
+	var quebra := [0, 0]
+	for i in 200:
+		for k in 2:
+			quebra[k] += int(Correio.fim_da_viagem({"destino": "serra", "selo": "serra", "lugar": "serra", "fragil": true, "bolha": true, "fita": "bom", "protege": [1.0, 0.5][k], "tentou": true}, loja._rng) == "quebrou")
+	checar(quebra[0] == 0 and quebra[1] > 35 and quebra[1] < 100, "enchimento meia-boca quebra em %d%% das viagens" % (quebra[1] / 2))
+
+
+## A ficha do despacho, o que fica e o quebra-cabeça da carga.
+func _carga() -> void:
+	await _abrir()
+	_casa_no(3)
+	var j := loja.jogador
+	var ds := ["serra", "capital", "litoral"]
+	var ps := []
+	for i in 7:
+		var p := Correio.receber(Correio.sortear(loja._rng, ["bule", "livros", "urso", "cacto", "violao", "meias", "queijo"][i], ds[i % 3]))
+		Correio.embalar(p, p["tam"], p["fragil"], "bom", p["destino"])
+		Correio.por(p, "van", p["destino"])
+		ps.append(p)
+	checar(Correio.rotas_da_van() == ["serra", "litoral", "capital"], "as paradas, da mais perto pra mais longe")
+	loja.van.interagir(j)
+	await _quadros(30)
+	checar(loja._tela_aberta is TelaDespacho, "van com carga abre a ficha do despacho")
+	var gas := Correio.combustivel()
+	(loja._tela_aberta.find_child("Fica_capital", true, false) as Button).pressed.emit()
+	await _quadros(3)
+	checar(Correio.em("van", "capital").is_empty() and Correio.em("gaiola", "capital").size() == 2 and Correio.combustivel() < gas, "a rota da capital fica pra próxima, e o combustível cai")
+	for p in Correio.em("gaiola", "capital"):
+		Correio.por(p, "van", "capital")
+	(loja._tela_aberta.find_child("Arrumar", true, false) as Button).pressed.emit()
+	await _quadros(5)
+	checar(loja._tela_aberta is TelaCorreio and (loja._tela_aberta as TelaCorreio).palco.mini is MiniCarga, "arrumar abre a prancheta")
+	var m: MiniCarga = (loja._tela_aberta as TelaCorreio).palco.mini
+	var a := m.blocos[0]
+	var b := m.blocos.filter(func(x): return x != a and x.t.x >= a.t.x)[0] as MiniCarga.Bloco
+	a.pos = Vector2i(3, 0)
+	b.pos = Vector2i(3, m.linha_de(b, 3))
+	checar(a.fragil and b.pos.y > 0 and m.esmagado(a) and m.problemas() > 0, "peso em cima do frágil acende")
+	a.pos = Vector2i(-1, -1)
+	b.pos = Vector2i(-1, -1)
+	var x1 := m.blocos.filter(func(x): return x.parada == 1)[0] as MiniCarga.Bloco
+	var x3 := m.blocos.filter(func(x): return x.parada > 1)[0] as MiniCarga.Bloco
+	x1.pos = Vector2i(5, 0)
+	x3.pos = Vector2i(1, 0)
+	checar(m.preso(x1) and not m.preso(x3), "a primeira parada atrás da última fica presa")
+	x1.pos = Vector2i(-1, -1)
+	x3.pos = Vector2i(-1, -1)
+	checar(await _jogar(), "encaixa tudo e fecha as portas")
+	checar(loja.van.arrumada == "perfeito", "seguindo a solução, carga de mestre")
+	await _ate(func(): return loja._tela_aberta is TelaDespacho, 4.0)
+	var d := Jogo.dinheiro
+	gas = Correio.combustivel()
+	(loja._tela_aberta.find_child("Ir", true, false) as Button).pressed.emit()
+	await _quadros(3)
+	checar(loja.van.estado == "saindo" and absf(d - Jogo.dinheiro - gas * 0.75) < 0.01, "sai gastando 25%% menos (R$ %.2f)" % (d - Jogo.dinheiro))
+	var volta := 0.0
+	await _ate(func(): return loja.van.estado == "fora", 20.0)
+	volta = loja.van._t
+	checar(volta < float(Correio.veiculo()["volta"]) * 0.75, "e volta antes (%.0f s)" % volta)
+	await _quadros(40)
+
+
+## Van sorteada de todo jeito: o quebra-cabeça sempre tem saída, e achá-la é barato.
+func _cargas() -> void:
+	await _abrir("cor_central", 13)
+	_casa_no(8)
+	Correio.estado()["cargas"] = 20
+	var pior := 0.0
+	var menor := 99
+	var sem := 0
+	for v in 30:
+		for p in Correio.em("van"):
+			Correio.tirar(p)
+		for i in 6 + v % 9:
+			var p := Correio.receber(Correio.sortear(loja._rng))
+			Correio.embalar(p, p["tam"], p["fragil"], "bom", p["destino"])
+			Correio.por(p, "van", p["destino"])
+		var m := MiniCarga.new()
+		var t0 := Time.get_ticks_usec()
+		m._escolher_blocos()
+		pior = maxf(pior, (Time.get_ticks_usec() - t0) / 1000.0)
+		menor = mini(menor, m.blocos.size())
+		sem += int(m.solucao.size() != m.blocos.size())
+		m.free()
+	checar(sem == 0 and menor >= 3, "30 vans: todas têm arrumação perfeita (a menor com %d blocos)" % menor)
+	checar(pior < 120.0, "e a conta custa no máximo %.1f ms" % pior)
+
+
+## Cada motivo de devolução se conserta de um jeito.
+func _volta() -> void:
+	await _abrir()
+	var casos := {"carimbo": ["recebido", ["carimbo"]], "etiqueta": ["recebido", ["etiqueta", "carimbo"]], "rota": ["pronto", []], "ausente": ["pronto", []]}
+	for porque: String in casos:
+		var p := Correio.receber(Correio.sortear(loja._rng, "meias", "serra"))
+		Correio.embalar(p, "p", false, "bom", "litoral" if porque == "carimbo" else "serra")
+		if porque == "etiqueta":
+			p["erro"] = "num"
+		Correio.por(p, "van", "capital" if porque == "rota" else str(p["selo"]))
+		if porque == "ausente":
+			p["tentou"] = false
+			Correio.devolver(p, "ausente")
+			Correio.por(p, "chao", "", Vector3(1, 0, 3))
+		else:
+			Correio.despachar()
+			for i in 2:
+				Correio.virar_dia(loja._rng)
+		checar(p["voltou"] and p["porque"] == porque and p["etapa"] == casos[porque][0] and p["onde"] == "chao", "%s: volta com o motivo (%s)" % [porque, Correio.resumo(p)])
+		if p["etapa"] == "recebido":
+			checar(TelaCorreio.passos_de(p) == casos[porque][1], "e na mesa pede %s" % str(casos[porque][1]))
+		else:
+			checar(loja.gaiola_de("serra").aceita_arremesso({"tipo": "pacote", "id": p["id"]}), "e vai direto pra gaiola certa")
+		Correio.tirar(p)
 
 
 func _arremesso() -> void:

@@ -9,6 +9,7 @@ const VEM := -30.0
 const VEL := 8.5
 
 var loja: Node
+var arrumada := ""  # nota da carga arrumada à mão ("" = foi jogada lá dentro)
 var estado := "parada"  # parada, saindo, fora, voltando
 var _modelo := ""
 var _visual: Node3D  # corpo, rodas e carga: o que voa quando leva uma vassourada
@@ -88,6 +89,7 @@ func parada() -> bool:
 
 func novo_dia() -> void:
 	estado = "parada"
+	arrumada = ""
 	position = Vector3(VAGA.x, loja.altura_rua(), VAGA.z)
 	visible = true
 	_forma.disabled = false
@@ -109,7 +111,7 @@ func _process(delta: float) -> void:
 				estado = "fora"
 				visible = false
 				_motor.stop()
-				_t = float(Correio.veiculo()["volta"])
+				_t = float(Correio.veiculo()["volta"]) * ({"perfeito": Correio.num("volta_ordem", 0.7), "bom": 0.85}.get(arrumada, 1.0) as float)
 		"fora":
 			_t -= delta
 			if _t <= 0.0:
@@ -139,7 +141,7 @@ func _atualizar() -> void:
 	if sinal == _viu:
 		return
 	_viu = sinal
-	_placa.text = "📦 %d/%d" % [lista.size(), int(Correio.veiculo()["cabe"])]
+	_placa.text = "📦 %d/%d" % [lista.size(), int(Correio.veiculo()["cabe"])] + ("  ·  %d/%d kg" % [roundi(Correio.peso_na_van()), int(Correio.veiculo().get("kg", 60))] if not lista.is_empty() else "")
 	var lugares := []
 	var recuo := -1.75 if _modelo == "furgao" else -1.38
 	for i in mini(lista.size(), 12):
@@ -172,12 +174,15 @@ func interagir(j: Jogador) -> void:
 		return
 	if j.segura("pacote") or j.segura("malote"):
 		carregar(j.esvaziar_mao())
+	elif Correio.na_van() >= 4 and Correio.liberado("carga"):  # carga de verdade: dá pra escolher o que vai e arrumar antes
+		loja.preparar_despacho(self)
 	else:
 		sair()
 
 
 ## Põe na van o que veio na mão (de quem for).
 func carregar(item: Dictionary) -> void:
+	arrumada = ""
 	if str(item["tipo"]) == "pacote":
 		var p := Correio.pacote(item["id"])
 		Correio.por(p, "van", str(p["selo"]))
@@ -198,7 +203,7 @@ func carregar(item: Dictionary) -> void:
 func sair() -> int:
 	if not parada() or Correio.na_van() == 0:
 		return 0
-	var n := Correio.despachar()
+	var n := Correio.despachar(arrumada == "perfeito")
 	loja.van_saiu(n)
 	estado = "saindo"
 	_t = 0.0
