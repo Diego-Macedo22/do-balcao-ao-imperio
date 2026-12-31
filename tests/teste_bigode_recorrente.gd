@@ -6,7 +6,7 @@ const RAMOS := ["lanchonete", "esportes", "tecnologia", "geek", "roupas", "corre
 
 
 func provas() -> Array:
-	return [_dados, _trinta_dias, _aula, _aparicoes, _todos_os_ramos, _apronta, _pego_no_flagra, _estragos, _rato_e_seta, _conversa, _panfletos_de_volta, _vassourada,
+	return [_dados, _trinta_dias, _aula, _aparicoes, _todos_os_ramos, _apronta, _pego_no_flagra, _estragos, _ao_alcance, _rato_e_seta, _conversa, _panfletos_de_volta, _vassourada, _voando,
 		_golpe_em_tres_dias, _toupeira, _barraca, _caixas, _trofeu, _respeito, _socio, _prova, _save, _opcoes, _save_antigo, _nao_prende, _dia_de_verdade]
 
 
@@ -55,12 +55,17 @@ func _dados() -> void:
 	Dados.definir_idioma("pt", false)
 	checar(falta.is_empty(), "textos nos três idiomas %s" % [falta.slice(0, 5)])
 	for e in c["estragos"]:
-		checar(CoisasBigode.fazer("no_" + str(e)).mesh.get_surface_count() == 1, "desenho de uma malha só: " + str(e))
+		var d := CoisasBigode.fazer("no_" + str(e))
+		checar(d.mesh.get_surface_count() == 1, "desenho de uma malha só: " + str(e))
+		d.free()
 	var mudos := []
 	for p in c["pontas"]:
 		var coisa := str(c["pontas"][p].get("coisa", ""))
-		if coisa != "" and (CoisasBigode.fazer(coisa).mesh as ArrayMesh).surface_get_array_len(0) < 12:
-			mudos.append(p)
+		if coisa != "":
+			var d := CoisasBigode.fazer(coisa)
+			if (d.mesh as ArrayMesh).surface_get_array_len(0) < 12:
+				mudos.append(p)
+			d.free()
 	checar(mudos.is_empty(), "toda tralha de mão tem desenho %s" % [mudos])
 	checar(c["por_ramo"].has("salao"), "o salão de beleza já tem a trapaça dele esperando")
 	for a in ["bigode_reagiu", "bigode_desfez", "bigode_golpe"]:
@@ -234,6 +239,23 @@ func _estragos() -> void:
 	checar(loja.seguranca.estragos.is_empty() and Bigode.mult_intervalo(loja) == 1.0, "no fim do dia não sobra nada")
 
 
+## Todo estrago cai onde o jogador chega a pé e a mão alcança.
+func _ao_alcance() -> void:
+	for ramo in RAMOS:
+		var loja := await _aberta(ramo)
+		var ruins := []
+		for e: String in Bigode.cfg()["por_ramo"][ramo] + Bigode.cfg()["gerais"]:
+			for k in 6:
+				var l := EstragoBigode.lugar(loja, e)
+				var a: Vector3 = l["agir"]
+				var longe := Vector2(a.x - l["pos"].x, a.z - l["pos"].z).length()
+				if longe > 2.2 or loja.caminho(loja.porta_entrada, a).is_empty():
+					ruins.append([e, l["pos"], a])
+		checar(ruins.is_empty(), "%s: dá pra chegar em tudo %s" % [ramo, ruins.slice(0, 3)])
+		loja.queue_free()
+		await get_tree().process_frame
+
+
 func _rato_e_seta() -> void:
 	var loja := await _aberta()
 	var r := EstragoBigode.por(loja, "rato")
@@ -326,6 +348,32 @@ func _vassourada() -> void:
 	loja.seguranca.limpar()
 	var c := loja.seguranca.chamar_ponta("provoca")
 	checar(not c._corpo.find_children("PecaDisfarce*", "BoneAttachment3D", true, false).is_empty(), "no dia seguinte ele vem de capacete")
+
+
+## A vassourada de verdade (com voo): o que vale é ele acordar, fugir e sumir, em qualquer papel.
+func _voando() -> void:
+	var loja := await _aberta()
+	Engine.time_scale = 4.0
+	for k in 3:
+		loja.tempo_dia = 0.0
+		Bigode.memoria()["vergonha"] = 0
+		var b: Intruso = loja.seguranca.chamar_ponta("provoca") if k < 2 else loja.seguranca.chamar_bigode("aprontar", "vovo", "sal_acucar")
+		if k > 0:
+			b.global_position = loja.ponto_livre_perto(loja.ponto_pedido + loja.frente_balcao * 2.0)
+			b._rota.clear()
+		await get_tree().physics_frame
+		Pancada.em(loja, b, {"tipo": "vassoura"}, Vector3(0.4, 0, 1), 1.4, loja.jogador)
+		checar(b.has_meta(Tombo.META) and b._balao.text != "", "%d: voa e reclama" % k)
+		var n := b.get_instance_id()
+		checar(await ate(func(): return not is_instance_id_valid(n), 30.0), "%d: acorda, foge e some" % k)
+	loja.tempo_dia = 0.0
+	var g := loja.seguranca.chamar_golpe("toupeira")
+	for k in 3:
+		await ate(func(): return is_instance_valid(g) and g._passo == "fora", 12.0)
+		Pancada.em(loja, g._ele, {"tipo": "vassoura"}, Vector3.BACK, 1.4, loja.jogador)
+	checar(int(Bigode.memoria()["frustrados"]) == 1, "toupeira na vassoura")
+	checar(await ate(func(): return loja.seguranca.gente.is_empty(), 25.0) and Tombo.agora == 0, "ninguém ficou voando")
+	Engine.time_scale = 1.0
 
 
 func _golpe_em_tres_dias() -> void:

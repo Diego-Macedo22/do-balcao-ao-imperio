@@ -104,6 +104,8 @@ func _estragos() -> void:
 			await esperar(0.6)
 			x.set_process(false)
 			var f := x.global_basis.z
+			if e == "almofada":  # a cadeira pode estar virada pra parede
+				f = ((loja.ponto_pedido + loja.frente_balcao * 2.5 - x.global_position) * Vector3(1, 0, 1)).normalized()
 			var perto := 1.1 if str(x._ficha["onde"]) == "balcao" else 2.0
 			await _foto(x.global_position + f * perto + Vector3(0.4, perto * 0.75, 0), x.global_position + Vector3(0, 0.2, 0), "estrago_%s_%s" % [ramo, e])
 			x.desfazer()

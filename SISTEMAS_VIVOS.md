@@ -10,7 +10,7 @@ Regra que vale pra tudo: **o acontecimento acontece no mundo**. O ladrão anda p
 | Quem registra | Fatos |
 |---|---|
 | Segurança | `furto_desistiu`, `furto_evitado`, `ladrao_derrubado`, `ladrao_pego`, `roubo`, `ladrao_devolveu`, `bagunca`, `bagunca_fim` |
-| Seu Bigode | `bigode_desmascarado`, `bigode_pego`, `bigode_recusado`, `bigode_proposta`, `bigode_boato`, `receita_copiada`, `sabotagem`, `copia_estragada` |
+| Seu Bigode | `bigode_desmascarado`, `bigode_pego`, `bigode_recusado`, `bigode_proposta`, `bigode_boato`, `receita_copiada`, `sabotagem`, `copia_estragada`, `bigode_ponta`, `bigode_selfie`, `bigode_trapaca`, `bigode_desfeito`, `bigode_vassourada`, `bigode_golpe`, `bigode_frustrado` |
 | Arremesso | `pancada_inocente`, `coisa_voou`, `veiculo_voou`, `arremesso_longo` |
 | Bairro | `fiado_dado`, `fiado_pago`, `fiado_calote`, `apelido`, `boato`, `amizade` |
 | Casa | `casa_nova`, `casa_decorada` |
@@ -36,12 +36,38 @@ A rede social e as notícias leem essa lista.
 - **Dosagem:** nada antes do dia 4 e do nível 3 nem durante as aulas; depois de um furto vem folga. Movimento, valor do estoque e nível aumentam o risco; proteção diminui. Em **Opções → Ladrões e confusão** dá pra escolher normal, pouca ou nenhuma.
 - **Fecho do dia:** o balanço mostra o que foi levado.
 
-## Seu Bigode em pessoa (`src/seguranca/bigode.gd`, `data/bigode.json`)
+## Seu Bigode em pessoa (`src/seguranca/*bigode*.gd`, `data/bigode.json`)
 
-- O rival visita a loja disfarçado (turista, vovó, fiscal, planta, caixa de papelão), sempre com algo que entrega: o bigode aparece.
-- **Planos:** copiar receita, sabotar, tirar funcionário, espalhar boato. Ele escolhe conforme o momento e lembra do que deu errado.
-- **Consequência:** receita copiada vai pro restaurante dele, no pedestal e na placa, e tira freguesia. Dá pra ir lá e estragar a cópia.
-- Descoberto, ele foge pela rua e dá pra correr atrás.
+O antagonista que volta todo dia, em qualquer ramo. Números, falas e textos saem de `fontes_dados/bigode.py`; não edite o JSON na mão.
+
+**A agenda (`AgendaBigode`)** é uma só, da rede inteira: ele vai aonde o jogador está. O dia é sorteado uma vez e fica no save.
+
+| Cena | O que é | Quando |
+|---|---|---|
+| **ponta** (`PontaBigode`) | aparição curta: binóculo, trena, plaquinha, violão, panfleto, selfie, saco na cabeça... | desde o dia 2, quase todo dia, nunca dois dias seguidos sem ele; do dia 8 em diante às vezes duas |
+| **trapaça** (`Bigode`) | entra disfarçado com um objetivo: copiar receita, sabotar, tirar funcionário, espalhar boato ou **aprontar** (deixa um estrago) | depois que o rival abre; no máximo uma por dia, mais comum com os dias e com o rancor |
+| **grande golpe** (`GolpeBigode`) | três dias: a **pista** cai no chão (ler o plano deixa você prevenido), o **ensaio**, e o golpe: toupeira, barraca ou presentes | do dia 9, nível 4 da rede, com folga de 6 dias |
+
+- **O que é marcado não se perde:** com o jogador longe ou ladrão na loja, a cena espera (até 82% do dia). Golpe que não coube fica pro dia seguinte.
+- **Não se repete:** ele lembra das últimas cinco coisas que fez.
+- **Estragos (`EstragoBigode`)** por ramo: sal no açucareiro, almofada de pum, bolas murchas, cabos, parafuso, cartas, araras, etiquetas, guarda-sol, plaquinhas na areia. Em qualquer porta: placa de "fechado", seta trocada, rato de corda. Cada um tem a assinatura dele em cima, some com 1 a 3 toques (na calçada, a vassoura também resolve) e acaba no fim do dia.
+- **Consequência com teto:** juntos, os estragos espaçam a chegada dos fregueses em no máximo 25%. Não mexem em pedido, missão nem caminho (só a mira do jogador enxerga, ninguém esbarra). A seta atrasa um caminhão, uma vez.
+- **O jogador reage:** conversa de três respostas (na boa, piada, firme), pegar no flagra, devolver os panfletos, desmentir o boato no Varal (com a câmera ligada tem **prova**), vassourada (bigode torto, larga o que levava, foge; no dia seguinte vem de capacete).
+- **A relação:** olheiro, inimigo, rival, respeito, sócio. Perder pra você e ser bem tratado fazem subir; em `respeito` ele apronta menos, e como sócio vem ajudar (e atrapalha).
+- **Prêmios:** atividades `bigode_reagiu`, `bigode_desfez` e `bigode_golpe`, fama, lembranças no caderno e, no terceiro golpe frustrado, o **Bigode de Ouro** (não se compra).
+- **Os planos antigos seguem valendo:** receita copiada vai pro restaurante dele, no pedestal e na placa, e dá pra ir lá estragar a cópia.
+
+**Ramo novo:** funciona sem fazer nada, com os estragos gerais. Pra ter o dele: ponha o id em `por_ramo` e a ficha em `ESTRAGOS` no `fontes_dados/bigode.py`, o desenho `no_<id>` em `CoisasBigode` e duas falas `bg_ramo_<ramo>_1` e `_2`. O `salao` já tem o dele (tinta de cabelo trocada).
+
+**Por que ele sumia:** no dia 2 só vinha um aviso escrito. Em pessoa ele exigia dia 6, nível 4 e o rival aberto, com sorteio de 12 a 50% e folga de 3 a 4 dias, e a visita se perdia se o jogador estivesse fora. Em 60 carreiras simuladas de 30 dias (`medir_bigode`):
+
+| | Antes | Agora |
+|---|---|---|
+| Dias com ele, lanchonete / correios | 2,5 / 2,3 de 30 (8%) | 27,8 / 27,9 de 30 (93%) |
+| Maior sumiço típico | 15 / 16 dias | 1 dia |
+| Carreiras em que ele nunca veio | 0 / 2 de 60 | 0 |
+
+A simulação conta o que a agenda marca, com o jogador na loja; quem passa o dia fora vê menos.
 
 ## Bairro, fiado e apelidos (`src/bairro`, `data/bairro.json`)
 
@@ -148,13 +174,13 @@ Ver `QUIOSQUE.md`, `BEBIDAS.md` e, pro que ficou só previsto, `FUTURO.md`.
 `teste_vida` e `teste_patio` rodam com a cidade ligada; `medir_vida.tscn -- <perfil> <sem|baixa|media|alta>` mede o custo.
 
 
-`teste_arremesso`, `teste_seguranca`, `teste_bairro`, `teste_conversas` (`regras`, `todas`, `balcao`, `dia`), `teste_casa`, `teste_correios`, `teste_correios_rua` (cidade ligada), `teste_embalagem`, `teste_social`. Quase todos aceitam o nome da prova: `godot --headless res://tests/teste_social.tscn -- _promocao`. Fotos: `prints_seguranca`, `prints_embalagem`, `prints_casa`, `prints_correios`.
+`teste_arremesso`, `teste_seguranca`, `teste_bigode_recorrente`, `teste_bairro`, `teste_conversas` (`regras`, `todas`, `balcao`, `dia`), `teste_casa`, `teste_correios`, `teste_correios_rua` (cidade ligada), `teste_embalagem`, `teste_social`. Quase todos aceitam o nome da prova: `godot --headless res://tests/teste_social.tscn -- _promocao`. Fotos: `prints_seguranca`, `prints_bigode`, `prints_embalagem`, `prints_casa`, `prints_correios`.
 
 Tudo tem comando no **Mod Menu** (Demo & Testes): Segurança, Bairro, Casa, Correios, Embalagem e Rede do bairro.
 
 ## Limites conhecidos
 
-- Ladrão, arruaceiro e Bigode só agem na loja em que o jogador está. Filial distante não é roubada.
+- Ladrão, arruaceiro e Bigode só agem na loja em que o jogador está. Filial distante não é roubada; o Bigode só rende uma linha no relatório dela.
 - O vigia não conserta equipamento. Embalagem não tem estoque: a taxa cobre o custo.
 - O trânsito e as pessoas da rua existem só em volta de quem joga; longe dali a cidade está parada. Não há semáforo: nos cruzamentos vale a reserva do espaço e a vez de quem espera há mais tempo.
 - Os carros do trânsito seguem só pelas ruas de `data/cidade2/vias.json`; a van dos Correios continua com o caminho dela.

@@ -1,7 +1,7 @@
 """O Seu Bigode inteiro: números (data/bigode.json) e falas nos três idiomas (data/textos/bigode_*.json).
     python3 fontes_dados/bigode.py
 
-Trapaça nova = uma linha em ESTRAGOS + o id em POR_RAMO (ramo sem linha usa as GERAIS) + os textos bg_e_<id>_*.
+Trapaça nova = uma linha em ESTRAGOS + o id em por_ramo (ramo sem linha usa as GERAIS) + os textos bg_e_<id>_*.
 Aparição nova = uma linha em PONTAS + bg_p_<id>_1..3 e bg_p_<id>_aviso."""
 import json
 
