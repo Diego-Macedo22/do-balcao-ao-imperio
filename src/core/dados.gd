@@ -79,6 +79,9 @@ func carregar() -> void:
 			(construcao["pecas"] as Dictionary).merge(d.get("pecas", {}), true)
 			(progressao["moveis"] as Dictionary).merge(d.get("niveis", {}), true)
 			compartilha[id] = d.get("compartilha", [])
+	var est := _ler("res://data/estacoes.json")  # as estações de serviço de cada ramo (fontes_dados/estacoes.py)
+	(construcao["pecas"] as Dictionary).merge(est.get("pecas", {}), true)
+	(progressao["moveis"] as Dictionary).merge(est.get("niveis", {}), true)
 	for id: String in compartilha:  # gôndola, arara, provador...: o móvel de um ramo que serve pra outro
 		for peca_id: String in compartilha[id]:
 			var p: Dictionary = construcao["pecas"].get(peca_id, {})

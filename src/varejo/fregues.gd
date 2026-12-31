@@ -54,6 +54,7 @@ static func interesse(f: Dictionary, id: String) -> float:
 	var v := float((perfil.get("setores", {}) as Dictionary).get(str(p.get("setor", "")), 0.0)) * (0.5 + float(p.get("peso", 1)) / 3.0)
 	if v <= 0.0:
 		return 0.0
+	v *= EventosRamo.puxa(str(p.get("setor", "")))
 	if p.has("time"):
 		if str(f.get("time", "")) != "":
 			v *= 6.0 if str(p["time"]) == str(f["time"]) else 0.03

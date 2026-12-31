@@ -1,6 +1,8 @@
 class_name BancadaServico
 extends ObjetoLoja
 ## A bancada de serviço: aqui se fazem as encomendas e se atende quem trouxe alguma coisa pra arrumar ou vender.
+## Também é qualquer ESTAÇÃO de um ramo (diagnóstico, prensa de estampa, cadeira de corte...): o móvel diz quem ele é, e os serviços
+## com esse nome em `estacao` só existem se ele estiver na loja. `lugares` na peça: [[x, z, altura, giro], ...] de quem espera.
 
 const LUGARES := [-0.55, 0.55]  # x de cada banqueta; o meio fica pra quem trabalha
 const PRA_FORA := 0.8  # z da banqueta com gente
@@ -16,13 +18,38 @@ var _t := 0.0
 var _ocupado := false  # tem minijogo no tampo
 
 
+func estacao() -> String:
+	return str(get_meta("dados", {}).get("id", "bancada_servico")) if has_meta("dados") else "bancada_servico"
+
+
+## Os assentos: os da estação ou as duas banquetas da bancada: [x, z, altura, giro em graus].
+func lugares() -> Array:
+	var p := Dados.peca(estacao())
+	if p.has("lugares"):
+		return p["lugares"]
+	return LUGARES.map(func(x): return [x, PRA_FORA, ALTURA_BANQUETA, 0.0])
+
+
+func _tem_banquetas() -> bool:
+	return not Dados.peca(estacao()).has("lugares")
+
+
+func altura_do_lugar(i: int) -> float:
+	return float(lugares()[i][2])
+
+
+func giro_do_lugar(i: int) -> float:
+	var l: Array = lugares()[i]
+	return deg_to_rad(float(l[3])) if l.size() > 3 else 0.0
+
+
 func preparar() -> void:
 	_placa = MiniJogo.letreiro("", 40)
 	_placa.pixel_size = 0.004
 	_placa.no_depth_test = false
 	_placa.position = Vector3(0, 1.55, 0)
 	add_child(_placa)
-	for x: float in LUGARES:  # dentro do desenho: vai junto com a prévia de mover e troca de cor com a bancada
+	for x: float in (LUGARES if _tem_banquetas() else []):  # dentro do desenho: vai junto com a prévia de mover e troca de cor com a bancada
 		var b := Visuais.modelo("loja", "banqueta_servico", "esportes", Vector3(0.38, 0.47, 0.38))
 		b.name = "Banqueta"
 		b.position = Vector3(x, 0, RECOLHIDA)
@@ -34,7 +61,7 @@ func preparar() -> void:
 
 ## A primeira banqueta vaga pra `c` (-1 = nenhuma: ele espera em pé).
 func lugar_vago(c: ClienteServico) -> int:
-	for i in LUGARES.size():
+	for i in lugares().size():
 		if quem_senta(i) in [null, c] and cabe_banqueta(i):
 			return i
 	return -1
@@ -48,11 +75,13 @@ func quem_senta(i: int) -> ClienteServico:
 
 
 func ponto_banqueta(i: int) -> Vector3:
-	return to_global(Vector3(LUGARES[i], 0, PRA_FORA))
+	return to_global(Vector3(lugares()[i][0], 0, lugares()[i][1]))
 
 
 ## Tem chão pra banqueta ali? Encostada noutro móvel ou na parede, ela não aparece.
 func cabe_banqueta(i: int) -> bool:
+	if not _tem_banquetas():
+		return true  # o assento é do próprio móvel
 	var p := ponto_banqueta(i)
 	for o in loja.pecas:
 		if o == self or not is_instance_valid(o) or o.is_queued_for_deletion() or not o.bloqueia or absf(o.global_position.y - p.y) > 1.0:
@@ -81,14 +110,15 @@ func _process(delta: float) -> void:
 	var c := esperando()
 	if c != _de_quem and not _ocupado:  # quem chega no meio de um serviço espera pra pôr a coisa dele na mesa
 		_mostrar_item(c)
-	var faltam := Servicos.encomendas().filter(func(e): return not e["feito"]).size() if not Jogo.demo else 0
+	var meu := estacao()
+	var faltam := Servicos.encomendas().filter(func(e): return not e["feito"] and Servicos.estacao_de(e["id"]) == meu).size() if not Jogo.demo else 0
 	_placa.text = "🔧 !" if c != null else ("📋 %d" % faltam if faltam > 0 else "")
 
 
 ## O primeiro da fila de serviço que já chegou na bancada.
 func esperando() -> ClienteServico:
 	for c in loja.clientes:
-		if is_instance_valid(c) and c is ClienteServico and c.estado == "esperando_servico" and c.chegou() and not c.reservado:
+		if is_instance_valid(c) and c is ClienteServico and c.bancada == self and c.estado == "esperando_servico" and c.chegou() and not c.reservado:
 			return c
 	return null
 
@@ -134,7 +164,9 @@ func ocupada() -> bool:
 func acao(j: Jogador) -> String:
 	if not j.mao_vazia():
 		return ""
-	return Dados.t("of_acao_atender") if esperando() != null else Dados.t("of_acao_bancada")
+	if esperando() != null:
+		return Dados.t("of_acao_atender")
+	return Dados.t("of_acao_bancada") if estacao() == "bancada_servico" else Dados.t("of_acao_estacao", {"nome": Dados.t("obj_" + estacao())})
 
 
 func interagir(j: Jogador) -> void:

@@ -3,7 +3,8 @@ extends RefCounted
 ## O trabalho de bancada das lojas de prateleira: encomendas do dia, aparelhos que o freguês traz e usados pra comprar.
 ## Cada ramo tem os seus em data/servicos/<ramo>.json: {id: {quem, precisa, paga, item, passos: [[passo, cfg], ...], sorteia}}.
 ## quem: "encomenda" (lista da bancada), "cliente" (alguém traz), "ambos" ou "usado" (alguém quer vender). precisa: quantos serviços o
-## jogador já fez nesse ramo pra este aparecer. A prática em cada um (0 a 4 estrelas) paga mais e deixa o minijogo mais esperto.
+## jogador já fez nesse ramo pra este aparecer. estacao: o móvel que faz esse serviço (sem a chave, a bancada comum): sem ele montado
+## na loja o serviço nem é oferecido. A prática em cada um (0 a 4 estrelas) paga mais e deixa o minijogo mais esperto.
 
 const PRATICA := [2, 5, 10, 18]
 const POR_DIA := 3
@@ -68,8 +69,29 @@ static func liberado(id: String) -> bool:
 	return Jogo.demo or feitos_no_ramo() >= int(servico(id).get("precisa", 0))
 
 
+## O móvel onde este serviço se faz.
+static func estacao_de(id: String) -> String:
+	return str(servico(id).get("estacao", "bancada_servico"))
+
+
+## As estações montadas nesta loja.
+static func estacoes() -> Array:
+	var r: Array = []
+	for p: Dictionary in Jogo.layout.get("pecas", []):
+		var id := str(p.get("id", ""))
+		if not r.has(id) and str(Dados.peca(id).get("script", "")) == "bancada_servico":
+			r.append(id)
+	return r
+
+
+## Os serviços que um móvel destrava (pra Obra contar o que a pessoa ganha comprando).
+static func da_estacao(peca: String, ramo := "") -> Array:
+	return do_ramo(ramo).keys().filter(func(id): return str(do_ramo(ramo)[id].get("estacao", "bancada_servico")) == peca)
+
+
 static func lista(quem: String) -> Array:
-	return do_ramo().keys().filter(func(id): return liberado(id) and (servico(id)["quem"] == quem or (servico(id)["quem"] == "ambos" and quem in ["encomenda", "cliente"])))
+	var tem := estacoes()
+	return do_ramo().keys().filter(func(id): return liberado(id) and tem.has(estacao_de(id)) and (servico(id)["quem"] == quem or (servico(id)["quem"] == "ambos" and quem in ["encomenda", "cliente"])))
 
 
 static func _unidade() -> String:
@@ -87,7 +109,8 @@ static func encomendas() -> Array:
 		rng.seed = hash("%d|%s|%s" % [Jogo.dia, _unidade(), Jogo.ramo])
 		var ids := lista("encomenda")
 		var r: Array = []
-		while r.size() < POR_DIA and not ids.is_empty():
+		var quantas := POR_DIA + maxi(estacoes().size() - 1, 0)  # cada estação a mais traz trabalho
+		while r.size() < quantas and not ids.is_empty():
 			var id: String = ids[rng.randi() % ids.size()]
 			ids.erase(id)
 			r.append({"id": id, "feito": false})
@@ -99,7 +122,7 @@ static func encomendas() -> Array:
 # --- Um trabalho ----------------------------------------------------------------------------------
 
 ## Sorteia os detalhes ("$defeito", "$cor"...) e devolve o trabalho pronto pra jogar.
-static func criar(id: String, dificuldade := -1.0) -> Dictionary:
+static func criar(id: String, dificuldade := -1.0) -> Dictionary:  # os passos já saem prontos: nada é sorteado no meio do serviço
 	var s := servico(id)
 	var sorte := {}
 	for k: String in s.get("sorteia", {}):
@@ -140,6 +163,15 @@ static func mini(passo: String) -> MiniOficina:
 		"lupa": return MiniLupa.new()
 		"teste": return MiniTesteJogo.new()
 		"conferir": return MiniConferir.new()
+		"pintar": return MiniPintar.new()
+		"escolher": return MiniEscolher.new()
+		"ponto": return MiniPonto.new()
+		"ritmo": return MiniRitmo.new()
+		"cabos": return MiniCabos.new()
+		"memoria": return MiniMemoria.new()
+		"equilibrio": return MiniEquilibrio.new()
+		"sequencia": return MiniSequencia.new()
+		"posicionar": return MiniPosicionar.new()
 	push_error("Servicos: passo desconhecido " + passo)
 	return null
 
@@ -149,7 +181,7 @@ static func nota(t: Dictionary) -> String:
 
 
 static func valor(id: String, n := "bom") -> float:
-	return snappedf(float(servico(id).get("paga", 20)) * (1.0 + 0.12 * estrelas(id)) * float(NOTA_PAGA[n]), 0.5)
+	return snappedf(float(servico(id).get("paga", 20)) * (1.0 + 0.12 * estrelas(id)) * float(NOTA_PAGA[n]) * EventosRamo.paga(id), 0.5)
 
 
 ## Terminou o serviço: prática, experiência e aviso pra quem quiser contar (missões). Devolve quanto vale.

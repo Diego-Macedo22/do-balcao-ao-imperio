@@ -61,6 +61,12 @@ func escolher(_i: int) -> void:
 	pass
 
 
+## O próximo gesto certo, pro robô dos testes: ["tocar", p], ["passar", [p...]], ["arrastar", de, até], ["segurar", p, até quando],
+## ["na_hora", p, quando], ["manter", p, segura agora?], ["opcao", i], ["confirmar"] ou ["esperar"].
+func jogada() -> Array:
+	return []
+
+
 func cores() -> Array:
 	var c: Array = cfg.get("cores", ["#E8E2D6", "#3A3D45"])
 	return [Color(str(c[0])), Color(str(c[1]))]

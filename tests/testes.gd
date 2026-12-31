@@ -3127,7 +3127,7 @@ func _teste_dicas_gatilhos() -> void:
 	Jogo.liberados.erase("falafel_massa")
 	Jogo.liberados.erase("queijo")
 	conferir.call("melhoria", func(): pass, func(): Eventos.desbloqueio.emit("ingrediente", "queijo"))
-	for id in ["moto", "pilotar", "delivery"]:
+	for id in ["moto", "pilotar", "delivery", "lixo_areia"]:
 		checar(d._quando(id) in [true, false] and (d._alvo(id) == null or d._alvo(id) is Vector3), "%s: confere sem erro" % id)
 		falta.erase(id)
 	conferir.call("charme", func(): Jogo.liberados.append("queijo"), func(): Jogo.encomendas.append({"id": "vaso", "t": 0.0}))

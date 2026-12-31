@@ -43,25 +43,25 @@ static func soltos(loja: Loja, dif: float) -> Array:
 
 
 ## A bancada da loja; se ainda não tem, põe uma no primeiro canto em que couber.
-static func bancada(loja: Loja) -> BancadaServico:
-	var b: BancadaServico = loja.bancada_servico()
+static func bancada(loja: Loja, servico := "") -> BancadaServico:
+	var b: BancadaServico = loja.bancada_servico(servico)
 	if b != null:
 		return b
 	var p := loja.ponto_livre_perto(Vector3(1.5, 0, 1.0))
-	Jogo.layout["pecas"].append({"id": "bancada_servico", "pos": [snappedf(p.x, 0.1), 0, snappedf(p.z, 0.1)]})
+	Jogo.layout["pecas"].append({"id": Servicos.estacao_de(servico) if servico != "" else "bancada_servico", "pos": [snappedf(p.x, 0.1), 0, snappedf(p.z, 0.1)]})
 	Eventos.avisar(Dados.t("lab_sem_bancada"), "bom")
 	Laboratorio.recarregar(loja)
 	return null
 
 
 static func jogar(loja: Loja, trabalho: Dictionary) -> void:
-	var b := bancada(loja)
+	var b := bancada(loja, str(trabalho.get("id", "")))
 	if b != null:
 		b.abrir(null, trabalho)
 
 
 static func chamar(loja: Loja, id: String) -> void:
-	if bancada(loja) == null:
+	if bancada(loja, id) == null:
 		return
 	if Jogo.fase != "aberta":
 		loja.abrir_loja()

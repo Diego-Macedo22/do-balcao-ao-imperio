@@ -60,7 +60,14 @@ func _servicos(ramo: String) -> void:
 	var so := OS.get_cmdline_user_args()
 	l.process_mode = Node.PROCESS_MODE_DISABLED  # só a bancada anda: o teste termina em bem menos tempo
 	b.process_mode = Node.PROCESS_MODE_ALWAYS
+	var balcao := b
 	for id: String in Servicos.do_ramo(ramo).keys().filter(func(i): return not so.has("so") or so.has(i)):
+		var est := Servicos.estacao_de(id)
+		b = balcao
+		if est != "bancada_servico":  # a estação dela, montada no lugar da bancada
+			b = l.colocar_peca({"id": est, "pos": [balcao.position.x, 0, balcao.position.z], "giro": 0}) as BancadaServico
+			checar(b != null and b.estacao() == est, "%s: a %s monta" % [id, est])
+			b.process_mode = Node.PROCESS_MODE_ALWAYS
 		for d in ([0.0] if OS.get_cmdline_user_args().has("facil") else ([1.0] if OS.get_cmdline_user_args().has("mestre") else [0.0, 1.0])):
 			var t := Servicos.criar(id, d)
 			for p: Array in t["passos"]:
@@ -89,6 +96,9 @@ func _servicos(ramo: String) -> void:
 			l.fechar_tela()
 			await robo.q(2)
 			checar(get_viewport().get_camera_3d() != null and b.find_children("*", "MiniJogo", true, false).filter(func(x): return not x.is_queued_for_deletion()).is_empty(), id + ": limpa a bancada")
+		if b != balcao:
+			b.get_parent().remove_child(b)
+			b.free()
 	remove_child(l)
 	l.free()
 	Laboratorio.sair()
@@ -230,3 +240,39 @@ func _regras() -> void:
 			n.oferecer(n.pede * 0.86)
 		fechou += int(n.fechou)
 	checar(fechou > 150, "oferta razoável fecha na maioria das vezes (%d de 300)" % fechou)
+	_dias_especiais()
+
+
+## Dias especiais, setor em alta e estações: o que destrava, quanto paga e o que chama gente.
+func _dias_especiais() -> void:
+	for ramo in ["esportes", "tecnologia", "geek", "roupas"]:
+		Jogo.novo_jogo("mina", false, ramo, {"preparo": "pronta"})
+		Jogo.nivel = 25
+		var so_bancada := Servicos.lista("encomenda") + Servicos.lista("cliente") + Servicos.lista("usado")
+		checar(so_bancada.all(func(i): return Servicos.estacao_de(i) == "bancada_servico"), ramo + ": sem estação montada, só o que a bancada faz")
+		var minhas := _estacoes_do(ramo)
+		checar(minhas.size() >= 4, "%s: pelo menos quatro estações (%s)" % [ramo, minhas])
+		for est: String in minhas:
+			(Jogo.layout["pecas"] as Array).append({"id": est, "pos": [0, 0, 0], "giro": 0})
+			checar((Servicos.da_estacao(est) as Array).size() >= 1, est + ": destrava serviço")
+		var tudo := Servicos.lista("encomenda") + Servicos.lista("cliente") + Servicos.lista("usado")
+		checar(tudo.size() > so_bancada.size(), ramo + ": com elas, a lista cresce")
+		var tipos := {}
+		var modas := {}
+		for d in range(3, 40):
+			Jogo.dia = d
+			var e := EventosRamo.hoje()
+			modas[EventosRamo.moda()] = true
+			if e.is_empty():
+				continue
+			tipos[e["id"]] = true
+			var um: String = Servicos.da_estacao(e["estacao"])[0]
+			checar(EventosRamo.paga(um) > 1.2 and EventosRamo.puxa(e["setor"]) >= EventosRamo.PUXA_DIA, "%s: %s paga e vende mais" % [ramo, e["id"]])
+			checar(Mercadoria.dados()["setores"].has(e["setor"]), "%s: o setor %s existe" % [e["id"], e["setor"]])
+			for k in ["ev_%s" % e["id"], "ev_%s_recado" % e["id"]]:
+				checar(Dados.textos.has(k), "texto " + k)
+		checar(tipos.size() >= 2 and modas.size() >= 2, "%s: dias diferentes (%s) e setores em alta diferentes (%s)" % [ramo, tipos.keys(), modas.keys()])
+
+
+func _estacoes_do(ramo: String) -> Array:
+	return Dados.construcao["pecas"].keys().filter(func(p): return Dados.peca(p).get("script", "") == "bancada_servico" and p != "bancada_servico" and Dados.peca(p)["ramos"].has(ramo))

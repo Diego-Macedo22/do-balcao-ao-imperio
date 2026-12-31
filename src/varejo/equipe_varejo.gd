@@ -156,9 +156,14 @@ func _escolher_cliente() -> ClienteVarejo:
 
 ## Especialista e supervisor também cuidam da bancada, mas deixam uns segundos pro jogador pegar o serviço primeiro.
 func _ir_consertar() -> bool:
-	var b: BancadaServico = loja.bancada_servico()
-	var c: ClienteServico = b.esperando() if b != null else null
-	if c == null or c.quer_vender() or c.paciencia > c.paciencia_max * 0.75:
+	var b: BancadaServico = null
+	var c: ClienteServico = null
+	for x: BancadaServico in loja.bancadas():
+		var e := x.esperando()
+		if e != null and not e.quer_vender() and e.paciencia <= e.paciencia_max * 0.75 and (c == null or e.paciencia < c.paciencia):
+			b = x
+			c = e
+	if c == null:
 		return false
 	cliente = c
 	c.reservado = true

@@ -29,7 +29,7 @@ func proximo() -> void:
 	_olha = bancada.global_position
 	banqueta = bancada.lugar_vago(self)
 	if banqueta >= 0:
-		assento = {"pos": bancada.ponto_banqueta(banqueta), "mesa": bancada, "altura": BancadaServico.ALTURA_BANQUETA, "fundo": 1.0,
+		assento = {"pos": bancada.ponto_banqueta(banqueta), "mesa": bancada, "altura": bancada.altura_do_lugar(banqueta), "fundo": 1.0,
 			"tampo": MiniOficina.CENTRO.y}
 		ir_sentar()
 		return
@@ -48,7 +48,7 @@ func _andar(delta: float) -> void:
 
 ## De frente pra bancada, não pro meio dela.
 func _olhar_mesa() -> float:
-	return bancada.global_rotation.y if is_instance_valid(bancada) else rotation.y
+	return bancada.global_rotation.y + (bancada.giro_do_lugar(banqueta) if banqueta >= 0 else 0.0) if is_instance_valid(bancada) else rotation.y
 
 
 ## Levaram a bancada pra outro canto (ou ela sumiu): levanta e procura o lugar de novo.

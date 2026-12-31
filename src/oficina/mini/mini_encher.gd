@@ -22,7 +22,7 @@ var _y_ant := 0.0
 
 
 func comecar() -> void:
-	_ordem = LISTA.duplicate()
+	_ordem = LISTA.duplicate() if not cfg.get("pneu", false) else [["", 0.55, "#2A2D33", "#BCC3C9"], ["", 0.7, "#2A2D33", "#D9382E"]]
 	_ordem.shuffle()
 	_ordem = _ordem.slice(0, int(cfg.get("n", 2)) + roundi(dif()))
 	var bomba := Node3D.new()
@@ -75,7 +75,7 @@ func _nova() -> void:
 	var b: Array = _ordem[_qual]
 	_bola = Node3D.new()
 	_bola.position = centro() + Vector3(-0.02, 0, 0.0)
-	_bola.add_child(Forma.ajustar(Forma.peca("tipo:" + str(b[0]), Color(str(b[2])), Color(str(b[3]))), 0.22))
+	_bola.add_child(Forma.ajustar(Forma.peca("tipo:" + str(b[0]), Color(str(b[2])), Color(str(b[3]))), 0.22) if b[0] != "" else _pneu(Color(str(b[3]))))
 	add_child(_bola)
 	_p = 0.06
 	var a := _angulo(_alvo())
@@ -170,3 +170,25 @@ func andar(delta: float) -> void:
 func demo() -> Array:
 	var c := centro() + BOMBA + Vector3(0, 0, 0.02)
 	return [[0.01, c, false], [0.3, c, true], [0.4, c + Vector3(0, 0, -0.14), true], [0.4, c, true], [0.4, c + Vector3(0, 0, -0.14), true], [0.4, c, true], [0.3, c, false]]
+
+
+## Roda deitada: o pneu preto por fora, o aro e os raios.
+func _pneu(aro: Color) -> Node3D:
+	var r := Node3D.new()
+	for d: Array in [[0.074, 0.112, Color("#2A2D33"), 0.020], [0.064, 0.076, aro, 0.022]]:
+		var t := TorusMesh.new()
+		t.inner_radius = d[0]
+		t.outer_radius = d[1]
+		t.rings = 28
+		t.ring_segments = 10
+		var mi := MeshInstance3D.new()
+		mi.mesh = t
+		mi.material_override = Forma.material(d[2])
+		mi.position.y = d[3]
+		r.add_child(mi)
+	for k in 6:
+		var raio := Forma.caixa(Vector3(0.13, 0.003, 0.003), Color("#BCC3C9"), Vector3(0, 0.022, 0), 0.7)
+		raio.rotation.y = PI * k / 6.0
+		r.add_child(raio)
+	r.add_child(Forma.cilindro(0.016, 0.03, Color("#BCC3C9"), Vector3(0, 0.022, 0), 0.7))
+	return r

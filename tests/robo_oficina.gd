@@ -111,6 +111,59 @@ func _um(m: MiniOficina) -> void:
 	elif m is MiniLupa: await _lupa(m)
 	elif m is MiniTesteJogo: await _teste(m)
 	elif m is MiniConferir: await _conferir(m)
+	elif m.has_method("jogada"): await _jogada(m)
+
+
+## Os minijogos novos dizem qual é o próximo gesto certo (`jogada()`); aqui só se faz o gesto.
+func _jogada(m: MiniOficina) -> void:
+	var j: Array = m.call("jogada")
+	if j.is_empty():
+		await q(3)
+		return
+	match str(j[0]):
+		"tocar":
+			await ir(j[1])
+			botao(true)
+			await q(2)
+			botao(false)
+			await q(2)
+		"passar":
+			await ir(j[1][0])
+			botao(true)
+			for p: Vector3 in j[1]:
+				await ir(p, 7)
+			botao(false)
+		"arrastar":
+			await arrastar(j[1], j[2] + Vector3((1.0 - capricho) * 0.04, 0, 0), 12)
+			await espera(0.1)
+		"segurar", "manter", "na_hora":
+			await ir(j[1])
+			if j[0] == "na_hora":
+				while vivo() and not j[2].call():
+					await q()
+				botao(true)
+				await q(2)
+			elif j[0] == "segurar":
+				botao(true)
+				while vivo() and not j[2].call():
+					await q()
+			else:
+				while vivo():
+					if bool(j[2].call()) != _apertado:
+						botao(not _apertado)
+					await q()
+			botao(false)
+			await q(2)
+		"opcao":
+			await escolher(int(j[1]))
+			await espera(0.15)
+		"confirmar":
+			await espera(0.2)
+			if vivo() and m.pode_confirmar():
+				tela.palco._confirmar()
+			await q(4)
+		_:
+			await q(2)
 
 
 func _encher(m: MiniEncher) -> void:

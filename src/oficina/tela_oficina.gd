@@ -62,16 +62,29 @@ func _estrelas(n: int) -> String:
 func _lista() -> void:
 	_painel(true)
 	limpar_conteudo()
-	titulo.text = Dados.t("of_titulo")
+	var minha := bancada.estacao()
+	titulo.text = Dados.t("of_titulo") if minha == "bancada_servico" else Dados.t("obj_" + minha)
 	var rol := AppKit.rolagem(conteudo)
 	(rol.get_parent() as Control).custom_minimum_size = Vector2(760, 460)
-	var enc := Servicos.encomendas()
+	var enc := Servicos.encomendas().filter(func(e): return Servicos.estacao_de(e["id"]) == minha)
+	var dia := EventosRamo.hoje()
+	if not dia.is_empty() and str(dia["estacao"]) == minha:
+		AppKit.cartao(rol, Color("#FFF1C9")).add_child(AppKit.paragrafo("🎉 " + Dados.t("of_evento_paga", {"nome": Dados.t("ev_" + str(dia["id"])), "p": roundi((float(dia["mult"]) - 1.0) * 100.0)}), 20, Tema.DESTAQUE))
 	if enc.all(func(e): return e["feito"]):
 		rol.add_child(AppKit.paragrafo(Dados.t("of_sem_encomenda"), 20))
+	if enc.is_empty() and minha != "bancada_servico":  # o que esta estação faz, e o que ainda falta praticar
+		for id: String in Servicos.da_estacao(minha):
+			var ficha := AppKit.cartao(rol)
+			var fh := AppKit.linha(ficha, 12)
+			fh.add_child(_foto(id, 64.0))
+			var fv := AppKit.coluna(fh, 2)
+			var livre := Servicos.liberado(id)
+			fv.add_child(AppKit.rot(Servicos.nome(id), 20, Tema.DESTAQUE if livre else Tema.fraco(0.5)))
+			fv.add_child(AppKit.paragrafo(Dados.t("sv_%s_desc" % id) if livre else Dados.t("of_falta_pratica", {"n": int(Servicos.servico(id)["precisa"]) - Servicos.feitos_no_ramo()}), 16, Tema.fraco(0.8)))
 	for e: Dictionary in enc:
 		_cartao(rol, e)
 	for u: Dictionary in Servicos.usados():
-		if u["novo"]:
+		if u["novo"] or minha != _onde_restaura():
 			continue
 		var c := AppKit.cartao(rol, Color("#E7F0E2"))
 		var h := AppKit.linha(c, 12)
@@ -79,6 +92,14 @@ func _lista() -> void:
 		v.add_child(AppKit.rot(Dados.t("of_restaurar", {"nome": Dados.t(str(u["nome"]))}), 22))
 		v.add_child(AppKit.paragrafo(Dados.t("of_restaurar_sub", {"v": Dados.reais(float(u["vale"]))}), 16, Tema.fraco(0.8)))
 		AppKit.botao(h, Dados.t("of_fazer"), _restaurar.bind(u), Tema.SUCESSO, Vector2(150, 58), 20)
+
+
+## Restaurar usado é limpeza: na estação que limpa, se a loja tem uma; senão na bancada.
+func _onde_restaura() -> String:
+	for id: String in Servicos.estacoes():
+		if Dados.peca(id).get("restaura", false):
+			return id
+	return "bancada_servico"
 
 
 func _cartao(pai: Control, e: Dictionary) -> void:

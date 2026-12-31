@@ -88,6 +88,7 @@ func _preparar_dia() -> void:
 	if Campeonato.atualizar():
 		_noticia_do_campeonato()
 	super()
+	EventosRamo.avisar()
 	for cx: Dictionary in Fornecedores.chegar():  # o pedido de hoje vem no caminhão
 		entregas.a_caminho.append({"id": Entregas.PREFIXO_MERC + str(cx["id"]), "t": 3.0})
 
@@ -150,12 +151,36 @@ var proximo_servico := ""  # o próximo a entrar traz este serviço (Laboratorio
 var proximo_perfil := ""  # o próximo a entrar tem este perfil (Laboratorio)
 
 
-## A bancada de serviço da loja (null = ainda não comprou uma).
-func bancada_servico() -> BancadaServico:
+## A bancada de serviço da loja, ou a estação que faz `servico` (null = ainda não comprou). Com duas iguais, a de fila menor.
+func bancada_servico(servico := "") -> BancadaServico:
+	var quer := Servicos.estacao_de(servico) if servico != "" else ""
+	var melhor: BancadaServico = null
+	var fila := 99
+	for b in bancadas():
+		if quer != "" and b.estacao() != quer:
+			continue
+		var f := clientes.filter(func(c): return is_instance_valid(c) and c is ClienteServico and c.bancada == b).size()
+		if b.estacao() == "bancada_servico" and quer == "":
+			return b
+		if f < fila:
+			fila = f
+			melhor = b
+	return melhor
+
+
+func bancadas() -> Array[BancadaServico]:
+	var r: Array[BancadaServico] = []
 	for o in pecas:
 		if is_instance_valid(o) and o is BancadaServico and not o.is_queued_for_deletion():
-			return o
-	return null
+			r.append(o)
+	return r
+
+
+## Quantos de cada 100 fregueses vêm por serviço: cada estação a mais chama mais gente (o salão vive disso: chance_servico do ramo).
+func chance_servico() -> float:
+	var base := float(Negocio.atual().dados.get("chance_servico", 0.2))
+	var festa := 0.10 if Servicos.estacoes().has(EventosRamo.hoje().get("estacao", "")) else 0.0
+	return minf(base + 0.035 * maxi(Servicos.estacoes().size() - 1, 0), maxf(base, 0.42)) + festa
 
 
 ## De vez em quando quem entra vem pela bancada: um conserto, um ajuste, um usado pra vender.
@@ -167,9 +192,12 @@ func _sorteia_servico() -> String:
 		var p := proximo_servico
 		proximo_servico = ""
 		return p
-	if _rng.randf() > 0.2 or clientes.filter(func(c): return is_instance_valid(c) and c is ClienteServico).size() >= 2:
+	if _rng.randf() > chance_servico() or clientes.filter(func(c): return is_instance_valid(c) and c is ClienteServico).size() >= 1 + bancadas().size():
 		return ""
 	var ids := Servicos.lista("cliente") + Servicos.lista("usado")
+	var do_dia := ids.filter(func(i): return EventosRamo.paga(i) > 1.0)
+	if not do_dia.is_empty() and _rng.randf() < 0.6:
+		ids = do_dia
 	return str(ids[_rng.randi() % ids.size()]) if not ids.is_empty() else ""
 
 
@@ -190,7 +218,7 @@ func _novo_cliente() -> void:
 		f = Fregues.sortear(_rng, proximo_perfil)
 		proximo_perfil = ""
 	if sv != "":
-		(c as ClienteServico).trazer(sv, bancada_servico(), f)
+		(c as ClienteServico).trazer(sv, bancada_servico(sv), f)
 	else:
 		c.comecar(f)
 	c.paciencia_max *= Charme.mult_paciencia(charme_estrelas()) * Ambiente.mult_paciencia(self) * Ritmo.mult_paciencia()

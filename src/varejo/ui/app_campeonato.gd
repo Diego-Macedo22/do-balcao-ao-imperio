@@ -44,6 +44,13 @@ static func montar(pc: TelaComputador, area: VBoxContainer) -> void:
 				l.add_child(n)
 	if (e.get("jogos", []) as Array).is_empty():
 		c.add_child(AppKit.paragrafo(Dados.t("liga_amanha"), 17, Tema.fraco(0.8)))
+	if Jogo.ramo == Campeonato.RAMO and EventosRamo.moda() != "":  # não é só futebol: a modalidade da vez puxa o setor dela
+		var mv := AppKit.cartao(dir, Color("#E7F0E2"))
+		mv.name = "Modalidade"
+		mv.add_child(AppKit.rot(Dados.t("of_moda_titulo"), 20, Tema.DESTAQUE))
+		mv.add_child(AppKit.paragrafo(Dados.t("of_moda_agora", {"setor": Dados.t("setor_" + EventosRamo.moda()), "n": EventosRamo.faltam_moda()}), 17))
+		if EventosRamo.moda_depois() != EventosRamo.moda():
+			mv.add_child(AppKit.paragrafo(Dados.t("of_moda_depois", {"setor": Dados.t("setor_" + EventosRamo.moda_depois())}), 17, Tema.fraco(0.8)))
 	var d := AppKit.cartao(dir, Color("#FFF1C9"))
 	d.add_child(AppKit.paragrafo(Dados.t("liga_dica"), 17))
 	if AppVarejo.lojas().is_empty():

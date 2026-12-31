@@ -57,7 +57,10 @@ static func peca(id: String, c1 := Color("#E8E2D6"), c2 := Color("#3A3D45")) -> 
 	raiz.name = "Peca"
 	if id.begins_with("tipo:"):
 		var mi := MeshInstance3D.new()
-		mi.mesh = ModeloMercadoria.malha_tipo(id.trim_prefix("tipo:"), c1, c2)
+		mi.mesh = ModeloMercadoria.malha_tipo(id.trim_prefix("tipo:").trim_suffix("@lado"), c1, c2)
+		if id.ends_with("@lado"):  # deitada: na bancada a câmera olha de cima, e bicicleta em pé vira um risco
+			mi.basis = Basis(Vector3.UP, PI / 2.0) * Basis(Vector3.BACK, PI / 2.0)
+			mi.position.y = -(Transform3D(mi.basis) * mi.mesh.get_aabb()).position.y
 		raiz.add_child(mi)
 		return raiz
 	var cam := "res://assets/modelos/oficina/%s.glb" % id

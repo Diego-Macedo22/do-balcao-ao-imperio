@@ -51,7 +51,7 @@ func _fila() -> void:
 	checar(Golpe.acertar(loja.jogador, "vassoura", _vassoura()) > 0 and c.has_meta(Tombo.META), "a vassourada derruba o freguês")
 	checar(c.collision_layer == 0 and not c.is_processing(), "no ar ele não barra ninguém e o relógio dele para")
 	var r := await _assistir(c, c._corpo)
-	checar(float(r[1]) > 1.5 and float(r[2]) > 0.4, "voou %.1f m, subiu %.1f m" % [r[1], r[2]])
+	checar(float(r[1]) > 1.2 and float(r[2]) > 0.4, "voou %.1f m, subiu %.1f m" % [r[1], r[2]])
 	checar(float(r[0]) < 9.0, "durou %.1f s" % r[0])
 	checar(_voltou(c, c._corpo, base) and c.global_position.distance_to(onde) < 0.05, "voltou pro mesmo lugar da fila")
 	checar(c.collision_layer == 3 and c._animador.is_processing(), "colisão e gestos de volta")

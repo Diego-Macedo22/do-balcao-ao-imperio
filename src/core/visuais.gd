@@ -102,7 +102,7 @@ func _ready() -> void:
 func caminho(categoria: String, id: String, ramo: String = "") -> String:
 	var c := str(CAMINHOS[categoria]).format({"id": id, "ramo": ramo})
 	if ramo != "" and ramo != "lanchonete" and str(CAMINHOS[categoria]).contains("{ramo}") and not ResourceLoader.exists(c):
-		for de in ["lanchonete", "esportes"]:  # caixa, piso, luminária e os móveis de prateleira: o que todo ramo usa
+		for de in ["lanchonete", "comum", "esportes"]:  # caixa, piso, luminária e os móveis de prateleira: o que todo ramo usa
 			var comum := str(CAMINHOS[categoria]).format({"id": id, "ramo": de})
 			if ResourceLoader.exists(comum):
 				return comum
