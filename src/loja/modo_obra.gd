@@ -1046,10 +1046,11 @@ func _arrastar_peca(ponto: Vector3) -> void:
 			return
 		xf = Transform3D(Basis(Vector3.UP, f["giro"]), f["pos"])
 	else:
+		var emenda := loja.encaixe_da_peca(_sel.id_peca, ponto, _sel.rotation.y, 0.06)
 		ponto.x = snappedf(ponto.x, PASSO)
 		ponto.z = snappedf(ponto.z, PASSO)
 		ponto.y = altura()
-		xf = loja.construcao.encostado(_sel.id_peca, _sel.tamanho, ponto, altura(), [_sel] + _sel_apoiados)
+		xf = emenda if emenda != Transform3D() else loja.construcao.encostado(_sel.id_peca, _sel.tamanho, ponto, altura(), [_sel] + _sel_apoiados)
 		if xf == Transform3D():
 			xf = Transform3D(_sel.global_transform.basis, ponto)
 		else:
@@ -1603,7 +1604,8 @@ func comprar(id: String) -> bool:
 	if _eh_parede(obj):
 		_baixar(obj)
 	_selecionar(obj, true)
-	_arrastar_peca(centro)
+	if not _nascer_emendada(id, centro):
+		_arrastar_peca(centro)
 	if not _sel_ok and id != "escada" and id != "elevador":
 		_procurar_lugar(centro)
 	if _sel_ok:
@@ -1612,6 +1614,16 @@ func comprar(id: String) -> bool:
 	_mostrar_acoes(true)
 	Visuais.tocar("comprou")
 	return true
+
+
+## Peça que se liga em outra (esteira) já nasce ligada, no primeiro lugar em que couber. false = não é dessas, ou nada coube.
+func _nascer_emendada(id: String, centro: Vector3) -> bool:
+	for xf: Transform3D in loja.lugares_da_nova(id, centro):
+		_levar_sel(xf)
+		_validar_sel()
+		if _sel_ok:
+			return true
+	return false
 
 
 ## O meio da tela está ocupado: a peça nova vai pro lugar livre mais perto (em voltas de 0,5 m), em vez de nascer vermelha.
@@ -2535,6 +2547,8 @@ func _catalogo(grupo: String) -> void:
 	v.add_child(abas)
 	var fora: Array = Negocio.atual().dados.get("fora_grupos", [])
 	var grupos := ["varejo", "cozinha", "salao", "decoracao", "obra"].filter(func(g): return not fora.has(g))
+	if not TelaComputador.pecas_do_grupo("esteiras").is_empty():
+		grupos.insert(1, "esteiras")
 	if Obra.liberado("varanda"):
 		grupos.append("varanda")
 	for g in grupos:

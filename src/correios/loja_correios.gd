@@ -6,6 +6,7 @@ extends LojaVarejo
 
 var van: VanCorreio
 var entrega_local: EntregaLocal
+var rede: RedeEsteiras  # as esteiras e o que anda nelas
 var proximo_motivo := ""  # "enviar", "retirar" ou "compra": o próximo a entrar (Laboratorio)
 var proximo_conteudo := ""
 var proximo_destino := ""
@@ -15,6 +16,7 @@ var _sem_expresso := false
 
 
 func _ready() -> void:
+	_esteiras_antigas()
 	Correio.recolher(Vector3(-1.2, 0, 0.0))
 	super()
 
@@ -27,6 +29,9 @@ func _depois_de_montar() -> void:
 	entrega_local = EntregaLocal.new()
 	entrega_local.loja = self
 	add_child(entrega_local)
+	rede = RedeEsteiras.new()
+	rede.loja = self
+	add_child(rede)
 	Eventos.mao_mudou.connect(_vestir_mao)
 	_assentar()
 	_conferir()
@@ -38,9 +43,20 @@ func _nova_peca(script: String) -> ObjetoLoja:
 		"correio_mesa": return MesaEmbalar.new()
 		"correio_gaiola": return GaiolaDestino.new()
 		"correio_estante": return EstanteRetirada.new()
-		"correio_esteira": return EsteiraPostal.new()
+		"correio_esteira": return PecaEsteira.new()
 		"correio_balanca": return BalancaPostal.new()
 	return super(script)
+
+
+## As esteiras de antes de elas se ligarem pegavam do balcão e deixavam na mesa com os próprios braços: quem já tinha continua tendo.
+func _esteiras_antigas() -> void:
+	var e := Correio.estado()
+	if int(e.get("esteiras", 0)) > 0:
+		return
+	e["esteiras"] = 1
+	for d: Dictionary in Jogo.layout.get("pecas", []):
+		if str(d["id"]) == "esteira_postal":
+			d["bracos"] = true
 
 
 func novo_funcionario(_cargo: String) -> Funcionario:
@@ -100,6 +116,7 @@ func guardar_soltos() -> void:
 func layout_mudou() -> void:
 	super()
 	if van != null:
+		rede.refazer()
 		_assentar()
 		_conferir()
 
@@ -116,6 +133,21 @@ func _assentar() -> void:
 		if gaiola_de(str(p["lugar"])) == null:
 			var i := int(p["id"])
 			Correio.por(p, "chao", "", ponto_livre_perto(Vector3(-1.6 + 0.5 * (i % 6), 0, -2.0)))
+
+
+## Onde esta esteira se liga, perto de `pos` (Obra e móvel na mão). Transform3D() = em lugar nenhum.
+func encaixe_da_peca(id: String, pos: Vector3, giro: float, folga: float) -> Transform3D:
+	if rede == null or not MapaEsteiras.eh(id):
+		return Transform3D()
+	var r := rede.mapa_sem(construcao.objeto if construcao.objeto != null else (modo_obra._sel if modo_obra != null else null)).encaixes(id, pos, giro, folga, 0.42)
+	return r[0][0] if not r.is_empty() else Transform3D()
+
+
+## Peça de esteira recém-comprada já nasce emendada: na ponta solta mais perto do que o jogador está olhando.
+func lugares_da_nova(id: String, perto: Vector3) -> Array:
+	if rede == null or not MapaEsteiras.eh(id):
+		return []
+	return rede.mapa_sem(modo_obra._sel if modo_obra != null else null).encaixes(id, perto).slice(0, 12).map(func(x): return x[0])
 
 
 # --- Pacotes no mundo -----------------------------------------------------------------------------
@@ -313,7 +345,10 @@ func embalar(j: Jogador, p: Dictionary, m: MesaEmbalar) -> void:
 		if not p.has("voltou"):  # refazer o que voltou por erro não é trabalho novo
 			Progressao.ganhar("embalar", 1, "", {"perfeito": 15.0, "bom": 12.0, "torto": 6.0}[n])
 		p.erase("voltou")
-		if j.mao_vazia():
+		var linha := rede.entrada_da_mesa(m)
+		if linha != null:  # mesa com esteira do lado: a caixa pronta já sai andando
+			rede.por(p, linha, 0.0, Correio.pos_de(p) if p["onde"] == "mesa" else m.to_global(Vector3(0, 0.8, 0)))
+		elif j.mao_vazia():
 			pegar_pacote(j, p)
 		_conferir()
 	abrir_tela(t)

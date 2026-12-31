@@ -100,6 +100,7 @@ func _livre_pra_pegar(p: Dictionary) -> bool:
 
 ## Junta o pacote do chão (ou do tampo) e leva: o estado dele vira "braco".
 func _apanhar(p: Dictionary) -> void:
+	loja.rede.soltar(int(p["id"]))
 	Correio.por(p, "braco")
 	_mostrar_pacote()
 	Visuais.tocar_em("pegar", global_position, -10.0)
@@ -201,8 +202,8 @@ func _buscar_retirada(c: ClienteCorreios) -> void:
 func _ir_embalar() -> bool:
 	var melhor := {}
 	var nota := INF
-	for p: Dictionary in Correio.soltos():
-		if p["etapa"] != "recebido" or not _livre_pra_pegar(p):
+	for p: Dictionary in Correio.soltos() + loja.rede.encalhados():
+		if p["etapa"] != "recebido" or not _livre_pra_pegar(p) or loja.rede.vai_puxar(p):
 			continue
 		var n := float(int(p["prazo"]) * 3) + Correio.pos_de(p).distance_to(global_position) * 0.3 - (4.0 if p["expresso"] else 0.0)
 		if n < nota:
@@ -240,7 +241,7 @@ func _ir_embalar() -> bool:
 
 ## O jogador pegou antes, ou ele foi embora com o dono.
 func _sumiu() -> bool:
-	if _pac.is_empty() or Correio.pacote(_pac["id"]).is_empty() or not _pac["onde"] in Correio.SOLTOS or _pac.get("reservado", false):
+	if _pac.is_empty() or Correio.pacote(_pac["id"]).is_empty() or not (_pac["onde"] in Correio.SOLTOS or _pac["onde"] == "esteira") or _pac.get("reservado", false):
 		_largar_tudo()
 		return true
 	return false
@@ -262,8 +263,14 @@ func _embalou() -> void:
 	_pac.erase("voltou")
 	Carreira.fez(dados, "embalar")
 	Visuais.tocar_em("embrulhar", global_position, -10.0)
+	var linha: MapaEsteiras.Trecho = loja.rede.entrada_da_mesa(_mesa) if is_instance_valid(_mesa) else null
 	if is_instance_valid(_mesa):
 		_mesa.remove_meta("quem")
+	if linha != null:  # a mesa tem esteira do lado: a caixa vai sozinha e quem embala fica embalando
+		loja.rede.por(_pac, linha, 0.0, _mesa.to_global(Vector3(0, 0.8, 0)))
+		_mesa = null
+		_terminou("guardar")
+		return
 	_mesa = null
 	_levar_pra_casa()
 
@@ -330,8 +337,8 @@ func _por_no_chao() -> void:
 
 
 func _ir_guardar_solto() -> bool:
-	for p: Dictionary in Correio.soltos():
-		if p["etapa"] == "recebido" or not _livre_pra_pegar(p) or p.has("dono") or Time.get_ticks_msec() - int(p.get("parou", -99999)) < 15000:
+	for p: Dictionary in Correio.soltos() + loja.rede.encalhados():
+		if p["etapa"] == "recebido" or not _livre_pra_pegar(p) or loja.rede.vai_puxar(p) or p.has("dono") or Time.get_ticks_msec() - int(p.get("parou", -99999)) < 15000:
 			continue
 		if p["etapa"] == "chegada" and not loja.com_papel("retirada").any(func(e): return e.livre() >= 0):
 			continue

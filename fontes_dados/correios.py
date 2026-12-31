@@ -86,12 +86,26 @@ def movel(tam, preco, script, rot, **mais):
     return d
 
 
+def esteira(tam, preco, rot, **mais):
+    return movel(tam, preco, "correio_esteira", rot, grupo="esteiras", papel="esteira", folga_nav=0.15, **mais)
+
+
 pecas = {
     "balcao_postal": movel([2.1, 0.7, 0.8], 340, "correio_balcao", "balcao_postal", papel="balcao", superficie=True, pontos={"ponto_pedido": [0, 0, 1.1], "ponto_cliente": [0, 0, 0.9]}),
     "mesa_embalar": movel([1.9, 0.76, 0.85], 320, "correio_mesa", "mesa_embalar", papel="embalar", pontos={"ponto_uso": [0, 0, 0.85]}),
     "gaiola_postal": movel([0.95, 1.4, 0.75], 180, "correio_gaiola", "gaiola_postal", papel="gaiola", cabe=14, pontos={"ponto_uso": [0, 0, 0.85]}),
     "estante_retirada": movel([1.9, 1.62, 0.46], 260, "correio_estante", "estante_retirada", papel="retirada", cabe=12, pontos={"ponto_uso": [0, 0, 0.75]}),
-    "esteira_postal": movel([2.2, 0.62, 0.6], 950, "correio_esteira", "esteira_postal", papel="esteira", interagivel=False),
+    # esteiras: correm no +X, com a borracha a 0,62 do chão, e se ligam umas às outras pela ponta (MapaEsteiras tem as bocas de cada uma).
+    # Tudo múltiplo de 0,5 m pra cair certo na grade da Obra em qualquer giro.
+    "esteira_entrada": esteira([1.0, 0.62, 0.5], 240, "esteira_entrada"),
+    "esteira_reta": esteira([1.0, 0.62, 0.5], 130, "esteira_reta"),
+    "esteira_postal": esteira([2.0, 0.62, 0.5], 230, "esteira_postal"),
+    "esteira_curva": esteira([1.0, 0.62, 1.0], 190, "esteira_curva"),
+    "esteira_saida": esteira([0.5, 0.62, 0.5], 210, "esteira_saida"),
+    "esteira_juncao": esteira([0.5, 0.62, 0.5], 260, "esteira_juncao"),
+    "esteira_desvio": esteira([0.5, 0.62, 0.5], 340, "esteira_desvio"),
+    "esteira_passagem": esteira([2.0, 1.02, 0.5], 480, "esteira_passagem", blocos_nav=[[-0.79, 0, 0.42, 0.5], [0.79, 0, 0.42, 0.5]]),
+    "esteira_serpentina": esteira([1.5, 0.62, 1.5], 720, "esteira_serpentina"),
     "balanca_postal": movel([0.42, 0.34, 0.4], 90, "correio_balanca", "balanca_postal", papel="balanca", caixa="p", bloqueia=False, em_cima=True, interagivel=False),
     "pombo_ligeiro": movel([0.62, 1.05, 0.62], 240, "", "", grupo="decoracao", interagivel=False, charme=12),
     "mapa_rotas": movel([1.5, 1.0, 0.06], 130, "", "", grupo="decoracao", bloqueia=False, interagivel=False, na_parede=True, elevar=1.05, caixa="tv", charme=6),
@@ -121,9 +135,9 @@ correios = {
     "equipamentos": {"digital": {"nivel": niveis.pedido("correios", niveis.CORREIO["digital"]), "preco": 650}, "leitor": {"nivel": niveis.pedido("correios", niveis.CORREIO["leitor"]), "preco": 900}, "carimbeira": {"nivel": niveis.pedido("correios", niveis.CORREIO["carimbeira"]), "preco": 1900}},
     "veiculos": [{"id": "van", "nivel": 1, "preco": 0, "cabe": 14, "modelo": "van_postal", "volta": 26}, {"id": "furgao", "nivel": niveis.pedido("correios", niveis.CORREIO["furgao"]), "preco": 4600, "cabe": 28, "modelo": "furgao_postal", "volta": 20}],
     "numeros": {"ritmo": 15.0, "enviar": 0.66, "retirar": 0.18, "chegadas": [2, 4], "guarda_dias": 5, "multa": 6.0, "bolsa": 5, "gorjeta_local": 5.0,
-                "atende_base": 16, "atende_por_nota": 0.3, "separa_base": 13, "separa_por_nota": 0.3, "leva_base": 20, "leva_por_nota": 0.45, "demanda": 0.8},
+                "atende_base": 16, "atende_por_nota": 0.3, "separa_base": 13, "separa_por_nota": 0.3, "leva_base": 20, "leva_por_nota": 0.45, "demanda": 0.8, "esteira_vel": 0.75},
     "varejo": niveis.loja("correios", varejo), "pecas": pecas,
-    "niveis": niveis.moveis("correios", {"esteira_postal": 7}),
+    "niveis": niveis.moveis("correios", dict.fromkeys(niveis.MOVEIS["correios"])),
     "compartilha": ["gondola", "expositor_ganchos", "caixote_ofertas", "estante_estoque", "caixa_expresso", "placa_setor"],
 }
 (DATA / "correios.json").write_text(linhas(correios, 0, 3) + "\n", encoding="utf-8")
@@ -146,6 +160,12 @@ def gaiolas(destinos, x0, z, passo=1.12):
     return [p("gaiola_postal", round(x0 + i * passo, 2), z, destino=d) for i, d in enumerate(destinos)]
 
 
+def linha_do_balcao(x, x_mesa, z=1.25):
+    """Da ponta esquerda do balcão até a cabeceira da mesa de embalar, sem passar na frente de quem atende."""
+    return [p("esteira_entrada", x, z, 180)] + [p("esteira_reta", x - 1.0 - i, z, 180) for i in range(int(x - x_mesa) - 1)] + [
+        p("esteira_curva", x_mesa, z, 180), p("esteira_saida", x_mesa, z - 0.75, 90)]
+
+
 # a agência não tem cozinha: na frente o público, atrás do balcão a triagem, tudo à vista
 pequena = casca(4.6, -4.1) + [
     p("balcao_postal", 0.0, 1.5), p("caixa_registradora", 0.72, 1.5, y=0.7), p("balanca_postal", -0.72, 1.45, y=0.7),
@@ -156,7 +176,7 @@ pequena = casca(4.6, -4.1) + [
 media = casca(5.6, -5.1) + [
     p("balcao_postal", -1.2, 1.5), p("caixa_registradora", -0.48, 1.5, y=0.7), p("balanca_postal", -1.92, 1.45, y=0.7),
     p("balcao_postal", 1.6, 1.5), p("caixa_registradora", 2.32, 1.5, y=0.7), p("balanca_postal", 0.88, 1.45, y=0.7),
-    p("mesa_embalar", -4.95, -0.6, 90), p("esteira_postal", -2.6, -0.9)] + gaiolas(["bairro", "serra", "litoral", "capital"], -1.35, -4.5) + [
+    p("mesa_embalar", -4.95, -0.85, 90)] + linha_do_balcao(-3.0, -5.0) + gaiolas(["bairro", "serra", "litoral", "capital"], -1.35, -4.5) + [
     p("estante_retirada", 5.22, 0.0, -90), p("estante_retirada", 5.22, -2.1, -90), p("estante_estoque", -4.5, -4.65), p("estante_estoque", -2.8, -4.65),
     p("mesa_computador", 3.9, -4.55), p("suporte_vassoura", 5.2, -3.6), p("gondola", -4.0, 4.4, 90), p("gondola", 3.4, 4.9, 90),
     p("expositor_ganchos", 5.3, 3.3, -90), p("expositor_ganchos", 5.3, 5.1, -90), p("caixote_ofertas", -2.4, 6.1), p("pombo_ligeiro", 2.0, 6.3), p("mapa_rotas", -5.42, 2.3, 90)]
@@ -164,8 +184,7 @@ grande = casca(7.6, -6.1) + [
     p("balcao_postal", -3.4, 1.5), p("caixa_registradora", -2.68, 1.5, y=0.7), p("balanca_postal", -4.12, 1.45, y=0.7),
     p("balcao_postal", 0.0, 1.5), p("caixa_registradora", 0.72, 1.5, y=0.7), p("balanca_postal", -0.72, 1.45, y=0.7),
     p("balcao_postal", 3.4, 1.5), p("caixa_registradora", 4.12, 1.5, y=0.7), p("balanca_postal", 2.68, 1.45, y=0.7),
-    p("mesa_embalar", -6.95, -0.6, 90), p("mesa_embalar", -6.95, -3.1, 90), p("esteira_postal", -4.4, -0.9), p("esteira_postal", 0.0, -0.9)] \
-    + gaiolas(["bairro", "serra", "litoral", "capital", "ilha", "alem_mar"], -2.3, -5.5) + [
+    p("mesa_embalar", -6.95, -0.85, 90), p("mesa_embalar", -6.95, -3.1, 90)] + linha_do_balcao(-5.0, -7.0) + gaiolas(["bairro", "serra", "litoral", "capital", "ilha", "alem_mar"], -2.3, -5.5) + [
     p("estante_retirada", 7.22, 0.0, -90), p("estante_retirada", 7.22, -2.1, -90), p("estante_estoque", -6.5, -5.65), p("estante_estoque", -4.8, -5.65), p("estante_estoque", 7.1, -4.4, -90),
     p("mesa_computador", 5.4, -5.55), p("suporte_vassoura", 7.2, 1.6), p("gondola", -6.0, 4.4, 90), p("gondola", -3.6, 4.7, 90), p("gondola", 5.0, 4.6, 90),
     p("expositor_ganchos", 7.3, 3.6, -90), p("expositor_ganchos", 7.3, 5.4, -90), p("caixote_ofertas", 2.7, 6.1), p("pombo_ligeiro", -2.0, 6.3), p("mapa_rotas", -7.42, 2.3, 90)]

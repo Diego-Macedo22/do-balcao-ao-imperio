@@ -347,7 +347,7 @@ func _arremesso() -> void:
 func _esteira_e_aparelhos() -> void:
 	await _abrir()
 	Correio.estado()["equip"] = ["digital", "leitor", "carimbeira"]
-	Jogo.layout["pecas"].append({"id": "esteira_postal", "pos": [-2.4, 0, 0.6]})
+	Jogo.layout["pecas"].append({"id": "esteira_postal", "pos": [-2.4, 0, 0.6], "bracos": true})
 	loja.colocar_peca(Jogo.layout["pecas"][-1])
 	loja.layout_mudou()
 	await _abre_porta()
@@ -356,7 +356,7 @@ func _esteira_e_aparelhos() -> void:
 	await _quadros(3)
 	checar((loja._tela_aberta as TelaCorreio).passos == ["pesar"], "com leitor, só pesa")
 	checar(await _jogar(), "balança digital pesa sozinha")
-	var p: Dictionary = Correio.soltos().filter(func(x): return x["etapa"] == "recebido")[0]
+	var p: Dictionary = Correio.pacotes().values().filter(func(x): return x["etapa"] == "recebido")[0]
 	checar(await _ate(func(): return p["onde"] == "mesa", 12.0), "a esteira leva até a mesa (%s)" % p["onde"])
 	await _quadros(25)
 	(loja.com_papel("embalar")[0] as MesaEmbalar).interagir(loja.jogador)

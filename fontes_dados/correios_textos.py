@@ -86,8 +86,30 @@ obj_gaiola_postal|Gaiola de destino|Destination cage|Jaula de destino
 peca_gaiola_postal|Gaiola de destino|Destination cage|Jaula de destino
 obj_estante_retirada|Estante de retirada|Pickup shelf|Estante de recogida
 peca_estante_retirada|Estante de retirada|Pickup shelf|Estante de recogida
-obj_esteira_postal|Esteira de pacotes|Parcel conveyor|Cinta de paquetes
-peca_esteira_postal|Esteira de pacotes|Parcel conveyor|Cinta de paquetes
+pc_grupo_esteiras|Esteiras|Conveyors|Cintas
+obj_esteira_postal|Esteira reta 2 m|Straight belt 2 m|Cinta recta 2 m
+peca_esteira_postal|Esteira reta 2 m|Straight belt 2 m|Cinta recta 2 m
+obj_esteira_reta|Esteira reta 1 m|Straight belt 1 m|Cinta recta 1 m
+peca_esteira_reta|Esteira reta 1 m|Straight belt 1 m|Cinta recta 1 m
+obj_esteira_entrada|Boca de entrada|Loading mouth|Boca de entrada
+peca_esteira_entrada|Boca de entrada|Loading mouth|Boca de entrada
+obj_esteira_curva|Curva de esteira|Belt curve|Curva de cinta
+peca_esteira_curva|Curva de esteira|Belt curve|Curva de cinta
+obj_esteira_saida|Boca de saída|Drop gate|Boca de salida
+peca_esteira_saida|Boca de saída|Drop gate|Boca de salida
+obj_esteira_juncao|Junção de esteiras|Belt junction|Unión de cintas
+peca_esteira_juncao|Junção de esteiras|Belt junction|Unión de cintas
+obj_esteira_desvio|Desvio com alavanca|Lever switch|Desvío con palanca
+peca_esteira_desvio|Desvio com alavanca|Lever switch|Desvío con palanca
+obj_esteira_passagem|Passagem por baixo|Underpass|Paso subterráneo
+peca_esteira_passagem|Passagem por baixo|Underpass|Paso subterráneo
+obj_esteira_serpentina|Serpentina de espera|Waiting coil|Serpentín de espera
+peca_esteira_serpentina|Serpentina de espera|Waiting coil|Serpentín de espera
+cor_acao_por_esteira|Pôr na esteira|Put on the belt|Poner en la cinta
+cor_acao_virar|Virar a alavanca|Flip the lever|Girar la palanca
+cor_esteira_cheia|Sem espaço na esteira aqui|No room on the belt here|No hay sitio en la cinta aquí
+cor_est_sem_destino|A saída não tem gaiola, estante nem mesa na frente|No cage, shelf or table in front of the gate|La salida no tiene jaula, estante ni mesa delante
+cor_est_mesa_cheia|A mesa está cheia|The table is full|La mesa está llena
 obj_balanca_postal|Balança de balcão|Counter scale|Balanza de mostrador
 peca_balanca_postal|Balança de balcão|Counter scale|Balanza de mostrador
 obj_pombo_ligeiro|Estátua do Pombo Ligeiro|Swift Pigeon statue|Estatua del Palomo Veloz

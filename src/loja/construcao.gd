@@ -476,6 +476,9 @@ func _pose_desejada(j: Jogador) -> Transform3D:
 		return xf
 	if Dados.peca(id).get("obra", false):
 		return Paredes.pose(loja, pos, giro, tamanho.x, loja.chao_em(j.global_position), objeto)
+	var emenda: Transform3D = loja.encaixe_da_peca(id, pos, giro, PI / 4.0)
+	if emenda != Transform3D():
+		return emenda
 	var encaixou_vizinho := false
 	var vizinho := _vizinho_igual(pos)
 	if vizinho != null and _diferenca_mod(giro, vizinho.rotation.y, PI / 2.0) < PUXAR_GIRO:

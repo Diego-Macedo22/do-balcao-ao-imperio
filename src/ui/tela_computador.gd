@@ -7,7 +7,7 @@ extends TelaBase
 
 ## Ícone de cada aba e grupo (renders dos modelos, fontes_blender/estudio/icones.py).
 const ICONE_ABA := {"tudo": "grupo_tudo", "cozinha": "grupo_cozinha", "salao": "grupo_salao", "decoracao": "grupo_decoracao", "seguranca": "grupo_seguranca",
-	"obra": "grupo_obra", "moveis": "grupo_moveis", "reforma": "paleta", "melhorias": "estrela", "estoque": "acao_servir", "equipe": "paciencia"}
+	"obra": "grupo_obra", "esteiras": "grupo_esteiras", "moveis": "grupo_moveis", "reforma": "paleta", "melhorias": "estrela", "estoque": "acao_servir", "equipe": "paciencia"}
 const COLUNAS := 4
 const TAM_FOTO := Vector2(150, 118)
 
@@ -112,7 +112,7 @@ func _comprar_ingrediente(ing: String) -> void:
 		Jogo.comprar_caixa(ing)
 
 
-const GRUPOS_MOVEIS := ["cozinha", "varejo", "salao", "decoracao", "seguranca", "obra"]
+const GRUPOS_MOVEIS := ["cozinha", "varejo", "esteiras", "salao", "decoracao", "seguranca", "obra"]
 const CARD_MELHORIA := Vector2(196, 228)
 
 
@@ -310,7 +310,7 @@ func _montar_moveis() -> void:
 	filtros.add_theme_constant_override("separation", 8)
 	esquerda.add_child(filtros)
 	_botoes_grupo.clear()
-	for g in ["tudo"] + GRUPOS_MOVEIS.filter(func(x): return not (Negocio.atual().dados.get("fora_grupos", []) as Array).has(x)):
+	for g in ["tudo"] + GRUPOS_MOVEIS.filter(func(x): return not (Negocio.atual().dados.get("fora_grupos", []) as Array).has(x) and (x != "esteiras" or not pecas_do_grupo(x).is_empty())):
 		var b := Tema.botao(Dados.t("pc_grupo_" + g), _filtrar.bind(g), Vector2(170 if g == "decoracao" else 136, 54))
 		b.name = "Grupo_" + g
 		Tema.letra(b, 20)

@@ -287,6 +287,11 @@ func _olhar_em_volta(loja: Loja) -> void:
 		for n: Node3D in [chao, luzes]:
 			amostras.add_child(n)
 			n.scale = Vector3.ONE * 0.03
+	if loja is LojaCorreios:  # a borracha das esteiras e a caixa que anda nela
+		for m: Mesh in [RedeEsteiras.amostra(), RedeEsteiras.malha_do_grupo("corpo_p")]:
+			var am := MeshInstance3D.new()
+			am.mesh = m
+			amostras.add_child(am)
 	var lugares: Array = [olho, olho] if is_instance_valid(loja.dia_zero) else [olho]
 	if is_instance_valid(loja.porta):
 		lugares.append(Vector3(loja.porta.global_position.x, olho.y, loja.porta.global_position.z + 2.5))

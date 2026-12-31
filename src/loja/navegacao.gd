@@ -57,6 +57,9 @@ func bloquear_parede(centro: Vector3, comp: float, giro_y: float) -> void:
 func bloquear_peca(id: String, centro: Vector3, tam: Vector3, giro_y: float) -> void:
 	if bool(Dados.peca(id).get("obra", false)):  # parede e janela de dentro
 		bloquear_parede(centro, tam.x, giro_y)
+	elif Dados.peca(id).has("blocos_nav"):  # só partes dela tocam o chão: pelo meio se passa
+		for b: Array in Dados.peca(id)["blocos_nav"]:
+			bloquear(centro + Basis(Vector3.UP, giro_y) * Vector3(b[0], 0, b[1]), Vector3(b[2], tam.y, b[3]), giro_y, float(Dados.peca(id).get("folga_nav", FOLGA)))
 	else:
 		bloquear(centro, tam, giro_y, float(Dados.peca(id).get("folga_nav", FOLGA)))
 

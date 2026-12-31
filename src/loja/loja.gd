@@ -1696,6 +1696,17 @@ func essencial(o: ObjetoLoja) -> bool:
 		and not x.is_queued_for_deletion() and str(Dados.peca(x.id_peca).get("papel", "")) == papel)
 
 
+## Ramo com peças que se ligam umas nas outras (as esteiras dos Correios): onde esta encaixa perto de `pos`, com o giro a até
+## `folga` rad de `giro`. Transform3D() = não encaixa.
+func encaixe_da_peca(_id: String, _pos: Vector3, _giro: float, _folga: float) -> Transform3D:
+	return Transform3D()
+
+
+## Os lugares bons pra peça recém-comprada nascer, do melhor pro pior (vazio = no meio da tela).
+func lugares_da_nova(_id: String, _perto: Vector3) -> Array:
+	return []
+
+
 ## Um móvel mudou de lugar: refaz caminhos e filas, todo mundo recalcula a rota, e salva.
 func layout_mudou() -> void:
 	Jogo.layout = layout

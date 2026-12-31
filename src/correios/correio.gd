@@ -8,10 +8,11 @@ extends RefCounted
 ##   {dia, prox, pacotes: {"12": {...}}, equip: [..], rotas: [..], veiculo, resto: {bolha, fita}, hoje: {..}, noticias: [..]}
 ## Pacote: {id, cont, tam (p/m/g), peso, fragil, expresso, destino, preco, dia, prazo, etapa, caixa, bolha, fita, selo, onde, lugar, pos, nota}
 ##   etapa: recebido (falta embalar) → pronto (fechado e carimbado) → viagem | chegada (alguém vem buscar)
-##   onde: balcao, mesa, chao (soltos na loja, em `pos`) | mao, braco, esteira (com alguém) | gaiola, malote, van, bolsa, estante, viagem
+##   onde: balcao, mesa, chao (soltos na loja, em `pos`) | mao, braco (com alguém) | esteira (em `pos`: quem anda com ele é a RedeEsteiras)
+##         | gaiola, malote, van, bolsa, estante, viagem
 
 const SOLTOS := ["balcao", "mesa", "chao"]
-const NA_MAO := ["mao", "braco", "esteira"]
+const NA_MAO := ["mao", "braco"]
 const TAMANHOS := ["p", "m", "g"]
 const MEDIDAS := {"p": Vector3(0.26, 0.18, 0.22), "m": Vector3(0.36, 0.26, 0.30), "g": Vector3(0.48, 0.36, 0.40)}
 const PAPELAO := Color("#C99A63")

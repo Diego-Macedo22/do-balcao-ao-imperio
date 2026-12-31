@@ -147,7 +147,8 @@
     "separa_por_nota": 0.3,
     "leva_base": 20,
     "leva_por_nota": 0.45,
-    "demanda": 0.8
+    "demanda": 0.8,
+    "esteira_vel": 0.75
   },
   "varejo": {
     "inicial": {
@@ -294,19 +295,132 @@
       "cabe": 12,
       "pontos": {"ponto_uso": [0, 0, 0.75]}
     },
+    "esteira_entrada": {
+      "categoria": "loja",
+      "ramos": ["correios"],
+      "grupo": "esteiras",
+      "movel": true,
+      "bloqueia": true,
+      "tamanho": [1.0, 0.62, 0.5],
+      "preco": 240,
+      "caixa": "g",
+      "script": "correio_esteira",
+      "rotulo": "obj_esteira_entrada",
+      "papel": "esteira",
+      "folga_nav": 0.15
+    },
+    "esteira_reta": {
+      "categoria": "loja",
+      "ramos": ["correios"],
+      "grupo": "esteiras",
+      "movel": true,
+      "bloqueia": true,
+      "tamanho": [1.0, 0.62, 0.5],
+      "preco": 130,
+      "caixa": "g",
+      "script": "correio_esteira",
+      "rotulo": "obj_esteira_reta",
+      "papel": "esteira",
+      "folga_nav": 0.15
+    },
     "esteira_postal": {
       "categoria": "loja",
       "ramos": ["correios"],
-      "grupo": "varejo",
+      "grupo": "esteiras",
       "movel": true,
       "bloqueia": true,
-      "tamanho": [2.2, 0.62, 0.6],
-      "preco": 950,
+      "tamanho": [2.0, 0.62, 0.5],
+      "preco": 230,
       "caixa": "g",
       "script": "correio_esteira",
       "rotulo": "obj_esteira_postal",
       "papel": "esteira",
-      "interagivel": false
+      "folga_nav": 0.15
+    },
+    "esteira_curva": {
+      "categoria": "loja",
+      "ramos": ["correios"],
+      "grupo": "esteiras",
+      "movel": true,
+      "bloqueia": true,
+      "tamanho": [1.0, 0.62, 1.0],
+      "preco": 190,
+      "caixa": "g",
+      "script": "correio_esteira",
+      "rotulo": "obj_esteira_curva",
+      "papel": "esteira",
+      "folga_nav": 0.15
+    },
+    "esteira_saida": {
+      "categoria": "loja",
+      "ramos": ["correios"],
+      "grupo": "esteiras",
+      "movel": true,
+      "bloqueia": true,
+      "tamanho": [0.5, 0.62, 0.5],
+      "preco": 210,
+      "caixa": "g",
+      "script": "correio_esteira",
+      "rotulo": "obj_esteira_saida",
+      "papel": "esteira",
+      "folga_nav": 0.15
+    },
+    "esteira_juncao": {
+      "categoria": "loja",
+      "ramos": ["correios"],
+      "grupo": "esteiras",
+      "movel": true,
+      "bloqueia": true,
+      "tamanho": [0.5, 0.62, 0.5],
+      "preco": 260,
+      "caixa": "g",
+      "script": "correio_esteira",
+      "rotulo": "obj_esteira_juncao",
+      "papel": "esteira",
+      "folga_nav": 0.15
+    },
+    "esteira_desvio": {
+      "categoria": "loja",
+      "ramos": ["correios"],
+      "grupo": "esteiras",
+      "movel": true,
+      "bloqueia": true,
+      "tamanho": [0.5, 0.62, 0.5],
+      "preco": 340,
+      "caixa": "g",
+      "script": "correio_esteira",
+      "rotulo": "obj_esteira_desvio",
+      "papel": "esteira",
+      "folga_nav": 0.15
+    },
+    "esteira_passagem": {
+      "categoria": "loja",
+      "ramos": ["correios"],
+      "grupo": "esteiras",
+      "movel": true,
+      "bloqueia": true,
+      "tamanho": [2.0, 1.02, 0.5],
+      "preco": 480,
+      "caixa": "g",
+      "script": "correio_esteira",
+      "rotulo": "obj_esteira_passagem",
+      "papel": "esteira",
+      "folga_nav": 0.15,
+      "blocos_nav": [[-0.79, 0, 0.42, 0.5], [0.79, 0, 0.42, 0.5]]
+    },
+    "esteira_serpentina": {
+      "categoria": "loja",
+      "ramos": ["correios"],
+      "grupo": "esteiras",
+      "movel": true,
+      "bloqueia": true,
+      "tamanho": [1.5, 0.62, 1.5],
+      "preco": 720,
+      "caixa": "g",
+      "script": "correio_esteira",
+      "rotulo": "obj_esteira_serpentina",
+      "papel": "esteira",
+      "folga_nav": 0.15
     },
     "balanca_postal": {
       "categoria": "loja",
@@ -359,7 +473,15 @@
     }
   },
   "niveis": {
-    "esteira_postal": 9
+    "esteira_entrada": 8,
+    "esteira_reta": 8,
+    "esteira_postal": 8,
+    "esteira_curva": 8,
+    "esteira_saida": 8,
+    "esteira_juncao": 9,
+    "esteira_desvio": 9,
+    "esteira_passagem": 9,
+    "esteira_serpentina": 10
   },
   "compartilha": ["gondola", "expositor_ganchos", "caixote_ofertas", "estante_estoque", "caixa_expresso", "placa_setor"]
 }

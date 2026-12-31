@@ -112,3 +112,14 @@ q = Q("pino_pacote")
 q.pol([(74, 146), (182, 146), (128, 240)], LARANJA); q.bola(128, 100, 74, LARANJA); q.pol([(72, 144), (184, 144), (128, 236)], LARANJA, 0)
 caixa(q, 88, 66, 80, 68)
 q.salvar()
+
+q = Q("grupo_esteiras")  # a esteira de lado, com uma caixa em cima e a seta de pra onde corre
+q.ret(24, 150, 232, 196, VERDE, 22)
+q.ret(40, 160, 216, 186, "#3B444D", 13, 0)
+for x in (62, 106, 150, 194):
+    q.bola(x, 173, 9, "#AEB6BD", 0)
+for x in (58, 184):
+    q.ret(x, 200, x + 14, 232, "#3B444D", 4, 5)
+caixa(q, 62, 58, 96, 84)
+q.pol([(176, 92), (204, 92), (204, 74), (238, 104), (204, 134), (204, 116), (176, 116)], LARANJA, 7)
+q.salvar()

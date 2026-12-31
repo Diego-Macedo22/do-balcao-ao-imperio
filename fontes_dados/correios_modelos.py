@@ -77,6 +77,24 @@ class Malha:
         self._por(cor, vs, ns, ts, giro, em)
         return self
 
+    def bloco(self, t, em, cor, giro=(0, 0, 0)):
+        """Caixa seca de 12 triângulos: pro que fica escondido ou se repete muito (pés e bandeja das esteiras)."""
+        h = [x / 2 for x in t]
+        vs, ns, ts = [], [], []
+        for eixo in range(3):
+            a, b = [(1, 2), (2, 0), (0, 1)][eixo]
+            for s in (1, -1):
+                k = len(vs)
+                for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                    p, n = [0, 0, 0], [0, 0, 0]
+                    p[eixo], p[a], p[b] = s * h[eixo], u * h[a], v * h[b]
+                    n[eixo] = s
+                    vs.append(tuple(p)); ns.append(tuple(n))
+                f = [k, k + 1, k + 2, k, k + 2, k + 3]
+                ts += f if s > 0 else f[::-1]
+        self._por(cor, vs, ns, ts, giro, em)
+        return self
+
     def tubo(self, r, alt, em, cor, giro=(0, 0, 0), r2=None, lados=16):
         """Cilindro (ou tronco de cone, com `r2` em cima) em pé, com o centro em `em`."""
         r2 = r if r2 is None else r2
@@ -272,19 +290,6 @@ def moveis():
     m.caixa((1.88, 1.52, 0.02), (0, 0.82, -0.215), CREME, 0.006)
     m.salvar(LOJA)
 
-    m = Malha("esteira_postal")  # 2,2 x 0,62 x 0,6: roletes ao longo do X
-    for z in (-0.27, 0.27):
-        m.caixa((2.2, 0.09, 0.05), (0, 0.56, z), "pintura:" + VERDE, 0.015)
-    m.caixa((2.14, 0.03, 0.48), (0, 0.565, 0), "#3A4048", 0.008)
-    for i in range(13):
-        m.tubo(0.022, 0.48, (-1.02 + i * 0.17, 0.588, 0), "metal:" + METAL, (90, 0, 0), lados=8)
-    for x in (-0.92, 0, 0.92):
-        for z in (-0.24, 0.24):
-            m.caixa((0.055, 0.52, 0.055), (x, 0.26, z), ESCURO, 0.012)
-    m.caixa((0.26, 0.20, 0.14), (0.72, 0.38, 0.30), LARANJA, 0.025)
-    m.bola(0.03, (0.72, 0.42, 0.375), "#7BE07B", lados=10, aneis=6)
-    m.salvar(LOJA)
-
     m = Malha("balanca_postal")  # vai em cima do balcão: 0,42 x 0,34 x 0,40
     m.caixa((0.40, 0.07, 0.36), (0, 0.045, 0), "pintura:" + VERDE, 0.02)
     m.tubo(0.05, 0.05, (0, 0.10, 0.02), METAL, lados=12)
@@ -319,6 +324,140 @@ def moveis():
     for s in (-1, 1):
         m.caixa((0.37, 0.025, 0.015), (-2.05 + s * 0.147, 0.485, 0.085), "#D9C7A4", 0.005, (0, 0, s * 31))
     m.bola(0.045, (-2.05, 0.39, 0.085), "#D8433B", (1, 1, 0.45), lados=12, aneis=6)
+    m.salvar(LOJA)
+
+
+VP = "pintura:" + VERDE
+
+
+def _trilho(m, x0, x1, z, pes=True):
+    """Um pedaço reto de esteira ao longo do X: duas guardas, a bandeja e os pés. A borracha quem desenha é a RedeEsteiras."""
+    c, x = x1 - x0, (x0 + x1) / 2
+    for s in (-1, 1):
+        m.caixa((c, 0.13, 0.045), (x, 0.585, z + s * 0.226), VP, 0.014)
+        m.bloco((c, 0.02, 0.012), (x, 0.60, z + s * 0.251), "detalhe:" + CREME)
+    m.bloco((c, 0.10, 0.41), (x, 0.56, z), ESCURO)
+    if pes:
+        for px in ((x0 + 0.12, x1 - 0.12) if c > 0.7 else (x,)):
+            for s in (-1, 1):
+                m.bloco((0.05, 0.50, 0.05), (px, 0.26, z + s * 0.19), ESCURO)
+                m.bloco((0.09, 0.02, 0.09), (px, 0.01, z + s * 0.19), "metal:" + METAL)
+            m.bloco((0.03, 0.03, 0.36), (px, 0.20, z), "metal:" + METAL)
+
+
+def _mesa_de_bolas(m, lado, cor):
+    """O miolo dos cruzamentos: chapa com esferas, por onde a caixa desliza pra qualquer lado. Quatro postes nas quinas."""
+    h = lado / 2
+    m.caixa((lado - 0.02, 0.10, lado - 0.02), (0, 0.555, 0), VP, 0.02)
+    m.bloco((lado - 0.09, 0.012, lado - 0.09), (0, 0.607, 0), ESCURO)
+    n = int(round(lado / 0.125)) - 1
+    for i in range(n):
+        for j in range(n):
+            m.bola(0.022, ((i - (n - 1) / 2) * 0.125, 0.607, (j - (n - 1) / 2) * 0.125), "metal:#D5DBE0", (1, 0.8, 1), lados=6, aneis=4)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            m.caixa((0.07, 0.17, 0.07), (sx * (h - 0.035), 0.60, sz * (h - 0.035)), cor, 0.02)
+            m.bloco((0.05, 0.50, 0.05), (sx * (h - 0.06), 0.26, sz * (h - 0.06)), ESCURO)
+            m.bloco((0.09, 0.02, 0.09), (sx * (h - 0.06), 0.01, sz * (h - 0.06)), "metal:" + METAL)
+
+
+def esteiras():
+    for nome, c in (("esteira_reta", 1.0), ("esteira_postal", 2.0)):
+        m = Malha(nome)
+        _trilho(m, -c / 2, c / 2, 0)
+        for s in (-1, 1):  # rolete na ponta: é ele que se vê quando a linha acaba ali
+            m.tubo(0.045, 0.41, (s * (c / 2 - 0.045), 0.568, 0), "metal:" + METAL, (90, 0, 0), lados=8)
+        if c > 1.5:
+            m.caixa((0.24, 0.17, 0.10), (0.1, 0.40, 0.23), LARANJA, 0.025)
+            m.bola(0.022, (0.16, 0.42, 0.285), "#7BE07B", lados=8, aneis=5)
+        m.salvar(LOJA)
+
+    m = Malha("esteira_curva")  # vem do -X e sai pro +Z; o centro da curva é a quina (-0,5, +0,5)
+    n = 6
+    for i in range(n):
+        a = -math.pi / 2 + (i + 0.5) * math.pi / 2 / n
+        g = math.degrees(-a) - 90
+        for r, e in ((0.726, 0.045), (0.274, 0.045)):
+            c = 2 * r * math.tan(math.pi / 4 / n) + (0.012 if r > 0.5 else 0.004)
+            m.caixa((c, 0.13, e), (-0.5 + r * math.cos(a), 0.585, 0.5 + r * math.sin(a)), VP, 0.012, (0, g, 0))
+        c = 2 * 0.70 * math.tan(math.pi / 4 / n)
+        m.bloco((c, 0.10, 0.44), (-0.5 + 0.49 * math.cos(a), 0.558, 0.5 + 0.49 * math.sin(a)), ESCURO, (0, g, 0))
+        c = 2 * 0.75 * math.tan(math.pi / 4 / n) + 0.005
+        m.bloco((c, 0.02, 0.012), (-0.5 + 0.751 * math.cos(a), 0.60, 0.5 + 0.751 * math.sin(a)), "detalhe:" + CREME, (0, g, 0))
+    for a in (-80, -45, -10):
+        for r in (0.69, 0.32):
+            x, z = -0.5 + r * math.cos(math.radians(a)), 0.5 + r * math.sin(math.radians(a))
+            m.bloco((0.05, 0.50, 0.05), (x, 0.26, z), ESCURO)
+            m.bloco((0.09, 0.02, 0.09), (x, 0.01, z), "metal:" + METAL)
+    m.salvar(LOJA)
+
+    m = Malha("esteira_entrada")  # boca de carregar: costas altas, abas abertas e a luzinha no poste
+    _trilho(m, -0.5, 0.5, 0)
+    m.caixa((0.05, 0.30, 0.50), (-0.475, 0.72, 0), AMARELO, 0.02)
+    for s in (-1, 1):
+        m.caixa((0.46, 0.13, 0.025), (-0.25, 0.70, s * 0.262), AMARELO, 0.010, (s * 24, 0, 0))
+        m.bloco((0.06, 0.05, 0.012), (-0.30 + 0.12, 0.70, s * 0.276), ESCURO, (s * 24, 0, 0))
+        m.bloco((0.06, 0.05, 0.012), (-0.30 - 0.02, 0.70, s * 0.276), ESCURO, (s * 24, 0, 0))
+    m.tubo(0.016, 0.10, (-0.42, 0.80, 0), ESCURO, lados=8)
+    m.tubo(0.045, 0.41, (0.455, 0.568, 0), "metal:" + METAL, (90, 0, 0), lados=8)
+    m.salvar(LOJA)
+
+    m = Malha("esteira_saida")  # o portãozinho que solta na gaiola, na estante ou na mesa da frente
+    _trilho(m, -0.25, 0.10, 0)
+    m.caixa((0.20, 0.022, 0.40), (0.17, 0.585, 0), LARANJA, 0.008, (0, 0, -16))
+    for s in (-1, 1):
+        m.caixa((0.05, 0.30, 0.05), (0.12, 0.66, s * 0.235), LARANJA, 0.015)
+        m.caixa((0.18, 0.09, 0.022), (0.19, 0.60, s * 0.215), LARANJA, 0.008, (0, 0, -16))
+    for k in range(3):
+        m.bloco((0.012, 0.05, 0.006), (0.147, 0.58 + k * 0.08, 0.235), CREME)
+    m.salvar(LOJA)
+
+    m = Malha("esteira_juncao")  # três entram, uma sai: a saída (+X) tem o lábio laranja
+    _mesa_de_bolas(m, 0.5, LARANJA)
+    m.caixa((0.03, 0.05, 0.34), (0.236, 0.585, 0), CREME, 0.01)
+    m.salvar(LOJA)
+
+    m = Malha("esteira_desvio")  # uma entra, três saem: a caixa de comando com a alavanca fica na quina
+    _mesa_de_bolas(m, 0.5, AMARELO)
+    m.caixa((0.03, 0.05, 0.34), (-0.236, 0.585, 0), CREME, 0.01)
+    m.caixa((0.13, 0.12, 0.10), (-0.18, 0.40, 0.20), ESCURO, 0.02)
+    m.tubo(0.012, 0.26, (-0.215, 0.78, 0.215), "metal:" + METAL, lados=6)
+    m.bola(0.035, (-0.215, 0.92, 0.215), "#D8433B", lados=10, aneis=6)
+    m.salvar(LOJA)
+
+    m = Malha("esteira_serpentina")  # três voltas num quadrado: a fila de espera da linha
+    m.bloco((1.44, 0.10, 1.44), (0, 0.555, 0), ESCURO)
+    for s in (-1, 1):
+        m.caixa((1.5, 0.13, 0.045), (0, 0.585, s * 0.727), VP, 0.014)
+        m.bloco((1.5, 0.02, 0.012), (0, 0.60, s * 0.751), "detalhe:" + CREME)
+        m.caixa((0.045, 0.13, 1.0), (s * 0.727, 0.585, s * -0.25), VP, 0.014)  # do lado da boca fica aberto
+        m.caixa((1.2, 0.12, 0.05), (s * 0.13, 0.60, s * 0.25), LARANJA, 0.02)
+    for x in (-0.66, 0, 0.66):
+        for z in (-0.66, 0.66):
+            m.bloco((0.05, 0.50, 0.05), (x, 0.26, z), ESCURO)
+            m.bloco((0.09, 0.02, 0.09), (x, 0.01, z), "metal:" + METAL)
+    for z in (-0.66, 0.66):
+        m.bloco((1.36, 0.04, 0.03), (0, 0.18, z), "metal:" + METAL)
+    m.salvar(LOJA)
+
+    m = Malha("esteira_passagem")  # duas torres e um alçapão: a caixa passa por baixo do piso e a gente por cima
+    for s in (-1, 1):
+        x = s * 0.79
+        m.caixa((0.42, 0.56, 0.50), (x, 0.28, 0), VP, 0.025)
+        for k in (-1, 1):
+            m.caixa((0.42, 0.44, 0.045), (x, 0.78, k * 0.226), VP, 0.014)
+            m.bloco((0.42, 0.02, 0.012), (x, 0.60, k * 0.251), "detalhe:" + CREME)
+        m.caixa((0.045, 0.44, 0.48), (s * 0.602, 0.78, 0), VP, 0.014)
+        m.caixa((0.44, 0.045, 0.50), (x, 1.0, 0), AMARELO, 0.02)
+        m.bloco((0.34, 0.012, 0.40), (x + s * 0.02, 0.575, 0), ESCURO)
+        for k in range(5):  # as tirinhas de borracha da boca
+            m.bloco((0.008, 0.13 if k % 2 else 0.16, 0.074), (x + s * 0.17, 0.90, -0.16 + k * 0.08), "#4A5560")
+        m.bloco((0.07, 0.014, 0.50), (s * 0.54, 0.007, 0), AMARELO)
+        for k in range(3):
+            m.bloco((0.072, 0.0145, 0.07), (s * 0.54, 0.0075, -0.16 + k * 0.16), ESCURO)
+    m.bloco((1.02, 0.010, 0.46), (0, 0.005, 0), "metal:#8D979F")
+    for k in range(4):
+        m.bloco((0.02, 0.013, 0.40), (-0.36 + k * 0.24, 0.0065, 0), "metal:#6F7980")
     m.salvar(LOJA)
 
 
@@ -514,6 +653,7 @@ def papelaria():
 
 if __name__ == "__main__":
     moveis()
+    esteiras()
     van("van_postal", 3.3, 1.12)
     van("furgao_postal", 4.1, 1.42)
     pacotes()
