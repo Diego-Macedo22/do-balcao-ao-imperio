@@ -78,6 +78,7 @@ func montar() -> void:
 	marcadores = _ler_marcadores(chao, transform)
 	var niveis: Resource = load(NIVEIS)
 	_montar_chao(chao, niveis)
+	Praia.casar(transform.affine_inverse())
 	await _respiro(0.55)
 	var dados: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DADOS))
 	if ResourceLoader.exists(LOJAS):
@@ -285,6 +286,8 @@ func _montar_chao(chao: Node3D, niveis: Resource) -> void:
 		if mi.mesh.get_surface_count() == 1 and (mi.mesh.surface_get_material(0) as Material).resource_name != "lago":
 			mi.visible = false
 		else:
+			if mi.name == "mar":
+				Praia.vestir_mar(mi)
 			_portal.abrir(mi.global_transform * mi.get_aabb(), [mi])
 	var mat := _material_do_chao()
 	for m: Mesh in niveis.get_meta("chao"):
@@ -294,6 +297,7 @@ func _montar_chao(chao: Node3D, niveis: Resource) -> void:
 		mi.material_override = mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
+		Praia.vestir_chao(mi, mat)
 		_portal.abrir(global_transform * m.get_aabb(), [mi])
 
 

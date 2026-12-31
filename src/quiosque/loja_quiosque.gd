@@ -229,7 +229,7 @@ static func avental() -> MeshInstance3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = AREIA
 	m.roughness = 0.95
-	mi.material_override = m
+	Praia.vestir_peca(mi, m)
 	return mi
 
 
