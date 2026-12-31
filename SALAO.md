@@ -42,7 +42,7 @@ freguês pra freguês vai em `sorteia` e entra nos ajustes como `"$nome"`. Ícon
 em `MiniTraco.DESENHOS` (uma linha só, sem voltar por cima).
 
 ## Testes e fotos
-`teste_salao` (tudo do ramo), `teste_oficina -- salao`, `teste_ramos -- pronta salao`. Fotos: `tests/prints_salao.gd` (`planta`, `estacoes`, `minis`, `gente`).
+`teste_salao` (tudo do ramo), `teste_oficina -- salao`, `teste_ramos -- pronta salao`. Fotos: `tests/prints_salao.gd` (`planta 0-2`, `estacoes`, `minis`, `gente`).
 
 ## Pendências
 - Corte e penteado não aparecem no boneco (precisaria de cabelos soltos, ou de modelos novos).

@@ -43,14 +43,20 @@ func foto(nome: String) -> void:
 	RenderingServer.render_loop_enabled = false
 
 
-## A loja pronta, com as prateleiras cheias, de três cantos.
+## A loja pronta, com as prateleiras cheias, de dois cantos, cada expositor de perto e a fachada.
 func planta(_x: Array) -> void:
+	CmdGerais.encher(loja)
+	await robo.q(10)
 	var r := loja.retangulo_lote()
 	var c := r.get_center()
-	for k in 3:
-		var de: Vector3 = [Vector3(r.end.x - 0.6, 3.0, r.end.y - 0.4), Vector3(r.position.x + 0.7, 2.6, r.end.y - 0.5), Vector3(r.end.x - 0.8, 2.2, -0.6)][k]
-		olhar(de, Vector3(c.x, 0.5, 1.5) if k < 2 else Vector3(r.position.x, 0.6, 3.0), 72.0)
+	for k in 2:
+		var de: Vector3 = [Vector3(r.position.x + 0.7, 2.6, r.end.y - 0.5), Vector3(r.end.x - 0.8, 2.2, -0.6)][k]
+		olhar(de, Vector3(c.x, 0.5, 1.5) if k == 0 else Vector3(r.position.x, 0.6, 3.0), 72.0)
 		await foto("loja%d" % k)
+	for p: Node3D in loja.pecas:  # os expositores de perto
+		if p is Expositor:
+			olhar(p.to_global(Vector3(0.5, 1.5, 2.0)), p.global_position + Vector3(0, 0.8, 0), 50.0)
+			await foto("expo_%s" % p.get("id_peca"))
 	olhar(Vector3(c.x, 2.4, r.end.y + 9.0), Vector3(c.x, 1.8, r.end.y))
 	await foto("frente")
 
