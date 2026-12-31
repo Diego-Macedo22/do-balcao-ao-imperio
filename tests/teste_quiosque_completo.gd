@@ -68,6 +68,11 @@ func _catar_e_jogar() -> void:
 	var j := l.jogador
 	for k in 6:
 		l.areia.soltar(Vector3(-1.5 + 0.7 * k, 0, 4.0))
+	var d := l.dicas
+	d.set_process(false)
+	checar(d._quando("lixo_areia"), "a dica do lixo aparece")
+	d._abrir("lixo_areia", "alerta")
+	checar(d._alvo("lixo_areia") is Vector3 and not d._feito("lixo_areia"), "aponta pro lixo")
 	checar(l.areia.lixos[0].acao(j) == Dados.t("acao_catar_lixo"), "de mão vazia: catar")
 	j.segurar({"tipo": "vassoura"})
 	checar(l.areia.lixos[0].acao(j).begins_with("!"), "a vassoura avisa que areia é com a mão")
@@ -79,8 +84,11 @@ func _catar_e_jogar() -> void:
 	checar(LixoAreia.na_mao(j.segurando).size() == 5 and l.areia.lixos.size() == 1, "cata cinco")
 	l.areia.lixos[0].interagir(j)
 	checar(l.areia.lixos.size() == 1, "o sexto não cabe")
+	checar(d._alvo("lixo_areia") is Vector3 and not d._feito("lixo_areia"), "de mão cheia, a dica aponta a lixeira")
 	var cesto := l.areia.lixeira_perto(Vector3.ZERO)
 	cesto.interagir(j)
+	checar(d._feito("lixo_areia"), "jogou fora: dica feita")
+	d._fechar(0.0)
 	checar(j.mao_vazia() and cesto.itens == 5, "de perto larga tudo na lixeira")
 	var rep := Jogo.reputacao
 	Jogo.reputacao = 3.0
@@ -557,7 +565,7 @@ func _dia_inteiro() -> void:
 					sem += 1
 		if com == 0:  # o sorteio pode não trazer nenhum: quem acaba de entrar, adulto, pede caipirinha
 			for c in l.clientes:
-				if is_instance_valid(c) and c.estado in ["entrando", "fila", "grupo"] and c.numero == 0 and not c.crianca and c.pedido != null and not Bebidas.receita_com_alcool(c.pedido.receita):
+				if is_instance_valid(c) and c.estado in ["entrando", "fila", "grupo"] and not c.crianca and c.pedido != null and not Bebidas.receita_com_alcool(c.pedido.receita):
 					c.pedido.receita = "caipirinha"
 					break
 		if (t > 210.0 and com > 0 or t > 360.0) and Bebidas.alcool_liberado():  # no meio do dia a opção é desligada

@@ -3137,6 +3137,7 @@ func _teste_dicas_gatilhos() -> void:
 	conferir.call("ajuda", func(): pass, func(): TelaAjuda.abertas += 1, false)
 	falta.erase("estacao")  # no teste das dicas
 	falta.erase("sujeira")
+	falta.erase("lixo_areia")  # em teste_quiosque_completo (_catar_e_jogar)
 	checar(falta.is_empty(), "todas conferidas %s" % [falta.keys()])
 	loja.queue_free()
 	await _esperar(0.1)

@@ -193,7 +193,7 @@ func _abrir(id: String, icone: String) -> void:
 	atual = id
 	_resta = DURA
 	_mostradas[id] = int(_mostradas.get(id, 0)) + 1
-	_marca = {"cestas": int(Jogo.contadores.get("cestas_praia", 0)), "limpas": loja.sujeiras.duplicate(), "sujos": _sujos(), "mao": loja.jogador.segurando, "moto": loja.moto.global_position,
+	_marca = {"cestas": _cestas(), "limpas": loja.sujeiras.duplicate(), "sujos": _sujos(), "mao": loja.jogador.segurando, "moto": loja.moto.global_position,
 		"equipe": Jogo.funcionarios.size(), "vista": loja.camera_jogo.modo, "encomendas": Jogo.encomendas.size(), "setores": (Mercadoria.estado()["setores"] as Array).size() if Negocio.atual().eh_varejo() else 0, "ajudas": TelaAjuda.abertas, "obras": int(Jogo.contadores.get("obras_feitas", 0))}
 	_escrever()
 	_icone.texture = Visuais.icone(icone)
@@ -292,6 +292,11 @@ func _faltando() -> String:
 		if int(Jogo.estoque_estacao.get(ing, 0)) + int(Jogo.estoque_reserva.get(ing, 0)) <= 2:
 			return ing
 	return ""
+
+
+## Lixo da praia que o jogador já jogou fora, de perto ou de longe.
+func _cestas() -> int:
+	return int(Jogo.contadores.get("cestas_praia", 0)) + int(Jogo.contadores.get("lixo_na_lixeira", 0))
 
 
 func _quando(id: String) -> bool:
@@ -463,7 +468,7 @@ func _feito(id: String) -> bool:
 		"bebida": return not j.mao_vazia()
 		"louca": return _sujos() < int(_marca["sujos"]) or not j.mao_vazia()
 		"sujeira": return (_marca["limpas"] as Array).any(func(s): return not is_instance_valid(s))
-		"lixo_areia": return int(Jogo.contadores.get("cestas_praia", 0)) > int(_marca["cestas"]) or loja.lixo_solto().is_empty() and j.mao_vazia()
+		"lixo_areia": return _cestas() > int(_marca["cestas"]) or loja.lixo_solto().is_empty() and j.mao_vazia()
 		"reposicao": return not loja.entregas.a_caminho.is_empty() or not loja.entregas.caixas.is_empty()
 		"caixa": return not j.mao_vazia() or loja.entregas.caixas.is_empty()
 		"delivery": return loja.delivery.na_cozinha().is_empty()

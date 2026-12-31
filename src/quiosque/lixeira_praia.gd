@@ -69,6 +69,7 @@ func interagir(j: Jogador) -> void:
 	j.esvaziar_mao()
 	if n < quais.size():
 		j.segurar({"tipo": "lixo_praia", "qual": quais[n], "pilha": quais.slice(n + 1)})
+	Jogo.contar("lixo_na_lixeira")
 	guardar(n)
 
 
