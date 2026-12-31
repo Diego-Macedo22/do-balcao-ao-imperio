@@ -35,7 +35,7 @@ func _ready() -> void:
 	Jogo.caminho_save = "user://teste_esteiras.json"
 	Engine.max_fps = 0
 	rng.seed = 11
-	var testes := [_ligacoes, _planta_pronta, _fila, _juncao, _desvio, _obra, _comprar, _na_mao, _passagem, _save, _antiga, _equipe, _custo]
+	var testes := [_ligacoes, _planta_pronta, _fila, _juncao, _desvio, _obra, _comprar, _na_mao, _passagem, _save, _antiga, _equipe, _triagem, _tela_triagem, _leitor, _equipe_triagem, _custo]
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		testes = testes.filter(func(t): return args.has(t.get_method()))
@@ -493,6 +493,170 @@ func _equipe() -> void:
 		return ps.all(func(p): return p["onde"] == "gaiola" or p["etapa"] == "viagem"), 90.0)
 	checar(ok, "o separador embala e a linha faz o resto (%s)" % str(ps.map(func(p): return p["onde"])))
 	checar(not andou.has("levando_gaiola"), "sem andar até a gaiola nenhuma vez (%s)" % str(andou.keys()))
+
+
+const MESA_DE_TRIAGEM := [["esteira_entrada", -2.0, -1.5], ["esteira_reta", -1.0, -1.5], ["esteira_triagem", 0, -1.5], ["esteira_saida", 0.75, -1.5], ["gaiola_postal", 1.6, -1.5, 0, {"destino": "serra"}],
+	["esteira_saida", 0, -2.25, 90], ["gaiola_postal", 0, -3.1, 0, {"destino": "litoral"}], ["esteira_saida", 0, -0.75, -90], ["gaiola_postal", 0, 0.1, 0, {"destino": "capital"}]]
+
+
+## A mesa de triagem: segura o pacote até alguém escolher, sabe aonde cada saída leva e aparta o que não bate.
+func _triagem() -> void:
+	await _abrir()
+	var o := await _montar(MESA_DE_TRIAGEM)
+	var r := loja.rede
+	checar(_ligadas(r.mapa) == 5, "tudo emendado (%d)" % _ligadas(r.mapa))
+	checar([1, 2, 3].map(func(v): return r.alcance(o[2], v)) == [["serra"], ["litoral"], ["capital"]], "em frente serra, à esquerda litoral, à direita capital")
+	var ps := [_pacote("serra"), _pacote("litoral"), _pacote("capital")]
+	for p in ps:
+		await _ate(func(): return r.cabe(_trecho(o[0]), 0.0), 6.0)
+		_por(p, o[0])
+	checar(await _ate(func(): return r.na_vez(o[2]) != null, 8.0), "o primeiro para no meio da mesa")
+	await _quadros(120)
+	checar(r.na_vez(o[2]).p == ps[0] and r.fila_da(o[2]) == 3 and not _encavalados(), "e fica: ninguém escolheu ainda (%d na fila)" % r.fila_da(o[2]))
+	checar(r.saidas_certas(o[2], ps[0]) == [1] and r.saidas_certas(o[2], ps[1]) == [2] and r.saidas_certas(o[2], ps[2]) == [3], "cada um tem a saída dele")
+	for i in 3:
+		await _ate(func(): return r.na_vez(o[2]) != null, 8.0)
+		r.mandar(o[2], r.na_vez(o[2]), [1, 3, 2][i])
+	checar(await _ate(func(): return ps.all(func(p): return p["onde"] == "gaiola"), 10.0), "os três saem")
+	checar(ps.map(func(p): return p["lugar"]) == ["serra", "capital", "litoral"], "dois mandados trocados foram mesmo pra gaiola errada")
+	Correio.por(ps[1], "van", "capital")
+	checar(Correio.fim_da_viagem(ps[1], rng) == "voltou", "e pacote na rota errada volta")
+	var p := _pacote("serra")
+	p["selo"] = "litoral"
+	_por(p, o[0])
+	await _ate(func(): return r.na_vez(o[2]) != null, 8.0)
+	checar(r.saidas_certas(o[2], p).is_empty() and Correio.nao_bate(p), "carimbo de um lugar e endereço de outro: nenhuma saída serve")
+	r.apartar(o[2], r.na_vez(o[2]))
+	checar(p["onde"] == "chao" and loja.nav.livre(Correio.pos_de(p) * Vector3(1, 0, 1)), "apartado, desce num lugar em que dá pra chegar")
+
+
+## A tela: arrastar pra saída certa soma, a errada zera a sequência, a bandeja pega o carimbo trocado e, sem fila, ela fecha sozinha.
+func _tela_triagem() -> void:
+	await _abrir()
+	var o := await _montar(MESA_DE_TRIAGEM)
+	var r := loja.rede
+	var j := loja.jogador
+	var lista := ["serra", "litoral", "capital", "serra", "litoral"]
+	var ps := lista.map(func(d): return _pacote(d))
+	ps[3]["selo"] = "capital"  # este está carimbado errado
+	var i := 0
+	for p in ps:
+		await _ate(func(): return r.cabe(_trecho(o[0]), 0.0), 8.0) if i < 3 else null
+		if i < 3:
+			_por(p, o[0])
+		i += 1
+	await _ate(func(): return r.na_vez(o[2]) != null, 8.0)
+	checar((o[2] as PecaEsteira).acao(j).contains("3"), "a mesa chama pra triar: %s" % (o[2] as PecaEsteira).acao(j))
+	var xp := Jogo.xp
+	(o[2] as PecaEsteira).interagir(j)
+	await _quadros(5)
+	var tela: TelaCorreio = get_tree().get_first_node_in_group("palco_mini").tela
+	var m := tela.palco.mini as MiniTriagem
+	checar(m != null and m._it != null and m._it.some, "abre a triagem com o pacote da vez na mão")
+	var empurra := func(v: int):
+		m.ponta = m.centro() + Vector3(0, 0.05, 0)
+		m.apertado = true
+		m.apertar()
+		m.ponta = MiniTriagem.PLACAS[v] if v > 0 else MiniTriagem.BANDEJA
+		m.apertado = false
+		m.soltar()
+	empurra.call(1)
+	checar(m.certos == 1 and m.seguidos == 1 and Jogo.xp > xp, "certo: soma e dá XP (%d)" % (Jogo.xp - xp))
+	r.por(ps[3], _trecho(o[0]), 0.0)
+	await _ate(func(): return m._it != null, 6.0)
+	empurra.call(2)
+	await _ate(func(): return m._it != null, 6.0)
+	checar(m.seguidos == 2, "sequência de 2 (%d)" % m.seguidos)
+	empurra.call(1)  # capital mandado pra serra
+	checar(m.errados == 1 and m.seguidos == 0, "saída errada zera a sequência")
+	await _ate(func(): return m._it != null, 6.0)
+	checar(m._it != null and m._it.p == ps[3], "chega o do carimbo trocado")
+	empurra.call(0)
+	checar(m.certos == 3 and ps[3]["etapa"] == "recebido" and ps[3]["selo"] == "", "na bandeja: volta pra levar carimbo novo")
+	checar(TelaCorreio.passos_de(ps[3]) == ["carimbo"] or TelaCorreio.passos_de(ps[3]).has("carimbo"), "e na mesa é só carimbar de novo")
+	checar(await _ate(func(): return not loja.tem_tela_aberta(), 12.0), "acabou a fila, a tela fecha sozinha")
+	checar(not (o[2] as PecaEsteira).em_uso() and r.pressa == 1.0, "e a mesa fica livre")
+	checar(await _ate(func(): return ps[2]["onde"] == "gaiola", 6.0) and ps[2]["lugar"] == "serra", "o erro foi parar na gaiola errada de verdade")
+	r.por(ps[4], _trecho(o[0]), 0.0)
+	await _ate(func(): return r.na_vez(o[2]) != null, 8.0)
+	(o[2] as PecaEsteira).interagir(j)
+	await _quadros(5)
+	tela = get_tree().get_first_node_in_group("palco_mini").tela
+	tela.fechar()
+	await _quadros(30)
+	checar(r.na_vez(o[2]) != null and not r.na_vez(o[2]).some and not (o[2] as PecaEsteira).em_uso(), "sair no meio devolve o pacote pra mesa")
+
+
+## O desviador automático: lê o carimbo, suja, erra mais e para; limpo, volta. E só cabem dois.
+func _leitor() -> void:
+	await _abrir()
+	var o := await _montar([["esteira_entrada", -2.0, -1.5], ["esteira_reta", -1.0, -1.5], ["esteira_auto", -0.25, -1.5], ["esteira_saida", 0.25, -1.5], ["gaiola_postal", 1.1, -1.5, 0, {"destino": "serra"}],
+		["esteira_saida", -0.25, -2.0, 90], ["gaiola_postal", -0.25, -2.85, 0, {"destino": "litoral"}]])
+	var r := loja.rede
+	r._rng.seed = 3
+	var certo := 0
+	for k in 12:
+		var p := _pacote(["serra", "litoral"][k % 2])
+		await _ate(func(): return r.cabe(_trecho(o[0]), 0.0), 8.0)
+		_por(p, o[0])
+		p["teste"] = true
+	await _ate(func(): return Correio.em("gaiola").filter(func(p): return p.has("teste")).size() == 12, 40.0)
+	for p in Correio.em("gaiola"):
+		certo += 1 if p.has("teste") and p["lugar"] == p["selo"] else 0
+	checar(certo >= 11, "limpo, manda cada um pro seu lugar (%d de 12)" % certo)
+	checar(RedeEsteiras.sujeira(o[2]) > 0.2, "e vai sujando (%.0f%%)" % (RedeEsteiras.sujeira(o[2]) * 100.0))
+	o[2].get_meta("dados")["sujeira"] = 1.0
+	checar(RedeEsteiras.erro_do_leitor(o[2]) >= 0.29, "sujo, erraria quase um em cada três")
+	var p := _pacote("litoral")
+	_por(p, o[0])
+	await _quadros(400)
+	checar(p["onde"] == "esteira" and r.na_vez(o[2]) != null, "cheio de poeira ele para, com o pacote na mesa")
+	checar((o[2] as PecaEsteira).acao(loja.jogador).contains("100"), "e pede limpeza: %s" % (o[2] as PecaEsteira).acao(loja.jogador))
+	(o[2] as PecaEsteira).interagir(loja.jogador)
+	await _quadros(5)
+	var tela: TelaCorreio = get_tree().get_first_node_in_group("palco_mini").tela
+	var m := tela.palco.mini as MiniSensor
+	m.apertado = true
+	for k in 700:
+		if m.terminou:
+			break
+		var alvo: Vector3 = m._poeira[0][0].position
+		tela.palco._por_mouse = true
+		m.ponta = alvo + Vector3(0.03 * (1 if k % 2 == 0 else -1), 0, 0)
+		m.andar(0.016)
+	checar(m.terminou, "esfregou, limpou")
+	checar(await _ate(func(): return p["onde"] == "gaiola", 12.0) and p["lugar"] == "litoral", "e a linha volta a andar")
+	await _ate(func(): return not loja.tem_tela_aberta(), 4.0)
+	loja.abrir_obra()
+	await _quadros(5)
+	var d := Jogo.dinheiro
+	checar(loja.modo_obra.comprar("esteira_auto"), "compra o segundo")
+	loja.modo_obra.confirmar_selecao()
+	var gastou := d - Jogo.dinheiro
+	checar(not loja.modo_obra.comprar("esteira_auto") and Jogo.dinheiro == d - gastou, "o terceiro a loja não vende (e não cobra)")
+
+
+## Sem o jogador, alguém da equipe para na mesa de triagem e dá conta da fila.
+func _equipe_triagem() -> void:
+	await _abrir()
+	var o := await _montar(MESA_DE_TRIAGEM + [["mesa_embalar", 3.4, 0.4, -90]])
+	var f := Jogo.gerar_candidato(rng, "separador")
+	for a in f.get("atributos", {}):
+		f["atributos"][a] = 95.0
+	Jogo.funcionarios.append(f)
+	loja._criar_funcionario(f)
+	loja.abrir_loja()
+	loja._proximo_cliente = 9999.0
+	var ps := []
+	for d in ["serra", "litoral", "capital", "litoral"]:
+		var p := _pacote(d)
+		ps.append(p)
+		await _ate(func(): return loja.rede.cabe(_trecho(o[0]), 0.0), 20.0)
+		_por(p, o[0])
+	checar(await _ate(func(): return ps.all(func(p): return p["onde"] == "gaiola"), 60.0), "a fila toda foi pra gaiola (%s)" % str(ps.map(func(p): return p["onde"])))
+	var bons := ps.filter(func(p): return p["lugar"] == p["selo"]).size()
+	checar(bons >= 3, "quase tudo no lugar certo (%d de 4)" % bons)
+	checar(await _ate(func(): return not (o[2] as PecaEsteira).em_uso(), 15.0), "e depois vai cuidar da vida")
 
 
 func _custo() -> void:

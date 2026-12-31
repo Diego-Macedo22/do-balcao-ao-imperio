@@ -105,6 +105,33 @@ obj_esteira_passagem|Passagem por baixo|Underpass|Paso subterráneo
 peca_esteira_passagem|Passagem por baixo|Underpass|Paso subterráneo
 obj_esteira_serpentina|Serpentina de espera|Waiting coil|Serpentín de espera
 peca_esteira_serpentina|Serpentina de espera|Waiting coil|Serpentín de espera
+obj_esteira_triagem|Mesa de triagem|Sorting station|Mesa de clasificación
+peca_esteira_triagem|Mesa de triagem|Sorting station|Mesa de clasificación
+obj_esteira_auto|Desviador Olho-Vivo|Sharp-Eye diverter|Desviador Ojo-Vivo
+peca_esteira_auto|Desviador Olho-Vivo|Sharp-Eye diverter|Desviador Ojo-Vivo
+cor_acao_triar|Triar ({n} esperando)|Sort ({n} waiting)|Clasificar ({n} esperando)
+cor_triagem_vazia|Nada pra triar agora|Nothing to sort right now|Nada que clasificar ahora
+cor_triagem_ocupada|Tem gente triando aqui|Someone is sorting here|Alguien está clasificando aquí
+cor_acao_regular|Limpar o leitor ({n}% de sujeira)|Clean the reader ({n}% dirty)|Limpiar el lector ({n}% sucio)
+cor_auto_parou|O Olho-Vivo não enxerga mais nada: limpe o leitor|Sharp-Eye can't see a thing: clean the reader|El Ojo-Vivo ya no ve nada: limpia el lector
+cor_limite_peca|Só cabem {n} destes por agência|Only {n} of these per office|Solo caben {n} de estos por oficina
+cor_triagem_mesa|Embalar|Packing|Embalar
+cor_triagem_estante|Retirada|Pickup|Recogida
+cor_triagem_sem_linha|Sem linha|No belt|Sin cinta
+cor_triagem_cep|CEP {n}|ZIP {n}|CP {n}
+cor_triagem_conferir|Conferir|Check|Revisar
+cor_triagem_era|Esse era pra {d}!|That one was for {d}!|¡Ese era para {d}!
+cor_triagem_estava_certo|Esse está certo, pode mandar|That one's fine, send it on|Ese está bien, mándalo
+cor_triagem_sem_vez|A saída está cheia|That exit is full|Esa salida está llena
+cor_triagem_boa|Boa! O carimbo não batia|Nice! The stamp didn't match|¡Bien! El sello no coincidía
+cor_triagem_resumo|{c} certos · {e} errados · sequência de {s}|{c} right · {e} wrong · streak of {s}|{c} bien · {e} mal · racha de {s}
+cor_eq_triando|Triando|Sorting|Clasificando
+cor_triagem_fim|Terminar|Finish|Terminar
+mini_cor_triagem|Triagem|Sorting|Clasificación
+mini_cor_triagem_dica|Arraste cada pacote pra saída do destino dele. Carimbo e CEP não batem? Conferir.|Drag each parcel to its destination's exit. Stamp and ZIP don't match? Check.|Arrastra cada paquete a la salida de su destino. ¿Sello y CP no coinciden? Revisar.
+mini_cor_triagem_dica_teclas|Setas mandam pra cada saída; pra baixo, Conferir.|Arrow keys pick the exit; down is Check.|Las flechas eligen la salida; abajo, Revisar.
+mini_cor_sensor|Limpar o leitor|Clean the reader|Limpiar el lector
+mini_cor_sensor_dica|Esfregue até sumir a poeira das duas lentes.|Rub until the dust is gone from both lenses.|Frota hasta quitar el polvo de las dos lentes.
 cor_acao_por_esteira|Pôr na esteira|Put on the belt|Poner en la cinta
 cor_acao_virar|Virar a alavanca|Flip the lever|Girar la palanca
 cor_esteira_cheia|Sem espaço na esteira aqui|No room on the belt here|No hay sitio en la cinta aquí

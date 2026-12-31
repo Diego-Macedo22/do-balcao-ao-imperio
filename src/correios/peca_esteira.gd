@@ -1,7 +1,8 @@
 class_name PecaEsteira
 extends ObjetoLoja
 ## Uma peça de esteira na loja. Ela só é o móvel: quem liga umas nas outras e move os pacotes é a RedeEsteiras. Mirando nela com a mão
-## vazia dá pra pegar o pacote que estiver passando; com um pacote na mão, dá pra pôr em cima. No desvio, o toque vira a alavanca.
+## vazia dá pra pegar o pacote que estiver passando; com um pacote na mão, dá pra pôr em cima. No desvio, o toque vira a alavanca; na
+## mesa de triagem, abre a triagem; no desviador automático sujo, a limpeza.
 
 func preparar() -> void:
 	add_to_group(Arremessaveis.ALVO)
@@ -37,10 +38,24 @@ func acao(j: Jogador) -> String:
 		return Dados.t("cor_acao_por_esteira") if _tem_lugar(j) else "!" + Dados.t("cor_esteira_cheia")
 	if not j.mao_vazia():
 		return ""
+	if tipo() == "auto":
+		var suj := RedeEsteiras.sujeira(self)
+		if suj >= 0.25:
+			return Dados.t("cor_acao_regular", {"n": roundi(suj * 100.0)})
+	if tipo() == "triagem":
+		if em_uso():
+			return "!" + Dados.t("cor_triagem_ocupada")
+		var n := rede().fila_da(self)
+		return Dados.t("cor_acao_triar", {"n": n}) if n > 0 else "!" + Dados.t("cor_triagem_vazia")
 	var p := rede().mirado(j, self)
 	if not p.is_empty() and not (tipo() == "desvio" and _na_alavanca(j)):
 		return Dados.t("cor_acao_pegar", {"o": Correio.resumo(p)}) + _porque_parou(p)
 	return Dados.t("cor_acao_virar") if tipo() == "desvio" else ""
+
+
+## Alguém da equipe está triando aqui.
+func em_uso() -> bool:
+	return has_meta("quem") and is_instance_valid(get_meta("quem"))
 
 
 ## No desvio, quem mira o meio da peça mira a alavanca (a não ser que o pacote esteja bem ali).
@@ -79,10 +94,18 @@ func interagir(j: Jogador) -> void:
 		if rede().por_perto(p, rede().ponto_mirado(j, self), de, 2.5, rede().indice(self)):
 			j.esvaziar_mao()
 		return
+	if tipo() == "triagem":
+		loja.triar(self)
+		return
+	if tipo() == "auto" and RedeEsteiras.sujeira(self) >= 0.25:
+		loja.limpar_leitor(self)
+		return
 	var p := rede().mirado(j, self)
 	if not p.is_empty() and not (tipo() == "desvio" and _na_alavanca(j)):
 		rede().soltar(int(p["id"]))
 		loja.pegar_pacote(j, p)
+		return
+	if tipo() != "desvio":
 		return
 	rede().virar_desvio(self)
 	Visuais.tocar_em("interruptor", global_position, -4.0)

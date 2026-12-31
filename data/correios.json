@@ -1,5 +1,5 @@
 {
-  "_doc": "Empresa de correios (fontes_dados/correios.py gera este arquivo). preço = (base + por_kg x peso) x mult do destino x (expresso); destinos: nivel e preco abrem a rota, dias de viagem, combustivel por viagem. `varejo` tem a forma de data/varejo/<ramo>.json (papelaria e embalagem); pecas, niveis e compartilha, a de data/varejo/moveis_<ramo>.json.",
+  "_doc": "Empresa de correios (fontes_dados/correios.py gera este arquivo). preço = (base + por_kg x peso) x mult do destino x (expresso); destinos: cep é o primeiro algarismo, nivel e preco abrem a rota, dias de viagem, combustivel por viagem. `varejo` tem a forma de data/varejo/<ramo>.json (papelaria e embalagem); pecas, niveis e compartilha, a de data/varejo/moveis_<ramo>.json.",
   "tarifa": {
     "base": 9.0,
     "por_kg": 2.3,
@@ -8,6 +8,7 @@
   },
   "destinos": {
     "bairro": {
+      "cep": 1,
       "nivel": 1,
       "preco": 0,
       "mult": 1.0,
@@ -17,6 +18,7 @@
       "peso": 4
     },
     "serra": {
+      "cep": 2,
       "nivel": 1,
       "preco": 0,
       "mult": 1.35,
@@ -26,6 +28,7 @@
       "peso": 3
     },
     "litoral": {
+      "cep": 3,
       "nivel": 1,
       "preco": 0,
       "mult": 1.5,
@@ -35,6 +38,7 @@
       "peso": 3
     },
     "capital": {
+      "cep": 4,
       "nivel": 1,
       "preco": 0,
       "mult": 1.75,
@@ -44,6 +48,7 @@
       "peso": 3
     },
     "ilha": {
+      "cep": 5,
       "nivel": 12,
       "preco": 1800,
       "mult": 2.5,
@@ -53,6 +58,7 @@
       "peso": 2
     },
     "alem_mar": {
+      "cep": 9,
       "nivel": 16,
       "preco": 4200,
       "mult": 3.3,
@@ -148,7 +154,9 @@
     "leva_base": 20,
     "leva_por_nota": 0.45,
     "demanda": 0.8,
-    "esteira_vel": 0.75
+    "esteira_vel": 0.75,
+    "auto_aguenta": 45,
+    "auto_erra": [0.03, 0.3]
   },
   "varejo": {
     "inicial": {
@@ -393,6 +401,35 @@
       "papel": "esteira",
       "folga_nav": 0.15
     },
+    "esteira_triagem": {
+      "categoria": "loja",
+      "ramos": ["correios"],
+      "grupo": "esteiras",
+      "movel": true,
+      "bloqueia": true,
+      "tamanho": [1.0, 0.62, 1.0],
+      "preco": 1400,
+      "caixa": "g",
+      "script": "correio_esteira",
+      "rotulo": "obj_esteira_triagem",
+      "papel": "esteira",
+      "folga_nav": 0.15
+    },
+    "esteira_auto": {
+      "categoria": "loja",
+      "ramos": ["correios"],
+      "grupo": "esteiras",
+      "movel": true,
+      "bloqueia": true,
+      "tamanho": [0.5, 0.62, 0.5],
+      "preco": 2900,
+      "caixa": "g",
+      "script": "correio_esteira",
+      "rotulo": "obj_esteira_auto",
+      "papel": "esteira",
+      "folga_nav": 0.15,
+      "limite": 2
+    },
     "esteira_passagem": {
       "categoria": "loja",
       "ramos": ["correios"],
@@ -481,7 +518,9 @@
     "esteira_juncao": 9,
     "esteira_desvio": 9,
     "esteira_passagem": 9,
-    "esteira_serpentina": 10
+    "esteira_triagem": 9,
+    "esteira_serpentina": 10,
+    "esteira_auto": 13
   },
   "compartilha": ["gondola", "expositor_ganchos", "caixote_ofertas", "estante_estoque", "caixa_expresso", "placa_setor"]
 }

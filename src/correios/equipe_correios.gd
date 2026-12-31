@@ -6,11 +6,12 @@ extends EquipeVarejo
 ## - carteiro: fecha malote, carrega a van e sai com ela;
 ## - zelador: o de sempre; gerente: faz o que estiver faltando gente pra fazer.
 
-const ANDANDO := ["indo_pacote", "levando_mesa", "levando_gaiola", "levando_estante", "indo_malote", "levando_van", "indo_retirada", "voltando_retirada"]
+const ANDANDO := ["indo_pacote", "levando_mesa", "levando_gaiola", "levando_estante", "indo_malote", "levando_van", "indo_retirada", "voltando_retirada", "indo_triar"]
 
 var _pac: Dictionary = {}  # o que está fazendo agora
 var _mesa: MesaEmbalar = null
 var _malote: Dictionary = {}
+var _estacao: PecaEsteira = null  # a triagem (ou o leitor sujo) de que está cuidando
 var _esperou := 0.0
 
 
@@ -30,7 +31,7 @@ func preparar(p_loja: Node, p_dados: Dictionary) -> void:
 
 
 func ocupado() -> bool:
-	return estado in ANDANDO or estado in ["embalando", "cobrando", "dirigindo"]
+	return estado in ANDANDO or estado in ["embalando", "cobrando", "dirigindo", "triando"]
 
 
 ## O gerente cobre um cargo que não tem ninguém na loja.
@@ -61,6 +62,10 @@ func _rotina(andando: bool) -> void:
 				_largar_tudo()
 			elif _tempo <= 0.0:
 				_embalou()
+		"triando":
+			_rotulo.text = _titulo() + "\n" + Dados.t("cor_eq_triando")
+			if _tempo <= 0.0:
+				_triar_um()
 		"dirigindo":
 			if loja.van.parada():
 				visible = true
@@ -81,9 +86,9 @@ func _procurar_trabalho() -> void:
 	_procura = _rng.randf_range(0.3, 0.5)
 	var ok := false
 	if _cobre("separador"):
-		ok = _ir_embalar() or _ir_guardar_solto() or _ir_buscar_caixa() or _ir_repor_movel()
+		ok = _ir_triar(3) or _ir_embalar() or _ir_triar(1) or _ir_guardar_solto() or _ir_buscar_caixa() or _ir_repor_movel()
 	if not ok and _cobre("carteiro"):
-		ok = _ir_malote()
+		ok = _ir_malote() or _ir_triar(1)
 	if ok or estado != "livre":
 		return
 	if funcao() == "gerente" and _aberta():
@@ -353,6 +358,74 @@ func _ir_guardar_solto() -> bool:
 	return false
 
 
+# --- Triagem --------------------------------------------------------------------------------------
+
+## Uma mesa de triagem com pelo menos `minimo` na fila e o da vez esperando, ou um leitor automático que já não enxerga.
+func _ir_triar(minimo: int) -> bool:
+	for o: ObjetoLoja in loja.com_papel("esteira"):
+		var e := o as PecaEsteira
+		if e == null or e.em_uso():
+			continue
+		var triagem: bool = e.tipo() == "triagem" and loja.rede.na_vez(e) != null and loja.rede.fila_da(e) >= minimo and loja.rede.na_vez(e).parou > 1.0
+		if not triagem and not (e.tipo() == "auto" and RedeEsteiras.sujeira(e) >= 0.9):
+			continue
+		_estacao = e
+		e.set_meta("quem", self)
+		estado = "indo_triar"
+		_tempo = 0.0
+		_ir(loja.ponto_livre_perto(e.to_global(Vector3(-0.75, 0, 0.75) * e.tamanho.x) * Vector3(1, 0, 1)), func():
+			if not is_instance_valid(_estacao):
+				_largar_tudo()
+				return
+			_olhar(_estacao.global_position)
+			estado = "triando"
+			_esperou = 0.0
+			_tempo = _tempo_varejo("tempo_triar", 1.6, "organizacao") * (1.0 if _estacao.tipo() == "triagem" else 3.0))
+		return true
+	return false
+
+
+## Um pacote por vez. Quem é bom de organização acerta mais e percebe carimbo que não bate.
+func _triar_um() -> void:
+	if not is_instance_valid(_estacao) or _estacao.is_queued_for_deletion():
+		_largar_tudo()
+		return
+	if _estacao.tipo() == "auto":
+		(_estacao.get_meta("dados") as Dictionary).erase("sujeira")
+		_soltar_estacao()
+		return
+	var it: RedeEsteiras.Item = loja.rede.na_vez(_estacao)
+	_tempo = _tempo_varejo("tempo_triar", 1.6, "organizacao")
+	if it == null:
+		_esperou += _tempo
+		if _esperou > 4.0:
+			_soltar_estacao()
+		return
+	_esperou = 0.0
+	var ligadas: Array = loja.rede.vias_ligadas(_estacao)
+	var certas: Array = loja.rede.saidas_certas(_estacao, it.p)
+	if certas.is_empty() and Correio.nao_bate(it.p) and _erra(0.5):  # não reparou: vai pelo carimbo
+		certas = ligadas.filter(func(v): return loja.rede.alcance(_estacao, v).has(Correio.rumo(it.p)))
+	elif not certas.is_empty() and _erra(0.35):
+		certas = [ligadas.pick_random()]
+	if certas.is_empty():
+		if Correio.nao_bate(it.p):
+			Correio.refazer(it.p)
+		loja.rede.apartar(_estacao, it)
+	elif not loja.rede.mandar(_estacao, it, certas[0]):
+		return  # saída cheia: espera
+	Correio.hoje("triados", 1)
+	Carreira.fez(dados, "guardar")
+
+
+func _soltar_estacao() -> void:
+	if is_instance_valid(_estacao) and _estacao.em_uso() and _estacao.get_meta("quem") == self:
+		_estacao.remove_meta("quem")
+	_estacao = null
+	if estado in ["triando", "indo_triar"]:
+		estado = "livre"
+
+
 # --- Carteiro -------------------------------------------------------------------------------------
 
 func _na_van() -> Vector3:
@@ -439,6 +512,7 @@ func _mostrar_malote() -> void:
 
 func _largar_tudo() -> void:
 	visible = not em_curso
+	_soltar_estacao()
 	for g in loja.com_papel("gaiola"):
 		if g.has_meta("quem") and is_instance_valid(g.get_meta("quem")) and g.get_meta("quem") == self:
 			g.remove_meta("quem")
@@ -453,6 +527,7 @@ func _largar_tudo() -> void:
 
 
 func _exit_tree() -> void:
+	_soltar_estacao()
 	if not _pac.is_empty():
 		_pac.erase("com")
 		if _pac["onde"] == "braco":
@@ -483,6 +558,6 @@ func posto() -> Vector3:
 
 func _animar_bracos() -> void:
 	super()
-	if _pose != null and estado == "embalando":
+	if _pose != null and estado in ["embalando", "triando"]:
 		_pose.segurar("direito", Vector3(-0.15, -0.2 + sin(_t_anim * 8.0) * 0.2, 0.9))
 		_pose.segurar("esquerdo", Vector3(0.15, -0.2 - sin(_t_anim * 8.0) * 0.2, 0.9))

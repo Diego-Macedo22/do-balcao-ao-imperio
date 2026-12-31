@@ -87,3 +87,38 @@ func _planta() -> void:
 		await quadros(50)
 	_olhar(Vector3(-0.9, 2.5, -2.6), Vector3(-3.6, 0.4, 0.8), 74.0)
 	await foto("planta")
+
+
+const MESA := [["esteira_entrada", -2.0, -1.5], ["esteira_reta", -1.0, -1.5], ["esteira_triagem", 0, -1.5], ["esteira_saida", 0.75, -1.5], ["gaiola_postal", 1.6, -1.5, -90, {"destino": "serra"}],
+	["esteira_saida", 0, -2.25, 90], ["gaiola_postal", 0, -3.1, 0, {"destino": "litoral"}], ["esteira_reta", 0, -0.5, -90], ["esteira_auto", 0, 0.25, -90], ["esteira_saida", 0.5, 0.25], ["gaiola_postal", 1.35, 0.25, 0, {"destino": "capital"}],
+	["esteira_saida", -0.5, 0.25, 180], ["gaiola_postal", -1.35, 0.25, 0, {"destino": "bairro"}]]
+
+
+func _triagem() -> void:
+	_tirar(["gaiola", "embalar", "esteira", "balcao"])
+	_por_pecas(MESA)
+	for i in 5:
+		var p := _pac(["serra", "capital", "litoral", "bairro"][i % 4], "pronto", ["livros", "urso", "violao", "gnomo", "queijo"][i])
+		if i == 3:
+			p["selo"] = "litoral"
+		loja.rede.por(p, loja.rede.mapa.trechos[0], 0.0)
+		await quadros(46)
+	await quadros(60)
+	_olhar(Vector3(-1.9, 1.7, 0.4), Vector3(0.1, 0.6, -1.4), 66.0)
+	await foto("triagem_mesa")
+	_olhar(Vector3(1.0, 1.8, -0.9), Vector3(-0.1, 0.75, 0.2), 60.0)
+	await foto("triagem_auto")
+	loja.triar(loja.pecas.filter(func(o): return o.id_peca == "esteira_triagem")[0])
+	await quadros(60)
+	await foto("triagem_tela")
+	var m: MiniTriagem = get_tree().get_first_node_in_group("palco_mini").mini
+	m._escolher(1)
+	await quadros(70)
+	m._escolher(3)
+	await quadros(12)
+	await foto("triagem_tela2")
+	Correio.estado()["triados"] = 90
+	await quadros(60)
+	m._escolher(2)
+	await quadros(65)
+	await foto("triagem_tela3")

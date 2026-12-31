@@ -425,6 +425,33 @@ def esteiras():
     m.bola(0.035, (-0.215, 0.92, 0.215), "#D8433B", lados=10, aneis=6)
     m.salvar(LOJA)
 
+    m = Malha("esteira_triagem")  # a mesa grande: uma entra, três saem, o sinaleiro na quina e a bandeja das duvidosas
+    _mesa_de_bolas(m, 1.0, AMARELO)
+    m.caixa((0.03, 0.05, 0.40), (-0.485, 0.585, 0), CREME, 0.01)
+    m.tubo(0.022, 0.42, (-0.462, 0.86, 0.462), ESCURO, lados=8)  # o poste do sinaleiro, na quina de quem trabalha
+    m.tubo(0.055, 0.05, (-0.462, 1.08, 0.462), "metal:" + METAL, lados=10)
+    m.caixa((0.02, 0.15, 0.24), (-0.462, 0.93, 0.33), CREME, 0.008)
+    for k in range(3):
+        m.bloco((0.024, 0.018, 0.17 - 0.03 * k), (-0.462, 0.965 - k * 0.035, 0.33), VP)
+    m.caixa((0.40, 0.05, 0.36), (-0.22, 0.30, 0.0), LARANJA, 0.014)  # a bandeja, embaixo do tampo
+    for s in (-1, 1):
+        m.caixa((0.40, 0.12, 0.022), (-0.22, 0.36, s * 0.18), LARANJA, 0.008)
+    m.salvar(LOJA)
+
+    m = Malha("esteira_auto")  # o desviador que lê o carimbo: dois olhos de lente num pescoço, porque alguém tinha de vigiar
+    _mesa_de_bolas(m, 0.5, "#7FA287")
+    m.caixa((0.03, 0.05, 0.34), (-0.236, 0.585, 0), CREME, 0.01)
+    m.tubo(0.022, 0.52, (-0.215, 0.88, -0.215), ESCURO, lados=8)
+    m.caixa((0.30, 0.05, 0.05), (-0.12, 1.14, -0.15), ESCURO, 0.012, (0, -34, 0))
+    m.caixa((0.17, 0.12, 0.24), (0.0, 1.10, 0.0), VP, 0.03)
+    for s in (-1, 1):
+        m.tubo(0.044, 0.05, (0.0, 1.03, s * 0.058), "metal:" + METAL, lados=12)
+        m.bola(0.034, (0.0, 1.012, s * 0.058), "#2F6F7E", (1, 0.5, 1), lados=12, aneis=6)
+        m.caixa((0.012, 0.018, 0.07), (0.09, 1.165, s * 0.055), ESCURO, 0.004, (s * 14, 0, 0))
+    m.tubo(0.008, 0.10, (0.0, 1.20, 0.0), "metal:" + METAL, lados=6)
+    m.bola(0.02, (0.0, 1.26, 0.0), "#D8433B", lados=8, aneis=6)
+    m.salvar(LOJA)
+
     m = Malha("esteira_serpentina")  # três voltas num quadrado: a fila de espera da linha
     m.bloco((1.44, 0.10, 1.44), (0, 0.555, 0), ESCURO)
     for s in (-1, 1):

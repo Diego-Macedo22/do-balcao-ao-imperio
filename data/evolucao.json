@@ -35,6 +35,7 @@
 		"repor_movel": {"cat": "producao", "xp": 5, "cheio": 14},
 		"guardar_caixa": {"cat": "producao", "xp": 5, "cheio": 6},
 		"embalar": {"cat": "producao", "xp": 12},
+		"triar": {"cat": "producao", "xp": 4, "cheio": 60},
 		"despachar": {"cat": "producao", "xp": 4, "cheio": 40},
 		"entrega_carta": {"cat": "producao", "xp": 12, "cheio": 12},
 		"servico": {"cat": "producao", "xp": 0},

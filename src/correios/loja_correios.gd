@@ -354,6 +354,40 @@ func embalar(j: Jogador, p: Dictionary, m: MesaEmbalar) -> void:
 	abrir_tela(t)
 
 
+## A mesa de triagem: os pacotes da linha, ao vivo, até acabar ou o jogador sair.
+func triar(o: PecaEsteira) -> void:
+	if tem_tela_aberta() or o.em_uso():
+		return
+	o.set_meta("quem", jogador)
+	var t := TelaCorreio.new()
+	t.loja = self
+	t.movel = o
+	t.passos = ["triagem"]
+	t.ao_sair = func():
+		if is_instance_valid(o):
+			o.remove_meta("quem")
+	t.ao_fim = func(_fez: Dictionary, _notas: Array):
+		if is_instance_valid(o):
+			o.remove_meta("quem")
+	abrir_tela(t)
+
+
+## O leitor do desviador automático enche de poeira: é passar o pano.
+func limpar_leitor(o: PecaEsteira) -> void:
+	if tem_tela_aberta():
+		return
+	var t := TelaCorreio.new()
+	t.loja = self
+	t.movel = com_papel("embalar")[0] if not com_papel("embalar").is_empty() else o
+	t.pacote = {"sujeira": RedeEsteiras.sujeira(o)}
+	t.passos = ["sensor"]
+	t.ao_fim = func(_fez: Dictionary, _notas: Array):
+		if is_instance_valid(o):
+			(o.get_meta("dados") as Dictionary).erase("sujeira")
+			Progressao.ganhar("triar", 2)
+	abrir_tela(t)
+
+
 func van_saiu(n: int) -> void:
 	Jogo.contar("pacotes_despachados", n)
 	Progressao.contar("pacotes", n)

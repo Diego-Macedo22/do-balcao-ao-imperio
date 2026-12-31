@@ -27,6 +27,7 @@ class Item extends RefCounted:
 	var suja := true  # a posição salva está velha
 	var parou := 0.0  # s parado sem poder seguir
 	var desenho: Array = []  # [[chave da MultiMesh, índice], ...]
+	var some := false  # a tela da triagem está com ele na mão: aqui ele não aparece
 
 
 var loja: LojaCorreios
@@ -36,6 +37,9 @@ var movidos := 0  # quantos pacotes andaram no último quadro (medição)
 var entregues := 0  # quantos já saíram pela ponta desde que a loja abriu
 var _ativos := {}  # Trecho -> true
 var _voando: Array = []
+var pressa := 1.0  # a triagem apressa a linha conforme a sequência
+var _estacoes: Array = []  # índice das peças em que alguém (ou o leitor) escolhe a saída
+var _rng := RandomNumberGenerator.new()
 var _dono := {}  # índice da peça de cruzamento -> Item que tem a vez
 var _fontes := {}  # Trecho da entrada -> [balcões e mesas encostados]
 var _destinos := {}  # Trecho da saída -> gaiola, estante ou mesa na frente
@@ -111,6 +115,7 @@ func refazer() -> void:
 		t.fila.sort_custom(func(a, b): return a.s > b.s)
 		if not t.fila.is_empty():
 			_ativos[t] = true
+	_estacoes = range(mapa.pecas.size()).filter(func(i): return mapa.da_peca[i][0].tipo in ["triagem", "auto"])
 	_achar_vizinhos()
 	_conferir()
 	_desenhar_pecas()
@@ -312,7 +317,7 @@ func _process(delta: float) -> void:
 		refazer()
 	movidos = 0
 	if not _ativos.is_empty():
-		var passo := _vel * minf(delta, 0.1)
+		var passo := _vel * pressa * minf(delta, 0.1)
 		for t: MapaEsteiras.Trecho in _ativos.keys():
 			if not _andar(t, passo):
 				_ativos.erase(t)
@@ -332,6 +337,7 @@ func _process(delta: float) -> void:
 		_conferir()
 		_puxar()
 		_despejar()
+		_ler_carimbos()
 		_desenhar_luzes()
 	if _refez_desenho:
 		_refez_desenho = false
@@ -466,6 +472,140 @@ func virar_desvio(o: ObjetoLoja) -> void:
 	if i >= 0:
 		_acordar(mapa.da_peca[i][0])
 	_desenhar_luzes()
+
+
+# --- Triagem --------------------------------------------------------------------------------------
+
+## Onde se chega saindo pela boca `via` desta peça: destinos, "mesa" e "estante". Alavanca vale como está; outra triagem, por todas as saídas.
+func alcance(o: ObjetoLoja, via: int) -> Array:
+	var i := indice(o)
+	if i < 0 or via >= mapa.da_peca[i].size():
+		return []
+	var r := []
+	var visto := {}
+	var fila: Array = [mapa.da_peca[i][via]]
+	while not fila.is_empty():
+		var t: MapaEsteiras.Trecho = fila.pop_back()
+		if visto.has(t):
+			continue
+		visto[t] = true
+		if t.tipo == "saida":
+			var d := destino_da(t)
+			var nome: String = "mesa" if d is MesaEmbalar else ("estante" if d is EstanteRetirada else (d.destino() if d is GaiolaDestino else ""))
+			if nome != "" and not r.has(nome):
+				r.append(nome)
+		elif t.tipo == "desvio" and t.boca_fim < 0:
+			fila.append(mapa.da_peca[t.peca][via_do_desvio(mapa.pecas[t.peca]["ref"])])
+		else:
+			fila.append_array(t.prox)
+	return r
+
+
+## O pacote parado no meio da triagem, esperando alguém dizer pra onde vai. null = nenhum.
+func na_vez(o: ObjetoLoja) -> Item:
+	var i := indice(o)
+	if i < 0:
+		return null
+	var t: MapaEsteiras.Trecho = mapa.da_peca[i][0]
+	return t.fila[0] if not t.fila.is_empty() and t.fila[0].via < 0 and t.fila[0].s >= t.comp - 0.02 and t.fila[0].voo >= 1.0 else null
+
+
+## Quantos estão pra chegar nesta triagem (contando o da vez), andando pra trás pela linha.
+func fila_da(o: ObjetoLoja) -> int:
+	var i := indice(o)
+	if i < 0:
+		return 0
+	var n := 0
+	var visto := {}
+	var fila: Array = [mapa.da_peca[i][0]]
+	while not fila.is_empty():
+		var t: MapaEsteiras.Trecho = fila.pop_back()
+		if visto.has(t):
+			continue
+		visto[t] = true
+		n += t.fila.size()
+		if not (t.peca != mapa.da_peca[i][0].peca and t.tipo == "triagem"):
+			fila.append_array(t.antes)
+	return n
+
+
+## Manda o da vez pela saída `via`. `de`: de onde ele foi solto (a tela da triagem). false = a saída está cheia ou não leva a nada.
+func mandar(o: ObjetoLoja, it: Item, via: int, de := Vector3.INF) -> bool:
+	var i := indice(o)
+	if i < 0 or it.t.peca != i or via >= mapa.da_peca[i].size():
+		return false
+	var t: MapaEsteiras.Trecho = mapa.da_peca[i][via]
+	if t.prox.is_empty() or not t.fila.is_empty() or _congelada(t.prox[0]) or not _cabe_na_boca(t.prox[0]):
+		return false
+	if de.is_finite():
+		it.de = de
+		it.voo = 0.0
+		if not _voando.has(it):
+			_voando.append(it)
+	it.some = false
+	var velho := it.t
+	velho.fila.erase(it)
+	_entrar(it, t, t.comp * 0.8)
+	it.via = via
+	it.suja = true
+	_acordar(velho)
+	_por_desenho(it, true)
+	return true
+
+
+func _cabe_na_boca(t: MapaEsteiras.Trecho) -> bool:
+	return t.fila.is_empty() or t.fila[-1].s > GAP * 0.5
+
+
+## Tira o da vez da linha: vai pra uma mesa de embalar com lugar, ou pro chão do lado.
+func apartar(o: ObjetoLoja, it: Item) -> void:
+	var p := it.p
+	var de := _onde(it)
+	soltar(it.id)
+	var mesas: Array = loja.com_papel("embalar").filter(func(m): return m.vaga().is_finite())
+	mesas.sort_custom(func(a, b): return a.global_position.distance_to(o.global_position) < b.global_position.distance_to(o.global_position))
+	var ate: Vector3 = mesas[0].vaga() if not mesas.is_empty() and p["etapa"] == "recebido" else loja.ponto_livre_perto(o.to_global(Vector3(-0.8, 0, 0.8)) * Vector3(1, 0, 1))
+	Correio.por(p, "mesa" if not mesas.is_empty() and p["etapa"] == "recebido" else "chao", "", ate)
+	_voar(p, de, ate)
+
+
+## As saídas que servem pra este pacote. Vazio = ele não devia estar na linha: bandeja de conferir.
+func saidas_certas(o: ObjetoLoja, p: Dictionary) -> Array:
+	return [] if Correio.nao_bate(p) else vias_ligadas(o).filter(func(v): return alcance(o, v).has(Correio.rumo(p)))
+
+
+## O leitor automático: lê só o carimbo (não percebe endereço que não bate), vai sujando e, sujo, erra mais. Cheio de poeira, para.
+func _ler_carimbos() -> void:
+	for i: int in _estacoes:
+		var t: MapaEsteiras.Trecho = mapa.da_peca[i][0]
+		if t.tipo != "auto" or t.fila.is_empty():
+			continue
+		var o: ObjetoLoja = mapa.pecas[i]["ref"]
+		var it := na_vez(o)
+		if it == null or _congelada(t) or sujeira(o) >= 1.0:
+			continue
+		var ligadas := vias_ligadas(o)
+		if ligadas.is_empty():
+			continue
+		var bom := ligadas.filter(func(v): return alcance(o, v).has(Correio.rumo(it.p)))
+		var via: int = bom[0] if not bom.is_empty() else ligadas[0]  # ninguém pra onde mandar: segue em frente
+		if ligadas.size() > 1 and _rng.randf() < erro_do_leitor(o):
+			via = ligadas.filter(func(v): return v != via).pick_random()
+		if not mandar(o, it, via):
+			continue
+		(o.get_meta("dados") as Dictionary)["sujeira"] = snappedf(minf(sujeira(o) + 1.0 / Correio.num("auto_aguenta", 45.0), 1.0), 0.001)
+		Visuais.tocar_em("bip_caixa", o.global_position, -16.0, 1.4)
+		if sujeira(o) >= 1.0:
+			Eventos.avisar(Dados.t("cor_auto_parou"), "ruim")
+
+
+static func sujeira(o: ObjetoLoja) -> float:
+	return float((o.get_meta("dados", {}) as Dictionary).get("sujeira", 0.0))
+
+
+static func erro_do_leitor(o: ObjetoLoja) -> float:
+	var a: Array = Correio.cfg()["numeros"]["auto_erra"]
+	return lerpf(float(a[0]), float(a[1]), clampf((sujeira(o) - 0.4) / 0.6, 0.0, 1.0))
 
 
 # --- Entrar e sair da linha -----------------------------------------------------------------------
@@ -728,8 +868,15 @@ func _por_desenho(it: Item, ja := false) -> void:
 	if it.voo < 1.0 and it.de.is_finite():
 		p = it.de.lerp(p, it.voo) + Vector3(0, sin(it.voo * PI) * 0.3, 0)
 	var xf := Transform3D(Basis(Vector3.UP, it.giro + 0.05 * sin(it.id * 2.7)), p - global_position)
+	if it.some:
+		xf.basis = Basis.from_scale(Vector3.ONE * 0.0001)
 	for d: Array in it.desenho:
 		(_grupos[d[0]].multimesh as MultiMesh).set_instance_transform(d[1], xf)
+
+
+## A tela da triagem pegou ou devolveu este pacote.
+func redesenhar(it: Item) -> void:
+	_por_desenho(it, true)
 
 
 ## "corpo_m", "selo_m", "faixa_m" ou "coisa_bule".
@@ -863,6 +1010,18 @@ func _desenhar_luzes() -> void:
 				if not t.fila.is_empty() and t.fila[0].s >= t.comp - 0.02 and motivo_da_saida(t, t.fila[0].p) != "":
 					cor = VERMELHO
 				luzes.append([t.xf * Transform3D(Basis(), Vector3(0.12, 0.83, 0.235)), cor])
+			"triagem":  # uma luz em cada saída, na cor do primeiro destino que ela alcança
+				for v in [1, 2, 3]:
+					var a := alcance(o, v)
+					var q: Vector3 = [Vector3.ZERO, Vector3(0.46, 0.72, 0.46), Vector3(0.46, 0.72, -0.46), Vector3(-0.46, 0.72, 0.46)][v]
+					luzes.append([t.xf * Transform3D(Basis(), q), cor_do_rumo(a[0]) if not a.is_empty() else Color("#6B7075")])
+					if not a.is_empty():
+						setas.append([t.xf * Transform3D(Basis(Vector3.UP, [0.0, 0.0, PI / 2.0, -PI / 2.0][v]).scaled(Vector3.ONE * 0.9), Vector3(0, MapaEsteiras.ALTO + 0.03, 0) + [Vector3.ZERO, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK][v] * 0.32), cor_do_rumo(a[0])])
+				if na_vez(o) != null:
+					luzes.append([t.xf * Transform3D(Basis().scaled(Vector3.ONE * 1.6), Vector3(-0.462, 1.14, 0.462)), AMBAR])
+			"auto":
+				var suj := sujeira(o)
+				luzes.append([t.xf * Transform3D(Basis(), Vector3(0, 1.26, 0)), VERMELHO if suj >= 1.0 else (AMBAR if suj > 0.6 else VERDE)])
 			"desvio":
 				var v := via_do_desvio(o)
 				var g: float = [0.0, 0.0, PI / 2.0, -PI / 2.0][v]
@@ -875,6 +1034,14 @@ func _desenhar_luzes() -> void:
 			if b["p"].y > -10.0:
 				bocas.append([Transform3D(Basis(), b["p"] + Vector3(0, MapaEsteiras.ALTO + 0.05, 0)), VERMELHO if b["choque"] else (VERDE if b["liga"] >= 0 else AMBAR)])
 	_encher(_bocas_obra, bocas)
+
+
+static func cor_do_rumo(r: String) -> Color:
+	return {"mesa": Color("#C99A63"), "estante": Color("#159A8C")}.get(r, Correio.cor_destino(r))
+
+
+static func nome_do_rumo(r: String) -> String:
+	return Dados.t("cor_triagem_" + r) if r in ["mesa", "estante"] else Correio.nome_destino(r)
 
 
 ## Fora da Obra, o corpo de todas numa malha só; na Obra cada peça volta a ser ela (dá pra escolher, pintar de verde e arrastar).

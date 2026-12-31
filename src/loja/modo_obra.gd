@@ -1581,6 +1581,9 @@ func comprar(id: String) -> bool:
 	if Paredes.eh_vao(id):
 		_soltar_selecao(false)
 		return comecar_porta(id)
+	if cat.has("limite") and loja.pecas.filter(func(o): return is_instance_valid(o) and o.id_peca == id).size() >= int(cat["limite"]):
+		Eventos.avisar(Dados.t("cor_limite_peca", {"n": int(cat["limite"])}), "ruim")
+		return false
 	if not Jogo.gastar(float(cat.get("preco", 0)), "compras"):
 		return false
 	_soltar_selecao(false)

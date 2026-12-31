@@ -173,6 +173,31 @@ static func codigo(p: Dictionary) -> String:
 	return "%s-%02d" % ["ABCDEFGHJKLMNPRSTUVXZ"[(n * 7) % 21], n % 100]
 
 
+## O CEP da etiqueta: o primeiro algarismo é a região do destino. Etiqueta com erro ("cep") traz o de outra rota.
+static func cep(p: Dictionary) -> String:
+	var d := str(p["destino"])
+	if str(p.get("erro", "")) == "cep":
+		var outros := destinos().keys().filter(func(x): return x != d)
+		d = outros[int(p["id"]) % outros.size()]
+	return "%d%04d" % [int(destino(d)["cep"]), (int(p["id"]) * 7919 + 137) % 10000]
+
+
+## Pra onde ele tem de ir agora, dentro da loja: "mesa" (falta embalar), "estante" (alguém vem buscar) ou o destino do carimbo.
+static func rumo(p: Dictionary) -> String:
+	return {"recebido": "mesa", "chegada": "estante"}.get(str(p["etapa"]), str(p["selo"]))
+
+
+## Carimbo de um lugar e endereço de outro: se viajar assim, volta. É o que a triagem tem de pegar.
+static func nao_bate(p: Dictionary) -> bool:
+	return p["etapa"] == "pronto" and (str(p["selo"]) != str(p["destino"]) or str(p.get("erro", "")) == "cep")
+
+
+## Achado na triagem: volta pra mesa, sem carimbo, pra alguém pôr o certo.
+static func refazer(p: Dictionary) -> void:
+	p.merge({"etapa": "recebido", "selo": ""}, true)
+	hoje("pegos", 1)
+
+
 static func conteudo(p: Dictionary) -> String:
 	return Dados.t("cor_cont_" + str(p["cont"]))
 

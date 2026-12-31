@@ -48,6 +48,8 @@ static func _mini(id: String) -> MiniCorreio:
 		"caixa": return MiniCaixa.new()
 		"bolha": return MiniBolha.new()
 		"fita": return MiniFita.new()
+		"triagem": return MiniTriagem.new()
+		"sensor": return MiniSensor.new()
 	return MiniCarimbo.new()
 
 
@@ -66,6 +68,8 @@ func _seguir() -> void:
 	if fez.has("caixa"):
 		m.pacote["caixa"] = fez["caixa"]
 	m.fez = fez
+	if m is MiniTriagem:
+		m.rede = (loja as LojaCorreios).rede
 	var velho := palco
 	palco = PalcoMini.new()
 	palco.volta = _camera if is_instance_valid(_camera) else null

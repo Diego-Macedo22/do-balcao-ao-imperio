@@ -104,6 +104,8 @@ pecas = {
     "esteira_saida": esteira([0.5, 0.62, 0.5], 210, "esteira_saida"),
     "esteira_juncao": esteira([0.5, 0.62, 0.5], 260, "esteira_juncao"),
     "esteira_desvio": esteira([0.5, 0.62, 0.5], 340, "esteira_desvio"),
+    "esteira_triagem": esteira([1.0, 0.62, 1.0], 1400, "esteira_triagem"),
+    "esteira_auto": esteira([0.5, 0.62, 0.5], 2900, "esteira_auto", limite=2),
     "esteira_passagem": esteira([2.0, 1.02, 0.5], 480, "esteira_passagem", blocos_nav=[[-0.79, 0, 0.42, 0.5], [0.79, 0, 0.42, 0.5]]),
     "esteira_serpentina": esteira([1.5, 0.62, 1.5], 720, "esteira_serpentina"),
     "balanca_postal": movel([0.42, 0.34, 0.4], 90, "correio_balanca", "balanca_postal", papel="balanca", caixa="p", bloqueia=False, em_cima=True, interagivel=False),
@@ -114,16 +116,16 @@ pecas = {
 
 correios = {
     "_doc": "Empresa de correios (fontes_dados/correios.py gera este arquivo). preço = (base + por_kg x peso) x mult do destino x (expresso); "
-            "destinos: nivel e preco abrem a rota, dias de viagem, combustivel por viagem. `varejo` tem a forma de data/varejo/<ramo>.json (papelaria e embalagem); "
+            "destinos: cep é o primeiro algarismo, nivel e preco abrem a rota, dias de viagem, combustivel por viagem. `varejo` tem a forma de data/varejo/<ramo>.json (papelaria e embalagem); "
             "pecas, niveis e compartilha, a de data/varejo/moveis_<ramo>.json.",
     "tarifa": {"base": 9.0, "por_kg": 2.3, "expresso": 1.55, "avulsa": 1.6},
     "destinos": {
-        "bairro": {"nivel": 1, "preco": 0, "mult": 1.0, "dias": 1, "combustivel": 4, "cor": "#4C9F70", "peso": 4},
-        "serra": {"nivel": 1, "preco": 0, "mult": 1.35, "dias": 1, "combustivel": 9, "cor": "#D9822B", "peso": 3},
-        "litoral": {"nivel": 1, "preco": 0, "mult": 1.5, "dias": 2, "combustivel": 11, "cor": "#3D7EA6", "peso": 3},
-        "capital": {"nivel": 1, "preco": 0, "mult": 1.75, "dias": 2, "combustivel": 14, "cor": "#8E5BA6", "peso": 3},
-        "ilha": {"nivel": niveis.pedido("correios", niveis.CORREIO["ilha"]), "preco": 1800, "mult": 2.5, "dias": 3, "combustivel": 24, "cor": "#C0392B", "peso": 2},
-        "alem_mar": {"nivel": niveis.pedido("correios", niveis.CORREIO["alem_mar"]), "preco": 4200, "mult": 3.3, "dias": 4, "combustivel": 38, "cor": "#C99A1C", "peso": 2},
+        "bairro": {"cep": 1, "nivel": 1, "preco": 0, "mult": 1.0, "dias": 1, "combustivel": 4, "cor": "#4C9F70", "peso": 4},
+        "serra": {"cep": 2, "nivel": 1, "preco": 0, "mult": 1.35, "dias": 1, "combustivel": 9, "cor": "#D9822B", "peso": 3},
+        "litoral": {"cep": 3, "nivel": 1, "preco": 0, "mult": 1.5, "dias": 2, "combustivel": 11, "cor": "#3D7EA6", "peso": 3},
+        "capital": {"cep": 4, "nivel": 1, "preco": 0, "mult": 1.75, "dias": 2, "combustivel": 14, "cor": "#8E5BA6", "peso": 3},
+        "ilha": {"cep": 5, "nivel": niveis.pedido("correios", niveis.CORREIO["ilha"]), "preco": 1800, "mult": 2.5, "dias": 3, "combustivel": 24, "cor": "#C0392B", "peso": 2},
+        "alem_mar": {"cep": 9, "nivel": niveis.pedido("correios", niveis.CORREIO["alem_mar"]), "preco": 4200, "mult": 3.3, "dias": 4, "combustivel": 38, "cor": "#C99A1C", "peso": 2},
     },
     "conteudos": {
         "meias": {"tam": "p", "peso": [0.3, 0.9], "fragil": False}, "livros": {"tam": "p", "peso": [0.9, 2.4], "fragil": False},
@@ -135,7 +137,8 @@ correios = {
     "equipamentos": {"digital": {"nivel": niveis.pedido("correios", niveis.CORREIO["digital"]), "preco": 650}, "leitor": {"nivel": niveis.pedido("correios", niveis.CORREIO["leitor"]), "preco": 900}, "carimbeira": {"nivel": niveis.pedido("correios", niveis.CORREIO["carimbeira"]), "preco": 1900}},
     "veiculos": [{"id": "van", "nivel": 1, "preco": 0, "cabe": 14, "modelo": "van_postal", "volta": 26}, {"id": "furgao", "nivel": niveis.pedido("correios", niveis.CORREIO["furgao"]), "preco": 4600, "cabe": 28, "modelo": "furgao_postal", "volta": 20}],
     "numeros": {"ritmo": 15.0, "enviar": 0.66, "retirar": 0.18, "chegadas": [2, 4], "guarda_dias": 5, "multa": 6.0, "bolsa": 5, "gorjeta_local": 5.0,
-                "atende_base": 16, "atende_por_nota": 0.3, "separa_base": 13, "separa_por_nota": 0.3, "leva_base": 20, "leva_por_nota": 0.45, "demanda": 0.8, "esteira_vel": 0.75},
+                "atende_base": 16, "atende_por_nota": 0.3, "separa_base": 13, "separa_por_nota": 0.3, "leva_base": 20, "leva_por_nota": 0.45, "demanda": 0.8, "esteira_vel": 0.75,
+                "auto_aguenta": 45, "auto_erra": [0.03, 0.3]},
     "varejo": niveis.loja("correios", varejo), "pecas": pecas,
     "niveis": niveis.moveis("correios", dict.fromkeys(niveis.MOVEIS["correios"])),
     "compartilha": ["gondola", "expositor_ganchos", "caixote_ofertas", "estante_estoque", "caixa_expresso", "placa_setor"],
