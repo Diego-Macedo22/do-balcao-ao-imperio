@@ -5,6 +5,8 @@ render_mode cull_disabled;
 uniform sampler2D ruido : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float riqueza = 2.0;
 uniform float beira = -95.4;
+uniform vec3 ceu : source_color = vec3(0.75, 0.87, 0.93); // a cor do céu perto do horizonte agora (Praia.hora)
+uniform float dia = 1.0;
 varying vec2 p;
 varying float alto;
 
@@ -51,7 +53,8 @@ void fragment() {
 	float fino = (1.0 - smoothstep(0.0, 3.2, d)) * (0.35 + renda * 0.5);
 	c = mix(c, vec3(0.90, 0.95, 0.95), clamp(fino, 0.0, 0.8));
 	float raspao = pow(1.0 - clamp(dot(VIEW, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.0, 1.0), 4.0);
-	c = mix(c, vec3(0.52, 0.74, 0.86), raspao * 0.55);
+	c *= mix(0.42, 1.0, dia); // de noite a água escurece mais que a areia
+	c = mix(c, ceu * mix(0.55, 1.0, dia), raspao * 0.55);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normal, 0.0)).xyz);
 	ALBEDO = c;
 	ROUGHNESS = mix(0.16, 0.6, clamp(quebra + fino, 0.0, 1.0));

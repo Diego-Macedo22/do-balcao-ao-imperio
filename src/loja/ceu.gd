@@ -191,6 +191,7 @@ func definir_hora(h: float) -> void:
 		_ambiente.ambient_light_energy = lerpf(float(c["amb_f"]), float(c["dentro"]) * Graficos.fator_ambiente(), _dentro) * lerpf(1.0, 0.4, escuro)
 	if _ceu_mat != null and absf(h - _hora_pintada) >= 0.07:
 		_hora_pintada = h
+		Praia.hora(c)
 		_ambiente.fog_light_color = c["horiz"]  # a cor da névoa também refaz o reflexo
 		for par in [["cor_topo", "topo"], ["cor_meio", "meio"], ["cor_horizonte", "horiz"], ["cor_nuvem", "nuvem"],
 				["sombra_nuvem", "sombra"], ["brilho_sol", "brilho"], ["noite", "noite"], ["cobertura", "cob"]]:

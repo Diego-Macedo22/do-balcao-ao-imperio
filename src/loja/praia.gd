@@ -9,6 +9,7 @@ const RUIDO := "res://assets/texturas/praia/ruido.png"
 const FIM_DA_AREIA := -20.0  # z na cidade: daqui pro mar é praia
 
 static var _areias: Array[ShaderMaterial] = []
+static var _estado := {}  # a hora do céu, pra quem chega depois
 static var _mar: ShaderMaterial
 static var _pecas: Array[ShaderMaterial] = []
 static var _na_cidade := Transform3D()
@@ -61,6 +62,7 @@ static func vestir_mar(mi: MeshInstance3D) -> void:
 	_mar = _novo("mar")
 	mi.set_meta("mar", true)
 	mi.mesh = _malha_do_mar(riqueza() > 1.5)
+	hora(_estado)
 	mi.material_override = _mar
 	mi.extra_cull_margin = 1.0
 	_ao_mudar(mi)
@@ -119,3 +121,12 @@ static func _mudou(_q: String) -> void:
 			mi.material_override = mi.get_meta("areia") if mi.has_meta("areia") else _areias[0]
 		else:
 			mi.material_override = mi.get_meta("liso")
+
+
+## A água reflete o céu da hora: `estado` é a linha misturada do Ceu.
+static func hora(estado: Dictionary) -> void:
+	_estado = estado
+	if _mar == null or estado.is_empty():
+		return
+	_mar.set_shader_parameter("ceu", (estado["horiz"] as Color).lerp(estado["meio"], 0.6).lerp(Color("#2B4E8C"), 0.8 * float(estado["noite"])))
+	_mar.set_shader_parameter("dia", 1.0 - float(estado["noite"]))

@@ -328,6 +328,11 @@ func _olhar_em_volta(loja: Loja) -> void:
 	(realce.mesh as BoxMesh).size = Vector3.ONE * 0.1
 	realce.material_override = RealceObjeto.material()
 	amostras.add_child(realce)
+	if QueimaFogos.hoje() >= 0:
+		var fogo: MultiMeshInstance3D = QueimaFogos.boca(amostras)["no"]
+		QueimaFogos.por_pontos(fogo.multimesh, QueimaFogos.figura("bola"))
+		fogo.visible = true
+		fogo.scale = Vector3.ONE * 0.02
 	if loja is LojaQuiosque:  # opaco e vidro dos modelos da praia: o primeiro lixo e o primeiro copo
 		for id: String in ["lixo_copo", "tulipa", "copo_prateleira"]:
 			var v := ModelosPraia.peca(id)
