@@ -1,7 +1,7 @@
 # Minijogos: matriz de decisão
 
 Feita na expansão "Simulator Universe" (26/12/2026). Serve pra decidir o próximo minijogo sem inventar motor novo: quase tudo
-sai de doze interações reaproveitáveis, com dados em `data/servicos/<ramo>.json`.
+sai de vinte e uma interações reaproveitáveis (doze no começo, nove na 0.18.0; o salão tem mais quatro dele), com dados em `data/servicos/<ramo>.json`.
 
 ## O que cada referência ensina (inspiração, sem copiar tela, marca ou personagem)
 
@@ -33,6 +33,15 @@ sai de doze interações reaproveitáveis, com dados em `data/servicos/<ramo>.js
 | lupa | procurar marcas de uso | 6 a 12 s | marcas menores, falsas | figura, bolsa, celular, skate |
 | conferir | bater o que veio com o que devia vir | 6 s | diferença discreta | tabuleiro, caixa de jogo |
 | teste | ligar e ver se roda | 6 s | sintomas novos | console, som, luminária |
+| pintar | cobrir a área com a tinta escolhida, sem borrar | 8 a 14 s | área menor, mais cores | unha, bolo, placa |
+| escolher | entender o pedido e escolher entre cartões | 5 a 12 s | opções mais parecidas | presente, tratamento, combinação |
+| ponto | parar no ponto certo (cursor, temperatura, pressão) | 4 a 8 s | faixa menor, mais rápida | forno, prensa, laser |
+| ritmo | tocar na hora certa (roda, linha, costas, tambor) | 6 a 12 s | mais batidas, andamento muda | massagem, dança, música |
+| cabos | ligar cada ponta no par | 6 a 12 s | mais cabos, cruzados | rede, som, painel |
+| memoria | achar os pares virados | 10 a 18 s | mais cartas | meias, luvas, fotos |
+| equilibrio | segurar no meio enquanto puxa pros lados | 6 a 10 s | puxões maiores | bandeja, película, prancha |
+| sequencia | repetir a ordem mostrada | 6 a 12 s | mais passos | BIOS, coreografia, receita |
+| posicionar | pôr no lugar, no tamanho e no ângulo | 5 a 10 s | encaixe mais justo | estampa, adesivo, quadro |
 
 ## Por ramo
 
@@ -44,6 +53,8 @@ Prática: cada serviço tem 0 a 4 estrelas (2, 5, 10 e 18 vezes). Estrela paga m
 | Tecnologia | limpar PC, montar PC, testar jogos, console que não liga, tela e bateria de celular, notebook quente, soldar placa | jogo, console, celular |
 | Geek | montar figura, ordenar mangá, separar cartas, conferir tabuleiro, restaurar figura, costurar cosplay, presente de fã | figura, coleção de cartas |
 | Roupas e luxo | dobrar básicas, dobrar íntimas, separar tamanhos, passar camisa, barra de calça, vestido de festa, casacos, embrulho de luxo, engraxar sapato | bolsa |
+
+As estações compradas trazem os serviços novos: tabela completa em `ESTACOES.md`.
 
 ## Pizza
 
