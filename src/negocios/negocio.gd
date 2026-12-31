@@ -127,6 +127,11 @@ func modelo_da_equipe(_funcao: String, _sexo: String) -> String:
 	return ""
 
 
+## O freguês que já tem cara (conhecido, turma, gente da rua) entra aqui vestido como?
+func modelo_do_fregues(modelo: String, _fixo: Dictionary) -> String:
+	return modelo
+
+
 ## Que elenco de freguês entra aqui (assets/personagens/cliente_<tipo>_N): na areia, todo mundo de roupa de praia.
 func visual_do_cliente(tipo: String) -> String:
 	return tipo

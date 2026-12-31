@@ -70,6 +70,10 @@ func _ready() -> void:
 		await _copos(l as LojaQuiosque)
 		get_tree().quit()
 		return
+	if "covo" in args:
+		await _covo(l as LojaQuiosque)
+		get_tree().quit()
+		return
 	for f in [["frente", Vector3(0.5, 2.2, 11.5), Vector3(0, 1.3, -1)], ["lado", Vector3(9.5, 3.2, 6.5), Vector3(-0.5, 0.6, 0.5)], ["cozinha", Vector3(-0.4, 1.9, 1.6), Vector3(0.8, 0.6, -3.2)],
 			["mar", Vector3(0.0, 1.8, -1.2), Vector3(0.6, 0.6, 9.0)], ["alto", Vector3(-7.0, 8.0, 10.0), Vector3(0.5, 0, 1.0)], ["equipe", Vector3(1.6, 1.5, -0.2), Vector3(0.4, 0.8, -3.4)]] + ([["praia", Vector3(-14, 5.5, 2.0), Vector3(-2, 0, 14.0)], ["orla", Vector3(0, 14, -26), Vector3(0, 0, 12)], ["pesca", Vector3(3.0, 1.9, 8.0), Vector3(8, 0.9, 16)], ["letreiro", Vector3(20, 2.0, -50), Vector3(22, 1.4, -30)], ["trapiche", Vector3(25, 3.2, 7), Vector3(31, 0.4, 26)], ["costao", Vector3(-42, 2.6, 10), Vector3(-48, 0.2, 22)]] if "cidade" in args else []):
 		if args.size() > 2 and args[-1] != "cidade" and not f[0] in args[-1]:
@@ -184,6 +188,39 @@ func _copos(l: LojaQuiosque) -> void:
 	m.soltar()
 	await _esperar(0.4)
 	await _print("lavar_3")
+
+
+func _covo(l: LojaQuiosque) -> void:
+	var covo := l.get_node("LocaisPesca/beira/Covo") as Covo
+	var p := l.to_local(covo.global_position)
+	await _foto(l, "covo_terra", p + Vector3(1.6, 1.5, -2.2), p + Vector3(0.6, 0.4, 0.6))
+	Pesca.estado()["iscas"] = {"sardinha_corte": 9}
+	covo.tocar()
+	await _foto(l, "covo_agua", p + Vector3(1.6, 1.5, -2.2), p + Vector3(0.6, 0.4, 0.6))
+	Pesca.estado()["covos"] = {"beira": {"t": float(Jogo.dia) - 0.9, "isca": "sardinha_corte"}}
+	l.ui.visible = true
+	covo.tocar()
+	await _esperar(1.0)
+	await _print("covo_0")
+	var m: MiniCovo = covo.alvo.get_children().filter(func(n): return n is MiniCovo)[0]
+	(l._tela_aberta as TelaMini).palco.set_process(false)
+	m.apertado = true
+	m.ponta = Vector3(0.12, m.plano(), 0.6)
+	m._puxado = 4.2
+	m._balanco = 0.3
+	m._por_gaiola()
+	await _print("covo_1")
+	m._puxado = 5.0
+	m.andar(0.01)
+	for k in 90:
+		await get_tree().process_frame
+		m.andar(1.0 / 60.0)
+	m.ponta = Vector3(m._bichos[0]["no"].position.x, 0, m._bichos[0]["no"].position.z)
+	m.apertar()
+	m.ponta.x = 0.4
+	for k in 20:
+		m.andar(0.02)
+	await _print("covo_2")
 
 
 func _foto(l: Loja, nome: String, de: Vector3, ate: Vector3) -> void:

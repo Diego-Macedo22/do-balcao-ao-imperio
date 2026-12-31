@@ -8,7 +8,7 @@ const IDS := ["garrafa_cachaca", "barril_chope", "barril_mate", "tulipa", "chope
 	"milho_espeto_cru", "milho_espeto_pronto", "milho_espeto_queimado", "caranguejo", "caranguejo_pronto", "martelo_toc", "caneca_caldinho", "caldinho_cheio",
 	"abanador", "pincel_manteiga", "lixo_copo", "lixo_latinha", "lixo_embalagem", "lixo_canudos", "lixo_coco", "lixo_sabugo", "lixo_espeto", "lixo_guardanapo",
 	"lixeira_praia", "saco_praia", "pano_bancada", "marcas_brasa", "coleta_praia", "coleta_tampa", "escova_aco", "restos_bancada",
-	"escova_copo", "copo_prateleira", "copo_agua", "luva_papel"]
+	"escova_copo", "copo_prateleira", "copo_agua", "luva_papel", "covo", "covo_boia", "balde_caranguejo"]
 const VIDRO := Color(0.85, 0.95, 1.0, 0.28)
 
 static var _malhas := {}
@@ -156,6 +156,9 @@ static func _partes(id: String) -> Array:
 		"escova_copo": return _escova_copo()
 		"copo_prateleira": return [[cil(0.021, 0.018, 0.006, 10), Color(0.8, 0.93, 1.0, 0.85), Vector3(0, 0.003, 0)], [cil(0.018, 0.027, 0.1, 12), Color(0.82, 0.94, 1.0, 0.45), Vector3(0, 0.055, 0)], [rosca(0.0255, 0.0285, 12), Color(0.95, 1.0, 1.0, 0.9), Vector3(0, 0.105, 0)]]
 		"copo_agua": return [[cil(0.0185, 0.0245, 0.07, 12), Color(0.62, 0.85, 0.96, 0.6), Vector3(0, 0.041, 0)]] + _partes("copo_prateleira")
+		"covo": return _covo()
+		"covo_boia": return [[bola(0.09, 12, 7), Color("#FF7A59"), Vector3(0, 0.02, 0)], [cil(0.091, 0.091, 0.03, 14), Color("#FFF8EE"), Vector3(0, 0.02, 0)], [cil(0.012, 0.012, 0.22, 8), Color("#A9753F"), Vector3(0, 0.18, 0)], [caixa(0.12, 0.07, 0.006), Color("#FFC24B"), Vector3(0.065, 0.25, 0)]]
+		"balde_caranguejo": return [[cil(0.13, 0.17, 0.26, 18), Color("#2BA6A0"), Vector3(0, 0.13, 0)], [rosca(0.158, 0.182, 20), Color("#23918B"), Vector3(0, 0.26, 0)], [cil(0.152, 0.152, 0.01, 18), Color("#1B6F6B"), Vector3(0, 0.245, 0)], [cil(0.146, 0.152, 0.04, 18), Color("#FFC24B"), Vector3(0, 0.15, 0)]]
 		"luva_papel": return [[cil(0.0335, 0.0362, 0.075, 16), Color("#FFF8EE"), Vector3(0, 0.075, 0)], [cil(0.0349, 0.0356, 0.02, 16), Color("#2BA6A0"), Vector3(0, 0.082, 0)], [cil(0.0343, 0.0347, 0.012, 16), Color("#FF7A59"), Vector3(0, 0.06, 0)]]
 		"caneca_caldinho": return _caneca(false)
 		"caldinho_cheio": return _caneca(true)
@@ -302,6 +305,23 @@ static func _caranguejo(cor: Color, claro: Color) -> Array:
 		r.append([cil(0.0065, 0.001, 0.024, 8), claro, em(Vector3(l * 0.06, 0.036, 0.09), Vector3(-90, l * -14.0, 0))])
 		r.append([cil(0.0025, 0.0025, 0.016, 6), cor, Vector3(l * 0.014, 0.052, 0.03)])
 		r.append([bola(0.0055, 8, 5), Color("#2E2018"), Vector3(l * 0.014, 0.062, 0.03)])
+	return r
+
+
+## Gaiola de caranguejo: três aros, varetas, fundo de tela e o funil da entrada.
+static func _covo() -> Array:
+	var pau := Color("#C99A5B")
+	var r: Array = [[cil(0.2, 0.2, 0.012, 16), Color("#7A5230"), Vector3(0, 0.01, 0)]]
+	for y: float in [0.02, 0.17, 0.32]:
+		r.append([rosca(0.195, 0.215, 20), pau, Vector3(0, y, 0)])
+	for k in 12:
+		var a := k * TAU / 12.0
+		r.append([cil(0.006, 0.006, 0.31, 6), pau.darkened(0.12), Vector3(cos(a) * 0.205, 0.17, sin(a) * 0.205)])
+	for k in 4:
+		r.append([cil(0.005, 0.005, 0.4, 6), pau.darkened(0.12), em(Vector3(0, 0.32, 0), Vector3(90, k * 45.0, 0))])
+	r.append([rosca(0.05, 0.07, 14), Color("#FF7A59"), em(Vector3(0, 0.17, 0.2), Vector3(90, 0, 0))])
+	r.append([cil(0.05, 0.022, 0.09, 12), Color("#FFF1D6"), em(Vector3(0, 0.17, 0.155), Vector3(-90, 0, 0))])
+	r.append([rosca(0.03, 0.042, 12), Color("#E9D9A6"), em(Vector3(0, 0.36, 0), Vector3(90, 0, 0))])
 	return r
 
 

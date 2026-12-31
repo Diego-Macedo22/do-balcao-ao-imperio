@@ -16,7 +16,9 @@ O quiosque é um ramo como os outros (`Negocio.de("quiosque")`), com loja, save,
 | Letras MARAVELA | `src/quiosque/letreiro_cidade.gd` |
 | Vida na areia | `src/vida/vida_praia.gd` |
 | Pesca e peixe | `src/pesca/`, `fontes_dados/pesca.py` → `data/pesca.json` |
-| Drinks | `src/bebidas/drinks.gd` e `BEBIDAS.md` |
+| Drinks e copos | `src/bebidas/drinks.gd`, `src/quiosque/copos_praia.gd` e `BEBIDAS.md` |
+| Lixo na areia, lixeira, coleta, festa da praia limpa | `lixo_areia.gd`, `lixeira_praia.gd`, `coleta_praia.gd`, `praia_limpa.gd` em `src/quiosque/` |
+| Peças feitas no código (lixeira, covo, caranguejo) | `src/quiosque/modelos_praia.gd` |
 | Modelos 3D | `fontes_blender/estudio/praia.py` (Duet) e `fontes_blender/vida/banhistas.py` |
 | Ícones | `fontes_blender/estudio/pratos_icones.*`, a partir do próprio modelo |
 
@@ -24,7 +26,7 @@ Não rode os geradores à mão no JSON: mude o `.py` e rode de novo.
 
 ## Cardápio
 
-Nove petiscos e seis bebidas, todos na mesma `EstacaoChef` do restaurante, com passos próprios:
+Treze petiscos e doze bebidas (seis delas em par, com e sem álcool: ver `BEBIDAS.md`), todos na mesma `EstacaoChef` do restaurante, com passos próprios:
 
 | Petisco | Passos |
 |---|---|
@@ -37,14 +39,39 @@ Nove petiscos e seis bebidas, todos na mesma `EstacaoChef` do restaurante, com p
 | Espetinho de camarão | brasa, empratar |
 | Isca de peixe | fatiar, empanar, fritar, empratar |
 | Peixe frito inteiro | polvilhar, fritar, empratar |
+| Caldinho de peixe | fatiar, mexer, polvilhar |
+| Caranguejo toc-toc | abafar, martelar, empratar |
+| Milho na manteiga | brasa, pincelar |
+| Peixe na brasa | abanar, empratar |
 
-Minijogos novos em `src/minijogos/`: `descascar`, `brasa`, `coco`, `macerar`, `bater`, `camadas_copo`, `decorar` e `escamar`.
+Os minijogos do quiosque estão em `src/minijogos/` e explicados em `MINIJOGOS.md`.
 
 **Pôr um petisco novo:** uma chamada a mais em `fontes_dados/quiosque.py`, os textos nos três idiomas, o ícone, e rodar o gerador. Só precisa de código se o gesto for inédito.
 
 ## Equipe
 
-Cozinheiro, auxiliar, bartender, atendente, garçom e gerente, todos com roupa de praia (`praia_<cargo>_<f|m>.glb`). Só cozinheiro e atendente são essenciais; **gerente é opcional** e zelador não existe aqui. O auxiliar repõe, varre e **limpa o peixe** da caixa de gelo. O bartender fica no bar e só prepara drinks. Nível, prática e cursos são os mesmos do resto do jogo.
+Cozinheiro, auxiliar, bartender, atendente, garçom e gerente, todos com roupa de praia (`praia_<cargo>_<f|m>.glb`). Só cozinheiro e atendente são essenciais; **gerente é opcional** e zelador não existe aqui. O auxiliar repõe, varre e **limpa o peixe** da caixa de gelo. O bartender fica no bar, só prepara drinks e lava os copos quando está sem pedido. O garçom leva o pedido até a cadeira, na areia. O auxiliar também lava a louça, cata lixo e passa pano nas bancadas. Nível, prática e cursos são os mesmos do resto do jogo.
+
+## Fregueses
+
+Só banhista vira freguês do quiosque (`FreguesesDaRua`), e todos vêm de roupa de praia (`NegocioQuiosque.modelo_do_fregues`). Os fixos da cidade trocam de roupa: o modelo de praia de cada um é `modelo_praia` em `data/clientes_fixos.json`.
+
+## Limpeza: dentro e fora
+
+São duas coisas separadas, e a de fora nunca aparece dentro (`LojaQuiosque.dentro`).
+
+| | Dentro (o tablado) | Fora (a areia) |
+|---|---|---|
+| O que suja | mancha no piso, bancada engordurada | lixo do freguês: descartável, coco, espetinho |
+| Como limpa | vassoura; pano na bancada (minijogo) | catar e jogar na lixeira de praia, de perto ou de longe (cesta) |
+| E depois | - | lixeira cheia (12) vira saco, que vai pra coleta |
+| Quem ajuda | auxiliar | auxiliar |
+
+De manhã a maré deixa algum lixo. Catou tudo: festa da praia limpa. Lixo na areia pesa metade de uma sujeira na cozinha.
+
+## Fornecedores
+
+O computador abre a Feira Express com os ingredientes do quiosque. A caixa vem no caminhão, é arremessada e fica no chão até alguém buscar; dali vai pra geladeira, e o auxiliar enche os potes. Peixe e caranguejo também vêm do mar, de graça.
 
 ## Pesca
 
@@ -55,6 +82,7 @@ Caminho do peixe: fisgar → caixa de gelo (dura 2 dias) → mesa de limpeza (mi
 - **Lugares:** beira do mar (nível 1), trapiche (5), costão (8).
 - **Dez varas** em `data/pesca.json`: alcance (quais peixes chegam a morder), `pressa` (espera menor), `faro` (peixe melhor), `controle` (faixa verde maior), `forca` (peso que aguenta) e `dura` (usos até consertar). O alcance e a força seguem o que se diz de varas reais: comprimento dá distância, potência dá peso.
 - **Cinco iscas**, cada uma atrai espécies diferentes; **dez espécies** com peso, preço por quilo, lugar e distância.
+- **Covo** (armadilha de caranguejo): um em cada lugar, a partir do nível 3 na beira, 5 no trapiche e 8 no costão. Arma com isca, espera cerca de um terço de dia (a boia marca o lugar) e puxa no minijogo: a corda com calma, depois os grandes no balde e os filhotes de volta pro mar. O que fica no balde vai pra cozinha **fresco**. Números em `data/pesca.json` → `covo`; código em `src/pesca/covo.gd`.
 - O mar está em y = -0,10 e a areia encontra a água em z ≈ -94,7 (coordenadas da cidade). Quem mexer nos pontos de pesca tem de deixar a boia passar dessa linha.
 
 **Pesca em rio:** avaliada e adiada. A cidade não tem rio; faria falta o relevo, a margem andável e peixes próprios. O sistema já aceita: um item novo em `locais` e as espécies com esse lugar em `locais`.
@@ -80,5 +108,6 @@ No computador do quiosque: Móveis → Reforma → Ampliar. Usa as mesmas `ampli
 
 ```
 godot --headless res://tests/teste_quiosque.tscn             # 13 provas; `-- _pesca` roda uma
-xvfb-run -a godot --rendering-method gl_compatibility res://tests/prints_quiosque.tscn -- <pasta> [cidade] [minis] [cenas]
+godot --headless res://tests/teste_quiosque_completo.tscn    # 14 provas de ponta a ponta, com um dia inteiro da equipe
+xvfb-run -a godot --rendering-method gl_compatibility res://tests/prints_quiosque.tscn -- <pasta> [cidade] [maior] [minis] [areia] [copos] [covo] [cenas]
 ```

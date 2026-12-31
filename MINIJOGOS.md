@@ -50,6 +50,24 @@ Prática: cada serviço tem 0 a 4 estrelas (2, 5, 10 e 18 vezes). Estrela paga m
 abrir a massa (puxar a beirada até o anel) → espalhar o molho → jogar o queijo → coberturas (a faquinha pica sozinha) → pá → forno →
 orégano → cortar em 4, 6, 8 ou 12 → levar na pá até o suporte. Cada gesto dá nota como a mira dos lanches. "Servir direto" pula o último.
 
+## Quiosque
+
+| Minijogo | Gesto | Onde aparece |
+|---|---|---|
+| descascar, brasa, regar, empanar | puxar, virar na hora, regar, passar na farinha | petiscos |
+| coco, macerar, bater, camadas_copo, decorar | cortar, socar, sacudir, encher devagar, enfeitar | drinks |
+| dosar | segurar pra virar a garrafa e soltar um pouco antes da linha | coquetéis e pares |
+| chope | encher com o copo deitado e endireitar no fim, com dois dedos de espuma | chope e mate na pressão |
+| pincelar | ir de ponta a ponta no milho que gira, sem parar no lugar | milho na manteiga |
+| martelar | bater na hora em que a argola encosta na pata; o ritmo aperta | caranguejo toc-toc |
+| abanar | vai e vem com o abanador, sem deixar esfriar nem virar labareda, e virar o peixe | peixe na brasa |
+| escamar | raspar contra a escama | peixe da pesca |
+| limpar_bancada | empurrar o farelo até a pazinha e esfregar o que grudou; na brasa, escovar no sentido da grelha | cozinha e bar |
+| lavar_copos | escova, torneira e escorredor, um arrasto por copo | pia |
+| covo | puxar a corda em braçadas, separar grande de filhote | armadilha de caranguejo |
+
+Servem com dedo, mouse e teclado.
+
 ## Próximos bons candidatos
 
 1. **Papelaria e presentes**: `traco` (laço), `dobra` (papel), `separar`. Custo baixo: só dados e modelos.

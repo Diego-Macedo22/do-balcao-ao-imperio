@@ -55,6 +55,7 @@ func _pescar() -> void:
 	var ids := ch.keys()
 	ids.sort_custom(func(a, b): return ch[a] > ch[b])
 	_corpo.add_child(AppKit.paragrafo(Dados.t("pesca_morde", {"l": ", ".join(ids.slice(0, 5).map(func(e): return Dados.t("peixe_" + e).to_lower()))}), 19, Tema.fraco(0.85)))
+	_corpo.add_child(AppKit.paragrafo(Dados.t("covo_estado_" + Covo.situacao(local)), 17, Tema.fraco(0.75)))
 	var motivo := Pesca.motivo(local)
 	var b := AppKit.botao(_corpo, Dados.t("pesca_comecar"), _comecar, Tema.SUCESSO.darkened(0.15), Vector2(0, 64), 26)
 	b.name = "Pescar"

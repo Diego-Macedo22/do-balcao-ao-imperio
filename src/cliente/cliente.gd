@@ -92,7 +92,7 @@ func preparar(p_loja: Node, p_numero: int, p_tipo: String, p_pedido: Pedido, rng
 	forma.position.y = 0.85
 	add_child(forma)
 	var cor := Color(str(CORES[rng.randi() % CORES.size()]))
-	_modelo_id = _sortear_modelo(rng)
+	_modelo_id = Negocio.atual().modelo_do_fregues(_sortear_modelo(rng), fixo)
 	_voz = ["grave", "medio", "agudo"][absi(hash(_modelo_id)) % 3]
 	_tom = rng.randf_range(0.92, 1.1)
 	_corpo = Visuais.modelo("personagem", _modelo_id, "", Vector3(0.6, 1.6, 0.6), {"forma": "capsula", "cor": cor})

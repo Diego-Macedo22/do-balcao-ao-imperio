@@ -18,6 +18,16 @@ func visual_do_cliente(_tipo: String) -> String:
 	return "praia"
 
 
+## Freguês conhecido e turma vêm com a roupa deles; na praia, quem é parecido com eles já está de sunga ou maiô.
+func modelo_do_fregues(modelo: String, fixo: Dictionary) -> String:
+	if modelo.begins_with("cliente_praia") or fixo.has("familia"):
+		return modelo
+	if fixo.has("modelo_praia"):
+		return str(fixo["modelo_praia"])
+	var praia := Cliente.modelos_do_tipo("praia")
+	return praia[absi(hash(modelo)) % praia.size()]
+
+
 func cargos_do_salao() -> Array:
 	return ["cozinheiro", "bartender", "atendente", "garcom"]
 

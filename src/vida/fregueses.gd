@@ -65,6 +65,8 @@ func modelo_de(c: Cliente) -> String:
 	for p in vida.povo.gente:
 		if p.estado != Pessoa.ANDA or p.pas != passeio or p.lider != null or not p.grupo.is_empty() or p.crianca:
 			continue
+		if c.loja is LojaQuiosque and not p.banhista:
+			continue  # no quiosque só senta quem já está de roupa de praia
 		var d := absf(p.s - s_porta)
 		if d < menor:
 			menor = d

@@ -4,7 +4,7 @@ extends "res://tests/caso.gd"
 
 
 func provas() -> Array:
-	return [_dentro_e_fora, _catar_e_jogar, _cesta_de_longe, _saco, _bancada, _auxiliar, _copos, _lavar_copos, _maquina, _agua, _dia_inteiro]
+	return [_dentro_e_fora, _catar_e_jogar, _cesta_de_longe, _saco, _bancada, _auxiliar, _copos, _lavar_copos, _maquina, _agua, _praia_de_verdade, _do_mar_ao_prato, _fornecedor, _dia_inteiro]
 
 
 func _quiosque(nivel := 8) -> LojaQuiosque:
@@ -375,6 +375,142 @@ func _maquina() -> void:
 	checar(com > 8, "o freguês pede refrigerante junto (%d de 60)" % com)
 
 
+## Todo mundo de praia (freguês e equipe), cadeira virada pro mar, garçom que leva até o guarda-sol.
+func _praia_de_verdade() -> void:
+	var l := await _quiosque(12)
+	_contratar(l, ["cozinheiro", "bartender", "garcom", "atendente", "auxiliar", "gerente"])
+	var farda := {}
+	for f in l.funcionarios_nos:
+		var m := Negocio.atual().modelo_da_equipe(str(f.dados["funcao"]), str(f.dados.get("sexo", "")))
+		farda[f.dados["funcao"]] = m if ResourceLoader.exists(Visuais.caminho("personagem", m)) else "FALTA"
+	checar(farda.size() == 6 and farda.values().all(func(m): return str(m).begins_with("praia_")), "equipe de uniforme de praia: %s" % [farda])
+	l.abrir_loja()
+	var outros := {}
+	for k in 80:
+		l._novo_cliente()
+		for c in l.clientes:
+			if is_instance_valid(c) and not c._modelo_id.begins_with("cliente_praia"):
+				outros["%s/%s/%s" % [c.tipo, c._modelo_id, c.fixo.get("id", "")]] = true
+		for c in l.clientes.duplicate():
+			if is_instance_valid(c):
+				l.esperando.erase(c)
+				l.clientes.erase(c)
+				c.free()
+		l.recepcao.set_process(false)
+	checar(outros.is_empty(), "freguês de roupa de praia (fora disso: %s)" % [outros.keys()])
+	var lugares := l.lugares_livres()
+	checar(lugares.size() >= 6 and lugares.all(func(x): return (x["obj"] as Node3D).global_basis.z.z > 0.2), "%d cadeiras, todas viradas pro mar" % lugares.size())
+	checar(lugares.all(func(x): return l.pecas.any(func(o): return is_instance_valid(o) and str(o.id_peca).begins_with("guarda_sol") and o.global_position.distance_to(x["pos"]) < 2.2)), "e debaixo de um guarda-sol")
+
+
+## Peixe e caranguejo do mar ao prato: pescou, limpou, guardou, cozinhou fresco. E o covo, jogado com calma e com pressa.
+func _do_mar_ao_prato() -> void:
+	var l := await _quiosque(12)
+	Jogo.xp = Jogo.xp_do_nivel(12)
+	Jogo.estoque_estacao["peixe_inteiro"] = 0
+	Pesca.guardar({"e": "tainha", "kg": 2.0})
+	var r := Pesca.limpar(0, "perfeito")
+	checar(r[0] == "peixe_inteiro" and int(Jogo.estoque_estacao["peixe_inteiro"]) == int(r[1]), "tainha limpa vira %d peixes na cozinha" % int(r[1]))
+	l.colocar_peca({"id": "brasa_praia", "pos": [3.0, 0, -1.6]})
+	var br: EstacaoChef = l.estacoes["brasa_praia"]
+	checar(br.comecar("peixe_brasa"), "vai pra brasa")
+	while br.passo_atual() != "":
+		br.passar("perfeito")
+	for i in PratosChef.ingredientes("peixe_brasa"):
+		if not br.montagem.has(i):
+			br.por(i)
+	var prato := br.servir()
+	checar(prato.get("fresco", false) and float(prato["gorjeta_mult"]) >= 1.2, "e sai fresco, com gorjeta melhor")
+	# covo
+	var covo := l.get_node("LocaisPesca/beira/Covo") as Covo
+	Pesca.estado()["iscas"] = {"massinha": 1, "camaraozinho": 3}
+	checar(covo.texto() == Dados.t("covo_armar", {"i": Dados.t("isca_camaraozinho").to_lower()}), "o covo escolhe a melhor isca que dá")
+	covo.tocar()
+	checar(Covo.situacao("beira") == "agua" and Pesca.iscas("camaraozinho") == 1 and covo._boia.visible and not covo._no.visible, "armado: só a boia na água")
+	checar(covo.texto().begins_with("!"), "cedo demais não puxa")
+	Jogo.dia += 1
+	covo._atualizar()
+	checar(Covo.situacao("beira") == "pronto", "no outro dia está pronto")
+	Jogo.estoque_estacao["caranguejo"] = 0
+	covo.tocar()
+	await esperar(0.4)
+	checar(l.tem_tela_aberta(), "abre o minijogo")
+	l.fechar_tela()
+	checar(Covo.situacao("beira") == "pronto", "desistiu: ele continua na água")
+	for pressa: bool in [false, true]:
+		var m := MiniCovo.new()
+		m.movel = covo.alvo
+		m.local = "beira"
+		covo.alvo.add_child(m)
+		m.comecar()
+		var grandes := m._itens.count(true)
+		var t := 0.0
+		while m._fase == "puxar" and t < 60.0:
+			for k in 24:  # uma braçada
+				m.apertado = true
+				m.ponta.z = 1.0 - k * (0.13 if pressa else 0.02)
+				m.andar(0.02)
+				t += 0.02
+			m.apertado = false
+			m.andar(0.02)
+		checar(m._fase == "escolher" and (m._cairam > 0) == (pressa and grandes > 1), "%s: %d de %d caíram (%.0f s)" % ["com pressa" if pressa else "com calma", m._cairam, grandes, t])
+		for k in 60:
+			m.andar(0.02)
+		while not m._bichos.is_empty():
+			var b: Dictionary = m._bichos[0]
+			m.ponta = Vector3(b["no"].position.x, m.plano(), b["no"].position.z)
+			m.apertar()
+			m.ponta = Vector3(0.7 if b["grande"] or pressa else -0.7, m.plano(), 0.75)
+			for k in 30:
+				m.andar(0.02)
+			m.soltar()
+		if not pressa:
+			checar(m._erros == 0 and int(Jogo.estoque_estacao["caranguejo"]) == grandes and Covo.situacao("beira") == "vazio", "%d caranguejos na cozinha" % grandes)
+			Covo.armar("beira")
+			Pesca.estado()["covos"] = {"beira": {"t": float(Jogo.dia) - 1.0, "isca": "camaraozinho"}}
+		else:
+			checar(m._erros > 0 and m.terminou, "filhote no balde conta erro e volta pro mar")
+		m.queue_free()
+	checar(int(Pesca.estado()["fresco"]["caranguejo"]) > 0, "caranguejo do covo é fresco")
+	Jogo.salvar()
+	checar(Jogo.carregar() and Covo.situacao("beira") == "vazio", "o save lembra do covo")
+
+
+## Compra de verdade: o app do computador, o caminhão na avenida, a caixa na mão, a geladeira e o auxiliar enchendo o pote.
+func _fornecedor() -> void:
+	var l := await _quiosque(12)
+	var j := l.jogador
+	Jogo.dinheiro = 2000.0
+	l.abrir_computador("estoque")
+	var pc := l._tela_aberta as TelaComputador
+	await esperar(0.3)
+	checar(pc != null and l.tem_tela_aberta(), "o computador abre na feira do quiosque")
+	for ing: String in ["alho", "limao", "copo"]:
+		var antes := Jogo.dinheiro
+		var tinha := int(Jogo.estoque_reserva.get(ing, 0))
+		pc._comprar_ingrediente(ing)
+		checar(is_equal_approx(Jogo.dinheiro, antes - Projetos.custo_caixa(ing)) and int(Jogo.estoque_reserva.get(ing, 0)) == tinha, "%s: pagou e ainda não chegou" % ing)
+	l.fechar_tela()
+	Engine.time_scale = 6.0
+	var chegou := await ate(func(): return l.entregas.caixas.size() == 3, 40.0)
+	Engine.time_scale = 1.0
+	checar(chegou, "o caminhão trouxe as três caixas (%d)" % l.entregas.caixas.size())
+	await esperar(1.0)
+	checar(l.entregas.caixas.all(func(c): return c.global_position.y > -0.5), "e nenhuma sumiu na areia")
+	for c in l.entregas.caixas.duplicate():
+		c.interagir(j)
+	checar(j.segura("caixa") and j.caixas().size() == 3, "empilhou as três nos braços")
+	var gel: Geladeira = l.pecas.filter(func(o): return is_instance_valid(o) and o is Geladeira)[0]
+	gel.interagir(j)
+	checar(j.mao_vazia() and ["alho", "limao", "copo"].all(func(i): return int(Jogo.estoque_reserva.get(i, 0)) >= 1), "guardou tudo na geladeira")
+	Jogo.estoque_estacao["alho"] = 1
+	_contratar(l, ["auxiliar"])
+	Engine.time_scale = 6.0
+	var encheu := await ate(func(): return int(Jogo.estoque_estacao["alho"]) > 5, 30.0)
+	Engine.time_scale = 1.0
+	checar(encheu, "e o auxiliar encheu o pote (%d)" % int(Jogo.estoque_estacao["alho"]))
+
+
 func _dia_inteiro() -> void:
 	var l := await _quiosque(12)
 	_contratar(l, ["cozinheiro", "bartender", "garcom", "atendente", "auxiliar"])
@@ -388,6 +524,9 @@ func _dia_inteiro() -> void:
 	var com := 0
 	var sem := 0
 	var vistos := {}
+	var na_sombra := 0
+	var do_garcom := {}
+	var do_bar := {}
 	Engine.time_scale = 6.0
 	var t := 0.0
 	while t < 420.0 and Jogo.fase == "aberta":
@@ -399,25 +538,41 @@ func _dia_inteiro() -> void:
 		for i in Dados.ramo("quiosque")["ingredientes"]:
 			if int(Jogo.estoque_estacao.get(i, 0)) < 4:
 				Jogo.estoque_estacao[i] = 20
+		for f in l.funcionarios_nos:
+			if not is_instance_valid(f):
+				continue
+			if str(f.dados["funcao"]) == "garcom" and f.estado == "levando" and is_instance_valid(f.cliente) and f.cliente.sentado:
+				do_garcom[f.cliente.numero] = true
+			elif str(f.dados["funcao"]) == "bartender" and is_instance_valid(f.cliente) and f.cliente.pedido != null and f.estado == "preparando":
+				do_bar[f.cliente.pedido.receita] = bool(Dados.ramo("quiosque")["cardapio"].get(f.cliente.pedido.receita, {}).get("drink", false))
 		for c in l.clientes:
 			if is_instance_valid(c) and c.pedido != null and not vistos.has(c.get_instance_id()) and c.estado == "comendo":
 				vistos[c.get_instance_id()] = true
+				na_sombra += int(c.sentado and l.pecas.any(func(o): return is_instance_valid(o) and str(o.id_peca).begins_with("guarda_sol") and o.global_position.distance_to(c.global_position) < 2.2))
 				if Bebidas.receita_com_alcool(c.pedido.receita):
 					com += 1
 					if c.crianca:
 						com += 1000
 				elif PratosChef.estacao_da_receita(c.pedido.receita) == "bar_praia":
 					sem += 1
-		if t > 210.0 and Bebidas.alcool_liberado():  # no meio do dia a opção é desligada
+		if com == 0:  # o sorteio pode não trazer nenhum: quem acaba de entrar, adulto, pede caipirinha
+			for c in l.clientes:
+				if is_instance_valid(c) and c.estado == "entrando" and c.numero == 0 and not c.crianca and c.pedido != null and not Bebidas.receita_com_alcool(c.pedido.receita):
+					c.pedido.receita = "caipirinha"
+					break
+		if (t > 210.0 and com > 0 or t > 360.0) and Bebidas.alcool_liberado():  # no meio do dia a opção é desligada
 			Acesso.definir("alcool", false, false)
-			com = com if com > 0 else -1
 	Engine.time_scale = 1.0
 	print("     servidos=%d com álcool=%d sem=%d lixo=%d sujeira=%d catados=%d sacos=%d caixa=%+.0f" % [vistos.size(), com, sem, lixo_visto, l.sujeiras.size(),
 		int(Jogo.contadores.get("praias_limpas", 0)), l.areia.coleta._sacos.size(), Jogo.dinheiro - antes])
 	checar(fora == 0, "o dia inteiro sem mancha na areia nem lixo na cozinha (%d quadros)" % fora)
 	checar(lixo_visto > 0, "os fregueses deixaram lixo")
 	checar(vistos.size() >= 8 and Jogo.dinheiro > antes, "a equipe serviu (%d)" % vistos.size())
+	checar(na_sombra >= 4, "de frente pro mar, debaixo do guarda-sol (%d)" % na_sombra)
+	checar(do_garcom.size() >= 4, "o garçom levou até a cadeira (%d)" % do_garcom.size())
+	checar(do_bar.size() >= 2 and not do_bar.values().has(false), "o bartender preparou os drinks %s" % [do_bar.keys()])
 	checar(com > 0 and com < 1000, "saiu bebida com álcool, nunca pra criança (%d)" % com)
+	Acesso.definir("alcool", false, false)  # se a loja fechou antes
 	checar(not l.clientes.any(func(c): return is_instance_valid(c) and c.pedido != null and Bebidas.receita_com_alcool(c.pedido.receita)), "desligada a opção, ninguém mais pede")
 	Acesso.definir("alcool", true, false)
 	Jogo.salvar()

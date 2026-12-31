@@ -71,6 +71,10 @@ func _ponto(no: Node3D, id: String, l: Dictionary) -> void:
 	PontoToque.criar(placa, Vector3(1.1, 1.7, 0.6), Vector3(0, 0.85, 0),
 		func(): return Dados.t("acao_pescar", {"l": Dados.t("local_" + id)}),
 		func(_j: Jogador): loja.abrir_tela(TelaPesca.nova(id, alvo)))
+	var covo := Covo.new()
+	covo.position = onde + (Vector3(-1.7, 0, -0.5) if id == "beira" else Vector3(-0.85, 0, -0.9))
+	no.add_child(covo)
+	covo.montar(loja, id, alvo)
 	for g in no.find_children("*", "GeometryInstance3D", true, false):
 		(g as GeometryInstance3D).visibility_range_end = VISTA
 

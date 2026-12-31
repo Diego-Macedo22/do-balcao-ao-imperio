@@ -367,6 +367,37 @@
    "modelo": "costao_pedras"
   }
  },
+ "covo": {
+  "espera": 0.3,
+  "dura": 2.0,
+  "gasta": 2,
+  "niveis": {
+   "beira": 3,
+   "trapiche": 5,
+   "costao": 8
+  },
+  "bonus": {
+   "costao": 1
+  },
+  "iscas": {
+   "massinha": [
+    1,
+    2
+   ],
+   "minhoca": [
+    1,
+    3
+   ],
+   "camaraozinho": [
+    2,
+    4
+   ],
+   "sardinha_corte": [
+    3,
+    5
+   ]
+  }
+ },
  "gelo": {
   "base": 4,
   "por_caixa": 12,
@@ -386,6 +417,10 @@
   "limpar_peixe": {
    "cat": "producao",
    "xp": 5
+  },
+  "covo": {
+   "cat": "mundo",
+   "xp": 8
   }
  }
 }
