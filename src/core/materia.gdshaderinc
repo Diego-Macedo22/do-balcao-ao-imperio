@@ -47,7 +47,7 @@ float materia(int m, vec3 p, vec3 n, int eixo, float luz_do_desenho, float de_fr
 	vec2 uv = plano_da_face(p, n, eixo);
 	vec2 escala = vec2(1.0);
 	if (m == M_MADEIRA) escala = vec2(2.6, 0.85);
-	else if (m == M_METAL) escala = vec2(3.4, 0.30);
+	else if (m == M_METAL) escala = vec2(15.0, 0.55);  // risco fino: largo, o inox parecia tábua cinza
 	else if (m == M_TECIDO) escala = vec2(2.6);
 	else if (m == M_PEDRA) escala = vec2(1.15);
 	else if (m == M_PALHA) escala = vec2(2.3, 1.1);
@@ -63,9 +63,9 @@ float materia(int m, vec3 p, vec3 n, int eixo, float luz_do_desenho, float de_fr
 		rug = clamp(rug - 0.10 - t.g * 0.30 + t.b * 0.12 + (m == M_PALHA ? 0.3 : 0.0), 0.2, 1.0);
 		h = t.g * (m == M_PALHA ? 0.006 : 0.0022);
 	} else if (m == M_METAL) {
-		cor *= 1.0 + t.g * 0.16 + t.b * 0.10;
-		rug = clamp(rug + t.g * 0.22 + t.b * 0.20, 0.16, 1.0);
-		h = t.g * 0.0006;
+		cor *= 1.0 + t.g * 0.07;
+		rug = clamp(rug - 0.08 + t.g * 0.14, 0.16, 1.0);
+		h = t.g * 0.00015;
 	} else if (m == M_TECIDO) {
 		cor *= 1.0 + t.a * 0.34 + t.b * 0.14;
 		rug = 0.94;

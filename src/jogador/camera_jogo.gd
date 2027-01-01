@@ -166,7 +166,7 @@ func forro_visivel() -> bool:
 
 func _ponto_do_foco() -> Vector3:
 	if jogador.moto != null:  # na moto o assunto é a rua: olha um pouco à frente
-		return jogador.global_position + Vector3(0, lerpf(0.7, 1.05, _na_moto), 0) - jogador.global_basis.z * _rapidez() * 1.6
+		return jogador.global_position + Vector3(0, lerpf(0.7, 1.05, _na_moto) + jogador.moto.alto_do_foco() * _na_moto, 0) - jogador.global_basis.z * _rapidez() * 1.6
 	return jogador.global_position + Vector3(0, 0.7, 0)
 
 
@@ -207,7 +207,7 @@ func _seguir_moto(delta: float) -> void:
 		_giro_livre = lerpf(_giro_livre, 0.0, 1.0 - exp(-1.8 * delta))
 	var firme := 1.6 if modo == CIMA else 3.4
 	giro = lerp_angle(giro, jogador.rotation.y + _giro_livre, 1.0 - exp(-firme * delta))
-	var quer := lerpf(ESTRADA["perto"], ESTRADA["longe"], smoothstep(0.0, 1.0, _rapidez()))
+	var quer := lerpf(ESTRADA["perto"], ESTRADA["longe"], smoothstep(0.0, 1.0, _rapidez())) * m.recuo_da_camera()
 	if modo == INCLINADA:
 		var b := Basis.from_euler(Vector3(-deg_to_rad(ESTRADA["angulo"]), giro, 0))
 		var q := PhysicsRayQueryParameters3D.create(_foco, _foco + b.z * (quer + 0.4), 1)
@@ -232,6 +232,9 @@ func desceu_da_moto(de: Transform3D) -> void:
 		var p := PosePiloto.do_corpo(_corpo)
 		if p != null:
 			p.ligada = false
+		var av := _corpo.find_child("Avental", true, false) as Node3D
+		if av != null:
+			av.visible = not Jogo.aparencia.get("avental_fora", false)
 	giro = jogador.rotation.y if modo == INCLINADA else giro
 
 

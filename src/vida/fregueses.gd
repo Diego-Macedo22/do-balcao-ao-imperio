@@ -62,7 +62,10 @@ func modelo_de(c: Cliente) -> String:
 		return ""
 	var melhor: Pessoa = null
 	var menor := 34.0
+	var la_dentro := vida.loja.clientes.map(func(x) -> String: return x.modelo_id() if is_instance_valid(x) and x is Cliente and x != c else "")
 	for p in vida.povo.gente:
+		if p.modelo in la_dentro:
+			continue  # dois iguais na mesma loja parecem clones
 		if p.estado != Pessoa.ANDA or p.pas != passeio or p.lider != null or not p.grupo.is_empty() or p.crianca:
 			continue
 		if c.loja is LojaQuiosque and not p.banhista:

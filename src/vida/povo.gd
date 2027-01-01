@@ -90,10 +90,27 @@ func _nascer(raio: float, primeira: bool) -> void:
 		f.giro = p.giro
 
 
+## Quem menos se vê na rua agora (empate: no sorteio). Sorteando solto saíam seis iguais andando juntos.
+func _menos_visto(elenco: Array) -> String:
+	var quantos := {}
+	for p in gente:
+		quantos[p.modelo] = int(quantos.get(p.modelo, 0)) + 1
+	var melhores: Array = []
+	var menos := 1 << 30
+	for id: String in elenco:
+		var n := int(quantos.get(id, 0))
+		if n < menos:
+			menos = n
+			melhores.clear()
+		if n == menos:
+			melhores.append(id)
+	return str(melhores[_rng.randi() % melhores.size()])
+
+
 func nova(modelo := "", crianca := false, praia := false) -> Pessoa:
 	var p := Pessoa.new()
 	var elenco := _criancas if crianca else (_banhistas if praia else _modelos)
-	p.modelo = modelo if modelo != "" else str(elenco[_rng.randi() % elenco.size()])
+	p.modelo = modelo if modelo != "" else _menos_visto(elenco)
 	p.crianca = MalhasVida.crianca(p.modelo)
 	p.banhista = praia or MalhasVida.gente.get(p.modelo, {}).get("praia", false)
 	p.linha = int(MalhasVida.linha.get(p.modelo, 0))
