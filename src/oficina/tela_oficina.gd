@@ -16,7 +16,8 @@ var _barra: HFlowContainer
 var _n_op := -1
 var _neg: PechinchaUsado
 var _oferta := 0.0
-var _resposta := ""
+var _conversa: Array = []  # a pechincha até aqui: ["ele"|"eu", fala]
+var _pista := ""  # o que o jeito dele entrega
 var _usado: Dictionary = {}  # restaurando este
 
 
@@ -481,50 +482,18 @@ func _estado_do_usado() -> Array:
 func _negociar() -> void:
 	var s := Servicos.servico(trabalho["id"])
 	var est := _estado_do_usado()
-	_neg = PechinchaUsado.nova(float(s.get("vale", 100)), est[0], est[1], loja._rng)
-	_oferta = snappedf(_neg.pede * 0.6, 5.0)
-	_resposta = Dados.t("of_neg_pede", {"v": Dados.reais(_neg.pede)})
-	_tela_negocio()
+	# um em cada tantos é uma peça rara, e nem todo dono sabe disso
+	var raro: bool = trabalho.get("raro", loja._rng.randf() < float(s.get("raro", 0.12)))
+	BalcaoCompra.abrir(self, PechinchaUsado.nova(float(s.get("vale", 100)), est[0], est[1], loja._rng, PechinchaUsado.CONHECE[Servicos.nota(trabalho)], raro))
 
 
-func _tela_negocio() -> void:
-	_painel(true)
-	limpar_conteudo()
-	titulo.text = Dados.t("of_neg_titulo")
-	var c := AppKit.cartao(conteudo)
-	c.add_child(AppKit.paragrafo("“%s”" % _resposta, 24, Tema.DESTAQUE))
-	c.add_child(AppKit.rot("%s   %s" % [Dados.t("of_neg_jeito_" + _neg.jeito), "❤".repeat(maxi(_neg.paciencia, 0))], 18, Tema.fraco(0.8)))
-	var a := AppKit.cartao(conteudo, Color("#DCEBF7"))
+## O que o exame mostrou, no cartão azul da pechincha.
+func _por_laudo(a: Control) -> void:
 	for i in trabalho["passos"].size():
-		AppKit.par(a, Dados.t("mini_of_" + str(trabalho["passos"][i][0])), _laudo(trabalho["passos"][i]), Tema.TEXTO, 18)
+		AppKit.par(a, Dados.t("mini_of_" + str(trabalho["passos"][i][0])), _laudo(trabalho["passos"][i]), Tema.TEXTO, 17)
 	# quem examinou bem sabe quanto vale; quem passou batido vê uma faixa larga
 	var folga: float = {"perfeito": 0.05, "bom": 0.16, "torto": 0.32}[Servicos.nota(trabalho)]
-	AppKit.par(a, Dados.t("of_neg_vale"), "R$ %s a %s" % [Dados.reais(roundf(_neg.vale * (1.0 - folga))), Dados.reais(roundf(_neg.vale * (1.0 + folga)))], AppKit.VERDE, 20)
-	if _neg.fechou or _neg.foi_embora:
-		AppKit.botao(conteudo, Dados.t("fechar"), fechar, Tema.SUCESSO, Vector2(300, 66), 22).name = "Pronto"
-		return
-	var h := AppKit.linha(conteudo, 10)
-	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	for d in [-25.0, -5.0, 0.0, 5.0, 25.0]:
-		if d == 0.0:
-			var l := AppKit.rot("R$ " + Dados.reais(_oferta), 32, Tema.DESTAQUE)
-			l.custom_minimum_size.x = 200
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			h.add_child(l)
-		else:
-			AppKit.botao(h, "%+d" % int(d), func():
-				_oferta = clampf(_oferta + d, 5.0, _neg.pede)
-				_tela_negocio(), Tema.CREME, Vector2(92, 62), 24)
-	var h2 := AppKit.linha(conteudo, 10)
-	AppKit.botao(h2, Dados.t("of_neg_oferecer"), _oferecer, Tema.SUCESSO, Vector2(230, 66), 22).name = "Oferecer"
-	var b := AppKit.botao(h2, Dados.t("of_neg_defeito", {"n": _neg.argumentos}), func():
-		_neg.mostrar_defeito()
-		_oferta = minf(_oferta, _neg.pede)
-		_resposta = Dados.t("of_neg_viu", {"v": Dados.reais(_neg.pede)})
-		_tela_negocio(), Tema.DESTAQUE, Vector2(280, 66), 19)
-	b.name = "Defeito"
-	b.disabled = _neg.argumentos <= 0
-	AppKit.botao(h2, Dados.t("of_neg_nao"), func(): _fim_negocio(false), Tema.CREME, Vector2(220, 66), 19).name = "Recusar"
+	AppKit.par(a, Dados.t("of_neg_vale"), "R$ %s a %s" % [Dados.reais(roundf(_neg.vale * (1.0 - folga))), Dados.reais(roundf(_neg.vale * (1.0 + folga)))], AppKit.VERDE, 19)
 
 
 func _laudo(p: Array) -> String:
@@ -540,15 +509,18 @@ func _oferecer() -> void:
 	if Jogo.dinheiro < _oferta:
 		Eventos.avisar(Dados.t("sem_dinheiro"), "ruim")
 		return
+	_conversa.append(["eu", Dados.t("pz_ofereco_%d" % (1 + loja._rng.randi() % 3), {"v": Dados.reais(_oferta)})])
 	var r := _neg.oferecer(_oferta)
-	_resposta = Dados.t("of_neg_" + r, {"v": Dados.reais(_neg.pede)})
 	if r == "aceitou":
+		_conversa.append(["ele", BalcaoCompra.fala(r, _neg, loja._rng)])
 		_fim_negocio(true)
-	elif r == "embora":
+		return
+	if r == "embora":
 		_fim_negocio(false)
-	else:
-		Visuais.tocar("resmungo_bravo" if r == "ofendido" else "resmungo_medio", -6.0)
-	_tela_negocio()
+		return
+	_conversa.append(["ele", BalcaoCompra.fala(r, _neg, loja._rng)])
+	Visuais.tocar("resmungo_bravo" if r == "ofendido" else "resmungo_medio", -6.0)
+	BalcaoCompra.desenhar(self)
 
 
 func _fim_negocio(comprou: bool) -> void:
@@ -558,12 +530,15 @@ func _fim_negocio(comprou: bool) -> void:
 		Servicos.terminar(trabalho)
 		Visuais.tocar("caixa_registradora", -4.0)
 	else:
+		if not _neg.foi_embora:
+			_conversa.append(["eu", Dados.t("pz_desisto")])
 		_neg.foi_embora = true
-		_resposta = Dados.t("of_neg_embora")
+		_conversa.append(["ele", BalcaoCompra.fala("embora" if _neg.estado == "embora" else "tchau", _neg, loja._rng)])
+	BalcaoCompra.desenhar(self)
 	if cliente != null and is_instance_valid(cliente):
-		cliente.negocio_fechado(4.2 if comprou else 3.2)
+		# comprou: quem saiu ganhando o que queria sai mais contente; não comprou: conta se a conversa foi boa
+		cliente.negocio_fechado(3.9 + 0.8 * _neg.clima if comprou else 2.6 + 1.2 * _neg.clima)
 		cliente = null
-	_tela_negocio()
 
 
 # --- Entrada e saída ------------------------------------------------------------------------------
