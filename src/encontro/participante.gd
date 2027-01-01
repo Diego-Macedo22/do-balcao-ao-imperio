@@ -7,6 +7,7 @@ var apelido := ""
 var habil := 0.5
 var traje: Dictionary = {}
 var trocas := 0
+var desfila := false
 var _vira := Vector3.INF
 
 
@@ -14,6 +15,16 @@ func convidar(p_vivo: EncontroVivo, p_nome: String, p_f: Dictionary) -> void:
 	vivo = p_vivo
 	apelido = p_nome
 	comecar(p_f)
+
+
+## No desfile vem quem consegue vestir o acervo do provador; nos outros encontros, qualquer um.
+func _sortear_modelo(rng: RandomNumberGenerator) -> String:
+	var m := super(rng)
+	if not desfila or TrajeEncontro.serve(m):
+		return m
+	var la_dentro := (loja as Loja).clientes.map(func(x): return x.modelo_id() if is_instance_valid(x) and x != self else "")
+	var ops := TrajeEncontro.modelos().filter(func(x): return not la_dentro.has(x))
+	return ops[rng.randi() % ops.size()] if not ops.is_empty() else m
 
 
 func vestir(t: Dictionary) -> void:

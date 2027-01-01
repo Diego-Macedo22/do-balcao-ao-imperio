@@ -145,7 +145,17 @@ func _trajes() -> void:
 		checar(t.has("fantasia"), "sem o acervo do provador: a fantasia simples segura o desfile")
 		return
 	checar(not t.has("fantasia") and t.has("look"), "com o acervo: traje completo")
-	var ini := Time.get_ticks_msec()
+	TrajeEncontro.zerar()
+	var ini := Time.get_ticks_usec()
+	var quadros := 0
+	var pior := 0
+	while TrajeEncontro._prontos.size() < 8 and quadros < 20000:
+		var q := Time.get_ticks_usec()
+		TrajeEncontro.preparar(rng, "acao", 8, 3000)
+		pior = maxi(pior, Time.get_ticks_usec() - q)
+		quadros += 1
+	checar(TrajeEncontro._prontos.size() == 8 and pior < 40000, "oito trajes montados aos poucos: %d quadros, pior %.1f ms, %d ms por traje" % [quadros, pior / 1000.0, (Time.get_ticks_usec() - ini) / 8000])
+	ini = Time.get_ticks_usec()
 	for k in 8:
 		t = Encontro.traje(rng, "cliente_normal", "acao")
 		var c := Visuais.modelo("personagem", "cliente_normal", "", Vector3(0.6, 1.6, 0.6))
@@ -153,7 +163,7 @@ func _trajes() -> void:
 		Encontro.vestir(c, t)
 		checar(c.find_children("Traje_*", "", true, false).size() >= 1, "vestiu %s (%d detalhes)" % [t["nome"], t["detalhes"]])
 		c.queue_free()
-	print("    %d ms por traje" % ((Time.get_ticks_msec() - ini) / 8))
+	print("    %d ms pra vestir cada um" % ((Time.get_ticks_usec() - ini) / 8000))
 
 
 func _furar() -> void:

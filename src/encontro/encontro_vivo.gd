@@ -34,6 +34,7 @@ var _proximo := 9.0
 var _t := 0.0
 var _nav: Navegacao
 var _vez := 0  # cosplay: quem desfila
+var _provador: Array = []  # cosplay: quem ainda não apareceu na calçada (vestir custa: um de cada vez)
 
 
 static func atual(p_loja: Node) -> EncontroVivo:
@@ -60,6 +61,8 @@ func _ready() -> void:
 		var mesa := MesaEncontro.criar(self, m["tipo"], l[0], l[1])
 		add_child(mesa)
 		mesas.append(mesa)
+	TrajeEncontro.ligar()
+	TrajeEncontro.zerar()
 	_bloquear()
 	_montar_placar()
 	_painel = PlacarVivo.new()
@@ -174,6 +177,7 @@ func comecar() -> void:
 		var p := Participante.new()
 		loja._numero_cliente += 1
 		p.name = "Participante%d" % k
+		p.desfila = m["tipo"] == "cosplay"
 		loja.add_child(p)
 		p.preparar(loja, loja._numero_cliente, "normal", Pedido.new(), _rng)
 		p.global_position = loja.nascer + Vector3(_rng.randf_range(-2.5, 2.5), 0, _rng.randf_range(-0.5, 0.5))
@@ -181,7 +185,8 @@ func comecar() -> void:
 		p.habil = _rng.randf_range(0.3, 0.9)
 		loja.clientes.append(p)
 		if m["tipo"] == "cosplay":
-			p.vestir(Encontro.traje(_rng, p._modelo_id, str(m.get("tema", ""))))
+			p.visible = false
+			_provador.append(p)
 		elif ENFEITE.has(m["tipo"]) and k % 3 == 0:
 			p.vestir({"fantasia": ENFEITE[m["tipo"]], "cor": "#%s" % MesaEncontro.CORES[k % 2].to_html(false)})
 		p.convidar(self, str(nomes.pop_at(_rng.randi() % nomes.size())), Fregues.sortear(_rng))
@@ -222,11 +227,21 @@ func _pra_plateia(p: Participante) -> void:
 
 func _process(delta: float) -> void:
 	_bloquear()
+	if fase in ["montar", "pronto"] and m["tipo"] == "cosplay" and Encontro.sorteia_traje.is_valid():
+		TrajeEncontro.preparar(_rng, str(m.get("tema", "")), Encontro.participantes(m), 3000)
 	if fase in ["montar", "pronto", "fim"] or loja.tem_tela_aberta() and not loja._tela_aberta is TelaEncontro:
 		return  # com o dono decidindo alguma coisa, a mesa espera
 	_t += delta
 	match fase:
 		"chegando":
+			if not _provador.is_empty():
+				if _t > 0.25:
+					_t = 0.0
+					var p: Variant = _provador.pop_front()
+					if is_instance_valid(p):
+						p.vestir(Encontro.traje(_rng, p._modelo_id, str(m.get("tema", ""))))
+						p.visible = true
+				return
 			if gente.all(func(p): return not is_instance_valid(p) or (p.estado == "encontro" and p.chegou())) or _t > 40.0:
 				fase = "jogando"
 				_rodada_nova()
@@ -705,7 +720,7 @@ func _escrever_placar() -> void:
 		var l := t[0] as Label3D
 		l.text = str(c[t[1]]).replace("\n\n", "\n· · ·\n")  # a Label3D engole a linha vazia
 		if t[1] > 0:  # a chave de oito é comprida: a letra encolhe pra caber no quadro
-			l.font_size = clampi(int(250.0 / (l.text.count("\n") + 1)), 20, 34)
+			l.font_size = clampi(int(205.0 / (l.text.count("\n") + 1)), 17, 34)
 
 
 ## O que o dono devia estar fazendo agora (linha do PlacarVivo).
