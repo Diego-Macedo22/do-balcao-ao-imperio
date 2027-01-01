@@ -1590,10 +1590,11 @@ func _segurar(a: Color, b: Color, d: Color, p: Dictionary) -> void:
 			var o := m + Vector3(0.0, 0.06, 0.10)
 			disco(o, 0.19, 0.03, b)
 			disco(o + Vector3(0, 0, 0.018), 0.155, 0.02, a)
-			for k in 5:  # a estrela em pé (aqui o eixo x é que aponta pra cima)
-				var g := TAU * k / 5.0
+			for k in 4:  # quatro folhas em volta do miolo: escudo de feira, sem brasão de ninguém
+				var g := TAU * (k + 0.5) / 4.0
 				var q := o + Vector3(0, 0, 0.034)
-				quad([q, q + Vector3(cos(g - 0.628), sin(g - 0.628), 0) * 0.040, q + Vector3(cos(g), sin(g), 0) * 0.090, q + Vector3(cos(g + 0.628), sin(g + 0.628), 0) * 0.040], d)
+				quad([q, q + Vector3(cos(g - 0.5), sin(g - 0.5), 0) * 0.066, q + Vector3(cos(g), sin(g), 0) * 0.118, q + Vector3(cos(g + 0.5), sin(g + 0.5), 0) * 0.066], d)
+			disco(o + Vector3(0, 0, 0.036), 0.036, 0.03, b)
 		"leque":
 			for k in 7:
 				var g := lerpf(-1.0, 1.0, k / 6.0)

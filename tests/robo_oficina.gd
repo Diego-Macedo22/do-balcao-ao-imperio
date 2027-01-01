@@ -102,8 +102,13 @@ func jogar() -> bool:
 
 ## Cabelo e unhas têm palco e robô próprios. Devolve se era um deles.
 func _palco_proprio() -> bool:
-	if not tela is TelaOficina or (tela.cabelo == null and tela.unhas == null):
+	if not tela is TelaOficina or (tela.cabelo == null and tela.unhas == null and tela.estilo == null):
 		return false
+	if tela.estilo != null:
+		var e := RoboEstilo.new(self, tela.estilo)
+		await e.atender()
+		await e.entregar()
+		return not (is_instance_valid(tela) and tela.palco != null)  # o look completo ainda passa pelo ferro
 	if tela.unhas != null:
 		var u := RoboUnhas.new(self, tela.unhas)
 		if await u.atender():

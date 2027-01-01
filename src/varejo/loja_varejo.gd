@@ -227,6 +227,8 @@ func _novo_cliente() -> void:
 	c.name = "Cliente%d" % _numero_cliente
 	add_child(c)
 	var p := Pedido.new()
+	if PedidoEstilo.eh(sv):
+		(c as ClienteServico).so_modelos = PedidoEstilo.modelos(sv, _rng)
 	c.preparar(self, _numero_cliente, "apressado" if _rng.randf() < 0.2 else ("exigente" if _rng.randf() < 0.2 else "normal"), p, _rng)
 	c.global_position = nascer + Vector3(_rng.randf_range(-2, 2), 0, 0)
 	if vida != null:

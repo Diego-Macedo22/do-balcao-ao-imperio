@@ -13,7 +13,7 @@ from estilo_moda import MODA, GENTE
 RAIZ = Path(__file__).resolve().parent.parent
 PECAS, COLS = pecas["PECAS"], pecas["COLECOES"]
 # nome próprio da peça, pras pistas que só ela cumpre de verdade
-SO_DELA = {"cb_coelho": "coelho", "dt_medalhao": "medalhao", "dt_coracao": "coracao", "mo_sacola": "sacola", "cb_palitos": "palitos",
+SO_DELA = {"cb_coelho": "coelho", "cb_lobo": "lobo", "cb_gatinho": "gato", "dt_medalhao": "medalhao", "dt_coracao": "coracao", "mo_sacola": "sacola", "cb_palitos": "palitos",
     "tr_smoking": "smoking", "tr_macacao": "jardineira", "pe_mocassim": "mocassim", "tr_cardiga": "cardiga"}
 for i, e in SO_DELA.items():
     PECAS[i]["e"] = list(PECAS[i]["e"]) + [e]

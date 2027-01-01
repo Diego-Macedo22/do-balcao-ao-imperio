@@ -9,6 +9,7 @@ est_bike
 est_campeonato
 est_cartas
 est_celular
+est_cosplay
 est_costura
 est_diagnostico
 est_dobra
@@ -41,6 +42,7 @@ sv_campeonato_cartas
 sv_capacete_heroi
 sv_centrar_roda
 sv_conector_carga
+sv_cosplay_palco
 sv_diorama
 sv_faxina_console
 sv_faxina_notebook
@@ -53,6 +55,7 @@ sv_luva_perfeita
 sv_mala_viagem
 sv_mesa_da_vitrine
 sv_montar_baralho
+sv_montar_cosplay
 sv_montar_look
 sv_montar_vitrine
 sv_narrar_mesa

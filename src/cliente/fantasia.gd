@@ -7,6 +7,7 @@ extends RefCounted
 const CHANCE := 0.6
 ## dia especial -> o que as pessoas vestem
 const DO_DIA := {
+	"premiere": ["heroi", "mago", "antenas", "cavaleiro"],
 	"cosplay": ["gato", "mago", "antenas", "heroi", "cavaleiro", "ninja", "raposa"], "torneio": ["viseira", "mago"], "exposicao": ["boina"], "colecionadores": ["coco", "boina"],
 	"pedalada": ["capacete_bike"], "corrida_rua": ["testeira"], "varzea": ["testeira", "gorro_time"],
 	"casamentos": ["veu", "cartola", "flor"], "remendos": ["lenco"],
@@ -14,6 +15,7 @@ const DO_DIA := {
 	"noivas": ["veu", "flor"], "esmaltes": ["flor"], "descanso": ["toalha"], "desenho_pequeno": ["flor", "gorro_time"],
 }
 const CORES := {
+	"premiere": ["#2E2456", "#F2B33D"],
 	"cosplay": ["#8E4FC2", "#2F9E8F", "#D9445B", "#3E6FD6", "#F08A2C"], "torneio": ["#2F9E5B", "#6A3FB5"], "exposicao": ["#B8328C", "#3D4A6B"], "colecionadores": ["#3A3128", "#6B4A2E"],
 	"pedalada": ["#E8482F", "#2F7FD6", "#F2B33D", "#2E9E6B"], "corrida_rua": ["#E8482F", "#2F7FD6", "#F2B33D"], "varzea": ["#C8322B", "#2456A8"],
 	"casamentos": ["#26222C", "#E88BA8"], "remendos": ["#C9607F", "#3D78B8"], "mutirao": ["#3FA7C9", "#F2B33D"], "lan": ["#5A3FC0", "#1FA88F"], "volta_aulas": ["#26304A"],

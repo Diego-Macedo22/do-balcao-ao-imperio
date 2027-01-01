@@ -6,8 +6,8 @@ extends Control
 
 signal acabou(nota: String)
 
-const SECOES := {"cabelo": [1.00, 0.95], "cabeca": [1.02, 1.00], "rosto": [0.98, 0.85], "tronco": [0.66, 1.15], "pernas": [0.42, 1.05], "pes": [0.26, 0.90],
-	"costas": [0.72, 1.40], "detalhe": [0.66, 1.10], "bracos": [0.62, 1.25], "maos": [0.68, 1.60]}  # [altura do meio, quanto cabe na tela]
+const SECOES := {"cabelo": [1.06, 1.45], "cabeca": [1.12, 1.62], "rosto": [1.00, 1.15], "tronco": [0.72, 1.72], "pernas": [0.52, 1.50], "pes": [0.36, 1.25],
+	"costas": [0.76, 1.85], "detalhe": [0.74, 1.50], "bracos": [0.70, 1.70], "maos": [0.74, 1.85]}  # [altura do meio, quanto cabe na tela]
 const FOTO_DA_ABA := {"cosplay": {"cabelo": "cab_espetado", "cabeca": "cb_mago", "rosto": "rt_boca", "tronco": "tr_raio", "pernas": "pn_ninja", "pes": "pe_bota",
 		"costas": "ct_capa", "detalhe": "dt_gema", "bracos": "br_luva", "maos": "mo_varinha"},
 	"moda": {"cabelo": "cab_cachos", "cabeca": "cb_palha", "rosto": "rt_escuro", "tronco": "tr_listras", "pernas": "pn_jeans", "pes": "pe_tenis",
@@ -31,9 +31,9 @@ var _mundo: Node3D
 var _corpo: Node3D
 var _cam: Camera3D
 var _luzes: Array[MeshInstance3D] = []
-var _giro := PI
-var _giro_quer := PI
-var _foco := Vector2(0.66, 1.7)
+var _giro := 0.0
+var _giro_quer := 0.0
+var _foco := Vector2(0.72, 1.8)
 var _arrasta := false
 var _t := 0.0
 
@@ -57,6 +57,7 @@ var _coracoes: Label
 var _fotografo: Vitrine
 var _colecoes: Control
 var _avisou := false
+var _revelado: PanelContainer
 
 
 func iniciar(p_tela: TelaBase, p_bancada: Node3D, p_pedido: Dictionary) -> void:
@@ -128,7 +129,7 @@ static func montar_provador(pai: Node3D, tipo: String, lampadas: Array[MeshInsta
 	var chao := MeshInstance3D.new()
 	chao.mesh = PlaneMesh.new()
 	(chao.mesh as PlaneMesh).size = Vector2(14, 8)
-	chao.material_override = Forma.material(Color("#C9A27C") if tipo == "moda" else Color("#8C7BB8"), 0.15)
+	chao.material_override = Forma.material(Color("#C9A27C") if tipo == "moda" else Color("#6A5499"), 0.15)
 	pai.add_child(chao)
 	for a: Array in [[0.74, 0.05, "#FFF6E6", 0.025], [0.64, 0.05, cor[1], 0.075]]:
 		var disco := MeshInstance3D.new()
@@ -174,7 +175,7 @@ static func montar_provador(pai: Node3D, tipo: String, lampadas: Array[MeshInsta
 		lampadas.append(l)
 	var sol := DirectionalLight3D.new()
 	sol.rotation = Vector3(-0.75, 0.55, 0)
-	sol.light_energy = 0.72
+	sol.light_energy = 0.60
 	sol.light_color = Color("#FFF4E4")
 	sol.shadow_enabled = bool(Graficos.perfil()["sombra"])
 	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -194,7 +195,7 @@ static func montar_provador(pai: Node3D, tipo: String, lampadas: Array[MeshInsta
 	amb.environment.background_color = Color(str(cor[2]))
 	amb.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	amb.environment.ambient_light_color = Color("#FFF1E0")
-	amb.environment.ambient_light_energy = 0.44
+	amb.environment.ambient_light_energy = 0.36
 	pai.add_child(amb)
 
 
@@ -252,6 +253,7 @@ func _montar_ui() -> void:
 	_balao_txt.custom_minimum_size.x = 230
 	v.add_child(_balao_txt)
 	_fotografo = Vitrine.new(Vector2i(192, 192))
+	_fotografo.de_perto()
 	_fotografo.foto_pronta.connect(_chegou_foto)
 	add_child(_fotografo)
 	if tela.bt_x != null:
@@ -335,12 +337,18 @@ func _montar_acervo() -> void:
 	abas.add_theme_constant_override("h_separation", 4)
 	v.add_child(abas)
 	for l: String in ORDEM:
-		var b := Tema.botao("", mostrar.bind(l), Vector2(58, 62))
+		var b := Tema.botao("", mostrar.bind(l), Vector2(50, 62))
 		b.name = "Aba_" + l
 		b.focus_mode = Control.FOCUS_NONE
 		b.tooltip_text = Dados.t("prov_lugar_" + l)
-		b.expand_icon = true
-		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var f := TextureRect.new()
+		f.name = "Foto"
+		f.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		f.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(f)
+		f.position = Vector2(2, 4)
+		f.size = Vector2(46, 48)
 		abas.add_child(b)
 		_abas[l] = b
 	_nome = Tema.rotulo("", 20, Tema.DESTAQUE)
@@ -384,7 +392,7 @@ func mostrar(lugar: String) -> void:
 		return
 	aba = lugar
 	_foco = Vector2(SECOES[lugar][0], SECOES[lugar][1])
-	_giro_quer = PI + (PI * 0.82 if lugar == "costas" else 0.22)
+	_giro_quer = PI * 0.84 if lugar == "costas" else 0.24
 	for c in _rolo.get_children():
 		_rolo.remove_child(c)
 		c.queue_free()
@@ -447,15 +455,14 @@ func _chegou_foto(id: String, tex: Texture2D) -> void:
 func _icones() -> void:
 	for l: String in ORDEM:
 		var k := foto_de(str(look[l]["id"]), int(look[l]["tom"])) if look.has(l) else foto_de(FOTO_DA_ABA[pedido["tipo"]][l])
-		(_abas[l] as Button).icon = Vitrine.fotos.get(k)
+		((_abas[l] as Button).get_node("Foto") as TextureRect).texture = Vitrine.fotos.get(k)
 
 
 ## Pinta o que está escolhido: abas vestidas, cartão marcado e os tons da peça.
 func _marcar() -> void:
 	for l: String in ORDEM:
 		Tema.pintar_botao(_abas[l], Tema.DESTAQUE if l == aba else Color("#CDE8C4") if look.has(l) else Tema.CREME)
-		for e in ["icon_normal_color", "icon_hover_color", "icon_pressed_color"]:
-			(_abas[l] as Button).add_theme_color_override(e, BRANCO if look.has(l) else Color(1, 1, 1, 0.45))
+		((_abas[l] as Button).get_node("Foto") as TextureRect).modulate = BRANCO if look.has(l) or l == aba else Color(1, 1, 1, 0.6)
 	_icones()
 	var meu := str(look.get(aba, {}).get("id", ""))
 	for b: Button in _grade.get_children():
@@ -479,12 +486,12 @@ func _marcar() -> void:
 		b.tooltip_text = PedidoEstilo.cores_ditas(Estilo.familias({"id": meu, "tom": k}))
 		if (tons[k] as Array).size() > 1:  # a segunda cor no miolo
 			var p := Panel.new()
-			p.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 			p.position = Vector2(17, 17)
 			p.size = Vector2(22, 22)
 			p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			p.add_theme_stylebox_override("panel", _bolinha(Color(str(tons[k][1])), false, 2))
 			b.add_child(p)
+			p.position = Vector2(17, 17)
 		_tons.add_child(b)
 	var tirar := Tema.botao(Dados.t("prov_tirar"), tirar_peca, Vector2(110, 56))
 	tirar.name = "Tirar"
@@ -574,8 +581,9 @@ func espelho() -> void:
 		dizer(Dados.t("prov_de_provador"), 3.0, "medio")
 		return
 	pedido["espelhos"] = int(pedido["espelhos"]) + 1
-	_foco = Vector2(0.72, 1.75)
-	_giro_quer = PI + TAU * roundf((_giro - PI) / TAU)
+	_foco = Vector2(0.74, 1.85)
+	_giro = wrapf(_giro, -PI, PI)
+	_giro_quer = 0.0
 	var r := PedidoEstilo.no_espelho(pedido)
 	dizer(r["fala"], 5.5, "feliz" if int(r["coracoes"]) >= 4 else "medio")
 	_coracoes.text = "♥".repeat(int(r["coracoes"])) + "♡".repeat(5 - int(r["coracoes"]))
@@ -701,15 +709,15 @@ func terminar(n: Dictionary) -> void:
 	_ui.visible = false
 	_balao.visible = false
 	_balao_t = 0.0
-	_foco = Vector2(0.74, 2.05)
+	_foco = Vector2(0.92, 2.15)
 	Visuais.tocar("cortina_provador", -3.0)
 	var calma: bool = Acesso.calma
 	var tw := create_tween()
 	if not calma:
-		tw.tween_property(self, "_giro", PI + TAU, 1.5).from(PI).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_giro_quer = PI
+		tw.tween_property(self, "_giro", TAU, 1.5).from(0.0).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_giro_quer = 0.0
 	tw.tween_callback(func():
-		_giro = PI
+		_giro = 0.0
 		var som := "encaixe_" + nota
 		Visuais.tocar(som, -4.0)
 		_revelar(nota)
@@ -752,14 +760,22 @@ func _revelar(nota: String) -> void:
 		var a := _linha("📖 " + Dados.t("prov_pagina_nova"), 19, AppKit.VERDE)
 		a.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(a)
-	Tema.justo(p)
-	var a := get_viewport_rect().size
-	p.position = Vector2(a.x * 0.70 - p.size.x / 2.0, a.y * 0.44 - p.size.y / 2.0)
-	p.pivot_offset = p.size / 2.0
+	_revelado = p
+	_por_cartao()
 	Visuais.tocar("resmungo_feliz" if certo else "resmungo_bravo", -5.0)
 	if not Acesso.calma:
 		p.scale = Vector2.ONE * 0.6
 		p.create_tween().tween_property(p, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## O texto só sabe a altura que tem depois do primeiro desenho: confere a cada quadro.
+func _por_cartao() -> void:
+	if _revelado == null or not is_instance_valid(_revelado):
+		return
+	Tema.justo(_revelado)
+	var a := get_viewport_rect().size
+	_revelado.position = Vector2(a.x * 0.70 - _revelado.size.x / 2.0, a.y * 0.44 - _revelado.size.y / 2.0)
+	_revelado.pivot_offset = _revelado.size / 2.0
 
 
 # --- Todo quadro ----------------------------------------------------------------------------------------
@@ -775,8 +791,8 @@ func _arrumar() -> void:
 	if _vp.size != quer:
 		_vp.size = quer
 	var w := _largura_do_acervo()
-	_dir.position = Vector2(a.x - w - 12.0, 72.0)
-	_dir.size = Vector2(w, a.y - 84.0)
+	_dir.position = Vector2(a.x - w - 12.0, 12.0)
+	_dir.size = Vector2(w, a.y - 24.0)
 	var livre := a.x - w - 24.0
 	var ficha := _ui.get_node("Pedido") as Control
 	_fala.custom_minimum_size.x = livre - 40.0
@@ -785,7 +801,7 @@ func _arrumar() -> void:
 	_bt_pergunta.position = Vector2(14, a.y - 76.0)
 	_bt_espelho.position = Vector2(livre - 190.0, a.y - 76.0)
 	Tema.justo(_balao)
-	_balao.position = Vector2(livre - _balao.size.x - 2.0, maxf(ficha.position.y + ficha.size.y + 10.0, a.y * 0.30))
+	_balao.position = Vector2(livre - _balao.size.x - 2.0, a.y - 88.0 - _balao.size.y)
 
 
 ## Enquadra o cliente no espaço livre da esquerda, entre a ficha e os botões.
@@ -817,6 +833,7 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	_arrumar()
+	_por_cartao()
 	_camera(delta)
 	_balao_t -= delta
 	_balao.visible = _balao_t > 0.0 and not terminou

@@ -9,6 +9,7 @@ var trabalho: Dictionary = {}
 var palco: PalcoMini
 var cabelo: PalcoCabelo  # o passo "cabelo" tem palco próprio: o freguês na cadeira
 var unhas: PalcoUnhas  # e o passo "unhas" também: a mão (ou os pés) em cima da mesa
+var estilo: PalcoEstilo  # os passos "cosplay" e "moda": o provador
 var _ui: Dictionary = {}
 var _camera: Camera3D
 var _barra: HFlowContainer
@@ -91,6 +92,8 @@ func _lista() -> void:
 			fv.add_child(AppKit.paragrafo(Dados.t("sv_%s_desc" % id) if livre else Dados.t("of_falta_pratica", {"n": int(Servicos.servico(id)["precisa"]) - Servicos.feitos_no_ramo()}), 16, Tema.fraco(0.8)))
 	for e: Dictionary in enc:
 		_cartao(rol, e)
+	if Servicos.da_estacao(minha).any(PedidoEstilo.eh):
+		_estante(rol, PedidoEstilo.tipo(Servicos.da_estacao(minha).filter(PedidoEstilo.eh)[0]))
 	for u: Dictionary in Servicos.usados():
 		if u["novo"] or minha != _onde_restaura():
 			continue
@@ -129,6 +132,67 @@ func _agenda(rol: Control) -> void:
 			_lista(), Tema.SUCESSO if pode else Tema.CREME, Vector2(170, 52), 18)
 		b.name = "Horario_%d" % lista.find(a)
 		b.disabled = not pode and not marcado
+
+
+## Provador: a febre da semana, as coleções do acervo e o álbum de quem já passou por aqui.
+func _estante(rol: Control, tipo: String) -> void:
+	var c := AppKit.cartao(rol, Color("#EFE6F7"))
+	c.name = "Estante"
+	c.add_child(AppKit.paragrafo("🔥 " + Dados.t("prov_febre_" + str(PedidoEstilo.febre(tipo)[0])), 19, Tema.DESTAQUE))
+	var h := AppKit.linha(c, 10)
+	AppKit.botao(h, Dados.t("prov_colecoes"), _colecoes.bind(tipo), Tema.CREME, Vector2(330, 58), 20).name = "Colecoes"
+	AppKit.botao(h, Dados.t("prov_album", {"n": PedidoEstilo.paginas(tipo), "total": PedidoEstilo.banco(tipo).size()}), _album.bind(tipo, 0), Tema.CREME, Vector2(330, 58), 20).name = "Album"
+
+
+func _colecoes(tipo: String) -> void:
+	_painel(true)
+	limpar_conteudo()
+	titulo.text = Dados.t("prov_colecoes")
+	PalcoEstilo.lista_de_colecoes(conteudo, tipo, _colecoes.bind(tipo))
+	AppKit.botao(conteudo, Dados.t("prov_voltar"), _lista, Tema.SUCESSO, Vector2(260, 60), 20).name = "Voltar"
+
+
+## Seis por página: quem já foi vestido aparece com a melhor roupa; o resto, só uma silhueta de interrogação.
+func _album(tipo: String, pagina: int) -> void:
+	const CABE := 6
+	_painel(true)
+	limpar_conteudo()
+	var todos := PedidoEstilo.banco(tipo).keys()
+	var tenho: Dictionary = Estilo.estado()["album"]
+	todos.sort_custom(func(a, b): return int(tenho.has(tipo + ":" + a)) * 1000 - PedidoEstilo.banco(tipo).keys().find(a) > int(tenho.has(tipo + ":" + b)) * 1000 - PedidoEstilo.banco(tipo).keys().find(b))
+	var ultima := (todos.size() - 1) / CABE
+	titulo.text = Dados.t("prov_album", {"n": PedidoEstilo.paginas(tipo), "total": todos.size()})
+	var g := GridContainer.new()
+	g.columns = 3
+	g.add_theme_constant_override("h_separation", 10)
+	g.add_theme_constant_override("v_separation", 10)
+	conteudo.add_child(g)
+	for q: String in todos.slice(pagina * CABE, (pagina + 1) * CABE):
+		var ficha: Dictionary = tenho.get(tipo + ":" + q, {})
+		var c := AppKit.cartao(g, Color("#FFF8E8") if not ficha.is_empty() else Color("#E4DDD6"), 8)
+		c.custom_minimum_size = Vector2(270, 226)
+		var p := {"tipo": tipo, "qual": q}
+		if ficha.is_empty():
+			var i := AppKit.rot("?", 90, Tema.fraco(0.35))
+			i.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			i.custom_minimum_size.y = 168
+			c.add_child(i)
+		else:
+			p["modelo"] = ficha["modelo"]
+			p["fem"] = not PedidoCabelo.masculino(str(ficha["modelo"]))
+			c.add_child(RetratoEstilo.criar(p, ficha["look"], Vector2(250, 168)))
+		var l := AppKit.rot(PedidoEstilo.chave(p, "quem" if tipo == "cosplay" else "nome") if not ficha.is_empty() else "???", 17, Tema.DESTAQUE)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		c.add_child(l)
+		var s := AppKit.rot("%d%% · %d×" % [roundi(float(ficha["melhor"]) * 100.0), int(ficha["n"])] if not ficha.is_empty() else Dados.t("prov_rar_%d" % int(PedidoEstilo.banco(tipo)[q]["rar"])), 15, PalcoEstilo.cor_rar(int(PedidoEstilo.banco(tipo)[q]["rar"])))
+		s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		c.add_child(s)
+	var h := AppKit.linha(conteudo, 10)
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	for d: int in [-1, 0, 1]:
+		var b := AppKit.botao(h, ["◀", Dados.t("prov_voltar"), "▶"][d + 1], _lista if d == 0 else _album.bind(tipo, clampi(pagina + d, 0, ultima)), Tema.SUCESSO if d == 0 else Tema.CREME, Vector2(220 if d == 0 else 110, 58), 22)
+		b.name = ["PaginaVolta", "Voltar", "PaginaVai"][d + 1]
+		b.disabled = d != 0 and clampi(pagina + d, 0, ultima) == pagina
 
 
 ## Restaurar usado é limpeza: na estação que limpa, se a loja tem uma; senão na bancada.
@@ -186,6 +250,8 @@ func _recado_do_cliente() -> void:
 	if not cliente.unhas.is_empty():
 		c.add_child(AppKit.rot("⏱ " + Dados.t("cab_tempo", {"n": PedidoUnhas.minutos(cliente.unhas)}), 18, Tema.fraco(0.8)))
 		lh.add_child(RetratoUnhas.criar(cliente.unhas["parte"], cliente.unhas["alvo"], cliente.unhas["pele"], Vector2(210, 160)))
+	if not cliente.estilo.is_empty():
+		c.add_child(AppKit.rot("%s   %s" % ["★".repeat(int(cliente.estilo["dif"])) + "☆".repeat(3 - int(cliente.estilo["dif"])), Dados.t("prov_rar_%d" % int(cliente.estilo["rar"]))], 18, PalcoEstilo.cor_rar(int(cliente.estilo["rar"]))))
 	var h := AppKit.linha(conteudo, 12)
 	AppKit.botao(h, Dados.t("of_aceitar"), func():
 		trabalho = Servicos.criar(id)
@@ -237,6 +303,18 @@ func _seguir() -> void:
 		unhas.iniciar(self, bancada, pedido)
 		unhas.acabou.connect(_passou)
 		return
+	if p[0] in ["cosplay", "moda"]:
+		var pedido: Dictionary = cliente.estilo if cliente != null and is_instance_valid(cliente) and not cliente.estilo.is_empty() else trabalho.get("estilo", {})
+		if pedido.is_empty():
+			pedido = PedidoEstilo.avulso(trabalho["id"])
+		trabalho["estilo"] = pedido
+		estilo = PalcoEstilo.new()
+		estilo.iniciar(self, bancada, pedido)
+		estilo.acabou.connect(_passou)
+		return
+	if estilo != null and is_instance_valid(estilo):  # ainda vem passo depois da roupa
+		estilo.sair()
+		estilo = null
 	var m := Servicos.mini(p[0])
 	m.passo = "of_" + p[0]
 	m.cfg = p[1]
@@ -284,6 +362,9 @@ func _tirar_palco() -> void:
 	if unhas != null and is_instance_valid(unhas):
 		unhas.sair()
 	unhas = null
+	if estilo != null and is_instance_valid(estilo):
+		estilo.sair()
+	estilo = null
 
 
 func _acabou() -> void:
@@ -304,7 +385,7 @@ func _acabou() -> void:
 		VitrineTema.montar(str(cv["setor"]), cv["itens"], n)
 		Eventos.avisar(Dados.t("vit_pronta", {"setor": Dados.t("setor_" + str(cv["setor"])), "n": VitrineTema.DURA[n]}), "bom")
 	if cliente != null and is_instance_valid(cliente):
-		cliente.servico_pronto(n, paga, float((trabalho.get("cabelo", trabalho.get("unhas", {})) as Dictionary).get("satisfacao", -1.0)))
+		cliente.servico_pronto(n, paga, float((trabalho.get("cabelo", trabalho.get("unhas", trabalho.get("estilo", {}))) as Dictionary).get("satisfacao", -1.0)))
 		cliente = null
 	else:
 		Jogo.receber(paga)
@@ -325,13 +406,32 @@ func _resultado(n: String, paga: float) -> void:
 		_antes_e_depois(c, trabalho["cabelo"])
 	elif trabalho.has("unhas"):
 		_antes_e_depois(c, trabalho["unhas"])
-	for i in (0 if trabalho.has("cabelo") or trabalho.has("unhas") else trabalho["passos"].size()):
+	elif trabalho.has("estilo"):
+		_ficha_do_estilo(c, trabalho["estilo"])
+	for i in (0 if trabalho.has("cabelo") or trabalho.has("unhas") or trabalho.has("estilo") else trabalho["passos"].size()):
 		AppKit.par(c, Dados.t("mini_of_" + str(trabalho["passos"][i][0])), Dados.t("mira_" + str(trabalho["notas"][i])), Tema.TEXTO, 19)
 	AppKit.par(c, Dados.t("of_recebeu"), "R$ " + Dados.reais(paga), AppKit.VERDE, 24)
 	AppKit.par(c, Dados.t("of_sua_pratica"), _estrelas(Servicos.estrelas(id)), Tema.DESTAQUE, 22)
 	var h := AppKit.linha(conteudo, 12)
 	AppKit.botao(h, Dados.t("of_outra"), _lista, Tema.CREME, Vector2(300, 66), 22).name = "Outra"
 	AppKit.botao(h, Dados.t("fechar"), fechar, Tema.SUCESSO, Vector2(300, 66), 22).name = "Pronto"
+
+
+## O cliente vestido, quem ele era e o que valeu em cada parte do conjunto.
+func _ficha_do_estilo(c: Control, p: Dictionary) -> void:
+	var h := AppKit.linha(c, 18)
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_child(RetratoEstilo.criar(p, p["look"], Vector2(210, 250)))
+	var v := AppKit.coluna(h, 4)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	var cos: bool = p["tipo"] == "cosplay"
+	v.add_child(AppKit.rot(PedidoEstilo.chave(p, "quem" if cos else "nome"), 22, Tema.DESTAQUE))
+	v.add_child(AppKit.rot("%s %d%%" % [Dados.t("cab_satisfacao"), roundi(float(p["satisfacao"]) * 100.0)], 22, AppKit.VERDE))
+	for q: String in Estilo.PARTES:
+		var x := float(p["notas"][q])
+		v.add_child(AppKit.rot("%s %s" % ["✔" if x >= 0.8 else ("~" if x >= 0.5 else "✖"), Dados.t("prov_q_" + q)], 18, Tema.TEXTO if x >= 0.5 else Tema.ALERTA))
+	if float(p["notas"]["criatividade"]) >= 0.4:
+		v.add_child(AppKit.rot("★ " + Dados.t("prov_q_criatividade"), 18, Tema.DESTAQUE))
 
 
 ## O cabelo (ou as unhas) que entrou, o que saiu e o que o freguês achou de cada coisa que pediu.

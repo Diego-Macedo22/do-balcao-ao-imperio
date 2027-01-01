@@ -48,4 +48,4 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if is_visible_in_tree():
 		_t += delta
-		_corpo.rotation.y = PI + 0.5 * sin(_t * 0.8)
+		_corpo.rotation.y = 0.5 * sin(_t * 0.8)

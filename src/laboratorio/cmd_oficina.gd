@@ -6,7 +6,19 @@ extends RefCounted
 static func comandos(loja: Loja) -> Array:
 	var tem := not Servicos.do_ramo().is_empty()
 	var ids := Servicos.do_ramo().keys()
+	var prova := "cosplay" if Jogo.ramo == "geek" else "moda"
+	var provador := ids.any(PedidoEstilo.eh)
 	return [
+		{"id": "prov_pedido", "cat": "minigames", "icone": "acao_moldar", "nome": "lab_prov_pedido", "fecha": true, "se": provador, "opcoes": func(): return PedidoEstilo.banco(prova).keys().map(func(q):
+			return [Dados.t("%s_%s_%s" % ["cos" if prova == "cosplay" else "mod", q, "quem" if prova == "cosplay" else "nome"]), "acao_moldar", func():
+				var t := Servicos.criar("montar_cosplay" if prova == "cosplay" else "montar_look")
+				t["estilo"] = PedidoEstilo.avulso(t["id"], -1, q)
+				jogar(loja, t)])},
+		{"id": "prov_acervo", "cat": "progressao", "icone": "estrela", "nome": "lab_prov_acervo", "se": provador, "acao": func():
+			for c in Estilo.colecoes(prova):
+				Estilo.estado()["colecoes"][c] = Jogo.dia
+			Estilo.estado()["feitos"][prova] = maxi(Estilo.feitos(prova), 30)},
+		{"id": "prov_limpar", "cat": "progressao", "icone": "estrela", "nome": "lab_prov_limpar", "se": provador, "acao": func(): Jogo.extras.erase("estilo")},
 		{"id": "servico", "cat": "minigames", "icone": "acao_moldar", "nome": "lab_servico", "fecha": true, "se": tem, "opcoes": func(): return ids.map(func(id):
 			return [Servicos.nome(id), Servicos.icone(id), func(): jogar(loja, Servicos.criar(id))])},
 		{"id": "minijogo", "cat": "minigames", "icone": "acao_moldar", "nome": "lab_minijogo", "fecha": true, "se": tem, "opcoes": func(): return soltos(loja, 0.0)},

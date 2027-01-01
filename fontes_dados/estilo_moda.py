@@ -45,7 +45,7 @@ GENTE = {
 }
 
 # ------------------------------------------------------------------ trabalho
-M("primeiro_emprego", 1, 0, "trabalho", "trabalho3 jovem1", "azul branco cinza", "e=camisa,blusa | onde=pernas;tema=trabalho | onde=pes;e=sapato",
+M("primeiro_emprego", 1, 0, "trabalho", "trabalho3 classico2 formal1 jovem1", "azul branco cinza", "e=camisa,blusa | onde=pernas;tema=trabalho | onde=pes;e=sapato",
   ("Começo na segunda. Quero parecer que já sei onde fica o banheiro.", "É escritório, mas o chefe usa meia de abacaxi. Sério, só que sem exagero.", "Primeiro dia no emprego"),
   ("I start on Monday. I want to look like I already know where the restroom is.", "It's an office, but the boss wears pineapple socks. Serious, without overdoing it.", "First day on the job"),
   ("Empiezo el lunes. Quiero parecer que ya sé dónde está el baño.", "Es oficina, pero el jefe lleva calcetines de piña. Serio, sin exagerar.", "Primer día de trabajo"), foge="punk praia", simples=True)
@@ -65,7 +65,7 @@ M("professora", 1, 0, "trabalho", "trabalho2 conforto1 artistico1 classico1", "v
   ("Dou aula pra trinta crianças. A roupa precisa aguentar tinta, abraço e pergunta difícil.", "Prático, alegre e com onde guardar o giz.", "Professora de primeira série"),
   ("I teach thirty kids. The outfit must survive paint, hugs and hard questions.", "Practical, cheerful and with somewhere to keep the chalk.", "First-grade teacher"),
   ("Doy clase a treinta niños. La ropa tiene que aguantar pintura, abrazos y preguntas difíciles.", "Práctico, alegre y con dónde guardar la tiza.", "Maestra de primaria"), foge="noite")
-M("jornalista", 2, 1, "trabalho", "jornalista3 trabalho1 aventura1 detetive1", "bege marrom azul branco", "e=camera,microfone | e=bolsa,mochila | e=longa,jaqueta,blazer",
+M("jornalista", 2, 1, "trabalho", "jornalista3 trabalho2 aventura1 detetive2 casual1", "bege marrom azul branco", "e=camera,microfone | e=bolsa,mochila | e=longa,jaqueta,blazer",
   ("Vou cobrir a enchente de manhã e a inauguração à tarde, sem passar em casa.", "Tenho que ter as mãos livres pra segurar o que importa: a notícia.", "Repórter de rua"),
   ("I'm covering the flood in the morning and an opening in the afternoon, without stopping at home.", "I need my hands free to hold what matters: the story.", "Street reporter"),
   ("Cubro la inundación por la mañana y la inauguración por la tarde, sin pasar por casa.", "Necesito las manos libres para sostener lo que importa: la noticia.", "Reportera de calle"))

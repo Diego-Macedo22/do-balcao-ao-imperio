@@ -39,6 +39,7 @@ E = {
     "est_costura": (["roupas", "geek"], 2, 520, [1.6, 1.3, 0.85], 5, ("Máquina de costura", "Sewing machine", "Máquina de coser"), {}),
     "est_dobra": (["roupas"], 3, 360, [1.8, 1.3, 0.85], 4, ("Mesa de dobrar", "Folding table", "Mesa de doblar"), {}),
     "est_looks": (["roupas"], 4, 760, [1.7, 1.9, 0.85], 12, ("Camarim de looks", "Style dressing room", "Camerino de looks"), {}),
+    "est_cosplay": (["geek"], 3, 640, [1.8, 1.95, 0.85], 13, ("Provador de cosplay", "Cosplay fitting room", "Probador de cosplay"), {}),
     "est_pintura": (["geek"], 2, 440, [1.6, 1.4, 0.85], 6, ("Mesa de pintura", "Painting table", "Mesa de pintura"), {}),
     "est_cartas": (["geek"], 3, 480, [1.7, 1.35, 0.85], 6, ("Mesa de avaliação", "Card grading table", "Mesa de evaluación"), {}),
     "est_palco": (["tecnologia", "esportes", "roupas", "geek"], 3, 390, [1.8, 1.75, 0.85], 14, ("Palco da vitrine", "Display stage", "Escenario de vitrina"), {"lugares": []}),
@@ -159,14 +160,20 @@ sv("roupas", "mesa_da_vitrine", "est_dobra", "encomenda", 2, 58, [["separar", {"
 sv("roupas", "mala_viagem", "est_dobra", "cliente", 4, 72, [["escolher", {"tema": "viagem"}], ["dobra", {"roupas": ["casaco", "calca", "vestido"]}]],
    ("Mala de viagem", "Travel suitcase", "Maleta de viaje"), ("Monte a mala pro destino e dobre sem amassar.", "Pack for the destination and fold with no creases.", "Arma la maleta para el destino y dobla sin arrugar."),
    ("Viajo amanhã. A mala está pronta: aberta e vazia.", "I'm traveling tomorrow. The suitcase is ready: open and empty.", "Viajo mañana. La maleta está lista: abierta y vacía."), item={"modelo": "tipo:bolsa_couro", "cores": ["#8F6038", "#E2AC3C"]})
-sv("roupas", "montar_look", "est_looks", "cliente", 0, 56, [["escolher", {"tema": "look"}]],
-   ("Montar um look", "Put together a look", "Armar un look"), ("Ouça a ocasião e combine de cima a baixo.", "Hear the occasion and match head to toe.", "Escucha la ocasión y combina de pies a cabeza."),
-   ("Tenho o que vestir. Não tenho é o que combinar.", "I have clothes. What I don't have is an outfit.", "Tengo qué ponerme. Lo que no tengo es con qué combinarlo."), item={"roupa": "vestido"})
-sv("roupas", "look_festa", "est_looks", "cliente", 4, 98, [["escolher", {"tema": "look", "pedido": "$oc"}], ["esfregar", {"peca_roupa": "vestido", "cores": ["#B0305C", "#F3C6E0"], "n": 6, "ferramenta": "ferro", "txt": "ferro", "cor": "#8A3050"}], ["traco", {"desenho": "laco", "cores": ["#B0305C", "#E2AC3C"]}]],
-   ("Look de festa completo", "Full party outfit", "Look de fiesta completo"), ("Combinação, ferro e um laço pra levar.", "Outfit, ironing and a bow to go.", "Combinación, plancha y un moño para llevar."),
-   ("O casamento é às sete. São cinco e quarenta.", "The wedding is at seven. It's five forty.", "La boda es a las siete. Son las cinco y cuarenta."), item={"roupa": "vestido"}, sorteia={"oc": ["casamento", "entrevista"]}, xp=24)
+sv("roupas", "montar_look", "est_looks", "ambos", 0, 64, [["moda", {}]],
+   ("Consultoria de estilo", "Style consulting", "Asesoría de estilo"), ("Ouça a ocasião, entenda a pessoa e vista da cabeça aos pés.", "Hear the occasion, read the person and dress them head to toe.", "Escucha la ocasión, entiende a la persona y vístela de pies a cabeza."),
+   ("Tenho o que vestir. Não tenho é o que combinar.", "I have clothes. What I don't have is an outfit.", "Tengo qué ponerme. Lo que no tengo es con qué combinarlo."), item={"roupa": "vestido"}, xp=26)
+sv("roupas", "look_festa", "est_looks", "cliente", 4, 104, [["moda", {"passar": True}], ["esfregar", {"peca_roupa": "vestido", "cores": ["#B0305C", "#F3C6E0"], "n": 6, "ferramenta": "ferro", "txt": "ferro", "cor": "#8A3050"}], ["traco", {"desenho": "laco", "cores": ["#B0305C", "#E2AC3C"]}]],
+   ("Look completo, passado e embrulhado", "Full outfit, ironed and wrapped", "Look completo, planchado y envuelto"), ("Consultoria, ferro e um laço pra levar.", "Consulting, ironing and a bow to go.", "Asesoría, plancha y un moño para llevar."),
+   ("É pra hoje. São cinco e quarenta.", "It's for today. It's five forty.", "Es para hoy. Son las cinco y cuarenta."), item={"roupa": "vestido"}, xp=32)
 
 # Geek
+sv("geek", "montar_cosplay", "est_cosplay", "ambos", 0, 68, [["cosplay", {}]],
+   ("Montar um cosplay", "Put together a cosplay", "Armar un cosplay"), ("O cliente descreve. Você descobre quem é e veste.", "The customer describes. You figure out who it is and dress them.", "El cliente describe. Tú descubres quién es y lo vistes."),
+   ("Quero ser alguém, mas esqueci o nome. Posso descrever?", "I want to be someone, but I forgot the name. Can I describe them?", "Quiero ser alguien, pero olvidé el nombre. ¿Te lo describo?"), item={"roupa": "vestido"}, xp=28)
+sv("geek", "cosplay_palco", "est_cosplay", "cliente", 5, 126, [["cosplay", {"min_rar": 1}], ["pintar", {"desenho": "capacete", "paleta": ["#8C4FB0", "#4BE0C4", "#F2B33D"]}]],
+   ("Cosplay de palco", "Stage cosplay", "Cosplay de escenario"), ("Personagem difícil, com o adereço pintado à mão.", "A tricky character, with a hand-painted prop.", "Personaje difícil, con el accesorio pintado a mano."),
+   ("Subo no palco hoje. O júri conhece cada costura.", "I'm on stage tonight. The judges know every seam.", "Hoy subo al escenario. El jurado conoce cada costura."), item={"roupa": "vestido"}, xp=36)
 sv("geek", "pintar_miniatura", "est_pintura", "ambos", 0, 46, [["pintar", {"desenho": "miniatura"}]],
    ("Pintar miniatura", "Paint a miniature", "Pintar miniatura"), ("Cada parte tem o número da tinta dela.", "Each part has its paint number.", "Cada parte tiene el número de su pintura."),
    ("Pintei os olhos dele. Agora ele olha pra dois lados.", "I painted his eyes. Now he looks both ways.", "Le pinté los ojos. Ahora mira para dos lados."), item={"conjunto": "figura", "largura": 0.2})
@@ -308,6 +315,7 @@ evento("salao", "esmaltes", "mesa_manicure", "unhas", 1.4, ("Dia do esmalte novo
 evento("salao", "descanso", "maca_massagem", "bemestar", 1.45, ("Dia do não me liga", "Do-not-call day", "Día de no me llames"), ("Celular no silencioso e ombro na maca.", "Phones on silent, shoulders on the table.", "Celular en silencio y hombros en la camilla."))
 evento("salao", "desenho_pequeno", "estacao_tatuagem", "estilo", 1.5, ("Tarde do desenho pequeno", "Tiny tattoo afternoon", "Tarde del dibujito"), ("Hoje a fila é por uma estrelinha no braço.", "Today's line is for a little star on the arm.", "Hoy la fila es por una estrellita en el brazo."))
 evento("geek", "cosplay", "est_costura", "cosplay", 1.4, ("Encontro de cosplay", "Cosplay meetup", "Encuentro de cosplay"), ("Capas, espadas de espuma e muita fita dupla face.", "Capes, foam swords and lots of double-sided tape.", "Capas, espadas de espuma y mucha cinta doble faz."))
+evento("geek", "premiere", "est_cosplay", "cosplay", 1.45, ("Noite de estreia", "Premiere night", "Noche de estreno"), ("O cinema da esquina estreia à meia-noite. Ninguém vai de roupa comum.", "The corner theater premieres at midnight. Nobody's going in plain clothes.", "El cine de la esquina estrena a medianoche. Nadie va con ropa normal."))
 evento("geek", "colecionadores", "est_cartas", "colecao", 1.4, ("Encontro de colecionadores", "Collectors' meetup", "Encuentro de coleccionistas"), ("Ninguém toca em nada sem luva.", "Nobody touches anything without gloves.", "Nadie toca nada sin guantes."))
 
 # --- Textos do motor e dos minijogos ----------------------------------------------------------------------------------------------------
@@ -401,7 +409,7 @@ def modelos():
     from correios_modelos import Malha, METAL, ESCURO, BRANCO, AMARELO, PAPELAO
     MAD, MAD_E = "#C08A55", "#8F6038"
     CORES = {"est_diagnostico": "#6A4BD8", "est_limpeza": "#3FA7C9", "est_montagem": "#4B57C9", "est_celular": "#8A5BD0", "est_testes": "#5A3FC0", "est_estampa": "#D9563A", "est_bike": "#2F7FD6",
-             "est_pisada": "#2E9E6B", "est_ajustes": "#3D78B8", "est_costura": "#C9607F", "est_dobra": "#5FA08A", "est_looks": "#9C4668", "est_pintura": "#B8328C", "est_cartas": "#7A3FB0", "est_campeonato": "#A02E7E", "est_palco": "#C2413B"}
+             "est_pisada": "#2E9E6B", "est_ajustes": "#3D78B8", "est_costura": "#C9607F", "est_dobra": "#5FA08A", "est_looks": "#9C4668", "est_pintura": "#B8328C", "est_cosplay": "#5A3E9C", "est_cartas": "#7A3FB0", "est_campeonato": "#A02E7E", "est_palco": "#C2413B"}
 
     def base(id_, painel=0.62):
         m = Malha(id_)
@@ -575,6 +583,22 @@ def modelos():
         for i, c in enumerate(("#B0305C", "#2F6FD6", AMARELO)):
             m.caixa((0.05, 0.34 + 0.05 * i, 0.16), (s * (0.54 + i * 0.075), 1.33 - 0.025 * i, -0.30), c if s > 0 else ("#5FA08A", "#F5F5F5", "#2A2D33")[i], 0.018)
     m.salvar("loja/roupas")
+
+    m, l = base("est_cosplay", 0.0)  # o provador: cortina aberta, espelho de lâmpadas e os adereços pendurados
+    for s in (-1, 1):
+        m.tubo(0.022, 1.16, (s * 0.86, 1.34, -0.33), METAL, lados=10)
+        for k in range(5):
+            m.caixa((0.055, 1.02, 0.05 + 0.02 * (k % 2)), (s * (0.83 - k * 0.052), 1.34, -0.32), ("pintura:" + CORES["est_cosplay"]) if k % 2 else "#6F50B8", 0.02)
+    m.tubo(0.024, 1.76, (0, 1.90, -0.33), METAL, (0, 0, 90), lados=10)
+    m.caixa((0.80, 1.04, 0.05), (0, 1.30, -0.355), "detalhe:" + AMARELO, 0.03); m.caixa((0.68, 0.92, 0.012), (0, 1.30, -0.326), "#CFE3EC", 0.006)
+    for s in (-1, 1):
+        for k in range(4):
+            m.bola(0.028, (s * 0.37, 0.95 + k * 0.23, -0.315), "#FFE9A8", lados=10, aneis=6)
+    m.caixa((0.20, 0.30, 0.035), (-0.60, 0.94, -0.06), "#3E6FD6", 0.03, (-14, 0, 0)); m.bola(0.055, (-0.60, 0.95, -0.030), AMARELO, lados=12, aneis=8)  # escudo
+    m.caixa((0.040, 0.44, 0.014), (-0.36, 1.02, -0.10), "#DCE3EA", 0.006, (-12, 0, 8)); m.caixa((0.13, 0.022, 0.03), (-0.345, 0.82, -0.055), AMARELO, 0.008, (-12, 0, 8))  # espada de espuma
+    m.tubo(0.125, 0.02, (0.56, 0.775, 0.02), "#2E2456", lados=20); m.tubo(0.085, 0.26, (0.56, 0.91, 0.02), "#2E2456", r2=0.004, lados=18)  # chapéu de mago
+    m.tubo(0.088, 0.03, (0.56, 0.80, 0.02), AMARELO, lados=18)
+    m.salvar("loja/geek")
 
     m, l = base("est_pintura", 0.50)
     for i in range(12):  # potes de tinta em degrau

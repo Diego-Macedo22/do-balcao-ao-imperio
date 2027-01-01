@@ -33,23 +33,23 @@ def C(id, dif, rar, tribo, q, cores, ms, pt, en, es, alt=(), foge="", evita="", 
 
 
 # ------------------------------------------------------------------ heróis
-C("raio_bairro", 1, 0, "heroi", "heroi3 luta1", "amarelo vermelho", "e=heroi;cor=amarelo,vermelho | onde=pes;tema=heroi | e=capa,luvas,testeira",
-  ("Quando ele corre, a rua pisca. Só dá pra ver um risco amarelo e vermelho virando a esquina.", "No peito tem o desenho daquilo que cai em dia de tempestade.", "Zé Relampo", "Os Protetores do Bairro"),
-  ("When he runs, the street lights flicker. All you see is a yellow and red streak turning the corner.", "On his chest there's a drawing of what falls on stormy days.", "Bolt Benny", "The Block Protectors"),
-  ("Cuando corre, la calle parpadea. Solo se ve una raya amarilla y roja doblando la esquina.", "En el pecho lleva el dibujo de lo que cae en días de tormenta.", "Pepe Relámpago", "Los Protectores del Barrio"))
+C("raio_bairro", 1, 0, "heroi", "heroi3 luta1", "verde roxo amarelo", "e=heroi;cor=verde,roxo,azul | onde=pes;tema=heroi | e=capa,luvas,testeira",
+  ("Ele não corre nem voa: ele pega o ônibus. Mas quando desce no ponto, a luz do bairro inteiro volta.", "No peito tem o desenho daquilo que cai em dia de tempestade.", "Zé Relampo", "Os Protetores do Bairro"),
+  ("He doesn't run and he doesn't fly: he takes the bus. But when he gets off, the whole block's power comes back.", "On his chest there's a drawing of what falls on stormy days.", "Bolt Benny", "The Block Protectors"),
+  ("No corre ni vuela: toma el autobús. Pero cuando baja en la parada, vuelve la luz de todo el barrio.", "En el pecho lleva el dibujo de lo que cae en días de tormenta.", "Pepe Relámpago", "Los Protectores del Barrio"))
 C("estrela_reserva", 1, 0, "heroi", "heroi3", "azul branco amarelo", "e=sinal;cor=azul | e=capa | e=tiara,testeira,mascara,visor",
   ("Ela ficou dez temporadas no banco da liga dos heróis. No dia em que entrou, entrou voando: azul, brilhando, pano nas costas.", "O símbolo dela é o que a gente faz pedido quando vê cair.", "Estrela Reserva", "Liga dos Quase Heróis"),
   ("She spent ten seasons on the hero league's bench. The day she was called in, she flew in: blue, shining, fabric at her back.", "Her symbol is the thing you wish upon when it falls.", "Backup Star", "League of Almost Heroes"),
   ("Pasó diez temporadas en el banquillo de la liga de héroes. El día que entró, entró volando: azul, brillando, con tela a la espalda.", "Su símbolo es eso a lo que pides un deseo cuando cae.", "Estrella Suplente", "Liga de los Casi Héroes"))
-C("escudo_vovo", 2, 1, "heroi", "heroi3 cavaleiro1", "azul vermelho branco", "e=escudo | e=sinal,armadura | onde=pes;e=bota",
-  ("Minha avó lia pra mim a história de alguém que nunca atacava primeiro: só parava o golpe e perguntava se estava tudo bem.", "O que essa pessoa carrega na mão defende, não fere.", "Guardião Sossego", "O Herói que Não Bate"),
-  ("My grandma read me the story of someone who never struck first: they just stopped the blow and asked if everyone was okay.", "What they carry in hand protects, it doesn't hurt.", "Guardian Calm", "The Hero Who Won't Punch"),
-  ("Mi abuela me leía la historia de alguien que nunca atacaba primero: solo paraba el golpe y preguntaba si todo iba bien.", "Lo que lleva en la mano defiende, no hiere.", "Guardián Sosiego", "El Héroe que No Pega"),
-  alt=[("cavaleiro3 medieval2", "azul branco cinza", "e=escudo | e=armadura | onde=pes;tema=cavaleiro")])
-C("labareda", 2, 1, "luta", "luta3 heroi2", "vermelho laranja amarelo", "onde=cabelo;e=arrepiado;cor=vermelho,laranja,amarelo | tema=luta;onde=tronco | e=munhequeira,luvas,testeira",
-  ("O cabelo dele muda de cor quando fica bravo. E ele passou a temporada inteira bravo.", "Todo episódio tem treino, grito e cabelo apontando pro céu.", "Kazan Brasa", "Punho de Labareda"),
-  ("His hair changes color when he gets angry. And he spent the whole season angry.", "Every episode has training, yelling and hair pointing at the sky.", "Kazan Ember", "Blazing Fist"),
-  ("Su pelo cambia de color cuando se enfada. Y pasó la temporada entera enfadado.", "Cada episodio tiene entrenamiento, gritos y pelo apuntando al cielo.", "Kazan Brasa", "Puño de Llamarada"))
+C("escudo_vovo", 2, 1, "heroi", "heroi3 cavaleiro1", "verde amarelo branco", "e=escudo | e=sinal,armadura | onde=pes;e=bota",
+  ("Minha avó lia pra mim a história de alguém que nunca atacava primeiro: só parava o golpe e perguntava se estava tudo bem.", "O que essa pessoa carrega na mão defende, não fere. E ela gosta de verde-folha.", "Guardião Sossego", "O Herói que Não Bate"),
+  ("My grandma read me the story of someone who never struck first: they just stopped the blow and asked if everyone was okay.", "What they carry in hand protects, it doesn't hurt. And they love leaf green.", "Guardian Calm", "The Hero Who Won't Punch"),
+  ("Mi abuela me leía la historia de alguien que nunca atacaba primero: solo paraba el golpe y preguntaba si todo iba bien.", "Lo que lleva en la mano defiende, no hiere. Y le gusta el verde hoja.", "Guardián Sosiego", "El Héroe que No Pega"),
+  alt=[("cavaleiro3 medieval2", "verde branco cinza", "e=escudo | e=armadura | onde=pes;tema=cavaleiro")])
+C("labareda", 2, 1, "luta", "luta3 heroi2", "vermelho laranja roxo", "onde=cabelo;e=arrepiado;cor=vermelho,laranja,roxo | tema=luta;onde=tronco | e=munhequeira,luvas,testeira",
+  ("O cabelo dele acende quando ele passa vergonha. E ele passou a temporada inteira passando vergonha.", "Luta bem, tropeça melhor ainda. E o cabelo sempre apontando pro céu.", "Kazan Brasa", "Punho Encabulado"),
+  ("His hair lights up when he's embarrassed. And he spent the whole season embarrassed.", "Fights well, trips even better. And the hair always points at the sky.", "Kazan Ember", "Bashful Fist"),
+  ("Su pelo se enciende cuando pasa vergüenza. Y pasó la temporada entera pasando vergüenza.", "Pelea bien, tropieza mejor. Y el pelo siempre apuntando al cielo.", "Kazan Brasa", "Puño Vergonzoso"))
 C("heroina_mascarada", 2, 1, "misterio", "ladrao3 heroi1 elegante2 misterio1", "preto branco vermelho", "e=mascara | e=capa,terno | e=luvas,chapeu",
   ("De dia conserta relógio. De noite devolve joia roubada e deixa um cartão com perfume. Ninguém nunca viu o rosto inteiro.", "Anda de gala pra invadir telhado. Classe acima de tudo.", "Madame Devolução", "A Ladra ao Contrário"),
   ("By day she fixes watches. By night she returns stolen jewels and leaves a scented card. No one has ever seen her whole face.", "Dresses formal to climb rooftops. Class above all.", "Madame Return", "The Backwards Thief"),
@@ -57,10 +57,10 @@ C("heroina_mascarada", 2, 1, "misterio", "ladrao3 heroi1 elegante2 misterio1", "
   alt=[("misterio3 vilao1 gotico1 festa1", "preto roxo vermelho", "e=mascara | e=capa | e=chapeu,longa")])
 
 # ------------------------------------------------------------------ ninja e samurai
-C("folha_torta", 1, 0, "ninja", "ninja3 luta1", "laranja azul preto", "e=placa | tema=ninja;onde=tronco | tema=ninja;onde=pernas,pes",
-  ("Reprovou três vezes na academia, mas ninguém na aldeia pula de galho em galho rindo tão alto.", "Na testa vai a plaquinha de metal que só quem se formou usa.", "Koji Folha Torta", "Aldeia do Vento Errado"),
-  ("Flunked the academy three times, but nobody in the village leaps from branch to branch laughing that loud.", "On the forehead goes the little metal plate only graduates wear.", "Koji Crooked Leaf", "Village of the Wrong Wind"),
-  ("Reprobó tres veces en la academia, pero nadie en la aldea salta de rama en rama riendo tan fuerte.", "En la frente va la plaquita de metal que solo llevan los graduados.", "Koji Hoja Torcida", "Aldea del Viento Equivocado"))
+C("correio_telhado", 1, 0, "ninja", "ninja3 luta1", "verde azul amarelo", "e=placa | tema=ninja;onde=tronco | tema=ninja;onde=pernas,pes",
+  ("Leva carta, sopa e recado de amor sem pisar no chão uma única vez. Na vila, todo mundo deixa a janela aberta pra ela.", "Na testa vai a plaquinha de metal de quem trabalha no correio.", "Tomi Pé-de-Pipa", "Correio dos Telhados"),
+  ("She delivers letters, soup and love notes without touching the ground once. Everyone in the village leaves a window open for her.", "On the forehead goes the little metal plate of the postal crew.", "Tomi Kitefoot", "Rooftop Mail"),
+  ("Lleva cartas, sopa y recados de amor sin pisar el suelo ni una vez. En la villa todos le dejan la ventana abierta.", "En la frente va la plaquita de metal de quien trabaja en el correo.", "Tomi Pie de Cometa", "Correo de los Tejados"))
 C("sombra_telhado", 1, 0, "ninja", "ninja3 misterio2", "preto vermelho", "onde=rosto;e=mascara | e=cachecol | onde=tronco;cor=preto,azul",
   ("Você só percebe que ela passou porque o pano vermelho ainda está balançando no ar.", "Do nariz pra baixo, ninguém sabe como é.", "Shade", "Silêncio nos Telhados"),
   ("You only notice she went by because the red cloth is still waving in the air.", "From the nose down, nobody knows what she looks like.", "Shade", "Silence on the Rooftops"),
@@ -74,10 +74,10 @@ C("errante_cha", 1, 0, "samurai", "samurai3 oriental2", "azul branco marrom", "e
   ("Walks from village to village, settles fights with one sentence and takes payment in tea.", "Goes clack, clack, clack when walking: wooden footwear.", "Genmai the Wanderer", "Three Cups and a Sword"),
   ("Va de aldea en aldea, resuelve peleas con una frase y cobra en té.", "Hace toc, toc, toc al caminar: es el calzado de madera.", "Genmai el Errante", "Tres Tazas y una Espada"))
 C("cacador_mare", 2, 2, "samurai", "samurai3 luta2 oriental1", "azul verde branco preto", "e=quimono;e=casaco | e=larga | e=espada | onde=rosto,cabeca",
-  ("Respira fundo, e o ar vira onda. O casaco dele tem a beira do mar desenhada na barra.", "Calça larga de pregas, lâmina pronta e uma marca no rosto ou na testa.", "Nagi da Maré", "Caçadores da Neblina"),
-  ("Takes a deep breath and the air turns into a wave. The coat has the seashore drawn along the hem.", "Wide pleated trousers, blade ready and a mark on the face or forehead.", "Nagi of the Tide", "Hunters in the Mist"),
-  ("Respira hondo y el aire se vuelve ola. Su abrigo lleva la orilla del mar dibujada en el borde.", "Pantalón ancho plisado, hoja lista y una marca en la cara o la frente.", "Nagi de la Marea", "Cazadores de la Niebla"), sil="longa solta")
-C("raposa_festival", 2, 1, "misterio", "oriental3 animal2 misterio1 natureza1", "branco vermelho", "e=mascara,orelhas | e=quimono | e=sandalia,tamanco,leque,lanterna",
+  ("Vende guarda-chuva de dia. De noite, onde ela pisa chove, e só em cima de quem merece. O casaco tem a beira do mar desenhada.", "Calça larga de pregas, lâmina pronta e alguma coisa no rosto ou na testa.", "Nagi do Aguaceiro", "A Ronda da Neblina"),
+  ("She sells umbrellas by day. At night it rains wherever she steps, and only on those who deserve it. Her coat has the seashore drawn on it.", "Wide pleated trousers, blade ready and something on the face or forehead.", "Nagi Downpour", "The Mist Patrol"),
+  ("De día vende paraguas. De noche llueve donde ella pisa, y solo sobre quien se lo merece. Su abrigo lleva la orilla del mar dibujada.", "Pantalón ancho plisado, hoja lista y algo en la cara o la frente.", "Nagi del Aguacero", "La Ronda de la Niebla"), sil="longa solta")
+C("raposa_festival", 2, 1, "misterio", "oriental3 animal2 misterio1 natureza1", "branco vermelho", "e=mascara,lobo,gato | e=quimono | e=sandalia,tamanco,leque,lanterna",
   ("No festival da montanha, ela te dá um doce, ri, e quando você olha de novo só tem pegada de bicho na neve.", "Ela esconde o focinho. Às vezes põe de lado, na cabeça.", "Dona Kiku do Morro", "A Raposa Que Devia Doce"),
   ("At the mountain festival she hands you a sweet, laughs, and when you look again there are only paw prints in the snow.", "She hides her snout. Sometimes wears it on the side of the head.", "Lady Kiku of the Hill", "The Fox Who Owed Candy"),
   ("En el festival de la montaña te da un dulce, se ríe, y cuando vuelves a mirar solo hay huellas de animal en la nieve.", "Esconde el hocico. A veces lo lleva de lado en la cabeza.", "Doña Kiku del Cerro", "La Zorra que Debía Dulces"))
@@ -91,10 +91,10 @@ C("bruxa_estagiaria", 1, 0, "magia", "bruxaria3 magia2", "roxo preto", "e=pontud
   ("Ela ainda lê a receita do feitiço em voz alta. O caldeirão já pediu demissão duas vezes.", "O chapéu chega nos lugares antes dela.", "Morgana Rascunho", "Estágio na Torre Torta"),
   ("She still reads the spell recipe out loud. The cauldron has already quit twice.", "Her hat arrives at places before she does.", "Morgana Draft", "Internship at Crooked Tower"),
   ("Todavía lee la receta del hechizo en voz alta. El caldero ya renunció dos veces.", "Su sombrero llega a los sitios antes que ella.", "Morgana Borrador", "Prácticas en la Torre Torcida"))
-C("guardia_lua", 1, 0, "magia", "magia3 escolar1 fofo2", "branco azul rosa amarelo", "e=gola | e=marias,tiara,laco | e=varinha,bota,joia",
-  ("De manhã tem prova de matemática. De noite, com uma gola de marinheira e um discurso enorme, ela salva a cidade.", "Cabelo dividido em dois, um de cada lado, e sempre uma joia brilhando.", "Lumi da Meia-Lua", "Patrulha do Recreio Estelar"),
-  ("In the morning she has a math test. At night, in a sailor collar and with a very long speech, she saves the city.", "Hair split in two, one on each side, and always a shining jewel.", "Lumi Halfmoon", "Starry Recess Patrol"),
-  ("Por la mañana tiene examen de mates. De noche, con cuello marinero y un discurso larguísimo, salva la ciudad.", "El pelo partido en dos, uno a cada lado, y siempre una joya brillando.", "Lumi Medialuna", "Patrulla del Recreo Estelar"),
+C("guardia_lua", 1, 0, "magia", "magia3 escolar1 fofo2", "verde branco amarelo azul", "e=varinha | e=vestido,gola,saia,tunica | e=laco,rabo,tiara,flores",
+  ("De manhã tem prova de matemática. De noite, ela conserta estrela que queimou, uma por uma, com uma escada muito comprida.", "Tem pó de estrela na manga e a ferramenta dela cabe na mão e brilha na ponta.", "Lumi Troca-Estrela", "Plantão do Céu"),
+  ("In the morning she has a math test. At night she fixes burnt-out stars, one by one, with a very long ladder.", "There's stardust on her sleeve, and her tool fits in one hand and glows at the tip.", "Lumi Starchanger", "Sky Night Shift"),
+  ("Por la mañana tiene examen de mates. De noche arregla estrellas fundidas, una por una, con una escalera larguísima.", "Lleva polvo de estrella en la manga y su herramienta cabe en la mano y brilla en la punta.", "Lumi Cambia-Estrellas", "Guardia del Cielo"),
   alt=[("magia3 heroi1 idol1", "rosa branco amarelo", "e=vestido | e=varinha | e=laco,tiara,marias")])
 C("curandeiro_estrada", 1, 0, "magia", "curandeiro3 magia2", "branco vermelho amarelo", "e=tunica | e=cajado,frascos | cor=branco;onde=tronco",
   ("No grupo de aventura tem sempre um que fica atrás, de branco, gritando 'bebe água!'. Quero ser essa pessoa.", "Sem ela, o resto do time não passa da primeira caverna.", "Irmã Folga", "Cinco Aventureiros e um Burro"),
@@ -146,10 +146,10 @@ C("barbara_cafe", 3, 1, "medieval", "barbaro3 luta2 medieval1", "marrom vermelho
   ("Ela derruba porta com grito. Só não fala nada antes do café: aí é melhor ninguém falar também.", "Couro, osso e uma coisa na cabeça que nenhum boi devolve.", "Helga Antes-das-Dez", "A Horda Matinal"),
   ("She knocks down doors with a shout. Just don't speak before her coffee: better nobody does.", "Leather, bone and something on her head no ox wants back.", "Helga Before-Ten", "The Morning Horde"),
   ("Derriba puertas de un grito. Pero antes del café no habla: mejor que nadie hable.", "Cuero, hueso y algo en la cabeza que ningún buey reclama.", "Helga Antes-de-las-Diez", "La Horda Matutina"), foge="fofo idol")
-C("cacadora_monstros", 3, 2, "aventura", "cacador3 sombrio2 aventura1", "preto marrom cinza", "e=espada | e=longa,couro | e=venda,tapaolho,medalhao,colar,frascos | onde=cabelo;cor=branco,cinza,preto",
-  ("Cobra por monstro, dá desconto por ninhada. Carrega uma lâmina maior que a paciência dela.", "Cabelo sem cor, casaco pesado e uma cicatriz que ninguém pergunta.", "Vesna Cinza", "Tabela de Preços do Abismo"),
-  ("Charges per monster, discounts per litter. Carries a blade bigger than her patience.", "Colorless hair, heavy coat and a scar nobody asks about.", "Ashen Vesna", "Price List of the Abyss"),
-  ("Cobra por monstruo, con descuento por camada. Lleva una hoja más grande que su paciencia.", "Pelo sin color, abrigo pesado y una cicatriz por la que nadie pregunta.", "Vesna Ceniza", "Tarifas del Abismo"), foge="fofo")
+C("cacadora_monstros", 3, 2, "aventura", "cacador3 sombrio2 aventura1", "preto marrom verde", "e=espada | e=longa,couro | e=venda,tapaolho,colar,frascos | onde=cabelo;e=tranca,rabo,longo",
+  ("Ela não caça monstro: ela cobra o aluguel atrasado deles. Leva uma lâmina maior que a paciência e um recibo em três vias.", "Casaco pesado, cabelo comprido e uma coisa pendurada que tilinta quando o dragão mente.", "Vesna Cobradora", "Inquilinos do Abismo"),
+  ("She doesn't hunt monsters: she collects their overdue rent. Carries a blade bigger than her patience and a receipt in triplicate.", "Heavy coat, long hair and something hanging that jingles when the dragon lies.", "Vesna the Collector", "Tenants of the Abyss"),
+  ("No caza monstruos: les cobra el alquiler atrasado. Lleva una hoja más grande que su paciencia y un recibo por triplicado.", "Abrigo pesado, pelo largo y algo colgado que tintinea cuando el dragón miente.", "Vesna Cobradora", "Inquilinos del Abismo"), foge="fofo")
 
 # ------------------------------------------------------------------ pirata
 C("capita_sem_mar", 1, 0, "pirata", "pirata3 aventura1", "vermelho preto marrom", "e=bandana,pena | e=tapaolho,faixa | onde=pes;e=bota",
@@ -186,16 +186,16 @@ C("guerreira_sucata", 3, 1, "cyber", "sobrevivente3 punk2 aventura1", "preto mar
   ("O mundo acabou numa terça. Na quarta ela já tinha moto, apelido e uma regra: água não se empresta.", "Poeira, tacha e uma coisa pra respirar.", "Ferrugem", "Depois de Terça"),
   ("The world ended on a Tuesday. By Wednesday she had a bike, a nickname and one rule: water isn't lent.", "Dust, studs and something to breathe through.", "Rust", "After Tuesday"),
   ("El mundo se acabó un martes. El miércoles ya tenía moto, apodo y una regla: el agua no se presta.", "Polvo, tachuelas y algo para respirar.", "Óxido", "Después del Martes"), foge="fofo realeza")
-C("patrulheiro_luz", 2, 1, "espaco", "espacial3 samurai1 heroi1", "branco marrom azul", "e=espada;tema=espacial,cyber | e=quimono,longa,capa,tunica | onde=pes;e=bota",
-  ("Uma ordem antiga, um manto simples e uma lâmina que só existe quando acende.", "Parece monge, luta como estrela.", "Irmão Lúmen", "Mosteiro das Galáxias"),
-  ("An ancient order, a simple robe and a blade that only exists when lit.", "Looks like a monk, fights like a star.", "Brother Lumen", "Monastery of Galaxies"),
-  ("Una orden antigua, un manto sencillo y una hoja que solo existe cuando se enciende.", "Parece monje, pelea como estrella.", "Hermano Lumen", "Monasterio de las Galaxias"))
+C("patrulheiro_luz", 2, 1, "espaco", "espacial3 samurai1 heroi1", "branco marrom azul amarelo", "e=tecnologia;onde=maos,tronco | e=quimono,longa,capa,tunica | onde=pes;e=bota",
+  ("Ele acende farol em planeta escuro. Três anos de viagem, duas pilhas e uma carta da mãe no bolso.", "Manto de viagem, bota de poeira e uma luz comprida pra segurar.", "Faroleiro Lúmen", "Faróis do Fim do Céu"),
+  ("He lights lighthouses on dark planets. Three years of travel, two batteries and a letter from Mom in his pocket.", "Travel cloak, dusty boots and a long light to hold.", "Keeper Lumen", "Lighthouses at Sky's End"),
+  ("Enciende faros en planetas oscuros. Tres años de viaje, dos pilas y una carta de su madre en el bolsillo.", "Manto de viaje, botas de polvo y una luz larga que sostener.", "Farero Lumen", "Faros del Fin del Cielo"))
 
 # ------------------------------------------------------------------ escola, treinador, gamer, cotidiano
-C("treinador_bichos", 1, 0, "aventura", "treinador3 aventura2 jovem1", "vermelho azul branco", "e=bone | e=mochila,bolsa | onde=pes;e=tenis",
-  ("Saiu de casa aos dez anos pra fazer amizade com bichos elétricos. A mãe ainda manda marmita.", "Nas costas vai o lanche; na cabeça, a aba que ele vira antes da luta.", "Beto Coleira", "Bichinhos de Bolso de Casaco"),
-  ("Left home at ten to befriend electric critters. Mom still sends lunch.", "Lunch goes on the back; on the head, the brim he turns before a battle.", "Bobby Leash", "Coat-Pocket Critters"),
-  ("Salió de casa a los diez años para hacerse amigo de bichos eléctricos. Su madre todavía manda comida.", "En la espalda va la merienda; en la cabeza, la visera que gira antes de pelear.", "Beto Correa", "Bichitos de Bolsillo"))
+C("treinador_bichos", 1, 0, "aventura", "treinador3 aventura2 jovem1", "verde azul branco laranja", "e=bone | e=mochila,bolsa | onde=pes;e=tenis",
+  ("Saiu de casa pra fazer amizade com nuvem em formato de bicho. Já tem dezessete no caderno, e uma delas chove de propósito.", "Nas costas vai o lanche e o caderno; na cabeça, uma aba pra olhar o céu sem apertar o olho.", "Beto Nuvem", "Clube do Céu Aberto"),
+  ("He left home to befriend clouds shaped like animals. He has seventeen in his notebook, and one of them rains on purpose.", "Lunch and notebook go on the back; on the head, a brim to watch the sky without squinting.", "Cloudy Bob", "Open Sky Club"),
+  ("Salió de casa para hacerse amigo de nubes con forma de animal. Ya tiene diecisiete en el cuaderno, y una llueve a propósito.", "En la espalda van la merienda y el cuaderno; en la cabeza, una visera para mirar el cielo sin entrecerrar los ojos.", "Beto Nube", "Club del Cielo Abierto"))
 C("presidente_gremio", 1, 0, "escola", "escolar3", "azul branco vermelho", "e=uniforme,gola,gravata | e=livro,oculos | onde=pes",
   ("Ela manda na escola toda, inclusive no diretor. A prancheta é a arma dela.", "Uniforme passado, nem um fio fora do lugar.", "Presidenta Himari", "Conselho Estudantil Supremo"),
   ("She runs the whole school, principal included. Her clipboard is her weapon.", "Pressed uniform, not a hair out of place.", "President Himari", "Supreme Student Council"),
@@ -204,7 +204,7 @@ C("jogador_zero", 1, 0, "gamer", "gamer3 jovem1", "preto laranja azul", "e=fones
   ("Ele ficou preso dentro do jogo e pediu pra ficar mais uma fase. Faz três anos.", "Dá pra ouvir o que ele ouve: está bem nos ouvidos dele.", "Jogador Zero", "Só Mais Uma Fase"),
   ("He got trapped inside the game and asked for one more level. That was three years ago.", "You can hear what he hears: it's right on his ears.", "Player Zero", "Just One More Level"),
   ("Se quedó atrapado en el juego y pidió una fase más. De eso hace tres años.", "Se oye lo que él oye: lo lleva en las orejas.", "Jugador Cero", "Solo una Fase Más"))
-C("gato_telhado", 1, 0, "animal", "animal3 misterio1", "preto branco laranja", "e=orelhas | e=animal;onde=rosto | onde=pes",
+C("gato_telhado", 1, 0, "animal", "animal3 misterio2 ninja1 fofo1 rua1", "preto branco laranja", "e=gato | e=animal;onde=rosto | onde=pes",
   ("Ele derruba o copo olhando nos seus olhos. Depois deita no seu teclado. Sete vidas, nenhum arrependimento.", "Bigode, orelha em pé e cara de dono da casa.", "Senhor Almofada", "O Inquilino de Quatro Patas"),
   ("He knocks over your glass while looking you in the eye. Then lies on your keyboard. Nine lives, zero regrets.", "Whiskers, perked ears and the face of a landlord.", "Mister Cushion", "The Four-Legged Tenant"),
   ("Tira el vaso mirándote a los ojos. Luego se echa en tu teclado. Siete vidas, ningún arrepentimiento.", "Bigotes, orejas en punta y cara de dueño de casa.", "Señor Cojín", "El Inquilino de Cuatro Patas"))
@@ -244,7 +244,7 @@ C("boneca_relogio", 3, 2, "noite", "gotico3 fofo1 romantico1", "preto vermelho r
   ("Alguém deu corda nela em 1890 e esqueceu. Ela serve chá às cinco pra cadeiras vazias.", "Babado escuro, franja reta e um passinho de caixinha de música.", "Ofélia de Corda", "A Casa das Cinco Horas"),
   ("Someone wound her up in 1890 and forgot. She serves tea at five to empty chairs.", "Dark frills, straight bangs and a music-box step.", "Wind-up Ophelia", "The Five O'Clock House"),
   ("Alguien le dio cuerda en 1890 y se olvidó. Sirve el té a las cinco a sillas vacías.", "Volantes oscuros, flequillo recto y pasito de caja de música.", "Ofelia de Cuerda", "La Casa de las Cinco"), sil="volumosa")
-C("lobo_aniversario", 2, 1, "animal", "animal2 cacador2 natureza1 rua1", "cinza marrom preto", "e=orelhas | e=couro,jaqueta,gibao | onde=pes;e=bota",
+C("lobo_aniversario", 2, 1, "animal", "animal2 cacador2 natureza1 rua1", "cinza marrom preto", "e=lobo | e=couro,jaqueta,gibao | onde=pes;e=bota",
   ("Uma vez por mês ele some. Volta de manhã com folha no cabelo e fome de três churrascos.", "Ele escuta o carteiro a dois quarteirões. Repare por quê.", "Lúcio Lua Cheia", "Trinta Dias por Mês"),
   ("Once a month he disappears. Comes back at dawn with leaves in his hair and hungry enough for three barbecues.", "He hears the mailman two blocks away. Notice why.", "Lucius Fullmoon", "Thirty Days a Month"),
   ("Una vez al mes desaparece. Vuelve al amanecer con hojas en el pelo y hambre de tres asados.", "Oye al cartero a dos calles. Fíjate por qué.", "Lucio Luna Llena", "Treinta Días al Mes"))

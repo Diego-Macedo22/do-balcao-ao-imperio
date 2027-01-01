@@ -77,6 +77,8 @@ func _lista() -> Dictionary:
 		for id: String in j:
 			if j[id].has("estacao"):
 				r["sv_" + id] = {"faz": _servico.bind(id, j[id])}
+	for id: String in VESTIDOS:
+		r["sv_" + id] = {"faz": _vestido.bind(VESTIDOS[id])}
 	for ramo in ["comum", "tecnologia", "esportes", "roupas", "geek", "salao"]:
 		if not DirAccess.dir_exists_absolute("res://assets/modelos/loja/" + ramo):
 			continue
@@ -84,6 +86,25 @@ func _lista() -> Dictionary:
 			if a.begins_with("est_") and a.ends_with(".glb"):
 				r[a.get_basename()] = {"faz": _glb.bind("res://assets/modelos/loja/%s/%s" % [ramo, a])}
 	return r
+
+
+## Os serviços do provador: o cliente já vestido.
+const VESTIDOS := {"montar_cosplay": ["cliente_normal_4", "tr_tunica", "pn_malha", "pe_bota", "cb_mago", "mo_cajado"],
+	"cosplay_palco": ["cliente_normal_9", "tr_armadura_g", "pn_couraca", "pe_greva", "cb_elmo_asa", "ct_capa", "mo_escudo"],
+	"montar_look": ["cliente_normal_23", "tr_listras", "pn_jeans", "pe_tenis", "cb_palha", "mo_sacola", "dt_lenco"],
+	"look_festa": ["cliente_normal_15", "tr_smoking", "pn_social", "pe_social", "cb_cartola", "dt_borboleta", "mo_buque"]}
+
+func _vestido(v: Array) -> Node3D:
+	var n := Node3D.new()
+	var p := {"modelo": v[0], "fem": not PedidoCabelo.masculino(v[0])}
+	var c := PalcoEstilo.boneco(p)
+	n.add_child(c)
+	c.rotation.y = 0.0  # de frente pra câmera
+	var look := {}
+	for id: String in v.slice(1):
+		look = Estilo.por(look, id)
+	Traje.vestir(c, look, true)
+	return n
 
 
 func _glb(c: String) -> Node3D:

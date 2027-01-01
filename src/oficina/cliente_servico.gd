@@ -8,6 +8,8 @@ var bancada: BancadaServico
 var banqueta := -1  # qual lugar da bancada é dele
 var cabelo: Dictionary = {}  # o PedidoCabelo dele, se veio pelo cabelo
 var unhas: Dictionary = {}  # o PedidoUnhas, se veio pelas unhas
+var estilo: Dictionary = {}  # o PedidoEstilo, se veio pelo provador
+var so_modelos: Array = []  # quem pode vir por este serviço ([] = qualquer um)
 var marcado: Dictionary = {}  # o horário dele na AgendaSalao ({} = veio sem marcar)
 
 
@@ -20,6 +22,17 @@ func trazer(p_servico: String, p_bancada: BancadaServico, p_f: Dictionary) -> vo
 		usar_cabelo(cabelo["inicio"])
 	elif PedidoUnhas.eh(servico):
 		unhas = PedidoUnhas.novo(servico, _corpo, _modelo_id)
+	elif PedidoEstilo.eh(servico) and Traje.adultos().has(_modelo_id):
+		estilo = PedidoEstilo.novo(servico, _modelo_id, loja._rng)
+
+
+func _sortear_modelo(rng: RandomNumberGenerator) -> String:
+	if so_modelos.is_empty():
+		return super(rng)
+	var la_dentro: Array = (loja as Loja).clientes.map(func(x) -> String: return x.modelo_id() if is_instance_valid(x) and x is Cliente and x != self else "")
+	var outros := so_modelos.filter(func(m): return not la_dentro.has(m))
+	var lista := outros if not outros.is_empty() else so_modelos
+	return str(lista[rng.randi() % lista.size()])
 
 
 ## Põe este cabelo nele, em pé e sentado.
@@ -84,6 +97,8 @@ func _bancada_mudou() -> bool:
 func fala_do_servico() -> String:
 	if not marcado.is_empty():
 		return Dados.t("agenda_cheguei", {"nome": marcado["nome"], "hora": AgendaSalao.relogio(marcado["hora"])})
+	if not estilo.is_empty():
+		return PedidoEstilo.chave(estilo, "fala")
 	return Dados.t("sv_%s_fala" % servico)
 
 
@@ -102,7 +117,7 @@ func _process(delta: float) -> void:
 func _atualizar_paciencia(delta: float) -> void:
 	if estado != "esperando_servico" or reservado or not chegou():
 		return
-	paciencia -= delta * (0.2 if PalcoCabelo.aberto or PalcoUnhas.aberto else 0.5)  # cabelo e unha demoram: quem espera vê o outro ficar bonito
+	paciencia -= delta * (0.2 if PalcoCabelo.aberto or PalcoUnhas.aberto or PalcoEstilo.aberto else 0.5)  # cabelo e unha demoram: quem espera vê o outro ficar bonito
 	if paciencia < 0.0 and not Cara.esta_zangado(_corpo):
 		Cara.zangar(_corpo, true)
 		resmungar("bravo")
@@ -144,6 +159,9 @@ func servico_pronto(nota_mini: String, paga: float, gostou := -1.0) -> void:
 	var gorjeta := snappedf(paga * mao * maxf(nota_espera(), 0.0), 0.5)
 	loja.guardar_dinheiro(paga + gorjeta, 0.0)
 	Mercadoria.hoje()["clientes"] = int(Mercadoria.hoje()["clientes"]) + 1
+	if not estilo.is_empty() and not (estilo["look"] as Dictionary).is_empty():  # sai andando vestido
+		_corpo.set_meta("traje_fem", estilo["fem"])
+		Traje.vestir(_corpo, estilo["look"])
 	_despedir(base)
 
 

@@ -10,6 +10,8 @@ static var fotos: Dictionary = {}
 const DIRECAO := Vector3(0.95, 0.75, 1.25)  # de frente-direita, um pouco de cima (frente da peça = +z)
 const FOV := 24.0
 
+var direcao := DIRECAO
+var folga := 1.02
 var girando := false
 var velocidade_giro := 0.6
 var _palco: Node3D
@@ -53,12 +55,26 @@ func _init(tamanho_px := Vector2i(256, 256)) -> void:
 	contra.rotation_degrees = Vector3(-25, 200, 0)
 
 
+## Foto de roupa: quase de frente, mais perto e com menos luz (branco não estoura no cartão claro).
+func de_perto() -> void:
+	direcao = Vector3(0.38, 0.30, 1.25)
+	folga = 0.80
+	for n in get_children():
+		if n is DirectionalLight3D:
+			(n as DirectionalLight3D).light_energy *= 0.72
+		elif n is WorldEnvironment:
+			(n as WorldEnvironment).environment.ambient_light_energy = 0.52
+
+
 ## O mesmo visual que a peça tem na loja (modelo, escala, ladrilho), sem colisão nem luz.
 static func modelo_peca(id: String) -> Node3D:
 	if id.begins_with("prod:"):  # produto de loja de prateleira, na cor pedida
 		return ModeloMercadoria.da_foto(id)
 	if id.begins_with("roupa:"):  # peça do guarda-roupa
 		return GuardaRoupa.da_foto(id.trim_prefix("roupa:"))
+	if id.begins_with("traje:"):  # peça do provador: "traje:<id>:<tom>"
+		var q := id.split(":")
+		return Traje.solta(q[1], int(q[2]))
 	if id.begins_with("mentor:"):
 		return MentorLoja.da_foto(id.trim_prefix("mentor:"))
 	if Televisao.eh(id):
@@ -144,8 +160,8 @@ func mostrar_no(no: Node3D) -> void:
 	var porta := bool(Dados.peca(_id).get("obra", false)) and _id != ""
 	# porta e janela: quase de frente (é uma chapa: de lado não se vê o modelo) e o quadro só da altura dela
 	var raio := maxf(caixa.size.y * 0.5 if porta else caixa.size.length() * 0.5, 0.15)
-	var dist := raio / sin(deg_to_rad(FOV * 0.5)) * 1.02
-	_camera.position = (Vector3(0.42, 0.18, 1.5) if porta else DIRECAO).normalized() * dist
+	var dist := raio / sin(deg_to_rad(FOV * 0.5)) * folga
+	_camera.position = (Vector3(0.42, 0.18, 1.5) if porta else direcao).normalized() * dist
 	_camera.near = maxf(dist - raio * 2.0, 0.02)
 	_camera.far = dist + raio * 2.0
 	_camera.look_at(Vector3.ZERO)

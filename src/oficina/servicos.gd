@@ -214,7 +214,10 @@ static func terminar(t: Dictionary) -> float:
 	estado()["feitos"][id] = feitos(id) + 1
 	Jogo.contar("servicos")
 	Progressao.ganhar("servico", 1, "", float(servico(id).get("xp", 18)) * {"perfeito": 1.5, "bom": 1.1, "torto": 0.6}[n])
-	pedido = t.get("cabelo", t.get("unhas", {}))
+	if t.has("estilo"):
+		paga = snappedf(paga * PedidoEstilo.fator(t["estilo"]), 0.5)
+		PedidoEstilo.terminar(t["estilo"])
+	pedido = t.get("cabelo", t.get("unhas", t.get("estilo", {})))
 	Eventos.servico_feito.emit(id, n)
 	pedido = {}
 	if estrelas(id) > antes:
