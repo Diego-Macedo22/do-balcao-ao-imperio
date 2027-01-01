@@ -1,6 +1,7 @@
 extends Node
 ## Tiras de quadros das animações: bichos, moto do jogador, motoboy e portas. Uma parte por processo.
-## xvfb-run -a godot --fixed-fps 60 --rendering-method gl_compatibility res://tests/prints_animacao.tscn -- <pasta> <bichos|moto|motoboy|porta>
+## xvfb-run -a godot --fixed-fps 60 --rendering-method gl_compatibility res://tests/prints_animacao.tscn -- <pasta> <bichos|moto|motoboy|porta|video_bichos|video_motoboy|video_moto>
+## Vídeo: junte --write-movie saida.avi --fixed-fps 30 e uma parte "video_*"; cada uma grava a sua cena.
 ## (só desenha na hora da foto: precisa do --fixed-fps)
 
 var _pasta := "user://animacao"
@@ -176,3 +177,83 @@ func _porta() -> void:
 				linha += " %.2f" % p._abertura
 		print("%s:%s" % [id, linha])
 		p.free()
+
+
+func _palco() -> void:
+	await _loja()
+	print("COMECA %d" % Engine.get_process_frames())  # antes disto é montagem: corte do vídeo
+	RenderingServer.render_loop_enabled = true
+
+
+## Bichos correndo, sentando e brincando.
+func _video_bichos() -> void:
+	await _palco()
+	l.camera_jogo.process_mode = Node.PROCESS_MODE_DISABLED
+	_cam.fov = 32
+	_cam.global_position = Vector3(0, 0.9, 17.6)
+	_cam.look_at(Vector3(0, 0.35, 11.4))
+	_cam.current = true
+	var l_bichos := []
+	for d in [["cachorro", 0, 4.2, 11.0, -5.0], ["gato", 4, 3.6, 11.6, -6.0], ["cachorro", 5, 1.1, 12.2, -2.6], ["gato", 1, 0.8, 12.5, -1.0]]:
+		var pai := Node3D.new()
+		l.add_child(pai)
+		var v := BichoVivo.criar(d[0], d[1])
+		pai.add_child(v)
+		pai.position = Vector3(d[4], 0.0, d[3])
+		pai.rotation.y = PI / 2.0
+		l_bichos.append([pai, v, d[2], 0.0])
+	for i in 210:
+		for b: Array in l_bichos:
+			var v: BichoVivo = b[1]
+			var quer: float = b[2] if i < 75 else 0.0
+			b[3] = move_toward(b[3], quer, 9.0 / 30.0)
+			(b[0] as Node3D).position.x += b[3] / 30.0
+			if i >= 75:
+				v.posar(([Bicho.SENTADO, Bicho.PATA] if v.b.especie == "gato" else [Bicho.BRINCA, Bicho.SENTADO])[int(i > 145)])
+			v.mover(1.0 / 30.0, b[3] / 30.0, PI / 2.0)
+		await get_tree().process_frame
+
+
+func _video_motoboy() -> void:
+	await _palco()
+	l.camera_jogo.process_mode = Node.PROCESS_MODE_DISABLED
+	_cam.current = true
+	var mb := Motoboy.new()
+	l.delivery.add_child(mb)
+	mb.preparar(l.delivery, {"id": "m1", "nome": "Teste", "papel": "entregador", "nivel": 1}, 0)
+	_cam.fov = 46
+	_cam.global_position = Vector3(0.0, 2.4, 20.0)
+	_cam.look_at(Vector3(2.5, 0.4, 12.8))
+	mb.viagem = {"t": 0.0, "ida": 9.0, "volta": 9.0}
+	mb.atualizar_presenca()
+	await _quadros(12)
+	mb.animar_saida()
+	await _quadros(66)
+	mb.animar_volta()
+	await _quadros(112)
+
+
+func _video_moto() -> void:
+	await _palco()
+	var j := l.jogador
+	var m := l.moto
+	l.camera_jogo.trocar("inclinada")
+	j.global_position = m.global_position + Vector3(0.8, 0.1, 0)
+	m.interagir(j)
+	await _quadros(25)
+	l.camera_jogo.process_mode = Node.PROCESS_MODE_DISABLED
+	_cam.current = true
+	j.global_position = Vector3(-34.0, 0.1, 14.8)
+	j.rotation.y = -PI / 2.0
+	for i in 170:
+		if i == 30:
+			Input.action_press("mover_frente")
+		elif i == 95:
+			Input.action_release("mover_frente")
+		elif i == 102:
+			Input.action_press(MotoJogador.FREIO)
+		elif i == 145:
+			Input.action_release(MotoJogador.FREIO)
+		_cam.global_position = j.global_transform * Vector3(-2.9, 1.1, 1.9)
+		_cam.look_at(j.global_transform * Vector3(0, 0.75, -0.2))
+		await get_tree().process_frame
