@@ -26,6 +26,8 @@ var _rua := ""
 var _painel := Tema.cartao(0)
 var _circulo := PackedVector2Array()
 var _pulso := 0.0
+var _pintado := []  # como o mapa estava na última pintada
+var _pintou_ha := 1.0
 
 
 func _ready() -> void:
@@ -95,6 +97,7 @@ func _process(delta: float) -> void:
 	_alfa = move_toward(_alfa, 1.0 if quer else 0.0, delta * (8.0 if quer else 14.0))
 	visible = _alfa > 0.0 and (quer or not loja.tem_tela_aberta())
 	if not visible:
+		_pintado.clear()
 		return
 	modulate.a = _alfa
 	_arrumar()
@@ -111,12 +114,35 @@ func _process(delta: float) -> void:
 	var j := loja.jogador
 	var alvo: float = ZOOMS[clampi(int(Guia.estado()["zoom"]), 0, ZOOMS.size() - 1)] * raio / 100.0
 	if j.moto != null:
-		alvo *= lerpf(1.0, 0.72, clampf(absf(loja.moto.kmh()) / 58.0, 0.0, 1.0))
+		alvo *= lerpf(1.0, 0.72, clampf(absf(j.moto.kmh()) / 58.0, 0.0, 1.0))
 	_p.escala = alvo if _p.escala <= 0.0 or _alfa < 0.2 else lerpf(_p.escala, alvo, 1.0 - exp(-7.0 * delta))
 	_p.giro = 0.0 if bool(Guia.estado()["norte"]) else -PI / 2.0 - MapaCidade.rumo_da_camera(loja)
 	_p.meio = Vector2(size.x - raio, raio)
 	_p.centro = MapaCidade.para_o_mapa(j.global_position, loja)
-	queue_redraw()
+	_pintou_ha += delta
+	if _vale_pintar():
+		queue_redraw()
+
+
+const PINTA_A_CADA := 0.048  # s: no celular, no máximo umas 20 vezes por segundo
+const PINTA_SEMPRE := 0.4  # s: parado, só pra pôr em dia o que mudou nos lugares
+
+
+## Cada pintada recorta os prédios e manda pra placa dezenas de desenhos novos, cada um criado e apagado.
+## Parado olhando o mar não muda nada: só pinta quando o mapa andaria meio pixel ou giraria meio grau.
+func _vale_pintar() -> bool:
+	var rumo := MapaCidade.rumo_do_jogador(loja)
+	var agora := [_p.centro * _p.escala, _p.giro, _p.escala, rumo, size, loja.jogador.moto != null, loja.guia.destino.get("ref", "")]
+	var mudou: bool = _pintado.is_empty() or _pintado[4] != size or _pintado[5] != agora[5] or _pintado[6] != agora[6]
+	if not mudou:
+		if Jogo.usar_toque() and _pintou_ha < PINTA_A_CADA:
+			return false
+		mudou = _pintou_ha >= PINTA_SEMPRE or (not loja.guia.destino.is_empty() and not Acesso.calma) or (_pintado[0] as Vector2).distance_squared_to(agora[0]) > 0.25 \
+				or absf(angle_difference(_pintado[1], agora[1])) > 0.009 or absf(float(_pintado[2]) - _p.escala) > 0.004 * _p.escala or absf(angle_difference(_pintado[3], rumo)) > 0.03
+	if mudou:
+		_pintado = agora
+		_pintou_ha = 0.0
+	return mudou
 
 
 ## Embaixo dos botões de cima, sem encostar no botão de ação: no celular o círculo encolhe o que precisar.

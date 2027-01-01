@@ -14,6 +14,22 @@ var cam: Camera3D
 
 
 func _ready() -> void:
+	await _montar()
+	DirAccess.make_dir_recursive_absolute(pasta)
+	_congelar()
+	var so := ""
+	for x in OS.get_cmdline_user_args():
+		if x.begins_with("vista="):
+			so = x.trim_prefix("vista=")
+	for v: Array in _vistas():
+		if so == "" or v[0] in so.split(","):
+			await _foto(v[0], v[1], v[2])
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
+	get_tree().quit()
+
+
+## A loja da cena pedida, aberta, com fregueses e equipe já no lugar. (O perfil.gd usa o mesmo começo.)
+func _montar() -> void:
 	var a := OS.get_cmdline_user_args()
 	pasta = a[0]
 	cena = a[1]
@@ -21,7 +37,6 @@ func _ready() -> void:
 	for x in a:
 		if x.begins_with("hora="):
 			hora = float(x.trim_prefix("hora="))
-	DirAccess.make_dir_recursive_absolute(pasta)
 	seed(2027)
 	Jogo.caminho_save = "user://comparar_%d.json" % OS.get_process_id()
 	Dados.config["tutorial"] = false
@@ -58,6 +73,10 @@ func _ready() -> void:
 	Engine.time_scale = 3.0
 	await get_tree().create_timer(14.0).timeout
 	Engine.time_scale = 1.0
+
+
+## Para tudo e põe a câmera das fotos: a mesma imagem toda vez.
+func _congelar() -> void:
 	for c in get_tree().root.find_children("*", "CanvasLayer", true, false):
 		(c as CanvasLayer).visible = false
 	loja.ceu.set_process(true)
@@ -72,15 +91,6 @@ func _ready() -> void:
 	cam.far = loja.jogador.camera.far
 	add_child(cam)
 	cam.make_current()
-	var so := ""
-	for x in a:
-		if x.begins_with("vista="):
-			so = x.trim_prefix("vista=")
-	for v: Array in _vistas():
-		if so == "" or v[0] in so.split(","):
-			await _foto(v[0], v[1], v[2])
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Jogo.caminho_save))
-	get_tree().quit()
 
 
 func _vistas() -> Array:

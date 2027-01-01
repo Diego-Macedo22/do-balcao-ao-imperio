@@ -226,9 +226,10 @@ func passo(dt: float) -> void:
 		jogador_vel = lerpf(jogador_vel, jogador_no_mapa.distance_to(_antes) / dt, 0.2)
 	_antes = jogador_no_mapa
 	_tempo -= dt
-	if _tempo <= 0.0:
-		_tempo = 0.4
-		_ajustar(false)
+	if _tempo <= 0.0:  # um pedaço por vez, todos a cada 0,4 s: os oito no mesmo quadro davam um tranco
+		_tempo += 0.4 / AJUSTES
+		_vez = (_vez + 1) % AJUSTES
+		_ajustar_um(_vez, false)
 	transito.passo(dt)
 	if loja.patio != null:
 		loja.patio.passo(dt)
@@ -427,17 +428,28 @@ func lugar_ocupado(q: Vector2, raio: float) -> bool:
 	return false
 
 
+const AJUSTES := 8
+var _vez := 0
+
+
 func _ajustar(primeira: bool) -> void:
-	transito.ajustar(alvo_carros(), float(_nivel["raio_c"]), primeira)
-	_ver_estacionados()
-	povo.ajustar(alvo_gente(), float(_nivel["raio_g"]), primeira)
-	bichos.ajustar(int(_nivel["caes"]), int(_nivel["gatos"]), float(_nivel["raio_g"]), primeira)
-	praia.ajustar(primeira)
-	_ver_calcada_da_loja()
-	_escolher_corpos()
-	_sons_de_motor()
-	for m in _mats:
-		m.set_shader_parameter("noite", _noite)
+	for i in AJUSTES:
+		_ajustar_um(i, primeira)
+
+
+func _ajustar_um(qual: int, primeira: bool) -> void:
+	match qual:
+		0: transito.ajustar(alvo_carros(), float(_nivel["raio_c"]), primeira)
+		1: _ver_estacionados()
+		2: povo.ajustar(alvo_gente(), float(_nivel["raio_g"]), primeira)
+		3: bichos.ajustar(int(_nivel["caes"]), int(_nivel["gatos"]), float(_nivel["raio_g"]), primeira)
+		4: praia.ajustar(primeira)
+		5: _ver_calcada_da_loja()
+		6: _escolher_corpos()
+		7:
+			_sons_de_motor()
+			for m in _mats:
+				m.set_shader_parameter("noite", _noite)
 
 
 ## Os carros parados no meio-fio: quem está em cada vaga muda de um dia pro outro, e nunca na frente da loja.

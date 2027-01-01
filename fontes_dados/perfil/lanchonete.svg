@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 740" font-family="system-ui, sans-serif">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="16" y="32" font-size="22" font-weight="600" fill="#191919">Memória de vídeo: lanchonete, qualidade Alta</text>
+<text x="16" y="58" font-size="15" fill="#666666">174,6 MB no total</text>
+<rect x="190" y="46" width="14" height="14" rx="3" fill="#257de0"/><text x="211" y="58" font-size="15" fill="#666666">textura em uso</text>
+<rect x="342" y="46" width="14" height="14" rx="3" fill="#eb6834"/><text x="363" y="58" font-size="15" fill="#666666">malha em uso</text>
+<rect x="478" y="46" width="14" height="14" rx="3" fill="#8a8a86"/><text x="499" y="58" font-size="15" fill="#666666">na memória, mas fora desta cena</text>
+<g><title>textura: telas, sombra, letras e o resto: 47,5 MB (27%)</title><rect x="17.0" y="85.0" width="315.7" height="638.0" rx="4" fill="#257de0"/>
+<rect x="21.0" y="89.0" width="287.8" height="44.0" rx="3" fill="#ffffff" fill-opacity="0.88"/>
+<text x="26.0" y="106.0" font-size="16" fill="#191919">telas, sombra, letras e o resto</text>
+<text x="26.0" y="126.0" font-size="16" fill="#191919" font-weight="600">47,5 MB</text>
+</g>
+<g><title>malha: cidade: 28,3 MB (16%)</title><rect x="334.7" y="85.0" width="316.4" height="378.9" rx="4" fill="#eb6834"/>
+<rect x="338.7" y="89.0" width="72.7" height="44.0" rx="3" fill="#ffffff" fill-opacity="0.88"/>
+<text x="343.7" y="106.0" font-size="16" fill="#191919">cidade</text>
+<text x="343.7" y="126.0" font-size="16" fill="#191919" font-weight="600">28,3 MB</text>
+</g>
+<g><title>textura: cidade: 19,3 MB (11%)</title><rect x="334.7" y="465.9" width="316.4" height="257.1" rx="4" fill="#257de0"/>
+<rect x="338.7" y="469.9" width="72.7" height="44.0" rx="3" fill="#ffffff" fill-opacity="0.88"/>
+<text x="343.7" y="486.9" font-size="16" fill="#191919">cidade</text>
+<text x="343.7" y="506.9" font-size="16" fill="#191919" font-weight="600">19,3 MB</text>
+</g>
+<g><title>malha: feitas na hora: 17,8 MB (10%)</title><rect x="653.0" y="85.0" width="265.9" height="283.1" rx="4" fill="#eb6834"/>
+<rect x="657.0" y="89.0" width="135.4" height="44.0" rx="3" fill="#ffffff" fill-opacity="0.88"/>
+<text x="662.0" y="106.0" font-size="16" fill="#191919">feitas na hora</text>
+<text x="662.0" y="126.0" font-size="16" fill="#191919" font-weight="600">17,8 MB</text>
+</g>
+<g><title>textura: interface (guardada): 17,6 MB (10%)</title><rect x="921.0" y="85.0" width="262.0" height="283.1" rx="4" fill="#8a8a86"/>
+<rect x="925.0" y="89.0" width="171.3" height="44.0" rx="3" fill="#ffffff" fill-opacity="0.88"/>
+<text x="930.0" y="106.0" font-size="16" fill="#191919">textura: interface</text>
+<text x="930.0" y="126.0" font-size="16" fill="#191919" font-weight="600">17,6 MB</text>
+</g>
+<g><title>malha: esqueletos, repetidos e o resto: 9,7 MB (6%)</title><rect x="653.0" y="370.1" width="184.0" height="220.6" rx="4" fill="#eb6834"/>
+<rect x="657.0" y="374.1" width="126.5" height="84.0" rx="3" fill="#ffffff" fill-opacity="0.88"/>
+<text x="662.0" y="391.1" font-size="16" fill="#191919">esqueletos,</text>
+<text x="662.0" y="411.1" font-size="16" fill="#191919">repetidos e o</text>
+<text x="662.0" y="431.1" font-size="16" fill="#191919">resto</text>
+<text x="662.0" y="451.1" font-size="16" fill="#191919" font-weight="600">9,7 MB</text>
+</g>
+<g><title>malha: cidade (guardada): 5,8 MB (3%)</title><rect x="653.0" y="592.6" width="184.0" height="130.4" rx="4" fill="#8a8a86"/>
+<rect x="657.0" y="596.6" width="126.5" height="44.0" rx="3" fill="#ffffff" fill-opacity="0.88"/>
+<text x="662.0" y="613.6" font-size="16" fill="#191919">malha: cidade</text>
+<text x="662.0" y="633.6" font-size="16" fill="#191919" font-weight="600">5,8 MB</text>
+</g>
+<g><title>textura: outros: 5,2 MB (3%)</title><rect x="839.0" y="370.1" width="182.6" height="117.4" rx="4" fill="#257de0"/>
+<rect x="843.0" y="374.1" width="63.8" height="44.0" rx="3" fill="#ffffff" fill-opacity="0.88"/>
+<text x="848.0" y="391.1" font-size="16" fill="#191919">outros</text>
+<text x="848.0" y="411.1" font-size="16" fill="#191919" font-weight="600">5,2 MB</text>
+</g>
+<g><title>textura: móveis: 4,5 MB (3%)</title><rect x="1023.7" y="370.1" width="159.3" height="117.4" rx="4" fill="#257de0"/>
+<rect x="1027.7" y="374.1" width="63.8" height="44.0" rx="3" fill="#ffffff" fill-opacity="0.88"/>
+<text x="1032.7" y="391.1" font-size="16" fill="#191919">móveis</text>
+<text x="1032.7" y="411.1" font-size="16" fill="#191919" font-weight="600">4,5 MB</text>
+</g>
+<g><title>textura: interface: 4,1 MB (2%)</title><rect x="839.0" y="489.5" width="136.9" height="124.4" rx="4" fill="#257de0"/>
+<rect x="843.0" y="493.5" width="90.6" height="44.0" rx="3" fill="#ffffff" fill-opacity="0.88"/>
+<text x="848.0" y="510.5" font-size="16" fill="#191919">interface</text>
+<text x="848.0" y="530.5" font-size="16" fill="#191919" font-weight="600">4,1 MB</text>
+</g>
+<g><title>textura: produtos (guardada): 3,5 MB (2%)</title><rect x="839.0" y="615.9" width="136.9" height="107.1" rx="4" fill="#8a8a86"/>
+<rect x="843.0" y="619.9" width="81.7" height="64.0" rx="3" fill="#ffffff" fill-opacity="0.88"/>
+<text x="848.0" y="636.9" font-size="16" fill="#191919">textura:</text>
+<text x="848.0" y="656.9" font-size="16" fill="#191919">produtos</text>
+<text x="848.0" y="676.9" font-size="16" fill="#191919" font-weight="600">3,5 MB</text>
+</g>
+<g><title>malha: produtos (guardada): 2,5 MB (1%)</title><rect x="977.9" y="489.5" width="108.0" height="93.7" rx="4" fill="#8a8a86"/>
+<rect x="981.9" y="493.5" width="81.7" height="64.0" rx="3" fill="#ffffff" fill-opacity="0.88"/>
+<text x="986.9" y="510.5" font-size="16" fill="#191919">malha:</text>
+<text x="986.9" y="530.5" font-size="16" fill="#191919">produtos</text>
+<text x="986.9" y="550.5" font-size="16" fill="#191919" font-weight="600">2,5 MB</text>
+</g>
+<g><title>textura: materiais: 2,2 MB (1%)</title><rect x="1088.0" y="489.5" width="95.0" height="93.7" rx="4" fill="#257de0"/>
+<rect x="1092.0" y="493.5" width="87.0" height="44.0" rx="3" fill="#ffffff" fill-opacity="0.88"/>
+<text x="1097.0" y="510.5" font-size="16" fill="#191919">materiais</text>
+<text x="1097.0" y="530.5" font-size="16" fill="#191919" font-weight="600">2,2 MB</text>
+</g>
+<g><title>malha: móveis (guardada): 1,7 MB (1%)</title><rect x="977.9" y="585.2" width="96.6" height="72.7" rx="4" fill="#8a8a86"/>
+<rect x="981.9" y="589.2" width="53.7" height="52.8" rx="3" fill="#ffffff" fill-opacity="0.88"/>
+<text x="986.9" y="603.2" font-size="13" fill="#191919">malha:</text>
+<text x="986.9" y="619.5" font-size="13" fill="#191919">móveis</text>
+<text x="986.9" y="635.7" font-size="13" fill="#191919" font-weight="600">1,7 MB</text>
+</g>
+<g><title>textura: produtos: 1,5 MB (1%)</title><rect x="977.9" y="659.9" width="96.6" height="63.1" rx="4" fill="#257de0"/>
+<rect x="981.9" y="663.9" width="68.2" height="36.5" rx="3" fill="#ffffff" fill-opacity="0.88"/>
+<text x="986.9" y="677.9" font-size="13" fill="#191919">produtos</text>
+<text x="986.9" y="694.1" font-size="13" fill="#191919" font-weight="600">1,5 MB</text>
+</g>
+<g><title>malha: outros (guardada): 1,4 MB (1%)</title><rect x="1076.6" y="585.2" width="106.4" height="51.3" rx="4" fill="#8a8a86"/>
+</g>
+<g><title>malha: móveis: 0,9 MB (1%)</title><rect x="1076.6" y="638.5" width="41.6" height="84.5" rx="4" fill="#eb6834"/>
+</g>
+<g><title>malha: outros: 0,6 MB (0%)</title><rect x="1120.1" y="638.5" width="62.9" height="38.3" rx="4" fill="#eb6834"/>
+</g>
+<g><title>textura: céu, praia e chão: 0,3 MB (0%)</title><rect x="1120.1" y="678.8" width="28.6" height="44.2" rx="4" fill="#257de0"/>
+</g>
+<g><title>malha: produtos: 0,2 MB (0%)</title><rect x="1150.7" y="678.8" width="32.3" height="18.0" rx="4" fill="#eb6834"/>
+</g>
+<g><title>textura: feitas na hora: 0,1 MB (0%)</title><rect x="1150.7" y="698.8" width="19.2" height="24.2" rx="4" fill="#257de0"/>
+</g>
+<g><title>textura: cidade (guardada): 0,1 MB (0%)</title><rect x="1171.9" y="698.8" width="11.1" height="24.2" rx="4" fill="#8a8a86"/>
+</g>
+</svg>

@@ -9,6 +9,7 @@ const LETREIRO := Vector3(0, 3.02, 1.42)
 const AREIA := Color("#F3D9A4")
 const PLANA := Rect2(-9.0, -5.5, 18.0, 15.0)  # onde a areia fica no nível do deck
 const BORDA := 1.6
+const LUZ_ATE := 4.5  # z: daqui pra frente nenhuma lâmpada do quiosque chega (a mais perto do mar alcança 4,3)
 const DECK_MESAS := Rect2(-8.5, -0.8, 3.0, 7.7)
 const ALA_DO_BAR := Vector3(7.0, 0, -1.6)
 const COMPUTADOR := [3.95, 0, -3.65]
@@ -209,26 +210,32 @@ func _montar_piso() -> ObjetoLoja:
 
 
 ## Areia do ponto: plana debaixo dos móveis e descendo nas bordas até sumir na areia da praia.
+## São duas malhas, cortadas em LUZ_ATE: a da frente, a que mais aparece, fica fora do alcance das lâmpadas e não faz a conta delas.
 static func avental() -> MeshInstance3D:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var xs := [PLANA.position.x - BORDA, PLANA.position.x, PLANA.end.x, PLANA.end.x + BORDA]
-	var zs := [PLANA.position.y - BORDA, PLANA.position.y, PLANA.end.y, PLANA.end.y + BORDA]
-	var ponto := func(i: int, j: int) -> Vector3:
-		return Vector3(xs[i], 0.004 if i in [1, 2] and j in [1, 2] else -0.13, zs[j])
-	for i in 3:
-		for j in 3:
-			for k: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
-				st.set_smooth_group(0)
-				st.add_vertex(ponto.call(i + k.x, j + k.y))
-	st.generate_normals()
-	var mi := MeshInstance3D.new()
-	mi.name = "Areia"
-	mi.mesh = st.commit()
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var m := StandardMaterial3D.new()
 	m.albedo_color = AREIA
 	m.roughness = 0.95
+	var mi := _areia([PLANA.position.y - BORDA, PLANA.position.y, LUZ_ATE], [-0.13, 0.004, 0.004], m)
+	var frente := _areia([LUZ_ATE, PLANA.end.y, PLANA.end.y + BORDA], [0.004, 0.004, -0.13], m)
+	mi.name = "Areia"
+	frente.name = "Frente"
+	mi.add_child(frente)
+	return mi
+
+
+static func _areia(zs: Array, ys: Array, m: Material) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var xs := [PLANA.position.x - BORDA, PLANA.position.x, PLANA.end.x, PLANA.end.x + BORDA]
+	for j in zs.size() - 1:
+		for i in 3:
+			for k: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+				st.set_smooth_group(0)
+				st.add_vertex(Vector3(xs[i + k.x], ys[j + k.y] if i + k.x in [1, 2] else -0.13, zs[j + k.y]))
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	Praia.vestir_peca(mi, m)
 	return mi
 
@@ -279,6 +286,7 @@ func _montar_teto() -> void:
 		luz.omni_range = 5.5
 		luz.light_color = Color("#FFD29A")
 		add_child(luz)
+		PortalCidade.so_na_loja(luz)
 		_luzes_teto.append([luz, null])
 		Graficos.ligar_luz(luz, _luzes_acesas)
 	for i in range(1, int(layout.get("ampliacao", 0)) + 1):
@@ -306,6 +314,7 @@ func _crescer(n: int) -> void:
 		luz.omni_range = 5.0
 		luz.light_color = Color("#FFD29A")
 		add_child(luz)
+		PortalCidade.so_na_loja(luz)
 		_luzes_teto.append([luz, null])
 		Graficos.ligar_luz(luz, _luzes_acesas)
 

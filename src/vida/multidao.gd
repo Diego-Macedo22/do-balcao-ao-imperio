@@ -13,6 +13,8 @@ class Lote:
 
 const SEM_FIM := AABB(Vector3(-4000, -200, -4000), Vector3(8000, 600, 8000))
 
+const ENTRAM_NA_LOJA := ["cachorro", "gato", "guia"]  # vão com o dono até a mesa
+
 var _lotes := {}
 var desenhados := 0  # instâncias no último quadro (pro teste e pra medir)
 var malhas_usadas := 0  # draw calls no último quadro
@@ -36,6 +38,8 @@ func criar(chave: String, malha: Mesh, material: Material, cap: int, longe := fa
 	no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	no.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	no.visible = false
+	if not chave in ENTRAM_NA_LOJA:  # a caixa deles é o mundo inteiro: sem isto, todos levariam a conta das lâmpadas da loja
+		no.layers = PortalCidade.LONGE_DA_LUZ
 	if longe:
 		no.sorting_offset = -1.0
 	add_child(no)

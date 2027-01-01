@@ -129,6 +129,7 @@ func _montar_chao() -> void:
 	_chao.material_override = m
 	_chao.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_chao.position.y = -0.6
+	_chao.layers = PortalCidade.LONGE_DA_LUZ
 	add_child(_chao)
 
 

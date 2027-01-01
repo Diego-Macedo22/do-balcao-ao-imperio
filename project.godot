@@ -46,6 +46,8 @@ renderer/rendering_method.mobile="gl_compatibility"
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=1
 textures/vram_compression/import_etc2_astc=true
+driver/depth_prepass/disable_for_vendors.web_ios="PowerVR,Mali,Adreno,Apple,WebKit"
+driver/depth_prepass/disable_for_vendors.web_android="PowerVR,Mali,Adreno,Apple,WebKit"
 anti_aliasing/quality/msaa_3d=1
 
 [gui]

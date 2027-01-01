@@ -1,7 +1,7 @@
 extends Node
 ## Qualidade gráfica: "desempenho" (Baixa, pra celular fraco), "normal" (Média), "ultra" (Alta) e "maxima".
 ## Os ids antigos ficaram por causa do save; o nome na tela vem de graficos_<id>.
-## Fica salva em user://graficos.cfg. Primeira vez: celular começa no desempenho, computador no ultra.
+## Fica salva em user://graficos.cfg. Primeira vez: celular começa no desempenho (no navegador, no normal), computador no ultra.
 ##
 ## O que cada uma mexe:
 ## - resolução do 3D (a interface continua nítida), antisserrilhado (MSAA) e limite de FPS;
@@ -133,6 +133,8 @@ func distancia_cidade(qual: String) -> float:
 
 
 static func padrao() -> String:
+	if OS.has_feature("web_ios") or OS.has_feature("web_android"):  # o navegador do celular não diz "mobile": começava na Alta
+		return "normal"
 	return "desempenho" if OS.has_feature("mobile") else "ultra"
 
 

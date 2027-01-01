@@ -9,8 +9,18 @@ extends RefCounted
 
 const CAMADA := 1 << 17  # camada de render 18
 const OCULTA := 1 << 18  # camada de render 19
+const LONGE_DA_LUZ := 1 << 16  # camada de render 17: a rua viva e o chão do horizonte, que também não levam lâmpada de dentro
+const SEM_LAMPADA := CAMADA | OCULTA | LONGE_DA_LUZ
 const PASSO := 0.1  # metros que a câmera anda até refazer (a pirâmide leva essa folga)
 const MUITO_PERTO := 0.6  # colado no vão: não corta pelos lados, só o que está atrás da parede
+
+
+
+## Lâmpada de dentro da loja não ilumina a cidade. Pro motor, a lâmpada pesa em todo pixel da malha que a caixa dela toca: a areia
+## inteira, o mar e cada pedestre faziam a conta de quatro lâmpadas que não chegavam até eles.
+static func so_na_loja(luz: Light3D) -> void:
+	luz.light_cull_mask &= ~SEM_LAMPADA
+
 
 var recontas := 0  # quantas vezes refez (pro teste)
 
