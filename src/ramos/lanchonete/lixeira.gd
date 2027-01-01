@@ -54,6 +54,11 @@ func preparar() -> void:
 
 
 func acao(j: Jogador) -> String:
+	if j.segura("aspirador"):
+		var n := int(j.segurando.get("po", 0))
+		if n == 0:
+			return ""
+		return "!" + Dados.t("acao_lixeira_cheia") if cheia() else Dados.t("asp_esvaziar", {"n": n, "t": Aspirador.CABE})
 	if cheia():
 		if j.mao_vazia():
 			return Dados.t("acao_tirar_saco")
@@ -66,6 +71,12 @@ func acao(j: Jogador) -> String:
 
 
 func interagir(j: Jogador) -> void:
+	if j.segura("aspirador"):
+		var a := Aspirador.do_jogador(j)
+		if a != null and a.po() > 0 and not cheia():
+			a.esvaziar()
+			jogar_fora()  # o copo inteiro vira um punhado só no saco
+		return
 	if cheia():
 		if j.mao_vazia():
 			j.segurar(tirar_saco())

@@ -3496,7 +3496,7 @@ func sujeira_limpa(s: Sujeira, j: Node3D, modo := "voando") -> void:
 	Progressao.contar("limpezas")
 	if j is Jogador:
 		Progressao.ganhar("mancha" if modo == "esfregada" else "sujeira")
-	if modo == "pa" or modo == "esfregada":
+	if modo in ["pa", "esfregada", "aspirada"]:
 		s.collision_layer = 0
 		var tw := s.create_tween()
 		if modo == "pa":
@@ -3571,6 +3571,11 @@ func remover_placa(placa: Node3D) -> void:
 
 func vassoura_devolvida() -> void:
 	suporte_vassoura.devolver()
+
+
+## A ferramenta `id` está na mão do jogador (ou largada por aí)?
+func suporte_vassoura_sem(id: String) -> bool:
+	return is_instance_valid(suporte_vassoura) and suporte_vassoura.fora.has(id)
 
 
 func ferramenta_devolvida(tipo: String) -> void:

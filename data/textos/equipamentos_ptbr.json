@@ -2,5 +2,13 @@
  "eq_bandeja_dupla": "Bandeja dupla",
  "eqd_bandeja_dupla": "Leva até 6 itens. O garçom serve dois pedidos por viagem",
  "eq_bandeja_tripla": "Bandeja tripla",
- "eqd_bandeja_tripla": "Leva até 9 itens. O garçom serve três pedidos por viagem"
+ "eqd_bandeja_tripla": "Leva até 9 itens. O garçom serve três pedidos por viagem",
+ "eq_aspirador": "Aspirador",
+ "eqd_aspirador": "Liga e passa por cima: puxa a sujeira seca. Não tira mancha",
+ "asp_ligar": "Ligar o aspirador",
+ "asp_desligar": "Desligar o aspirador",
+ "asp_cheio": "Aspirador cheio: esvazie na lixeira",
+ "asp_encheu": "O copo do aspirador encheu. Esvazie na lixeira.",
+ "asp_esvaziar": "Esvaziar o aspirador ({n}/{t})",
+ "asp_nao_tira": "!Aspirador não tira mancha: use o esfregão"
 }

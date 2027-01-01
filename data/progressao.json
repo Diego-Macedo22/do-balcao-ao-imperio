@@ -406,6 +406,14 @@
         "esfregao": 1
       }
     },
+    "aspirador": {
+      "nivel": 6,
+      "preco": 420,
+      "ferramenta": true,
+      "efeito": {
+        "aspirador": 1
+      }
+    },
     "bandeja_dupla": {
       "nivel": 5,
       "preco": 350,

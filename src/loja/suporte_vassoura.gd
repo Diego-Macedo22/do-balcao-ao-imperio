@@ -11,9 +11,11 @@ const ENCOSTADAS := ["vassoura", "taco_beisebol", "bandeja_garcom"]
 ## Lugar de cada uma no canto (x pro lado, z pra fora da parede; y = alto da peça, ou chão).
 const LUGARES := {"vassoura": Vector3(-0.32, 1.2, 0.0), "balde_esfregao": Vector3(0.12, 0.0, 0.12),
 	"taco_beisebol": Vector3(0.48, 0.86, 0.0), "bandeja_garcom": Vector3(-0.62, 0.4, 0.02),
-	"spray_limpeza": Vector3(0.36, 0.0, 0.2), "bloquinho_pedido": Vector3(0.75, 1.45, -0.02)}
+	"spray_limpeza": Vector3(0.36, 0.0, 0.2), "bloquinho_pedido": Vector3(0.75, 1.45, -0.02),
+	"aspirador": Vector3(-0.055, 1.08, 0.15)}
 
 var tem_vassoura := true  # compatibilidade: a vassoura está no painel?
+var po_aspirador := 0  # o copo do aspirador não esvazia sozinho quando ele volta pro canto
 var fora: Array = []  # ids das ferramentas que estão na mão de alguém
 var _ganchos := {}  # id → GanchoFerramenta
 var _painel: Node3D
@@ -165,6 +167,8 @@ func interagir(j: Jogador) -> void:
 	if Ferramentas.eh_ferramenta(t):
 		if t == "bandeja" and not (j.segurando.get("itens", []) as Array).is_empty():
 			return
+		if t == "aspirador":
+			receber_po(int(j.segurando.get("po", 0)))
 		j.esvaziar_mao()
 		guardar(t)
 	elif tem_vassoura and j.mao_vazia():
@@ -178,9 +182,16 @@ func pegar(j: Jogador, id: String) -> void:
 	var item := {"tipo": Ferramentas.TIPO[id]}
 	if id == "bandeja_garcom":
 		item["itens"] = []
+	elif id == "aspirador":
+		item["po"] = po_aspirador
 	j.segurar(item)
 	Visuais.tocar("pegar")
 	atualizar()
+
+
+## Casa sem lixeira (loja de prateleira): o copo é esvaziado aqui mesmo, no canto da limpeza.
+func receber_po(n: int) -> void:
+	po_aspirador = n if loja != null and loja.pecas.any(func(o): return is_instance_valid(o) and o is Lixeira) else 0
 
 
 ## A ferramenta volta pro gancho (pelo tipo do item na mão).

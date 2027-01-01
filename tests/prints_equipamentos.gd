@@ -17,7 +17,7 @@ func _ready() -> void:
 	Dados.config["cidade"] = {"ligada": false, "perto": 170.0}
 	VidaCidade.semente = 7
 	RenderingServer.render_loop_enabled = false
-	for f: Callable in [_f_bandejas]:
+	for f: Callable in [_f_bandejas, _f_aspirador]:
 		if a.size() < 2 or str(f.get_method()) in a:
 			await f.call()
 	get_tree().quit()
@@ -77,5 +77,53 @@ func _f_bandejas() -> void:
 	gar.global_position = loja.ponto_pedido + loja.frente_balcao * 2.0
 	await esperar(0.5)
 	await _de_fora("bandeja_garcom", gar.global_position + gar.global_basis * Vector3(0.8, 1.6, -3.0), gar.global_position + Vector3(0, 0.9, 0))
+	loja.queue_free()
+	await esperar(0.2)
+
+
+func _f_aspirador() -> void:
+	var loja := await nova_loja("lanchonete", 12)
+	var j := loja.jogador
+	Jogo.equipamentos.append("aspirador")
+	loja.suporte_vassoura._on_desbloqueio("equipamento", "aspirador")
+	await esperar(1.3)
+	var sv := loja.suporte_vassoura
+	print("canto ", sv.global_position, " gancho ", sv._ganchos["aspirador"].global_position, " vassoura ", sv._ganchos["vassoura"].global_position, " frente ", sv._frente.global_basis.z)
+	await _de_fora("asp_canto", sv.global_position + sv._frente.global_basis.z * -1.7 + Vector3(-1.0, 1.3, 0), sv.global_position + Vector3(0, 0.6, 0))
+	j.global_position = loja.ponto_pedido + loja.frente_balcao * 1.2
+	j.look_at(j.global_position + loja.frente_balcao)
+	j.camera.rotation.x = -0.55
+	loja.suporte_vassoura.po_aspirador = 3
+	loja.suporte_vassoura.pegar(j, "aspirador")
+	var a := Aspirador.do_jogador(j)
+	for x in [-0.5, 0.0, 0.6]:
+		_suja(loja, "sujeira", a.boca() + j.global_basis.x * x - j.global_basis.z * 1.1)
+	await esperar(0.5)
+	await _foto("asp_mao")
+	j.camera.rotation.x = -0.1
+	await _foto("asp_mao_reto")
+	j.camera.rotation.x = -0.55
+	a.ligar(true)
+	Input.action_press("mover_frente")
+	await esperar(0.45)
+	Input.action_release("mover_frente")
+	await _foto("asp_puxando")
+	var v := Ferramentas.modelo("aspirador")
+	Aspirador.mostrar_po(v, 4)
+	loja.add_child(v)
+	v.global_position = loja.ponto_pedido + loja.frente_balcao * 1.5
+	v.rotation.y = PI
+	await _de_fora("asp_modelo", v.global_position + Vector3(0.9, 1.0, -1.3) , v.global_position + Vector3(0, 0.55, 0))
+	v.queue_free()
+	var cand := Jogo.gerar_candidato(RandomNumberGenerator.new(), "zelador")
+	Jogo.contratar(cand)
+	loja.suporte_vassoura.interagir(j)
+	await esperar(0.3)
+	var z: Ajudante = loja.funcionarios_nos[0]
+	z.global_position = loja.ponto_pedido + loja.frente_balcao * 2.0
+	_suja(loja, "sujeira", z.global_position + Vector3(0.9, 0, 0))
+	await _ate_s(func(): return z.estado == "varrendo", 20.0)
+	await esperar(0.35)
+	await _de_fora("asp_zelador", z.global_position + loja.frente_balcao * 2.2 + Vector3(-1.0, 1.4, 0), z.global_position + Vector3(0, 0.6, 0))
 	loja.queue_free()
 	await esperar(0.2)

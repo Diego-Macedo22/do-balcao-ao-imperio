@@ -46,6 +46,10 @@ func montar() -> void:
 			m.rotation.x = PI / 2.0  # em pé, de frente
 			m.position.y = -altura / 2.0
 			altura = 0.36
+		"aspirador":
+			m.position.y = -altura  # em pé e de lado: cabe entre a vassoura e o balde
+			m.rotation.y = -PI / 2.0
+			Aspirador.mostrar_po(m, suporte.po_aspirador)
 		_:
 			m.position.y = -altura
 	_visual.add_child(m)
@@ -86,6 +90,8 @@ func _colisao(altura: float) -> void:
 
 
 func mostrar(sim: bool) -> void:
+	if id == "aspirador" and is_instance_valid(suporte):
+		Aspirador.mostrar_po(_visual, suporte.po_aspirador)
 	if _visual.visible == sim:
 		return
 	_visual.visible = sim

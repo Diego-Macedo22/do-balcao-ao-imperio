@@ -9,6 +9,7 @@ const PASTA := "res://assets/modelos/ferramentas/%s.glb"
 ## Maior medida de cada uma no jogo, em metros (a Marin modela grande e o código diminui).
 const MEDIDA := {
 	"vassoura": 1.15,
+	"aspirador": 1.08,
 	"pa_lixo": 0.62,
 	"spray_limpeza": 0.27,
 	"pano_limpeza": 0.26,
@@ -26,6 +27,7 @@ const MEDIDA := {
 ## Ferramenta do painel → tipo do item na mão do jogador.
 const TIPO := {
 	"vassoura": "vassoura",
+	"aspirador": "aspirador",
 	"bloquinho_pedido": "bloquinho",
 	"spray_limpeza": "spray",
 	"bandeja_garcom": "bandeja",
@@ -34,7 +36,7 @@ const TIPO := {
 }
 
 ## Ordem no painel, da esquerda pra direita.
-const PAINEL := ["vassoura", "spray_limpeza", "balde_esfregao", "bloquinho_pedido", "bandeja_garcom", "taco_beisebol"]
+const PAINEL := ["vassoura", "spray_limpeza", "balde_esfregao", "bloquinho_pedido", "bandeja_garcom", "taco_beisebol", "aspirador"]
 
 ## Peças do esfregão dentro do modelo do balde (a Marin deixou ele encostado no balde).
 const PECAS_ESFREGAO := ["cabo_esfregao", "cabeca_esfregao"]
@@ -77,6 +79,9 @@ static func modelo(id: String) -> Node3D:
 		var maior := maxf(caixa.size.x, maxf(caixa.size.y, caixa.size.z))
 		cena.scale = Vector3.ONE * (medida / maxf(maior, 0.001))
 		raiz.add_child(cena)
+		if id == "aspirador":
+			Visuais.aplicar_vidros(cena)
+			Aspirador.mostrar_po(cena, 0)
 	else:
 		var p := Visuais.placeholder(Vector3(0.05, medida, 0.05), {"forma": "cilindro", "cor": Color("#C98F5A")})
 		raiz.add_child(p)
@@ -92,6 +97,8 @@ static var _inteiras := {}
 static func inteira(id: String) -> Node3D:
 	if not _inteiras.has(id):
 		var m := modelo(id)
+		if id == "aspirador":
+			Aspirador.deitar(m, 38.0)  # o zelador anda com o cabo inclinado
 		_inteiras[id] = Visuais._mesclar(m)["mesh"]
 		m.free()
 	var raiz := Node3D.new()

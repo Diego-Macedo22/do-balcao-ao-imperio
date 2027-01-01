@@ -32,6 +32,7 @@ const MAO_OSSO := {"direito": Vector3(-0.25, -0.01, 0.0), "esquerdo": Vector3(0.
 ## e +X no esquerdo). O cabo segue o braço; o que é "pra cima" na ferramenta aponta pro ombro.
 const PEGADA := {
 	"vassoura": [Vector3(0, -0.35, -PI / 2.0 + 0.25), Vector3(-0.5, 0.0, 0.14)],
+	"aspirador": [Vector3(0, -0.35, -PI / 2.0 + 0.25), Vector3(-0.5, 0.0, 0.14)],
 	"pa_lixo": [Vector3(0, 0, PI / 2.0), Vector3(0.38, 0.0, 0.0)],
 	"spray_limpeza": [Vector3(0, -PI / 2.0, 0), Vector3(-0.03, -0.14, 0.0)],
 	"pano_limpeza": [Vector3(0, 0, PI / 2.0), Vector3(0.2, 0.0, 0.0)],
@@ -644,6 +645,12 @@ func _comecar_a_varrer() -> void:
 		return
 	estado = "varrendo"
 	_tempo = _tempo_de("tempo_varrer", 1.6)
+	if Ferramentas.tem("aspirador") and not loja.suporte_vassoura_sem("aspirador"):  # se você não está com ele, o zelador usa
+		_tempo *= 0.6
+		_por_na_mao("direito", "aspirador")
+		_por_na_mao("esquerdo", "")
+		Visuais.tocar("liquidificador", -14.0, 1.5)
+		return
 	_por_na_mao("direito", "vassoura")
 	_por_na_mao("esquerdo", "pa_lixo")
 	Visuais.tocar("vassoura")

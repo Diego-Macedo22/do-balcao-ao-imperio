@@ -41,6 +41,13 @@ func _montar(item: Dictionary) -> void:
 				secundaria.get_child(0).position.y = -0.45
 				secundaria.rotation_degrees = Vector3(40, 25, -12)
 				secundaria.position = Vector3(-0.48, 0.0, 0.0)
+		"aspirador":
+			# a alça na mão e a boca rente ao chão, lá na frente
+			ferramenta = Ferramentas.modelo("aspirador")
+			ferramenta.get_child(0).rotation.y = PI
+			Aspirador.deitar(ferramenta, 70.0)
+			ferramenta.rotation_degrees = Vector3(70, 0, -13)
+			ferramenta.position = Vector3(-0.27, -0.24, -0.92)
 		"esfregao":
 			# como a vassoura: a mão perto do topo, as tiras lá no chão na frente
 			ferramenta = Ferramentas.esfregao()

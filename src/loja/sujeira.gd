@@ -3,6 +3,7 @@ extends StaticBody3D
 ## Sujeira no chão, de três tipos (o desenho de cada uma vem do VisualSujeira, um draw call por peça):
 ## - "sujeira": varre com a vassoura. Três vassouradas e ela sai voando (de propósito);
 ##   com a pá de lixo liberada, são duas e a pá recolhe.
+##   Com o aspirador ligado (Aspirador), some pela boca dele sem golpe nenhum.
 ## - "mancha": refri derramado (só aparece depois que o spray foi liberado). Borrifa uma vez
 ##   e esfrega duas com o pano, ou uma passada do esfregão.
 ## - "encardido": mancha grudada no piso (Dia 0). A vassoura não tira: sai com o esfregão (ou spray e pano).
@@ -20,6 +21,7 @@ var golpes := 0
 var borrifada := false
 var tamanho := 0.7  # m: lado da área de limpar (o encardido é maior)
 var _visual: MeshInstance3D
+var _sugada := 0.0  # 0 a 1: quanto o aspirador já puxou
 var _esfregando := false  # o esfregão já está passando: outro toque não conta de novo
 
 
@@ -57,6 +59,9 @@ func golpes_vassoura() -> int:
 func acao(j: Jogador) -> String:
 	if j.segura("taco"):
 		return Dados.t("acao_tacada")
+	if j.segura("aspirador") and not eh_mancha():
+		var a := Aspirador.do_jogador(j)
+		return a.acao() if a != null else ""
 	if eh_mancha():
 		if j.segura("esfregao"):
 			return Dados.t("acao_passar_esfregao")
@@ -66,6 +71,8 @@ func acao(j: Jogador) -> String:
 			return Dados.t("acao_esfregar", {"n": golpes + 1, "total": ESFREGADAS})
 		if j.segura("vassoura"):
 			return Dados.t("acao_vassoura_nao_tira")
+		if j.segura("aspirador"):
+			return Dados.t("asp_nao_tira")
 		return Dados.t("acao_precisa_esfregao")
 	if j.segura("vassoura"):
 		return Dados.t("acao_varrer", {"n": golpes + 1, "total": golpes_vassoura()})
@@ -84,6 +91,11 @@ func interagir(j: Jogador) -> void:
 	if j.segura("taco"):
 		var t := j.usar_ferramenta()
 		get_tree().create_timer(t * 0.35).timeout.connect(_tacada.bind(j))  # no meio do golpe
+		return
+	if j.segura("aspirador"):
+		var a := Aspirador.do_jogador(j)
+		if a != null and not eh_mancha():
+			a.alternar()
 		return
 	if eh_mancha():
 		if j.segura("esfregao"):
@@ -120,6 +132,16 @@ func interagir(j: Jogador) -> void:
 	_encolher(float(golpes) / total * 0.6)
 	if golpes >= total:
 		loja.sujeira_limpa(self, j, "pa" if recolher else "voando")
+
+
+## O aspirador puxa: a sujeira treme, encolhe e escorrega pra `boca`. true = foi inteira.
+func sugar(quanto: float, boca: Vector3) -> bool:
+	_sugada += quanto
+	var f := clampf(_sugada, 0.0, 1.0)
+	_visual.scale = Vector3.ONE * (1.0 - 0.85 * f)
+	var pra := to_local(Vector3(boca.x, global_position.y, boca.z))
+	_visual.position = pra * f * f + Vector3(randf_range(-0.012, 0.012), 0.0, randf_range(-0.012, 0.012))
+	return _sugada >= 1.0
 
 
 func _tacada(j: Jogador) -> void:

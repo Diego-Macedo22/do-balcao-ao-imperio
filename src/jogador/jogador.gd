@@ -276,6 +276,9 @@ func _atualizar_alvo() -> void:
 			acao_mover = ""
 	alvo = novo
 	acao_atual = str(alvo.acao(self)) if alvo != null else ""
+	if acao_atual == "" and not bloqueado and segura("aspirador"):  # sem nada na mira, o botão liga e desliga o motor
+		alvo = Aspirador.do_jogador(self)
+		acao_atual = (alvo as Aspirador).acao() if alvo != null else ""
 
 
 func _interagivel_de(no: Object) -> Node:
@@ -292,6 +295,9 @@ func interagir() -> void:
 		return
 	if segura("movel"):
 		loja.construcao.colocar(self)
+		return
+	if alvo is Aspirador:
+		(alvo as Aspirador).alternar()
 		return
 	if alvo == null or acao_atual == "" or acao_atual.begins_with("!"):
 		if segura("taco"):
@@ -494,7 +500,9 @@ func soltar_item() -> void:
 		return
 	var item := esvaziar_mao()
 	match str(item.get("tipo", "")):
-		"vassoura", "spray", "bloquinho", "bandeja", "taco", "esfregao":
+		"vassoura", "spray", "bloquinho", "bandeja", "taco", "esfregao", "aspirador":
+			if loja != null and str(item["tipo"]) == "aspirador" and is_instance_valid(loja.suporte_vassoura):
+				loja.suporte_vassoura.receber_po(int(item.get("po", 0)))
 			if loja != null and not FerramentaEncostada.tentar(self, item):
 				loja.ferramenta_devolvida(str(item["tipo"]))
 		"movel":
@@ -549,6 +557,8 @@ func _montar_visual_mao() -> void:
 	if Ferramentas.eh_ferramenta(t) or t == "saco_lixo":
 		ferramenta_mao = MaoFerramenta.criar(t, segurando)
 		mao.add_child(ferramenta_mao)
+		if t == "aspirador":
+			ferramenta_mao.add_child(Aspirador.criar(self, segurando, ferramenta_mao.ferramenta.get_child(0)))
 		return
 	match t:
 		"embalagem":  # vazia, fechada: dá pra arremessar

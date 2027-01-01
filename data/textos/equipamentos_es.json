@@ -2,5 +2,13 @@
  "eq_bandeja_dupla": "Bandeja doble",
  "eqd_bandeja_dupla": "Lleva hasta 6 cosas. El mesero sirve dos pedidos por viaje",
  "eq_bandeja_tripla": "Bandeja triple",
- "eqd_bandeja_tripla": "Lleva hasta 9 cosas. El mesero sirve tres pedidos por viaje"
+ "eqd_bandeja_tripla": "Lleva hasta 9 cosas. El mesero sirve tres pedidos por viaje",
+ "eq_aspirador": "Aspiradora",
+ "eqd_aspirador": "Se enciende y se pasa por encima: aspira lo seco. No quita manchas",
+ "asp_ligar": "Encender la aspiradora",
+ "asp_desligar": "Apagar la aspiradora",
+ "asp_cheio": "Aspiradora llena: vacíala en la basura",
+ "asp_encheu": "El depósito de la aspiradora se llenó. Vacíalo en la basura.",
+ "asp_esvaziar": "Vaciar la aspiradora ({n}/{t})",
+ "asp_nao_tira": "!La aspiradora no quita manchas: usa el trapeador"
 }
