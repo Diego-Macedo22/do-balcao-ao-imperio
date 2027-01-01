@@ -146,7 +146,7 @@ Qualidades no quiosque, trocadas com a loja aberta (a troca vale na hora e a vol
 | Pixels do 3D | 1,01 milhão | 1,52 | 1,98 | 2,61 |
 | Memória de vídeo | 171 MB | 185 | 186 | 200 |
 
-Na web o iPhone começa na **Alta**: `Graficos.padrao()` pergunta por "mobile", que só existe no aplicativo.
+Na web o iPhone começava na **Alta**: `Graficos.padrao()` perguntava por "mobile", que só existe no aplicativo. Agora começa na **Média**; quem já escolheu uma qualidade fica com a dela.
 
 Mapa da memória: `fontes_dados/perfil/quiosque.svg` (e `lanchonete.svg`), feito de `cenas_020.json`.
 
