@@ -80,6 +80,8 @@ func _lista() -> void:
 		AppKit.cartao(rol, Color("#FFF1C9")).add_child(AppKit.paragrafo(Dados.t("hig_estoque", {"n": Higiene.limpos(), "u": Higiene.usados()}), 20, Tema.DESTAQUE))
 		enc = [{"id": Higiene.SERVICO, "feito": Higiene.usados() == 0 and not Jogo.demo}]
 	_agenda(rol)
+	if minha == Encontro.ESTACAO and Encontro.tem_arena():
+		TelaEncontro.cartao(rol, loja)
 	if minha == "est_joias":
 		Joias.caderno(rol)
 	var dia := EventosRamo.hoje()

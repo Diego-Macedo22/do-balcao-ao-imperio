@@ -91,6 +91,7 @@ func _preparar_dia() -> void:
 		_noticia_do_campeonato()
 	super()
 	EventosRamo.avisar()
+	Encontro.de_manha(self)
 	if AgendaSalao.existe():
 		AgendaSalao.avisar()
 	for cx: Dictionary in Fornecedores.chegar():  # o pedido de hoje vem no caminhão
@@ -110,6 +111,9 @@ func _terminar_dia() -> void:
 	if modo_obra != null:
 		modo_obra.fechar()
 	AgendaSalao.fechar_dia()
+	if EncontroVivo.atual(self) != null:
+		EncontroVivo.atual(self).fechar_dia()
+	Encontro.fechar_dia()
 	# gerente ou supervisor em casa: o salão amanhece arrumado
 	if tem_funcao("repositor") or tem_funcao("gerente"):
 		Mercadoria.organizar(true)

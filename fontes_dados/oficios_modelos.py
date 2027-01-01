@@ -258,6 +258,185 @@ def joias():
     m.salvar("loja/roupas")
 
 
+def encontro():
+    """A arena dos encontros geek: mesa, palco, placar, troféu e o jogo de cada mesa (origem no tampo)."""
+    ROXO, CLARO, MAD = "pintura:#7A3FB0", "detalhe:#F6F1E7", "tampo:#C08A55"
+    m = Malha("enc_mesa")
+    m.caixa((1.00, 0.05, 0.80), (0, 0.695, 0), MAD, 0.018)
+    m.caixa((0.88, 0.008, 0.66), (0, 0.722, 0), "tecido:#3A2C5E", 0.003)
+    m.caixa((0.94, 0.06, 0.74), (0, 0.645, 0), ROXO, 0.012)
+    for x in (-0.44, 0.44):
+        m.caixa((0.055, 0.62, 0.055), (x, 0.31, -0.33), ROXO, 0.012)
+        m.caixa((0.055, 0.62, 0.055), (x, 0.31, 0.33), ROXO, 0.012)
+        m.caixa((0.04, 0.04, 0.62), (x, 0.14, 0), METAL, 0.008)
+    for z in (-0.375, 0.375):  # a etiqueta do lado de cada um
+        m.caixa((0.22, 0.045, 0.012), (0, 0.645, z), AMARELO, 0.005)
+    m.salvar("oficina")
+
+    m = Malha("enc_palco")
+    m.caixa((2.00, 0.13, 1.60), (0, 0.065, 0), ROXO, 0.02)
+    m.caixa((1.94, 0.03, 1.54), (0, 0.145, 0), MAD, 0.012)
+    m.tubo(0.52, 0.006, (0, 0.161, 0), "tecido:#E0457B", lados=40)
+    m.tubo(0.44, 0.008, (0, 0.161, 0), "tecido:#F4C7D6", lados=40)
+    m.caixa((0.80, 0.075, 0.26), (0, 0.0375, 0.92), ROXO, 0.012)
+    m.caixa((0.74, 0.012, 0.22), (0, 0.078, 0.92), AMARELO, 0.004)
+    for x in (-0.93, 0.93):
+        m.caixa((0.08, 2.05, 0.08), (x, 1.15, -0.72), CLARO, 0.015)
+        m.bola(0.065, (x, 2.22, -0.72), AMARELO)
+    m.caixa((1.96, 0.16, 0.07), (0, 2.08, -0.72), CLARO, 0.02)
+    for k in range(18):  # a cortina em pregas
+        m.caixa((0.110, 1.84, 0.045 + 0.022 * (k % 2)), (-0.875 + k * 0.103, 1.09, -0.735), "tecido:#8E2F6B" if k % 2 else "tecido:#A83A80", 0.018)
+    for k in range(9):
+        m.bola(0.030, (-0.80 + k * 0.20, 2.08, -0.675), "#FFE9A8", lados=10, aneis=6)
+    for k in range(10):  # a beira do palco acesa
+        m.bola(0.022, (-0.90 + k * 0.20, 0.105, 0.805), "#FFE9A8", lados=8, aneis=5)
+    m.salvar("oficina")
+
+    m = Malha("enc_placar")
+    m.caixa((1.84, 1.28, 0.05), (0, 1.36, 0), "#16213A", 0.012)
+    for y in (0.71, 2.01):
+        m.caixa((1.92, 0.07, 0.085), (0, y, 0), ROXO, 0.02)
+    for x in (-0.935, 0.935):
+        m.caixa((0.07, 1.36, 0.085), (x, 1.36, 0), ROXO, 0.02)
+        m.caixa((0.07, 0.70, 0.07), (x * 0.86, 0.36, 0), METAL, 0.015)
+        m.caixa((0.09, 0.05, 0.48), (x * 0.86, 0.025, 0), METAL, 0.015)
+        m.bola(0.055, (x, 2.07, 0), AMARELO)
+    for s in (-1, 1):
+        m.caixa((1.70, 0.010, 0.006), (0, 1.745, 0.027 * s), AMARELO, 0.002)
+    m.caixa((0.34, 0.10, 0.07), (0, 2.09, 0), AMARELO, 0.025)
+    m.salvar("oficina")
+
+    m = Malha("enc_trofeu")
+    O = "pintura:#F2B632"
+    m.caixa((0.17, 0.07, 0.17), (0, 0.035, 0), "#5A3424", 0.012)
+    m.caixa((0.09, 0.028, 0.005), (0, 0.036, 0.087), O, 0.002)
+    m.tubo(0.055, 0.025, (0, 0.082, 0), O, r2=0.030, lados=20)
+    m.tubo(0.018, 0.09, (0, 0.135, 0), O, lados=14)
+    m.bola(0.028, (0, 0.165, 0), O, esc=(1, 0.7, 1))
+    m.tubo(0.040, 0.07, (0, 0.210, 0), O, r2=0.088, lados=24)
+    m.tubo(0.088, 0.08, (0, 0.285, 0), O, r2=0.100, lados=24)
+    m.tubo(0.084, 0.006, (0, 0.322, 0), "#8A5A12", lados=24)
+    for s in (-1, 1):  # as alças
+        for k in range(7):
+            a = math.radians(-80 + k * 27)
+            m.caixa((0.016, 0.030, 0.016), (s * (0.090 + 0.050 * math.cos(a)), 0.265 + 0.052 * math.sin(a), 0), O, 0.005, (0, 0, s * math.degrees(a)))
+    m.bola(0.030, (0, 0.285, 0.088), "#FFF3B8", esc=(1, 1, 0.5))
+    m.salvar("oficina")
+
+    m = Malha("enc_cartas")
+    for z, c in ((0.22, "#D9382E"), (-0.22, "#2F6FD6")):
+        m.caixa((0.62, 0.005, 0.30), (0, 0.004, z), "tecido:" + c, 0.002)
+        m.caixa((0.085, 0.045, 0.115), (0.24, 0.028, z), c, 0.005)
+        m.caixa((0.066, 0.004, 0.090), (0.24, 0.052, z), AMARELO, 0.002)
+        for k in range(4):  # a mão em leque
+            s = 1 if z > 0 else -1
+            m.caixa((0.070, 0.085, 0.004), (-0.06 + 0.042 * k, 0.050, s * (0.335 + 0.003 * k)), CLARO, 0.002, (-18 * s, 0, 12 - 8 * k))
+    m.caixa((0.090, 0.016, 0.120), (-0.40, 0.010, 0), ESCURO, 0.004)
+    for k in range(5):
+        m.tubo(0.014, 0.008, (0.40, 0.006 + 0.0085 * k, 0.03), (AMARELO, "#4BA3A0")[k % 2], lados=14)
+    m.salvar("oficina")
+
+    m = Malha("enc_tabuleiro")
+    m.caixa((0.66, 0.012, 0.48), (0, 0.006, 0), "pintura:#2E7D5B", 0.004)
+    m.caixa((0.60, 0.003, 0.42), (0, 0.0125, 0), CLARO, 0.001)
+    for z, c in ((0.10, "#D9382E"), (-0.10, "#2F6FD6")):
+        for k in range(4):
+            m.caixa((0.125, 0.003, 0.125), (-0.24 + 0.16 * k, 0.0145, z), c if k < 3 else AMARELO, 0.002)
+            m.caixa((0.095, 0.003, 0.095), (-0.24 + 0.16 * k, 0.0155, z), "#FFF3D6", 0.001)
+    for k in range(3):
+        m.caixa((0.060, 0.018 + 0.006 * k, 0.085), (0.40, 0.010 + 0.003 * k, -0.24 + 0.12 * k), ("#8C4FB0", "#4BA3A0", AMARELO)[k], 0.004)
+    for n, z, c in (("Peao1", 0.10, "pintura:#D9382E"), ("Peao2", -0.10, "pintura:#2F6FD6")):
+        m.no(n, (-0.24, 0.018, z))
+        m.tubo(0.030, 0.014, (0, 0.007, 0), c, lados=18)
+        m.tubo(0.022, 0.050, (0, 0.038, 0), c, r2=0.010, lados=18)
+        m.bola(0.019, (0, 0.070, 0), c)
+    m.no("Dado", (0.0, 0.036, 0.0))
+    m.caixa((0.040, 0.040, 0.040), (0, 0, 0), CLARO, 0.007)
+    for e in ((0, 0.0205, 0), (0.010, 0.010, 0.0205), (-0.010, -0.010, 0.0205), (0.0205, 0.010, 0.010), (0.0205, 0, 0), (0.0205, -0.010, -0.010)):
+        m.bola(0.0042, e, ESCURO, lados=6, aneis=4)
+    m.salvar("oficina")
+
+    def controle(x, z, c, s):
+        m.caixa((0.105, 0.024, 0.055), (x, 0.020, z), "pintura:" + c, 0.010)
+        for d in (-1, 1):
+            m.caixa((0.032, 0.026, 0.050), (x + d * 0.046, 0.017, z + 0.022 * s), "pintura:" + c, 0.011, (0, 14 * d * s, 0))
+            m.tubo(0.009, 0.010, (x + d * 0.020, 0.036, z + 0.010 * s), ESCURO, lados=10)
+        for k in range(3):
+            m.tubo(0.0045, 0.006, (x + 0.030 + 0.010 * k, 0.034, z - 0.012 * s), (AMARELO, "#4BE0C4", "#F06AA0")[k], lados=8)
+
+    m = Malha("enc_console")
+    m.caixa((0.56, 0.34, 0.060), (0, 0.27, 0), ESCURO, 0.012)
+    m.caixa((0.09, 0.09, 0.040), (0, 0.060, 0), METAL, 0.008)
+    m.caixa((0.28, 0.018, 0.17), (0, 0.010, 0), ESCURO, 0.006)
+    m.caixa((0.16, 0.042, 0.19), (0.37, 0.022, 0), "pintura:#F6F1E7", 0.010)
+    m.caixa((0.10, 0.006, 0.006), (0.37, 0.030, 0.096), "#4BE0C4", 0.001)
+    controle(-0.04, 0.29, "#D9382E", 1)
+    controle(0.04, -0.29, "#2F6FD6", -1)
+    m.salvar("oficina")
+
+    m = Malha("enc_pc")
+    for s, c in ((1, "#D9382E"), (-1, "#2F6FD6")):
+        m.caixa((0.46, 0.30, 0.034), (0, 0.24, 0.055 * s), ESCURO, 0.010)
+        m.caixa((0.050, 0.10, 0.030), (0, 0.060, 0.045 * s), METAL, 0.006)
+        m.caixa((0.20, 0.014, 0.10), (0, 0.008, 0.065 * s), ESCURO, 0.005)
+        m.caixa((0.30, 0.016, 0.105), (-0.03 * s, 0.010, 0.26 * s), ESCURO, 0.005)
+        for l in range(3):
+            for k in range(9):
+                m.caixa((0.026, 0.008, 0.024), (-0.03 * s - 0.124 + 0.031 * k, 0.021, (0.230 + 0.030 * l) * s), c if (k + l) % 4 == 0 else "#4A4F5C", 0.003)
+        m.bola(0.026, (0.19 * s, 0.014, 0.26 * s), c, esc=(0.8, 0.6, 1.25))
+    m.caixa((0.14, 0.34, 0.24), (0.41, 0.17, 0), "pintura:#2A2D33", 0.012)
+    for s in (-1, 1):
+        m.tubo(0.040, 0.006, (0.41, 0.24, 0.122 * s), "#4BE0C4", (90, 0, 0), lados=18)
+        m.tubo(0.040, 0.006, (0.41, 0.12, 0.122 * s), "#F06AA0", (90, 0, 0), lados=18)
+    m.salvar("oficina")
+
+    m = Malha("enc_mobile")
+    g = math.degrees(0.9)
+    for s, c in ((1, "#D9382E"), (-1, "#2F6FD6")):
+        m.caixa((0.175, 0.100, 0.014), (0, 0.0795, 0.2155 * s), "pintura:" + c, 0.006, (-g * s, 0, 0))
+        m.caixa((0.11, 0.050, 0.014), (0, 0.030, 0.180 * s), METAL, 0.004, (20 * s, 0, 0))
+        m.caixa((0.13, 0.010, 0.09), (0, 0.006, 0.20 * s), ESCURO, 0.004)
+    m.caixa((0.16, 0.045, 0.085), (0.34, 0.024, 0), "pintura:#F6F1E7", 0.008)  # a tomada da bateria
+    for k in range(4):
+        m.caixa((0.022, 0.006, 0.022), (0.28 + 0.040 * k, 0.049, 0), ("#4BE0C4", AMARELO)[k % 2], 0.002)
+    m.tubo(0.032, 0.085, (-0.36, 0.043, 0.06), "pintura:#E0457B", r2=0.038, lados=16)
+    m.tubo(0.004, 0.10, (-0.35, 0.115, 0.06), CLARO, (0, 0, -12), lados=6)
+    m.salvar("oficina")
+
+    m = Malha("enc_colecionadores")
+    m.caixa((0.74, 0.006, 0.52), (0, 0.004, 0), "tecido:#2E6B7A", 0.002)
+    for x, c in ((-0.30, "#F2B33D"), (0.30, "#8C4FB0")):  # as caixas abertas
+        m.caixa((0.13, 0.17, 0.10), (x, 0.092, 0), "pintura:" + c, 0.006)
+        for s in (-1, 1):
+            m.caixa((0.10, 0.12, 0.004), (x, 0.095, 0.051 * s), "#CFE3EC", 0.002)
+            m.caixa((0.045, 0.075, 0.004), (x, 0.082, 0.053 * s), ("#D9382E", "#2F6FD6")[s > 0], 0.004)
+    m.no("Figura1", (0, 0.008, 0.20))  # um robozinho
+    m.tubo(0.050, 0.012, (0, 0.006, 0), ESCURO, lados=20)
+    for d in (-1, 1):
+        m.caixa((0.026, 0.050, 0.030), (0.020 * d, 0.038, 0), "pintura:#8E98A6", 0.005)
+        m.caixa((0.020, 0.060, 0.024), (0.052 * d, 0.092, 0), "pintura:#D9382E", 0.006, (0, 0, 10 * d))
+    m.caixa((0.075, 0.062, 0.050), (0, 0.092, 0), "pintura:#D9382E", 0.008)
+    m.caixa((0.060, 0.046, 0.048), (0, 0.150, 0), "pintura:#DCE2EA", 0.010)
+    for d in (-1, 1):
+        for z in (-0.025, 0.025):
+            m.bola(0.007, (0.014 * d, 0.154, z), "#4BE0C4", lados=8, aneis=5)
+    m.tubo(0.003, 0.030, (0, 0.187, 0), METAL, lados=6)
+    m.bola(0.008, (0, 0.205, 0), AMARELO, lados=8, aneis=5)
+    m.no("Figura2", (0, 0.008, -0.20))  # um dragãozinho
+    m.tubo(0.050, 0.012, (0, 0.006, 0), ESCURO, lados=20)
+    V = "pintura:#3FA76B"
+    m.bola(0.042, (0, 0.056, 0), V, esc=(0.9, 1.1, 0.9))
+    m.bola(0.028, (0, 0.056, -0.018), "#F4E3A8", esc=(0.9, 1.1, 0.9))
+    m.bola(0.034, (0, 0.118, -0.006), V, esc=(0.9, 0.85, 1.05))
+    m.bola(0.018, (0, 0.110, -0.036), V, esc=(1.1, 0.8, 0.9))
+    for d in (-1, 1):
+        m.bola(0.007, (0.016 * d, 0.126, -0.032), ESCURO, lados=8, aneis=5)
+        m.tubo(0.007, 0.026, (0.016 * d, 0.150, 0.004), AMARELO, (0, 0, -14 * d), r2=0.001, lados=8)
+        m.caixa((0.055, 0.045, 0.005), (0.055 * d, 0.085, 0.022), "#F2B33D", 0.004, (0, 20 * d, 25 * d))
+        m.bola(0.016, (0.022 * d, 0.022, -0.016), V)
+    m.salvar("oficina")
+
+
 if __name__ == "__main__":
     quais = sys.argv[1:] or [n for n in ("costura", "joias", "encontro") if n in globals()]
     for q in quais:

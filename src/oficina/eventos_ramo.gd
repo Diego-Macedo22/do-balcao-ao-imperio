@@ -16,7 +16,7 @@ static var _guardado := {}  # {"chave": ..., "dia": {}, "moda": ""}: a conta de 
 static func _conta() -> Dictionary:
 	var chave := "%d|%s|%s|%d" % [Jogo.dia, Imperio.atual(), Jogo.ramo, Jogo.nivel_aqui()]
 	if str(_guardado.get("chave", "")) != chave:
-		_guardado = {"chave": chave, "dia": _do_dia(), "moda": _moda_de(Jogo.dia)}
+		_guardado = {"chave": chave, "dia": do_dia(Jogo.dia), "moda": _moda_de(Jogo.dia)}
 	return _guardado
 
 
@@ -25,13 +25,14 @@ static func hoje() -> Dictionary:
 	return _conta()["dia"]
 
 
-static func _do_dia() -> Dictionary:
+## O dia especial de um dia qualquer (com o que a loja já abriu hoje): quem marca encontro olha os próximos.
+static func do_dia(dia: int) -> Dictionary:
 	if _lista.is_empty():
 		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/servicos/eventos.json"))
 		_lista = j if j is Dictionary else {}
 	var lista: Array = _lista.get(Jogo.ramo, [])
 	var desvio := posmod(hash(str(Imperio.atual()) + Jogo.ramo), DE_QUANTO)
-	if Jogo.dia < 3 or (Jogo.dia + desvio) % DE_QUANTO != 0:
+	if dia < 3 or (dia + desvio) % DE_QUANTO != 0:
 		return {}
 	var pode := lista.filter(func(e): return Jogo.nivel_aqui() >= int((Dados.progressao["moveis"] as Dictionary).get(str(e["estacao"]), 1)))
 	if pode.is_empty():
@@ -40,7 +41,7 @@ static func _do_dia() -> Dictionary:
 		for e: Dictionary in pode:
 			if e["estacao"] == "est_estampa":
 				return e
-	return pode[((Jogo.dia + desvio) / DE_QUANTO) % pode.size()]
+	return pode[((dia + desvio) / DE_QUANTO) % pode.size()]
 
 
 ## O setor em alta nesta semana (só entre os que a loja já abriu) e quantos dias ainda faltam.
@@ -69,7 +70,7 @@ static func puxa(setor: String) -> float:
 	var v := PUXA_MODA if c["moda"] == setor and setor != "" else 1.0
 	if str((c["dia"] as Dictionary).get("setor", "")) == setor and setor != "":
 		v *= PUXA_DIA
-	return v * VitrineTema.puxa(setor)
+	return v * VitrineTema.puxa(setor) * Encontro.puxa(setor)
 
 
 ## Quanto o serviço paga a mais hoje.

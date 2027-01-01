@@ -2,6 +2,7 @@ class_name RetratoGente
 extends SubViewportContainer
 ## Quem está falando, em 3D, do peito pra cima (a conversa da rua). Os clientes fixos usam o retrato desenhado deles.
 
+var inteiro := false  # de corpo inteiro (os campeonatos mostram a roupa)
 var _corpo: Node3D
 
 
@@ -47,7 +48,7 @@ func _ready() -> void:
 	add_child(vp)
 	var cam := Camera3D.new()
 	cam.fov = 26.0
-	cam.position = Vector3(0, 1.22, 2.5)
+	cam.position = Vector3(0, 1.0, 4.5) if inteiro else Vector3(0, 1.22, 2.5)
 	vp.add_child(cam)
 	var sol := DirectionalLight3D.new()
 	sol.rotation = Vector3(-0.7, 0.4, 0)
