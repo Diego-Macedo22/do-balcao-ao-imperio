@@ -809,6 +809,10 @@ func sentar_corpo(corpo: Node3D) -> void:
 		* Transform3D(Basis(Vector3.UP, PI), BANCO - Vector3(0, PosePiloto.QUADRIL * escala, 0))
 	var chao := piloto.global_transform.affine_inverse() * _de_onde * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
 	var k := smoothstep(0.0, 1.0, transicao)
+	if k > 0.3:  # o avental é de ficar em pé: sentado no banco, a saia dele furava a perna
+		var av := corpo.find_child("Avental", true, false) as Node3D
+		if av != null:
+			av.visible = false
 	var xf := chao.interpolate_with(no_banco, k)
 	xf.origin.y += sin(k * PI) * 0.22  # passa a perna por cima
 	corpo.transform = Transform3D(xf.basis.orthonormalized().scaled(Vector3.ONE * escala), xf.origin)
@@ -817,6 +821,19 @@ func sentar_corpo(corpo: Node3D) -> void:
 ## Onde a mão do corpo fecha: a ponta da manopla (a malha da mão do boneco é virada pra dentro).
 func punho(lado: String) -> Vector3:
 	return (_punhos[lado] as Node3D).to_global(Vector3(-0.09 if lado == "esquerdo" else 0.09, 0, -0.02))
+
+
+## O que muda num carro maior (CaminhaoJogador): a câmera mais longe, o foco mais alto e pé nenhum no chão.
+func recuo_da_camera() -> float:
+	return 1.0
+
+
+func alto_do_foco() -> float:
+	return 0.0
+
+
+func apoia_o_pe() -> bool:
+	return true
 
 
 func mostrar_maos(sim: bool) -> void:

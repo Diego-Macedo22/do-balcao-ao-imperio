@@ -53,7 +53,7 @@ func _process_modification() -> void:
 		grau = moto.grau.angulo
 		olhar = clampf(moto.piloto.olhar_moto.x, -1.0, 1.0)
 	_tronco = lerpf(_tronco, 0.30 + 0.10 * maxf(gas, 0.0) - 0.16 * maxf(-gas, 0.0) - 0.60 * grau, 1.0 - exp(-5.0 * dt))
-	var parado := tem and moto.transicao >= 1.0 and absf(moto.velocidade) < 0.7
+	var parado := tem and moto.apoia_o_pe() and moto.transicao >= 1.0 and absf(moto.velocidade) < 0.7
 	_apoia = lerpf(_apoia, 1.0 if parado else 0.0, 1.0 - exp(-(7.0 if parado else 11.0) * dt))
 	# o corpo mole acompanha a mola da moto: a lombada e a freada passam pelas costas
 	var tranco := clampf(moto.suspensao.mergulho() * -1.6, -0.12, 0.12) if tem else 0.0

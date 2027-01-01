@@ -55,6 +55,10 @@ const NOMES := [
 ## Pastas em que nada é madeira nem pedra (comida, gente, bicho): só metal e vasilha aparecem.
 const SO_LISAS := ["/produtos/", "/pizzaria/", "/padaria/", "/personagens/", "/personagem", "/bar/", "/mundo/"]
 
+## Modelo que já diz de que é cada parte: material chamado `<id>_mt<matéria>`. Vale em qualquer pasta e nunca vai pela cor.
+const DITAS := {"mttinta": TINTA, "mtmadeira": MADEIRA, "mtverniz": MADEIRA, "mtmetal": METAL, "mtesmaltado": TINTA, "mttecido": TECIDO,
+	"mtpedra": PEDRA, "mtpalha": PALHA, "mtcouro": TINTA, "mtborracha": LISA, "mttela": LISA, "mtpapelao": LISA}
+
 static var _mat: ShaderMaterial
 static var _shaders := {}  # nível -> Shader
 static var _nivel := -1
@@ -99,9 +103,14 @@ static func e_paleta(m: Material) -> bool:
 ## De que é feito: pelo nome do material, pelo caminho do modelo e, na falta de nome que diga, pela cor e pelo metal dele.
 static func de(nome: String, caminho: String, cor: Color, aspereza: float, metal: float) -> int:
 	var n := nome.to_lower()
+	var dita := n.find("_mt")
+	if dita >= 0:
+		var m: int = DITAS.get(n.substr(dita + 1).get_slice(" ", 0), -1)
+		if m >= 0:
+			return m
 	var comida := SO_LISAS.any(func(p: String) -> bool: return caminho.contains(p))
-	if metal >= 0.25:
-		return METAL
+	if metal >= 0.25:  # pintura metálica de carro e moto é tinta: escovado é só o metal nu (cinza) e o latão
+		return TINTA if cor.s > 0.35 and not (cor.h > 0.06 and cor.h < 0.17) else METAL
 	if comida:
 		return METAL if NOMES[2][1].any(func(t: String) -> bool: return n.contains(t)) else LISA
 	for par: Array in NOMES:
