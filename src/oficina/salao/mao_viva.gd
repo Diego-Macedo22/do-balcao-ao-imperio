@@ -9,6 +9,7 @@ const ESCALA := {"mao": 1.5, "pes": 1.4}
 const MODELO := {"mao": "mao_chibi", "pes": "pes_chibi"}
 const TERRA := Color("#7A5B3E")
 const TERRA_CLARA := Color("#C2A377")  # em pele escura o pó marrom sumia
+const PO_DE_LIXA := Color("#FBF0E6")
 const SECA := Color("#FFF2E4")
 
 static var _mancha_tex: Texture2D
@@ -102,6 +103,15 @@ func atualizar() -> void:
 		m.set_shader_parameter("ponta", u.ponta)
 		m.set_shader_parameter("comprimento", u.comprimento())
 		m.set_shader_parameter("curado", 1.0 if u.curado else 0.0)
+		m.set_shader_parameter("cura", u.cura if not u.curado else 1.0)
+		m.set_shader_parameter("passou", u.passou)
+		m.set_shader_parameter("relevo", u.relevo)
+		var n := nos[k].material_override as ShaderMaterial
+		n.set_shader_parameter("relevo", u.relevo)
+		n.set_shader_parameter("emenda", 1.0 if u.emenda else 0.0)
+		n.set_shader_parameter("comprimento", u.comprimento())
+		n.set_shader_parameter("material", Color(MaterialUnha.MATERIAIS[u.material]["cor"]) if u.material != "" else Color(1, 1, 1, 0))
+		n.set_shader_parameter("terra", PO_DE_LIXA if u.po_claro else Color(0.42, 0.33, 0.24))
 		_por_enfeite(k)
 
 
@@ -150,12 +160,10 @@ static func sortear_manchas(p_parte: String, rng: RandomNumberGenerator, po: int
 	return r
 
 
-func _por_manchas(lista: Array) -> void:
-	manchas = lista
-	if lista.is_empty():
-		return
+## Solta cada ponto {x, z} de cima e diz onde ele encosta na pele: ganha "p" e "n". Os que caem fora somem da lista.
+func pousar(lista: Array) -> Array:
 	var peles := find_children("pele*", "MeshInstance3D", true, false)
-	for m: Dictionary in manchas:
+	for m: Dictionary in lista:
 		for mi: MeshInstance3D in peles:
 			var t := (mi.get_parent() as Node3D).transform * mi.transform if mi.get_parent() != get_child(0) else mi.transform
 			var de := t.affine_inverse() * Vector3(m["x"], 0.3, m["z"])
@@ -163,7 +171,14 @@ func _por_manchas(lista: Array) -> void:
 			if not bate.is_empty():
 				m["p"] = t * (bate["position"] as Vector3)
 				m["n"] = (t.basis * (bate["normal"] as Vector3)).normalized()
-	manchas = manchas.filter(func(m): return m.has("p"))
+	return lista.filter(func(m): return m.has("p"))
+
+
+func _por_manchas(lista: Array) -> void:
+	manchas = lista
+	if lista.is_empty():
+		return
+	manchas = pousar(lista)
 	_mm = MultiMeshInstance3D.new()
 	_mm.multimesh = MultiMesh.new()
 	_mm.multimesh.transform_format = MultiMesh.TRANSFORM_3D

@@ -57,6 +57,8 @@ func _pedidos() -> void:
 			var chega := PedidoUnhas.satisfacao(p["inicio"], p["manchas"], p)
 			if chega > 0.70 or PedidoUnhas.falta(p["inicio"], p["manchas"], p, -1).is_empty():
 				ruins.append("%s: já chega pronto (%.2f)" % [id, chega])
+			if p.has("spa"):
+				p["spa"].merge({"feito": true, "nota": 1.0, "maciez": 1.0}, true)
 			var feito := PedidoUnhas.satisfacao(p["alvo"], [], p)
 			var f := PedidoUnhas.falta(p["alvo"], [], p, 0)
 			if feito < 0.97 or not f.is_empty():
@@ -165,11 +167,10 @@ func _ferramentas() -> void:
 	p.escolher("gel")
 	await rb.riscar(rb.zigue(2, 0.02, 1.0, 6), 7)
 	checar(u.media(1) > 0.85 and not u.curado, "gel por cima, ainda mole")
-	p.escolher("cabine")
-	checar(p._ocupado, "a cabine entra")
-	while p._ocupado:
-		await robo.q()
-	checar(u.curado and p.atual == 2, "secou e voltou pra mesma unha")
+	await rb.cabine(0)
+	checar(not u.curado and u.cura > 0.2 and u.cura < 0.5 and p.atual == 2, "30 s em gel construtor: ainda gruda, e a câmera voltou pra mesma unha (%.2f)" % u.cura)
+	await rb.cabine(2)
+	checar(u.curado and u.passou == 0.0, "mais 99 s: agora secou (%.2f)" % u.cura)
 	await robo.espera(1.0)
 	p.escolher("francesa")
 	await rb.gesto({"passo": "francesinha"})

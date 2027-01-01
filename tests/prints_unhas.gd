@@ -39,6 +39,12 @@ func _fotos() -> void:
 		var t := Servicos.criar(x[0], 0.0)
 		t["unhas"] = PedidoUnhas.avulso(x[0], int(x[1]) if x.size() > 1 else 1)
 		l.process_mode = Node.PROCESS_MODE_DISABLED
+		if x.size() > 4:  # com os equipamentos comprados
+			for id in ["carrinho_lixadeira", "coletor_coluna"]:
+				var o := ObjetoLoja.new()
+				o.id_peca = id
+				l.add_child(o)
+				l.pecas.append(o)
 		var b := l.bancada_servico("corte_cabelo")
 		b.process_mode = Node.PROCESS_MODE_ALWAYS
 		robo.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -47,6 +53,8 @@ func _fotos() -> void:
 		robo.tela = tela
 		var p := tela.unhas
 		var r := RoboUnhas.new(robo, p)
+		if x.size() > 4 and x[4] == "tip":
+			p.opcoes["tecnica"] = 1
 		await robo.q(6)  # as fotos do pedido se desenham
 		RenderingServer.render_loop_enabled = false
 		await robo.q(40)
@@ -89,13 +97,6 @@ func _fotos() -> void:
 			m["q"] = 0.0
 		p._mao_dele.pintar_manchas()
 		p._contar()
-		if r.falta().get("passo", "") == "cabine":
-			await r.clicar(p._botoes["cabine"])
-			await robo.q(100)
-			await foto(x[0] + "_8_cabine")
-			while p._ocupado:
-				await robo.q()
-		r.no_meio = Callable()
 		await r.atender()
 		await robo.q(10)
 		await r.clicar(p._bt_pronto)

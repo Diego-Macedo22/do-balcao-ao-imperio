@@ -69,6 +69,13 @@ formatos), alongar, esmalte (14 cores), francesinha, enfeites, gel, cabine de lu
 - **`palco_unhas.gd`**: a mesa, com mundo e luz próprios (a loja não é desenhada por baixo). Faltando um fiapo, a ferramenta termina sozinha.
 - **`retrato_unhas.gd`**: a foto do pedido e o antes e depois. Desenha uns quadros e para.
 - O gel só conta depois da cabine, que seca todas as unhas de uma vez. Serviço novo: uma linha `unhas(...)` em `salao_servicos.py`.
+- **Material, técnica e luz** (`material_unha.gd`): alongar com gel construtor, polygel ou fibra, no molde ou com tip; cada um puxa, ondula e pede luz do
+  seu jeito. A cabine (`cabine_luz.gd`) tem os botões 30, 60 e 99 s (2, 2,9 e 3,9 s de verdade): luz de menos deixa mole, demais amarela e o removedor
+  conserta. Gel comum pede 30, polygel 60, construtor e fibra 99.
+- **Lixadeira** (móvel `carrinho_lixadeira`, nível 6 do ramo): quatro brocas (cone alisa, bolinha cutícula, cilindro ponta, feltro brilho). Sem ela, lixa de mão.
+  O `coletor_coluna` (nível 7) puxa o pó.
+- **Escalda-pés** (`spa_pes.gd`, serviço `escalda_pes` e o começo da `pedicure`): misturar quente e fria até 35,5 a 39,5 graus, sais (lavanda, menta, camomila),
+  mergulhar, hidromassagem, tirar antes de enrugar e enxugar. Pele de molho lixa até cinco vezes mais rápido; água pelando faz o freguês pular.
 - **Não foi medido em celular.**
 
 ## Higiene: a estação de esterilização (`src/oficina/salao/higiene/`)
@@ -82,7 +89,7 @@ formatos), alongar, esmalte (14 cores), francesinha, enfeites, gel, cabine de lu
 - Base real: a orientação sanitária brasileira prefere **autoclave** (vapor sob pressão, material lavado e embalado, indicador conferido); estufa é calor
   seco, de ciclo longo, e há vigilância municipal que nem aceita; **cabine UV/LED não esteriliza**, só endurece gel. A marca que o Diego citou
   ("Idealize") não apareceu na busca: os modelos do jogo são próprios e sem marca.
-- Modelos: `fontes_dados/salao_higiene_modelos.py`; móvel, serviço e textos: `fontes_dados/salao_higiene.py` (o `salao.py` chama). Teste: `teste_higiene`.
+- Modelos: `fontes_dados/salao_higiene_modelos.py` (os da cabine, do spa e da lixadeira: `salao_cabine_spa_modelos.py`); móvel, serviço e textos: `fontes_dados/salao_higiene.py` (o `salao.py` chama). Teste: `teste_higiene`.
   Mod Menu: "Kits de instrumentos". Foto de modelo solto: `tests/prints_modelo.tscn`.
 
 ## Agenda

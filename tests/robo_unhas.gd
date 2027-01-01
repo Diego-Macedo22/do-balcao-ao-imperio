@@ -69,9 +69,11 @@ func passo() -> Dictionary:
 		return f
 	if passos.is_empty() or passos[-1] != f["passo"]:
 		passos.append(f["passo"])
+	if f["passo"] == "spa":
+		await spa()
+		return f
 	if f["passo"] == "cabine":
-		await clicar(p._botoes["cabine"])
-		await robo.espera(0.3)
+		await cabine(int(f["op"]))
 		return f
 	var k: int = f["unha"]
 	if k != p.atual:
@@ -85,6 +87,68 @@ func passo() -> Dictionary:
 	await escolher(f)
 	await gesto(f)
 	return f
+
+
+## Escolhe o tempo `i` da cabine e espera a mão voltar. `no_meio` recebe "cabine" com a luz acesa.
+func cabine(i: int) -> void:
+	await clicar(p._botoes["cabine"])
+	await clicar(p._op_linha.get_node("Op_%d" % i))
+	while vivo() and p._ocupado and not p._luz.get("ligada", false):
+		await robo.q()
+	await robo.espera(0.9)
+	if no_meio.is_valid():
+		await no_meio.call("cabine")
+	while vivo() and p._ocupado:
+		await robo.q()
+	await robo.espera(0.3)
+
+
+## O escalda-pés inteiro, seguindo SpaPes.proximo().
+func spa() -> void:
+	var s := p._spa
+	await robo.espera(0.3)
+	while vivo() and p._spa != null:
+		var f := s.proximo()
+		var x := str(f["passo"])
+		if OS.has_environment("ROBO_FALA"):
+			print("    spa %s nivel %.2f temp %.1f molho %.2f sal %.2f agua %.2f" % [x, s.nivel, s.temp, s.molho, s.sal, s.agua_no_pe])
+		if passos[-1] != "spa_" + x and x != "":
+			passos.append("spa_" + x)
+		match x:
+			"agua":
+				await segurar(s._bts[f["botao"]], 12)
+			"sais":
+				if s.ferramenta != "sais":
+					await clicar(s._bts["sais"])
+				if s.essencia != f["sal"]:
+					await clicar(s._ops.get_node("Sal_" + str(f["sal"])))
+				await riscar(range(13).map(func(v): return s.ponto("sais", 0.8 if v % 2 == 0 else -0.8)), 4)
+			"toalha":
+				if s.ferramenta != "toalha":
+					await clicar(s._bts["toalha"])
+				await riscar(range(9).map(func(v): return s.ponto("toalha", 1.0 if v % 2 == 0 else -1.0)), 4)
+			"pes", "hidro", "tirar":
+				await clicar(s._bts[f["botao"]])
+				await robo.espera(1.0)
+			"espera":
+				await robo.espera(1.2)
+				if no_meio.is_valid():
+					await no_meio.call("spa_espera")
+			"fim":
+				await clicar(s._bt_fim)
+				await robo.espera(1.5)
+			_:
+				await robo.q(6)
+
+
+func segurar(b: Control, quadros: int) -> void:
+	await mover(b.get_global_rect().get_center(), 3)
+	robo.botao(true)
+	await robo.q(quadros)
+	if no_meio.is_valid():
+		await no_meio.call(passos[-1])
+	robo.botao(false)
+	await robo.q(2)
 
 
 func escolher(f: Dictionary) -> void:
@@ -105,8 +169,15 @@ func gesto(f: Dictionary) -> void:
 					for v in 10:
 						pts.append(c + Vector2(28 if v % 2 == 0 else -28, 0))
 					await riscar(pts, 4)
-		"limpar", "pintar", "gel", "apagar":
-			await riscar(zigue(k, 0.02, 1.0, {"limpar": 4, "pintar": 8, "gel": 6, "apagar": 6}[f["passo"]]), 7)
+		"alisar":
+			var pts := []
+			for v in 16:
+				pts.append(p.ponto_da_unha(k, 0.85 if v % 2 == 0 else -0.85, 0.42 + 0.26 * (v % 5) / 4.0))
+			await riscar(pts, 5)
+		"polir":
+			await riscar(zigue(k, 0.15, 0.9, 6), 8)
+		"limpar", "pintar", "gel", "apagar", "limpar_po":
+			await riscar(zigue(k, 0.02, 1.0, {"limpar": 4, "limpar_po": 4, "pintar": 8, "gel": 6, "apagar": 6}[f["passo"]]), 7)
 		"francesinha":
 			var pts := []
 			for t in [0.80, 0.97]:
@@ -122,6 +193,12 @@ func gesto(f: Dictionary) -> void:
 			robo.botao(false)
 		"cuticula":
 			await riscar([-0.95, -0.5, 0.0, 0.5, 0.95, 0.5, 0.0, -0.5, -0.95].map(func(u): return p.ponto_da_unha(k, u, 0.16)), 7)
+		"alongar" when int(p.opcoes["tecnica"]) == 1:
+			await mover(p.ponto_da_unha(k, 0.0, 0.7), 5)
+			robo.botao(true)
+			await robo.q(3)
+			robo.botao(false)
+			await robo.espera(0.4)
 		"alongar":
 			await riscar([p.ponto_da_unha(k, 0.0, 0.85), p.na_tela(p._mao_dele.nos[k].global_transform * (p.pedido["alvo"][k] as UnhaViva).lugar(0.0, 1.06)), p.na_tela(p._mao_dele.nos[k].global_transform * (p.pedido["alvo"][k] as UnhaViva).lugar(0.0, 1.06))], 24)
 			await robo.espera(0.4)

@@ -34,7 +34,7 @@ MOVEIS = {  # os móveis do ramo chegam com o setor que eles expõem
     "roupas": {"nicho_bolsas": 4, "espelho_triplo": 8, "manequim_luxo": 11, "vitrine_joias": 14, "arara_luxo": 16},
     "correios": {"esteira_entrada": 2, "esteira_reta": 2, "esteira_postal": 2, "esteira_curva": 2, "esteira_saida": 2,
                  "esteira_juncao": 3, "esteira_desvio": 3, "esteira_passagem": 3, "esteira_triagem": 3, "esteira_serpentina": 4, "esteira_auto": 7},
-    "salao": {"est_esterilizacao": 2, "secador_capacete": 2, "bancada_cor": 3, "trono_pedicure": 4, "maca_massagem": 5, "cabine_estetica": 6, "estacao_tatuagem": 8, "balcao_piercing": 9,
+    "salao": {"est_esterilizacao": 2, "carrinho_lixadeira": 6, "coletor_coluna": 7, "secador_capacete": 2, "bancada_cor": 3, "trono_pedicure": 4, "maca_massagem": 5, "cabine_estetica": 6, "estacao_tatuagem": 8, "balcao_piercing": 9,
               "ofuro_spa": 11},
 }
 CORREIO = {"ilha": 6, "alem_mar": 10, "digital": 1, "leitor": 2, "carimbeira": 5, "furgao": 4,  # rotas, máquinas e veículo

@@ -6,10 +6,10 @@ extends Control
 
 signal acabou(nota: String)
 
-const DA_MAO := ["esponja", "cuticula", "lixa", "alongar", "esmalte", "francesa", "enfeite", "gel", "cabine", "algodao"]
+const DA_MAO := ["esponja", "cuticula", "lixa", "alongar", "esmalte", "francesa", "enfeite", "gel", "cabine", "algodao"]  # e a lixadeira, se o salão tem
 const DO_PE := ["esponja", "lixa_pe", "cuticula", "lixa", "esmalte", "francesa", "enfeite", "gel", "cabine", "algodao"]
 const RAIO := {"esponja": 0.42, "esmalte": 0.175, "francesa": 0.13, "gel": 0.24, "algodao": 0.28}  # em larguras de unha
-const SONS := {"esponja": "esfregar", "lixa": "vassoura", "lixa_pe": "vassoura", "esmalte": "pegar", "francesa": "pegar", "gel": "pegar", "algodao": "esfregar", "cuticula": "esfregar"}
+const SONS := {"esponja": "esfregar", "lixa": "vassoura", "lixa_pe": "vassoura", "esmalte": "pegar", "francesa": "pegar", "gel": "pegar", "algodao": "esfregar", "cuticula": "esfregar", "lixadeira": "liquidificador"}
 const ROSADO := Color("#F7C4CC")  # a resina do alongamento e o gel
 const BRANCO := Color("#FFFFFF")
 const ABERTURA := 40.0
@@ -24,7 +24,7 @@ var unhas: Array = []
 var manchas: Array = []
 var ferramentas: Array = []
 var ferramenta := "esponja"
-var opcoes := {"cuticula": 0, "lixa": 0, "esmalte": 0, "francesa": 0, "enfeite": 0}
+var opcoes := {"cuticula": 0, "lixa": 0, "esmalte": 0, "francesa": 0, "enfeite": 0, "alongar": 0, "tecnica": 0, "lixadeira": 0}
 var atual := -1  # a unha na câmera; -1 = a mão inteira
 var terminou := false
 var nivel := 0
@@ -35,9 +35,18 @@ var _quadro: TextureRect
 var _mundo: Node3D
 var _mao_dele: MaoViva
 var _cam: Camera3D
-var _cabine: Node3D
+var _cabine: CabineLuz
+var _luz := {}  # a cabine ligada: {total, falta, rapidez, unhas, avisou}
+var _bt_tirar: Button
+var _spa: SpaPes  # o escalda-pés, antes das unhas do pé
+var _toalha: Node3D
+var _molde: Node3D  # o papel embaixo da unha que está sendo alongada
+var _coletor: Node3D
+var _helice: Node3D
+var _avisou_calor := false
+var _calor := 0.0  # da lixadeira parada no lugar
+var _broca: Node3D
 var _sol: DirectionalLight3D
-var _luz: OmniLight3D
 var _esc := 1.0  # pontos da mesa por ponto da tela
 var _ocupado := false  # a cabine está trabalhando
 var _mao: Node3D
@@ -87,7 +96,10 @@ func iniciar(p_tela: TelaBase, p_bancada: Node3D, p_pedido: Dictionary) -> void:
 	pedido = p_pedido
 	unhas = (pedido["inicio"] as Array).map(func(u): return u.copiar())
 	manchas = (pedido["manchas"] as Array).duplicate(true)
-	ferramentas = DO_PE if pedido["parte"] == "pes" else DA_MAO
+	ferramentas = (DO_PE if pedido["parte"] == "pes" else DA_MAO).duplicate()
+	pedido["lixadeira"] = MaterialUnha.tem_no_salao(tela.loja, "carrinho_lixadeira")
+	if pedido["lixadeira"]:
+		ferramentas.append("lixadeira")
 	nivel = PedidoUnhas.nivel()
 	name = "PalcoUnhas"
 	aberto = true
@@ -112,6 +124,36 @@ func iniciar(p_tela: TelaBase, p_bancada: Node3D, p_pedido: Dictionary) -> void:
 	_arrumar()
 	_camera(99.0)
 	dizer(Dados.t("sv_%s_fala" % pedido["id"]), 4.5)
+	if pedido["quesitos"].has("molho") and not pedido["spa"]["feito"]:
+		_abrir_spa()
+
+
+# --- O escalda-pés ------------------------------------------------------------------------------------
+
+const DA_MESA := ["Ferramentas", "Opcoes", "Unhas", "Anterior", "Proxima", "Pronto"]
+
+
+func _abrir_spa() -> void:
+	_spa = SpaPes.new()
+	_mundo.add_child(_spa)
+	_toalha.visible = false
+	for n: String in DA_MESA:
+		(_ui.get_node(n) as Control).visible = false
+	_spa.iniciar(self, _mao_dele)
+	_spa.acabou.connect(_fechou_spa)
+	_camera(99.0)
+
+
+func _fechou_spa() -> void:
+	_spa = null
+	_toalha.visible = true
+	_apertado = false
+	for n: String in DA_MESA:
+		(_ui.get_node(n) as Control).visible = true
+	_trocar_mao()
+	for k in unhas.size():
+		_mexida[k] = true
+	_falta_t = 0.0
 
 
 # --- A cena -------------------------------------------------------------------------------------------
@@ -141,8 +183,8 @@ func _montar_cena() -> void:
 	_mao_dele = MaoViva.criar(pedido["parte"], unhas, pedido["pele"], manchas)
 	manchas = _mao_dele.manchas
 	_mundo.add_child(_mao_dele)
-	var toalha := _peca("unhas_toalha", Vector3(0, -0.013, 0.16 if pes else 0.20))
-	for mi: MeshInstance3D in toalha.find_children("*", "MeshInstance3D", true, false):
+	_toalha = _peca("unhas_toalha", Vector3(0, -0.013, 0.16 if pes else 0.20))
+	for mi: MeshInstance3D in _toalha.find_children("*", "MeshInstance3D", true, false):
 		for s in mi.mesh.get_surface_count():  # felpuda como o punho
 			var m := mi.mesh.surface_get_material(s).duplicate() as StandardMaterial3D
 			m.albedo_texture = load("res://assets/modelos/oficina/mao_chibi_mao_chibi_punho.jpg")
@@ -150,7 +192,7 @@ func _montar_cena() -> void:
 			m.uv1_scale = Vector3.ONE * 5.0
 			m.roughness = 1.0
 			mi.set_surface_override_material(s, m)
-	toalha.scale = Vector3(0.74 if pes else 0.46, 0.6, 0.46 if pes else 0.42)
+	_toalha.scale = Vector3(0.74 if pes else 0.46, 0.6, 0.46 if pes else 0.42)
 	# em volta, o que toda manicure tem à mão
 	_peca("tigela_manicure", Vector3(0.40 if pes else 0.30, -0.012, -0.20 if pes else -0.155)).scale = Vector3.ONE * 0.9
 	for k in 3:
@@ -166,14 +208,16 @@ func _montar_cena() -> void:
 			(_mao_dele.find_child(lado, true, false) as Node3D).add_child(s)
 			if lado == "pe_e":
 				s.scale.x = -1.0
-	_cabine = _peca("cabine_led", Vector3(0, -0.012, -1.4))
-	_cabine.scale = Vector3.ONE * (2.75 if pes else 1.75)
+	_cabine = CabineLuz.criar(1.62 if pes else 1.0)
+	_mundo.add_child(_cabine)
 	_cabine.visible = false
-	_luz = OmniLight3D.new()
-	_luz.light_color = Color("#9B7BFF")
-	_luz.omni_range = 0.32
-	_luz.light_energy = 0.0
-	_mundo.add_child(_luz)
+	_molde = _peca("molde_unha", Vector3.ZERO)
+	_molde.visible = false
+	if MaterialUnha.tem_no_salao(tela.loja, "coletor_coluna"):
+		_coletor = _peca("coletor_po", Vector3(0.325 if pes else 0.215, -0.012, 0.13 if pes else 0.085))
+		_coletor.scale = Vector3.ONE * (0.9 if pes else 0.72)
+		_coletor.rotation.y = -0.35
+		_helice = _coletor.find_child("helice", true, false)
 	_cam = Camera3D.new()
 	_cam.near = 0.01
 	_cam.far = 8.0
@@ -350,6 +394,12 @@ func _montar_ui() -> void:
 	Tema.letra(_bt_pronto, 24)
 	Tema.pintar_botao(_bt_pronto, Tema.SUCESSO)
 	_ui.add_child(_bt_pronto)
+	_bt_tirar = Tema.botao(Dados.t("un_tirar_ja"), func(): _luz["tirar"] = true, Vector2(240, 72))
+	_bt_tirar.name = "Tirar"
+	_bt_tirar.focus_mode = Control.FOCUS_NONE
+	_bt_tirar.visible = false
+	Tema.letra(_bt_tirar, 21)
+	_ui.add_child(_bt_tirar)
 	var lamp := _botao_icone("cab_olho_dica", func():
 		_dica_t = 6.0
 		_falta_t = 0.0, 72.0)
@@ -407,6 +457,9 @@ func _arrumar() -> void:
 	_bt_vai.position = Vector2(r.end.x - 78.0, r.get_center().y - 40.0)
 	_bt_pronto.position = a - _bt_pronto.size - Vector2(14, 12)
 	(_botoes["_dica"] as Control).position = Vector2(a.x - 88.0, a.y - 184.0)
+	_bt_tirar.position = Vector2(meio - _bt_tirar.size.x / 2.0, a.y - 190.0)
+	if _spa != null:
+		_spa.arrumar(a, r)
 	for c: Control in [_dica_caixa, _balao, _fila]:
 		Tema.justo(c)
 	_fila.position = Vector2(meio - _fila.size.x / 2.0, 12.0)
@@ -420,6 +473,9 @@ func _opcoes_de(f: String) -> Array:  # [chave do texto, ícone ou cor]
 		"lixa": return UnhaViva.FORMAS.map(func(k): return ["un_forma_" + k, "un_forma_" + k])
 		"esmalte": return PedidoUnhas.CORES.keys().map(func(k): return ["un_cor_" + k, Color(PedidoUnhas.CORES[k])])
 		"francesa": return PedidoUnhas.PONTAS.map(func(k): return ["un_cor_" + k, Color(PedidoUnhas.CORES[k])])
+		"alongar": return MaterialUnha.ORDEM.map(func(k): return ["un_mat_" + k, "un_mat_" + k]) + MaterialUnha.TECNICAS.map(func(k): return ["un_tec_" + k, "un_tec_" + k])
+		"lixadeira": return MaterialUnha.BROCAS.map(func(k): return ["un_broca_" + k, "un_broca_" + k])
+		"cabine": return MaterialUnha.TEMPOS.map(func(k): return ["un_luz_%d" % k, "un_luz_%d" % k])
 		"enfeite": return UnhaViva.ENFEITES.map(func(k): return ["un_enf_" + k, "un_enf_" + k]) + [["un_enf_", "un_enf_nada"]]
 	return []
 
@@ -429,8 +485,11 @@ func escolher(f: String) -> void:
 		return
 	_soltar()
 	_completar()
-	if f == "cabine":
-		_secar()
+	if _spa != null:
+		return
+	if f == "cabine" and not unhas.any(MaterialUnha.tem_gel):
+		Visuais.tocar("encaixe_torto", -6.0)
+		dizer(Dados.t("un_sem_gel"))
 		return
 	ferramenta = f
 	_mostrar_opcoes()
@@ -445,7 +504,7 @@ func _mostrar_opcoes() -> void:
 	var ops := _opcoes_de(ferramenta)
 	for i in ops.size():
 		var b: Button
-		var marcado: bool = int(opcoes.get(ferramenta, -1)) == i
+		var marcado: bool = int(opcoes.get(ferramenta, -1)) == i or (ferramenta == "alongar" and i - 3 == int(opcoes["tecnica"]))
 		if ops[i][1] is Color:
 			b = Tema.botao("", opcao.bind(i), Vector2(52, 52))
 			for e in ["normal", "hover", "pressed"]:
@@ -468,7 +527,13 @@ func _mostrar_opcoes() -> void:
 func opcao(i: int) -> void:
 	if terminou or _ocupado:
 		return
-	opcoes[ferramenta] = i
+	if ferramenta == "cabine":
+		_secar(i)
+		return
+	if ferramenta == "alongar" and i >= 3:
+		opcoes["tecnica"] = i - 3
+	else:
+		opcoes[ferramenta] = i
 	Visuais.tocar("pop_ui", -10.0)
 	_mostrar_opcoes()
 	_trocar_mao()
@@ -483,10 +548,11 @@ func cor_na_mao() -> Color:
 
 func _trocar_mao() -> void:
 	var m: String = {"esponja": "unhas_esponja", "cuticula": ["palito_cuticula", "alicate_cuticula"][int(opcoes["cuticula"])], "lixa": "lixa_unha", "lixa_pe": "lixa_pe",
-		"algodao": "unhas_algodao", "enfeite": ""}.get(ferramenta, "pincel_esmalte")
+		"algodao": "unhas_algodao", "enfeite": "", "lixadeira": "lixadeira", "cabine": ""}.get(ferramenta, "pincel_esmalte")
 	if m != _mao_modelo or m == "":
 		_mao_modelo = m
 		Forma.remover_filhos(_mao)
+		_broca = null
 		if m != "":
 			_mao.add_child(Visuais.modelo("oficina", m, "", Vector3(0.05, 0.05, 0.1), {"cru": true}))
 	if ferramenta == "enfeite":
@@ -495,6 +561,12 @@ func _trocar_mao() -> void:
 			var mi := MeshInstance3D.new()
 			mi.mesh = UnhaViva.malha_enfeite(UnhaViva.ENFEITES[i])
 			_mao.add_child(mi)
+	elif m == "lixadeira":
+		for b: String in MaterialUnha.BROCAS:
+			var no := _mao.find_child("broca_" + b, true, false) as Node3D
+			no.visible = b == MaterialUnha.BROCAS[int(opcoes["lixadeira"])]
+			if no.visible:
+				_broca = no
 	elif m == "pincel_esmalte":
 		(_mao.find_child("esmalte", true, false) as MeshInstance3D).material_override = Forma.material(cor_na_mao(), 0.85)
 
@@ -502,7 +574,7 @@ func _trocar_mao() -> void:
 # --- Ir de uma unha pra outra ------------------------------------------------------------------------------
 
 func ir_para(k: int) -> void:
-	if terminou or _ocupado:
+	if terminou or _ocupado or _spa != null:
 		return
 	_soltar()
 	_completar()
@@ -553,6 +625,11 @@ func _com_dedo(p: Vector2) -> Vector2:
 
 func _apertar() -> void:
 	_ant = _ponta
+	if _spa != null:
+		_apertado = true
+		return
+	if ferramenta == "cabine":
+		return
 	var h := _unha_em(_ponta)
 	if h.is_empty() and not ferramenta in DE_LONGE:
 		_desliza = _ponta
@@ -562,7 +639,10 @@ func _apertar() -> void:
 		return
 	_apertado = true
 	if ferramenta == "alongar":
-		_puxando = h["i"]
+		if int(opcoes["tecnica"]) == 1:
+			_colar_tip(h["i"])
+		else:
+			_puxando = h["i"]
 	elif ferramenta == "enfeite":
 		_grudar(h)
 	elif ferramenta == "cuticula" and int(opcoes["cuticula"]) == 1:
@@ -590,8 +670,20 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	if terminou or _ocupado or not e is InputEventKey or not e.pressed or e.echo:
 		return
 	var n: int = e.keycode - KEY_1 if e.keycode >= KEY_1 and e.keycode <= KEY_9 else (9 if e.keycode == KEY_0 else -1)
-	if n >= 0:
-		escolher(ferramentas[n])
+	if e.keycode == KEY_MINUS:
+		n = 10
+	if _spa != null:
+		if n >= 0 and n < SpaPes.FERRAMENTAS.size():
+			_spa.escolher(SpaPes.FERRAMENTAS[n])
+		elif e.keycode in [KEY_Q, KEY_E]:
+			_spa.pegar_sal(SpaPes.ESSENCIAS.keys()[posmod(SpaPes.ESSENCIAS.keys().find(_spa.essencia) + (1 if e.keycode == KEY_E else -1), 3)])
+		else:
+			return
+	elif n >= 0:
+		if n < ferramentas.size():
+			escolher(ferramentas[n])
+	elif ferramenta == "cabine" and e.keycode in [KEY_Z, KEY_X, KEY_C]:
+		opcao([KEY_Z, KEY_X, KEY_C].find(e.keycode))
 	elif e.keycode in [KEY_Q, KEY_E]:
 		passar(-1 if e.keycode == KEY_Q else 1)
 	else:
@@ -610,6 +702,12 @@ func _unhandled_input(e: InputEvent) -> void:
 			_apertar()
 		else:
 			_soltar()
+		get_viewport().set_input_as_handled()
+	elif e is InputEventJoypadButton and e.pressed and _spa != null:
+		if not e.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
+			return
+		var todas := SpaPes.FERRAMENTAS
+		_spa.escolher(todas[posmod(todas.find(_spa.ferramenta) + (1 if e.button_index == JOY_BUTTON_RIGHT_SHOULDER else -1), todas.size())])
 		get_viewport().set_input_as_handled()
 	elif e is InputEventJoypadButton and e.pressed:
 		if e.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
@@ -683,6 +781,10 @@ func raio_px() -> float:  # do toque da ferramenta, na unha da câmera (ou na m�
 
 func _usar(delta: float) -> void:
 	var passos := clampi(ceili(_ant.distance_to(_ponta) / maxf(raio_px() * 0.55, 5.0)), 1, 6)
+	if ferramenta == "lixadeira":
+		_esquentar(delta, _ant.distance_to(_ponta))
+		if not _apertado:
+			return
 	for k in passos:
 		_passar(_ant.lerp(_ponta, (k + 1.0) / passos), _ant.lerp(_ponta, float(k) / passos), delta / passos)
 	_ant = _ponta
@@ -690,7 +792,7 @@ func _usar(delta: float) -> void:
 	_som_t -= delta
 	if _som_t <= 0.0 and SONS.has(ferramenta) and not (ferramenta == "cuticula" and int(opcoes["cuticula"]) == 1):
 		_som_t = 0.24 if ferramenta in ["lixa", "lixa_pe"] else 0.34
-		Visuais.tocar(SONS[ferramenta], -13.0, {"lixa": 1.9, "lixa_pe": 1.3, "esmalte": 0.7, "gel": 0.6, "francesa": 0.8, "cuticula": 1.5}.get(ferramenta, 1.1))
+		Visuais.tocar(SONS[ferramenta], -13.0, {"lixa": 1.9, "lixa_pe": 1.3, "esmalte": 0.7, "gel": 0.6, "francesa": 0.8, "cuticula": 1.5, "lixadeira": 1.7}.get(ferramenta, 1.1))
 
 
 func _passar(p: Vector2, antes: Vector2, dt: float) -> void:
@@ -699,8 +801,13 @@ func _passar(p: Vector2, antes: Vector2, dt: float) -> void:
 		if ferramenta == "lixa_pe":
 			return
 	if ferramenta == "alongar":
-		if _puxando >= 0 and (unhas[_puxando] as UnhaViva).esticar(minf(_xz(_puxando, p).y, (unhas[_puxando] as UnhaViva).comprimento() + dt * 2.2)):
-			_mexeu(_puxando)
+		if _puxando >= 0:
+			var feito: UnhaViva = unhas[_puxando]
+			var mat: String = MaterialUnha.ORDEM[int(opcoes["alongar"])]
+			if feito.esticar(minf(_xz(_puxando, p).y, feito.comprimento() + dt * float(MaterialUnha.MATERIAIS[mat]["puxa"]))):
+				feito.material = mat
+				feito.relevo = maxf(feito.relevo, float(MaterialUnha.MATERIAIS[mat]["relevo"]) * smoothstep(0.9, 1.15, feito.comprimento()))
+				_mexeu(_puxando)
 		return
 	var h := _unha_em(p)
 	if h.is_empty():
@@ -718,7 +825,12 @@ func _passar(p: Vector2, antes: Vector2, dt: float) -> void:
 				_mexeu(k)
 		"lixa":
 			var q := _xz(k, antes)
-			if u.lixar(x, z, minf(absf(x - q.x) + absf(z - q.y) * 0.4, 0.5) * 0.55, UnhaViva.FORMAS[int(opcoes["lixa"])]) > 0.0005:
+			var anda := minf(absf(x - q.x) + absf(z - q.y) * 0.4, 0.5)
+			if u.relevo > 0.0 and z > 0.25 and z < u.comprimento() - 0.20:  # no corpo da unha a lixa alisa, devagar
+				u.alisar(anda * 0.085)
+				_levantar_po(u, anda * 0.008)
+				_mexeu(k)
+			elif u.lixar(x, z, anda * 0.55, UnhaViva.FORMAS[int(opcoes["lixa"])]) > 0.0005:
 				_mexeu(k)
 		"esmalte":
 			u.pintar(x, z, RAIO["esmalte"], cor_na_mao())
@@ -732,7 +844,76 @@ func _passar(p: Vector2, antes: Vector2, dt: float) -> void:
 		"algodao":
 			u.apagar(x, z, RAIO["algodao"], dt * 7.0 + 0.04)
 			_mexeu(k)
+		"lixadeira": _com_a_broca(k, u, x, z, dt)
 		"enfeite": _grudar(h)
+
+
+## A ponta postiça dá o comprimento na hora; a emenda fica pra lixa.
+func _colar_tip(k: int) -> void:
+	var u: UnhaViva = unhas[k]
+	if u.comprimento() > 1.45:
+		return
+	for n in 14:
+		u.esticar(1.50 + n * 0.005)
+	u.material = MaterialUnha.ORDEM[int(opcoes["alongar"])]
+	u.relevo = MaterialUnha.EMENDA
+	u.emenda = true
+	_comp = u.comprimento()
+	_apertado = false
+	Visuais.tocar("encaixe_bom", -5.0)
+	_faiscar(_mao_dele.nos[k].global_position + Vector3(0, 0.02, 0), 8)
+	_mexeu(k)
+	_mao_dele.atualizar()
+
+
+## Cada broca tem um serviço: o cone alisa, a bolinha limpa a cutícula, o cilindro gasta a ponta e o feltro dá brilho.
+func _com_a_broca(k: int, u: UnhaViva, x: float, z: float, dt: float) -> void:
+	match MaterialUnha.BROCAS[int(opcoes["lixadeira"])]:
+		"cone":
+			if u.relevo > 0.0 and z > 0.20:
+				u.alisar(dt * 0.85)
+				_levantar_po(u, dt * 0.055)
+			elif z > 0.1 and u.media(1) > 0.0:  # em cima de gel pronto, tira o gel
+				u.apagar(x, z, 0.20, dt * 5.0)
+				_levantar_po(u, dt * 0.04)
+		"bola":
+			if z < UnhaViva.AVANCO + 0.42:
+				u.empurrar(x, dt * 3.6)
+				if absf(x) > 0.24 and not u.peles.is_empty() and u.tirar_pele(x):
+					Visuais.tocar("cortar", -8.0, 1.7)
+		"lixa":
+			if z > u.comprimento() - 0.42:
+				u.lixar(x, z, dt * 2.1, UnhaViva.FORMAS[int(opcoes["lixa"])])
+				_levantar_po(u, dt * 0.035)
+		"feltro":
+			if u.passou > 0.0:
+				u.passou = maxf(u.passou - dt * 0.55, 0.0)
+				u.cura = minf(u.cura, MaterialUnha.QUEIMA + u.passou * 1.6)
+				if u.passou == 0.0:
+					Visuais.tocar("brilho", -6.0)
+	_mexeu(k)
+
+
+## Pó de lixa: o coletor engole; sem ele, assenta na unha e a esponja tem que passar antes do esmalte.
+func _levantar_po(u: UnhaViva, f: float) -> void:
+	if _coletor == null:
+		u.empoeirar(f)
+
+
+## Broca parada no mesmo lugar esquenta: ele avisa, e depois puxa a mão.
+func _esquentar(delta: float, andou: float) -> void:
+	var em_cima := not _unha_em(_ponta).is_empty()
+	_calor += delta * ((0.62 if andou < 1.2 else 0.05) if em_cima else -0.4)
+	_calor = maxf(_calor, 0.0)
+	if _calor > 0.55 and not _avisou_calor:
+		_avisou_calor = true
+		dizer(Dados.t("un_esquentando"), 2.0, "medio")
+	if _calor > 1.0:
+		_calor = 0.0
+		_avisou_calor = false
+		pedido["sustos"] = int(pedido["sustos"]) + 1
+		dizer(Dados.t("un_esquentou"), 2.6, "bravo")
+		_soltar()
 
 
 func _mexeu(k: int) -> void:
@@ -760,19 +941,22 @@ func _cabe_enfeite(u: UnhaViva, h: Dictionary) -> Vector2:  # longe das beiradas
 func _na_pele(p: Vector2, andou: float, dt: float) -> void:
 	var tipo := "po" if ferramenta == "esponja" else "seca"
 	var mudou := false
+	var rende := 1.0
+	if tipo == "seca" and pedido.has("spa"):  # pele amolecida sai fácil; seca, arranha
+		rende = lerpf(0.42, 2.3, float(pedido["spa"]["maciez"]))
 	for m: Dictionary in manchas:
 		if m["tipo"] == tipo and float(m["q"]) > 0.0:
 			var c := na_tela(_mao_dele.global_transform * (m["p"] as Vector3))
 			if c.distance_to(p) < (62.0 if atual < 0 else 150.0):
-				m["q"] = maxf(float(m["q"]) - minf(andou * 0.006, 0.20) - dt * 0.4, 0.0)
+				m["q"] = maxf(float(m["q"]) - (minf(andou * 0.006, 0.20) + dt * 0.4) * rende, 0.0)
 				mudou = true
 	if mudou:
 		_mao_dele.pintar_manchas()
 
 
-## Gel só endurece na luz: a cabine desce em cima dos dedos e seca todas as unhas com gel de uma vez.
-func _secar() -> void:
-	var com_gel := range(unhas.size()).filter(func(k): return (unhas[k] as UnhaViva).media(1) > 0.35)
+## Gel só endurece na luz: a mão entra na cabine, o sensor acende e o visor conta. O botão é o tempo (MaterialUnha.TEMPOS).
+func _secar(botao: int) -> void:
+	var com_gel := unhas.filter(MaterialUnha.tem_gel)
 	if com_gel.is_empty():
 		Visuais.tocar("encaixe_torto", -6.0)
 		dizer(Dados.t("un_sem_gel"))
@@ -780,46 +964,82 @@ func _secar() -> void:
 	var volta := atual
 	ir_para(-1)
 	_ocupado = true
+	_op_linha.visible = false
 	var pes: bool = pedido["parte"] == "pes"
-	var longe := Vector3(0.0 if pes else 0.035, -0.012, -1.0)
-	var perto := Vector3(longe.x, -0.012, -0.16 if pes else -0.085)
+	var longe := Vector3(0.0 if pes else 0.030, -0.012, -1.5)
+	var perto := Vector3(longe.x, -0.012, -0.60 if pes else -0.43)
+	var total: int = MaterialUnha.TEMPOS[botao]
 	_cabine.position = longe
 	_cabine.visible = true
-	_luz.visible = true
-	var mat := Forma.material(Color("#C9B6FF"), 0.2).duplicate() as StandardMaterial3D
-	mat.emission_enabled = true
-	mat.emission = Color("#8C66FF")
-	mat.emission_energy_multiplier = 0.0
-	(_cabine.find_child("luz", true, false) as MeshInstance3D).material_override = mat
-	_luz.position = Vector3(longe.x, 0.11, 0.02)
-	var acende := func(v: float):
-		_luz.light_energy = v * 0.45
-		mat.emission_energy_multiplier = v * 2.5
-		for k: int in com_gel:
-			_mao_dele.clarao(k, v * 0.25)
+	_cabine.apertar(botao)
+	_cabine.sensor(false)
+	_cabine.acender(0.0)
+	_cabine.mostrar(str(total))
+	_luz = {"total": float(total), "falta": float(total), "rapidez": total / float(MaterialUnha.SEGUNDO[total]), "unhas": com_gel, "ligada": false, "volta": volta, "longe": longe, "avisou": false}
+	Visuais.tocar("bip_caixa", -8.0, 1.2)
 	var tw := create_tween()
-	Visuais.tocar("whoosh", -8.0, 0.8)
-	tw.tween_property(_cabine, "position", perto, 0.75).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_callback(func(): Visuais.tocar("brilho", -6.0, 0.7))
-	tw.tween_method(acende, 0.0, 1.0, 0.3)
-	tw.tween_interval(1.1)
-	tw.tween_callback(func():
-		for k: int in com_gel:
-			(unhas[k] as UnhaViva).curado = true
-			_mexeu(k)
-		_mao_dele.atualizar())
-	tw.tween_property(_cabine, "position", longe, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	tw.parallel().tween_method(acende, 1.0, 0.0, 0.5)
+	tw.tween_property(_cabine, "position", perto, 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_mao_dele, "position", Vector3(0, 0.030 if not pes else 0.034, -0.345 if pes else -0.250), 0.65).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_callback(func():  # o sensor viu a mão: liga sozinha
+		_cabine.sensor(true)
+		Visuais.tocar("brilho", -6.0, 0.7)
+		_luz["ligada"] = true
+		_bt_tirar.visible = true)
+
+
+## A luz ligada, quadro a quadro: o gel endurece (ou queima) na frente de quem olha.
+func _iluminar(delta: float) -> void:
+	var seg := minf(delta * float(_luz["rapidez"]), float(_luz["falta"]))
+	_luz["falta"] = float(_luz["falta"]) - seg
+	var acesa := minf((float(_luz["total"]) - float(_luz["falta"])) / 6.0, 1.0)
+	_cabine.acender(acesa * (0.92 + 0.08 * sin(tempo * 9.0)))
+	for u: UnhaViva in _luz["unhas"]:
+		MaterialUnha.iluminar(u, seg)
+		var k := unhas.find(u)
+		_mao_dele.clarao(k, acesa * 0.25)
+		_mexeu(k)
+	_mao_dele.atualizar()
+	_cabine.mostrar(str(ceili(float(_luz["falta"]))))
+	if not _luz["avisou"] and (_luz["unhas"] as Array).any(func(u): return u.passou > 0.10):
+		_luz["avisou"] = true
+		dizer(Dados.t("un_luz_quente"), 2.4, "bravo")
+	if float(_luz["falta"]) <= 0.01 or _luz.has("tirar"):
+		_luz["ligada"] = false
+		_sair_da_luz()
+
+
+func _sair_da_luz() -> void:
+	_bt_tirar.visible = false
+	_cabine.sensor(false)
+	_cabine.mostrar("OK" if not _luz.has("tirar") else "--")
+	Visuais.tocar("bip_caixa", -8.0, 1.5)
+	var tw := create_tween()
+	tw.tween_method(func(v: float):
+		_cabine.acender(v)
+		for u in _luz["unhas"]:
+			_mao_dele.clarao(unhas.find(u), v * 0.25), 1.0, 0.0, 0.35)
+	tw.tween_property(_mao_dele, "position", Vector3.ZERO, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(_cabine, "position", _luz["longe"] as Vector3, 0.55).set_delay(0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
 		_cabine.visible = false
 		_ocupado = false
+		_op_linha.visible = true
 		_contar()
 		_falta_t = 0.0
-		Visuais.tocar("estrela_charme", -6.0)
-		for k: int in com_gel:
-			_faiscar(_mao_dele.nos[k].global_position, 6)
-		if volta >= 0 and not _falta_geral().is_empty():
-			ir_para(volta))
+		var mole: bool = (_luz["unhas"] as Array).any(func(u): return not u.curado)
+		var queimou: bool = (_luz["unhas"] as Array).any(func(u): return u.passou > 0.20)
+		if queimou:
+			pedido["sustos"] = int(pedido["sustos"]) + 1
+			dizer(Dados.t("un_amarelou"), 3.4, "medio")
+		elif mole:
+			Visuais.tocar("encaixe_torto", -8.0)
+			dizer(Dados.t("un_grudando"), 3.4, "medio")
+		else:
+			Visuais.tocar("estrela_charme", -6.0)
+			for u in _luz["unhas"]:
+				_faiscar(_mao_dele.nos[unhas.find(u)].global_position, 6)
+		if int(_luz["volta"]) >= 0 and not _falta_geral().is_empty():
+			ir_para(int(_luz["volta"])))
 
 
 # --- Quadro a quadro ------------------------------------------------------------------------------------
@@ -833,8 +1053,21 @@ func _process(delta: float) -> void:
 		_teclas(delta)
 	_arrumar()
 	_camera(delta)
-	if _apertado and not terminou and not _ocupado:
+	if _spa != null:
+		_spa.andar(delta, _ponta, _apertado, _ant.distance_to(_ponta) if _apertado else 0.0)
+		_ant = _ponta
+	elif _apertado and not terminou and not _ocupado:
 		_usar(delta)
+	elif _calor > 0.0:
+		_calor = maxf(_calor - delta * 0.5, 0.0)
+		_avisou_calor = _avisou_calor and _calor > 0.2
+	if _ocupado and _luz.get("ligada", false):
+		_iluminar(delta)
+	if _broca != null and _apertado and not Acesso.calma:
+		_broca.rotate_z(delta * 47.0)
+	if _helice != null:
+		_helice.rotate_y(delta * (26.0 if _apertado and ferramenta in ["lixa", "lixadeira", "lixa_pe"] else 4.0))
+	_por_molde()
 	_segurar()
 	_falta_t -= delta
 	_dica_t -= delta
@@ -866,8 +1099,11 @@ func _camera(delta: float) -> void:
 	if atual < 0:
 		var dir := Vector3(0, 1.0, 0.62 if terminou else 0.42).normalized()
 		alvo = _enquadrar(Vector3(0, 0.05, 0.060 if terminou else 0.035) if pes else Vector3(0.022, 0.05, -0.005), 0.56 if pes else 0.36, (0.44 if terminou else 0.34) if pes else (0.36 if terminou else 0.30), dir, Vector3.FORWARD)
-		if _ocupado:
-			alvo.origin += dir * (0.35 if pes else 0.16)
+		if _spa != null:
+			alvo = _enquadrar(Vector3(0, 0.06, 0.055), 1.02, 0.74, Vector3(0, 1.0, 0.66).normalized(), Vector3.FORWARD)
+		elif _ocupado:  # baixa um pouco, pra ver a mão entrando pela boca da cabine
+			var e := 1.5 if pes else 1.0
+			alvo = _enquadrar(Vector3(0.015, 0.06 * e, -0.285 * e), 0.68 * e, 0.44 * e, Vector3(0.10, 0.80, 0.72).normalized(), Vector3.UP)
 	else:
 		var no := _mao_dele.nos[atual]
 		var e := no.global_transform.basis.get_scale()
@@ -881,6 +1117,12 @@ func _camera(delta: float) -> void:
 
 ## A ferramenta na ponta do dedo, com o cabo pra direita de quem joga.
 func _segurar() -> void:
+	if _spa != null:
+		_mao.visible = (_apertado or not Jogo.usar_toque()) and not _em_botao()
+		_gotas.emitting = false
+		if _mao.visible:
+			_mao.visible = _spa.segurar(_mao, _spa_ponto(), _cam.global_basis.x, _cam.global_basis.y, _cam.global_basis.z, _apertado)
+		return
 	_mao.visible = not terminou and not _ocupado and _desliza == Vector2.INF and _mao.get_child_count() > 0 and (_apertado or not Jogo.usar_toque()) and not _em_botao()
 	if not _mao.visible:
 		_gotas.emitting = false
@@ -911,6 +1153,11 @@ func _segurar() -> void:
 			var eixo := (-x * 0.92 + y * 0.30 - z * 0.14).normalized()
 			var cara := -(z - eixo * z.dot(eixo)).normalized()
 			_mao.global_transform = Transform3D(Basis(eixo, cara, eixo.cross(cara)), p - eixo * 0.060 + z * 0.014)
+		"lixadeira":  # a ponta do modelo é o -Z; encosta o lado da broca
+			var cabo := (x * 0.66 - y * 0.44 + z * 0.60).normalized()
+			var cara := (z - cabo * z.dot(cabo)).normalized()
+			var e := 1.15 if perto else 1.5
+			_mao.global_transform = Transform3D(Basis(cara.cross(cabo), cara, cabo).scaled(Vector3.ONE * e), p + cabo * 0.066 * e + z * 0.003)
 		"unhas_esponja", "unhas_algodao":
 			var e := (0.46 if perto else 0.95) if _mao_modelo == "unhas_esponja" else 0.55
 			_mao.global_transform = Transform3D((Basis(z, treme * 0.10) * Basis(x, z, -y)).scaled(Vector3.ONE * e), p)
@@ -923,7 +1170,7 @@ func _segurar() -> void:
 			else:
 				var u: UnhaViva = unhas[h["i"]]
 				_mao.global_transform = _mao_dele.nos[h["i"]].global_transform * MaoViva.lugar_do_enfeite(u, _cabe_enfeite(u, h)).translated_local(Vector3(0, 0.05, 0))
-	var jato: Array = {"esponja": [Color("#E9FAFF"), 0.0022 if perto else 0.0042, 0.16], "lixa": [Color("#FFF1E8"), 0.0009, 0.10], "lixa_pe": [Color("#FFF1E8"), 0.0016, 0.14], "algodao": [Color("#F3E6FF"), 0.0012, 0.08]}.get(ferramenta, [])
+	var jato: Array = {"esponja": [Color("#E9FAFF"), 0.0022 if perto else 0.0042, 0.16], "lixa": [Color("#FFF1E8"), 0.0009, 0.10], "lixa_pe": [Color("#FFF1E8"), 0.0016, 0.14], "algodao": [Color("#F3E6FF"), 0.0012, 0.08], "lixadeira": [Color("#FBEDE4"), 0.0008, 0.19]}.get(ferramenta, [])
 	_gotas.emitting = _apertado and not jato.is_empty()
 	if not jato.is_empty():
 		(_gotas.material_override as StandardMaterial3D).albedo_color = jato[0]
@@ -934,6 +1181,22 @@ func _segurar() -> void:
 		_gotas.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 		_gotas.emission_sphere_radius = 0.008 if perto else 0.024
 		_gotas.global_position = p
+		_gotas.gravity = (_coletor.global_position - p) * 7.0 if _coletor != null and ferramenta in ["lixa", "lixadeira"] else Vector3(0, -0.5, 0)
+
+
+## Onde a colher e a toalha estão: em cima da água, ou no pé que já saiu.
+func _spa_ponto() -> Vector3:
+	var alto := 0.16 if _spa.ferramenta == "sais" else 0.36
+	var de := _cam.project_ray_origin(_ponta * _esc)
+	var dir := _cam.project_ray_normal(_ponta * _esc)
+	return de + dir * ((alto - de.y) / dir.y)
+
+
+## O molde de papel abraça o dedo enquanto a unha é puxada.
+func _por_molde() -> void:
+	_molde.visible = atual >= 0 and ferramenta == "alongar" and int(opcoes["tecnica"]) == 0 and not terminou and not _ocupado
+	if _molde.visible:
+		_molde.global_transform = _mao_dele.nos[atual].global_transform * Transform3D(Basis(Vector3.RIGHT, -0.10), Vector3(0, -0.05, 0))
 
 
 func _em_botao() -> bool:
@@ -960,6 +1223,10 @@ func _falta_geral() -> Dictionary:
 
 
 func _ver_o_que_falta() -> void:
+	if _spa != null:
+		_dica.text = _spa.dica() if ajuda_acesa() else Dados.t("spa_passo_livre")
+		_dica_caixa.visible = (nivel < 3 or _dica_t > 0.0) and _dica.text != ""
+		return
 	_falta = _falta_geral()
 	for q: String in _lista:
 		var ok := float(_notas.get(q, 0.0)) >= PedidoUnhas.PASSA
@@ -984,7 +1251,7 @@ func _ver_o_que_falta() -> void:
 			_dica.text = Dados.t("un_passo_inteira" if int(_falta["unha"]) < 0 else ("un_passo_chegar" if atual < 0 else "un_passo_proxima"))
 		else:
 			_dica.text = Dados.t("un_passo_" + str(_falta["passo"]), {"cor": Dados.t("un_cor_" + str(_falta.get("cor", "branco"))), "forma": Dados.t("un_forma_" + str(pedido["forma"])),
-				"enfeite": Dados.t("un_enf_" + str(_falta.get("enfeite", "")))})
+				"enfeite": Dados.t("un_enf_" + str(_falta.get("enfeite", ""))), "mat": Dados.t("un_mat_" + str(_falta.get("material", "construtor"))), "seg": MaterialUnha.TEMPOS[int(_falta.get("op", 0)) % 3]})
 	else:
 		_dica.text = Dados.t("cab_a_vontade")
 	_dica_caixa.visible = nivel < 3 or _dica_t > 0.0 or _falta.is_empty()
@@ -1012,7 +1279,7 @@ func _pintar_mini(k: int, pronta: bool) -> void:
 
 ## Faltou um cantinho: a ferramenta que fez quase tudo termina o resto. Ninguém caça pixel.
 func _completar() -> void:
-	if atual < 0 and ferramenta != "esponja":
+	if _spa != null or atual < 0 and ferramenta != "esponja":
 		return
 	var mudou := false
 	for k: int in _mexida.keys():
@@ -1048,6 +1315,11 @@ func _faiscar(onde: Vector3, n := 12) -> void:
 
 ## Linha pontilhada, contorno branco na ferramenta e a mão que mostra o gesto.
 func _guiar() -> void:
+	if _spa != null:
+		_pontos.multimesh.visible_instance_count = 0
+		_mao_guia.visible = nivel == 0 and not _apertado
+		_spa.guiar(ajuda_acesa(), 0.5 + 0.5 * sin(tempo * 5.0), _mao_guia)
+		return
 	var on := ajuda_acesa() and not _falta.is_empty() and not terminou and not _ocupado
 	var pulsa := 0.5 + 0.5 * sin(tempo * 5.0)
 	var aqui: bool = on and (int(_falta["unha"]) == atual or _falta["passo"] == "cabine")
@@ -1055,7 +1327,7 @@ func _guiar() -> void:
 	for f: String in ferramentas:
 		PalcoCabelo.contornar(_botoes[f], f == certa and f != ferramenta, pulsa, f == ferramenta)
 	var op_certa: int = _falta.get("op", -1) if aqui and certa == ferramenta else -1
-	var op_falta := op_certa >= 0 and int(opcoes.get(ferramenta, op_certa)) != op_certa and op_certa < _op_linha.get_child_count()
+	var op_falta := op_certa >= 0 and int(opcoes.get(ferramenta, op_certa if ferramenta != "cabine" else -1)) != op_certa and op_certa < _op_linha.get_child_count()
 	for k in _op_linha.get_child_count():
 		PalcoCabelo.contornar(_op_linha.get_child(k), op_falta and k == op_certa, pulsa, false)
 	var lado := 0
@@ -1096,6 +1368,7 @@ func _gesto(v: float) -> Vector2:
 		return s / maxi(n, 1) + Vector2(70.0 * v, 0)
 	var u: UnhaViva = unhas[atual]
 	match str(_falta["passo"]):
+		"alisar": return ponto_da_unha(atual, 0.7 * v, 0.55)
 		"lixar": return ponto_da_unha(atual, 0.75 * v, 1.0)
 		"cuticula": return ponto_da_unha(atual, 0.7 * v, 0.14)
 		"pele_solta": return ponto_da_unha(atual, u.peles[0] if not u.peles.is_empty() else 0.0, 0.05) + Vector2(0, 6.0 * v)
@@ -1175,7 +1448,7 @@ func satisfacao() -> float:
 
 
 func _pronto() -> void:
-	if terminou or _ocupado:
+	if terminou or _ocupado or _spa != null:
 		return
 	var s := satisfacao()
 	if s < 0.72 and not _avisou:

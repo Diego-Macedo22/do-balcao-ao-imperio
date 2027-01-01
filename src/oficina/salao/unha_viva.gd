@@ -31,6 +31,12 @@ var enfeite := ""
 var onde := Vector2(0.0, 0.52)  # do enfeite: u de -1 a 1, t de 0 a 1
 var curado := false
 var brilho := 1.0  # acende a mais quando a luz seca o gel
+var material := ""  # do alongamento (MaterialUnha); "" = a unha dele mesmo
+var relevo := 0.0  # emenda do tip, ondas do material: some com lixa
+var emenda := false  # o relevo é de tip: um degrau no meio da unha
+var cura := 0.0  # quanto da luz que precisa já tomou (1 = no ponto)
+var passou := 0.0  # luz demais: amarelou
+var po_claro := false  # a sujeira é pó de lixa, não terra
 
 # o que cada unha quer ser (só nos alvos)
 var forma := "redonda"
@@ -78,7 +84,7 @@ func copiar() -> UnhaViva:
 	var r := UnhaViva.new()
 	for k in ["borda", "larg", "cuticula", "peles", "tinta", "mapa"]:
 		r.set(k, get(k).duplicate())
-	for k in ["ponta", "enfeite", "onde", "curado", "forma", "cor_nome", "ponta_nome", "quer_gel"]:
+	for k in ["ponta", "enfeite", "onde", "curado", "forma", "cor_nome", "ponta_nome", "quer_gel", "material", "relevo", "emenda", "cura", "passou", "po_claro"]:
 		r.set(k, get(k))
 	return r
 
@@ -231,6 +237,8 @@ func apagar(x: float, z: float, r: float, f: float) -> void:
 		mapa[k * 4 + 1] = maxi(mapa[k * 4 + 1] - q, 0))
 	if media(1) < 0.3:
 		curado = false
+		cura = 0.0
+		passou = 0.0
 	_suja_tinta = true
 
 
@@ -263,6 +271,26 @@ func lixar(x: float, z: float, anda: float, f: String) -> float:
 		saiu += minf(absf(d), 0.02) * 0.4
 	_suja_forma = true
 	return saiu
+
+
+## Lixa no corpo da unha: some a emenda do tip e as ondas do material. Devolve quanto saiu.
+func alisar(f: float) -> float:
+	var q := minf(relevo, f)
+	relevo -= q
+	if relevo < 0.10:
+		relevo = 0.0
+		emenda = false
+	return q
+
+
+## O pó da lixa assenta em cima da unha.
+func empoeirar(f: float) -> void:
+	if media(2) < 0.01:
+		po_claro = true
+	for k in range(2, mapa.size(), 4):
+		var v := 0.35 + 0.65 * fposmod(sin(k * 12.9898) * 43758.5453, 1.0)
+		mapa[k] = clampi(mapa[k] + int(f * v * 255.0 + 0.5), mapa[k], maxi(mapa[k], 190))
+	_suja_tinta = true
 
 
 ## Faltando um fiapo pro formato `f`, a última lixada acerta tudo. Devolve se acertou agora.
@@ -410,7 +438,7 @@ func nota_forma(alvo: UnhaViva) -> float:
 		pior = maxf(pior, d)
 	for j in FILEIRAS:
 		e += absf(larg[j] - alvo.larg[j]) / FILEIRAS * 1.5
-	return 1.0 - smoothstep(0.035, 0.34, maxf(e, pior - 0.05))  # um espeto só já estraga
+	return (1.0 - smoothstep(0.035, 0.34, maxf(e, pior - 0.05))) * (1.0 - 0.30 * relevo)  # um espeto só já estraga
 
 
 func nota_cuticula() -> float:
