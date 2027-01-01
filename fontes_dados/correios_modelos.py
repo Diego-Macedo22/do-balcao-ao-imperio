@@ -760,6 +760,231 @@ def volumes():
     m.salvar(LOJA)
 
 
+def volumes2():
+    """As outras encomendas grandes (medidas em volumes.py)."""
+    pinho, vinho = "mtmadeira:#C98F58", "mtverniz:#8A3B32"
+    m = Malha("coisa_cama")  # só o estrado (1,36 x 0,16 x 0,82): cabeceira e peseira são partes
+    for s in (-1, 1):
+        m.caixa((1.36, 0.13, 0.05), (0, 0.065, s * 0.385), pinho, 0.014)
+        m.caixa((0.05, 0.13, 0.76), (s * 0.655, 0.065, 0), pinho, 0.014)
+        m.bloco((1.28, 0.03, 0.03), (0, 0.09, s * 0.345), "mtmadeira:" + MAD_E)
+    for k in range(9):
+        m.caixa((0.085, 0.022, 0.74), (-0.56 + k * 0.14, 0.118, 0), "mtmadeira:#E3BE8B", 0.008)
+    m.salvar(PROD)
+    for nome, alt in (("parte_cabeceira", 0.80), ("parte_peseira", 0.50)):  # de pé, no plano YZ
+        m = Malha(nome)
+        for s in (-1, 1):
+            m.tubo(0.034, alt - 0.04, (0, (alt - 0.04) / 2, s * 0.385), pinho, lados=12)
+            m.bola(0.042, (0, alt - 0.030, s * 0.385), "mtverniz:" + MAD_E, lados=12, aneis=8)
+        m.caixa((0.036, 0.10, 0.74), (0, alt - 0.13, 0), pinho, 0.016)
+        m.caixa((0.036, 0.08, 0.74), (0, 0.24, 0), pinho, 0.016)
+        for k in range(5):
+            m.caixa((0.020, alt - 0.40, 0.062), (0, 0.28 + (alt - 0.46) / 2, (k - 2) * 0.14), "mtmadeira:#E3BE8B", 0.008)
+        m.bola(0.045, (0.016, alt - 0.13, 0), "mttinta:#D8433B", (0.35, 1, 1), lados=12, aneis=8)
+        m.salvar(PROD)
+
+    m = Malha("coisa_colchao")  # 1,46 x 0,30 x 0,84, com listras e botões
+    c, c2 = "mttecido:#F6F1E6", "mttecido:#7FB2D9"
+    m.caixa((1.44, 0.27, 0.82), (0, 0.15, 0), c, 0.07)
+    for y in (0.045, 0.255):
+        m.caixa((1.455, 0.022, 0.835), (0, y, 0), c2, 0.011)
+    for k in range(7):
+        m.caixa((0.055, 0.008, 0.72), (-0.60 + k * 0.20, 0.285, 0), c2, 0.004)
+    for x in range(6):
+        for z in (-0.20, 0.0, 0.20):
+            m.bola(0.016, (-0.50 + x * 0.20, 0.288, z), "mttecido:#F4793B", (1, 0.5, 1), lados=8, aneis=5)
+    m.caixa((0.20, 0.10, 0.012), (0.45, 0.15, 0.415), "mttecido:#FFD23F", 0.005)
+    m.salvar(PROD)
+
+    m = Malha("coisa_guarda_roupa")  # 0,92 x 1,40 x 0,52, com espelho, duas portas e duas gavetas
+    c, c2, ouro = "mtmadeira:#B9794A", "mtmadeira:#8F5A36", "mtmetal:#E2B34A"
+    m.caixa((0.86, 1.22, 0.44), (0, 0.72, -0.02), c, 0.02)
+    m.caixa((0.92, 0.055, 0.52), (0, 1.345, 0), c2, 0.02)
+    m.caixa((0.50, 0.035, 0.06), (0, 1.383, 0.17), c2, 0.014)
+    m.caixa((0.90, 0.06, 0.50), (0, 0.105, 0), c2, 0.02)
+    for s in (-1, 1):
+        m.caixa((0.405, 0.845, 0.03), (s * 0.212, 0.875, 0.212), c, 0.012)
+        m.caixa((0.405, 0.20, 0.03), (s * 0.212, 0.255, 0.212), c, 0.012)
+        m.caixa((0.34, 0.14, 0.012), (s * 0.212, 0.255, 0.230), c2, 0.006)
+        m.bola(0.020, (s * 0.212, 0.255, 0.240), ouro, lados=10, aneis=7)
+        m.caixa((0.016, 0.16, 0.022), (s * 0.035, 0.86, 0.238), ouro, 0.007)
+        for z in (-0.18, 0.18):
+            m.bola(0.045, (s * 0.38, 0.045, z), c2, lados=10, aneis=7)
+    m.caixa((0.30, 0.74, 0.012), (-0.225, 0.87, 0.230), ouro, 0.006)
+    m.caixa((0.265, 0.705, 0.012), (-0.225, 0.87, 0.235), "mttela:#9CC7D8", 0.005)
+    for x, a in ((-0.27, 0.05), (-0.20, 0.02)):
+        m.caixa((a, 0.50, 0.002), (x, 0.90, 0.2425), "mttela:#CFE6EE", 0.001, (0, 0, -14))
+    for y in (0.66, 1.08):  # almofadas da porta sem espelho
+        m.caixa((0.29, 0.34, 0.012), (0.225, y, 0.230), c2, 0.008)
+        m.caixa((0.23, 0.28, 0.012), (0.225, y, 0.235), c, 0.008)
+    m.salvar(PROD)
+
+    m = Malha("coisa_lavadora")  # 0,64 x 0,90 x 0,64, de porta redonda
+    c, c2 = "mtesmaltado:#F4F1EA", "mtesmaltado:#D9D5CB"
+    m.caixa((0.62, 0.83, 0.58), (0, 0.465, -0.01), c, 0.045)
+    m.caixa((0.64, 0.05, 0.62), (0, 0.868, 0), c2, 0.02)
+    m.caixa((0.58, 0.12, 0.03), (0, 0.765, 0.285), "mttinta:" + VERDE, 0.014)
+    m.tubo(0.045, 0.04, (0.19, 0.765, 0.305), "mtmetal:#DDE3E6", (90, 0, 0), lados=16)
+    m.caixa((0.010, 0.040, 0.008), (0.19, 0.780, 0.326), "mttinta:#F4793B", 0.003)
+    m.caixa((0.16, 0.06, 0.010), (-0.02, 0.765, 0.303), "mttela:#22344F", 0.004)
+    m.caixa((0.11, 0.07, 0.012), (-0.20, 0.765, 0.303), c, 0.008)
+    m.tubo(0.215, 0.035, (0, 0.42, 0.285), "mtmetal:#DDE3E6", (90, 0, 0), lados=28)
+    m.tubo(0.165, 0.030, (0, 0.42, 0.296), "mttela:#35507A", (90, 0, 0), lados=24)
+    m.bola(0.150, (0, 0.42, 0.296), "mttela:#4D77A3", (1, 1, 0.18), lados=18, aneis=8)
+    for x, y, q in ((-0.05, 0.38, "mttecido:#F4793B"), (0.05, 0.36, "mttecido:#FFD23F"), (0.0, 0.345, "mttecido:#E86A92")):  # uma meia esquecida
+        m.caixa((0.075, 0.045, 0.014), (x, y, 0.320), q, 0.007, (0, 0, x * 400))
+    m.caixa((0.035, 0.10, 0.035), (-0.20, 0.42, 0.315), "mtmetal:" + METAL, 0.012)
+    m.caixa((0.54, 0.10, 0.02), (0, 0.10, 0.282), c2, 0.01)
+    m.tubo(0.030, 0.030, (0.22, 0.10, 0.300), "mttinta:#3D8FD1", (90, 0, 0), lados=14)
+    for s in (-1, 1):
+        for z in (-0.22, 0.20):
+            m.tubo(0.034, 0.05, (s * 0.24, 0.025, z), "mtborracha:" + ESCURO, lados=10)
+    m.salvar(PROD)
+
+    m = Malha("coisa_fogao")  # 0,64 x 0,95 x 0,64, quatro bocas e forno de vidro
+    c, c2 = "mtesmaltado:#E6574A", "mtesmaltado:#B93E36"
+    m.caixa((0.62, 0.84, 0.58), (0, 0.47, -0.01), c, 0.035)
+    m.caixa((0.64, 0.035, 0.62), (0, 0.895, 0), "mtmetal:#DDE3E6", 0.014)
+    for x in (-0.15, 0.15):
+        for z in (-0.14, 0.14):
+            m.tubo(0.060, 0.018, (x, 0.918, z), "mtmetal:" + ESCURO, lados=16)
+            m.tubo(0.034, 0.014, (x, 0.930, z), "mtmetal:#E2B34A", lados=14)
+            for g in (0, 90):
+                m.caixa((0.20, 0.012, 0.014), (x, 0.941, z), "mtmetal:" + ESCURO, 0.005, (0, g + 45, 0))
+    m.caixa((0.58, 0.10, 0.03), (0, 0.810, 0.285), c2, 0.014)
+    for k in range(5):
+        m.tubo(0.028, 0.03, (-0.22 + k * 0.11, 0.810, 0.306), "mttinta:#FFF8EC", (90, 0, 0), lados=12)
+        m.bloco((0.006, 0.026, 0.004), (-0.22 + k * 0.11, 0.818, 0.323), "mttinta:" + ESCURO)
+    m.caixa((0.56, 0.48, 0.03), (0, 0.495, 0.282), c, 0.016)
+    m.caixa((0.42, 0.27, 0.012), (0, 0.47, 0.299), "mtmetal:#DDE3E6", 0.008)
+    m.caixa((0.38, 0.23, 0.012), (0, 0.47, 0.303), "mttela:#2B2F3C", 0.006)
+    for y in (0.42, 0.50):
+        m.bloco((0.36, 0.006, 0.002), (0, y, 0.3095), "mttela:#6B7488")
+    m.caixa((0.44, 0.028, 0.028), (0, 0.675, 0.322), "mtmetal:#DDE3E6", 0.012)
+    for s in (-1, 1):
+        m.caixa((0.024, 0.024, 0.040), (s * 0.19, 0.675, 0.305), "mtmetal:" + METAL, 0.008)
+        for z in (-0.22, 0.20):
+            m.tubo(0.030, 0.06, (s * 0.25, 0.03, z), "mtborracha:" + ESCURO, lados=10)
+    m.caixa((0.56, 0.13, 0.03), (0, 0.155, 0.282), c2, 0.014)
+    m.caixa((0.18, 0.020, 0.022), (0, 0.165, 0.303), "mtmetal:#DDE3E6", 0.008)
+    m.salvar(PROD)
+
+    m = Malha("coisa_pebolim")  # só a caixa (1,24 x 0,34 x 0,80 com os punhos): as pernas são parte_perna
+    c, c2 = "mtmadeira:#B9794A", "mtmadeira:#8F5A36"
+    m.caixa((1.16, 0.11, 0.58), (0, 0.065, 0), c, 0.02)
+    for s in (-1, 1):
+        m.caixa((1.20, 0.20, 0.035), (0, 0.20, s * 0.285), c, 0.014)
+        m.caixa((0.035, 0.20, 0.60), (s * 0.585, 0.20, 0), c, 0.014)
+        m.caixa((1.24, 0.03, 0.055), (0, 0.305, s * 0.285), c2, 0.012)
+        m.caixa((0.055, 0.03, 0.62), (s * 0.592, 0.305, 0), c2, 0.012)
+        m.caixa((0.02, 0.08, 0.18), (s * 0.563, 0.165, 0), "mttinta:" + ESCURO, 0.006)
+    m.caixa((1.13, 0.012, 0.53), (0, 0.125, 0), "mttecido:#3E9B57", 0.004)
+    m.bloco((0.010, 0.002, 0.53), (0, 0.1325, 0), "mttinta:#FFF8EC")
+    m.tubo(0.085, 0.002, (0, 0.1325, 0), "mttinta:#FFF8EC", lados=24)
+    m.tubo(0.075, 0.003, (0, 0.1327, 0), "mttecido:#3E9B57", lados=24)
+    m.bola(0.018, (0.07, 0.15, 0.06), "mttinta:#FFF8EC", lados=10, aneis=7)
+    for k, x in enumerate((-0.42, -0.14, 0.14, 0.42)):
+        lado, time = (1, LARANJA) if k % 2 == 0 else (-1, "#3D8FD1")
+        m.tubo(0.009, 0.72, (x, 0.245, 0), "mtmetal:#DDE3E6", (90, 0, 0), lados=8)
+        m.tubo(0.022, 0.07, (x, 0.245, lado * 0.365), "mtborracha:" + ESCURO, (90, 0, 0), lados=10)
+        for z in ((-0.14, 0.14) if k in (0, 3) else (-0.18, 0.0, 0.18)):
+            m.caixa((0.030, 0.075, 0.042), (x, 0.222, z), "mttinta:" + time, 0.012)
+            m.bola(0.019, (x, 0.275, z), "mttinta:#F2C29B", lados=10, aneis=7)
+    m.salvar(PROD)
+
+    m = Malha("coisa_aquario")  # 1,10 x 0,92 x 0,48: o vidro e a água o jogo põe por cima (volumes.py)
+    c = "mtmadeira:#6E4B37"
+    m.caixa((1.08, 0.28, 0.46), (0, 0.17, 0), c, 0.02)
+    m.caixa((1.10, 0.03, 0.48), (0, 0.315, 0), "mtmadeira:" + MAD_E, 0.012)
+    for s in (-1, 1):
+        m.caixa((0.46, 0.20, 0.012), (s * 0.255, 0.17, 0.232), "mtmadeira:" + MAD_E, 0.008)
+        m.bola(0.016, (s * 0.05, 0.19, 0.245), "mtmetal:#E2B34A", lados=10, aneis=6)
+        for z in (-1, 1):
+            m.caixa((0.028, 0.56, 0.028), (s * 0.512, 0.605, z * 0.202), "mttinta:" + ESCURO, 0.008)
+        m.caixa((1.05, 0.028, 0.028), (0, 0.890, s * 0.202), "mttinta:" + ESCURO, 0.008)
+        m.caixa((0.028, 0.028, 0.43), (s * 0.512, 0.890, 0), "mttinta:" + ESCURO, 0.008)
+        for z in (-0.16, 0.16):
+            m.bola(0.03, (s * 0.46, 0.03, z), c, lados=10, aneis=6)
+    m.caixa((1.00, 0.06, 0.38), (0, 0.36, 0), "mtpedra:#E7C98F", 0.02)
+    for x, z, r, q in ((-0.38, 0.05, 0.06, "#8E8A86"), (-0.30, -0.08, 0.045, "#A8A39C"), (0.10, 0.09, 0.035, "#8E8A86"), (0.42, -0.06, 0.055, "#A8A39C")):
+        m.bola(r, (x, 0.39, z), "mtpedra:" + q, (1.2, 0.8, 1), lados=10, aneis=7)
+    for x, z, a, q in ((-0.18, -0.06, 0.26, "#3E9B57"), (-0.13, 0.0, 0.18, "#5DBB6C"), (0.34, 0.04, 0.22, "#3E9B57"), (0.38, 0.09, 0.15, "#5DBB6C")):  # plantas
+        for k in range(3):
+            m.caixa((0.022, a, 0.010), (x + (k - 1) * 0.022, 0.38 + a / 2, z), "mttinta:" + q, 0.005, (0, k * 40, (k - 1) * 11))
+    for x, a in ((0.08, 0.20), (0.20, 0.15), (0.14, 0.12)):  # o castelinho
+        m.tubo(0.045, a, (x, 0.38 + a / 2, -0.07), "mtpedra:#D98C7A", lados=12)
+        m.tubo(0.055, 0.07, (x, 0.415 + a, -0.07), "mttinta:#8A5FB0", r2=0.004, lados=12)
+    m.caixa((0.035, 0.06, 0.02), (0.14, 0.41, -0.022), "mttinta:" + ESCURO, 0.008)
+    m.tubo(0.026, 0.030, (0.38, 0.34, 0.225), "mttinta:#3D8FD1", (90, 0, 0), lados=14)
+    m.salvar(PROD)
+
+    m = Malha("coisa_contrabaixo")  # deitado: 1,50 x 0,34 x 0,58, o braço pro +X
+    c, c2 = "mtverniz:#B5652F", "mtverniz:#8A4520"
+    for y, e, q in ((0.055, 1.0, c2), (0.125, 0.965, c), (0.205, 1.0, c2)):
+        a = 0.028 if q == c2 else 0.14
+        for x, r, ex in ((-0.47, 0.285, 1.0), (-0.24, 0.185, 1.0), (-0.04, 0.215, 1.0)):
+            m.tubo(r * e, a, (x, y, 0), q, lados=30)
+    m.caixa((0.50, 0.012, 0.11), (-0.26, 0.222, 0), c, 0.006)
+    for s in (-1, 1):  # os efes
+        m.caixa((0.15, 0.006, 0.016), (-0.26, 0.222, s * 0.115), "mttinta:#2A1710", 0.006, (0, s * 8, 0))
+        for x in (-0.34, -0.18):
+            m.tubo(0.014, 0.006, (x, 0.222, s * (0.115 + (0.012 if x < -0.3 else -0.012))), "mttinta:#2A1710", lados=10)
+    m.caixa((0.022, 0.075, 0.15), (-0.22, 0.255, 0), "mtmadeira:#E3BE8B", 0.008)
+    m.caixa((0.20, 0.020, 0.075), (-0.55, 0.238, 0), "mttinta:#2A1710", 0.010)
+    m.caixa((0.74, 0.026, 0.060), (0.24, 0.246, 0), "mttinta:#2A1710", 0.010)
+    m.caixa((0.56, 0.055, 0.070), (0.36, 0.205, 0), c2, 0.022)
+    m.caixa((0.15, 0.085, 0.075), (0.645, 0.200, 0), c2, 0.020)
+    m.tubo(0.050, 0.070, (0.700, 0.170, 0), c2, (90, 0, 0), lados=18)
+    m.tubo(0.022, 0.085, (0.700, 0.170, 0), c, (90, 0, 0), lados=14)
+    for k in range(4):
+        m.tubo(0.0035, 1.08, (0.07, 0.276 - 0.004 * abs(k - 1.5), (k - 1.5) * 0.015), "mtmetal:#F0E6C8", (0, 0, 90), lados=6)
+        s = 1 if k % 2 else -1
+        m.tubo(0.008, 0.07, (0.60 + 0.035 * (k // 2), 0.215, s * 0.065), "mtmetal:#E2B34A", (90, 0, 0), lados=8)
+        m.caixa((0.026, 0.030, 0.012), (0.60 + 0.035 * (k // 2), 0.215, s * 0.105), "mtmetal:#E2B34A", 0.005)
+    m.tubo(0.010, 0.05, (-0.755 + 0.01, 0.12, 0), "mtmetal:#DDE3E6", (0, 0, 90), lados=8)
+    for x in (-0.50, 0.55):  # dois calços
+        m.caixa((0.10, 0.06 if x < 0 else 0.17, 0.30 if x < 0 else 0.16), (x, 0.02 if x < 0 else 0.085, 0), "mtpapelao:" + PAPELAO, 0.008)
+    m.salvar(PROD)
+
+    m = Malha("coisa_carrossel")  # cavalinho de parque: 1,06 x 1,26 x 0,42
+    b, rosa, azul, ouro = "mttinta:#FFF4E4", "mttinta:#E86A92", "mttinta:#4FA6C9", "mtmetal:#E9BE55"
+    m.caixa((1.04, 0.07, 0.40), (0, 0.035, 0), "mttinta:#D8433B", 0.025)
+    m.caixa((0.98, 0.03, 0.34), (0, 0.082, 0), ouro, 0.012)
+    m.tubo(0.021, 1.15, (-0.02, 0.665, 0), ouro, lados=12)
+    m.bola(0.034, (-0.02, 1.226, 0), ouro, lados=12, aneis=8)
+    for k in range(7):
+        m.tubo(0.026, 0.014, (-0.02, 0.96 + k * 0.035, 0), "mttinta:#FFF4E4" if k % 2 else "mttinta:#D8433B", (0, 0, 18), lados=12)
+    m.bola(0.165, (-0.04, 0.66, 0), b, (1.75, 0.92, 0.86), lados=20, aneis=12)
+    m.bola(0.135, (0.18, 0.72, 0), b, (1, 1.15, 0.86), lados=16, aneis=10)
+    m.tubo(0.105, 0.30, (0.285, 0.86, 0), b, (0, 0, -32), r2=0.070, lados=16)
+    m.bola(0.088, (0.385, 1.005, 0), b, (1.15, 0.95, 0.86), lados=16, aneis=10)
+    m.bola(0.064, (0.475, 0.945, 0), "mttinta:#FBDCC8", (1.0, 0.86, 0.95), lados=14, aneis=9)
+    for s in (-1, 1):
+        m.bola(0.030, (0.335, 1.095, s * 0.045), b, (0.7, 1.5, 0.6), (0, 0, 12), lados=10, aneis=7)
+        m.bola(0.014, (0.425, 1.020, s * 0.070), "mttinta:" + ESCURO, lados=10, aneis=6)
+        m.bola(0.005, (0.430, 1.026, s * 0.083), "#FFFFFF", lados=6, aneis=4)
+        m.bola(0.007, (0.525, 0.955, s * 0.030), "mttinta:#C77B62", lados=6, aneis=4)
+        # duas patas no galope e duas esticadas
+        m.tubo(0.030, 0.24, (0.275, 0.535, s * 0.075), b, (0, 0, 42 if s > 0 else 8), r2=0.042, lados=12)
+        m.tubo(0.026, 0.19, (0.360 if s > 0 else 0.275, 0.375 if s > 0 else 0.345, s * 0.075), b, (0, 0, -22 if s > 0 else -12), lados=12)
+        m.tubo(0.036, 0.055, (0.322 if s > 0 else 0.255, 0.265 if s > 0 else 0.235, s * 0.075), azul, (0, 0, -22 if s > 0 else -12), lados=12)
+        m.tubo(0.032, 0.25, (-0.285, 0.525, s * 0.075), b, (0, 0, -30), r2=0.052, lados=12)
+        m.tubo(0.026, 0.20, (-0.325, 0.355, s * 0.075), b, (0, 0, 12), lados=12)
+        m.tubo(0.036, 0.055, (-0.302, 0.240, s * 0.075), azul, (0, 0, 12), lados=12)
+    for k in range(5):  # crina
+        m.bola(0.045, (0.325 - k * 0.042, 1.075 - k * 0.062, 0), rosa, (1, 1, 0.6), lados=10, aneis=7)
+    for k in range(4):  # rabo
+        m.bola(0.050 - k * 0.006, (-0.335 - k * 0.042, 0.70 - k * 0.062, 0), rosa, (1, 1.2, 0.75), lados=10, aneis=7)
+    m.caixa((0.27, 0.10, 0.30), (-0.05, 0.765, 0), azul, 0.045)
+    m.caixa((0.20, 0.06, 0.22), (-0.05, 0.820, 0), "mtcouro:#D8433B", 0.028)
+    for x in (-0.14, 0.05):
+        m.caixa((0.035, 0.085, 0.20), (x, 0.845, 0), "mtcouro:#D8433B", 0.016)
+    m.tubo(0.118, 0.022, (0.255, 0.81, 0), ouro, (0, 0, -32), r2=0.110, lados=18)
+    for s in (-1, 1):
+        m.caixa((0.055, 0.055, 0.012), (-0.05, 0.735, s * 0.155), ouro, 0.005, (0, 0, 45))
+    m.salvar(PROD)
+
+
 def pacotes():
     # pacote fechado: papelão, fita e a etiqueta na cor do destino (detalhe)
     for nome, t in (("pacote_p", (0.26, 0.18, 0.22)), ("pacote_m", (0.36, 0.26, 0.30)), ("pacote_g", (0.48, 0.36, 0.40))):
@@ -944,6 +1169,7 @@ if __name__ == "__main__":
     van("furgao_postal", 5.1, 1.80, 1.90, 1.46)
     van("caminhao_loja", 4.6, 1.62, 1.82, 1.40, P, D, AMARELO, False)
     volumes()
+    volumes2()
     pacotes()
     coisas()
     papelaria()

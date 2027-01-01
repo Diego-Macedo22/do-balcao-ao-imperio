@@ -191,6 +191,78 @@
       "pede": "volume_fragil",
       "extra": 0.66
     },
+    "colchao": {
+      "tam": "g",
+      "peso": [18.0, 24.0],
+      "fragil": false,
+      "especial": "volume",
+      "pede": "volume",
+      "extra": 0.95
+    },
+    "cama": {
+      "tam": "g",
+      "peso": [34.0, 44.0],
+      "fragil": false,
+      "especial": "volume",
+      "pede": "volume",
+      "extra": 0.72
+    },
+    "pebolim": {
+      "tam": "g",
+      "peso": [40.0, 52.0],
+      "fragil": false,
+      "especial": "volume",
+      "pede": "volume",
+      "extra": 0.66
+    },
+    "fogao": {
+      "tam": "g",
+      "peso": [44.0, 56.0],
+      "fragil": false,
+      "especial": "volume",
+      "pede": "volume_fragil",
+      "extra": 0.68
+    },
+    "lavadora": {
+      "tam": "g",
+      "peso": [58.0, 72.0],
+      "fragil": false,
+      "especial": "volume",
+      "pede": "volume_fragil",
+      "extra": 0.64
+    },
+    "guarda_roupa": {
+      "tam": "g",
+      "peso": [62.0, 80.0],
+      "fragil": false,
+      "especial": "volume",
+      "pede": "volume_fragil",
+      "extra": 0.62
+    },
+    "aquario": {
+      "tam": "g",
+      "peso": [30.0, 40.0],
+      "fragil": true,
+      "especial": "volume",
+      "pede": "volume_pesado",
+      "extra": 1.15
+    },
+    "contrabaixo": {
+      "tam": "g",
+      "peso": [12.0, 18.0],
+      "fragil": true,
+      "especial": "volume",
+      "pede": "volume_pesado",
+      "extra": 1.75
+    },
+    "carrossel": {
+      "tam": "g",
+      "peso": [48.0, 62.0],
+      "fragil": true,
+      "especial": "volume",
+      "pede": "volume_pesado",
+      "extra": 0.98
+    },
     "escultura": {
       "tam": "g",
       "peso": [46.0, 60.0],

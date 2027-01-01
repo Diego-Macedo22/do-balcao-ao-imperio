@@ -11,6 +11,13 @@ var _na_mao: Node3D
 var _tipo := ""
 
 
+## Um passo atrás: as três pilhas e o preço delas cabem em cima do botão.
+func vista() -> Array:
+	var v := super()
+	var t := tamanho()
+	return [(v[0] as Vector3) + Vector3(0, 0.16, 0.42 + maxf(0.5 - t.x * 0.35, 0.0)), Vector3(0, t.y * 0.34, 0.26), v[2]]
+
+
 func comecar() -> void:
 	arrasta = true
 	desenhar({"postos": []})

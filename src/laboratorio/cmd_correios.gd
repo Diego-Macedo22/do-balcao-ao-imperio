@@ -35,7 +35,7 @@ static func comandos(loja: Loja) -> Array:
 		{"id": "correio_volumes_prontos", "cat": "eventos", "icone": "app_correio", "nome": "lab_vol_pronta", "se": se, "acao": func():
 			for c in ["sofa", "geladeira"]:
 				var p := Correio.receber(Correio.sortear(l._rng, c, "bairro"))
-				p.merge({"etapa": "pronto", "selo": "bairro", "protege": 1.0, "cinta": 1.0, "avaliado": true, "postos": range((Volume.item(p)["pontos"] as Array).size())}, true)
+				p.merge(Volume.pronta(p), true)
 				if Volume.cabe(p):
 					l.van.carregar({"tipo": "volume", "id": p["id"]})
 				else:

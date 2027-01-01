@@ -297,7 +297,7 @@ func _fechar_entrega(p: Dictionary, no: Node3D, lugar: Node3D) -> void:
 	for c in no.get_children():
 		if c is PontoToque or c.name == "Pino":
 			c.queue_free()
-	for k in ["postos", "cinta", "engradado"]:  # ele desembrulha na hora
+	for k in ["postos", "cinta", "engradado", "travas", "vacuo", "escorrido"]:  # ele desembrulha na hora
 		p.erase(k)
 	p["selo"] = ""
 	var coisa := Volume.visual(p)

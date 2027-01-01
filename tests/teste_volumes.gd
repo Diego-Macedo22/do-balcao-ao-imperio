@@ -51,8 +51,7 @@ func _nova(cont: String) -> Dictionary:
 ## Já pronta, sem passar pelos gestos.
 func _pronta(cont: String) -> Dictionary:
 	var p := _nova(cont)
-	p.merge({"etapa": "pronto", "selo": "bairro", "protege": 1.0, "cinta": 1.0, "engradado": Volume.engrada(p), "solto": Volume.desmonta(p),
-		"postos": range((Volume.item(p)["pontos"] as Array).size())}, true)
+	p.merge(Volume.pronta(p), true)
 	return p
 
 
@@ -62,7 +61,7 @@ func _jogar(limite := 60) -> bool:
 	var q0 := Engine.get_process_frames()
 	while is_instance_valid(t) and not t._fechando:
 		if Engine.get_process_frames() - q0 > limite * 60:
-			print("    parou em ", t.palco.mini.passo if t.palco != null else "?")
+			print("    parou em ", t.palco.mini.passo if t.palco != null else "?", " ", t.palco.mini.get("fez"), " ", t.palco.mini.erros)
 			return false
 		if not robo.vivo():
 			await get_tree().process_frame
@@ -84,7 +83,7 @@ func _no_mundo(p: Dictionary) -> PacoteSolto:
 
 func _regras() -> void:
 	await _abrir()
-	checar(Volume.todos().size() == 7, "sete encomendas grandes")
+	checar(Volume.todos().size() == 16, "dezesseis encomendas grandes")
 	var vistos := {}
 	for c: String in Volume.todos():
 		var p := Correio.sortear(loja._rng, c, "bairro")
@@ -93,7 +92,7 @@ func _regras() -> void:
 		var m := Volume.medida(p)
 		checar((cx.size - m).abs().x < 0.12 and (cx.size - m).abs().y < 0.12 and (cx.size - m).abs().z < 0.16 and absf(cx.position.y) < 0.02, "%s: o modelo tem a medida que o jogo usa (%s x %s) e pisa no chão" % [c, cx.size.snappedf(0.01), m])
 		checar(float(p["preco"]) > 30.0 and Correio.gigante(p) and Correio.sem_caixa(p), "%s: %.0f kg, frete R$ %.2f" % [c, p["peso"], p["preco"]])
-	checar(vistos.size() == 7, "cada uma com a sua medida")
+	checar(vistos.size() == 16, "cada uma com a sua medida")
 	var fragil := {"cont": "geladeira", "fragil": true, "protege": 0.0, "cinta": 0.3}
 	var boa := {"cont": "geladeira", "fragil": true, "protege": 1.0, "cinta": 1.0}
 	Volume.sacudir(fragil, 1.0)
@@ -106,10 +105,12 @@ func _regras() -> void:
 ## Cada coisa do material dela, escrito na malha.
 func _materiais() -> void:
 	await _abrir()
-	var quer := {"sofa": Materia.TECIDO, "geladeira": Materia.METAL, "mesa": Materia.MADEIRA, "piano": Materia.MADEIRA, "bicicleta": Materia.PALHA, "televisao": Materia.TINTA, "escultura": Materia.PEDRA}
+	var quer := {"sofa": Materia.TECIDO, "geladeira": Materia.METAL, "mesa": Materia.MADEIRA, "piano": Materia.MADEIRA, "bicicleta": Materia.PALHA, "televisao": Materia.TINTA, "escultura": Materia.PEDRA,
+		"colchao": Materia.TECIDO, "cama": Materia.MADEIRA, "guarda_roupa": Materia.MADEIRA, "lavadora": Materia.METAL, "fogao": Materia.METAL, "pebolim": Materia.MADEIRA,
+		"aquario": Materia.PEDRA, "contrabaixo": Materia.MADEIRA, "carrossel": Materia.TINTA}
 	for cont: String in quer:
 		var tem := _materias(Volume.parte("coisa_" + cont).mesh)
-		checar(tem.has(quer[cont]) and (cont == "mesa" or cont == "piano" or not tem.has(Materia.MADEIRA) or cont == "sofa"), "%s: matérias %s" % [cont, tem.keys()])
+		checar(tem.has(quer[cont]) and (cont in ["mesa", "piano", "sofa", "aquario"] or quer[cont] == Materia.MADEIRA or not tem.has(Materia.MADEIRA)), "%s: matérias %s" % [cont, tem.keys()])
 	checar(_materias((Volume.cinta(Vector3.ONE, 0.0).get_child(0) as MeshInstance3D).mesh).keys() == [Materia.TECIDO, Materia.METAL], "cinta de pano com catraca de metal")
 	checar(not _materias((Volume.protecao(["canto", 0, 0, 0, 0.1, 0.1, 0.1]).get_child(0) as MeshInstance3D).mesh).has(Materia.MADEIRA), "cantoneira de papelão não vira madeira")
 
@@ -185,9 +186,11 @@ func _no_bau() -> void:
 	checar(voando.is_empty(), "sofá, geladeira e 8 caixas em 30 arrumações: nada flutua nem fura o teto %s (conta em até %.0f ms)" % [voando, ms])
 
 
+## SO=lavadora,fogao no ambiente: só essas.
 func _preparar_todos() -> void:
 	await _abrir()
-	for c: String in Volume.todos():
+	var so := OS.get_environment("SO").split(",", false)
+	for c: String in Volume.todos().filter(func(x): return so.is_empty() or x in so):
 		var p := _nova(c)
 		await esperar(0.1)
 		var s := _no_mundo(p)
@@ -196,7 +199,8 @@ func _preparar_todos() -> void:
 		checar(loja._tela_aberta is TelaCorreio, "abre o trabalho em volta dela")
 		var jogou := await _jogar()
 		checar(jogou, "%s: do avaliar ao fecho, no mouse" % c)
-		checar(p["etapa"] == "pronto" and float(p.get("protege", 0.0)) >= 0.99 and float(p.get("cinta", 0.0)) > 0.7, "pronta: proteção %.2f, firme %.2f, %s" % [p.get("protege", 0), p.get("cinta", 0), "engradado" if p.get("engradado", false) else "cinta"])
+		checar(p["etapa"] == "pronto" and float(p.get("protege", 0.0)) >= 0.99 and float(p.get("cinta", 0.0)) > 0.7, "pronta: proteção %.2f, firme %.2f, %s" % [p.get("protege", 0), p.get("cinta", 0), Volume.fecho(p)])
+		checar(bool(p.get("vacuo", false)) == (Volume.fecho(p) == "vacuo") and (p.get("travas", []) as Array).size() == (Volume.item(p).get("travas", []) as Array).size(), "portas travadas e saco sem ar só em quem pede")
 		checar(bool(p.get("solto", false)) == Volume.desmonta(p) and bool(p.get("engradado", false)) == Volume.engrada(p), "desmontada e engradada só quem precisa")
 		if loja.tem_tela_aberta():
 			loja.fechar_tela()
@@ -286,7 +290,7 @@ func _carregar() -> void:
 		var bau: Array = Volume.carro(modelo)["bau"]
 		var dentro := AABB(Vector3(bau[0], bau[2] - 0.01, -float(bau[4]) / 2.0), Vector3(float(bau[1]) - float(bau[0]), float(bau[3]) + 0.02, bau[4]))
 		for c: String in Volume.todos():
-			var p := Correio.sortear(loja._rng, c, "bairro").merged({"id": 1, "solto": Volume.item({"cont": c}).has("soltas"), "engradado": Volume.engrada({"cont": c})})
+			var p := Correio.sortear(loja._rng, c, "bairro").merged({"id": 1, "solto": Volume.item({"cont": c}).has("soltas"), "engradado": Volume.engrada({"cont": c}), "vacuo": Volume.fecho({"cont": c}) == "vacuo"})
 			var l: Transform3D = Volume.arrumacao([p], modelo)[0]
 			var cx := AABB(l.origin - Volume.medida(p) * Vector3(0.5, 0, 0.5), Volume.medida(p))
 			checar(dentro.grow(0.01).encloses(cx), "%s cabe de verdade no %s" % [c, modelo])
@@ -312,6 +316,9 @@ func _dirigir() -> void:
 	checar(j.moto == c and not loja.van.visible and c.piloto == j, "entrou na cabine; o carro parado saiu de cena")
 	checar(loja.entrega_local._gente.size() == 1, "um dono esperando no endereço")
 	await esperar(0.7)
+	loja.vida.ligada = false  # a pista livre: aqui se mede o caminhão, não o trânsito (que é sorteado)
+	for carro: StaticBody3D in loja.vida._corpos_carro:
+		carro.collision_layer = 0
 	var de := j.global_position
 	_segurar("mover_frente", true)
 	await esperar(2.0)

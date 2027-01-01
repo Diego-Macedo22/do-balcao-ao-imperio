@@ -15,7 +15,7 @@ func _ready() -> void:
 	Dados.config["tutorial"] = false
 	VidaCidade.semente = 7
 	RenderingServer.render_loop_enabled = false
-	for f: Callable in [_minis, _rua, _casa, _festa, _mesa]:
+	for f: Callable in [_minis, _novas, _rua, _casa, _festa, _mesa]:
 		if a.size() < 2 or str(f.get_method()) in a:
 			await f.call()
 	get_tree().quit()
@@ -68,6 +68,25 @@ func _minis() -> void:
 	await _fotografa("piano", "engradado", 0.7, {"postos": [0, 1, 2, 3], "protege": 1.0})
 	await _fotografa("televisao", "proteger", 0.5)
 	await _fotografa("mesa", "cinta", 0.5, {"solto": true, "postos": [0, 1, 2, 3, 4], "protege": 1.0})
+
+
+## Os trabalhos que só algumas pedem, e as encomendas novas como ficam.
+func _novas() -> void:
+	await _abrir(true)
+	await _fotografa("lavadora", "escoar", 0.3)
+	await _fotografa("aquario", "escoar", 0.3)
+	await _fotografa("guarda_roupa", "travar", 0.5)
+	await _fotografa("fogao", "travar", 0.3)
+	await _fotografa("cama", "desmontar", 0.5)
+	await _fotografa("pebolim", "desmontar", 0.5)
+	await _fotografa("guarda_roupa", "filme", 0.5, {"postos": [0, 1, 2, 3, 4], "protege": 1.0, "travas": [0, 1, 2, 3]})
+	await _fotografa("cama", "filme", 0.4, {"solto": true, "postos": [0, 1, 2, 3, 4], "protege": 1.0})
+	await _fotografa("colchao", "vacuo", 0.5, {"postos": [0, 1, 2], "protege": 1.0})
+	await _fotografa("contrabaixo", "proteger", 0.5)
+	await _fotografa("carrossel", "avaliar", 0.5)
+	await _fotografa("lavadora", "proteger", 0.5)
+	await _fotografa("guarda_roupa", "proteger", 0.5)
+	await _fotografa("carrossel", "engradado", 0.6, {"postos": [0, 1, 2, 3], "protege": 1.0})
 
 
 func _rua() -> void:

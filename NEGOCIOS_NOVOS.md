@@ -2,14 +2,15 @@
 
 ## O que existe
 
-**Correios: sete encomendas grandes.** Sofá, geladeira, mesa, bicicleta, televisão, piano e escultura. Cada uma tem modelo, medida, peso, fragilidade e material próprios (tecido, esmalte, madeira, verniz, vime, pedra). Chegam na calçada do lado da loja a partir do nível 2; as frágeis no 3 e as pesadas no 4.
+**Correios: dezesseis encomendas grandes.** Sofá, geladeira, mesa, bicicleta, televisão, piano, escultura, cama, colchão, guarda-roupa, lavadora, fogão, pebolim, aquário, contrabaixo e cavalo de carrossel. Cada uma tem modelo, medida, peso, fragilidade e material próprios (tecido, esmalte, madeira, verniz, vime, pedra, vidro). Chegam na calçada do lado da loja a partir do nível 2; as frágeis no 3 e as pesadas no 4.
 
 | Passo | O que o jogador faz | Onde |
 |---|---|---|
 | Avaliar | Passa a trena e acha os pontos fracos | `src/correios/mini/mini_avaliar.gd` |
-| Desmontar | Gira os parafusos (pernas da mesa, roda e pedais) | `mini_desmontar.gd` |
+| Preparar | Só algumas: escoar a água (lavadora, aquário) ou travar portas, gavetas e tampas que batem (guarda-roupa, fogão) | `mini_escoar.gd`, `mini_travar.gd` |
+| Desmontar | Gira os parafusos (pernas da mesa, roda e pedais, cabeceira e peseira da cama, pés do pebolim) | `mini_desmontar.gd` |
 | Proteger | Cantoneira na quina, espuma no que trinca, manta no que risca | `mini_proteger.gd` |
-| Cinta ou engradado | Passa e aperta a cinta, ou prega as tábuas no tempo certo | `mini_cinta.gd`, `mini_engradado.gd` |
+| Fechar | Cada uma do seu jeito: cinta, engradado (prega as tábuas no tempo certo), filme (enrola de ponta a ponta sem rasgar) ou saco a vácuo (murcha o colchão e ele ocupa menos baú) | `mini_cinta.gd`, `mini_engradado.gd`, `mini_filme.gd`, `mini_vacuo.gd` |
 | Carregar | Leva no carrinho e arruma o baú por peso, fragilidade e ordem de parada | `mini_carga.gd` |
 | Dirigir | "Eu dirijo" no despacho, ou a porta da cabine. Batida e freada estragam a carga | `src/carga/caminhao_jogador.gd` |
 | Entregar | Estaciona perto, abre o baú, desce no carrinho, entrega. A mesa e a bicicleta podem ser montadas na casa | `src/correios/entrega_local.gd` |
@@ -37,7 +38,7 @@ A nota junta estado da carga, embalagem, demora e montagem. Ela decide gorjeta, 
 | Nível que libera | `fontes_dados/niveis.py` |
 | Modelos e material de cada parte | `fontes_dados/correios_modelos.py` |
 | Textos | `fontes_dados/correios_textos.py`, `fontes_dados/frete_textos.py` |
-| Regras | `src/correios/volume.gd` |
+| Regras | `src/correios/volume.gd` (quem precisa de quê: campos `prepara` e `fecho`) |
 | Negociação: perfis, persuasão | `data/negociacao.json` |
 
 Depois de gerar modelo ou classe nova: `godot --headless --import`.
@@ -65,5 +66,4 @@ Nada disso foi medido em celular.
 3. Campeonatos e eventos geek.
 4. Costura e reparos na loja de roupas; avaliação de joias.
 5. Montagem, teste e competição de robôs na loja de tecnologia.
-6. Mais encomendas: cama, colchão, guarda-roupa, fogão, máquina de lavar, instrumentos.
-7. Bandejas, aspirador, melhorias da moto e novas habilidades.
+6. Novas habilidades.

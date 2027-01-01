@@ -68,6 +68,10 @@ static func _mini(id: String) -> MiniCorreio:
 		"proteger": return MiniProteger.new()
 		"cinta": return MiniCinta.new()
 		"engradado": return MiniEngradado.new()
+		"escoar": return MiniEscoar.new()
+		"travar": return MiniTravar.new()
+		"filme": return MiniFilme.new()
+		"vacuo": return MiniVacuo.new()
 		"montar":
 			var d := MiniDesmontar.new()
 			d.montando = true

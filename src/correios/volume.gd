@@ -6,6 +6,7 @@ extends RefCounted
 ##   solto      desmontada (as partes viajam amarradas nela)
 ##   postos     quais pontos fracos já têm a proteção certa; protege = quanto disso está feito (0 a 1)
 ##   engradado  tem grade de madeira em volta; cinta = o quanto está firme (0 a 1)
+##   escorrido  já saiu a água; travas = as fitas nas portas; vacuo = ensacada, sem ar e mais fina
 ##   dano       0 a 1, só cresce na estrada; quebra em num("quebra")
 ##   casa       [coluna, linha] da arrumação feita à mão no baú
 
@@ -82,18 +83,33 @@ static func desmonta(p: Dictionary) -> bool:
 
 
 static func engrada(p: Dictionary) -> bool:
-	return str(item(p).get("fecho", "")) == "engradado"
+	return fecho(p) == "engradado"
+
+
+## Como ela se fecha: "cinta", "engradado", "filme" ou "vacuo".
+static func fecho(p: Dictionary) -> String:
+	return str(item(p).get("fecho", "cinta"))
+
+
+## Como ela fica depois de tudo feito (o robô, o Mod Menu e quem prepara sem jogar).
+static func pronta(p: Dictionary) -> Dictionary:
+	return {"etapa": "pronto", "selo": p["destino"], "avaliado": true, "protege": 1.0, "cinta": 1.0, "engradado": engrada(p), "solto": desmonta(p), "vacuo": fecho(p) == "vacuo",
+		"escorrido": true, "travas": range((item(p).get("travas", []) as Array).size()), "postos": range((item(p)["pontos"] as Array).size())}
+
+
+## O que o preparo muda nela.
+const FEITOS := ["solto", "postos", "protege", "cinta", "engradado", "espremido", "escorrido", "travas", "vacuo"]
 
 
 static func medida(p: Dictionary) -> Vector3:
 	var it := item(p)
-	var m := v3(it["desmontada"] if p.get("solto", false) and it.has("desmontada") else it["medida"])
+	var m := v3(it["desmontada"] if p.get("solto", false) and it.has("desmontada") else (it["murcha"] if p.get("vacuo", false) and it.has("murcha") else it["medida"]))
 	return m + Vector3(0.10, 0.10, 0.10) if p.get("engradado", false) else m
 
 
 ## Os gestos que faltam pra ela poder viajar.
 static func passos(p: Dictionary) -> Array:
-	return ["avaliar"] + (["desmontar"] if desmonta(p) else []) + ["proteger", "engradado" if engrada(p) else "cinta"]
+	return ["avaliar"] + (item(p).get("prepara", []) as Array) + (["desmontar"] if desmonta(p) else []) + ["proteger", fecho(p)]
 
 
 ## 0 a 1: o quanto ela aguenta o tranco. Frágil sem proteção não aguenta nada.
@@ -267,7 +283,11 @@ static func _vez(p: Dictionary) -> float:
 # --- Desenho ----------------------------------------------------------------------------------------
 
 static func sinal(p: Dictionary) -> String:
-	return "%s|%s|%s|%s|%s|%s|%s" % [p["cont"], p.get("solto", false), p.get("sem", []), p.get("postos", []), p.get("engradado", false), p.get("cintas", 2 if float(p.get("cinta", 0.0)) > 0.0 and not p.get("engradado", false) else 0), p.get("selo", "")]
+	return "%s|%s|%s|%s|%s|%s|%s|%s|%s" % [p["cont"], p.get("solto", false), p.get("sem", []), p.get("postos", []), p.get("engradado", false), _cintas(p), p.get("selo", ""), p.get("travas", []), p.get("vacuo", false)]
+
+
+static func _cintas(p: Dictionary) -> int:
+	return int(p.get("cintas", 2 if float(p.get("cinta", 0.0)) > 0.0 and fecho(p) == "cinta" else 0))
 
 
 ## Como ela está agora: montada ou não, com o que já se pôs em volta.
@@ -282,7 +302,81 @@ static func visual(p: Dictionary) -> Node3D:
 		_malhas[s] = _montar(p)
 	mi.mesh = _malhas[s]
 	raiz.add_child(mi)
+	# o que se vê através fica fora do desenho juntado: cada um com o seu material
+	var it := item(p)
+	var sobe := v3(it["corpo"]) if it.has("corpo") and not p.get("solto", false) else Vector3.ZERO
+	if it.has("vidro"):
+		if not p.get("escorrido", false):
+			raiz.add_child(transparente(v3(it["agua"]), v3(it["agua"], 3) + sobe, Color(0.30, 0.66, 0.86, 0.48)))
+		raiz.add_child(transparente(v3(it["vidro"]), v3(it["vidro"], 3) + sobe, Color(0.82, 0.95, 1.0, 0.22)))
+	if fecho(p) == "filme" and float(p.get("cinta", 0.0)) > 0.0:
+		raiz.add_child(filme(medida(p), 0.0, 1.0))
+	if p.get("vacuo", false):
+		raiz.add_child(saco(medida(p), 1.0))
 	return raiz
+
+
+static func transparente(t: Vector3, em: Vector3, cor: Color, aspereza := 0.12) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cx := BoxMesh.new()
+	cx.size = t
+	mi.mesh = cx
+	var k := "vidro|%s|%.2f" % [cor.to_html(), aspereza]
+	if not _mats.has(k):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = cor
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.roughness = aspereza
+		_mats[k] = m
+	cx.material = _mats[k]
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = em
+	return mi
+
+
+## O filme plástico enrolado da altura `de` até `ate` (0 a 1): uma pele quase transparente com as voltas aparecendo.
+static func filme(m: Vector3, de: float, ate: float) -> Node3D:
+	var n := Node3D.new()
+	var g := 0.022
+	var alto := m.y * (ate - de)
+	var meio := m.y * (de + ate) / 2.0
+	n.add_child(transparente(Vector3(m.x + g, alto, m.z + g), Vector3(0, meio, 0), Color(0.80, 0.92, 0.98, 0.26)))
+	var voltas := maxi(roundi(alto / 0.085), 1)
+	for i in voltas:
+		var y := m.y * de + alto * (i + 0.5) / voltas
+		var t := transparente(Vector3(m.x + g + 0.008, 0.016, m.z + g + 0.008), Vector3(0, y, 0), Color(1, 1, 1, 0.40))
+		t.rotation.z = (0.018 if i % 2 == 0 else -0.018) / maxf(m.x, 0.6)
+		n.add_child(t)
+	return n
+
+
+## O saco do vácuo cobrindo `ate` do comprimento, com a válvula em cima.
+static func saco(m: Vector3, ate: float) -> Node3D:
+	var n := Node3D.new()
+	var t := Vector3((m.x + 0.05) * ate, m.y + 0.025, m.z + 0.05)
+	n.add_child(transparente(t, Vector3(-(m.x + 0.05) * (1.0 - ate) / 2.0, t.y / 2.0, 0), Color(0.72, 0.88, 0.97, 0.34)))
+	for i in int(7 * ate):  # as rugas
+		var r := transparente(Vector3(0.012, t.y + 0.008, t.z + 0.006), Vector3(-m.x / 2.0 + 0.10 + i * (m.x - 0.20) / 6.0, t.y / 2.0, 0), Color(1, 1, 1, 0.30))
+		r.rotation.y = 0.10 if i % 2 == 0 else -0.08
+		n.add_child(r)
+	if ate >= 1.0:
+		n.add_child(_de(Forma.cilindro(0.045, 0.02, Color("#F4793B"), Vector3(m.x * 0.30, t.y + 0.008, m.z * 0.22), 0.3), "mtborracha"))
+		n.add_child(_de(Forma.cilindro(0.026, 0.03, Color("#FFF3DC"), Vector3(m.x * 0.30, t.y + 0.018, m.z * 0.22), 0.3), "mtborracha"))
+	return n
+
+
+## A fita que segura uma porta ou gaveta: [x, y, z, comprido em x, comprido em y].
+static func trava(t: Array, ate := 1.0) -> Node3D:
+	var n := Node3D.new()
+	var deitada := float(t[3]) > float(t[4])
+	var c := (float(t[3]) if deitada else float(t[4])) * ate
+	var cor := Color(str(cfg()["materiais"]["trava"]["cor"]))
+	n.add_child(_de(Forma.caixa(Vector3(c, 0.052, 0.005) if deitada else Vector3(0.052, c, 0.005), cor, Vector3.ZERO, 0.2), "mtborracha", 0.5))
+	for k in int(c / 0.05):
+		var a := (k + 0.5) * 0.05 - c / 2.0
+		n.add_child(_de(Forma.caixa(Vector3(0.012, 0.052, 0.006), Color("#2E3440"), Vector3(a, 0, 0) if deitada else Vector3(0, a, 0), 0.2), "mtborracha", 0.5))
+	n.position = v3(t) + Vector3(0, 0, 0.004)
+	return _pronto(n)
 
 
 static func parte(modelo: String) -> MeshInstance3D:
@@ -404,6 +498,13 @@ static func _montar(p: Dictionary) -> Mesh:
 	for i in (it["pontos"] as Array).size():
 		if (p.get("postos", []) as Array).any(func(k): return int(k) == i):
 			temp.add_child(protecao(it["pontos"][i]))
+	for i: int in range((it.get("travas", []) as Array).size()):
+		if (p.get("travas", []) as Array).any(func(k): return int(k) == i):
+			temp.add_child(trava(it["travas"][i]))
+	if p.get("vacuo", false) and it.has("murcha"):  # sem ar, tudo que está no saco achata junto
+		var achata := Transform3D(Basis.from_scale(Vector3(1.0, float(it["murcha"][1]) / float(it["medida"][1]), 1.0)), Vector3.ZERO)
+		for c: Node3D in temp.get_children():
+			c.transform = achata * c.transform
 	var limpa := p.duplicate()
 	limpa.erase("engradado")
 	var m := medida(limpa)
@@ -411,11 +512,11 @@ static func _montar(p: Dictionary) -> Mesh:
 		var t := tabuas(m)
 		for i in t.size():
 			temp.add_child(tabua(t[i], i))
-	var quantas := int(p.get("cintas", 2 if float(p.get("cinta", 0.0)) > 0.0 and not p.get("engradado", false) else 0))
+	var quantas := _cintas(p)
 	for i in quantas:
 		temp.add_child(cinta(m, (i * 2 - 1) * m.x * 0.27))
 	if str(p.get("selo", "")) != "":  # a etiqueta, na cor do destino
-		var z := medida(p).z / 2.0 + (0.012 if p.get("engradado", false) else 0.016)
+		var z := medida(p).z / 2.0 + (0.012 if p.get("engradado", false) else (0.032 if fecho(p) == "vacuo" else 0.019))
 		var y := m.y * (0.5 if p.get("engradado", false) else 0.42) + 0.01
 		temp.add_child(Forma.caixa(Vector3(0.20, 0.14, 0.008), Color("#FFF8EE"), Vector3(0.0, y, z), 0.1))
 		temp.add_child(Forma.caixa(Vector3(0.20, 0.045, 0.010), Correio.cor_destino(str(p["selo"])), Vector3(0.0, y + 0.0475, z), 0.1))

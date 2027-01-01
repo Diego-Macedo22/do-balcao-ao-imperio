@@ -4,7 +4,10 @@
 Medidas do modelo (correios_modelos.py): metros, pé no zero, frente +Z.
 pontos: [proteção, x, y, z, tam x, tam y, tam z]: o lugar fraco e o tamanho do que se põe nele ("canto", "espuma" ou "manta").
 soltas: as partes que saem. em = onde prendem (e o giro em graus); guarda = como viajam, amarradas no corpo.
-fecho: "cinta" ou "engradado". pede: a chave de trabalhos (correios.json) que abre a encomenda."""
+prepara: o que se faz antes de embalar: "escoar" (tem água dentro; ralo = a saída) ou "travar" (porta e gaveta; travas = [x, y, z, comprido em x, em y]).
+fecho: "cinta", "engradado", "filme" (enrola em plástico) ou "vacuo" (ensaca, tira o ar e ela murcha até a medida "murcha").
+fixa: a parte sai reta, sem rodar. vidro e agua: [tam x, y, z, x, y, z] do que se vê através. aval: onde mostrar o ponto na hora de avaliar, se muda.
+pede: a chave de trabalhos (correios.json) que abre a encomenda."""
 import json
 from pathlib import Path
 
@@ -36,11 +39,38 @@ volumes = {
               "pontos": [["manta", 0, 1.055, -0.10, 1.10, 0.09, 0.42], ["espuma", 0, 0.715, 0.18, 1.06, 0.09, 0.22]] + espelha([["canto", 0.60, 0.30, 0.18, 0.13, 0.46, 0.24]])},
     "escultura": {"medida": [0.56, 1.18, 0.54], "fecho": "engradado",
                   "pontos": [["espuma", 0, 0.92, 0.15, 0.30, 0.26, 0.12], ["manta", 0, 0.57, 0, 0.62, 0.30, 0.46]] + espelha([["canto", 0.23, 0.09, 0.22, 0.14, 0.18, 0.14]])},
+    "cama": {"medida": [1.50, 0.84, 0.86], "desmontada": [1.40, 0.34, 0.86], "fecho": "filme", "corpo": [0, 0.20, 0], "monta": 20,
+             "pontos": [["manta", -0.02, 0.335, 0, 0.56, 0.03, 0.62]] + espelha([["canto", 0.60, 0.09, 0.36, 0.18, 0.18, 0.14], ["canto", 0.60, 0.09, -0.36, 0.18, 0.18, 0.14]]),
+             "aval": {"0": [-0.715, 0.80, 0.0, 0.12, 0.10, 0.60]},
+             "soltas": [{"modelo": "parte_cabeceira", "fixa": True, "em": [-0.715, 0, 0, 0, 0, 0], "pega": [-0.715, 0.28, 0.44], "guarda": [-0.42, 0.205, 0, 0, 0, -90]},
+                        {"modelo": "parte_peseira", "fixa": True, "em": [0.715, 0, 0, 0, 0, 0], "pega": [0.715, 0.28, 0.44], "guarda": [-0.27, 0.285, 0, 0, 0, -90]}]},
+    "colchao": {"medida": [1.46, 0.30, 0.84], "murcha": [1.46, 0.16, 0.84], "fecho": "vacuo",
+                "pontos": [["manta", 0, 0.30, 0, 0.90, 0.03, 0.60]] + espelha([["canto", 0.64, 0.15, 0.36, 0.18, 0.27, 0.16]])},
+    "guarda_roupa": {"medida": [0.92, 1.40, 0.52], "fecho": "filme", "em_pe": True, "prepara": ["travar"],
+                     "travas": [[0, 1.10, 0.262, 0.26, 0], [0, 0.62, 0.262, 0.26, 0], [-0.22, 0.36, 0.262, 0, 0.17], [0.22, 0.36, 0.262, 0, 0.17]],
+                     "pontos": [["espuma", -0.225, 0.87, 0.262, 0.30, 0.74, 0.04]] + espelha([["canto", 0.42, 1.31, 0.20, 0.14, 0.16, 0.14], ["canto", 0.42, 0.08, 0.20, 0.14, 0.15, 0.14]])},
+    "lavadora": {"medida": [0.64, 0.90, 0.64], "fecho": "cinta", "em_pe": True, "prepara": ["escoar"], "ralo": [0.22, 0.10, 0.31], "litros": 2.6,
+                 "pontos": [["espuma", 0, 0.42, 0.305, 0.38, 0.38, 0.05], ["manta", 0, 0.895, 0, 0.44, 0.03, 0.44]] + espelha([["canto", 0.27, 0.82, 0.24, 0.13, 0.15, 0.13]])},
+    "fogao": {"medida": [0.64, 0.95, 0.64], "fecho": "filme", "em_pe": True, "prepara": ["travar"],
+              "travas": [[-0.18, 0.73, 0.315, 0, 0.17], [0.18, 0.73, 0.315, 0, 0.17], [0, 0.22, 0.315, 0, 0.15]],
+              "pontos": [["espuma", 0, 0.47, 0.305, 0.40, 0.26, 0.05], ["manta", 0, 0.945, 0, 0.50, 0.03, 0.46]] + espelha([["canto", 0.27, 0.86, 0.24, 0.13, 0.13, 0.13]])},
+    "pebolim": {"medida": [1.24, 0.84, 0.80], "desmontada": [1.24, 0.42, 0.80], "fecho": "cinta", "corpo": [0, 0.50, 0], "vira": 0.84, "monta": 20,
+                "pontos": [["manta", 0, 0.32, 0, 0.84, 0.03, 0.46]] + espelha([["canto", 0.56, 0.16, 0.27, 0.16, 0.30, 0.14], ["canto", 0.56, 0.16, -0.27, 0.16, 0.30, 0.14]]),
+                "soltas": [{"modelo": "parte_perna", "em": [x, 0, z, 0, 0, 0], "pega": [x, 0.02, z], "guarda": [0.31, 0.37, -0.15 + 0.10 * i, 0, 0, 90]}
+                           for i, (x, z) in enumerate(((-0.52, -0.24), (0.52, -0.24), (-0.52, 0.24), (0.52, 0.24)))]},
+    "aquario": {"medida": [1.10, 0.92, 0.48], "fecho": "engradado", "prepara": ["escoar"], "ralo": [0.38, 0.34, 0.25], "litros": 3.4,
+                "vidro": [1.02, 0.54, 0.40, 0, 0.60, 0], "agua": [0.99, 0.44, 0.37, 0, 0.55, 0],
+                "pontos": [["espuma", 0, 0.60, 0.215, 0.84, 0.40, 0.05], ["manta", 0, 0.92, 0, 0.72, 0.03, 0.32]] + espelha([["canto", 0.50, 0.82, 0.18, 0.13, 0.15, 0.13]])},
+    "contrabaixo": {"medida": [1.50, 0.34, 0.58], "fecho": "engradado", "perfil": [[0, 1, 9]],
+                    "pontos": [["espuma", -0.22, 0.30, 0, 0.18, 0.09, 0.22], ["manta", -0.56, 0.245, 0, 0.26, 0.04, 0.42], ["canto", 0.67, 0.15, 0, 0.17, 0.18, 0.16]]},
+    "carrossel": {"medida": [1.06, 1.26, 0.42], "fecho": "engradado", "perfil": [[0, 1, 9]],
+                  "pontos": [["manta", -0.02, 0.80, 0, 0.32, 0.20, 0.34], ["espuma", 0.40, 1.00, 0, 0.24, 0.22, 0.20]] + espelha([["canto", 0.42, 0.06, 0.15, 0.18, 0.14, 0.14]])},
 }
 
 # O que as bancadas de proteção custam por peça posta, e quanto cada fecho segura a carga no lugar.
 materiais = {"canto": {"cor": "#C99A63", "custo": 1.5}, "espuma": {"cor": "#F7D9E3", "custo": 2.5}, "manta": {"cor": "#5E7FA8", "custo": 3.0},
-             "cinta": {"cor": "#F4793B", "custo": 4.0}, "engradado": {"cor": "#D9A066", "custo": 14.0}}
+             "cinta": {"cor": "#F4793B", "custo": 4.0}, "engradado": {"cor": "#D9A066", "custo": 14.0},
+             "filme": {"cor": "#DCEFF6", "custo": 6.0}, "vacuo": {"cor": "#CFE6F2", "custo": 7.0}, "trava": {"cor": "#FFD23F", "custo": 1.0}}
 
 # bau: [x da porta, x da parede da cabine, piso, altura livre, largura livre] no espaço do modelo (ele anda pro +X). banco: onde o quadril apoia.
 # velocidades em m/s. estavel: o quanto o carro poupa a carga nas batidas e curvas.

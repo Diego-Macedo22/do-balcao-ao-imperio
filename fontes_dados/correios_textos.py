@@ -408,6 +408,15 @@ cor_cont_piano|Piano de parede|Upright piano|Piano de pared
 cor_cont_bicicleta|Bicicleta com cestinha|Bike with a basket|Bicicleta con cesta
 cor_cont_televisao|Televisão de cinema|Cinema-size TV|Televisor de cine
 cor_cont_escultura|Busto do fundador|Founder's bust|Busto del fundador
+cor_cont_colchao|Colchão de molas|Spring mattress|Colchón de muelles
+cor_cont_cama|Cama de madeira|Wooden bed|Cama de madera
+cor_cont_pebolim|Mesa de pebolim|Foosball table|Futbolín
+cor_cont_fogao|Fogão vermelho|Red stove|Cocina roja
+cor_cont_lavadora|Máquina de lavar|Washing machine|Lavadora
+cor_cont_guarda_roupa|Guarda-roupa da bisa|Great-grandma's wardrobe|Ropero de la bisabuela
+cor_cont_aquario|Aquário com castelo|Aquarium with a castle|Acuario con castillo
+cor_cont_contrabaixo|Contrabaixo de orquestra|Orchestra double bass|Contrabajo de orquesta
+cor_cont_carrossel|Cavalinho de carrossel|Carousel horse|Caballito de carrusel
 cor_fala_volume|É grande, ficou lá na calçada. Vai pra perto, mas não cabe no meu carro!|It's big, I left it on the sidewalk. It's going nearby, but it won't fit my car!|Es grande, la dejé en la acera. Va cerca, ¡pero no cabe en mi coche!
 mini_cor_avaliar|Avaliar a encomenda|Assess the item|Evaluar el envío
 mini_cor_avaliar_dica|Estique a trena de uma ponta até a outra.|Stretch the tape from one end to the other.|Estira la cinta métrica de punta a punta.
@@ -423,6 +432,32 @@ mini_cor_cinta_dica|Leve a cinta de baixo até lá em cima.|Bring the strap from
 mini_cor_cinta_dica2|Segure a catraca e solte no verde. Apertar demais amassa!|Hold the ratchet and let go in the green. Too tight crushes it!|Mantén la carraca y suelta en el verde. ¡Si aprietas de más, se aplasta!
 mini_cor_engradado|Montar o engradado|Build the crate|Montar el cajón
 mini_cor_engradado_dica|Martele o prego quando o anel fechar nele.|Hammer the nail when the ring closes on it.|Martilla el clavo cuando el anillo se cierre.
+mini_cor_escoar|Tirar a água|Drain the water|Sacar el agua
+mini_cor_escoar_dica|Leve a mangueira até o balde.|Bring the hose to the bucket.|Lleva la manguera hasta el cubo.
+mini_cor_escoar_dica2|Segure o registro e solte no verde, antes de o balde transbordar.|Hold the valve and let go in the green, before the bucket overflows.|Mantén la llave y suelta en el verde, antes de que el cubo se desborde.
+mini_cor_travar|Travar portas e gavetas|Tape doors and drawers|Asegurar puertas y cajones
+mini_cor_travar_dica|Estique a fita de um lado até o outro da abertura.|Stretch the tape from one side of the gap to the other.|Estira la cinta de un lado al otro de la abertura.
+mini_cor_filme|Enrolar no filme|Wrap it in film|Envolver en film
+mini_cor_filme_dica|Passe o rolo de ponta a ponta, de baixo pra cima. Com pressa, ele rasga.|Run the roll from end to end, bottom to top. Rush it and it tears.|Pasa el rollo de punta a punta, de abajo arriba. Con prisa, se rompe.
+mini_cor_vacuo|Ensacar a vácuo|Vacuum-bag it|Embolsar al vacío
+mini_cor_vacuo_dica|Puxe o saco até cobrir a outra ponta.|Pull the bag until it covers the other end.|Tira de la bolsa hasta cubrir la otra punta.
+mini_cor_vacuo_dica2|Segure o aspirador na válvula. Anel vermelho: solte e deixe esfriar.|Hold the vacuum on the valve. Red ring: let go and let it cool.|Mantén la aspiradora en la válvula. Anillo rojo: suelta y deja enfriar.
+vol_mangueira_solta|Até a boca do balde!|All the way to the bucket!|¡Hasta la boca del cubo!
+vol_balde_perfeito|Balde no ponto!|Perfect bucket!|¡Cubo en su punto!
+vol_balde_bom|Cabia mais um pouco|It could hold a bit more|Cabía un poco más
+vol_balde_torto|Transbordou!|It overflowed!|¡Se desbordó!
+vol_secou|Sequinha por dentro!|Dry as a bone!|¡Seca por dentro!
+vol_trava_curta|Até o outro lado!|To the other side!|¡Hasta el otro lado!
+vol_travou|Nada abre na curva!|Nothing will swing open!|¡Nada se abre en las curvas!
+vol_filme_rasgou|Rasgou! Mais devagar|It tore! Slower|¡Se rompió! Más despacio
+vol_filme_perfeito|Embrulho de presente!|Wrapped like a gift!|¡Envuelto como un regalo!
+vol_filme_bom|Bem enrolada|Nicely wrapped|Bien envuelta
+vol_filme_torto|Cheio de remendo...|Full of patches...|Llena de parches...
+vol_saco_curto|Cubra até a outra ponta!|Cover it to the other end!|¡Cubre hasta la otra punta!
+vol_motor_ferveu|O motor ferveu!|The motor overheated!|¡El motor se recalentó!
+vol_vacuo_perfeito|Virou panqueca!|Flat as a pancake!|¡Quedó como un panqueque!
+vol_vacuo_bom|Murchinho!|Nice and flat!|¡Bien desinflado!
+vol_vacuo_torto|Murchou, a muito custo|Flat, eventually|Se desinfló, a duras penas
 vol_fraco_canto|Quina: cantoneira|Corner: corner guard|Esquina: cantonera
 vol_fraco_espuma|Trinca: espuma|Cracks: foam|Se quiebra: espuma
 vol_fraco_manta|Risca: manta|Scratches: blanket|Se raya: manta

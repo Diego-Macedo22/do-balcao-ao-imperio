@@ -219,6 +219,9 @@ func _tirar_gente_da_frente() -> void:
 	if tela.loja == null or not is_instance_valid(tela.loja):
 		return
 	var c := _cam.global_position
+	var vida: Variant = tela.loja.get("vida")
+	if vida != null and is_instance_valid(vida):  # quem passa na calçada também
+		vida.sem_gente = [Vector2(c.x, c.z), Vector2(mini.global_position.x, mini.global_position.z)] as Array[Vector2]
 	for n in tela.loja.funcionarios_nos + tela.loja.clientes:  # sem tipo: pode ter um que já foi embora
 		if is_instance_valid(n) and n.is_inside_tree():
 			var perto := Vector2(n.global_position.x - c.x, n.global_position.z - c.z).length() < NA_FRENTE and absf(n.global_position.y - c.y) < 2.5
@@ -231,6 +234,9 @@ func _tirar_gente_da_frente() -> void:
 
 
 func _devolver_gente() -> void:
+	var vida: Variant = tela.loja.get("vida") if is_instance_valid(tela) and tela.get("loja") != null and is_instance_valid(tela.loja) else null
+	if vida != null and is_instance_valid(vida):
+		vida.sem_gente = [] as Array[Vector2]
 	for n in _escondidos:
 		if is_instance_valid(n):
 			n.visible = true

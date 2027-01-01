@@ -550,7 +550,13 @@ func _por_sombra(t: Transform3D, larg: float, comp: float, borda: float, forca: 
 	multidao.por("sombra", Transform3D(Basis(Vector3.UP, t.basis.get_euler().y) * Basis.from_scale(Vector3(w, 1.0, l)), o), Color(w, l, borda, forca * (1.0 - _noite * 0.4)))
 
 
+## Trabalho de mão na calçada: ninguém é desenhado entre a câmera e o que se faz. [de, até] em x, z; vazio = todo mundo.
+var sem_gente: Array[Vector2] = []
+
+
 func por_pessoa(p: Pessoa) -> void:
+	if not sem_gente.is_empty() and Geometry2D.get_closest_point_to_segment(p.pos, sem_gente[0], sem_gente[1]).distance_to(p.pos) < 1.25:
+		return
 	var d := p.pos.distance_to(olho)
 	if d > float(_nivel["vista"]) * 0.8 or not na_vista(p.pos, 1.0):
 		return

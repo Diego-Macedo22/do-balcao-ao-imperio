@@ -424,7 +424,7 @@ func preparar_volume(p: Dictionary) -> void:
 			get_tree().create_timer(0.5).timeout.connect(lugar.queue_free)  # a câmera ainda está voltando
 	t.ao_sair = larga
 	t.ao_fim = func(fez: Dictionary, notas: Array):
-		for k in ["solto", "postos", "protege", "cinta", "engradado", "espremido"]:
+		for k in Volume.FEITOS:
 			if fez.has(k):
 				p[k] = fez[k]
 		p.merge({"etapa": "pronto", "selo": p["destino"], "fita": "bom"}, true)

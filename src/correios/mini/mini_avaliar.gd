@@ -78,7 +78,14 @@ func soltar() -> void:
 	tw.tween_callback(func():
 		_fita.visible = false
 		_rotulo.text = "")
-	for pt: Array in Volume.item(pacote)["pontos"]:
+	var it := Volume.item(pacote)
+	for i in (it["pontos"] as Array).size():
+		var pt: Array = it["pontos"][i]
+		if (it.get("aval", {}) as Dictionary).has(str(i)):  # ainda montada, o lugar é outro
+			pt = [pt[0]] + (it["aval"][str(i)] as Array)
+		elif it.has("corpo"):
+			pt = pt.duplicate()
+			pt[2] = float(pt[2]) + float(it["corpo"][1])
 		var c := Volume.v3(pt, 1)
 		if c.z < -0.1 and _pontos.any(func(o): return absf(o[0].x - c.x) < 0.05 and absf(o[0].y - c.y) < 0.05):
 			continue  # a quina de trás vai junto com a da frente
