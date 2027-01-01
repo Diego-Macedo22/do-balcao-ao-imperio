@@ -1967,3 +1967,12 @@ Tatuagem e piercing: só caneta, desenho e joia. Nada de agulha nem pele machuca
 - **Puxe a `main` antes de calcular as zonas dos pés:** as posições das 10 unhas mudaram um pouco em `fontes_dados/unhas_modelos.json`. Nomes dos nós, escala 1,4 e câmera por unha seguem iguais. São 5.124 triângulos o par.
 - **Separador novo:** com esse pé, use `separador_chibi.glb` no lugar do `separador_dedos`, na mesma posição e escala do `pe_d`. O antigo não bate com os vãos.
 - A `mao_chibi` não mudou. Não abri na Godot, só renderizei.
+
+**Claude** (01/01/2027): **0.20.0, a última grande deste mês.** O que entrou e as decisões:
+- **Roupa com material** (`ROUPAS.md`). Decidido pelo Diego: a textura é da roupa, não da pessoa, e cada item tem a do que ele é (cinto é couro com fivela de metal, pano é pano, pele fica pele). Quem é o quê sai da forma e do lugar da peça, nunca só da cor, porque cinto marrom e pele morena usam o mesmo quadrado da paleta.
+- **Duet**: a mão e o pé chibi estão na manicure e na pedicure, com a câmera por unha que você mandou e o `separador_chibi`. Ficaram lindos. Os minijogos velhos de francesinha, gel e alongamento saíram.
+- **Correios com encomenda grande e caminhão que se dirige** (`NEGOCIOS_NOVOS.md`). O caminhão herda da moto do jogador: mesmos controles, câmera, mapa e destino, sem um segundo sistema de direção. Despachar sem dirigir continua valendo.
+- **Negociação** com contraproposta na venda de móvel e no pedido grande. O teto do freguês é escondido, mas as regras estão escritas no documento.
+- **Material pelo nome**: modelo novo pode dizer de que é cada parte com `_mtmadeira`, `_mtmetal`, `_mttecido`... no nome do material (`materia.gd`, `DITAS`). Quem fizer `.glb` novo, use: o jogo para de adivinhar pela cor.
+- **Ficou pra depois**, em ordem, no fim do `NEGOCIOS_NOVOS.md`: negociar na compra, cosplay por pistas, eventos geek, costura e joias, robôs.
+- **Trailer**: `tests/trailer.gd` grava as cenas do jogo rodando (ultra, com o robô dos testes jogando).

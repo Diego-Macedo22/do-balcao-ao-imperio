@@ -13,6 +13,7 @@ var cam: Camera3D
 var mao: TextureRect
 var _pos := Vector2(640, 380)
 var _mostra_mao := false
+var _usados := {}
 
 
 func _ready() -> void:
@@ -27,7 +28,9 @@ func _ready() -> void:
 	Dados.config["tutorial"] = false
 	VidaCidade.semente = 7
 	Graficos.detalhe.ligado = false
-	Graficos.definir("maxima", false)
+	Graficos.definir("ultra", false)
+	if a.size() > 2 and not ensaio:  # só os quadros que o corte usa (json: cena -> lista); sem placa de vídeo cada um custa caro
+		_usados = JSON.parse_string(FileAccess.get_file_as_string(a[2]))
 	seed(7)
 	_criar_mao()
 	await call("_" + a[1])
@@ -41,7 +44,7 @@ func gravar(nome: String, dur: float, mexe := Callable(), salta := 2) -> void:
 	var n := int(dur * 30.0)
 	DirAccess.make_dir_recursive_absolute("%s/%s" % [pasta, nome])
 	for i in n:
-		var vale: bool = not ensaio or i in [0, n / 2, n - 1]
+		var vale: bool = i in [0, n / 2, n - 1] if ensaio else (_usados.is_empty() or _usados.get(nome, []).has(float(i)))
 		for k in salta:
 			if k == salta - 1 and vale:
 				RenderingServer.render_loop_enabled = true
@@ -231,7 +234,7 @@ func _pizza() -> void:
 		vez[0] = 3
 	jogar.call()
 	for n in ["massa", "molho", "recheio"]:
-		await gravar("pizza_" + n, 4.0, Callable(), 3)
+		await gravar("pizza_" + n, 7.5 if n == "molho" else 4.4, Callable(), 3)
 		var i: int = ["massa", "molho", "recheio"].find(n)
 		while vez[0] <= i:
 			await get_tree().process_frame

@@ -213,7 +213,7 @@ func descer() -> void:
 	j.create_tween().tween_property(j.camera, "position", Jogador.OLHO, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	if loja != null and loja.get("camera_jogo") != null:
 		loja.camera_jogo.desceu_da_moto(assento)
-	Visuais.tocar("porta_fecha" if Visuais.existe("sfx", "porta_fecha") else "caixa_batendo", -8.0, 0.8)
+	Visuais.tocar("porta_carro", -8.0, 0.9)
 	largou.emit()
 
 
