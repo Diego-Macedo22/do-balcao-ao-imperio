@@ -28,3 +28,34 @@ static func ritmo(p: Vector3, longe := 9.0) -> int:
 	if d.dot(_frente) < l * 0.25:  # fora de um cone de uns 75 graus pra cada lado
 		return 4
 	return 1 if l < longe else 2
+
+
+## O esqueleto do boneco no mesmo ritmo. Perto, ele anda sozinho, todo quadro; longe ou atrás da câmera, a animação e a pose só
+## andam no quadro da vez, com o tempo que ficaram devendo (cada esqueleto que mexe é uma textura mandada pra placa e a malha
+## refeita por ela). `dt` é o tempo desde a última vez.
+static func boneco(corpo: Node3D, r: int, dt: float) -> void:
+	var g: Array = corpo.get_meta("ritmo", [])
+	if g.is_empty():
+		g = [1, null, null]  # ritmo, esqueleto, animação
+		var sk := corpo.find_children("*", "Skeleton3D", true, false)
+		var ap := corpo.find_children("*", "AnimationPlayer", true, false)
+		g[1] = sk[0] if not sk.is_empty() else null
+		g[2] = ap[0] if not ap.is_empty() else null
+		corpo.set_meta("ritmo", g)
+	if g[1] == null or g[2] == null or not is_instance_valid(g[1]) or not is_instance_valid(g[2]):
+		return
+	var sozinho := r == 1
+	if sozinho != (int(g[0]) == 1):
+		(g[2] as AnimationPlayer).callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE if sozinho else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		(g[1] as Skeleton3D).modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_IDLE if sozinho else Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL
+		g[0] = r
+		return  # até agora ele andou sozinho: não deve nada
+	g[0] = r
+	if not sozinho:
+		(g[2] as AnimationPlayer).advance(dt)
+		(g[1] as Skeleton3D).advance(dt)
+
+
+## Corpo escondido (o de pé, de quem sentou): para tudo até voltar.
+static func parar(corpo: Node3D) -> void:
+	boneco(corpo, 4, 0.0)
