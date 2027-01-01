@@ -77,7 +77,6 @@ var _escalas_kaykit: Dictionary = {}  # id -> escala
 var faltando: Dictionary = {}  # caminho -> categoria
 var _materiais: Dictionary = {}  # Color -> material (reaproveitar = menos draw calls)
 var _mesclados: Dictionary = {}  # caminho -> {"mesh": ArrayMesh, "pontos": [[nome, Transform3D]]}
-var _material_paleta: StandardMaterial3D = null
 var _niveis: Dictionary = {}  # "id da malha@erro" -> malha travada num nível de detalhe
 var _sons: Array[AudioStreamPlayer] = []
 var _sons_3d: Array[AudioStreamPlayer3D] = []  # sons com lugar (cliente falando, comendo, cadeira)
@@ -424,7 +423,7 @@ func _instanciar(c: String, esconder: Array = []) -> Node3D:
 			original.free()
 			_mesclados[chave] = null
 		else:
-			_mesclados[chave] = _mesclar(original)
+			_mesclados[chave] = _mesclar(original, c)
 			original.free()
 	var dados = _mesclados[chave]
 	if dados == null:
@@ -467,7 +466,8 @@ func juntar(base: Node3D, malhas: Array, nome := "Junto") -> MeshInstance3D:
 	return r
 
 
-func _mesclar(original: Node3D) -> Dictionary:
+## `caminho`: de onde veio o modelo; ajuda a Materia a saber do que cada parte é feita.
+func _mesclar(original: Node3D, caminho := "") -> Dictionary:
 	var por_material: Dictionary = {}  # Material -> {"st": SurfaceTool, "pecas": [...], "vtx": int, "idx": int, "ok": bool}
 	var pontos: Array = []
 	for no in original.find_children("*", "Node3D", true, false):
@@ -480,13 +480,18 @@ func _mesclar(original: Node3D) -> Dictionary:
 				var indice := s
 				if _vidro(mat):
 					mat = _material_vidro(mat)
+				elif Casca.e_casca(caminho) and mat is StandardMaterial3D and (mat as StandardMaterial3D).albedo_texture != null:
+					mat = Casca.de(mat)
 				elif _cor_chapada(mat):
 					# a cor do material vira cor de vértice: todas as peças dividem um material só
-					origem = _com_cor_de_vertice(mi.mesh, s, mat as StandardMaterial3D)
+					origem = _com_cor_de_vertice(mi.mesh, s, mat as StandardMaterial3D, caminho, str(no.name))
 					indice = 0
 					mat = _material_paleta_unico()
-				else:
+				elif not Materia.e_paleta(mat):
 					mat = _material_unico(mat)
+					if Materia.e_paleta(mat):
+						origem = _com_marca(mi.mesh, s, caminho)
+						indice = 0
 				if not por_material.has(mat):
 					por_material[mat] = {"st": SurfaceTool.new(), "pecas": [], "vtx": 0, "idx": 0, "ok": true}
 				var g: Dictionary = por_material[mat]
@@ -782,27 +787,43 @@ func _material_vidro(mat: Material) -> Material:
 func vidro_de(nome: String, cor: Color) -> Material:
 	var chave := "vidro:" + nome
 	if not _materiais.has(chave):
-		var m := StandardMaterial3D.new()
-		cor.a = 0.3
-		m.albedo_color = cor
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.roughness = 0.1
-		m.metallic_specular = 0.8
-		_materiais[chave] = m
+		_materiais[chave] = Materia.vidro(cor)
 	return _materiais[chave]
 
 
-func _material_paleta_unico() -> StandardMaterial3D:
-	if _material_paleta == null:
-		_material_paleta = StandardMaterial3D.new()
-		_material_paleta.vertex_color_use_as_albedo = true
-		_material_paleta.vertex_color_is_srgb = true
-		_material_paleta.roughness = 0.72
-	return _material_paleta
+func _material_paleta_unico() -> Material:
+	return Materia.paleta()
 
 
-## Cópia da superfície só com posição, normal e cor (a cor do material, ou ela × a cor de vértice que já houver).
-func _com_cor_de_vertice(mesh: Mesh, s: int, mat: StandardMaterial3D) -> ArrayMesh:
+## Modelo que já vem pintado por vértice: fica com as cores dele e ganha a marca da matéria, vértice por vértice.
+func _com_marca(mesh: Mesh, s: int, caminho: String) -> ArrayMesh:
+	var arr := mesh.surface_get_arrays(s)
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var cores: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+	var lisa := Materia.de("", caminho, Color.WHITE, 0.72, 0.0) == Materia.LISA
+	var eixo := Materia.eixo_de(verts)
+	var uv := PackedVector2Array()
+	uv.resize(verts.size())
+	var feitas := {}
+	for i in verts.size():
+		var c := cores[i] if i < cores.size() else Color.WHITE
+		if not feitas.has(c):
+			feitas[c] = Materia.marca(Materia.LISA if lisa else Materia.pela_cor(c, caminho), eixo, 0.72, 0.0)
+		uv[i] = feitas[c]
+	var novo := []
+	novo.resize(Mesh.ARRAY_MAX)
+	novo[Mesh.ARRAY_VERTEX] = verts
+	novo[Mesh.ARRAY_NORMAL] = arr[Mesh.ARRAY_NORMAL]
+	novo[Mesh.ARRAY_COLOR] = arr[Mesh.ARRAY_COLOR]
+	novo[Mesh.ARRAY_TEX_UV] = uv
+	novo[Mesh.ARRAY_INDEX] = arr[Mesh.ARRAY_INDEX]
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, novo)
+	return am
+
+
+## Cópia da superfície só com posição, normal, cor (a do material, ou ela × a cor de vértice que já houver) e a marca da matéria.
+func _com_cor_de_vertice(mesh: Mesh, s: int, mat: StandardMaterial3D, caminho := "", no := "") -> ArrayMesh:
 	var arr := mesh.surface_get_arrays(s)
 	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	# sempre em sRGB: o gl_compatibility (celular) lê cor de vértice como sRGB com ou sem a marca do material;
@@ -822,6 +843,10 @@ func _com_cor_de_vertice(mesh: Mesh, s: int, mat: StandardMaterial3D) -> ArrayMe
 	novo[Mesh.ARRAY_VERTEX] = verts
 	novo[Mesh.ARRAY_NORMAL] = arr[Mesh.ARRAY_NORMAL]
 	novo[Mesh.ARRAY_COLOR] = cores
+	var uv := PackedVector2Array()
+	uv.resize(verts.size())
+	uv.fill(Materia.marca(Materia.de(mat.resource_name + " " + no, caminho, mat.albedo_color, mat.roughness, mat.metallic), Materia.eixo_de(verts), mat.roughness, mat.metallic))
+	novo[Mesh.ARRAY_TEX_UV] = uv
 	novo[Mesh.ARRAY_INDEX] = arr[Mesh.ARRAY_INDEX]
 	var am := ArrayMesh.new()
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, novo)

@@ -111,6 +111,7 @@ func montar(luz: DirectionalLight3D, ambiente: Environment) -> void:
 ## Glow só nos perfis que pagam por ele; sem ele, o céu comprime sozinho o que passaria do branco.
 func _ajustar_brilho() -> void:
 	_ambiente.glow_enabled = Graficos.tem_brilho()
+	Graficos.por_ssao(_ambiente)
 	_ceu_mat.set_shader_parameter("sem_brilho", 0.0 if Graficos.tem_brilho() else 1.0)
 
 
@@ -188,7 +189,7 @@ func definir_hora(h: float) -> void:
 		var noite := float(c["noite"])
 		var cor_dentro := AMBIENTE_DENTRO_DIA.lerp(AMBIENTE_DENTRO_NOITE, maxf(noite, smoothstep(16.0, 18.5, h) * 0.6))
 		_ambiente.ambient_light_color = (c["amb"] as Color).lerp(cor_dentro, _dentro)
-		_ambiente.ambient_light_energy = lerpf(float(c["amb_f"]), float(c["dentro"]) * Graficos.fator_ambiente(), _dentro) * lerpf(1.0, 0.4, escuro)
+		_ambiente.ambient_light_energy = lerpf(float(c["amb_f"]), float(c["dentro"]) * Graficos.fator_ambiente() * (0.86 if Graficos.tem_lampadas() else 1.0), _dentro) * lerpf(1.0, 0.4, escuro)
 	if _ceu_mat != null and absf(h - _hora_pintada) >= 0.07:
 		_hora_pintada = h
 		Praia.hora(c)

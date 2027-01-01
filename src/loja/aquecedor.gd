@@ -33,6 +33,14 @@ func iniciar(loja: Loja) -> Aquecedor:
 		for r in receitas:
 			for ing in Dados.ramo(Jogo.ramo)["cardapio"][r].get("ingredientes", []):
 				ings[PainelReceita.icone_de(ing)] = true
+				ings[ing] = true  # o trilho de comandas usa o desenho cru, não o do ponto
+		for b in loja.sabores_disponiveis():
+			ings[MaquinaBebida.icone(str(b))] = true
+		for x in loja.extras_disponiveis():
+			ings[PainelReceita._icone_extra(str(x))] = true
+		for i in ["pao", "pao_cima", "fritas", "acao_cortar", "pra_viagem", "recusar", "certo", "acao_lixo", "chapeu_bone", "paciencia", "info", "alerta"] \
+				+ (Embalagens.cfg().get("tamanhos", {}) as Dictionary).keys().map(func(t): return "tam_" + str(t)):
+			ings[i] = true
 		fila.append_array(ings.keys().map(func(i): return ["icone", i]))
 		fila.append_array(receitas.map(func(r): return ["prato", r]))
 	if Negocio.atual().eh_varejo():

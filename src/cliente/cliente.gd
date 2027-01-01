@@ -46,6 +46,7 @@ var _animador: AnimadorCliente  # gestos: comer, reagir, esperar
 var _animado := false  # o modelo tem esqueleto/animações (senão balança o placeholder)
 var _andando := false
 var _tempo_travado := 0.0
+var _embalo := 0.5
 var velocidade_atual := Vector3.ZERO  # pros outros clientes saberem pra onde este está indo
 
 ## Mesa: {obj (cadeira/booth), k, mesa, pos (lugar global), altura} reservado pela loja ({} = em pé).
@@ -206,10 +207,16 @@ func ja_estava(rng: RandomNumberGenerator) -> void:
 	paciencia = paciencia_max * rng.randf_range(0.65, 0.95)
 
 
+var _devendo := 0.0
+
+
 func _process(delta: float) -> void:
 	_andar(delta)
-	_atualizar_paciencia(delta)
-	_atualizar_textos(delta)
+	_devendo += delta
+	if (Engine.get_process_frames() + numero) % 3 == 0:  # paciência e balão: vinte vezes por segundo sobra
+		_atualizar_paciencia(_devendo)
+		_atualizar_textos(_devendo)
+		_devendo = 0.0
 	if not _passou_porta and loja != null and global_position.distance_to(loja.porta_entrada) < 0.9:
 		_passou_porta = true
 		Visuais.tocar_em("sino_entrada", loja.porta_entrada + Vector3.UP * 2.2, -1.0)
@@ -373,6 +380,7 @@ func _andar(delta: float) -> void:
 		return
 	if _rota.is_empty():
 		_sem_avancar = 0.0
+		_embalo = 0.5
 		# menor nas vistas de cima, o quadril desceria pra dentro do assento
 		_corpo.position.y = _altura_corpo + (float(Dados.cfg("quadril_sentado", 0.32)) * (1.0 - Perspectiva.GENTE) * Perspectiva.k if sentado else 0.0)
 		if sentado:
@@ -386,7 +394,10 @@ func _andar(delta: float) -> void:
 		_mover_com_cuidado(_separacao() * delta * 2.0)
 		velocidade_atual = (global_position - antes) / maxf(delta, 0.0001)
 		return
+	# ninguém sai do lugar já na velocidade cheia. (Frear na chegada empurrava quem estava do lado da cadeira.)
+	_embalo = minf(1.0, _embalo + delta * 4.0)
 	var passo := float(dados_tipo.get("velocidade", 1.6)) * pressa * delta
+	passo *= _embalo
 	var elevador: Elevador = loja.elevador_da_rota(self, _rota)
 	if elevador != null:  # chama, espera, entra e sai; a cabine é que leva
 		var andou := elevador.conduzir(self, _rota, passo)

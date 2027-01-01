@@ -251,6 +251,7 @@ static func _tabuas(deck: Node3D, tam: Vector2) -> void:
 
 
 func _montar_teto() -> void:
+	Casca.sala(Rect2(-500, -500, 1000, 1000))  # sem parede em volta: nenhum canto pra escurecer
 	teto = Node3D.new()  # a cidade pergunta por ele: invisível, ela nunca se esconde atrás de um teto que não existe
 	teto.name = "Teto"
 	teto.visible = false
@@ -386,7 +387,7 @@ static func nova_ala() -> Node3D:
 
 static func nova_cobertura() -> Node3D:
 	if Visuais.existe("loja", "cobertura_sape", "quiosque"):
-		var v := Visuais.modelo("loja", "cobertura_sape", "quiosque", Vector3(9.6, 3.9, 5.8), {"cru": true})
+		var v := Visuais.modelo("loja", "cobertura_sape", "quiosque", Vector3(9.6, 3.9, 5.8))
 		v.position = Vector3(0, 0, COBERTURA.get_center().y)
 		return v
 	return _sape()

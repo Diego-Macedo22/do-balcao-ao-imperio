@@ -10,24 +10,42 @@ const META := "malha_inteira"
 const SHADER := """
 shader_type spatial;
 render_mode %s;
+#define NIVEL %d
+#include "res://src/core/materia.gdshaderinc"
 uniform sampler2D desenho : source_color, filter_linear_mipmap, repeat_enable, hint_default_white;
 uniform sampler2D orm : filter_linear_mipmap, repeat_enable, hint_default_white;
+varying flat vec4 parte;  // matéria, eixo, aspereza, metal (Materia.marca)
+varying vec3 onde;
+varying vec3 face;
 
 void vertex() {
 	if (!OUTPUT_IS_SRGB) {
 		COLOR.rgb = mix(pow((COLOR.rgb + vec3(0.055)) * (1.0 / 1.055), vec3(2.4)), COLOR.rgb * (1.0 / 12.92), lessThan(COLOR.rgb, vec3(0.04045)));
 	}
+	float r = fract(UV2.x);
+	parte = vec4(floor(UV2.x), floor(UV2.y), r < 0.01 ? 0.72 : (r - 0.05) / 0.9, fract(UV2.y) / 0.9);
+	onde = VERTEX;
+	face = NORMAL;
 }
 
 void fragment() {
 	// COLOR.a: 0 = cor lisa, 0.5 = com a textura, 1 = textura com o brilho e o metal dela
-	ALBEDO = COLOR.rgb * mix(vec3(1.0), texture(desenho, UV).rgb, step(0.25, COLOR.a));
-	ROUGHNESS = UV2.x;
-	METALLIC = UV2.y;
+	vec3 tinta = mix(vec3(1.0), texture(desenho, UV).rgb, step(0.25, COLOR.a));
+	vec3 cor = COLOR.rgb * tinta;
+	float rug = parte.z;
+	float metal = parte.w;
 	%s
+	float h = materia(int(parte.x), onde, face, int(parte.y), dot(tinta, vec3(0.333)), abs(dot(NORMAL, VIEW)), cor, rug, metal);
+#if NIVEL >= 2
+	float perto = 1.0 - smoothstep(3.5, 9.0, -VERTEX.z);
+	if (perto > 0.0) NORMAL = com_relevo(NORMAL, VERTEX, h * perto);
+#endif
+	ALBEDO = cor;
+	ROUGHNESS = rug;
+	METALLIC = metal * 0.7;
 }
 """
-const COM_ORM := "vec3 brilho = mix(vec3(1.0), texture(orm, UV).rgb, step(0.75, COLOR.a));\n\tROUGHNESS *= brilho.g;\n\tMETALLIC *= brilho.b;"
+const COM_ORM := "vec3 brilho = mix(vec3(1.0), texture(orm, UV).rgb, step(0.75, COLOR.a));\n\trug *= brilho.g;\n\tmetal *= brilho.b;"
 
 static var _prontas := {}  # "malha|materiais" -> Mesh (null = não compensa)
 static var _shaders := {}
@@ -42,7 +60,7 @@ static func aplicar(raiz: Node) -> void:
 	if raiz is MeshInstance3D:
 		malhas.append(raiz)
 	for mi: MeshInstance3D in malhas:
-		if mi.has_meta(META) or mi.material_override != null or mi.skin != null or not mi.mesh is ArrayMesh or mi.mesh.get_surface_count() < 2:
+		if mi.has_meta(META) or mi.material_override != null or mi.skin != null or not mi.mesh is ArrayMesh:
 			continue
 		var nova := _leve(mi)
 		if nova == null:
@@ -98,8 +116,11 @@ static func _de_fabrica(mi: MeshInstance3D) -> bool:
 	return true
 
 
-static func _resumo(m: StandardMaterial3D) -> String:
-	return "%s %.3f %.3f %d %d %d%d" % [m.albedo_color.to_html(), m.roughness, m.metallic, _id(m.albedo_texture), _id(m.metallic_texture), m.cull_mode, int(m.vertex_color_use_as_albedo)]
+static func _resumo(mat: Material) -> String:
+	if Materia.e_paleta(mat):
+		return "paleta"
+	var m := mat as StandardMaterial3D
+	return "%s %s %.3f %.3f %d %d %d%d" % [m.resource_name, m.albedo_color.to_html(), m.roughness, m.metallic, _id(m.albedo_texture), _id(m.metallic_texture), m.cull_mode, int(m.vertex_color_use_as_albedo)]
 
 
 static func _id(t: Texture2D) -> int:
@@ -108,6 +129,8 @@ static func _id(t: Texture2D) -> int:
 
 ## Só entra o que o shader sabe repetir igual: opaco, sem luz própria, sem relevo.
 static func _serve(mat: Material, mesh: ArrayMesh, s: int) -> bool:
+	if Materia.e_paleta(mat):
+		return mesh.surface_get_primitive_type(s) == Mesh.PRIMITIVE_TRIANGLES
 	if not mat is StandardMaterial3D or mesh.surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
 		return false
 	var m := mat as StandardMaterial3D
@@ -127,7 +150,7 @@ static func _montar(mesh: ArrayMesh, mats: Array) -> Mesh:
 			fora.append(s)
 			continue
 		var m := mats[s] as StandardMaterial3D
-		if m.albedo_texture == null:
+		if m == null or m.albedo_texture == null:  # cor lisa, ou a paleta
 			lisas.append(s)
 			continue
 		var g: Dictionary = {}
@@ -145,8 +168,8 @@ static func _montar(mesh: ArrayMesh, mats: Array) -> Mesh:
 		if grupos.is_empty():
 			grupos.append({"tex": null, "orm": null, "s": []})
 		(grupos[0]["s"] as Array).append_array(lisas)
-	if grupos.size() + fora.size() >= mats.size():
-		return null
+	if grupos.is_empty() or (lisas.size() == mats.size() and mats.size() == 1):
+		return null  # a paleta sozinha já é leve
 	var nova := ArrayMesh.new()
 	var guardados := []
 	for g: Dictionary in grupos:
@@ -172,7 +195,7 @@ static func _juntar(nova: ArrayMesh, mesh: ArrayMesh, mats: Array, g: Dictionary
 	var vaza := false
 	for s: int in g["s"]:
 		var m := mats[s] as StandardMaterial3D
-		vaza = vaza or m.cull_mode == BaseMaterial3D.CULL_DISABLED
+		vaza = vaza or (m != null and m.cull_mode == BaseMaterial3D.CULL_DISABLED)
 		var arr := mesh.surface_get_arrays(s)
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var n := v.size()
@@ -188,6 +211,16 @@ static func _juntar(nova: ArrayMesh, mesh: ArrayMesh, mats: Array, g: Dictionary
 		pecas.append({"vtx": base, "idx": i0, "n_idx": idx.size(), "lods": Visuais._lods_da_peca(mesh, s, Vector3.ONE)})
 		pos.append_array(v)
 		nor.append_array(arr[Mesh.ARRAY_NORMAL])
+		if m == null:  # a paleta: cor e matéria já estão nos vértices
+			var zero := PackedVector2Array()
+			zero.resize(n)
+			uv.append_array(zero)
+			uv2.append_array(arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] != null else zero)
+			var pintada: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+			for i in n:
+				pintada[i].a = 0.0
+			cor.append_array(pintada)
+			continue
 		var u := PackedVector2Array()
 		if m.albedo_texture != null and arr[Mesh.ARRAY_TEX_UV] != null:
 			u = arr[Mesh.ARRAY_TEX_UV]
@@ -196,7 +229,7 @@ static func _juntar(nova: ArrayMesh, mesh: ArrayMesh, mats: Array, g: Dictionary
 		uv.append_array(u)
 		var b := PackedVector2Array()
 		b.resize(n)
-		b.fill(Vector2(m.roughness, m.metallic))
+		b.fill(Materia.marca(_materia(m), Materia.eixo_de(v), m.roughness, m.metallic))
 		uv2.append_array(b)
 		var cs := PackedColorArray()
 		cs.resize(n)
@@ -224,16 +257,51 @@ static func _juntar(nova: ArrayMesh, mesh: ArrayMesh, mats: Array, g: Dictionary
 	return lods
 
 
+## De que é feita a parte: quem tem desenho de madeira usa o próprio veio; o resto, pelo nome e pela cor.
+static func _materia(m: StandardMaterial3D) -> int:
+	if m.albedo_texture == null:
+		return Materia.de(Visuais._final_do_nome(m), "", m.albedo_color, m.roughness, m.metallic)
+	var t := m.albedo_texture.resource_path.get_file()
+	if m.metallic >= 0.25:
+		return Materia.METAL
+	if t.begins_with("madeira"):
+		return Materia.DESENHADA
+	if t.begins_with("tecido") or t.begins_with("couro"):
+		return Materia.TECIDO
+	if t.begins_with("cimento") or t.begins_with("granilite") or t.begins_with("ceramica"):
+		return Materia.PEDRA
+	return Materia.TINTA
+
+
+## O perfil gráfico mudou: os mesmos materiais, com o shader do nível novo.
+static func ajustar(n: int) -> void:
+	if n == _nivel:
+		return
+	_nivel = n
+	for chave: String in _materiais:
+		(_materiais[chave] as ShaderMaterial).shader = _shader(chave.ends_with("true"), not chave.contains("|0|"))
+
+
+static var _nivel := -1
+
+
+static func _shader(vaza: bool, com_orm: bool) -> Shader:
+	if _nivel < 0:
+		_nivel = Materia.nivel()
+	var tipo := "%s|%s|%d" % [vaza, com_orm, _nivel]
+	if not _shaders.has(tipo):
+		var sh := Shader.new()
+		sh.code = SHADER % ["cull_disabled" if vaza else "cull_back", _nivel, COM_ORM if com_orm else ""]
+		_shaders[tipo] = sh
+	return _shaders[tipo]
+
+
 static func _material(tex: Texture2D, orm: Texture2D, vaza: bool) -> ShaderMaterial:
 	var chave := "%d|%d|%s" % [_id(tex), _id(orm), vaza]
 	if not _materiais.has(chave):
-		var tipo := "%s|%s" % [vaza, orm != null]
-		if not _shaders.has(tipo):
-			var sh := Shader.new()
-			sh.code = SHADER % ["cull_disabled" if vaza else "cull_back", COM_ORM if orm != null else ""]
-			_shaders[tipo] = sh
 		var m := ShaderMaterial.new()
-		m.shader = _shaders[tipo]
+		m.shader = _shader(vaza, orm != null)
+		m.set_shader_parameter("detalhe", load(Materia.DETALHE))
 		if tex != null:
 			m.set_shader_parameter("desenho", tex)
 		if orm != null:

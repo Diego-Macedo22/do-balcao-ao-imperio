@@ -3,6 +3,8 @@ render_mode cull_disabled;
 // O chão da praia. As partes de cor lisa da cidade vêm juntas numa malha só (cor no vértice): aqui só o que é da cor da areia
 // ganha manchas, ondinhas do vento, grão, pegadas e a beira molhada, onde a onda vai e volta. O resto sai como sempre saiu.
 // `riqueza`: 1 média, 2 alta, 3 máxima. Tudo sai de uma textura com mipmap: de longe ela some sozinha, sem formigar.
+#include "res://src/loja/chao.gdshaderinc"
+uniform sampler2D detalhe : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform sampler2D ruido : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float riqueza = 2.0;
 uniform bool so_areia = false; // a malha inteira é areia (o quiosque)
@@ -11,10 +13,12 @@ uniform vec3 areia : source_color = vec3(0.953, 0.851, 0.643);
 uniform float beira = -95.4; // z (na cidade) onde o mar encosta na areia
 varying vec2 p;
 varying float eh;
+varying vec4 que;
 
 void vertex() {
 	p = (pra_cidade * vec4(VERTEX, 1.0)).xz;
 	eh = so_areia ? 1.0 : 1.0 - step(0.05, distance(COLOR.rgb, vec3(0.953, 0.851, 0.643)));
+	que = eh > 0.5 ? vec4(0.0) : que_chao(COLOR.rgb);
 	if (!OUTPUT_IS_SRGB) {
 		COLOR.rgb = mix(pow((COLOR.rgb + vec3(0.055)) * (1.0 / 1.055), vec3(2.4)), COLOR.rgb * (1.0 / 12.92), lessThan(COLOR.rgb, vec3(0.04045)));
 	}
@@ -73,6 +77,11 @@ void fragment() {
 			float borda = smoothstep(vem - 0.85, vem - 0.12, d) * agua;
 			c = mix(c, vec3(0.92, 0.96, 0.95), clamp(borda * (0.45 + renda), 0.0, 0.95) + agua * renda * 0.28);
 		}
+	} else {
+		SPECULAR = 0.3;
+		float rug = 0.85;
+		c = chao_da_rua(c, que, p, detalhe, 1.0, -VERTEX.z, rug);
+		ROUGHNESS = rug;
 	}
 	ALBEDO = c;
 }

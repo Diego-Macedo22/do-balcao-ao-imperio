@@ -165,10 +165,11 @@ func _ready() -> void:
 	Eventos.nivel_subiu.connect(_on_nivel)
 	Eventos.fase_mudou.connect(_on_fase)
 	Eventos.marco.connect(_on_marco)
-	Eventos.pedidos_mudaram.connect(_atualizar_tickets)
+	Eventos.pedidos_mudaram.connect(func() -> void: _pedidos_velhos = true)  # refaz uma vez só no próximo quadro
 	Dados.idioma_mudou.connect(_no_idioma)
 	Acesso.mudou.connect(func(k: String):
 		if k in ["texto", "contraste", "cores"]:
+			_esquecer_comandas()
 			_atualizar_tickets())
 	mostrar_controles(true)
 
@@ -177,6 +178,7 @@ func _ready() -> void:
 func _no_idioma() -> void:
 	_dica_teclado.text = Dados.t("hud_teclas")
 	_falta_meta.text = Dados.t("evo_hud_metas")
+	_esquecer_comandas()
 	_atualizar_tickets()
 	if _bt_camera != null:
 		_nome_camera.text = _texto_camera()
@@ -392,8 +394,33 @@ func _em_casa() -> bool:
 
 
 func _process(_delta: float) -> void:
+	if _pedidos_velhos:
+		_atualizar_tickets()
+	var tinha := botao_obra != null and botao_obra.visible
 	if botao_obra != null and loja != null:
 		botao_obra.visible = Jogo.fase in ["fechada", "aberta", "fechando", "balanco"] and loja.modo_obra == null and loja.jogador.moto == null and _acao.visible and not _em_casa()
+	if botao_obra != null and botao_obra.visible != tinha:
+		_rever_topo = 0.0  # os vizinhos dele mudam junto
+	_rever_topo -= _delta
+	if _rever_topo <= 0.0 or not _acao.visible:  # hora, dinheiro, meta e botões: dez vezes por segundo
+		_rever_topo = 0.1
+		_atualizar_topo()
+	_rever_cozinha -= _delta
+	if _rever_cozinha <= 0.0:
+		_rever_cozinha = 0.5
+		_ver_cozinha()
+	_ganho.position = _caixa_xp.global_position - global_position + Vector2(_topo_grade.get_parent().size.x + 24.0, (_caixa_xp.size.y - _ganho.size.y) / 2.0)
+	_mostrar_nivel()
+	_barra_xp.value = lerpf(_barra_xp.value, Jogo.progresso_nivel(), 0.15) if _barra_xp.value <= Jogo.progresso_nivel() \
+		else Jogo.progresso_nivel()
+	_atualizar_acao()
+
+
+var _rever_topo := 0.0
+
+
+func _atualizar_topo() -> void:
+	if botao_obra != null and loja != null:
 		_fase.visible = not _em_casa()
 		if _bt_missoes != null:
 			_bt_missoes.visible = botao_obra.visible and Missoes.ligado()
@@ -410,10 +437,6 @@ func _process(_delta: float) -> void:
 	_meta.text = Dados.t("hud_meta", {"a": int(Jogo.registro.get("atendidos", 0)), "m": Jogo.meta_do_dia()})
 	if Cardapio.tema() != "" and _linha_meta.visible:
 		_meta.text += " · " + Dados.t("hud_tema", {"cozinha": Dados.t("cozinha_" + Cardapio.tema()), "a": int(Jogo.evento_dia.get("tema_servidos", 0)), "m": Cardapio.meta_tema()})
-	_rever_cozinha -= _delta
-	if _rever_cozinha <= 0.0:
-		_rever_cozinha = 0.5
-		_ver_cozinha()
 	for par in _barras_pedidos:
 		var f := PainelReceita.paciencia_de(loja, par[0])
 		par[1].visible = f >= 0.0
@@ -424,15 +447,14 @@ func _process(_delta: float) -> void:
 	if espera != _falta_meta.visible:  # a barra cheia fica dourada, com o recado dentro
 		_falta_meta.visible = espera
 		_barra_xp.add_theme_stylebox_override("fill", _cheio_espera if espera else _cheio)
-	_ganho.position = _caixa_xp.global_position - global_position + Vector2(_topo_grade.get_parent().size.x + 24.0, (_caixa_xp.size.y - _ganho.size.y) / 2.0)
-	_mostrar_nivel()
-	_barra_xp.value = lerpf(_barra_xp.value, Jogo.progresso_nivel(), 0.15) if _barra_xp.value <= Jogo.progresso_nivel() \
-		else Jogo.progresso_nivel()
 	_desempenho.visible = Jogo.mostrar_desempenho
 	if Jogo.mostrar_desempenho:
 		_desempenho.text = Dados.t("hud_desempenho") % [Engine.get_frames_per_second(),
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)]
+
+
+func _atualizar_acao() -> void:
 	var j := loja.jogador
 	var a := j.acao_atual
 	if a == "":
@@ -479,14 +501,42 @@ var _linhas_cozinha: Array = []  # [[cliente, rótulo da situação]]
 var _rever_cozinha := 0.0
 
 
+var _pedidos_velhos := false
+var _comandas := {}  # Pedido -> [assinatura, painel, barra]
+
+
+func _esquecer_comandas() -> void:
+	for c: Array in _comandas.values():
+		if is_instance_valid(c[1]):
+			c[1].queue_free()
+	_comandas.clear()
+
+
 ## Cada pedido é uma comanda: número, nome, a pilha em ícones (o "sem X" com o X vermelho do lado) e a paciência.
+## Montar uma comanda custa caro (dezenas de ícones e textos): quem não mudou fica com a que já tem.
 func _atualizar_tickets() -> void:
+	_pedidos_velhos = false
+	var fica := {}
+	for p: Pedido in loja.tickets.slice(0, MAX_PEDIDOS):
+		var assinatura := "%d|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [p.numero, p.receita, p.drive, p.sem, p.mais, p.fritas, p.pedacos, p.tamanho, p.viagem, p.bebida, p.extra]
+		var c: Array = _comandas.get(p, [])
+		if c.is_empty() or c[0] != assinatura or not is_instance_valid(c[1]):
+			_barras_pedidos.clear()
+			var painel := _comanda(p)
+			c = [assinatura, painel, _barras_pedidos[-1][1]]
+		fica[p] = c
 	for filho in _tickets.get_children():
-		if filho != painel_patio:
+		if filho != painel_patio and not fica.values().any(func(c: Array) -> bool: return c[1] == filho):
 			filho.queue_free()
+	_comandas = fica
 	_barras_pedidos.clear()
-	for p in loja.tickets.slice(0, MAX_PEDIDOS):
-		_tickets.add_child(_comanda(p))
+	for p: Pedido in fica:
+		var painel: Control = fica[p][1]
+		if painel.get_parent() == null:
+			_tickets.add_child(painel)
+		else:
+			_tickets.move_child(painel, -1)
+		_barras_pedidos.append([p, fica[p][2]])
 	if loja.tickets.size() > MAX_PEDIDOS:
 		var mais := Tema.rotulo("+%d" % (loja.tickets.size() - MAX_PEDIDOS), 24, Tema.DESTAQUE)
 		mais.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

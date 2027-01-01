@@ -51,6 +51,8 @@ static func _vestir(m: ArrayMesh) -> void:
 				m.surface_set_material(s, Visuais._material_paleta_unico())
 			"vidro":
 				m.surface_set_material(s, Visuais.vidro_de(o[1], o[2]))
+			"casca":
+				m.surface_set_material(s, Casca.por(o[1], o[2], o[3], 0.0, o[4]))
 	if not m.has_meta("leve"):
 		return
 	var leve := m.get_meta("leve") as ArrayMesh
@@ -67,10 +69,12 @@ static func despir(m: ArrayMesh, pontos: Array, leve: ArrayMesh) -> ArrayMesh:
 	for s in m.get_surface_count():
 		var mat := m.surface_get_material(s)
 		var chave: Variant = Visuais._materiais.find_key(mat)
-		if mat == Visuais._material_paleta:
+		if Materia.e_paleta(mat):
 			comuns.append(["paleta"])
 		elif chave is String and (chave as String).begins_with("vidro:"):
-			comuns.append(["vidro", (chave as String).trim_prefix("vidro:"), (mat as StandardMaterial3D).albedo_color])
+			comuns.append(["vidro", (chave as String).trim_prefix("vidro:"), (mat as ShaderMaterial).get_shader_parameter("cor")])
+		elif Casca.original.has(mat):
+			comuns.append(["casca"] + Casca.original[mat])
 		else:
 			comuns.append([])
 	if leve != null:

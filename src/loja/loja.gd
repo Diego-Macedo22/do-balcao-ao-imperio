@@ -92,7 +92,7 @@ var hud: Hud
 var _tela_aberta: Control = null
 var teto: Node3D
 var dia_zero: DiaZero  # só no Dia 0 (loja abandonada pra limpar e mobiliar)
-const ENERGIA_LAMPADA := 0.62  # à noite sobe, ao meio-dia quase some (Ceu.lampadas)
+const ENERGIA_LAMPADA := 0.85  # à noite sobe, ao meio-dia quase some (Ceu.lampadas)
 var _luzes_teto: Array = []  # [OmniLight3D, MeshInstance3D da lâmpada]
 var _pocas: PocasDeLuz  # o claro das lâmpadas nos perfis sem luz de verdade
 var tutorial: Tutorial  # só na primeira partida
@@ -373,6 +373,9 @@ func _montar_ambiente() -> void:
 	ceu.montar(sol, env)
 	ceu.area_dentro = area_coberta()
 	ceu.definir_hora(hora_atual())
+	var ar := Ar.new()
+	ar.praia = Jogo.ramo == "quiosque"
+	add_child(ar)
 
 
 func _montar_loja() -> void:
@@ -700,7 +703,7 @@ func _montar_teto() -> void:
 	for p in [Vector3(-q, 0, 3.8), Vector3(q, 0, 3.8), Vector3(0, 0, 0.2), Vector3(-q, 0, -3.0), Vector3(q, 0, -3.0)]:
 		var lum := Node3D.new()
 		lum.name = "Luminaria"
-		var v := Visuais.modelo("loja", "luminaria_teto", Jogo.ramo, Vector3(0.5, 0.08, 0.5), {"forma": "cilindro", "cor": Color("#FFF6D8")})
+		var v := Visuais.modelo("loja", "luminaria_teto", "roupas" if Jogo.ramo in ["salao", "correios"] else Jogo.ramo, Vector3(0.5, 0.08, 0.5), {"forma": "cilindro", "cor": Color("#FFF6D8")})
 		var pendente := v.name != "Placeholder"
 		v.position.y = -0.72 if pendente else -0.08  # a da Marin é pendente: o fio sobe até o forro
 		lum.add_child(v)
@@ -717,7 +720,8 @@ func _montar_teto() -> void:
 		luz.omni_range = 6.5
 		luz.light_energy = ENERGIA_LAMPADA * (ceu.lampadas if ceu != null else 1.0)
 		luz.omni_attenuation = 1.3
-		luz.light_color = Color("#FFD29A")
+		luz.light_color = Forro.cor_da_lampada(Jogo.ramo)
+		luz.light_specular = 1.0  # o piso encerado devolve a lâmpada
 		lum.add_child(luz)
 		_luzes_teto.append([luz, mi])
 		teto.add_child(lum)
@@ -727,11 +731,11 @@ func _montar_teto() -> void:
 	_pocas = PocasDeLuz.new()
 	teto.add_child(_pocas)
 	_pocas.montar(bulbos, 2.95)
+	_pocas.definir_cor(Forro.cor_da_lampada(Jogo.ramo))
 	_pocas.definir_forca(ceu.lampadas if ceu != null else 1.0)
 	_pocas.acender(_luzes_acesas)
 
 
-## Forro de placas 1 × 1 m (modelo `forro` da Marin) num MultiMesh: 144 placas, 1 draw call.
 # --- 2º andar (pedido do Diego, 20/12) -------------------------------------------------
 ## Liberado pela missão "Laje" da Dona Neide: o teto vira chão (laje andável a ALTURA_ANDAR), com
 ## guarda-corpo na beirada e o vão aberto em cima de cada escada. Cliente e equipe sobem de escada ou de elevador
@@ -891,33 +895,8 @@ func refazer_teto() -> void:
 
 
 func _montar_forro(area: Rect2) -> void:
-	var v := Visuais.modelo("loja", "forro", Jogo.ramo, Vector3(1, 0.05, 1), {"cor": Color("#F3EBDD")})
-	var mi := v.find_child("*", true, false) as MeshInstance3D
-	if mi == null:
-		return
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = mi.mesh
-	var nx := int(area.size.x)
-	var nz := int(area.size.y)
-	var vao := _celulas_vao()  # o vão da escada fica aberto
-	var celulas: Array[Vector3] = []
-	for i in nx:
-		for k in nz:
-			if not vao.has(Vector2i(i, k)):
-				celulas.append(Vector3(area.position.x + 0.5 + i, 0, area.position.y + 0.5 + k))
-	mm.instance_count = celulas.size()
-	var off := mi.position.y
-	for n in celulas.size():
-		mm.set_instance_transform(n, Transform3D(Basis(), celulas[n] + Vector3(0, 2.95 + off, 0)))
-	var mmi := MultiMeshInstance3D.new()
-	mmi.name = "Forro"
-	mmi.multimesh = mm
-	if mi.material_override != null:
-		mmi.material_override = mi.material_override
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED  # forro também barra o sol
-	teto.add_child(mmi)
-	v.free()
+	Casca.sala(area)
+	teto.add_child(Forro.montar(area, _celulas_vao(), Jogo.ramo))  # o vão da escada fica aberto
 
 
 func _atualizar_teto() -> void:

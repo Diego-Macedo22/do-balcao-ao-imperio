@@ -1,6 +1,6 @@
 # Progresso: Simulator Universe
 
-Última atualização: 31/12/2026, versão 0.18.0 ("Major Update 1": estações de serviço, salão de beleza, Correios com esteiras, quiosque completo, Seu Bigode de volta, areia, mar, desempenho e carregamento). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
+Última atualização: 01/01/2027, versão 0.19.0 ("Visual e desempenho": biblioteca de matéria, teto e luz por negócio, rua, movimento com peso, menos CPU). Antes dela, 0.18.0 ("Major Update 1": estações de serviço, salão de beleza, Correios com esteiras, quiosque completo, Seu Bigode de volta, areia, mar, desempenho e carregamento). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
 
 Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Só o primeiro dia foi visto num celular de verdade, na 0.10.1 (ver "Problemas conhecidos").
 
@@ -26,6 +26,27 @@ Menu → **Demo & Testes** → escolha o negócio (ou "Rede completa"). Dentro d
 | Começo da carreira | Menu → Novo jogo |
 
 O Demo & Testes grava em `user://laboratorio.json`, nunca no arquivo da carreira. Os comandos do Mod Menu conferem `Laboratorio.ativo()` na hora de executar, não só na hora de mostrar o botão.
+
+## Visual e desempenho (0.19.0)
+
+Pedido do Diego de 01/01. Só qualidade do que existe: nenhum negócio nem mecânica nova. **Não foi visto num iPhone nem Android de verdade.**
+
+| Frente | Estado | O que entrou | Onde |
+|---|---|---|---|
+| Gargalos | feito | menos CPU por quadro e menos engasgo ao chegar pedido | `DESEMPENHO.md` |
+| Identidade | feito | teto, roda-teto, lâmpada e enfeite próprios de cada negócio | `src/loja/forro.gd` |
+| Materiais | feito | biblioteca de matéria em móvel, piso, parede, vidro, rua, árvore e palha | `src/core/materia.gd` |
+| Luz e sombra | feito | canto escuro pela planta, SSAO, piso que devolve a lâmpada, mais contraste dentro | `src/loja/casca.gdshader` |
+| LOD, HLOD, culling | revisto | já existia e está bom; nada a trocar | `src/loja/cidade.gd` |
+| Movimento | parcial | jogador e freguês com peso, vento nas árvores; a moto, os bichos e as portas ficaram como estavam | `jogador.gd`, `folhagem.gdshader` |
+| Modelos | parcial | tetos e enfeites novos; os móveis ganharam matéria, não malha nova | — |
+| Atmosfera | parcial | folhas na cidade e areia na praia, Alta e Máxima | `src/loja/ar.gd` |
+
+Falta: FPS no iPhone do Diego; parede dos prédios vistos de perto (a textura do atlas é pequena e borra); malhas novas pros móveis mais simples.
+
+Conferido: bateria 2457/2457, Dia 0 nas três câmeras 74/74, as outras 55 suítes sem falha, e a versão exportada aberta no Chromium (WebGL 2, loja geek, Alta). O APK foi assinado e conferido, mas **não foi instalado em aparelho nenhum**.
+
+Provas que **já oscilavam na 0.18.0** e seguem oscilando: `teste_primeiro_dia` (o robô não fecha o dia 1 a tempo) e, às vezes, `teste_patio` e `teste_conversas` (sorteio).
 
 ## Major Update 1 (0.18.0)
 

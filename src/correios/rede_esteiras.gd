@@ -928,7 +928,7 @@ static func _partes_da_caixa(tam: String, so_selo: bool, cor := Correio.PAPELAO)
 	return junta
 
 
-static func _mat_cor() -> StandardMaterial3D:
+static func _mat_cor() -> Material:
 	return Visuais._material_paleta_unico()
 
 

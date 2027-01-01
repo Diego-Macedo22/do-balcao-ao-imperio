@@ -37,7 +37,30 @@ Um material por **componente**, chamado `<id>_<componente>`. O sufixo diz o que 
 - **Madeira não é só cor:** cada acabamento tem desenho de veio próprio (fino, médio, largo, com nós, espinha), tom, contraste e brilho.
 - `vidro*` continua sendo vidro.
 
+### Biblioteca de matéria (0.19.0)
+Uma textura só (`detalhe.png`, gerada por `fontes_dados/materia.py`) e uma função (`materia.gdshaderinc`) fazem cor lisa parecer coisa:
+madeira, metal escovado, tecido, pedra, folha, palha e tinta. Quem decide é o **nome do material** (`Materia.de`), com a cor como desempate.
+- A matéria varia em volta da cor do modelo; **nunca troca a cor**. Madeira pintada de claro mostra menos veio que a envernizada.
+- Comida, pele, papel e tela são `LISA`: não recebem grão.
+- O uso aparece no brilho: onde se pisa o piso fica mais claro e liso; o tampo não brilha igual na peça toda.
+- Piso e parede: `Casca`. Móvel: `MalhaLeve`. Peça de cor lisa: `Materia.paleta()`. Vidro: `Materia.vidro`. Rua: `chao.gdshaderinc`. Copa de árvore: `folhagem.gdshader`.
+
 ## 3. Cor
+### Cada negócio, uma casa do mesmo bairro
+A mesma matéria e a mesma luz juntam; **teto, lâmpada e roda-teto** separam (`src/loja/forro.gd`, tabela `ESTILO`). O teto era a maior superfície
+vazia da tela e igual em todos.
+
+| negócio | teto | roda-teto | lâmpada | enfeite |
+|---|---|---|---|---|
+| Restaurante | tábua creme e viga de madeira | madeira | âmbar `#FFCB8A` | varal de luzes |
+| Tecnologia | placa grafite, fio ciano | grafite | fria `#DCEBFF` | — |
+| Esportes | placa marinho, viga branca | laranja | neutra `#FFF0D8` | bandeirinhas |
+| Geek | ripado de madeira no roxo, fio lilás | roxo | quente `#FFD2A8` | bandeirinhas |
+| Roupas | caixotão marfim | ouro | champanhe `#FFDDB4` | — |
+| Salão | caixotão rosé | sálvia | pêssego `#FFD9BE` | varal de luzes |
+| Correios | tábua palha e viga mel | turquesa | `#FFE6BC` | bandeirinhas |
+| Quiosque | sapê com palha de verdade | — | — | areia no vento |
+
 Matiz-base na madeira/mel (~32°). Complementar dividida: **sálvia** (~150°) e **azul-petróleo** (~195°) esfriam; **tomate** (~12°) e **mostarda** (~42°) chamam.
 Proporção 60/30/10: 60% neutros claros, 30% madeira e sálvia, 10% tomate/mostarda. O defeito antigo era tudo no mesmo bege e na mesma luminosidade: **parede, piso e móvel precisam de valores diferentes** (parede clara, piso médio, móvel com contraste).
 
@@ -59,6 +82,8 @@ Regra de interação: tomate = "faça isto"; mostarda = "ganhou/atenção"; sál
 
 ## 4. Luz
 - Dia: sol quente com sombra de verdade e ambiente levemente frio vindo do céu (é o contraste quente/frio que dá volume). Fim de tarde dourado. Noite azulada lá fora e lâmpadas quentes dentro.
+- **Canto escuro é o que dá volume:** parede, forro e rodapé escurecem onde se encontram (`casca.gdshader`, pela planta da loja).
+- Dentro, a lâmpada manda e o ambiente só preenche; piso encerado devolve a lâmpada.
 - Nunca branco estourado, nunca cinza-bege chapado. Noite legível.
 
 ## 5. Ícones
@@ -77,3 +102,9 @@ Render do próprio modelo 3D do jogo, mesma câmera (3/4, 35° de cima), mesma l
 - **Reação** depois da primeira mordida: nota 4 ou mais aprova, de 2,5 a 4 estranha, menos de 2,5 reprova.
 - **Espera** muda com a paciência e nunca repete o mesmo gesto em seguida.
 - Mão nunca passa por dentro do tampo nem do rosto. Conferir sempre de frente e de lado: `res://tests/prints_comendo.tscn` (aceita cliente, nota, prato, mesa e cadeira).
+
+## 8. Peso e movimento (0.19.0)
+- O jogador arranca em ~0,15 s e freia mais rápido que arranca: peso sem perder a resposta.
+- A vista sobe e desce um tiquinho por passo e deita de leve andando de lado; a mão chega um instante depois do olhar. Tudo por `h_offset`/`v_offset`: **a mira não mexe.** "Menos movimento" desliga tudo.
+- Freguês arranca aos poucos. Não freia na chegada: ao lado da cadeira isso empurrava o jogador.
+- Vento: a copa balança, o tronco não; cada árvore no seu tempo.

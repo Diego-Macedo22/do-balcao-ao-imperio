@@ -52,5 +52,9 @@ func definir_forca(f: float) -> void:
 	_mat.set_shader_parameter("forca", f)
 
 
+func definir_cor(c: Color) -> void:
+	_mat.set_shader_parameter("cor", c)
+
+
 func _mostrar() -> void:
 	visible = acesa and not Graficos.tem_lampadas()

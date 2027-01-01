@@ -51,7 +51,7 @@ var _celulas: Array[GeometryInstance3D] = []  # leve por célula
 var _pedacos: Array[GeometryInstance3D] = []  # leve por pedaço
 var _lojas: Array = []  # [inteira, média, raio] das lojas sempre carregadas
 var _contatos: Array[GeometryInstance3D] = []  # sombra no pé das paredes, por pedaço
-var _mat_chao: StandardMaterial3D
+var _mat_chao: ShaderMaterial
 var _portal := PortalCidade.new()
 var mobiliario := MobiliarioCidade.new()  # placas de rua, floreiras, lixeiras e hidrantes
 var _teto_do_vao: Node = null  # o teto muda quando a escada muda: hora de refazer os vãos
@@ -301,13 +301,17 @@ func _montar_chao(chao: Node3D, niveis: Resource) -> void:
 		_portal.abrir(global_transform * m.get_aabb(), [mi])
 
 
-func _material_do_chao() -> StandardMaterial3D:
+func _material_do_chao() -> ShaderMaterial:
 	if _mat_chao == null:
-		_mat_chao = StandardMaterial3D.new()
-		_mat_chao.vertex_color_use_as_albedo = true
-		_mat_chao.vertex_color_is_srgb = true
-		_mat_chao.roughness = 0.85
-		_mat_chao.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_mat_chao = ShaderMaterial.new()
+		_mat_chao.shader = load("res://src/loja/chao.gdshader")
+		_mat_chao.set_shader_parameter("detalhe", load(Materia.DETALHE))
+		var ajustar := func(_q := "") -> void: _mat_chao.set_shader_parameter("quanto", float(Materia.nivel() > 0))
+		ajustar.call()
+		Graficos.mudou.connect(ajustar)
+		tree_exited.connect(func() -> void:
+			if is_queued_for_deletion() and Graficos.mudou.is_connected(ajustar):
+				Graficos.mudou.disconnect(ajustar))
 	return _mat_chao
 
 
@@ -411,6 +415,7 @@ func _tirar_chao_provisorio() -> void:
 		plano.position.y = FUNDO
 	for r in loja.rua:
 		(r as CollisionObject3D).collision_layer &= ~1
+	(loja.rua[0] as Node3D).visible = false  # o asfalto da cidade passa ali: o da loja era uma faixa de outra cor por cima
 
 
 static var _medidas: Dictionary = {}  # COLISORES lido, uma vez por jogo
@@ -614,6 +619,8 @@ func _montar_pedacos(dados: Dictionary, leves: Dictionary, contatos: Dictionary)
 					miudeza(mmi, mmi.multimesh.mesh.surface_get_material(0), mmi.multimesh.mesh.get_aabb().size.length())
 					continue
 				mmi.custom_aabb = caixas[k]
+				if str(tipo) in FOLHAGEM:
+					mmi.material_override = _material_da_folhagem(mmi.multimesh.mesh.surface_get_material(0))
 				no_pedaco.add_child(mmi)
 				_inteiras.append(mmi)
 				nos.append(mmi)
@@ -622,6 +629,23 @@ func _montar_pedacos(dados: Dictionary, leves: Dictionary, contatos: Dictionary)
 					mmi.visibility_parent = mmi.get_path_to(leve)
 			_portal.abrir(global_transform * (caixas[k] as AABB), nos)
 		_portal.fechar(no_portal)
+
+
+const FOLHAGEM := ["arvore", "palmeira"]
+static var _folhagens := {}
+
+
+static func _material_da_folhagem(m: Material) -> Material:
+	if Materia.nivel() == 0 or not m is BaseMaterial3D or (m as BaseMaterial3D).albedo_texture == null:
+		return m
+	if not _folhagens.has(m):
+		var s := ShaderMaterial.new()
+		s.shader = load("res://src/loja/folhagem.gdshader")
+		s.set_shader_parameter("atlas", (m as BaseMaterial3D).albedo_texture)
+		s.set_shader_parameter("detalhe", load(Materia.DETALHE))
+		s.set_shader_parameter("vento", 0.0 if Acesso.calma else 1.0)
+		_folhagens[m] = s
+	return _folhagens[m]
 
 
 func _leve(nome: String, malha: Mesh, mat: Material, caixa: AABB) -> MeshInstance3D:

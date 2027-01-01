@@ -32,6 +32,53 @@ materiais diferentes).
 O que sobra na abertura é quase tudo **compilar shader** (uns 10 dos 12 s do quiosque aqui). O navegador não deixa guardar o
 resultado, e a placa de verdade do iPhone compila bem mais rápido que esta por software.
 
+## 0.19.0: matéria, luz e CPU (01/01/2027)
+
+Medido aqui, com placa de vídeo por software e um núcleo por processo, sempre a 0.18.0 e a 0.19.0 lado a lado. **Nada disto foi
+medido num iPhone.** O tempo por quadro com placa por software só serve pra comparar uma versão com a outra.
+
+**CPU por quadro** (`tests/medir_engasgos.tscn`, 2399 quadros, loja cheia, perfil Máxima; 4 rodadas de cada versão, intercaladas, com
+o código final; média das 4, e o pior quadro é a mediana):
+
+| Cena | | Média | p95 | p99 | Pior quadro |
+|---|---|---|---|---|---|
+| Lanchonete | antes | 2,36 ms | 2,76 | 3,81 | 18,9 |
+| | depois | **2,17 ms (−8 %)** | 2,55 | 3,42 | 9,8 (uma das 4 deu 24,8) |
+| Quiosque | antes | 2,41 ms | 2,98 | 3,62 | 14,2 |
+| | depois | **1,92 ms (−21 %)** | 2,55 | 3,07 | 11,6 |
+
+Uma rodada só engana: a mesma versão varia uns 10 % de uma pra outra. Meça sempre em pares.
+
+**Desenho, perfis de celular** (`tests/comparar.tscn`, ms com placa por software):
+
+| Cena | Perfil | Antes | Depois | Triângulos |
+|---|---|---|---|---|
+| Quiosque, deck | Alta | 2081 | 2140 (+3 %) | 359 mil → 353 mil |
+| | Média | 1719 | 1740 (+1 %) | 315 mil → 313 mil |
+| Lanchonete, salão | Alta | 2245 | 2061 (−8 %) | 359 mil → 310 mil |
+| | Média | 1783 | 1647 (−8 %) | 303 mil → 277 mil |
+| Cidade, fachada | Alta | 2315 | 2233 (−4 %) | 357 mil → 332 mil |
+| | Média | 1822 | 1767 (−3 %) | 306 mil → 274 mil |
+
+Os fregueses de cada foto não são os mesmos: diferença de poucos por cento é ruído. A leitura é: **muito mais matéria e luz pelo
+mesmo preço de desenho, e menos CPU.** Memória de vídeo: 3 a 5 MB a mais (uma textura de detalhe).
+
+O que engasgava ou pesava, e o que mudou:
+
+| Causa | Mudança |
+|---|---|
+| o trilho da cozinha e as comandas do HUD eram refeitos inteiros a cada pedido | só a comanda que mudou; no máximo um ticket novo por quadro |
+| ícones lidos do disco na hora do primeiro pedido | o `Aquecedor` também lê ingrediente cru, bebida, tamanho e utilitário |
+| textos do topo do HUD refeitos 60× por segundo | 10× por segundo |
+| funcionário parado procurando serviço em todo quadro | 10× por segundo; com fila, quem atende continua olhando sempre |
+| expressão e respiração de freguês longe ou atrás da câmera | `Olho.ritmo`: 1, 2 ou 4 quadros, sem perder tempo de animação |
+
+**Regras novas**
+- Sombra de canto da loja é conta no shader (`casca.gdshader`), não leitura da tela: existe até na Baixa e não treme.
+- SSAO no celular só na Máxima, e no nível mais leve.
+- Material de cor lisa usa a paleta única (`Materia.paleta()`); não crie `StandardMaterial3D` por móvel.
+- Vida da cidade que os testes medem passo a passo (trânsito, pátio) não pode andar em passos maiores perto do jogador.
+
 ## As quatro qualidades no celular
 
 | | Baixa | Média | Alta | Máxima |
@@ -43,6 +90,10 @@ resultado, e a placa de verdade do iPhone compila bem mais rápido que esta por 
 | Brilho em volta das luzes | não | não | sim | sim |
 | Areia | cor lisa | manchas, grão e beira molhada | mais ondinhas do vento e pegadas | igual à Alta |
 | Mar | cor e espuma | reflexo e marolas | malha que ondula | luz dançando no raso |
+| Matéria (veio, grão, uso) | cor e brilho | sim | sim | sim, com relevo e tecido aveludado |
+| Sombra de canto | na planta da loja | na planta | na planta | na planta e SSAO leve |
+| Chão da rua | cores novas, liso | asfalto, placas e grama | igual | igual |
+| Folhas e areia no vento | não | não | sim | mais |
 | FPS alvo | 30 | 60 | 60 | 60 |
 
 Quando o quadro não cabe no tempo, o `DetalheAdaptativo` baixa **primeiro a resolução do 3D** (até `res_minima`) e só depois
@@ -62,6 +113,7 @@ transparência nem leitura da tela, que é o que custa caro no celular. O horizo
 
 ## Como medir
 
+- `tests/comparar.tscn` (mesma câmera, mesma hora, qualquer perfil: foto e contas) e `tests/medir_engasgos.tscn` (CPU quadro a quadro; `quem` diz qual script pesou).
 - `tests/medir_quadro.tscn`, `medir_tremor.tscn` (pixels que piscam), `medir_carga.tscn`, `medir_vida.tscn`.
 - `tests/medir_web.tscn`: exportada como cena principal, mede dentro do navegador.
 - No iPhone: Opções → Gráficos em cada qualidade, parado no deck do quiosque e olhando pro mar, com o FPS ligado.

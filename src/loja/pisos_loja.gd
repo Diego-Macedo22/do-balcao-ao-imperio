@@ -164,18 +164,11 @@ static func amostra(id: String) -> Texture2D:
 	return load(PASTA % id) if ResourceLoader.exists(PASTA % id) else null
 
 
-static func material(id: String) -> StandardMaterial3D:
+static func material(id: String) -> ShaderMaterial:
 	if not _materiais.has(id):
 		var d: Dictionary = lista().get(id, {})
-		var m := StandardMaterial3D.new()
-		m.resource_name = "piso_" + id
-		m.albedo_texture = amostra(id)
-		m.roughness = float(d.get("aspereza", 0.75))
-		m.uv1_triplanar = true  # a estampa segue o mundo: um quadradinho emenda no outro
-		m.uv1_world_triplanar = true
-		m.uv1_scale = Vector3.ONE / float(d.get("m", 1.0))
-		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-		_materiais[id] = m
+		# a estampa segue o mundo: um quadradinho emenda no outro
+		_materiais[id] = Casca.por(amostra(id), Color.WHITE, float(d.get("aspereza", 0.75)), float(d.get("m", 1.0)), "piso_" + id)
 	return _materiais[id]
 
 

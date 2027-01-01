@@ -48,6 +48,7 @@ static func criar(p_loja: Node, largura: float, p_filtro := Callable()) -> Trilh
 
 
 func _ready() -> void:
+	set_process(false)
 	Eventos.pedidos_mudaram.connect(atualizar)
 	atualizar()
 
@@ -61,26 +62,62 @@ func pedidos() -> Array:
 	return lista.slice(0, MAX)
 
 
+static var _papel: StandardMaterial3D  # o mesmo papel em todo trilho
+static var _vez := -1  # quadro em que alguém já montou uma comanda: uma por quadro na loja inteira
+
+var _feitos := {}  # chave do pedido -> Node3D que já está no trilho
+
+
+## Cada comanda são uns dez nós e um texto: refazer todas, em todas as bancadas, a cada pedido era o maior engasgo do jogo.
+## Agora quem já está pendurado só escorrega pro lugar novo, e as novas são montadas uma por quadro.
 func atualizar() -> void:
 	var lista := pedidos()
-	var chave := Dados.idioma + ",".join(lista.map(func(p): return "%d:%s" % [p.numero, p.receita]))
-	if chave == _desenhado:
+	var chaves := lista.map(func(p): return "%s%d:%s" % [Dados.idioma, p.numero, p.receita])
+	var chave := ",".join(chaves)
+	if chave == _desenhado and _feitos.size() == lista.size():
 		return
 	_desenhado = chave
-	for f in get_children():
-		if str(f.name).begins_with("Ticket"):
-			f.queue_free()
-	var x0 := -PASSO if com_modelo else -float(lista.size() - 1) * PASSO / 2.0
+	for c: String in _feitos.keys():
+		if not chaves.has(c):
+			(_feitos[c] as Node3D).queue_free()
+			_feitos.erase(c)
+	set_process(false)
 	for k in lista.size():
-		var tk := _ticket(lista[k])
-		tk.name = "Ticket%d" % k
-		tk.position = Vector3(x0 + k * PASSO, -0.012, 0.022)
-		tk.rotation.x = -0.6  # inclinado pra trás: lê de pé e de cima
-		add_child(tk)
-		# entra balançando, preso no trilho
-		tk.rotation.z = 0.25
-		var tw := tk.create_tween()
-		tw.tween_property(tk, "rotation:z", 0.0, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		var novo := not _feitos.has(chaves[k])
+		if novo:
+			if _vez == Engine.get_process_frames():
+				set_process(true)  # fica pro próximo quadro
+				return
+			_vez = Engine.get_process_frames()
+			_feitos[chaves[k]] = _ticket(lista[k])
+		var tk: Node3D = _feitos[chaves[k]]
+		var x := (-PASSO if com_modelo else -float(lista.size() - 1) * PASSO / 2.0) + k * PASSO
+		if novo:
+			tk.name = "Ticket%d" % k
+			tk.position = Vector3(x, -0.012, 0.022)
+			tk.rotation.x = -0.6  # inclinado pra trás: lê de pé e de cima
+			add_child(tk)
+			# entra balançando, preso no trilho
+			tk.rotation.z = 0.25
+			tk.create_tween().tween_property(tk, "rotation:z", 0.0, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		elif not is_equal_approx(tk.position.x, x):
+			tk.create_tween().tween_property(tk, "position:x", x, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+func _process(_delta: float) -> void:
+	atualizar()
+
+
+static func _material_papel() -> StandardMaterial3D:
+	if _papel == null:
+		_papel = Visuais.material(Color("#FFF8E6")).duplicate() as StandardMaterial3D  # o do cache é compartilhado
+		_papel.cull_mode = BaseMaterial3D.CULL_DISABLED
+		if ResourceLoader.exists("res://assets/ui/comanda_papel.png"):  # papel serrilhado da Marin
+			_papel.albedo_color = Color.WHITE
+			_papel.albedo_texture = load("res://assets/ui/comanda_papel.png")
+			_papel.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			_papel.alpha_scissor_threshold = 0.5
+	return _papel
 
 
 func _ticket(p: Pedido) -> Node3D:
@@ -90,14 +127,7 @@ func _ticket(p: Pedido) -> Node3D:
 	q.size = PAPEL
 	papel.mesh = q
 	papel.position.y = -PAPEL.y / 2.0
-	var mat := Visuais.material(Color("#FFF8E6")).duplicate() as StandardMaterial3D  # o do cache é compartilhado
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	if ResourceLoader.exists("res://assets/ui/comanda_papel.png"):  # papel serrilhado da Marin
-		mat.albedo_color = Color.WHITE
-		mat.albedo_texture = load("res://assets/ui/comanda_papel.png")
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		mat.alpha_scissor_threshold = 0.5
-	papel.material_override = mat
+	papel.material_override = _material_papel()
 	raiz.add_child(papel)
 	var prendedor := MeshInstance3D.new()
 	var pm := BoxMesh.new()

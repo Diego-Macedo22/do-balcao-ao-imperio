@@ -12,6 +12,8 @@ extends Node
 ## - a cidade: até onde ela vem inteira ("cidade_detalhe"), casa por casa ("cidade_perto") e a miudeza
 ##   (placa, banco, floreira: "cidade_miudo" metros de distância por metro de tamanho);
 ## - nitidez da textura vista de lado (anisotropia);
+## - matéria ("materia": 0 cor lisa com brilho e metal, 1 veio/grão/uso, 2 relevo e tecido aveludado: materia.gdshaderinc);
+## - sombra de canto ("ssao": 0 não tem, 1 a 3 quantas amostras): vai na mesma passada do brilho e das cores, que já existia;
 ## - física a 30 Hz no desempenho (metade do trabalho da CPU).
 ## Luzes, sombras e partículas são ajustadas sozinhas quando entram na árvore (node_added),
 ## então ninguém precisa lembrar de chamar nada ao criar um nó novo.
@@ -34,24 +36,28 @@ const PERFIS := {
 		"sombra": true, "sombra_atlas": 4096, "sombra_alcance": 24.0,
 		"luzes": true, "brilho": true, "particulas": 1.0, "lod": 0.35, "ladrilho": 0.006, "ambiente": 1.0,
 		"cidade_perto": 520.0, "cidade_detalhe": 320.0, "cidade_miudo": 85.0, "anisotropia": Viewport.ANISOTROPY_16X, "adapta": [0.45, 1.25],
+		"materia": 2, "ssao": 3,
 	},
 	"ultra": {
 		"escala_3d": 1.0, "msaa": Viewport.MSAA_4X, "fps": 60, "fisica": 60,
 		"sombra": true, "sombra_atlas": 4096, "sombra_alcance": 18.0,
 		"luzes": true, "brilho": true, "particulas": 1.0, "lod": 0.5, "ladrilho": 0.008, "ambiente": 1.0,
 		"cidade_perto": 420.0, "cidade_detalhe": 220.0, "cidade_miudo": 60.0, "anisotropia": Viewport.ANISOTROPY_8X, "adapta": [0.5, 1.2],
+		"materia": 2, "ssao": 2,
 	},
 	"normal": {
 		"escala_3d": 0.9, "msaa": Viewport.MSAA_2X, "fps": 60, "fisica": 60,
 		"sombra": true, "sombra_atlas": 2048, "sombra_alcance": 12.0,
 		"luzes": false, "brilho": true, "particulas": 0.6, "lod": 1.0, "ladrilho": 0.016, "ambiente": 1.3,
 		"cidade_perto": 340.0, "cidade_detalhe": 160.0, "cidade_miudo": 40.0, "anisotropia": Viewport.ANISOTROPY_4X, "adapta": [0.55, 1.15],
+		"materia": 1, "ssao": 1,
 	},
 	"desempenho": {
 		"escala_3d": 0.75, "msaa": Viewport.MSAA_DISABLED, "fps": 30, "fisica": 30,
 		"sombra": false, "sombra_atlas": 1024, "sombra_alcance": 8.0,
 		"luzes": false, "brilho": false, "particulas": 0.35, "lod": 2.0, "ladrilho": 0.032, "ambiente": 1.3,
 		"cidade_perto": 260.0, "cidade_detalhe": 110.0, "cidade_miudo": 24.0, "anisotropia": Viewport.ANISOTROPY_DISABLED, "adapta": [0.6, 1.0],
+		"materia": 0, "ssao": 0,
 	},
 }
 
@@ -61,11 +67,11 @@ const PERFIS := {
 ## MSAA 8× não existe no WebGL do iPhone (o motor pedia, o Safari dava 4× e cobrava caro).
 const CELULAR := {
 	"maxima": {"mpx": 2.6, "msaa": Viewport.MSAA_4X, "sombra_atlas": 4096, "sombra_filtro": 3, "sombra_alcance": 22.0, "res_minima": 0.6,
-		"cidade_perto": 420.0, "cidade_detalhe": 200.0, "cidade_miudo": 60.0, "lod": 0.7, "anisotropia": Viewport.ANISOTROPY_8X},
+		"cidade_perto": 420.0, "cidade_detalhe": 200.0, "cidade_miudo": 60.0, "lod": 0.7, "anisotropia": Viewport.ANISOTROPY_8X, "ssao": 1},
 	"ultra": {"mpx": 2.0, "msaa": Viewport.MSAA_2X, "sombra_atlas": 2048, "sombra_filtro": 2, "sombra_alcance": 16.0, "res_minima": 0.6,
-		"cidade_perto": 360.0, "cidade_detalhe": 160.0, "cidade_miudo": 45.0, "lod": 1.0, "anisotropia": Viewport.ANISOTROPY_4X},
+		"cidade_perto": 360.0, "cidade_detalhe": 160.0, "cidade_miudo": 45.0, "lod": 1.0, "anisotropia": Viewport.ANISOTROPY_4X, "ssao": 0, "materia": 1},
 	"normal": {"mpx": 1.5, "msaa": Viewport.MSAA_2X, "sombra_atlas": 2048, "sombra_filtro": 1, "sombra_alcance": 12.0, "res_minima": 0.65,
-		"brilho": false, "cidade_perto": 300.0, "cidade_detalhe": 130.0, "cidade_miudo": 32.0, "lod": 1.5, "anisotropia": Viewport.ANISOTROPY_2X},
+		"brilho": false, "cidade_perto": 300.0, "cidade_detalhe": 130.0, "cidade_miudo": 32.0, "lod": 1.5, "anisotropia": Viewport.ANISOTROPY_2X, "ssao": 0},
 	"desempenho": {"mpx": 1.0, "res_minima": 0.7},
 }
 
@@ -217,6 +223,17 @@ func tem_lampadas() -> bool:
 	return bool(perfil()["luzes"])
 
 
+## Sombra de canto no ambiente (onde o móvel encosta no chão, quina de parede, embaixo da prateleira).
+func por_ssao(env: Environment) -> void:
+	var n := int(perfil()["ssao"])
+	env.ssao_enabled = n > 0 and DisplayServer.get_name() != "headless"
+	if n > 0:
+		env.ssao_radius = 1.3
+		env.ssao_intensity = 2.0
+		RenderingServer.environment_set_ssao_quality([RenderingServer.ENV_SSAO_QUALITY_VERY_LOW, RenderingServer.ENV_SSAO_QUALITY_LOW,
+			RenderingServer.ENV_SSAO_QUALITY_MEDIUM][n - 1], false, 0.5, 2, 50.0, 300.0)
+
+
 func tem_brilho() -> bool:
 	return bool(perfil()["brilho"])
 
@@ -243,6 +260,7 @@ func _aplicar_global() -> void:
 	vp.msaa_3d = p["msaa"]
 	vp.anisotropic_filtering_level = p["anisotropia"]
 	vp.mesh_lod_threshold = float(p["lod"])
+	Materia.ajustar()
 	_por_ritmo()
 	var tela := DisplayServer.screen_get_refresh_rate()  # -1 quando o sistema não conta
 	detalhe.comecar(p["adapta"][0], p["adapta"][1], minf(float(p["fps"]), tela) if tela > 20.0 else float(p["fps"]), float(p.get("res_minima", 0.8)))

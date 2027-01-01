@@ -102,7 +102,16 @@ func _process(delta: float) -> void:
 		_tempo = 15.0
 		Eventos.avisar(Dados.t("aviso_funcionario_dormiu", {"nome": nome()}), "ruim")
 		return
+	# parado, procurar o que fazer (mesas, sujeira, posto) dez vezes por segundo basta; com fila, quem atende olha em todo quadro
+	_dt_rotina += delta
+	if estado == "livre" and not andando and _dt_rotina < RITMO_LIVRE and (loja.fila_pedido.is_empty() or not funcao() in ["atendente", "gerente"]):
+		return
 	_rotina(andando)
+	_dt_rotina = 0.0
+
+
+const RITMO_LIVRE := 0.1
+var _dt_rotina := 0.0  # segundos desde a última vez que a rotina rodou
 
 
 ## O que cada cargo faz a cada quadro.
@@ -188,7 +197,7 @@ func _ninguem_foi(k: int, alvo: Node, espera := float(Dados.cfg("cobrir_colega_s
 	if not is_instance_valid(_viu[k]) or _viu[k] != alvo:
 		_viu[k] = alvo
 		_viu_t[k] = 0.0
-	_viu_t[k] += get_process_delta_time()
+	_viu_t[k] += _dt_rotina
 	var perto: bool = loja.jogador != null and loja.retangulo_lote().has_point(Vector2(loja.jogador.global_position.x, loja.jogador.global_position.z))
 	return _viu_t[k] >= espera * (1.0 if perto else 0.15)
 
@@ -858,7 +867,7 @@ func _gerenciar(andando: bool) -> void:
 	match estado:
 		"livre":
 			_rotulo.text = _titulo()
-			_ronda -= get_process_delta_time()
+			_ronda -= _dt_rotina
 			if andando:
 				return
 			if _ir_repor() or _ir_acalmar() or _cobrir_balcao() or _receber_turma() or (not loja.tem_funcao("atendente") and _cobrir_entrega()):

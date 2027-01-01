@@ -77,9 +77,15 @@ func _trocar_corpo() -> bool:
 	return _pose != null
 
 
+var _devendo := 0.0  # tempo que passou sem animar (Olho: quem está longe ou atrás da câmera anima menos vezes)
+
+
 func _process(delta: float) -> void:
-	if cliente == null or not _trocar_corpo():
+	_devendo += delta
+	if cliente == null or (Engine.get_process_frames() + cliente.numero) % Olho.ritmo(cliente.global_position) != 0 or not _trocar_corpo():
 		return
+	delta = _devendo
+	_devendo = 0.0
 	_relogio += delta
 	_t += delta
 	_pose.zerar()

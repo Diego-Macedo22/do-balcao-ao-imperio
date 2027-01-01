@@ -14,6 +14,9 @@ const FOV := 72.0
 const MAO_OLHOS := Vector3(0.32, -0.34, -0.55)
 const MAO_DE_CIMA := Vector3(0.08, -0.62, -0.50)
 const OLHO := Vector3(0, 1.35, 0)  # altura de olho no mundo chibi (clientes ~1,4 m)
+## O corpo tem peso: sai do lugar em ~0,15 s e para um pouco mais rápido ainda (o dedo soltou, parou).
+const ARRANQUE := 16.0
+const FREADA := 22.0
 const OLHAR_LADO := 2.2  # rad: o quanto dá pra virar a cabeça em cima da moto
 
 var camera: Camera3D
@@ -40,6 +43,10 @@ var _raio_mover: RayCast3D
 var _esfera: ShapeCast3D
 var _pitch: float = 0.0
 var _balanco: float = 0.0
+var _vou := Vector2.ZERO  # velocidade no chão, já com o peso
+var _passada := 0.0  # 0 parado, 1 andando (suave): o tanto de balanço da vista e da mão
+var _giro_antes := 0.0
+var _atraso := Vector2.ZERO  # a mão chega um pouco depois da vista
 
 
 func _ready() -> void:
@@ -172,8 +179,13 @@ func _physics_process(delta: float) -> void:
 		dir = loja.camera_jogo.direcao(dir2)
 		if dir2.length() > 0.1:
 			rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), minf(1.0, VIRAR * delta))
-	velocity.x = dir.x * VELOCIDADE * turbo * Casa.disposicao()
-	velocity.z = dir.z * VELOCIDADE * turbo * Casa.disposicao()
+	var quero := Vector2(dir.x, dir.z) * VELOCIDADE * turbo * Casa.disposicao()
+	# a conta é em cima do que ele quer, não da velocidade que sobrou da colisão: senão um freguês que encosta empurra longe
+	_vou = _vou.lerp(quero, 1.0 - exp(-(ARRANQUE if quero.length() >= _vou.length() else FREADA) * delta))
+	if _vou.distance_to(quero) < 0.05 or bloqueado or moto != null:
+		_vou = quero
+	velocity.x = _vou.x
+	velocity.z = _vou.y
 	if moto != null:
 		moto.pilotar(self, dir2, delta)
 		dir2 = Vector2.ZERO  # sem balanço de passos em cima da moto
@@ -187,7 +199,10 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector3.ZERO
 	# leve balanço da mão ao andar; um passo a cada meia volta do balanço
 	var fase_antes := int(_balanco / PI)
-	_balanco += delta * 9.0 * dir2.length()
+	# anda de verdade? empurrando a parede não tem passo
+	var anda := dir2.length() * clampf(Vector2(get_real_velocity().x, get_real_velocity().z).length() / (VELOCIDADE * 0.5), 0.0, 1.0)
+	_balanco += delta * 9.0 * anda
+	_passada = lerpf(_passada, anda, 1.0 - exp(-10.0 * delta))
 	if int(_balanco / PI) != fase_antes and is_on_floor():
 		Visuais.tocar("passos", -9.0)
 	# de cima, a coisa vai pras mãos do corpo (a câmera dos olhos fica inclinada lá: desfaz, senão ela afunda no peito)
@@ -195,8 +210,24 @@ func _physics_process(delta: float) -> void:
 	mao.position = MAO_OLHOS.lerp(reto * MAO_DE_CIMA, Perspectiva.k)
 	mao.rotation.x = -camera.rotation.x * Perspectiva.k
 	if not Acesso.calma:
-		mao.position.y += sin(_balanco) * 0.012 * dir2.length()
+		_peso_da_vista(delta, dir2)
 	_atualizar_alvo()
+
+
+## A vista de quem anda: sobe e desce um tiquinho a cada passo, deita de leve andando de lado, e a mão chega um instante depois
+## do olhar. É pelo deslocamento da lente (h/v_offset): a mira e a posição da câmera não mudam.
+func _peso_da_vista(delta: float, dir2: Vector2) -> void:
+	var a_pe := moto == null and not de_cima()
+	var k := _passada if a_pe else 0.0
+	camera.v_offset = (absf(sin(_balanco)) - 0.5) * -0.028 * k
+	camera.h_offset = sin(_balanco) * 0.012 * k
+	if moto == null:
+		camera.rotation.z = lerpf(camera.rotation.z, -dir2.x * 0.014 if a_pe else 0.0, 1.0 - exp(-7.0 * delta))
+	var virou := Vector2(wrapf(rotation.y - _giro_antes, -PI, PI), 0.0) / maxf(delta, 0.001) if a_pe else Vector2.ZERO
+	_giro_antes = rotation.y
+	_atraso = _atraso.lerp(Vector2(clampf(virou.x * 0.012, -0.05, 0.05), -velocity.y * 0.004), 1.0 - exp(-9.0 * delta))
+	mao.position += Vector3(_atraso.x + cos(_balanco) * 0.010 * k, -absf(sin(_balanco)) * 0.018 * _passada + _atraso.y, 0.0)
+	mao.rotation.z = _atraso.x * 1.2 if a_pe else 0.0
 
 
 func _atualizar_alvo() -> void:

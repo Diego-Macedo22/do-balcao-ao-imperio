@@ -167,7 +167,9 @@ func passo(dt: float) -> void:
 		var p := gente[k]
 		p.devendo += dt
 		p.dist = p.pos.distance_to(vida.olho)
-		var cada := 1 if p.dist < 32.0 else (2 if p.dist < 60.0 else 5)
+		var cada := 1 if p.dist < 24.0 else (2 if p.dist < 50.0 else 5)
+		if p.dist > 9.0 and cada < 2 and not vida.na_vista(p.pos, 1.0):
+			cada = 2  # atrás da câmera: um quadro sim, um não
 		if cada > 1 and (_q + k) % cada != 0:
 			continue
 		var d := minf(p.devendo, 0.3)

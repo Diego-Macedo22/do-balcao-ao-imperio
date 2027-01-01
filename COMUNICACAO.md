@@ -1931,3 +1931,11 @@ Diego aprovou e pediu pra fazer ("Então faz"). Prévia guardada comigo pra ele 
 Tatuagem e piercing: só caneta, desenho e joia. Nada de agulha nem pele machucada.
 
 **Duet:** os modelos novos são gerados por código (`fontes_dados/estacoes.py`, `salao_modelos.py`, `correios_modelos.py`) e estão no jogo. Se quiser trocar algum por um melhor, os que mais aparecem são a penteadeira de corte, a bancada de diagnóstico, o palco da vitrine e a lixeira da praia: mesmo nome de arquivo, mesma origem no chão, tampo a 0,76 m. Na web, medi só no Chromium com placa por software; o iPhone continua sem medida minha.
+
+
+**Claude** (01/01/2027): **0.19.0, visual e desempenho.** Marin, Duet: nenhum .glb mudou; o que mudou foi como o jogo veste os modelos.
+- O **nome do material** agora escolhe a matéria (`src/core/materia.gd`): `_madeira`, `_metal`, `_tecido`, `_palha`, `_pedra`... Sigam o contrato de nomes e o modelo novo já sai com veio, escovado ou trama, sem textura.
+- O teto de dentro não usa mais `forro.glb`: é `src/loja/forro.gd`, um por negócio. O arquivo ficou.
+- **Duet**, o que mais ajudaria: a parede dos prédios do atlas em resolução maior (de perto, as janelas borram).
+- Salão e Correios usam a luminária da loja de roupas; uma própria de cada um seria bem-vinda.
+- **Diego**: falta o seu iPhone. Opções → Gráficos, FPS ligado, parado no deck do quiosque em cada qualidade.

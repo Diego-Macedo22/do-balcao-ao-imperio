@@ -23,6 +23,8 @@ static func _novo(shader: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://src/loja/%s.gdshader" % shader)
 	m.set_shader_parameter("ruido", load(RUIDO))
+	if shader == "areia":
+		m.set_shader_parameter("detalhe", load(Materia.DETALHE))
 	m.set_shader_parameter("riqueza", riqueza())
 	return m
 

@@ -56,8 +56,11 @@ static func _partes(m: Mesh) -> Array:
 			origem = Visuais._com_cor_de_vertice(m, s, mat as StandardMaterial3D)
 			qual = 0
 			mat = Visuais._material_paleta_unico()
-		else:
+		elif not Materia.e_paleta(mat):
 			mat = Visuais._material_unico(mat)
+			if Materia.e_paleta(mat):
+				origem = Visuais._com_marca(m, s, "")
+				qual = 0
 		var a := origem.surface_get_arrays(qual)
 		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 		var idx := PackedInt32Array()
