@@ -559,6 +559,122 @@ def cabeleireiro():
     q.salvar()
 
 
+# --- o minijogo das unhas (un_*) ----------------------------------------------------------------------
+
+UNHA_N, GEL = "#F8CBBE", "#F7B6CC"
+
+
+def contorno(f, a):
+    """O mesmo desenho das unhas do jogo (unha_viva.gd)."""
+    return {"redonda": 1 - .26 * (1 - math.sqrt(1 - .96 * a * a)), "quadrada": 1.02 - .10 * a ** 7, "amendoada": 1.18 - .40 * a ** 2.1, "bailarina": 1.36 - .05 * a ** 5, "stiletto": 1.50 - .12 * a * a}[f]
+
+
+def afinado(f, t):
+    c = lambda d, w: max(0, min(1, (t - d) / w))
+    return {"redonda": 1 - .04 * t ** 3, "quadrada": 1 - .02 * t, "amendoada": 1 - .24 * c(.35, .65) ** 1.8, "bailarina": 1 - .48 * c(.30, .70) ** 1.25, "stiletto": 1 - .90 * c(.22, .78) ** 1.55}[f]
+
+
+def unha_pts(f, x, y, s, de=0.0):
+    """Contorno da unha com a cutícula em y e a ponta pra cima. `de`: começa nessa altura (a francesinha)."""
+    lado = [(afinado(f, de + (1 - de) * k / 14) * .5, .30 * (1 - de) * (1 - k / 14) + (de + (1 - de) * k / 14) * contorno(f, 1)) for k in range(15)]
+    topo = [(afinado(f, 1) * .5 * (k / 7), contorno(f, abs(k / 7))) for k in range(7, -8, -1)]
+    base = [(-.5 * math.cos(a) * afinado(f, de), .30 * (1 - de) + de * contorno(f, 1) + (-.30 if de == 0 else .10) * math.sin(a)) for a in (math.pi * k / 14 for k in range(1, 14))]
+    return [(x + a * s, y - b * s) for a, b in lado + topo + [(-a, b) for a, b in lado[::-1]] + base]
+
+
+def dedo(q, f="redonda", cor=UNHA_N, x=128, y=168, s=104, pele=PELE):
+    q.pol(macio([(x - .74 * s, 262), (x - .76 * s, y - .10 * s), (x - .60 * s, y - .62 * s), (x, y - .86 * s), (x + .60 * s, y - .62 * s), (x + .76 * s, y - .10 * s), (x + .74 * s, 262)], 6, False), pele)
+    q.pol(unha_pts(f, x, y, s), cor, 7)
+    q.risco([(x - .27 * s, y - .30 * s), (x - .27 * s, y - .62 * s)], "#FFFFFF", 8)
+
+
+def estrela_de(q, x, y, r, cor, n=5, dentro=.45, b=8):
+    q.pol([(x + (r if k % 2 == 0 else r * dentro) * math.sin(math.pi * k / n), y - (r if k % 2 == 0 else r * dentro) * math.cos(math.pi * k / n)) for k in range(n * 2)], cor, b)
+
+
+def manicure():
+    def novo(n): return QLiso("un_" + n)
+    q = novo("esponja")
+    q.pol(gira(macio([(44, 104), (128, 92), (212, 104), (222, 150), (212, 194), (128, 204), (44, 194), (34, 150)], 7), -14), "#F7C95C")
+    q.pol(gira(macio([(38, 166), (128, 174), (218, 166), (212, 196), (128, 206), (44, 196)], 6), -14), "#7FBFA6", 0)
+    for x, y, r in ((84, 126, 9), (124, 142, 6), (160, 120, 10), (186, 146, 6), (106, 152, 5)):
+        q.bola(x, y, r, "#DFA93C", 0)
+    for x, y, r in ((60, 66, 20), (104, 44, 14), (206, 62, 17)):
+        q.bola(x, y, r, "#E4F6FA", 7); q.bola(x - r * .3, y - r * .3, r * .25, "#FFFFFF", 0)
+    q.salvar()
+    q = novo("cuticula"); dedo(q, x=104, y=176, s=100); a = 38
+    q.pol(gira([(150, 96), (250, 96), (250, 114), (150, 114), (136, 105)], a, (140, 105)), "#D9A065", 8)
+    q.risco(macio([(62, 176), (80, 194), (104, 200), (128, 194), (146, 176)], 6, False), "#F6CDB4", 11, 5); q.salvar()
+    q = novo("palito"); a = -45
+    q.pol(gira(macio([(20, 128), (44, 112), (212, 114), (236, 128), (212, 142), (44, 144)], 6), a), "#D9A065"); q.risco(gira([(60, 124), (190, 124)], a), "#F2CD9C", 7); q.salvar()
+    q = novo("alicate")
+    for l in (-1, 1):
+        q.pol(girar(macio([(128, 104), (150, 116), (164, 168), (158, 224), (142, 232), (136, 184), (118, 128)], 6) if l > 0 else [(256 - x, y) for x, y in macio([(128, 104), (150, 116), (164, 168), (158, 224), (142, 232), (136, 184), (118, 128)], 6)], 0, 128, 128), "#E8705C")
+        q.pol([(128, 118), (128 + l * 30, 96), (128 + l * 24, 52), (128 + l * 2, 22), (128, 60)], ACO, 8)
+    q.bola(128, 108, 11, OURO, 7); q.salvar()
+    q = novo("lixa"); a = -42
+    q.pol(gira(arco(46, 128, 30, 30, 90, 270) + arco(210, 128, 30, 30, -90, 90), a), "#F2A0B4")
+    q.pol(gira(arco(46, 128, 22, 22, 180, 270, 12) + arco(210, 128, 22, 22, -90, 0, 12), a), "#F9C6D1", 0)
+    for k in range(13):
+        x, y = gira([(44 + k * 14, 116 + (k * 37 % 30))], a)[0]; q.bola(x, y, 3.4, "#C9657F", 0)
+    q.salvar()
+    q = novo("lixa_pe"); a = -42
+    q.pol(gira(macio([(20, 88), (40, 76), (128, 78), (146, 92), (146, 164), (128, 178), (40, 180), (20, 168)], 6), a), "#8A8493")
+    for k in range(12):
+        x, y = gira([(38 + k % 4 * 28, 98 + k // 4 * 30)], a)[0]; q.bola(x, y, 6, "#B8B2C1", 0)
+    q.pol(gira(macio([(150, 112), (190, 106), (236, 112), (244, 128), (236, 144), (190, 150), (150, 144)], 6), a), "#4FA39A"); q.salvar()
+    q = novo("alongar"); dedo(q, "bailarina", UNHA_N, 104, 206, 104)
+    q.pol(unha_pts("bailarina", 104, 206, 104, .55), GEL, 6)
+    q.pol([(206, 34), (238, 78), (217, 78), (217, 134), (238, 134), (206, 178), (174, 134), (195, 134), (195, 78), (174, 78)], OURO, 7); q.salvar()
+    q = novo("esmalte"); vidro(q, 92, 150, VERM, 1.06)
+    q.pol(gira(macio([(170, 30), (196, 30), (198, 110), (168, 110)], 4), 24, (184, 110)), CONT, 7); q.pol(gira(macio([(174, 112), (194, 112), (198, 158), (184, 182), (170, 158)], 5), 24, (184, 110)), VERM, 7); q.salvar()
+    q = novo("francesa"); dedo(q, "quadrada", "#F3B8AC", 128, 190, 124); q.pol(unha_pts("quadrada", 128, 190, 124, .66), "#FFFFFF", 6); q.salvar()
+    q = novo("enfeite"); dedo(q, "redonda", "#B79BD6", 128, 190, 124); coracao(q, 128, 122, 1.5, VERM, 6); estrela_de(q, 210, 58, 32, OURO); q.brilho(44, 70, 24); q.salvar()
+    q = novo("gel"); q.pol(macio([(70, 110), (186, 110), (196, 140), (190, 214), (176, 228), (80, 228), (66, 214), (60, 140)], 6), GEL); q.ret(62, 76, 194, 112, CREME, 12)
+    gota(q, 128, 170, 26, "#FFFFFF"); q.brilho(208, 44, 26); q.brilho(52, 52, 18); q.salvar()
+    q = novo("cabine"); q.pol(macio([(26, 210), (26, 130), (62, 72), (128, 56), (194, 72), (230, 130), (230, 210)], 7, False), CREME)
+    q.pol(macio([(62, 210), (64, 150), (90, 118), (128, 110), (166, 118), (192, 150), (194, 210)], 7, False), "#5B3FA8", 7)
+    for x, y in ((88, 146), (114, 130), (142, 130), (168, 146)):
+        q.bola(x, y, 9, "#D9C8FF", 0)
+    q.pol([(84, 210), (100, 166), (156, 166), (172, 210)], "#9C7BEA", 0); q.ret(18, 206, 238, 226, OURO, 8); q.salvar()
+    q = novo("algodao")
+    for x, y, r in ((92, 168, 40), (160, 172, 42), (126, 136, 46), (78, 128, 30), (172, 126, 32), (126, 182, 40)):
+        q.bola(x, y, r, "#FFFFFF", 9)
+    for x, y, r in ((92, 168, 40), (160, 172, 42), (126, 136, 46), (78, 128, 30), (172, 126, 32), (126, 182, 40)):
+        q.bola(x, y, r, "#FFFFFF", 0)
+    q.risco(arco(118, 148, 30, 24, 200, 320), "#E3DCE8", 8); q.risco(arco(156, 176, 24, 20, 10, 120), "#E3DCE8", 8); q.bola(106, 186, 22, VERM, 0, 12, 14); gota(q, 206, 64, 26); q.salvar()
+    for f in ("redonda", "quadrada", "amendoada", "bailarina", "stiletto"):
+        q = novo("forma_" + f); dedo(q, f, "#F08A7C", 128, {"stiletto": 216, "bailarina": 206, "amendoada": 196}.get(f, 186), 118); q.salvar()
+    q = novo("enf_coracao"); coracao(q, 128, 128, 4.2, VERM); q.risco(arco(98, 108, 22, 22, 180, 260, 10), "#FFFFFF", 10); q.salvar()
+    q = novo("enf_estrela"); estrela_de(q, 128, 138, 104, OURO, b=10); q.risco([(112, 92), (100, 124)], "#FFF3C4", 10); q.salvar()
+    q = novo("enf_florzinha")
+    for b in (9, 0):
+        for k in range(5):
+            q.bola(128 + 54 * math.sin(math.tau * k / 5), 128 - 54 * math.cos(math.tau * k / 5), 38, "#FFFFFF", b)
+    q.bola(128, 128, 27, OURO, 7); q.salvar()
+    q = novo("enf_laco")
+    for l in (-1, 1):
+        q.pol(macio([(128, 128), (128 + l * 50, 78), (128 + l * 98, 70), (128 + l * 102, 128), (128 + l * 98, 186), (128 + l * 50, 178)], 6), ROSA); q.risco([(128 + l * 36, 128), (128 + l * 74, 116)], "#B84E78", 8)
+    q.bola(128, 128, 24, "#F7B6CC", 8, 28); q.salvar()
+    q = novo("enf_pedrinha"); q.pol([(70, 54), (186, 54), (228, 108), (128, 222), (28, 108)], AZUL, 10); q.pol([(70, 54), (100, 108), (28, 108)], "#C9EEF4", 0); q.pol([(100, 108), (156, 108), (128, 222)], "#C9EEF4", 0); q.pol([(186, 54), (228, 108), (156, 108)], "#64B6C6", 0)
+    q.risco([(28, 108), (228, 108)], CONT, 5); q.risco([(70, 54), (100, 108), (128, 222), (156, 108), (186, 54)], CONT, 5); q.salvar()
+    q = novo("enf_bolinhas")
+    for x, y, r, c in ((80, 78, 32, OURO), (176, 72, 24, OURO), (128, 144, 34, OURO), (62, 186, 22, OURO), (194, 190, 32, OURO)):
+        q.bola(x, y, r, c, 9)
+    q.salvar()
+    q = novo("enf_nada"); q.bola(128, 128, 92, CREME, 10); q.risco([(74, 182), (182, 74)], VERM, 24, 7); q.salvar()
+    q = novo("mao_inteira"); mao(q, ["#E87FA6"]); q.salvar()
+    q = novo("pes_inteiros")
+    for l in (-1, 1):
+        q.pol(macio([(128 + l * 22, 96), (128 + l * 78, 92), (128 + l * 100, 120), (128 + l * 84, 176), (128 + l * 84, 226), (128 + l * 56, 244), (128 + l * 28, 226), (128 + l * 24, 170)], 7), PELE)
+        for x, y, r in ((36, 74, 22), (66, 62, 15), (88, 74, 13), (105, 92, 12)):
+            q.bola(128 + l * x, y, r, PELE, 8); q.bola(128 + l * x, y - r * .35, r * .5, ROSA, 0)
+    q.salvar()
+    for n, l in (("volta", -1), ("vai", 1)):
+        q = novo(n); q.pol([(128 + l * 66, 128), (128 - l * 34, 44), (128 - l * 62, 72), (128 - l * 4, 128), (128 - l * 62, 184), (128 - l * 34, 212)], CREME, 11); q.salvar()
+
+
 if __name__ == "__main__":
     desenhos()
     cabeleireiro()
+    manicure()

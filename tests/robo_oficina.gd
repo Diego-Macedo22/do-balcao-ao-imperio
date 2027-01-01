@@ -74,6 +74,8 @@ func vivo() -> bool:
 ## Joga o trabalho inteiro que está na tela. Devolve true se chegou ao fim.
 func jogar() -> bool:
 	var t0 := Engine.get_process_frames()
+	if await _palco_proprio():
+		return is_instance_valid(tela) and tela.painel_visivel()
 	while is_instance_valid(tela) and tela.palco != null:
 		var m := tela.palco.mini as MiniOficina
 		if m == null or not is_instance_valid(m):
@@ -96,6 +98,49 @@ func jogar() -> bool:
 			print("  robô parou em ", falhou, " ", m.cfg, " troca/estado: ", m.progresso(), " tempo ", m.tempo)
 			return false
 	return is_instance_valid(tela) and tela.painel_visivel()
+
+
+## Cabelo e unhas têm palco e robô próprios. Devolve se era um deles.
+func _palco_proprio() -> bool:
+	if not tela is TelaOficina or (tela.cabelo == null and tela.unhas == null):
+		return false
+	if tela.unhas != null:
+		var u := RoboUnhas.new(self, tela.unhas)
+		if await u.atender():
+			await u.entregar()
+		return true
+	var c := RoboCabelo.new(self, tela.cabelo)
+	await c.atender()  # se empacar num cantinho, entrega como está: quem cobra capricho é o teste_salao
+	if c.vivo() and c.p.pedido["livre"]:
+		await _inventar(c)
+	for k in 2:  # na primeira o freguês pode reclamar do que falta
+		if c.vivo():
+			await c.clicar(c.p._bt_pronto)
+			await q(5)
+	await espera(4.5)
+	return true
+
+
+## "Me surpreenda": quem entrega sem mudar nada leva nota ruim, então o robô pinta tudo e passa a máquina (ou faz crescer, se já é curto).
+func _inventar(c: RoboCabelo) -> void:
+	for f: String in ["spray", "maquina", "tonico"]:
+		if not c.vivo() or (f == "tonico" and float(PedidoCabelo.notas(c.p.cabelo, c.p.pedido)["mudanca"]) > 0.6):
+			break
+		await c.clicar(c.p._botoes[f])
+		if f != "tonico":
+			await c.clicar(c.p._op_linha.get_node("Op_%d" % (1 if f == "maquina" else 2)))
+		for volta in 9:
+			if not c.vivo():
+				return
+			c.p._projetar()
+			var pontos := PackedInt32Array()
+			for i in range(CabeloVivo.C, CabeloVivo.N):
+				if c.p._ve[i] == 1:
+					pontos.append(i)
+			if pontos.size() > 3:
+				await c.passar({"passo": f, "pontos": pontos})
+			await c.girar(1.0)
+	await c.atender()  # penteia e seca o que bagunçou
 
 
 func _um(m: MiniOficina) -> void:

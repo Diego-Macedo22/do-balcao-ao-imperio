@@ -430,6 +430,10 @@ static func _tecido(cor: Color, aspero: float) -> StandardMaterial3D:
 	return m
 
 
+## Do formato da malha, o que vai junto na cópia: os ossos e os canais extras (a roupa com textura usa dois).
+const GUARDA := Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS | (0xFFF << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+
+
 ## A malha do corpo só com as pernas (o resto está debaixo do pano).
 static func _so_pernas(mi: MeshInstance3D) -> Mesh:
 	var chave := [mi.mesh, "pernas"]
@@ -461,7 +465,7 @@ static func _so_pernas(mi: MeshInstance3D) -> Mesh:
 		if idx.is_empty():
 			continue
 		arr[Mesh.ARRAY_INDEX] = idx
-		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, mi.mesh.surface_get_format(si) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, mi.mesh.surface_get_format(si) & GUARDA)
 		nova.surface_set_material(nova.get_surface_count() - 1, mi.mesh.surface_get_material(si))
 	_prontas[chave] = nova
 	return nova

@@ -7,6 +7,7 @@ var servico := ""
 var bancada: BancadaServico
 var banqueta := -1  # qual lugar da bancada é dele
 var cabelo: Dictionary = {}  # o PedidoCabelo dele, se veio pelo cabelo
+var unhas: Dictionary = {}  # o PedidoUnhas, se veio pelas unhas
 var marcado: Dictionary = {}  # o horário dele na AgendaSalao ({} = veio sem marcar)
 
 
@@ -17,6 +18,8 @@ func trazer(p_servico: String, p_bancada: BancadaServico, p_f: Dictionary) -> vo
 	if PedidoCabelo.eh(servico) and _modelo_id.begins_with("cliente_"):  # já entra com o cabelo que quer mudar
 		cabelo = PedidoCabelo.novo(servico, _corpo, _modelo_id)
 		usar_cabelo(cabelo["inicio"])
+	elif PedidoUnhas.eh(servico):
+		unhas = PedidoUnhas.novo(servico, _corpo, _modelo_id)
 
 
 ## Põe este cabelo nele, em pé e sentado.
@@ -99,7 +102,7 @@ func _process(delta: float) -> void:
 func _atualizar_paciencia(delta: float) -> void:
 	if estado != "esperando_servico" or reservado or not chegou():
 		return
-	paciencia -= delta * (0.2 if PalcoCabelo.aberto else 0.5)  # cabelo demora: quem espera vê o outro ficar bonito
+	paciencia -= delta * (0.2 if PalcoCabelo.aberto or PalcoUnhas.aberto else 0.5)  # cabelo e unha demoram: quem espera vê o outro ficar bonito
 	if paciencia < 0.0 and not Cara.esta_zangado(_corpo):
 		Cara.zangar(_corpo, true)
 		resmungar("bravo")

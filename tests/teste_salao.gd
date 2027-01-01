@@ -2,7 +2,7 @@ extends "res://tests/caso.gd"
 ## O salão de beleza inteiro: catálogo, estações, minijogos próprios, um dia de trabalho do começo ao fim e o save.
 ## godot --headless --fixed-fps 60 res://tests/teste_salao.tscn [-- <prova>]
 
-const MEUS := ["joia", "francesinha", "gel", "alongar"]
+const MEUS := ["joia"]
 
 var robo: RoboOficina
 
@@ -77,30 +77,6 @@ func _mao_ruim() -> void:
 				await robo.arrastar(errada["casa"], m._alvo(0), 12)
 				await robo.espera(0.4)
 				checar(m.erros == 1 and m._vez == 0, "joia: a errada volta pra bandeja")
-			"francesinha":
-				var c0: Vector3 = m.ponto(0, -1.0)
-				await robo.arrastar(c0, m.ponto(0, 0.0), 10)
-				checar(m.erros == 1 and m._vez == 0, "francesinha: traço pela metade não vale")
-				await robo.arrastar(c0, c0 + Vector3(0.11, 0, 0), 14)
-				checar(m._vez == 0 or m._notas[0] < 0.8, "francesinha: risco reto não é sorriso %s" % [m._notas])
-			"gel":
-				await robo.ir(m.meio(0))
-				robo.botao(true)
-				await robo.espera(2.6)
-				robo.botao(false)
-				checar(m.erros == 1, "gel: demais escorre")
-			"alongar":
-				await robo.arrastar(m._band[(int(m._tam[0]) + 1) % 3]["casa"], m.alvo_da_vez(), 12)
-				checar(m.erros == 1 and not m._posta, "alongar: ponta de outro tamanho não cola")
-				await robo.arrastar(m._band[m._tam[0]]["casa"], m.alvo_da_vez(), 12)
-				var b0: Vector3 = m.beirada()
-				await robo.ir(b0)
-				robo.botao(true)
-				for k in 50:
-					if m._vez == 0:
-						await robo.ir(m.beirada() + Vector3(0.05 if k % 2 == 0 else -0.05, 0, 0), 4)
-				robo.botao(false)
-				checar(m.erros == 2 and m._vez == 1, "alongar: lixou demais, ficou curta (%d)" % m.erros)
 		l.fechar_tela()
 		await robo.q(4)
 
@@ -259,7 +235,7 @@ func _pedidos() -> void:
 	for par: Array in [[3, 1], [8, 2], [18, 3]]:
 		Servicos.estado()["feitos"]["corte_cabelo"] = par[0]
 		checar(PedidoCabelo.nivel() == par[1], "com %d cabelos feitos a ajuda cai pro degrau %d" % par)
-	checar(not Servicos.liberado("unha_gel") and not Servicos.da_estacao("mesa_manicure", "salao").has("unha_gel"), "unhas novas em espera: ninguém pede nem promete")
+	checar(Servicos.da_estacao("mesa_manicure", "salao").has("unha_gel"), "as unhas novas já são pedidas")
 
 
 func _cadeira(id: String, modelo: String, semente: int, feitos := 0) -> Array:

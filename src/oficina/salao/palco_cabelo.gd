@@ -1073,7 +1073,7 @@ func _guiar() -> void:
 	for f: String in FERRAMENTAS:
 		var b: Button = _botoes[f]
 		var marca := on and f == certa and f != ferramenta
-		_contornar(b, marca, pulsa, f == ferramenta)
+		contornar(b, marca, pulsa, f == ferramenta)
 	var op_certa: int = _falta.get("op", -1) if on and certa == ferramenta else -1
 	for k in _op_linha.get_child_count():
 		var b := _op_linha.get_child(k) as Button
@@ -1082,7 +1082,7 @@ func _guiar() -> void:
 			b.pivot_offset = b.size / 2.0
 			b.scale = Vector2.ONE * (1.0 + 0.07 * pulsa if k == op_certa and int(opcoes.get(ferramenta, -1)) != k else 1.0)
 	if not terminou:
-		_contornar(_bt_pronto, _falta.is_empty() and not pedido["livre"], pulsa, false)
+		contornar(_bt_pronto, _falta.is_empty() and not pedido["livre"], pulsa, false)
 	_pontilhar(on, pulsa)
 	# a mão e a seta de girar
 	_mao_guia.visible = false
@@ -1116,10 +1116,11 @@ func _guiar() -> void:
 		_mao_guia.visible = true
 		_mao_guia.position = b.global_position + Vector2(b.size.x * 0.5 - 30.0, -16.0 - 14.0 * pulsa)
 	for par: Array in [[_bt_esq, -1], [_bt_dir, 1]]:
-		_contornar(par[0], girar == par[1], pulsa, false)
+		contornar(par[0], girar == par[1], pulsa, false)
 
 
-func _contornar(b: Button, sim: bool, pulsa: float, na_mao: bool) -> void:
+## Borda branca que pulsa (é aqui que se toca) ou a cor da ferramenta que está na mão. O PalcoUnhas também usa.
+static func contornar(b: Button, sim: bool, pulsa: float, na_mao: bool) -> void:
 	var estado := 2 if sim else (1 if na_mao else 0)
 	var borda: Panel = b.get_node_or_null("Contorno")
 	if borda == null:

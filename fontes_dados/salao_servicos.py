@@ -2,7 +2,6 @@
 precisa: quantos serviços já feitos no salão pra este aparecer (e a estação tem que estar montada)."""
 
 import json
-import math
 import struct
 from ramo_varejo import RAIZ
 
@@ -17,62 +16,50 @@ def _zonas(base, largura, lista):
     return [[round((x - (a[0] + b[0]) / 2) * f, 4), round((z - (a[2] + b[2]) / 2) * f, 4), round(w * f, 4), round(p * f, 4), c, round((h - a[1]) * f, 4), g] for x, z, w, p, c, h, g in lista]
 
 
-def _unhas(cores):
-    """As cinco unhas do boneco_mao, do mindinho ao polegar."""
-    r = []
-    for (x, comp, a), c in zip(((-.075, .125, 9), (-.026, .155, 3), (.026, .150, -3), (.074, .115, -10)), cores):
-        g = math.radians(a)
-        r.append([x - math.sin(g) * (comp - .020), -.03 - math.cos(g) * (comp - .020), .040, .054, c, .041, a])
-    return _zonas("boneco_mao", .52, r + [[.150, -.002, .040, .054, cores[4], .042, -38]])
-
-
-def _pe():
-    r = []
-    for s in (-1, 1):
-        r.append([s * .095 - s * .036, -.116, .040, .044, 0 if s < 0 else 1, .055, 0])
-        r += [[s * .095 - s * (.006 - k * .0225), -.116 + .004 * k * k, .023, .030, 0 if s < 0 else 1, .046 - .002 * k, 0] for k in range(4)]
-    return r
-
-
 def montar(R, servico):
     PELES = ["#F3C7A4", "#D9986C", "#A5694A", "#7A4A34"]
-    ESMALTES = [["#C8433B", "#F2B33D", "#FFF3E6"], ["#7A2A3F", "#D9A441", "#A9D8C2"], ["#3D6E8C", "#E8896B", "#FFF3E6"], ["#4F9379", "#F2B33D", "#C8433B"], ["#8E5BA6", "#8FD3DE", "#FFF3E6"]]
+    # --- mesa de manicure e trono de pedicure: um passo só, `unhas` (src/oficina/salao/palco_unhas.gd), câmera em uma unha por vez.
+    # A chave "unhas" diz o que se sorteia (src/oficina/salao/pedido_unhas.gd). cores: uma paleta por pedido (na mão, alterna de unha em unha;
+    # nos pés, uma cor pra cada pé). enfeites: um por unha, da esquerda pra direita. po, secas: manchas na pele. cuticulas: em quantas unhas. curtas: todas precisam alongar.
+    def unhas(id_, estacao, precisa, paga, xp, nome, desc, fala, **k):
+        servico(id_, estacao, precisa, paga, [["unhas", {}]], None, nome, desc, fala, xp=xp, unhas=k)
 
-    # --- mesa de manicure
-    servico("manicure", "mesa_manicure", 0, 34, [["esfregar", {"base": "boneco_mao", "cores": ["$pele", "#FFF3E6"], "largura": 0.36, "n": 5, "cor": "#B9A48C", "txt": "mao"}],
-            ["pintar", {"base": "boneco_mao", "largura": .52, "macio": True, "cores": ["$pele", "$pele"], "txt": "unhas", "fundo": "#F6E3D2", "paleta": "$esmalte", "zonas": _unhas([0] * 5)}]], None,
-            ("Manicure", "Manicure", "Manicura"), ("Limpe a mão e pinte unha por unha.", "Clean the hand and paint nail by nail.", "Limpia la mano y pinta uña por uña."),
-            ("Lavei tanta louça que a unha pediu demissão.", "I washed so many dishes my nails quit.", "Lavé tantos platos que mis uñas renunciaron."), sorteia={"pele": PELES, "esmalte": [[e[0]] for e in ESMALTES]})
-    servico("unhas_decoradas", "mesa_manicure", 4, 62, [["pintar", {"base": "boneco_mao", "largura": .52, "macio": True, "cores": ["$pele", "$pele"], "txt": "unhas", "fundo": "#F6E3D2", "paleta": "$esmalte", "zonas": _unhas([0, 1, 0, 1, 2])}], ["traco", {"desenho": "$desenho", "txt": "unha", "cores": ["$cor", "#FFF3E6"], "tela": "unha"}]], None,
-            ("Unhas decoradas", "Nail art", "Uñas decoradas"), ("Cada unha de uma cor e um desenho no destaque.", "Each nail its own color, plus a drawing on the star nail.", "Cada uña de un color y un dibujo en la principal."),
-            ("Quero unha que chame mais atenção que eu.", "I want nails that get more attention than me.", "Quiero uñas que llamen más la atención que yo."),
-            sorteia={"pele": PELES, "esmalte": ESMALTES, "desenho": ["estrela", "coracao", "folha"], "cor": ["#C8433B", "#7A2A3F", "#3D6E8C", "#4F9379"]})
-    # em espera (espera=True: prontos, mas ninguém pede): falta uma mão que combine com os personagens
-    MAO = ["esfregar", {"base": "boneco_mao", "cores": ["$pele", "#FFF3E6"], "largura": 0.36, "n": 4, "cor": "#B9A48C", "txt": "mao"}]
-    GEIS = ["#C8433B", "#7A2A3F", "#E8896B", "#8E5BA6", "#3D6E8C", "#4F9379", "#E87FA6", "#33303A"]
-    servico("francesinha", "mesa_manicure", 2, 48, [MAO, ["francesinha", {"pele": "$pele", "estilo": "$estilo", "cor": "$cor", "forma": "$forma"}]], None,
-            ("Francesinha", "French tips", "Manicura francesa"), ("Um traço só em cada unha, em cima do sorriso.", "One single stroke per nail, right on the smile line.", "Un solo trazo por uña, sobre la sonrisa."),
-            ("Clássica, igual ao meu café: simples e no ponto.", "Classic, like my coffee: simple and just right.", "Clásica, como mi café: simple y en su punto."),
-            espera=True, sorteia={"pele": PELES, "estilo": ["classica", "fininha", "meia_lua"], "cor": ["#FFFFFF", "#FFFFFF", "#D9A441", "#C8433B", "#4FA39A"], "forma": ["quadrada", "redonda"]})
-    servico("unha_gel", "mesa_manicure", 5, 70, [MAO, ["gel", {"pele": "$pele", "cor": "$cor", "forma": "$forma"}]], None,
-            ("Unha de gel", "Gel nails", "Uñas de gel"), ("Cubra sem escorrer e endureça na luzinha.", "Cover without spilling, then cure under the lamp.", "Cubre sin que escurra y endurece con la lámpara."),
-            ("Preciso de uma unha que sobreviva à louça do domingo.", "I need nails that survive Sunday's dishes.", "Necesito uñas que sobrevivan a los platos del domingo."),
-            espera=True, sorteia={"pele": PELES, "cor": GEIS, "forma": ["redonda", "amendoada", "quadrada"]})
-    servico("alongamento", "mesa_manicure", 7, 94, [["alongar", {"pele": "$pele", "cor": "$cor", "forma": "$forma"}], ["gel", {"pele": "$pele", "cor": "$cor", "forma": "$forma", "comp": 0.170}]], None,
-            ("Alongamento de unha", "Nail extensions", "Extensión de uñas"), ("Ponta do tamanho certo, lixa até a linha e gel por cima.", "Right-size tip, file to the line, gel on top.", "Punta del tamaño justo, lima hasta la línea y gel encima."),
-            ("Quero abrir latinha só no olhar. Com a unha, nem pensar.", "I want to open cans with a glare. Not with these nails.", "Quiero abrir latas con la mirada. Con las uñas, ni loca."),
-            espera=True, sorteia={"pele": PELES, "cor": GEIS, "forma": ["quadrada", "amendoada", "bailarina", "stiletto"]})
-    servico("unha_de_noiva", "mesa_manicure", 11, 138, [["alongar", {"pele": "$pele", "cor": "#F3C3B4", "forma": "$forma"}], ["gel", {"pele": "$pele", "cor": "#F3B8AC", "forma": "$forma", "comp": 0.150}], ["francesinha", {"pele": "$pele", "fundo": "#F3B8AC", "cor": "$cor", "estilo": "$estilo", "forma": "$forma"}]], None,
-            ("Unha de noiva", "Bridal nails", "Uñas de novia"), ("Alongamento, gel e francesinha: a mão inteira pra foto.", "Extensions, gel and French tips: a hand ready for photos.", "Extensión, gel y francesa: la mano lista para la foto."),
-            ("Vão fotografar a aliança. A unha tem que merecer.", "They'll photograph the ring. The nails must deserve it.", "Van a fotografiar el anillo. Las uñas tienen que merecerlo."),
-            espera=True, sorteia={"pele": PELES, "estilo": ["classica", "fininha"], "cor": ["#FFFFFF", "#FFFFFF", "#D9A441"], "forma": ["amendoada", "bailarina", "quadrada"]})
-    servico("pedicure", "trono_pedicure", 5, 58, [["esfregar", {"base": "boneco_pes", "cores": ["$pele", "#FFF3E6"], "largura": 0.34, "n": 6, "ferramenta": "escova", "cor": "#A08B73", "txt": "pe"}],
-            ["pintar", {"base": "boneco_pes", "largura": .50, "macio": True, "cores": ["$pele", "$pele"], "txt": "unhas", "fundo": "#F6E3D2", "paleta": "$esmalte", "zonas": _zonas("boneco_pes", .50, _pe())}]], None,
-            ("Pedicure", "Pedicure", "Pedicura"), ("Escova nos pés e uma cor em cada um.", "Scrub the feet, then one color each.", "Cepillo en los pies y un color en cada uno."),
-            ("Vai com calma que eu tenho cócega.", "Easy there, I'm ticklish.", "Con calma, que tengo cosquillas."), sorteia={"pele": PELES, "esmalte": [e[:2] for e in ESMALTES]})
-    servico("escalda_pes", "trono_pedicure", 7, 66, [["ponto", {"n": 3, "ferramenta": "vapor", "txt": "agua", "base": "boneco_bacia", "cores": ["#F4BE98", "#8FD3DE"], "largura": 0.40}], ["esfregar", {"base": "boneco_pes", "cores": ["$pele", "#FFF3E6"], "largura": 0.34, "n": 7, "cor": "#CFEAF2", "txt": "espuma"}]], None,
-            ("Escalda-pés", "Foot soak", "Baño de pies"), ("Água no ponto certo e pés sequinhos no final.", "Water just right and dry feet at the end.", "Agua en su punto y pies secos al final."),
-            ("Andei o bairro inteiro atrás de estacionamento.", "I walked the whole neighborhood looking for parking.", "Caminé todo el barrio buscando estacionamiento."), sorteia={"pele": PELES})
+    LISAS = [["vermelho"], ["vinho"], ["coral"], ["rosa"], ["lilas"], ["turquesa"], ["azul"], ["dourado"], ["verde"], ["nude"]]
+    unhas("manicure", "mesa_manicure", 0, 34, 18, ("Manicure", "Manicure", "Manicura"),
+          ("Limpe, cuide da cutícula, lixe e pinte, unha por unha.", "Clean, tidy the cuticles, file and paint, nail by nail.", "Limpia, cuida la cutícula, lima y pinta, uña por uña."),
+          ("Lavei tanta louça que a unha pediu demissão.", "I washed so many dishes my nails quit.", "Lavé tantos platos que mis uñas renunciaron."),
+          parte="mao", quesitos=["limpo", "cuticula", "formato", "cor"], formas=["redonda", "quadrada"], cores=LISAS, cuticulas=3, po=3)
+    unhas("francesinha", "mesa_manicure", 2, 48, 22, ("Francesinha", "French tips", "Manicura francesa"),
+          ("Base clarinha na unha toda e a pontinha por cima.", "A soft base all over, then the tip on top.", "Una base clarita en toda la uña y la puntita encima."),
+          ("Clássica, igual ao meu café: simples e no ponto.", "Classic, like my coffee: simple and just right.", "Clásica, como mi café: simple y en su punto."),
+          parte="mao", quesitos=["cuticula", "formato", "cor", "ponta"], formas=["quadrada", "redonda", "amendoada"], cores=[["rosinha"], ["rosinha"], ["nude"]], pontas=["branco", "branco", "dourado", "vermelho", "turquesa"], cuticulas=2, po=0)
+    unhas("unhas_decoradas", "mesa_manicure", 4, 62, 26, ("Unhas decoradas", "Nail art", "Uñas decoradas"),
+          ("Mais de uma cor na mão e enfeite nas unhas de destaque.", "More than one color, with charms on the star nails.", "Más de un color en la mano y adornos en las uñas principales."),
+          ("Quero unha que chame mais atenção que eu.", "I want nails that get more attention than me.", "Quiero uñas que llamen más la atención que yo."),
+          parte="mao", quesitos=["formato", "cor", "enfeite"], formas=["redonda", "amendoada", "quadrada"],
+          cores=[["vermelho", "dourado"], ["lilas", "turquesa"], ["rosa", "branco"], ["azul", "coral"], ["verde", "dourado", "vinho"], ["preto", "dourado"]],
+          enfeites=[["", "coracao", "", "coracao", ""], ["", "estrela", "", "estrela", ""], ["", "florzinha", "", "florzinha", ""], ["", "", "laco", "", ""], ["bolinhas", "", "coracao", "", "bolinhas"], ["", "bolinhas", "pedrinha", "bolinhas", ""]], po=0)
+    unhas("unha_gel", "mesa_manicure", 5, 70, 28, ("Unha de gel", "Gel nails", "Uñas de gel"),
+          ("Pinte, cubra com gel e endureça tudo na luz da cabine.", "Paint, cover with gel and cure it all under the lamp.", "Pinta, cubre con gel y endurece todo en la lámpara."),
+          ("Preciso de uma unha que sobreviva à louça do domingo.", "I need nails that survive Sunday's dishes.", "Necesito uñas que sobrevivan a los platos del domingo."),
+          parte="mao", quesitos=["cuticula", "formato", "cor", "gel"], formas=["redonda", "amendoada", "quadrada"], cores=LISAS + [["preto"], ["roxo"]], cuticulas=2, po=0)
+    unhas("alongamento", "mesa_manicure", 7, 94, 34, ("Alongamento de unha", "Nail extensions", "Extensión de uñas"),
+          ("Puxe a ponta até crescer, lixe no formato e termine no gel.", "Pull the tip longer, file the shape and finish with gel.", "Estira la punta, lima la forma y termina con gel."),
+          ("Quero abrir latinha só no olhar. Com a unha, nem pensar.", "I want to open cans with a glare. Not with these nails.", "Quiero abrir latas con la mirada. Con las uñas, ni loca."),
+          parte="mao", quesitos=["formato", "cor", "gel"], formas=["bailarina", "stiletto", "amendoada"], cores=LISAS + [["preto"], ["roxo"], ["vermelho"]], curtas=True, po=0)
+    unhas("unha_de_noiva", "mesa_manicure", 11, 138, 44, ("Unha de noiva", "Bridal nails", "Uñas de novia"),
+          ("Alongamento, francesinha, pedrinha e gel: a mão pronta pra foto.", "Extensions, French tips, a gem and gel: a hand ready for photos.", "Extensión, francesa, piedrita y gel: la mano lista para la foto."),
+          ("Vão fotografar a aliança. A unha tem que merecer.", "They'll photograph the ring. The nails must deserve it.", "Van a fotografiar el anillo. Las uñas tienen que merecerlo."),
+          parte="mao", quesitos=["cuticula", "formato", "cor", "ponta", "enfeite", "gel"], formas=["amendoada", "bailarina"], cores=[["rosinha"]], pontas=["branco", "branco", "dourado"],
+          enfeites=[["", "pedrinha", "", "", ""], ["", "laco", "", "", ""], ["", "pedrinha", "", "pedrinha", ""]], curtas=True, cuticulas=2, po=0)
+    unhas("pedicure", "trono_pedicure", 5, 58, 26, ("Pedicure", "Pedicure", "Pedicura"),
+          ("Limpe, lixe a pele seca e pinte as dez unhas.", "Clean, buff the dry skin and paint all ten nails.", "Limpia, lima la piel seca y pinta las diez uñas."),
+          ("Vai com calma que eu tenho cócega.", "Easy there, I'm ticklish.", "Con calma, que tengo cosquillas."),
+          parte="pes", quesitos=["limpo", "pele", "cuticula", "cor"], cores=LISAS + [["vermelho", "dourado"], ["rosa", "turquesa"], ["lilas", "azul"]], cuticulas=3, po=3, secas=3)
+    unhas("escalda_pes", "trono_pedicure", 7, 66, 28, ("Escalda-pés", "Foot soak", "Baño de pies"),
+          ("Esponja com água morna, lixa na pele seca e cutícula em ordem.", "A warm sponge, a file for dry skin and tidy cuticles.", "Esponja con agua tibia, lima en la piel seca y cutículas en orden."),
+          ("Andei o bairro inteiro atrás de estacionamento.", "I walked the whole neighborhood looking for parking.", "Caminé todo el barrio buscando estacionamiento."),
+          parte="pes", quesitos=["limpo", "pele", "cuticula"], cuticulas=4, po=7, secas=5)
     # --- maca de massagem
     servico("massagem", "maca_massagem", 6, 78, [["ritmo", {"desenho": "costas", "n": 12, "txt": "massagem", "som": "pegar"}]], None,
             ("Massagem relaxante", "Relaxing massage", "Masaje relajante"), ("Aperte cada ponto quando o anel fechar.", "Press each spot as the ring closes.", "Presiona cada punto cuando se cierre el anillo."),
@@ -110,21 +97,13 @@ def montar(R, servico):
 
     # textos dos passos: mini_of_<passo>[_<txt>] e _dica
     for k, v, d in [
-        ("francesinha", ("Fazer a francesinha", "Paint the French tips", "Hacer la francesa"), ("Comece no anel e vá até o outro lado num traço só.", "Start at the ring and cross to the other side in one stroke.", "Empieza en el anillo y cruza al otro lado en un solo trazo.")),
-        ("gel", ("Aplicar o gel", "Apply the gel", "Aplicar el gel"), ("Segure em cima da unha e solte no verde.", "Hold over the nail and release in the green.", "Mantén sobre la uña y suelta en el verde.")),
-        ("gel_luz", ("Endurecer na luz", "Cure the gel", "Endurecer con luz"), ("Segure a luzinha em cima de cada unha até brilhar.", "Hold the lamp over each nail until it shines.", "Mantén la lámpara sobre cada uña hasta que brille.")),
-        ("alongar", ("Encaixar a ponta", "Fit the tip", "Encajar la punta"), ("Arraste a ponta da largura certa até a unha do anel.", "Drag the tip with the right width to the ringed nail.", "Arrastra la punta del ancho justo a la uña del anillo.")),
-        ("alongar_lixa", ("Lixar até a linha", "File to the line", "Limar hasta la línea"), ("Lixe pra lá e pra cá e solte na linha amarela.", "File side to side and let go at the yellow line.", "Lima de lado a lado y suelta en la línea amarilla.")),
+        ("unhas", ("Cuidar das unhas", "Do the nails", "Arreglar las uñas"), ("Uma unha por vez, como no pedido.", "One nail at a time, like the request.", "Una uña a la vez, como en el pedido.")),
         ("joia", ("Encaixar a joia", "Snap the jewel on", "Encajar la joya"), ("Arraste a joia igual à do cartão até o ponto que brilha.", "Drag the jewel that matches the card to the glowing spot.", "Arrastra la joya igual a la tarjeta hasta el punto que brilla.")),
-        ("esfregar_mao", ("Preparar a mão", "Prep the hand", "Preparar la mano"), ("Passe o pano até sumir tudo.", "Wipe until it's all gone.", "Pasa el paño hasta que no quede nada.")),
-        ("esfregar_pe", ("Escovar os pés", "Scrub the feet", "Cepillar los pies"), ("Escove até ficar lisinho.", "Scrub until smooth.", "Cepilla hasta que quede suave.")),
         ("esfregar_espuma", ("Tirar a espuma", "Wipe the foam", "Quitar la espuma"), ("Passe o pano macio até secar.", "Use the soft cloth until dry.", "Pasa el paño suave hasta secar.")),
         ("esfregar_rosto", ("Limpar o rosto", "Clean the face", "Limpiar la cara"), ("Movimentos leves, no rosto todo.", "Light strokes, all over the face.", "Movimientos suaves, por toda la cara.")),
-        ("pintar_unhas", ("Passar o esmalte", "Apply the polish", "Aplicar el esmalte"), ("Molhe o pincel no vidro e pinte cada unha com o número dela.", "Dip the brush and paint each nail with its number.", "Moja el pincel y pinta cada uña con su número.")),
         ("pintar_mascara", ("Passar a argila", "Apply the clay", "Aplicar la arcilla"), ("Cada parte do rosto pede uma argila.", "Each part of the face wants its own clay.", "Cada parte de la cara pide su arcilla.")),
         ("pintar_flor", ("Colorir a flor", "Color the flower", "Colorear la flor"), ("Uma cor pra cada número.", "One color per number.", "Un color para cada número.")),
         ("traco_tatuagem", ("Desenhar no braço", "Draw on the arm", "Dibujar en el brazo"), ("Comece no círculo e siga o risco sem escapar.", "Start at the circle and follow the line.", "Empieza en el círculo y sigue el trazo sin salirte.")),
-        ("traco_unha", ("Desenhar na unha", "Draw on the nail", "Dibujar en la uña"), ("Siga o risco com o pincel fino.", "Follow the line with the fine brush.", "Sigue el trazo con el pincel fino.")),
         ("ponto_agua", ("Água no ponto", "Water just right", "Agua en su punto"), ("Segure pra aquecer e solte no verde.", "Hold to heat, release in the green.", "Mantén para calentar y suelta en el verde.")),
         ("ponto_pedras", ("Aquecer as pedras", "Warm the stones", "Calentar las piedras"), ("Segure e solte no verde: morna, nunca pelando.", "Hold, release in the green: warm, never scalding.", "Mantén y suelta en el verde: tibias, nunca hirviendo.")),
         ("ponto_vapor", ("Vapor no rosto", "Facial steam", "Vapor en la cara"), ("Segure e solte no verde.", "Hold, then release in the green.", "Mantén y suelta en el verde.")),
@@ -133,10 +112,55 @@ def montar(R, servico):
         R.texto("mini_of_" + k, v)
         R.texto(f"mini_of_{k}_dica", d)
     R.texto("of_no_olho", ("No olho não!", "Not the eyes!", "¡En el ojo no!"))
-    R.texto("of_comece_no_anel", ("Comece no anel", "Start at the ring", "Empieza en el anillo"))
     R.texto("of_traco_parou", ("Parou no meio!", "Stopped halfway!", "¡Paró a la mitad!"))
-    R.texto("of_escorreu", ("Escorreu!", "It spilled!", "¡Se escurrió!"))
-    R.texto("of_esquentou", ("Esquentou demais!", "Too hot!", "¡Se calentó demasiado!"))
-    R.texto("of_nao_serve", ("Não é desse tamanho!", "Wrong size!", "¡Ese tamaño no es!"))
     R.texto("of_joia_errada", ("Não é essa!", "Not that one!", "¡Esa no es!"))
     R.texto("of_quase", ("Quase!", "Almost!", "¡Casi!"))
+    _textos_das_unhas(R)
+
+
+def _textos_das_unhas(R):
+    def grupo(prefixo, d):
+        for k, v in d.items():
+            R.texto(prefixo + k, v)
+
+    grupo("un_forma_", {"redonda": ("Redonda", "Round", "Redonda"), "quadrada": ("Quadrada", "Square", "Cuadrada"), "amendoada": ("Amendoada", "Almond", "Almendrada"),
+                        "bailarina": ("Bailarina", "Ballerina", "Bailarina"), "stiletto": ("Stiletto", "Stiletto", "Stiletto")})
+    grupo("un_cor_", {"vermelho": ("vermelho", "red", "rojo"), "vinho": ("vinho", "wine", "vino"), "coral": ("coral", "coral", "coral"), "rosa": ("rosa", "pink", "rosa"), "rosinha": ("rosinha", "blush", "rosita"),
+                      "nude": ("nude", "nude", "nude"), "dourado": ("dourado", "gold", "dorado"), "verde": ("verde", "green", "verde"), "turquesa": ("turquesa", "turquoise", "turquesa"), "azul": ("azul", "blue", "azul"),
+                      "lilas": ("lilás", "lilac", "lila"), "roxo": ("roxo", "purple", "morado"), "branco": ("branco", "white", "blanco"), "preto": ("preto", "black", "negro")})
+    grupo("un_enf_", {"coracao": ("coração", "heart", "corazón"), "estrela": ("estrela", "star", "estrella"), "florzinha": ("florzinha", "flower", "florcita"), "laco": ("lacinho", "bow", "moñito"),
+                      "pedrinha": ("pedrinha", "gem", "piedrita"), "bolinhas": ("bolinhas", "dots", "puntitos"), "": ("Tirar o enfeite", "Remove charm", "Quitar el adorno")})
+    grupo("un_f_", {"esponja": ("Esponja", "Sponge", "Esponja"), "cuticula": ("Cutícula", "Cuticles", "Cutícula"), "lixa": ("Lixa", "Nail file", "Lima"), "alongar": ("Alongar", "Extend", "Alargar"),
+                    "esmalte": ("Esmalte", "Polish", "Esmalte"), "francesa": ("Francesinha", "French tip", "Francesa"), "enfeite": ("Enfeites", "Charms", "Adornos"), "gel": ("Gel", "Gel", "Gel"),
+                    "cabine": ("Cabine de luz", "Curing lamp", "Lámpara"), "algodao": ("Removedor", "Remover", "Quitaesmalte"), "lixa_pe": ("Lixa de pé", "Foot file", "Lima de pies")})
+    grupo("un_op_", {"palito": ("Palito", "Stick", "Palito"), "alicate": ("Alicate", "Nipper", "Alicate")})
+    grupo("un_q_", {"limpo": ("Bem limpinha", "Nice and clean", "Bien limpia"), "pele": ("Pele macia", "Soft skin", "Piel suave"), "cuticula": ("Cutícula feita", "Tidy cuticles", "Cutícula lista"), "formato": ("Formato", "Shape", "Forma"),
+                    "cor": ("Cor", "Color", "Color"), "ponta": ("Pontinha", "Tip", "Puntita"), "enfeite": ("Enfeites da foto", "Charms as shown", "Adornos de la foto"), "gel": ("Gel na luz", "Cured gel", "Gel en la luz")})
+    grupo("un_passo_", {
+        "limpar": ("Esfregue a esponja até a unha ficar limpa.", "Rub the sponge until the nail is clean.", "Frota la esponja hasta que la uña quede limpia."),
+        "limpar_pele": ("Esfregue a esponja nas manchas da pele.", "Rub the sponge on the spots on the skin.", "Frota la esponja en las manchas de la piel."),
+        "lixa_pe": ("Lixe a pele seca, pra lá e pra cá.", "File the dry skin, back and forth.", "Lima la piel seca, de un lado a otro."),
+        "pele_solta": ("Alicate na pelinha solta: um toque basta.", "Nipper on the loose skin: one tap will do.", "Alicate en la pielcita suelta: basta un toque."),
+        "cuticula": ("Empurre a cutícula com o palito, de um lado ao outro.", "Push the cuticle back with the stick, side to side.", "Empuja la cutícula con el palito, de lado a lado."),
+        "alongar": ("Segure a ponta e puxe até a linha.", "Hold the tip and pull it to the line.", "Sujeta la punta y estira hasta la línea."),
+        "lixar": ("Lixe a ponta até a linha. Formato: {forma}.", "File the tip down to the line. Shape: {forma}.", "Lima la punta hasta la línea. Forma: {forma}."),
+        "apagar": ("A cor está trocada: passe o removedor.", "Wrong color: use the remover.", "El color no es ese: usa el quitaesmalte."),
+        "pintar": ("Pinte a unha toda de {cor}.", "Paint the whole nail {cor}.", "Pinta toda la uña de {cor}."),
+        "francesinha": ("Pinte só a pontinha de {cor}.", "Paint just the tip {cor}.", "Pinta solo la puntita de {cor}."),
+        "enfeite": ("Toque na unha pra colar: {enfeite}.", "Tap the nail to stick it on: {enfeite}.", "Toca la uña para pegarlo: {enfeite}."),
+        "sem_enfeite": ("Essa unha é sem enfeite.", "No charm on this nail.", "Esta uña va sin adorno."),
+        "gel": ("Cubra a unha toda com gel.", "Cover the whole nail with gel.", "Cubre toda la uña con gel."),
+        "cabine": ("Hora da cabine: a luz endurece o gel.", "Lamp time: the light cures the gel.", "Hora de la lámpara: la luz endurece el gel."),
+        "chegar": ("Chegue perto: uma unha por vez.", "Get closer: one nail at a time.", "Acércate: una uña a la vez."),
+        "proxima": ("Essa ficou pronta! Vá pra outra unha.", "This one's done! Go to another nail.", "¡Esta quedó lista! Ve a otra uña."),
+        "inteira": ("Agora a pele: veja tudo de longe.", "Now the skin: look from afar.", "Ahora la piel: mira todo de lejos.")})
+    grupo("un_gostou_", {"1": ("Olha essa unha!", "Look at that nail!", "¡Mira esa uña!"), "2": ("Ficou uma joia.", "It's a little jewel.", "Quedó una joya."), "3": ("Já quero apontar pra tudo.", "Now I want to point at everything.", "Ya quiero señalar todo."),
+                         "4": ("Nem parece a minha!", "Doesn't even look like mine!", "¡Ni parece mía!")})
+    grupo("un_fim_", {"perfeito": ("Amei! Vou mostrar pra rua inteira.", "Love it! I'm showing the whole street.", "¡Me encanta! Se lo muestro a toda la calle."), "bom": ("Ficou bonito, obrigado!", "Looks nice, thank you!", "Quedó lindo, ¡gracias!"),
+                      "torto": ("Hum... vou pôr uma luva.", "Hmm... I'll wear gloves.", "Mmm... me pondré guantes.")})
+    R.texto("un_cores", ("{n} cores", "{n} colors", "{n} colores"))
+    R.texto("un_ponta", ("Pontinha", "Tip", "Puntita"))
+    R.texto("un_sem_gel", ("Passe o gel primeiro!", "Put the gel on first!", "¡Primero pon el gel!"))
+    R.texto("un_ver_tudo", ("Ver tudo", "See it all", "Ver todo"))
+    R.texto("un_anterior", ("Unha anterior", "Previous nail", "Uña anterior"))
+    R.texto("un_proxima", ("Próxima unha", "Next nail", "Uña siguiente"))

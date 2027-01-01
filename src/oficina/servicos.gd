@@ -129,7 +129,7 @@ static func encomendas() -> Array:
 	return meu["lista"]
 
 
-static var pedido := {}  # o PedidoCabelo do serviço que está terminando agora, pra quem ouve Eventos.servico_feito
+static var pedido := {}  # o PedidoCabelo (ou PedidoUnhas) do serviço que está terminando agora, pra quem ouve Eventos.servico_feito
 
 
 # --- Um trabalho ----------------------------------------------------------------------------------
@@ -171,9 +171,6 @@ static func _trocar(v: Variant, sorte: Dictionary) -> Variant:
 static func mini(passo: String) -> MiniOficina:
 	match passo:
 		"joia": return MiniJoia.new()
-		"francesinha": return MiniFrancesinha.new()
-		"gel": return MiniGel.new()
-		"alongar": return MiniAlongar.new()
 		"encher": return MiniEncher.new()
 		"parafusos": return MiniParafusos.new()
 		"pecas": return MiniPecas.new()
@@ -217,7 +214,7 @@ static func terminar(t: Dictionary) -> float:
 	estado()["feitos"][id] = feitos(id) + 1
 	Jogo.contar("servicos")
 	Progressao.ganhar("servico", 1, "", float(servico(id).get("xp", 18)) * {"perfeito": 1.5, "bom": 1.1, "torto": 0.6}[n])
-	pedido = t.get("cabelo", {})
+	pedido = t.get("cabelo", t.get("unhas", {}))
 	Eventos.servico_feito.emit(id, n)
 	pedido = {}
 	if estrelas(id) > antes:

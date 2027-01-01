@@ -27,7 +27,8 @@ argila e vapor. Sem agulha, sangue ou instrução real. Vale pra tudo que entrar
 - `fontes_dados/salao.py`: catálogo, móveis, plantas e textos. `fontes_dados/salao_servicos.py`: os serviços. Níveis em `fontes_dados/niveis.py`.
 - `fontes_dados/salao_modelos.py`: todos os modelos (estações, móveis, produtos e os `boneco_*` da bancada). `fontes_dados/salao_icones.py`: ícones.
 - **Cabeleireiro**: `src/oficina/salao/` (seção abaixo). Os serviços dele ficam em `fontes_dados/salao_cabelo.py`.
-- Minijogos só daqui, em `src/oficina/mini/`: `joia` (achar e encaixar), `francesinha`, `gel` e `alongar`.
+- **Manicure e pedicure**: também em `src/oficina/salao/` (seção abaixo). Esponja, algodão e toalha: `fontes_dados/salao_unhas_modelos.py`; o resto das peças é do Duet.
+- Minijogo só daqui, em `src/oficina/mini/`: `joia` (achar e encaixar).
 - Dos outros usa `pintar` (com `base` e `macio`: zonas redondas em cima de um modelo), `ponto`, `ritmo`, `esfregar` e `traco` (com `tela`: "braco" ou
   "unha", e `cheio`: a cor que preenche o desenho no fim).
 
@@ -55,6 +56,20 @@ As mechas (`mechas.gd`, `fios.gdshader`) são uma malha só por textura, igual p
 shader põe cada mecha no lugar: cortar não refaz mecha nenhuma. Rabo, coque, maria-chiquinha e moicano são `cacho_preso.gd`. A troca vale na hora.
 Medido sem placa de vídeo, 8 cabeças na tela: 56 ms (baixa), 111 ms (média), 242 ms (alta). **Não foi medido em celular.**
 
+## Manicure e pedicure (`PalcoUnhas`)
+A mão (ou os pés) do freguês, no tom de pele dele, vista de cima, e a câmera em cima de **uma unha por vez**. Passa de unha com os botões, as
+miniaturas do alto, deslizando na mesa, a roda do mouse ou Q/E, na ordem que quiser. Ferramentas: esponja, cutícula (palito e alicate), lixa (cinco
+formatos), alongar, esmalte (14 cores), francesinha, enfeites, gel, cabine de luz, removedor e, nos pés, lixa de pé. Os oito serviços usam o mesmo palco.
+- **`unha_viva.gd`**: a unha é o contorno do Duet com a ponta em 17 colunas (a lixa gasta uma a uma) e uma grade de 32 × 40 com esmalte,
+  francesinha, gel e sujeira. A nota é a diferença pro `alvo`, que é outra UnhaViva. `unha.gdshader` e `esmalte.gdshader` desenham.
+- **`mao_viva.gd`**: veste as unhas no modelo `mao_chibi` ou `pes_chibi` e põe as manchas da pele. Os lugares vêm dos nós do modelo.
+- **`pedido_unhas.gd`**: sorteia o pedido (chave `unhas` do serviço em `salao_servicos.py`), dá a nota por quesito e diz o que `falta`: é dele que
+  saem o tutorial, a lâmpada de dica e o robô do teste. A ajuda some com 3, 8 e 18 atendimentos.
+- **`palco_unhas.gd`**: a mesa, com mundo e luz próprios (a loja não é desenhada por baixo). Faltando um fiapo, a ferramenta termina sozinha.
+- **`retrato_unhas.gd`**: a foto do pedido e o antes e depois. Desenha uns quadros e para.
+- O gel só conta depois da cabine, que seca todas as unhas de uma vez. Serviço novo: uma linha `unhas(...)` em `salao_servicos.py`.
+- **Não foi medido em celular.**
+
 ## Agenda
 Todo dia chegam três pedidos de horário (até seis, conforme a casa cria fregueses fixos). Você marca os que dá conta na tela de qualquer
 estação; a pessoa entra na hora, paga 35% a mais e, com nota boa, vira gente da casa. Marcou e não atendeu: nota ruim. O especialista contratado
@@ -66,8 +81,9 @@ freguês pra freguês vai em `sorteia` e entra nos ajustes como `"$nome"`. Ícon
 em `MiniTraco.DESENHOS` (uma linha só, sem voltar por cima).
 
 ## Testes e fotos
-`teste_salao` (tudo do ramo), `teste_oficina -- salao`, `teste_ramos -- pronta salao`. Fotos: `tests/prints_salao.gd` (`planta 0-2`, `estacoes`, `minis`, `gente`).
+`teste_salao` (tudo do ramo), `teste_unhas` (manicure e pedicure com o ponteiro de verdade), `teste_oficina -- salao`, `teste_ramos -- pronta salao`. Fotos: `tests/prints_salao.gd` (`planta 0-2`, `estacoes`, `minis`, `gente`) e `tests/prints_unhas.gd` (uma foto por passo).
 
 ## Pendências
-- A unha feita não aparece no boneco (a mão dele não tem dedos).
+- A unha feita não aparece no boneco (a mão dele não tem dedos): só na mesa, na foto e no antes e depois.
+- `boneco_mao` e `boneco_pes` não são mais usados por nenhum serviço.
 - Na massagem, as costas são um boneco simples; a cabeça e as mãos têm mais acabamento.
