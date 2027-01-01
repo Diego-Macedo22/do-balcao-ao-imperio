@@ -393,7 +393,7 @@ def dados():
     grava("data/servicos/eventos.json", {"_doc": "Gerado por fontes_dados/estacoes.py: dias especiais de cada ramo.", **EV})
     for ramo, novos in S.items():
         arq = RAIZ / "data/servicos" / (ramo + ".json")
-        d = {k: v for k, v in json.loads(arq.read_text(encoding="utf-8")).items() if "estacao" not in v}
+        d = {k: v for k, v in json.loads(arq.read_text(encoding="utf-8")).items() if "estacao" not in v or v.get("de")}  # "de": serviço de outro gerador (robotica.py)
         d.update(novos)
         arq.write_text("{\n" + ",\n".join("  %s: %s" % (json.dumps(k), json.dumps(v, ensure_ascii=False)) for k, v in d.items()) + "\n}\n", encoding="utf-8")
     for i, l in enumerate(("ptbr", "en", "es")):

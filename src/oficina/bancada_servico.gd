@@ -194,6 +194,12 @@ func acao(j: Jogador) -> String:
 
 func interagir(j: Jogador) -> void:
 	if j.mao_vazia():
+		if estacao() == Robotica.ESTACAO and esperando() == null:
+			var t := TelaRobotica.new()
+			t.loja = loja
+			t.bancada = self
+			loja.abrir_tela(t)
+			return
 		abrir(esperando())
 
 

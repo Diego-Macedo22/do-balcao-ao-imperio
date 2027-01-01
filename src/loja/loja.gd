@@ -192,6 +192,7 @@ func _ready() -> void:
 	mundo_vivo.loja = self
 	add_child(mundo_vivo)
 	add_child(QueimaFogos.criar(self))
+	add_child(Sucatas.criar(self))
 	casas = CasasCidade.new().montar(self)
 	add_child(LocaisPesca.new().montar(self))
 	if VidaCidade.ligado():

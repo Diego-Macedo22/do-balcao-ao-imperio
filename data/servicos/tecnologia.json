@@ -24,5 +24,7 @@
   "formatar_pc": {"estacao": "est_testes", "quem": "cliente", "precisa": 3, "paga": 74, "item": {"conjunto": "notebook"}, "passos": [["sequencia", {"rodadas": 3, "teclas": 4}], ["equilibrio", {"txt": "bench", "segundos": 8}]]},
   "rede_casa": {"estacao": "est_testes", "quem": "encomenda", "precisa": 5, "paga": 82, "passos": [["cabos", {"n": 5}], ["sequencia", {"rodadas": 3, "teclas": 5}]]},
   "pc_usado": {"estacao": "est_testes", "quem": "usado", "precisa": 4, "vale": 520, "item": {"conjunto": "pc"}, "sorteia": {"marcas": [0, 1, 2, 3, 4]}, "passos": [["lupa", {"conjunto": "pc", "marcas": "$marcas"}], ["equilibrio", {"txt": "bench", "segundos": 8}]]},
-  "montar_vitrine": {"estacao": "est_palco", "quem": "vitrine", "precisa": 0, "paga": 45, "passos": [["vitrine", {}]]}
+  "montar_vitrine": {"estacao": "est_palco", "quem": "vitrine", "precisa": 0, "paga": 45, "passos": [["vitrine", {}]]},
+  "robo_brinquedo": {"estacao": "est_robotica", "de": "robotica", "quem": "ambos", "precisa": 2, "paga": 76, "xp": 22, "item": {"modelo": "robo_brinquedo", "cores": ["#E8643C", "#FFF3DC"], "largura": 0.24}, "passos": [["parafusos", {"modo": "tirar", "n": 4, "base": "robo_brinquedo", "largura": 0.34, "cores": ["#E8643C", "#FFF3DC"]}], ["cabos", {"n": 4}], ["sequencia", {"rodadas": 2, "teclas": 4}]]},
+  "braco_mecanico": {"estacao": "est_robotica", "de": "robotica", "quem": "encomenda", "precisa": 6, "paga": 118, "xp": 28, "item": {"modelo": "robo_brinquedo", "cores": ["#2F6FD6", "#F7C548"], "largura": 0.24}, "passos": [["traco", {"desenho": "solda"}], ["cabos", {"n": 5}], ["equilibrio", {"txt": "bench", "segundos": 8}]]}
 }

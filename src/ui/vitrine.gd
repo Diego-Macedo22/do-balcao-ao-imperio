@@ -77,6 +77,8 @@ static func modelo_peca(id: String) -> Node3D:
 		return Traje.solta(q[1], int(q[2]))
 	if id.begins_with("mentor:"):
 		return MentorLoja.da_foto(id.trim_prefix("mentor:"))
+	if id.begins_with("rob:"):  # peça de robô
+		return ModeloRobo.so_a_peca(id.trim_prefix("rob:"))
 	if Televisao.eh(id):
 		return Televisao.desenho(id)
 	if id == "cabideiro":
