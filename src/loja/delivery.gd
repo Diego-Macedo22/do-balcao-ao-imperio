@@ -6,6 +6,7 @@ extends Node3D
 ## pino e volta. Cada viagem sorteia se chega antes, no prazo ou atrasa; longe atrasa mais, e o nível do
 ## entregador (sobe com as entregas) ajuda justamente nas longe. Volta com o dinheiro e deixa no balcão.
 ## Cada entregador da equipe é um Motoboy, com a moto dele: com dois, saem duas entregas ao mesmo tempo e chegam mais pedidos.
+## Com o baú maior (Melhorias), o entregador junta duas ou três entregas: espera um pouco pelo próximo lanche e faz as paradas em ordem.
 ## Números em config.json ("delivery"); endereços são os marcadores do Duet na cidade 2.
 
 const PARADA_MOTO := Vector3(5.6, 0, 11.7)  # na calçada, do lado da porta, de frente pra rua
@@ -55,7 +56,7 @@ func motoboy_livre() -> Motoboy:
 func _atualizar_presenca() -> void:
 	var equipe := Jogo.funcionarios.filter(func(f): return str(f.get("funcao", "")) == "entregador")
 	for m: Motoboy in motoboys.duplicate():
-		if not equipe.any(func(f): return is_same(f, m.dados)) and m.viagem.is_empty():
+		if not equipe.any(func(f): return is_same(f, m.dados)) and m.viagem.is_empty() and m.carga.is_empty():
 			motoboys.erase(m)
 			m.queue_free()
 	for f: Dictionary in equipe:
@@ -109,6 +110,10 @@ func _process(delta: float) -> void:
 	for m: Motoboy in motoboys.duplicate():
 		if not m.viagem.is_empty():
 			_andar(m, delta)
+		elif not m.carga.is_empty():  # espera o próximo lanche, mas não pra sempre
+			m.espera -= delta
+			if m.espera <= 0.0 or pra_moto().is_empty() or not Jogo.funcionarios.any(func(f): return is_same(f, m.dados)):
+				partir(m)
 		elif m.fora != m.ausente():  # foi pro curso ou voltou, começou ou acabou o turno
 			m.atualizar_presenca()
 	for e in na_cozinha():
@@ -121,7 +126,7 @@ func _process(delta: float) -> void:
 		if _proximo <= 0.0:
 			var iv: Array = cfg().get("intervalo", [40, 70])
 			_proximo = _rng.randf_range(float(iv[0]), float(iv[1])) * Ritmo.esticar() * DiaEspecial.mult_delivery() \
-				/ (1.0 + float(cfg().get("por_entregador", 0.7)) * (quantos - 1))  # mais motos, mais bairro atendido
+				/ (1.0 + float(cfg().get("por_entregador", 0.7)) * (quantos - 1) + 0.25 * (Motoboy.cabe() - 1))  # mais motos, mais bairro atendido
 			if na_cozinha().size() < int(cfg().get("max_ativos", 2)) * quantos:
 				novo_pedido()
 
@@ -129,6 +134,11 @@ func _process(delta: float) -> void:
 ## Pedidos que ainda estão sendo feitos (o entregador espera o lanche).
 func na_cozinha() -> Array:
 	return pedidos.filter(func(e): return e["estado"] == "cozinha")
+
+
+## Os que vão de moto (a festa vai no caminhão).
+func pra_moto() -> Array:
+	return na_cozinha().filter(func(e): return not e.has("festa"))
 
 
 # --- A equipe faz e leva -------------------------------------------------------------------------
@@ -216,16 +226,19 @@ func _tirar_da_cozinha(e: Dictionary, estado: String) -> void:
 
 ## Nada pendente: a loja pode fechar o dia.
 func ocioso() -> bool:
-	return motoboys.all(func(m): return m.viagem.is_empty()) and na_cozinha().is_empty() and not (loja.frete != null and loja.frete.na_estrada())
+	return motoboys.all(func(m): return m.viagem.is_empty() and m.carga.is_empty()) and na_cozinha().is_empty() and not (loja.frete != null and loja.frete.na_estrada())
 
 
 ## O jogador vai pra outra unidade: quem está na rua entrega e volta; devolve quantos pedidos ficaram na cozinha.
 func encerrar_viagens() -> int:
 	for m: Motoboy in motoboys:
-		if not m.viagem.is_empty():
+		if m.viagem.is_empty() and not m.carga.is_empty():
+			partir(m)
+		while not m.viagem.is_empty():
 			if not m.viagem.has("pagamento"):
 				_chegou(m, m.viagem)
-			_voltou(m, m.viagem)
+			if not _proxima_parada(m):
+				_voltou(m, m.viagem)
 	return na_cozinha().size()
 
 
@@ -283,12 +296,14 @@ func restante(e: Dictionary) -> float:
 
 # --- O jogador e os entregadores ----------------------------------------------------------------
 
-func acao_entregador(j: Jogador) -> String:
+func acao_entregador(j: Jogador, quem: Motoboy = null) -> String:
 	if j.segura("lanche") or not _lanche_da_bandeja(j, false).is_empty():
 		if na_cozinha().is_empty():
 			return Dados.t("acao_delivery_sem_pedido")
 		return Dados.t("acao_delivery_entregar")
 	if j.mao_vazia():
+		if quem != null and not quem.carga.is_empty():
+			return Dados.t("moto_sai_ja", {"n": quem.carga.size(), "t": Motoboy.cabe()})
 		return Dados.t("acao_delivery_mapa")
 	return ""
 
@@ -302,7 +317,10 @@ func interagir_entregador(j: Jogador, quem: Motoboy = null) -> void:
 		var lanche := j.esvaziar_mao() if da_bandeja.is_empty() else _lanche_da_bandeja(j, true)
 		sair(lanche, quem)
 	elif j.mao_vazia():
-		abrir_mapa()
+		if quem != null and not quem.carga.is_empty():
+			partir(quem)
+		else:
+			abrir_mapa()
 
 
 ## Lanche de delivery na bandeja (o primeiro que for de algum pedido pendente).
@@ -318,7 +336,8 @@ func abrir_mapa() -> void:
 	TelaMapa.abrir(loja)
 
 
-## O lanche vai pro pedido que ele mais acerta (empate: o mais antigo) e a moto sai.
+## O lanche vai pro pedido que ele mais acerta (empate: o mais antigo) e a moto sai. Com lugar sobrando no baú e outro pedido na
+## cozinha, o entregador espera um pouco pelo próximo.
 func sair(lanche: Dictionary, quem: Motoboy = null) -> Dictionary:
 	if quem == null or not quem.livre():
 		quem = motoboy_livre()
@@ -341,21 +360,61 @@ func sair(lanche: Dictionary, quem: Motoboy = null) -> Dictionary:
 		return {}
 	melhor["lanche"] = lanche
 	_tirar_da_cozinha(melhor, "rua")
+	quem.carga.append(melhor)
+	if quem.carga.size() >= Motoboy.cabe() or pra_moto().is_empty():
+		partir(quem)
+	else:
+		quem.espera = float(cfg().get("espera_bau", 20.0))
+		Visuais.tocar("encaixe_bom", -6.0)
+		Eventos.avisar(Dados.t("moto_espera", {"n": quem.carga.size(), "t": Motoboy.cabe()}))
+	return melhor
+
+
+## Sai com tudo o que está no baú: a mais perto primeiro, e de uma parada pra outra sem voltar na loja.
+func partir(quem: Motoboy) -> void:
 	var ent := quem.dados
 	# rápido e organizado atrasa menos (vale até 2 níveis de rua) e volta antes
 	var extra := int(clampf((Carreira.atributo(ent, "velocidade") + Carreira.atributo(ent, "organizacao") - 80.0) / 40.0, 0.0, 2.0))
-	var r := sortear_resultado(str(melhor["endereco"]["faixa"]), quem.nivel() + extra, _rng)
-	melhor["resultado"] = r["resultado"]
-	var ida := float(melhor["previsto"]) / 2.0
-	melhor["ida"] = ida * float(r["mult"])
-	melhor["volta"] = ida * clampf(Carreira.mult_tempo(ent) * Carreira.trait_mult(ent, "tempo_mult"), 0.4, 1.4)
-	melhor["t"] = 0.0
-	melhor["saiu"] = loja.tempo_dia
-	quem.viagem = melhor
+	var veloz := Jogo.efeito("moto_velocidade", 1.0)
+	var paradas := quem.carga
+	quem.carga = []
+	paradas.sort_custom(func(a, b): return float(a["previsto"]) < float(b["previsto"]))
+	var quando := 0.0
+	for k in paradas.size():
+		var e: Dictionary = paradas[k]
+		var r := sortear_resultado(str(e["endereco"]["faixa"]), quem.nivel() + extra, _rng)
+		var ida := float(e["previsto"]) / 2.0
+		var trecho := ida
+		if k > 0:
+			var antes: Dictionary = paradas[k - 1]["endereco"]
+			var longe := (antes["pos"] as Vector3).distance_to(e["endereco"]["pos"]) / maxf(float(e["endereco"]["dist"]), 1.0)
+			trecho = ida * clampf(longe, 0.25, 1.1)
+			e["de"] = antes
+		e["resultado"] = r["resultado"]
+		e["ida"] = trecho * float(r["mult"]) / veloz
+		quando += float(e["ida"])
+		e["ate"] = quando  # s da loja até esta porta, contando as paradas de antes
+		e["volta"] = ida * clampf(Carreira.mult_tempo(ent) * Carreira.trait_mult(ent, "tempo_mult"), 0.4, 1.4) / veloz
+		e["t"] = 0.0
+		e["saiu"] = loja.tempo_dia
+	quem.viagem = paradas[0]
+	quem.fila = paradas.slice(1)
+	quem.feitas = []
 	quem.atualizar_presenca()
 	quem.animar_saida()
-	Eventos.avisar(Dados.t("aviso_delivery_saiu", {"n": (melhor["pedido"] as Pedido).numero, "endereco": melhor["endereco"]["nome"]}))
-	return melhor
+	if paradas.size() == 1:
+		Eventos.avisar(Dados.t("aviso_delivery_saiu", {"n": (paradas[0]["pedido"] as Pedido).numero, "endereco": paradas[0]["endereco"]["nome"]}))
+	else:
+		Eventos.avisar(Dados.t("moto_saiu_com", {"n": paradas.size()}))
+
+
+## Entregou esta: segue pra próxima do baú. Falso = acabou, é voltar pra loja.
+func _proxima_parada(m: Motoboy) -> bool:
+	if m.fila.is_empty():
+		return false
+	m.feitas.append(m.viagem)
+	m.viagem = m.fila.pop_front()
+	return true
 
 
 ## Sorteio da viagem (tabela do Duet): perto 20/70/10, médio 20/60/20, longe 25/40/35 (antes/prazo/atrasa).
@@ -368,7 +427,7 @@ static func chances(faixa: String, nivel_e: int) -> Array:
 	var no_prazo := float(base[1])
 	var atrasa := float(base[2])
 	var fator := float(cfg().get("fator_distancia", {}).get(faixa, 1.0))
-	var tira := minf(float(cfg().get("melhora_nivel", 0.03)) * (nivel_e - 1) * fator, maxf(atrasa - float(cfg().get("atraso_min", 0.05)), 0.0))
+	var tira := minf((float(cfg().get("melhora_nivel", 0.03)) * (nivel_e - 1) + Jogo.efeito("entrega_pontual", 0.0)) * fator, maxf(atrasa - float(cfg().get("atraso_min", 0.05)), 0.0))
 	return [antes + tira / 2.0, no_prazo + tira / 2.0, atrasa - tira]
 
 
@@ -387,6 +446,8 @@ func _andar(m: Motoboy, delta: float) -> void:
 	e["t"] = float(e["t"]) + delta
 	if not e.has("pagamento") and float(e["t"]) >= float(e["ida"]):
 		_chegou(m, e)
+		if _proxima_parada(m):
+			return
 	if float(e["t"]) >= float(e["ida"]) + float(e["volta"]):
 		_voltou(m, e)
 
@@ -394,11 +455,13 @@ func _andar(m: Motoboy, delta: float) -> void:
 ## Chegou no endereço: a nota do lanche junta com a pontualidade (no prazo ou antes = espera cheia;
 ## cai até zero em 1,5× o prazo). Chegar antes aumenta a gorjeta.
 func _chegou(m: Motoboy, e: Dictionary) -> void:
-	var total := float(e["saiu"]) - float(e["criado"]) + float(e["ida"])
+	var total := float(e["saiu"]) - float(e["criado"]) + float(e.get("ate", e["ida"]))
 	var p := prazo(e)
 	var espera := 1.0 if total <= p else clampf(1.0 - (total - p) / (0.5 * p), 0.0, 1.0)
 	var av: Dictionary = e["avaliacao"]
 	av["espera"] = espera
+	if e.has("de"):  # segunda ou terceira parada: quem diz se chegou cedo é o relógio, não a sorte do trecho
+		e["resultado"] = "atrasou" if espera < 1.0 else ("antes" if total < p * 0.9 else "prazo")
 	var antes := float(cfg().get("bonus_antes", 1.3)) if str(e["resultado"]) == "antes" else 1.0
 	var trait_mult := Carreira.trait_mult(m.dados, "gorjeta_mult") * Carreira.mult_gorjeta(m.dados)
 	e["pagamento"] = Pedido.calcular_pagamento((e["pedido"] as Pedido).preco(e["lanche"], Dados.ramo(Jogo.ramo)),
@@ -423,18 +486,22 @@ func _chegou(m: Motoboy, e: Dictionary) -> void:
 
 
 ## De volta: o dinheiro fica no balcão, mais uma entrega pro nível dele.
-func _voltou(m: Motoboy, e: Dictionary) -> void:
-	e["estado"] = "feito"
+func _voltou(m: Motoboy, ultima: Dictionary) -> void:
+	var todas: Array = m.feitas + [ultima]
+	m.feitas = []
 	m.viagem = {}
 	var d := m.dados
 	var antes_nivel := m.nivel()
-	d["entregas"] = int(d.get("entregas", 0)) + 1
-	Carreira.fez(d, "entregar")
+	for k in todas.size():
+		var e: Dictionary = todas[k]
+		e["estado"] = "feito"
+		d["entregas"] = int(d.get("entregas", 0)) + 1
+		Carreira.fez(d, "entregar")
+		var pg: Dictionary = e["pagamento"]
+		if bool(pg.get("paga", false)):
+			loja.deixar_dinheiro(LUGAR_ENTREGADOR + Vector3(-3.0 - 0.35 * k, 0, -4.0), float(pg["valor"]), float(pg["gorjeta"]))
 	if m.nivel() > antes_nivel:
 		Eventos.avisar(Dados.t("aviso_entregador_nivel", {"nome": d.get("nome", ""), "n": m.nivel()}), "bom")
-	var pg: Dictionary = e["pagamento"]
-	if bool(pg.get("paga", false)):
-		loja.deixar_dinheiro(LUGAR_ENTREGADOR + Vector3(-3.0, 0, -4.0), float(pg["valor"]), float(pg["gorjeta"]))
 	m.animar_volta()
 	Eventos.pedidos_mudaram.emit()
 	if not Jogo.funcionarios.any(func(f): return is_same(f, d)):

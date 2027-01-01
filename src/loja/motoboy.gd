@@ -1,6 +1,7 @@
 class_name Motoboy
 extends Node3D
-## Um entregador contratado: espera em pé na calçada, do lado da moto dele, e sai com uma entrega por vez.
+## Um entregador contratado: espera em pé na calçada, do lado da moto dele, e sai com uma entrega por vez (com o baú duplo ou o grande,
+## das Melhorias, junta duas ou três na mesma viagem).
 ## Quem cuida dos pedidos, dos prazos e do pagamento é o Delivery; aqui ficam o corpo, a moto e a viagem.
 
 const SAIDA_X := -48.0  # some no fim da quadra, na mão da rua
@@ -13,6 +14,10 @@ var delivery: Delivery
 var dados: Dictionary = {}
 var lugar := 0  # 0 = o mais perto da porta
 var viagem: Dictionary = {}  # a entrega na rua agora ({} = em casa)
+var carga: Array = []  # já no baú, esperando companhia pra sair
+var espera := 0.0  # s que ele ainda espera o próximo lanche
+var fila: Array = []  # as próximas paradas desta viagem
+var feitas: Array = []  # paradas já feitas: o dinheiro chega na volta
 var corpo: Node3D
 var alvo: StaticBody3D  # onde o jogador mira pra entregar o lanche
 var moto: Node3D
@@ -44,6 +49,8 @@ func preparar(p_delivery: Delivery, p_dados: Dictionary, p_lugar: int) -> void:
 		var partes := _andando.find_children(lado + "*", "MeshInstance3D", true, false)
 		if not partes.is_empty():
 			_rodas.append(MotoJogador.montar_roda(_andando, partes))
+	_vestir()
+	Eventos.desbloqueio.connect(func(_t, _i): _vestir())
 	moto.position = vaga_moto()
 	moto.rotation.y = PI / 2.0  # de lado, como quem estaciona na guia, com a frente (-Z) pra mão da rua
 	var a := _Alvo.new()
@@ -68,6 +75,16 @@ func preparar(p_delivery: Delivery, p_dados: Dictionary, p_lugar: int) -> void:
 	Perspectiva.marcar(corpo, Perspectiva.GENTE)
 	Visuais.animar(corpo, "parado")
 	atualizar_presenca()
+
+
+func _vestir() -> void:
+	MelhoriasMoto.vestir(_parada)
+	MelhoriasMoto.vestir(_andando)
+
+
+## Quantas entregas cabem numa viagem.
+static func cabe() -> int:
+	return clampi(int(Jogo.efeito("entregas_viagem", 1.0)), 1, 3)
 
 
 func vaga_moto() -> Vector3:
@@ -99,9 +116,9 @@ func _carregar_moto(id: String) -> Node3D:
 	return m
 
 
-## Na loja e sem entrega: pode levar um lanche agora.
+## Na loja e com lugar no baú: pode receber um lanche agora.
 func livre() -> bool:
-	return viagem.is_empty() and not ausente()
+	return viagem.is_empty() and carga.size() < cabe() and not ausente()
 
 
 ## Em curso ou fora do turno. Com pedido na cozinha ele faz hora extra: espera o lanche antes de ir embora.
@@ -232,7 +249,7 @@ class _Alvo:
 	var motoboy: Motoboy
 
 	func acao(j: Jogador) -> String:
-		return motoboy.delivery.acao_entregador(j)
+		return motoboy.delivery.acao_entregador(j, motoboy)
 
 	func interagir(j: Jogador) -> void:
 		motoboy.delivery.interagir_entregador(j, motoboy)

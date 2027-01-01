@@ -10,5 +10,16 @@
  "asp_cheio": "Aspirador cheio: esvazie na lixeira",
  "asp_encheu": "O copo do aspirador encheu. Esvazie na lixeira.",
  "asp_esvaziar": "Esvaziar o aspirador ({n}/{t})",
- "asp_nao_tira": "!Aspirador não tira mancha: use o esfregão"
+ "asp_nao_tira": "!Aspirador não tira mancha: use o esfregão",
+ "eq_moto_bau": "Baú duplo da moto",
+ "eqd_moto_bau": "O entregador leva 2 pedidos por viagem",
+ "eq_moto_bau_grande": "Baú grande da moto",
+ "eqd_moto_bau_grande": "O entregador leva 3 pedidos por viagem",
+ "eq_moto_gps": "Celular no guidão",
+ "eqd_moto_gps": "Com a rota na frente, as entregas atrasam menos",
+ "eq_moto_motor": "Motor preparado",
+ "eqd_moto_motor": "Entregas 25% mais rápidas, e a sua moto também corre mais",
+ "moto_sai_ja": "Mandar sair já ({n}/{t} no baú)",
+ "moto_espera": "No baú: {n}/{t}. O entregador espera um pouco pelo próximo.",
+ "moto_saiu_com": "O entregador saiu com {n} pedidos"
 }

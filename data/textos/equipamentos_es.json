@@ -10,5 +10,16 @@
  "asp_cheio": "Aspiradora llena: vacíala en la basura",
  "asp_encheu": "El depósito de la aspiradora se llenó. Vacíalo en la basura.",
  "asp_esvaziar": "Vaciar la aspiradora ({n}/{t})",
- "asp_nao_tira": "!La aspiradora no quita manchas: usa el trapeador"
+ "asp_nao_tira": "!La aspiradora no quita manchas: usa el trapeador",
+ "eq_moto_bau": "Baúl doble de la moto",
+ "eqd_moto_bau": "El repartidor lleva 2 pedidos por viaje",
+ "eq_moto_bau_grande": "Baúl grande de la moto",
+ "eqd_moto_bau_grande": "El repartidor lleva 3 pedidos por viaje",
+ "eq_moto_gps": "Celular en el manubrio",
+ "eqd_moto_gps": "Con la ruta a la vista, menos entregas tarde",
+ "eq_moto_motor": "Motor preparado",
+ "eqd_moto_motor": "Entregas 25% más rápidas, y tu moto también corre más",
+ "moto_sai_ja": "Que salga ya ({n}/{t} en el baúl)",
+ "moto_espera": "En el baúl: {n}/{t}. El repartidor espera un poco por el próximo.",
+ "moto_saiu_com": "El repartidor salió con {n} pedidos"
 }

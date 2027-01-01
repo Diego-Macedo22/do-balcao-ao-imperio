@@ -147,7 +147,20 @@ func _ready() -> void:
 	grau.subiu.connect(_subiu_no_grau)
 	grau.perdeu.connect(_perdeu_o_grau)
 	grau.pousou.connect(_pousou_do_grau)
+	_vestir()
+	Eventos.desbloqueio.connect(func(_t, _i): _vestir())
 	estacionar()
+
+
+## As melhorias compradas aparecem na sua moto também (o baú é dos entregadores).
+func _vestir() -> void:
+	if _visual != null and _direcao != null:
+		MelhoriasMoto.vestir(_visual, false, _direcao, EIXO_GUIDAO)
+
+
+## Velocidade máxima, em m/s: o motor preparado dá metade do ganho das entregas (na rua, mais que isso não faz curva).
+static func vel_max() -> float:
+	return float(cfg().get("velocidade_max", 16.0)) * (1.0 + (Jogo.efeito("moto_velocidade", 1.0) - 1.0) * 0.5)
 
 
 ## A lanterna acesa: só existe depois da primeira freada e só aparece freando (apagada, é a do próprio modelo).
@@ -592,7 +605,7 @@ func pilotar(j: Jogador, entrada: Vector2, delta: float) -> void:
 	var c := cfg()
 	if transicao < 1.0:
 		entrada = Vector2.ZERO
-	var v_max := float(c.get("velocidade_max", 16.0))
+	var v_max := vel_max()
 	var freio := 0.0 if j.bloqueado or transicao < 1.0 else Input.get_action_strength(FREIO)
 	_no_ar = 0.0 if j.is_on_floor() else _no_ar + delta  # um pulinho no meio-fio não conta
 	grau.passo(entrada, freio, velocidade, _no_ar < 0.2, _rua_livre, delta)
@@ -779,7 +792,7 @@ func kmh() -> float:
 func _barulho(delta: float) -> void:
 	if _sons.is_empty():
 		return
-	var v := clampf(absf(velocidade) / float(cfg().get("velocidade_max", 16.0)), 0.0, 1.0)
+	var v := clampf(absf(velocidade) / vel_max(), 0.0, 1.0)
 	var motor := clampf((v - 0.06) / 0.16, 0.0, 1.0)
 	var lenta: AudioStreamPlayer = _sons["moto_lenta"]
 	var alta: AudioStreamPlayer = _sons["moto_motor"]

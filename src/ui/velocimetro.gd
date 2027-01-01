@@ -50,7 +50,7 @@ func _draw() -> void:
 	var m := loja.jogador.moto
 	var c := Vector2(TAM.x / 2.0, 82.0)
 	var r := 62.0
-	var maximo := ceilf(float(MotoJogador.cfg().get("velocidade_max", 16.0)) * 3.6 / 20.0) * 20.0
+	var maximo := ceilf(MotoJogador.vel_max() * 3.6 / 20.0) * 20.0
 	draw_circle(c, r + 14.0, Color(0.16, 0.10, 0.08, 0.62), true, -1.0, true)
 	draw_arc(c, r + 14.0, 0.0, TAU, 48, Color(Tema.DESTAQUE, 0.85), 3.0, true)
 	draw_arc(c, r, DE, ATE, 40, Color(1, 1, 1, 0.22), 7.0, true)

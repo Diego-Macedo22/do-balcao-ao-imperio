@@ -17,7 +17,7 @@ func _ready() -> void:
 	Dados.config["cidade"] = {"ligada": false, "perto": 170.0}
 	VidaCidade.semente = 7
 	RenderingServer.render_loop_enabled = false
-	for f: Callable in [_f_bandejas, _f_aspirador]:
+	for f: Callable in [_f_bandejas, _f_aspirador, _f_motos]:
 		if a.size() < 2 or str(f.get_method()) in a:
 			await f.call()
 	get_tree().quit()
@@ -127,3 +127,26 @@ func _f_aspirador() -> void:
 	await _de_fora("asp_zelador", z.global_position + loja.frente_balcao * 2.2 + Vector3(-1.0, 1.4, 0), z.global_position + Vector3(0, 0.6, 0))
 	loja.queue_free()
 	await esperar(0.2)
+
+
+func _f_motos() -> void:
+	var loja := await nova_loja("lanchonete", 12)
+	Jogo.contratar(Jogo.gerar_candidato(RandomNumberGenerator.new(), "entregador"))
+	await esperar(0.3)
+	var m: Motoboy = loja.delivery.motoboys[0]
+	for passo in [[], ["moto_bau", "moto_gps", "moto_motor"], ["moto_bau_grande"]]:
+		Jogo.equipamentos.append_array(passo)
+		Eventos.desbloqueio.emit("equipamento", "moto_bau")
+		await esperar(0.1)
+		var n := Jogo.equipamentos.size()
+		var p := m.moto.global_position
+		await _de_fora("moto_parada_%d" % n, p + Vector3(1.6, 1.3, 1.9), p + Vector3(0, 0.6, 0))
+		m._na_rua(true)
+		await _de_fora("moto_rua_%d" % n, p + Vector3(1.6, 1.3, 1.9), p + Vector3(0, 0.8, 0))
+		m._na_rua(false)
+	if loja.moto != null:
+		var q: Vector3 = loja.moto.global_position
+		await _de_fora("moto_sua", q + loja.moto.global_basis * Vector3(1.5, 1.3, 1.7), q + Vector3(0, 0.6, 0))
+		loja.moto.subir(loja.jogador)
+		await esperar(1.5)
+		await _foto("moto_olhos")

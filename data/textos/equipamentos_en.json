@@ -10,5 +10,16 @@
  "asp_cheio": "Vacuum full: empty it in the trash bin",
  "asp_encheu": "The vacuum cup is full. Empty it in the trash bin.",
  "asp_esvaziar": "Empty the vacuum ({n}/{t})",
- "asp_nao_tira": "!The vacuum can't remove stains: use the mop"
+ "asp_nao_tira": "!The vacuum can't remove stains: use the mop",
+ "eq_moto_bau": "Double bike box",
+ "eqd_moto_bau": "The courier takes 2 orders per trip",
+ "eq_moto_bau_grande": "Big bike box",
+ "eqd_moto_bau_grande": "The courier takes 3 orders per trip",
+ "eq_moto_gps": "Handlebar phone",
+ "eqd_moto_gps": "With the route in sight, fewer late deliveries",
+ "eq_moto_motor": "Tuned engine",
+ "eqd_moto_motor": "Deliveries 25% faster, and your own bike goes faster too",
+ "moto_sai_ja": "Send off now ({n}/{t} in the box)",
+ "moto_espera": "In the box: {n}/{t}. The courier waits a bit for the next one.",
+ "moto_saiu_com": "The courier left with {n} orders"
 }

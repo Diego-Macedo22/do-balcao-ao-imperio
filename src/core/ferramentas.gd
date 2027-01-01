@@ -22,6 +22,10 @@ const MEDIDA := {
 	"balde_esfregao": 1.2,  # já vem no tamanho certo (balde 45 cm, esfregão 1,1 m)
 	"placa_piso_molhado": 0.6,
 	"mochila_termica": 0.5,
+	"moto_bau": 0.4,
+	"moto_bau_grande": 0.55,
+	"moto_gps": 0.18,
+	"moto_motor": 0.36,
 }
 
 ## Ferramenta do painel → tipo do item na mão do jogador.
@@ -70,6 +74,9 @@ static func modelo(id: String) -> Node3D:
 	raiz.name = id
 	if id in ["bandeja_dupla", "bandeja_tripla"]:
 		raiz.add_child(Bandeja.de_andares(2 if id == "bandeja_dupla" else 3))
+		return raiz
+	if id in MelhoriasMoto.IDS:
+		raiz.add_child(MelhoriasMoto.peca(id))
 		return raiz
 	var medida := float(MEDIDA.get(id, 0.3))
 	var c := PASTA % id

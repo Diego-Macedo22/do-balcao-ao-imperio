@@ -4,7 +4,7 @@ extends "res://tests/caso.gd"
 
 
 func provas() -> Array:
-	return [_bandejas, _aspirador, _zelador_aspira]
+	return [_bandejas, _aspirador, _zelador_aspira, _motos]
 
 
 func _bandejas() -> void:
@@ -177,3 +177,97 @@ func _zelador_aspira() -> void:
 		loja.queue_free()
 		await esperar(0.1)
 	checar(tempos[1] < tempos[0], "o zelador limpa mais rápido com ele")
+
+
+func _pedido_pronto(d: Delivery, e: Dictionary) -> Dictionary:
+	return {"tipo": "lanche", "ingredientes": (e["pedido"] as Pedido).esperado(Dados.ramo(Jogo.ramo)), "pontos_carne": ["ponto"], "numero": (e["pedido"] as Pedido).numero}
+
+
+func _motos() -> void:
+	for id in MelhoriasMoto.IDS:
+		checar(Dados.t("eq_" + id) != "eq_" + id and Dados.t("eqd_" + id) != "eqd_" + id, id + " tem texto")
+		var m := Ferramentas.modelo(id)
+		checar(m.find_children("*", "MeshInstance3D", true, false).size() >= 4, "foto de " + id)
+		m.free()
+	var loja := await nova_loja("lanchonete", 12)
+	Jogo.nivel = 30
+	Jogo.xp = Jogo.xp_do_nivel(30)
+	Jogo.dinheiro = 9000.0
+	Jogo.contratar(Jogo.gerar_candidato(RandomNumberGenerator.new(), "entregador"))
+	await esperar(0.2)
+	var d := loja.delivery
+	Jogo.fase = "aberta"
+	d._proximo = 99999.0
+	var m: Motoboy = d.motoboys[0]
+	# sem melhoria: um por viagem, como sempre foi
+	var e1 := d.novo_pedido()
+	var e2 := d.novo_pedido()
+	d.sair(_pedido_pronto(d, e1), m)
+	checar(m.viagem == e1 and m.fila.is_empty() and d.motoboy_livre() == null, "sem o baú, sai com um só")
+	var ida_comum := float(e1["ida"]) / float(e1["previsto"])
+	checar(ida_comum >= 0.3, "no tempo de sempre (%.2f)" % ida_comum)
+	d.encerrar_viagens()
+	checar(e1["estado"] == "feito" and m.viagem.is_empty(), "volta")
+	var antes_tarde: float = Delivery.chances("longe", 1)[2]
+	var antes_v := MotoJogador.vel_max()
+	# baú duplo: junta dois
+	checar(Jogo.desbloquear("equipamento", "moto_bau"), "compra o baú duplo")
+	checar(Motoboy.cabe() == 2 and m._parada.get_node("Melhorias").has_node("moto_bau") and m._andando.get_node("Melhorias").has_node("moto_bau"), "aparece na moto, parada e andando")
+	var e3 := d.novo_pedido()
+	d.sair(_pedido_pronto(d, e2), m)
+	checar(m.viagem.is_empty() and m.carga == [e2] and m.livre() and not d.ocioso(), "com outro na cozinha, espera o próximo")
+	d.sair(_pedido_pronto(d, e3), m)
+	checar(not m.viagem.is_empty() and m.fila.size() == 1 and m.carga.is_empty(), "com o segundo, sai com os dois")
+	checar(float(m.viagem["previsto"]) <= float(m.fila[0]["previsto"]), "o mais perto primeiro")
+	var feitas := int(m.dados.get("entregas", 0))
+	var dinheiros := loja.dinheiros.size()
+	var s := await _ate_s(func(): return m.viagem.is_empty(), 260.0)
+	checar(e2["estado"] == "feito" and e3["estado"] == "feito" and e2.has("nota") and e3.has("nota"), "entregou os dois (%.0f s)" % s)
+	checar(int(m.dados["entregas"]) == feitas + 2, "as duas contam pro nível dele")
+	checar(loja.dinheiros.size() > dinheiros or m.feitas.is_empty(), "trouxe o dinheiro")
+	# ninguém fica esperando pra sempre
+	var e4 := d.novo_pedido()
+	var e5 := d.novo_pedido()
+	d.sair(_pedido_pronto(d, e4), m)
+	checar(m.viagem.is_empty() and m.carga.size() == 1, "de novo esperando companhia")
+	s = await _ate_s(func(): return not m.viagem.is_empty(), 40.0)
+	checar(m.viagem == e4 and s > 10.0 and s < 25.0, "cansou de esperar e saiu com um (%.0f s)" % s)
+	d.encerrar_viagens()
+	# ou o jogador manda ir
+	var e6 := d.novo_pedido()
+	d.sair(_pedido_pronto(d, e5), m)
+	loja.jogador.esvaziar_mao()
+	checar("1/2" in d.acao_entregador(loja.jogador, m), "o aviso mostra o que tem no baú")
+	d.interagir_entregador(loja.jogador, m)
+	checar(m.viagem == e5, "mandou, ele vai")
+	d.encerrar_viagens()
+	# fim do dia com carga no baú: nada se perde
+	d.novo_pedido()
+	d.sair(_pedido_pronto(d, e6), m)
+	checar(m.carga.size() == 1, "um no baú")
+	d.encerrar_viagens()
+	checar(e6["estado"] == "feito" and m.carga.is_empty() and m.viagem.is_empty(), "fechou o dia: o do baú também foi entregue")
+	# baú grande, celular e motor
+	for id in ["moto_bau_grande", "moto_gps", "moto_motor"]:
+		checar(Jogo.desbloquear("equipamento", id), "compra " + id)
+	checar(Motoboy.cabe() == 3 and m._parada.get_node("Melhorias").has_node("moto_bau_grande") and not m._parada.get_node("Melhorias").has_node("moto_bau"), "o baú grande entra no lugar do duplo")
+	checar(float(Delivery.chances("longe", 1)[2]) < antes_tarde - 0.1, "com o celular, longe atrasa menos")
+	var soma := 0.0
+	for x: float in Delivery.chances("perto", 1):
+		soma += x
+	checar(absf(soma - 1.0) < 0.001, "as chances continuam somando 1")
+	checar(MotoJogador.vel_max() > antes_v * 1.1 and MotoJogador.vel_max() < antes_v * 1.2, "a sua moto corre um pouco mais (%.1f m/s)" % MotoJogador.vel_max())
+	var tres: Array = []
+	while d.na_cozinha().size() < 3:
+		d.novo_pedido()
+	tres = d.na_cozinha().slice(0, 3)
+	for e in tres:
+		d.sair(_pedido_pronto(d, e), m)
+	checar(m.fila.size() == 2, "leva três")
+	checar(float(m.viagem["ida"]) / float(m.viagem["previsto"]) < 0.5 * 1.5 / 1.24, "e com o motor anda mais depressa")
+	s = await _ate_s(func(): return m.viagem.is_empty(), 300.0)
+	checar(tres.all(func(e): return e["estado"] == "feito"), "as três entregues (%.0f s)" % s)
+	Jogo.salvar()
+	Jogo.equipamentos.clear()
+	Jogo.carregar()
+	checar(Motoboy.cabe() == 3, "o save guarda o baú")

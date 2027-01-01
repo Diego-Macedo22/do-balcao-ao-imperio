@@ -188,7 +188,7 @@ func _pose(m: String) -> Transform3D:
 
 ## 0 parado, 1 na velocidade máxima.
 func _rapidez() -> float:
-	return 0.0 if jogador.moto == null else clampf(absf(jogador.moto.velocidade) / float(MotoJogador.cfg().get("velocidade_max", 16.0)), 0.0, 1.0)
+	return 0.0 if jogador.moto == null else clampf(absf(jogador.moto.velocidade) / MotoJogador.vel_max(), 0.0, 1.0)
 
 
 const ESTRADA := {"angulo": 19.0, "perto": 5.0, "longe": 7.2, "fov": 52.0, "fov_rapido": 64.0}

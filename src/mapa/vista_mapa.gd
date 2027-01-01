@@ -434,12 +434,14 @@ func _delivery() -> void:
 		if m.viagem.is_empty():
 			continue
 		var e: Dictionary = m.viagem["endereco"]
-		if not _caminhos.has(e["id"]):
-			var porta := MapaCidade.para_o_mapa(Vector3(0, 0, loja.retangulo_lote().end.y + 1.0), loja)
+		var de: Dictionary = m.viagem.get("de", {}) if not m.viagem.has("pagamento") else {}  # veio de outra parada; a volta é pra loja
+		var chave := str(e["id"]) + "|" + str(de.get("id", ""))
+		if not _caminhos.has(chave):
+			var porta := MapaCidade.para_o_mapa(de["pos"] if not de.is_empty() else Vector3(0, 0, loja.retangulo_lote().end.y + 1.0), loja)
 			var fim := MapaCidade.para_o_mapa(e["pos"], loja)
 			var r := RuasCidade.rota(porta, fim)
-			_caminhos[e["id"]] = r["pts"] if not r.is_empty() else PackedVector2Array([porta, fim])
-		var pts: PackedVector2Array = _caminhos[e["id"]]
+			_caminhos[chave] = r["pts"] if not r.is_empty() else PackedVector2Array([porta, fim])
+		var pts: PackedVector2Array = _caminhos[chave]
 		var linha := PackedVector2Array()
 		for x in pts:
 			linha.append(p.na_tela(x))

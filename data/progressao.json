@@ -414,6 +414,34 @@
         "aspirador": 1
       }
     },
+    "moto_bau": {
+      "nivel": 6,
+      "preco": 520,
+      "efeito": {
+        "entregas_viagem": 2
+      }
+    },
+    "moto_gps": {
+      "nivel": 7,
+      "preco": 380,
+      "efeito": {
+        "entrega_pontual": 0.08
+      }
+    },
+    "moto_motor": {
+      "nivel": 9,
+      "preco": 780,
+      "efeito": {
+        "moto_velocidade": 1.25
+      }
+    },
+    "moto_bau_grande": {
+      "nivel": 12,
+      "preco": 1300,
+      "efeito": {
+        "entregas_viagem": 3
+      }
+    },
     "bandeja_dupla": {
       "nivel": 5,
       "preco": 350,
