@@ -1,0 +1,36 @@
+# Tempos em compassos da música (1 = 2,14 s). Cena, quadro inicial, opções.
+FIM=44
+P={'corte':'funde'}
+CORTES=[
+ (0,'bairro',0,{}),(2,'fachada',0,P),
+ (4,'cheia',0,{'clarao':1}),(6,'balcao',0,{}),(7,'cozinha',0,{}),
+ (8,'pizza_massa',30,{}),(9,'pizza_molho',150,{}),(10,'pizza_recheio',55,{}),(11,'fregues',0,{}),
+ (12,'moto_tras',0,{'clarao':1,'fundo':9,'v':.55}),
+ (14,'moto_lado',4,{}),(15,'moto_grau',6,{}),
+ (16,'volume_sofa',20,{}),(17,'volume_piano',30,{}),(18,'caminhao_lado',5,{}),(19,'caminhao_tras',5,{}),
+ (20,'cabelo_corte',10,{'clarao':1}),(21,'cabelo_tinta',20,{'v':1.6}),(22,'unhas_gel',95,{'v':1.3}),(23,'unhas_noiva',60,{'v':1.3}),
+ (24,'loja_esportes',6,{}),(24.5,'loja_tecnologia',6,{}),(25,'loja_geek',6,{}),(25.5,'loja_roupas',6,{}),
+ (26,'praia',0,{}),
+ (28,'mar',0,P),(30,'por_do_sol',0,P),
+ (32,'moto_grau',20,{'clarao':1}),(32.5,'pizza_recheio',95,{}),(33,'cabelo_corte',90,{}),(33.5,'caminhao_lado',40,{}),
+ (34,'cheia',70,{}),(34.5,'unhas_gel',200,{}),(35,'loja_correios',10,{}),(35.5,'moto_lado',40,{}),
+ (36,'loja_salao',10,{}),(36.25,'volume_piano',95,{}),(36.5,'loja_geek',40,{}),(36.75,'cabelo_tinta',110,{}),
+ (37,'praia',90,{}),(37.25,'cozinha',20,{}),(37.5,'loja_esportes',40,{}),(37.75,'caminhao_tras',50,{}),
+ (38,'fogos',10,{'clarao':1}),
+ (40,'noite',0,{'clarao':1,'v':.96}),
+]
+LETRAS=[
+ (.35,1.9,'t1',{'y':.5,'esc':1.1}),(2.15,3.85,'t2',{'y':.5,'esc':1.1}),
+ (4.2,7.8,'t4',{}),(8.1,11.8,'t3',{'y':.9,'x':.42,'esc':.92}),
+ (12,13.9,'logo2',{'y':.5,'esc':1.15,'mola':1}),
+ (14.1,15.9,'t5',{}),(16.1,19.8,'t8',{'y':.88}),(20.1,23.8,'t7',{'y':.68}),(24.1,27.7,'t6',{}),
+ (28.3,29.9,'t10',{'y':.5,'esc':1.1}),(30.2,31.8,'t11',{'y':.5,'esc':1.2}),
+ (40.1,44,'logo2',{'y':.45,'esc':1.25,'mola':1}),(41.5,44,'fim',{'y':.72}),
+]
+SONS=[(0,'passarinhos',.28,5),(0,'rua_dia',.25,8),(2.95,'porta_enrolar',.5),(3.9,'sino_entrada_1',.35),
+ (4,'salao_cheio',.22,8.5),(7,'chapa_chiando_1',.45,2.1),(8.2,'molda_massa_1',.35),(8.7,'molda_massa_2',.35),(9.2,'colher_mexe_1',.3),(9.7,'colher_mexe_2',.3),
+ (10.2,'rala_queijo_1',.35),(10.7,'faca_cortando_1',.3),(11.4,'mordida_crocante_1',.45),(12,'comemoracao',.25),
+ (13.7,'moto_ligar',.3),(14,'moto_motor',.4,4.2),(15.1,'moto_vento',.3,2),(16.3,'caixa_batendo_1',.35),(17.2,'pancada_oca',.4),(17.6,'pancada_oca',.4),
+ (18,'motor',.35,4.2),(19.3,'buzina',.35),(20.2,'faca_corte_unico_1',.3),(20.5,'faca_corte_unico_2',.3),(21.2,'spray_1',.35),(21.6,'spray_2',.35),(22.3,'estrela_charme',.28),(23.3,'brilho',.28),
+ (24,'sino_porta',.3),(25,'caixa_registradora',.32),(26,'passarinhos',.2,4),(32,'moto_motor',.35,1),(33,'faca_corte_unico_3',.3),(34.5,'brilho',.28),(35.5,'moto_motor',.3,1),
+ (38,'fogos_1',.45),(38.5,'fogos_2',.45),(39,'fogos_3',.45),(39.5,'fogos_1',.4),(40,'torcida_curta',.3),(41.5,'moedas_1',.25)]
