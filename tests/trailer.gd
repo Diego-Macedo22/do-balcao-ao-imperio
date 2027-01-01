@@ -44,6 +44,8 @@ func gravar(nome: String, dur: float, mexe := Callable(), salta := 2) -> void:
 	var n := int(dur * 30.0)
 	DirAccess.make_dir_recursive_absolute("%s/%s" % [pasta, nome])
 	for i in n:
+		if i % 10 == 0:
+			_sem_pinos()
 		var vale: bool = i in [0, n / 2, n - 1] if ensaio else (_usados.is_empty() or _usados.get(nome, []).has(float(i)))
 		for k in salta:
 			if k == salta - 1 and vale:
@@ -104,6 +106,7 @@ func loja(ramo: String, hora := 0.35, planta := -1, cidade := true, cargos := []
 	l.ui.visible = false
 	if l.mundo_vivo != null:  # os pinos de missão
 		l.mundo_vivo.visible = false
+		l.mundo_vivo.process_mode = Node.PROCESS_MODE_DISABLED
 	cam = Camera3D.new()
 	cam.near = 0.05
 	cam.far = 700
@@ -199,15 +202,16 @@ func _bairro() -> void:
 	await gravar("balcao", 2.4, voo(Vector3(-4.6, 1.75, 3.0), Vector3(-4.2, 1.6, 2.8), Vector3(-1.6, 1.0, 0), Vector3(-1.2, 1.05, 0), 48))
 	var ch := l.chapa.global_position
 	await gravar("cozinha", 2.4, voo(ch + Vector3(1.9, 1.9, 2.5), ch + Vector3(1.3, 1.6, 2.1), ch + Vector3(-0.3, 0.8, 0), ch + Vector3(-0.3, 0.85, 0), 48))
-	for x in l.clientes:
-		if x is Cliente and x.sentado:
-			var m: Vector3 = x.global_position
-			for tx: float in [-5.9, -3.1, 3.3, 6.1]:  # a mesa vista de lado, com quem estiver nela
-				if absf(tx - m.x) < 1.0:
-					var c := Vector3(tx, 0.85, m.z)
-					var d := -1.0 if m.z > 4.5 else 1.0
-					await gravar("fregues", 2.4, voo(c + Vector3(0.9, 0.75, d * 2.5), c + Vector3(0.3, 0.6, d * 2.1), c, c, 46))
-			break
+	for x in l.clientes:  # alguém sozinho na mesa, de frente
+		if not (x is Cliente and x.sentado):
+			continue
+		var m: Vector3 = x.global_position
+		var so: bool = not l.clientes.any(func(y) -> bool: return y != x and y.global_position.distance_to(m) < 2.0)
+		for tx: float in [-5.9, -3.1, 3.3, 6.1]:
+			if so and absf(tx - m.x) < 1.0:
+				var d := signf(tx - m.x)
+				await gravar("fregues", 2.4, voo(m + Vector3(d * 2.3, 1.45, 0.9), m + Vector3(d * 2.0, 1.3, 0.5), m + Vector3(0, 0.95, 0), m + Vector3(0, 1.0, 0), 44))
+				return
 
 
 ## A pizza na mão, do começo ao corte.
@@ -479,3 +483,10 @@ func _noite() -> void:
 	await viver(6.0)
 	var p := l.porta_entrada
 	await gravar("noite", 9.0, voo(p + Vector3(1.6, 1.8, 6.5), p + Vector3(9, 11.0, 27), p + Vector3(-0.6, 1.8, -2), p + Vector3(-3, 1.0, -4), 48))
+
+
+## Os pinos do mapa (missão, casa, guia) são do jogo, não da paisagem.
+func _sem_pinos() -> void:
+	for s: Sprite3D in get_tree().root.find_children("*", "Sprite3D", true, false):
+		if s.texture != null and (s.no_depth_test or s.fixed_size or "pino" in s.texture.resource_path):
+			s.modulate.a = 0.0

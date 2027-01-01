@@ -939,6 +939,10 @@ func _sortear_modelo(rng: RandomNumberGenerator) -> String:
 		if da_rua != "":
 			return da_rua
 	var opcoes := modelos_do_tipo(Negocio.atual().visual_do_cliente(tipo))
+	var la_dentro: Array = (loja as Loja).clientes.map(func(x) -> String: return x.modelo_id() if is_instance_valid(x) and x is Cliente and x != self else "") if loja is Loja else []
+	var outras := opcoes.filter(func(id: String) -> bool: return not id in la_dentro)  # dois iguais na loja parecem clones
+	if not outras.is_empty():
+		opcoes = outras
 	return opcoes[rng.randi() % opcoes.size()]
 
 
