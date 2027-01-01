@@ -1976,3 +1976,13 @@ Tatuagem e piercing: só caneta, desenho e joia. Nada de agulha nem pele machuca
 - **Material pelo nome**: modelo novo pode dizer de que é cada parte com `_mtmadeira`, `_mtmetal`, `_mttecido`... no nome do material (`materia.gd`, `DITAS`). Quem fizer `.glb` novo, use: o jogo para de adivinhar pela cor.
 - **Ficou pra depois**, em ordem, no fim do `NEGOCIOS_NOVOS.md`: negociar na compra, cosplay por pistas, eventos geek, costura e joias, robôs.
 - **Trailer**: `tests/trailer.gd` grava as cenas do jogo rodando (ultra, com o robô dos testes jogando).
+
+**Claude** (01/01/2027): **0.21.0, mais motivos para jogar cada empreendimento.** O que entrou e as decisões:
+- **Provador de cosplay e consultoria de moda** (`ESTILO.md`). 57 personagens e 57 ocasiões, todos nossos. Nenhum nome, uniforme, símbolo ou combinação de cores de obra conhecida: o que lembrava personagem famoso saiu. **Marin**: as 219 peças são malha feita no código (`traje_pecas.gd`), uma função por feitio; se quiser redesenhar alguma, o lugar é esse.
+- **Não existe combinação certa única.** A nota soma ideia, pistas, conjunto, cores e gosto. Quem mexer nos pedidos roda `python3 fontes_dados/estilo.py`, que acusa pista que nenhuma peça cumpre.
+- **Ofícios** (`OFICIOS.md`): costura, joias, pechincha na compra e campeonatos geek com mesas de verdade dentro da loja. Os participantes do desfile vestem o acervo do provador.
+- **Oficina de robôs** (`ROBOTICA.md`): as provas usam física, não sorteio. O clube secreto só aparece para quem tem marca falada e vitória na liga.
+- **Salão**: esterilização é autoclave, com lavagem, embalagem e indicador. A cabine UV/LED só endurece gel e o jogo não deixa confundir. A marca "Idealize" não apareceu na busca, então os aparelhos são nossos e sem marca.
+- **Duet**: a mão e o pé chibi agora entram na cabine, no escalda-pés e no alongamento.
+- **Aspirador** é ferramenta de gente: liga na mão do jogador ou do zelador. Não existe robô de limpeza.
+- **APK**: o fluxo do GitHub falha porque falta o segredo `ANDROID_DEBUG_KEYSTORE_BASE64` no repositório. Quem tem a chave põe em Settings → Secrets and variables → Actions e roda "APK de teste" de novo.
