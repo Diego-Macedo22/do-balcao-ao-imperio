@@ -56,14 +56,12 @@ def alicate():
     m.exportar()
 
 
-def separador():
-    m = novo("separador_dedos", pintura=(LILAS, 0, .85, None))
-    xs = [-.0240, .0040, .0285, .0520]
-    zs = [-.046, -.050, -.040, -.022]
+def separador(nome="separador_dedos", xs=(-.0240, .0040, .0285, .0520), zs=(-.046, -.050, -.040, -.022), k=1, pontas=((-.066, -.030), (.084, .000))):
+    m = novo(nome, pintura=(LILAS, 0, .85, None))
     for x, z in zip(xs, zs):
-        m.loft("pintura", [[(x + a * w, y, z + b * min(.0125, w * 2.1)) for a, b in zip(np.cos(t), np.sin(t))] for y, w in ((.004, .0070), (.018, .0055), (.030, .0066), (.037, .0062), (.0405, .0050), (.0425, .0026))
+        m.loft("pintura", [[(x + a * w * k, y, z + b * min(.0125, w * 2.1)) for a, b in zip(np.cos(t), np.sin(t))] for y, w in ((.004, .0070), (.018, .0055), (.030, .0066), (.037, .0062), (.0405, .0050), (.0425, .0026))
                            for t in [np.arange(12) * np.pi / 6]], lim=70)
-    c = [(-.066, -.030), (-.026, -.046), (.003, -.050), (.029, -.040), (.052, -.022), (.084, .000)]
+    c = [(-.066, -.030), (-.026, -.046), (.003, -.050), (.029, -.040), (.052, -.022), (.084, .000)] if k == 1 else [pontas[0], *zip(xs, zs), pontas[1]]
     frente, tras = [(x, z - .0125) for x, z in c], [(x, z + .0125) for x, z in c][::-1]
     m.prisma("pintura", frente + tras, .010, base=(0, .001, 0), ch=.0035, seg=2)
     m.exportar()
@@ -127,5 +125,12 @@ def lixa_pe():
     m.exportar()
 
 
-for f in (pincel, lixa, palito, alicate, separador, tigela, almofada, cabine, lixa_pe):
-    f()
+def separador_chibi():
+    separador("separador_chibi", (-.0147, .0225, .0577, .0905), (-.0200, -.0190, -.0080, .0100), .50, ((-.060, -.018), (.118, .030)))
+
+
+TODAS = (pincel, lixa, palito, alicate, separador, separador_chibi, tigela, almofada, cabine, lixa_pe)
+if __name__ == "__main__":
+    for f in TODAS:
+        if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]:
+            f()

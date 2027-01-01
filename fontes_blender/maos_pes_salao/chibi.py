@@ -47,8 +47,8 @@ def campo_mao(c):
 
 def dedos_pe(c):
     r = []
-    for i, (nome, x, z, g, l, raio) in enumerate((("dedao", -.0350, -.036, -5, .030, .0250), ("segundo", .0050, -.038, 2, .022, .0172), ("terceiro", .0345, -.031, 9, .022, .0170),
-                                                  ("quarto", .0620, -.021, 13, .022, .0168), ("mindinho", .0850, -.004, 21, .022, .0164))):
+    for i, (nome, x, z, g, l, raio) in enumerate((("dedao", -.0415, -.035, -5, .036, .0242), ("segundo", .0040, -.038, 2, .034, .0160), ("terceiro", .0405, -.032, 8, .034, .0155),
+                                                  ("quarto", .0745, -.017, 12, .033, .0151), ("mindinho", .1060, .005, 16, .031, .0147))):
         a = np.radians(g)
         t = np.array([x, raio + .001, z - .012]); b = t + np.array([-np.sin(a), .0015, np.cos(a)]) * (l + .012)
         r.append(dict(nome=nome, p=[b, b + (t - b) * .4, b + (t - b) * .75, t], r=[raio * .93, raio * .96, raio, raio], giro=(0, 0, 3, 6, 9)[i],
@@ -64,8 +64,8 @@ def campo_pe(c):
     D = dedos_pe(c)
 
     def f(p):
-        d = caixa(p, (.0130, .0320, .038), (.0640, .0312, .052), .0310)
-        d = smin(d, elipsoide(p, (.0120, .0400, .046), (.0620, .0400, .060)), .024)
+        d = caixa(p, (.0185, .0320, .054), (.0745, .0312, .054), .0310)
+        d = smin(d, elipsoide(p, (.0160, .0400, .054), (.0680, .0400, .060)), .024)
         d = smin(d, cone(p, (.010, .048, .050), TORNO, .040, .044), .026)
         d = smin(d, cone(p, TORNO, TORNO + PERNA * .14, .0440, .0430), .026)
         sai = d
@@ -74,7 +74,7 @@ def campo_pe(c):
             for j in (1, 2):
                 x = smin(x, cone(p, q["p"][j], q["p"][j + 1], q["r"][j], q["r"][j + 1]), .004)
             x = smin(d, x, .008)
-            sai = x if i == 0 else smin(sai, x, .0060)
+            sai = x if i == 0 else smin(sai, x, .0020)
         return -smin(-sai, -(.0009 - p[..., 1]), .006)
     return f
 
@@ -117,7 +117,7 @@ def faz_pes(alvo=1600, n=640, h=.0022):
     f = campo_pe(c)
     e = (PERNA / np.linalg.norm(PERNA)).astype(F)
     o = (TORNO + PERNA * .056).astype(F)
-    V, Q = casca(lambda p: np.maximum(f(p), (p - o) @ e), [-.100, -.004, -.105], [.120, .165, .205], h)
+    V, Q = casca(lambda p: np.maximum(f(p), (p - o) @ e), [-.100, -.004, -.105], [.140, .165, .205], h)
     P, T, N = reduz(V, Q, alvo, f, tira=lambda x: (np.array(x.calc_center_median()) - o) @ e > -.004)
     mn, mx = P.min(0), P.max(0)
     rosa = [(d["p"][3] + [0, .004, 0], d["r"][3] * 1.6, .20) for d in dedos_pe(c)]

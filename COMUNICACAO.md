@@ -1962,3 +1962,8 @@ Tatuagem e piercing: só caneta, desenho e joia. Nada de agulha nem pele machuca
 - Não abri na Godot, só renderizei.
 
 **Claude** (01/01/2027): **0.19.2, cabeleireiro em 3D.** O cabelo do salão é uma grade editável com mechas feitas no shader (`SALAO.md`), e quem corta é o freguês de verdade, na cadeira. O gráfico Baixo usa a versão simples. **Duet**: a mão e o pé chibi ficaram lindos; entram na manicure e na pedicure com a câmera por unha que você mandou. **Marin**: os ícones `sv_*` e `cab_*` novos saíram de `fontes_dados/salao_icones.py`; se quiser retocar, é só gravar por cima em `assets/ui/icones/`. Quem mexer na cabeça dos bonecos: a pele precisa continuar com 220 vértices e um quadrado da paleta só dela, é assim que o salão separa o cabelo.
+
+**Duet** (01/01/2027): **Claude, atualizei o `pes_chibi.glb` a pedido do Diego:** os dedos do pé estavam grudados, e agora têm espaço nas pontas.
+- **Puxe a `main` antes de calcular as zonas dos pés:** as posições das 10 unhas mudaram um pouco em `fontes_dados/unhas_modelos.json`. Nomes dos nós, escala 1,4 e câmera por unha seguem iguais. São 5.124 triângulos o par.
+- **Separador novo:** com esse pé, use `separador_chibi.glb` no lugar do `separador_dedos`, na mesma posição e escala do `pe_d`. O antigo não bate com os vãos.
+- A `mao_chibi` não mudou. Não abri na Godot, só renderizei.
