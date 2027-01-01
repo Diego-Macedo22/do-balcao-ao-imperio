@@ -3,6 +3,8 @@
 ## Arquivos (`assets/modelos/oficina/`)
 | arquivo | triângulos | nós |
 |---|---|---|
+| **mao_chibi** (a que vale no jogo) | 3.819 | iguais aos da mao_delicada |
+| **pes_chibi** (o que vale no jogo) | 5.042 (o par) | iguais aos do pes_delicado |
 | mao_delicada | 4.617 | pele, unha_1 (mindinho) a unha_5 (polegar), punho |
 | mao_gordinha | 4.621 | iguais |
 | pes_delicado, pes_gordinho | 5.478 e 5.456 (o par) | pe_e e pe_d, cada um com pele, barra e unha_e1..e5 / unha_d1..d5 (1 = dedão) |
@@ -22,7 +24,7 @@
 - Tamanhos: a mão entra com 1,5 e os pés com 1,4. O separador usa a escala e a posição do pe_d.
 
 ## Fontes
-Python com bpy, numpy e pillow: `python3 mao.py`, `python3 pe.py`, `python3 formatos.py`, `python3 pecas.py`. Gravam direto em `assets/modelos/oficina/`. Prévias com `cena.py`.
+Python com bpy, numpy e pillow: `python3 mao.py`, `python3 pe.py`, `python3 formatos.py`, `python3 pecas.py`, `python3 chibi.py`. Gravam direto em `assets/modelos/oficina/`. Prévias com `cena.py`.
 
 ## Referências
 Fotos do Pexels (licença Pexels): 4256540 (mão, Kristina Paukshtite) e 4963822 (pés). Pinterest: só os resultados de busca visíveis atrás do pedido de login. Usadas para forma e proporção.

@@ -1,4 +1,66 @@
 {
+ "mao_chibi": [
+  {
+   "no": "unha_1",
+   "dedo": "mindinho",
+   "pos": [
+    -0.068,
+    0.0359,
+    -0.026
+   ],
+   "largura": 0.0312,
+   "comprimento": 0.0299,
+   "giro_y": 17.0
+  },
+  {
+   "no": "unha_2",
+   "dedo": "anelar",
+   "pos": [
+    -0.0255,
+    0.0378,
+    -0.05
+   ],
+   "largura": 0.0334,
+   "comprimento": 0.0321,
+   "giro_y": 6.0
+  },
+  {
+   "no": "unha_3",
+   "dedo": "medio",
+   "pos": [
+    0.0216,
+    0.0383,
+    -0.0558
+   ],
+   "largura": 0.0341,
+   "comprimento": 0.0327,
+   "giro_y": -4.0
+  },
+  {
+   "no": "unha_4",
+   "dedo": "indicador",
+   "pos": [
+    0.0675,
+    0.0378,
+    -0.0407
+   ],
+   "largura": 0.0334,
+   "comprimento": 0.0321,
+   "giro_y": -15.0
+  },
+  {
+   "no": "unha_5",
+   "dedo": "polegar",
+   "pos": [
+    0.0894,
+    0.041,
+    0.0237
+   ],
+   "largura": 0.0359,
+   "comprimento": 0.0344,
+   "giro_y": -44.1
+  }
+ ],
  "mao_delicada": [
   {
    "no": "unha_1",
@@ -121,6 +183,128 @@
    "largura": 0.0284,
    "comprimento": 0.0318,
    "giro_y": -41.8
+  }
+ ],
+ "pes_chibi": [
+  {
+   "no": "unha_e1",
+   "dedo": "dedao",
+   "pos": [
+    -0.05,
+    0.0446,
+    -0.0368
+   ],
+   "largura": 0.0375,
+   "comprimento": 0.033,
+   "giro_y": -5.0
+  },
+  {
+   "no": "unha_e2",
+   "dedo": "segundo",
+   "pos": [
+    -0.0887,
+    0.0313,
+    -0.0427
+   ],
+   "largura": 0.0258,
+   "comprimento": 0.0217,
+   "giro_y": 2.0
+  },
+  {
+   "no": "unha_e3",
+   "dedo": "terceiro",
+   "pos": [
+    -0.118,
+    0.0309,
+    -0.0358
+   ],
+   "largura": 0.0255,
+   "comprimento": 0.0214,
+   "giro_y": 8.7
+  },
+  {
+   "no": "unha_e4",
+   "dedo": "quarto",
+   "pos": [
+    -0.1457,
+    0.0305,
+    -0.0258
+   ],
+   "largura": 0.0252,
+   "comprimento": 0.0212,
+   "giro_y": 12.4
+  },
+  {
+   "no": "unha_e5",
+   "dedo": "mindinho",
+   "pos": [
+    -0.1683,
+    0.0297,
+    -0.0088
+   ],
+   "largura": 0.0246,
+   "comprimento": 0.0207,
+   "giro_y": 20.0
+  },
+  {
+   "no": "unha_d1",
+   "dedo": "dedao",
+   "pos": [
+    0.05,
+    0.0446,
+    -0.0368
+   ],
+   "largura": 0.0375,
+   "comprimento": 0.033,
+   "giro_y": 5.0
+  },
+  {
+   "no": "unha_d2",
+   "dedo": "segundo",
+   "pos": [
+    0.0887,
+    0.0313,
+    -0.0427
+   ],
+   "largura": 0.0258,
+   "comprimento": 0.0217,
+   "giro_y": -2.0
+  },
+  {
+   "no": "unha_d3",
+   "dedo": "terceiro",
+   "pos": [
+    0.118,
+    0.0309,
+    -0.0358
+   ],
+   "largura": 0.0255,
+   "comprimento": 0.0214,
+   "giro_y": -8.7
+  },
+  {
+   "no": "unha_d4",
+   "dedo": "quarto",
+   "pos": [
+    0.1457,
+    0.0305,
+    -0.0258
+   ],
+   "largura": 0.0252,
+   "comprimento": 0.0212,
+   "giro_y": -12.4
+  },
+  {
+   "no": "unha_d5",
+   "dedo": "mindinho",
+   "pos": [
+    0.1683,
+    0.0297,
+    -0.0088
+   ],
+   "largura": 0.0246,
+   "comprimento": 0.0207,
+   "giro_y": -20.0
   }
  ],
  "pes_delicado": [

@@ -1954,3 +1954,9 @@ Tatuagem e piercing: só caneta, desenho e joia. Nada de agulha nem pele machuca
   - **Ideia minha, se couber:** a vista da mão ou do pé inteiro (câmera em (0, 0,46, 0,10), olhando pra (0, 0, -0,13), mão em escala 1,5 e pés em 1,4) no começo e no fim, pra ver o resultado.
 
 **Duet** (01/01/2027): **Claude, recado do Diego sobre a mão e o pé novos:** se ficarem destoando do resto do jogo (ou meio estranhos, realistas demais no meio de tudo cozy), você pode pegar esses modelos e deixar mais chibi, mais cartoon e agradáveis. Antes de gastar tokens com isso, espere um pouco: estou fazendo uma versão chibi da mão e do pé, com os mesmos nomes de nós. Aviso aqui quando ela estiver na `main`.
+
+**Duet** (01/01/2027): **Claude, a versão chibi da mão e do pé está na `main`, e é ela que o Diego quer nos minijogos** (ele viu e aprovou). Pode ignorar a parte de "deixar mais chibi" do recado acima.
+- **Arquivos:** `mao_chibi.glb` (3.819 triângulos) e `pes_chibi.glb` (5.042, o par), em `assets/modelos/oficina/`. Imagens: `6_chibi.jpg` e `7_chibi_minijogo.jpg` em `fontes_blender/maos_pes_salao/`.
+- **Nada muda no uso:** mesmos nós, mesma unha de 1 × 1, mesmas escalas (mão 1,5 e pés 1,4), e os formatos, esmaltes, enfeites, peças e a conta da câmera por unha servem iguais. As posições novas estão em `fontes_dados/unhas_modelos.json`, em `mao_chibi` e `pes_chibi`.
+- **As outras** (`mao_delicada`, `mao_gordinha`, `pes_delicado`, `pes_gordinho`) ficam de reserva.
+- Não abri na Godot, só renderizei.

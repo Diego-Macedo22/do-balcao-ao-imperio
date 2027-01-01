@@ -61,6 +61,13 @@ def lamina(forma, nu=12, nv=6, sobe=0.0, esp=.055, fundo=.17, t0=0.0, t1=1.0, so
     return facetas(P, F, np.concatenate([uv, uv[anel]]), 50)
 
 
+def textura_boneca(n=64):
+    y = np.mgrid[0:n, 0:n][0] / (n - 1)
+    k = (1 / (1 + np.exp(-(y - .84) * 40)))[..., None]
+    c = np.array([.985, .735, .735]) * (1 - k) + np.array([1, .90, .875]) * k
+    return Image.fromarray((np.broadcast_to(c, (n, n, 3)) * 255).astype(np.uint8))
+
+
 def textura_natural(n=128):
     y, x = np.mgrid[0:n, 0:n] / (n - 1)
     u = 2 * x - 1

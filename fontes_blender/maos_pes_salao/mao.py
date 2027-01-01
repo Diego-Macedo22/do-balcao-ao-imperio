@@ -110,7 +110,7 @@ def rampa(x, a, b):
     return t * t * (3 - 2 * t)
 
 
-def textura(f, lo, hi, n, eixos, unhas, rosados):
+def textura(f, lo, hi, n, eixos, unhas, rosados, sombra=.85, borda=.34, macio=0):
     W, Hh = hi[0] - lo[0], hi[2] - lo[2]
     lado = max(W, Hh)
     px = lado / n
@@ -131,6 +131,13 @@ def textura(f, lo, hi, n, eixos, unhas, rosados):
     for h, peso in ((.004, 1.1), (.009, .8), (.018, .55), (.030, .3)):
         ao += np.clip(h - em_partes(f, P + N * h), 0, h) / h * peso
     ao = np.clip(ao / 2.0, 0, 1)
+    if macio:
+        perto = np.full_like(X, 9)
+        for u in unhas:
+            l = (P - u["pos"].astype(F)) @ u["M"].astype(F)
+            perto = np.minimum(perto, np.hypot(np.maximum(np.abs(l[..., 0]) / u["w"] - .5, 0), np.maximum(np.maximum(l[..., 2], -l[..., 2] - u["L"]) / u["w"], 0)))
+        ao = ao * (.10 + .90 * rampa(perto, 0, .55))
+        unhas = []
     fora = (em_partes(f, P) > .002) | (N[..., 1] < .34)
     cor = np.ones((n, n, 3))
     def junta(k, tom):
@@ -155,10 +162,10 @@ def textura(f, lo, hi, n, eixos, unhas, rosados):
         l = (P - u["pos"].astype(F)) @ u["M"].astype(F)
         a, b = l[..., 0] / u["w"], -l[..., 2] / u["L"]
         fora_u = np.maximum(np.abs(a) - .5, np.maximum(-b * .9, b - .95))
-        junta(np.exp(-np.clip(fora_u, 0, 9) ** 2 / .020) * .34 * (np.abs(l[..., 1]) < u["w"]), [.98, .78, .74])
+        junta(np.exp(-np.clip(fora_u, 0, 9) ** 2 / .020) * borda * (np.abs(l[..., 1]) < u["w"]), [.98, .78, .74])
         embaixo = (np.abs(a) < .56) & (b > -.08) & (b < 1.0) & (np.abs(l[..., 1]) < u["w"])
         ao = np.where(embaixo, ao * .15, ao)
-    junta(ao * .85, [.72, .52, .46])
+    junta(ao * sombra, [.72, .52, .46])
     cor = np.clip(cor, 0, 1)
     img = Image.fromarray((cor * 255).astype(np.uint8))
     A = np.asarray(img, float) * ~fora[..., None]
@@ -172,12 +179,19 @@ def textura(f, lo, hi, n, eixos, unhas, rosados):
         A2 = np.stack([bl(A[..., k] * (M > .5)) for k in range(3)], -1) / np.maximum(bl((M > .5).astype(float)), 1e-4)[..., None]
         A[cheio] = A2[cheio]; M[cheio] = 1
     A[M < .5] = 240
+    if macio:
+        A[A.sum(-1) == 720] = 252
+        k = np.exp(-.5 * (np.arange(-4 * macio, 4 * macio + 1) / macio) ** 2); k /= k.sum()
+        B = np.pad(A, ((4 * macio,) * 2, (4 * macio,) * 2, (0, 0)), "edge")
+        for e in (0, 1):
+            B = np.apply_along_axis(lambda q: np.convolve(q, k, "valid"), e, B)
+        A = B
     borr = Image.fromarray(np.clip(A, 0, 255).astype(np.uint8))
     return borr, lambda V: np.stack([(V[:, 0] - lo[0]) / lado, (V[:, 2] - lo[2]) / lado], 1)
 
 
-def punho(z0, comp, rx, ry, cy, cx=0.0, n=26, piso=.0008):
-    perfil = [(.80, .010), (.90, .002), (1.06, .0), (1.15, .005), (1.20, .016), (1.18, .029), (1.10, .0375), (1.055, .040), (1.065, .046), (1.085, comp - .016), (1.05, comp - .008), (.94, comp - .002), (.70, comp + .001)]
+def punho(z0, comp, rx, ry, cy, cx=0.0, n=26, piso=.0008, perfil=None):
+    perfil = perfil or [(.80, .010), (.90, .002), (1.06, .0), (1.15, .005), (1.20, .016), (1.18, .029), (1.10, .0375), (1.055, .040), (1.065, .046), (1.085, comp - .016), (1.05, comp - .008), (.94, comp - .002), (.70, comp + .001)]
     t = np.linspace(0, 2 * np.pi, n, endpoint=False)
     P, T = [], []
     for s, z in perfil:
@@ -199,13 +213,13 @@ def punho(z0, comp, rx, ry, cy, cx=0.0, n=26, piso=.0008):
     return facetas(P, T, U, 70)
 
 
-def textura_tecido(n=128):
+def textura_tecido(n=128, listra=.22, grao=.028):
     rng = np.random.default_rng(4)
     a = rng.random((n, n * 4))
     g = Image.fromarray((a * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.1))
     g = np.asarray(g, float); g = (g - g.mean()) / g.std()
     y = np.mgrid[0:n, 0:n * 4][0] / n
-    t = np.clip(.95 + .028 * g, 0, 1) * (1 - .22 * np.exp(-((y - .60) / .035) ** 2)) * (1 - .18 * np.exp(-(y / .05) ** 2))
+    t = np.clip(.95 + grao * g, 0, 1) * (1 - listra * np.exp(-((y - .60) / .035) ** 2)) * (1 - .18 * np.exp(-(y / .05) ** 2))
     return Image.fromarray((np.stack([t, t * .985, t * .965], -1).clip(0, 1) * 255).astype(np.uint8))
 
 
