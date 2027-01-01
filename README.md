@@ -67,7 +67,11 @@ Para exportar no seu computador: no Godot, **Editor → Gerenciar modelos de exp
 - **Turmas, lousa de amanhã e preço justo:** gente que chega junta e brinda, um tipo de dia escolhido por você toda noite, e um balanço que diz por que a reputação mexeu.
 - **Estações de serviço** (`ESTACOES.md`): equipamentos que se compram e se põem na loja, cada um com serviços e minijogos novos: montar e diagnosticar PC, microconserto de celular, oficina de bicicleta, teste de pisada, prensa de estampas, costura, looks, pintura de miniaturas, cartas e campeonato.
 - **Vitrine da semana**: um palquinho em cada loja de prateleira. Você escolhe o setor, arruma cinco produtos e a rua vem atrás dele por alguns dias.
-- **Salão de beleza** (`SALAO.md`): corte, cor, unhas, massagem, spa, e tatuagem e piercing de faz de conta.
+- **Provador de cosplay e camarim de moda** (`ESTILO.md`): o freguês descreve quem quer ser ou aonde vai, e você veste a pessoa em 3D com um acervo de 219 peças. 57 personagens originais e 57 ocasiões.
+- **Costura, joias, pechincha e campeonatos geek** (`OFICIOS.md`): da bainha na máquina ao laudo da aliança, e encontros com mesas, torcida e pódio dentro da loja.
+- **Oficina de robôs** (`ROBOTICA.md`): monte com peças achadas, compradas ou desmontadas, teste, venda e dispute a liga. Existe um clube que ninguém comenta.
+- **Encomendas grandes** (`NEGOCIOS_NOVOS.md`): dezesseis tipos, do sofá ao cavalo de carrossel, com caminhão que se dirige.
+- **Salão de beleza** (`SALAO.md`): corte, cor, unhas com cabine UV/LED, escalda-pés, esterilização, massagem, spa, e tatuagem e piercing de faz de conta.
 - **Seu Bigode** volta quase todo dia, com pontas, trapaças e golpes, em qualquer negócio.
 - **Demo & Testes** no menu, com o **Mod Menu**. Grava num arquivo separado da carreira.
 

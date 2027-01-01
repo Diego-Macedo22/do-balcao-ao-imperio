@@ -59,11 +59,6 @@ xvfb-run -a -s "-screen 0 1280x720x24" godot --fixed-fps 60 --rendering-method g
 
 Nada disso foi medido em celular.
 
-## Pendente, por prioridade
+## O que era pendente e entrou na 0.21.0
 
-1. Negociação também na compra: usados, joias e peças raras (hoje só na venda; o fornecedor continua com a pechincha antiga).
-2. Cosplay por pistas na loja geek (3.1 e 3.2), com o personagem do jogo.
-3. Campeonatos e eventos geek.
-4. Costura e reparos na loja de roupas; avaliação de joias.
-5. Montagem, teste e competição de robôs na loja de tecnologia.
-6. Novas habilidades.
+Negociação na compra, costura, joias e campeonatos geek (`OFICIOS.md`), cosplay por pistas (`ESTILO.md`) e robôs (`ROBOTICA.md`).

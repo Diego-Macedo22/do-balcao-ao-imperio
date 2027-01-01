@@ -1,6 +1,6 @@
 # Progresso: Simulator Universe
 
-Última atualização: 01/01/2027, versão 0.20.0 (roupa com o material de cada peça, manicure e pedicure novas, encomendas grandes com caminhão que se dirige, negociação, perfil de desempenho). Antes dela, 0.19.2 (cabeleireiro em 3D, com cabelo de fios, e fim do chapéu de chef fora da cozinha). Antes dela, 0.19.1 (animação da moto, dos bichos e das portas). Antes dela, 0.19.0 ("Visual e desempenho": biblioteca de matéria, teto e luz por negócio, rua, movimento com peso, menos CPU). Antes dela, 0.18.0 ("Major Update 1": estações de serviço, salão de beleza, Correios com esteiras, quiosque completo, Seu Bigode de volta, areia, mar, desempenho e carregamento). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
+Última atualização: 01/01/2027, versão 0.21.0 ("Mais motivos para jogar cada empreendimento": provador de cosplay, consultoria de moda, costura, joalheria, esterilização, cabine UV/LED, escalda-pés, oficina de robôs, campeonatos geek, mais encomendas grandes). Antes dela, 0.20.0 (roupa com o material de cada peça, manicure e pedicure novas, encomendas grandes com caminhão que se dirige, negociação, perfil de desempenho). Antes dela, 0.19.2 (cabeleireiro em 3D, com cabelo de fios, e fim do chapéu de chef fora da cozinha). Antes dela, 0.19.1 (animação da moto, dos bichos e das portas). Antes dela, 0.19.0 ("Visual e desempenho": biblioteca de matéria, teto e luz por negócio, rua, movimento com peso, menos CPU). Antes dela, 0.18.0 ("Major Update 1": estações de serviço, salão de beleza, Correios com esteiras, quiosque completo, Seu Bigode de volta, areia, mar, desempenho e carregamento). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
 
 Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Só o primeiro dia foi visto num celular de verdade, na 0.10.1 (ver "Problemas conhecidos").
 
@@ -14,6 +14,9 @@ Menu → **Demo & Testes** → escolha o negócio (ou "Rede completa"). Dentro d
 | Deck e ala do bar do quiosque | Demo & Testes → Quiosque → computador → Móveis → Reforma |
 | Qualquer serviço ou minijogo da bancada e das estações | Mods → Minijogos |
 | Salão de beleza | Demo & Testes → Salão |
+| Pedido de cosplay ou de moda à escolha | Mods → Minijogos → Escolher pedido do provador |
+| Oficina de robôs | Demo & Testes → Tecnologia → computador → Móveis → Oficina de robôs |
+| Campeonato geek | Demo & Testes → Geek → Mods → Eventos → Campeonato agora |
 | Areia e mar por qualidade | Opções → Gráficos, olhando pro mar |
 | Queima de fogos | 31/12 e 1/1 no relógio do aparelho, ou dia 15 do jogo, depois das 19h |
 | Cada etapa da pizza | Mods → Minijogos (dentro do restaurante) |
@@ -27,6 +30,22 @@ Menu → **Demo & Testes** → escolha o negócio (ou "Rede completa"). Dentro d
 
 O Demo & Testes grava em `user://laboratorio.json`, nunca no arquivo da carreira. Os comandos do Mod Menu conferem `Laboratorio.ativo()` na hora de executar, não só na hora de mostrar o botão.
 
+## Mais motivos para jogar cada negócio (0.21.0)
+
+| O quê | Estado | Onde |
+|---|---|---|
+| Provador de cosplay: 57 personagens originais descritos por pistas; o cliente de verdade veste até dez peças | I T V | `ESTILO.md`, `src/estilo/` |
+| Consultoria de moda: 57 ocasiões e 12 fregueses fixos com gosto próprio; acervo de 219 peças em 14 coleções | I T V | `ESTILO.md`, `src/estilo/` |
+| Costura: molde e corte, máquina com pedal, botão, zíper, remendo, ajuste no corpo | I T V | `OFICIOS.md`, `src/oficina/mini/` |
+| Joalheria: seis exames, laudo, pechincha, polir e revender | I T V | `OFICIOS.md`, `src/oficina/joias.gd` |
+| Negociação também na compra: seis jeitos de gente, argumentos e última palavra | I T V | `OFICIOS.md`, `src/oficina/pechincha_usado.gd` |
+| Campeonatos geek: sete encontros com mesas, chave, público, desfile e pódio dentro da loja | I T V | `OFICIOS.md`, `src/encontro/` |
+| Salão: esterilização com autoclave, cabine UV/LED (30, 60, 99 s), escalda-pés, lixadeira, alongamento em gel, polygel e fibra | I T V | `SALAO.md` |
+| Oficina de robôs: 43 peças, montagem, cinco provas, venda, liga e clube secreto | I T V | `ROBOTICA.md`, `src/robotica/` |
+| Correios: dezesseis encomendas grandes (eram sete), com escoar, travar, filme e vácuo | I T V | `NEGOCIOS_NOVOS.md` |
+
+**Nada disto foi visto num celular.**
+
 ## Roupa, unhas, caminhão e desempenho (0.20.0)
 
 | O quê | Estado | Onde |
@@ -39,7 +58,7 @@ O Demo & Testes grava em `user://laboratorio.json`, nunca no arquivo da carreira
 | Ninguém repetido na rua nem dentro da loja; inox e pintura de carro com cara do que são; piloto sem avental | I V | `povo.gd`, `fregueses.gd`, `materia.gdshaderinc` |
 | Trailer gravado do próprio jogo | V | `tests/trailer.gd` |
 
-**Nada disto foi visto num celular.** O que ficou pra depois está no fim do `NEGOCIOS_NOVOS.md` (cosplay, costura, joalheria, robótica).
+**Nada disto foi visto num celular.** O que tinha ficado pra depois (cosplay, costura, joalheria, robótica) entrou na 0.21.0.
 
 ## Cabeleireiro em 3D (0.19.2)
 | O quê | Estado |

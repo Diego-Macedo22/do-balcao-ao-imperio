@@ -8,6 +8,7 @@ diz o que ela traz.
 <!-- tabela -->
 | Ramo | Estação | Abre no nível | Preço | Serviços que ela traz |
 |---|---|---|---|---|
+| Loja de tecnologia | Estação de robótica | 1 | R$ ? | Robô de brinquedo; Calibrar braço mecânico |
 | Loja de tecnologia | Estação de diagnóstico | 7 | R$ 460 | Computador lento; Ligar tudo no lugar; Recuperar arquivos |
 | Loja de tecnologia | Estação de limpeza | 7 | R$ 380 | Faxina no notebook; Trocar pasta térmica; Limpar consoles da vitrine |
 | Loja de tecnologia | Palco da vitrine | 7 | R$ 390 | Vitrine da semana |
@@ -20,24 +21,27 @@ diz o que ela traz.
 | Artigos esportivos | Oficina de bicicletas | 8 | R$ 720 | Centrar a roda; Remendar pneu; Revisão completa da bike |
 | Artigos esportivos | Laboratório da pisada | 9 | R$ 890 | Teste de pisada; Kit por modalidade |
 | Loja de roupas | Prensa de estampas | 6 | R$ 540 | Estampar camiseta |
-| Loja de roupas | Máquina de costura | 7 | R$ 520 | Ajustar a cintura; Remendo com estilo; Jaqueta personalizada |
+| Loja de roupas | Máquina de costura | 7 | R$ 520 | Ajustar a cintura; Remendo com estilo; Jaqueta personalizada; Botão que caiu; Rasgo no joelho; Bainha de jeans; Vestido na medida; Zíper quebrado; Blusa de dança; Vestido do zero |
 | Loja de roupas | Palco da vitrine | 7 | R$ 390 | Vitrine da semana |
 | Loja de roupas | Mesa de dobrar | 9 | R$ 360 | Juntar os pares de meia; Arrumar a mesa de dobrados; Mala de viagem |
-| Loja de roupas | Camarim de looks | 10 | R$ 760 | Montar um look; Look de festa completo |
+| Loja de roupas | Camarim de looks | 10 | R$ 760 | Consultoria de estilo; Look completo, passado e embrulhado |
+| Loja de roupas | Balcão da joalheria | 15 | R$ 1480 | Avaliar uma joia; Joia à venda; Polir pro casamento |
 | Loja geek | Prensa de estampas | 6 | R$ 540 | Camiseta de fã |
 | Loja geek | Máquina de costura | 7 | R$ 520 | Costurar capa de cosplay |
 | Loja geek | Palco da vitrine | 7 | R$ 390 | Vitrine da semana |
 | Loja geek | Mesa de pintura | 7 | R$ 440 | Pintar miniatura; Diorama da vitrine; Capacete de herói |
 | Loja geek | Mesa de avaliação | 8 | R$ 480 | Avaliar e encapsular carta; Achar as repetidas; Montar baralho |
+| Loja geek | Provador de cosplay | 8 | R$ 640 | Montar um cosplay; Cosplay de palco |
 | Loja geek | Arena de campeonato | 10 | R$ 940 | Partida do campeonato; Narrar uma aventura |
 | Salão de beleza | Balcão de piercing | 1 | R$ ? | Piercing |
 | Salão de beleza | Laboratório da cor | 1 | R$ ? | Coloração; Mechas de fantasia |
 | Salão de beleza | Cabine de estética | 1 | R$ ? | Limpeza de pele; Máscara de argila |
-| Salão de beleza | Penteadeira de corte | 1 | R$ ? | Corte de cabelo; Escova e penteado; Corte e escova |
+| Salão de beleza | Penteadeira de corte | 1 | R$ ? | Corte de cabelo; Corte na máquina; Escova e penteado; Escova com volume; Tranças; Babyliss; Corte completo; Me surpreenda!; Penteado de festa; Corte ousado; Cabelo de volta; Transformação total |
+| Salão de beleza | Estação de esterilização | 1 | R$ ? | Esterilizar os kits |
 | Salão de beleza | Estúdio de tatuagem | 1 | R$ ? | Tatuagem; Tatuagem colorida |
 | Salão de beleza | Lavatório | 1 | R$ ? | Lavar o cabelo; Hidratação |
 | Salão de beleza | Maca de massagem | 1 | R$ ? | Massagem relaxante; Pedras quentes |
-| Salão de beleza | Mesa de manicure | 1 | R$ ? | Manicure; Unhas decoradas |
+| Salão de beleza | Mesa de manicure | 1 | R$ ? | Manicure; Francesinha; Unhas decoradas; Unha de gel; Alongamento de unha; Unha de noiva |
 | Salão de beleza | Ofurô do spa | 1 | R$ ? | Dia de spa |
 | Salão de beleza | Secadores de capacete | 1 | R$ ? | Cachos de capacete |
 | Salão de beleza | Tronos de pedicure | 1 | R$ ? | Pedicure; Escalda-pés |

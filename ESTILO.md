@@ -3,7 +3,7 @@
 O cliente descreve quem quer ser (geek) ou aonde vai (roupas). Quem joga liga as pistas às peças e veste o **cliente de verdade**, em 3D. Não há combinação exata: a nota vem do quanto o conjunto conta a história do pedido.
 
 ## Como se joga
-1. Provador de cosplay (`est_cosplay`, geek, nível 3) ou Camarim de looks (`est_looks`, roupas, nível 4).
+1. Provador de cosplay (`est_cosplay`, loja geek, nível 8) ou Camarim de looks (`est_looks`, loja de roupas, nível 10).
 2. A ficha traz a fala, a dificuldade (1 a 3) e a raridade. 🔥 = está na febre da semana.
 3. Dez lugares do corpo em abas; grade de peças com foto; os tons da peça embaixo. Tocar de novo tira. Arrastar gira o cliente.
 4. **Perguntar** (3): uma dica, as cores, o que ainda falta. Quem chega à nota máxima sem perguntar ganha 10% a mais.
