@@ -4,6 +4,7 @@ Aqui o coração é o serviço: cada estação (cadeira, lavatório, maca...) ab
 Tatuagem, piercing e estética são de brincadeira: desenho num braço de boneco e joia que gruda por ímã num molde. Marcas inventadas."""
 import json
 import salao_cabelo
+import salao_higiene
 import salao_servicos
 from ramo_varejo import RAIZ, Ramo, espalhar, grade
 
@@ -171,6 +172,7 @@ def servico(id_, estacao_, precisa, paga, passos, item, nome, desc, fala, quem="
 
 salao_cabelo.montar(R, servico)
 salao_servicos.montar(R, servico)
+salao_higiene.montar(R, servico, estacao)
 
 # --- plantas ---------------------------------------------------------------------------------------
 P0 = (3.0, [
@@ -194,7 +196,7 @@ P2 = (6.0, [
     ("prateleira_beleza", -3.4, 1.5), ("prateleira_beleza", -.6, 1.5), ("prateleira_beleza", -.6, 2.0, 180), ("torre_esmaltes", 7.3, .4, -90), ("torre_esmaltes", 2.0, 1.5),
     ("expositor_ganchos", 3.8, 1.5), ("expositor_ganchos", -.6, 3.9), ("vitrine_vidro", 2.0, 3.3), ("vitrine_vidro", 3.8, 3.3), ("caixote_ofertas", 2.9, 5.0),
     ("tapete_flor", .2, 5.4), ("sofa_espera", 6.95, 6.2, -90), ("sofa_espera", 4.8, 6.5, 180), ("fonte_zen", 2.6, 6.5), ("fonte_zen", -1.7, 6.5), ("espelho_loja", 7.35, 3.6, -90),
-    ("carrinho_beleza", 4.9, -1.4),
+    ("est_esterilizacao", 5.6, -1.2),
     ("estante_estoque", -6.6, -5.7), ("estante_estoque", -4.9, -5.7), ("estante_estoque", -3.2, -5.7), ("estante_estoque", -1.5, -5.7), ("mesa_computador", 4.0, -5.65), ("suporte_vassoura", 7.2, -2.15)])
 
 # --- textos do ramo --------------------------------------------------------------------------------

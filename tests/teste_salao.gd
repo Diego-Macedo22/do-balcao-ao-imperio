@@ -29,14 +29,14 @@ func _catalogo() -> void:
 	var d := Mercadoria.dados()
 	checar((d["produtos"] as Dictionary).size() >= 20 and (d["setores"] as Dictionary).size() == 4, "%d produtos em 4 setores" % d["produtos"].size())
 	var es := _estacoes()
-	checar(es.size() == 11, "11 estações")
+	checar(es.size() == 12, "12 estações")
 	for e: String in es:
 		var dela := Servicos.da_estacao(e, "salao")
 		checar(dela.size() >= 1 and Dados.textos.has("obj_" + e), "%s destrava %s" % [e, dela])
 	var ruins := []
 	for id: String in Servicos.do_ramo("salao"):
 		var s := Servicos.servico(id, "salao")
-		if not es.has(s.get("estacao", "")) or s["quem"] != "cliente" or Visuais.icone("sv_" + id) == null:
+		if not es.has(s.get("estacao", "")) or s["quem"] != ("casa" if id == Higiene.SERVICO else "cliente") or Visuais.icone("sv_" + id) == null:
 			ruins.append(id)
 		for k in ["sv_" + id, "sv_%s_desc" % id, "sv_%s_fala" % id]:
 			if not Dados.textos.has(k):
@@ -100,7 +100,7 @@ func _cadeiras() -> void:
 	for c in l.clientes.duplicate():
 		l.clientes.erase(c)
 		c.free()
-	for e: String in _estacoes():
+	for e: String in _estacoes().filter(func(x): return x != Higiene.ESTACAO):  # nessa ninguém senta
 		for p in l.pecas.duplicate():  # uma estação por vez, no lugar da penteadeira
 			if is_instance_valid(p) and p is BancadaServico:
 				l.pecas.erase(p)

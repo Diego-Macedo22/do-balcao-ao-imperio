@@ -156,6 +156,7 @@ func servico_pronto(nota_mini: String, paga: float, gostou := -1.0) -> void:
 	if gostou >= 0.0:
 		mao = 0.25 * smoothstep(0.75, 0.97, gostou)
 		base = lerpf(1.8, 5.0, smoothstep(0.25, 0.93, gostou))
+	base += Higiene.usar(servico)
 	var gorjeta := snappedf(paga * mao * maxf(nota_espera(), 0.0), 0.5)
 	loja.guardar_dinheiro(paga + gorjeta, 0.0)
 	Mercadoria.hoje()["clientes"] = int(Mercadoria.hoje()["clientes"]) + 1

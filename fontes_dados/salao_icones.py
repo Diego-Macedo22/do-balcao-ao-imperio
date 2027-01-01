@@ -674,7 +674,26 @@ def manicure():
         q = novo(n); q.pol([(128 + l * 66, 128), (128 - l * 34, 44), (128 - l * 62, 72), (128 - l * 4, 128), (128 - l * 62, 184), (128 - l * 34, 212)], CREME, 11); q.salvar()
 
 
+def higiene():
+    q = QLiso("sv_esterilizar")  # a autoclave com o envelope lacrado na frente
+    q.ret(30, 40, 196, 196, CREME, 34)
+    q.ret(30, 166, 196, 200, "#6FAE95", 14, 0)
+    q.bola(98, 112, 54, "#C9D3DA"); q.bola(98, 112, 40, "#F7FAFB", 5)
+    for a in (90, 210, 330):
+        x, y = 98 + 26 * math.cos(math.radians(a)), 112 - 26 * math.sin(math.radians(a))
+        q.risco([(98, 112), (x, y)], "#9FB0BA", 9, 4); q.bola(x, y, 7, VINHO, 3)
+    q.ret(164, 62, 186, 130, CONT, 7, 0); q.bola(175, 78, 7, "#FFFFFF", 0); q.bola(175, 100, 5, "#8FCDB0", 0); q.bola(175, 116, 5, OURO, 0)
+    for x in (118, 142):
+        q.risco(macio([(x, 26), (x + 9, 16), (x - 2, 6)], 5, False), "#DDF0F4", 7, 3)
+    q.ret(146, 118, 232, 236, "#F7FBFD", 9, 8); q.ret(146, 118, 232, 136, "#9CC3E0", 7, 0); q.ret(156, 146, 222, 226, "#D5E8F5", 8, 0)
+    for l in (-1, 1):
+        q.risco(macio([(189 - l * 3, 168), (189 + l * 14, 190), (189 + l * 9, 216)], 5, False), "#8D9CA6", 7)
+        q.pol([(189, 154), (189 + l * 9, 162), (189, 172)], "#8D9CA6", 0)
+    q.salvar()
+
+
 if __name__ == "__main__":
     desenhos()
     cabeleireiro()
     manicure()
+    higiene()

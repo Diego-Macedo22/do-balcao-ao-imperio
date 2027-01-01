@@ -8,6 +8,7 @@ ajuda. A entrada do ramo em `data/negocios.json` tem `"chance_servico": 0.6`: se
 | Penteadeira de corte | 1 | corte, degradê, penteado, volume, tranças, babyliss, corte e escova, me surpreenda, penteado de festa, corte ousado, cabelão, transformação |
 | Lavatório | 1 | lavar, hidratação |
 | Mesa de manicure | 1 | manicure, francesinha, unhas decoradas, unha de gel, alongamento, unha de noiva |
+| Estação de esterilização | 2 | esterilizar os kits (trabalho da casa, sem freguês) |
 | Secadores de capacete | 2 | cachos de capacete |
 | Laboratório da cor | 3 | coloração, mechas de fantasia |
 | Tronos de pedicure | 4 | pedicure, escalda-pés |
@@ -69,6 +70,20 @@ formatos), alongar, esmalte (14 cores), francesinha, enfeites, gel, cabine de lu
 - **`retrato_unhas.gd`**: a foto do pedido e o antes e depois. Desenha uns quadros e para.
 - O gel só conta depois da cabine, que seca todas as unhas de uma vez. Serviço novo: uma linha `unhas(...)` em `salao_servicos.py`.
 - **Não foi medido em celular.**
+
+## Higiene: a estação de esterilização (`src/oficina/salao/higiene/`)
+
+- `Higiene` guarda 6 kits por loja (`Jogo.extra("higiene")`: limpos e usados). Serviço que mexe em cutícula abre um lacrado: +0,25 na nota do freguês.
+  Sem kit lacrado o serviço sai igual, com -0,7 na nota. Salão sem a estação usa descartável: nada muda (por isso save antigo abre como estava).
+- Serviço `esterilizar` (`quem: "casa"`), quatro passos curtos: `hig_lavar` (separar o usado do lacrado e escovar na cuba), `hig_envelope` (pôr no papel
+  grau cirúrgico e selar a aba devagar), `hig_autoclave` (bandeja sem sobrepor, ciclo de material embalado, segurar a válvula até zerar; abrir antes
+  espirra vapor) e `hig_tira` (seta escura guarda, seta rosa ou envelope rasgado volta). Nota "torto": só metade dos usados fica pronta.
+- Equipe: vendedor, especialista, supervisor ou repositor sem serviço põe a autoclave pra rodar quando há mais usado que limpo.
+- Base real: a orientação sanitária brasileira prefere **autoclave** (vapor sob pressão, material lavado e embalado, indicador conferido); estufa é calor
+  seco, de ciclo longo, e há vigilância municipal que nem aceita; **cabine UV/LED não esteriliza**, só endurece gel. A marca que o Diego citou
+  ("Idealize") não apareceu na busca: os modelos do jogo são próprios e sem marca.
+- Modelos: `fontes_dados/salao_higiene_modelos.py`; móvel, serviço e textos: `fontes_dados/salao_higiene.py` (o `salao.py` chama). Teste: `teste_higiene`.
+  Mod Menu: "Kits de instrumentos". Foto de modelo solto: `tests/prints_modelo.tscn`.
 
 ## Agenda
 Todo dia chegam três pedidos de horário (até seis, conforme a casa cria fregueses fixos). Você marca os que dá conta na tela de qualquer

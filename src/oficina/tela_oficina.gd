@@ -76,13 +76,18 @@ func _lista() -> void:
 		AppKit.cartao(rol, Color("#FFF1C9")).add_child(AppKit.paragrafo(Dados.t("vit_vazia") if v.is_empty() else Dados.t("vit_em_cartaz",
 			{"setor": Dados.t("setor_" + str(v["setor"])), "n": VitrineTema.faltam(), "p": roundi((VitrineTema.puxa(str(v["setor"])) - 1.0) * 100.0)}), 20, Tema.DESTAQUE))
 		enc = [{"id": VitrineTema.SERVICO, "feito": not v.is_empty() and not Jogo.demo}]
+	if minha == Higiene.ESTACAO:
+		AppKit.cartao(rol, Color("#FFF1C9")).add_child(AppKit.paragrafo(Dados.t("hig_estoque", {"n": Higiene.limpos(), "u": Higiene.usados()}), 20, Tema.DESTAQUE))
+		enc = [{"id": Higiene.SERVICO, "feito": Higiene.usados() == 0 and not Jogo.demo}]
 	_agenda(rol)
 	if minha == "est_joias":
 		Joias.caderno(rol)
 	var dia := EventosRamo.hoje()
 	if not dia.is_empty() and str(dia["estacao"]) == minha:
 		AppKit.cartao(rol, Color("#FFF1C9")).add_child(AppKit.paragrafo("🎉 " + Dados.t("of_evento_paga", {"nome": Dados.t("ev_" + str(dia["id"])), "p": roundi((float(dia["mult"]) - 1.0) * 100.0)}), 20, Tema.DESTAQUE))
-	if minha != VitrineTema.ESTACAO and enc.all(func(e): return e["feito"]):
+	if minha == Higiene.ESTACAO and enc[0]["feito"]:
+		rol.add_child(AppKit.paragrafo(Dados.t("hig_nada"), 20))
+	elif minha != VitrineTema.ESTACAO and enc.all(func(e): return e["feito"]):
 		rol.add_child(AppKit.paragrafo(Dados.t("of_sem_encomenda"), 20))
 	if enc.is_empty() and minha != "bancada_servico":  # o que esta estação faz, e o que ainda falta praticar
 		for id: String in Servicos.da_estacao(minha):
@@ -215,7 +220,7 @@ func _cartao(pai: Control, e: Dictionary) -> void:
 	var v := AppKit.coluna(h, 2)
 	v.add_child(AppKit.rot(Servicos.nome(id), 22, Tema.DESTAQUE if not e["feito"] else Tema.fraco(0.5)))
 	v.add_child(AppKit.paragrafo(Dados.t("sv_%s_desc" % id), 16, Tema.fraco(0.85)))
-	v.add_child(AppKit.rot("%s   %s" % [_estrelas(Servicos.estrelas(id)), "R$ " + Dados.reais(Servicos.valor(id)) if s["quem"] != "usado" else Dados.t("of_negociar")], 17, AppKit.VERDE))
+	v.add_child(AppKit.rot("%s   %s" % [_estrelas(Servicos.estrelas(id)), Dados.t("of_negociar") if s["quem"] == "usado" else ("R$ " + Dados.reais(Servicos.valor(id)) if s["quem"] != "casa" else "")], 17, AppKit.VERDE))
 	var b := AppKit.botao(h, Dados.t("of_feito" if e["feito"] else "of_fazer"), func():
 		trabalho = Servicos.criar(id)
 		trabalho["encomenda"] = e
@@ -246,6 +251,8 @@ func _recado_do_cliente() -> void:
 	c.add_child(AppKit.paragrafo(Dados.t("sv_%s_desc" % id), 18, Tema.fraco(0.85)))
 	if not cliente.quer_vender():
 		c.add_child(AppKit.rot("%s   R$ %s" % [_estrelas(Servicos.estrelas(id)), Dados.reais(Servicos.valor(id))], 20, AppKit.VERDE))
+	if Higiene.recado(id) != "":
+		c.add_child(AppKit.rot(Higiene.recado(id), 18, AppKit.VERDE if Higiene.limpos() > 0 else Tema.ALERTA))
 	if not cliente.cabelo.is_empty():
 		c.add_child(AppKit.rot("⏱ " + Dados.t("cab_tempo", {"n": PedidoCabelo.minutos(cliente.cabelo)}), 18, Tema.fraco(0.8)))
 		if not cliente.cabelo["livre"]:
@@ -388,6 +395,8 @@ func _acabou() -> void:
 		var cv: Dictionary = trabalho["passos"][0][1]
 		VitrineTema.montar(str(cv["setor"]), cv["itens"], n)
 		Eventos.avisar(Dados.t("vit_pronta", {"setor": Dados.t("setor_" + str(cv["setor"])), "n": VitrineTema.DURA[n]}), "bom")
+	if trabalho["id"] == Higiene.SERVICO:
+		trabalho["kits"] = Higiene.esterilizou(n)
 	if cliente != null and is_instance_valid(cliente):
 		cliente.servico_pronto(n, paga, float((trabalho.get("cabelo", trabalho.get("unhas", trabalho.get("estilo", {}))) as Dictionary).get("satisfacao", -1.0)))
 		cliente = null
@@ -417,7 +426,10 @@ func _resultado(n: String, paga: float) -> void:
 	if _joia().has("joia"):  # quem só avaliou descobre no recibo o que a peça era
 		var j: Dictionary = _joia()["joia"]
 		AppKit.par(c, Dados.t("jo_era"), Joias.descreve(j["tipo"], j["material"], j["pedra"]) + " · R$ " + Dados.reais(Joias.valor(j)), Tema.DESTAQUE, 19)
-	AppKit.par(c, Dados.t("of_recebeu"), "R$ " + Dados.reais(paga), AppKit.VERDE, 24)
+	if trabalho.has("kits"):
+		AppKit.par(c, Dados.t("hig_prontos"), "+%d  (%d/%d)" % [trabalho["kits"], Higiene.limpos(), Higiene.TOTAL], AppKit.VERDE, 24)
+	else:
+		AppKit.par(c, Dados.t("of_recebeu"), "R$ " + Dados.reais(paga), AppKit.VERDE, 24)
 	AppKit.par(c, Dados.t("of_sua_pratica"), _estrelas(Servicos.estrelas(id)), Tema.DESTAQUE, 22)
 	var h := AppKit.linha(conteudo, 12)
 	AppKit.botao(h, Dados.t("of_outra"), _lista, Tema.CREME, Vector2(300, 66), 22).name = "Outra"

@@ -21,8 +21,9 @@
     "tapete_flor": {"categoria": "loja", "ramos": ["salao"], "grupo": "decoracao", "movel": true, "bloqueia": false, "tamanho": [1.9, 0.02, 1.9], "preco": 140, "caixa": "m", "interagivel": false},
     "quadro_penteados": {"categoria": "loja", "ramos": ["salao"], "grupo": "decoracao", "movel": true, "bloqueia": false, "tamanho": [1.1, 0.8, 0.06], "preco": 85, "caixa": "tv", "interagivel": false, "na_parede": true, "elevar": 1.2},
     "neon_tesoura": {"categoria": "loja", "ramos": ["salao"], "grupo": "decoracao", "movel": true, "bloqueia": false, "tamanho": [1.0, 0.7, 0.08], "preco": 180, "caixa": "tv", "interagivel": false, "na_parede": true, "elevar": 1.8, "charme": 14},
-    "letreiro_salao": {"categoria": "loja", "tamanho": [5.0, 0.8, 0.15], "cor": "#7A2A3F", "script": "letreiro", "interagivel": false, "bloqueia": false}
+    "letreiro_salao": {"categoria": "loja", "tamanho": [5.0, 0.8, 0.15], "cor": "#7A2A3F", "script": "letreiro", "interagivel": false, "bloqueia": false},
+    "est_esterilizacao": {"categoria": "loja", "ramos": ["salao"], "grupo": "varejo", "movel": true, "bloqueia": true, "tamanho": [1.8, 1.55, 0.85], "preco": 620, "caixa": "g", "script": "bancada_servico", "estacao": true, "papel": "servico", "rotulo": "obj_est_esterilizacao", "charme": 8, "pontos": {"ponto_uso": [0, 0, 0.85]}, "lugares": [], "cru": true}
   },
-  "niveis": {"secador_capacete": 8, "bancada_cor": 9, "trono_pedicure": 10, "maca_massagem": 11, "cabine_estetica": 12, "estacao_tatuagem": 14, "balcao_piercing": 15, "ofuro_spa": 17},
+  "niveis": {"secador_capacete": 8, "bancada_cor": 9, "trono_pedicure": 10, "maca_massagem": 11, "cabine_estetica": 12, "estacao_tatuagem": 14, "balcao_piercing": 15, "ofuro_spa": 17, "est_esterilizacao": 8},
   "compartilha": ["expositor_ganchos", "vitrine_vidro", "caixote_ofertas", "estante_estoque", "caixa_expresso", "placa_setor", "espelho_loja"]
 }

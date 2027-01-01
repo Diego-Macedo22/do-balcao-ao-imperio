@@ -83,7 +83,7 @@ func estacoes(so: Array) -> void:
 ## O meio de cada passo de cada serviço, com o robô já trabalhando nele.
 func minis(so: Array) -> void:
 	loja.process_mode = Node.PROCESS_MODE_DISABLED
-	var b := loja.colocar_peca({"id": "cadeira_corte", "pos": [40, 0, 0], "giro": 0}) as BancadaServico
+	var b := loja.colocar_peca({"id": "cadeira_corte" if so.is_empty() else Servicos.estacao_de(so[0]), "pos": [40, 0, 0], "giro": 0}) as BancadaServico
 	b.process_mode = Node.PROCESS_MODE_ALWAYS
 	for id: String in Servicos.do_ramo().keys():
 		if not so.is_empty() and not so.has(id):
@@ -118,7 +118,7 @@ func gente(so: Array) -> void:
 	loja.abrir_loja()
 	loja._proximo_cliente = 9999.0
 	await robo.q(5)
-	for e: String in Dados.construcao["pecas"].keys().filter(func(p): return Dados.peca(p).get("estacao", false) and (Dados.peca(p).get("ramos", []) as Array).has("salao")):
+	for e: String in Dados.construcao["pecas"].keys().filter(func(p): return Dados.peca(p).get("estacao", false) and (Dados.peca(p).get("ramos", []) as Array).has("salao") and p != Higiene.ESTACAO):
 		if not so.is_empty() and not so.has(e):
 			continue
 		for c in loja.clientes.duplicate():

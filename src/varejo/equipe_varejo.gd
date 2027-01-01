@@ -64,6 +64,16 @@ func _rotina(andando: bool) -> void:
 				_largar_tudo()
 			elif _tempo <= 0.0:
 				_consertou()
+		"indo_lavar":
+			if not andando and _tempo <= -8.0:
+				_largar_tudo()
+		"esterilizando":
+			_rotulo.text = _titulo() + "\n🧼 " + Servicos.nome(Higiene.SERVICO)
+			if _tempo <= 0.0:
+				Higiene.esterilizou("torto" if _erra(0.5) else "bom")
+				Visuais.tocar_em("apito_pronto", global_position, -10.0)
+				Carreira.fez(dados, "expor")
+				estado = "livre"
 		"indo_estoque", "procurando", "voltando":
 			_rotulo.text = _titulo() + ("\n" + Mercadoria.nome(Mercadoria.abrir(_k)[0]) if _k != "" else "\n…")
 			if not _cliente_valido(["buscando"]):
@@ -114,7 +124,7 @@ func _procurar_trabalho() -> void:
 		"gerente":
 			var c: ClienteVarejo = loja.chamando(global_position)
 			ok = c != null and c.paciencia < c.paciencia_max * 0.5 and _ir_atender()
-	if ok:
+	if ok or (funcao() in ["especialista", "supervisor", "vendedor", "repositor"] and _ir_esterilizar()):
 		return
 	if _aberta() and funcao() in ["supervisor", "gerente"]:
 		if _passeio <= 0.0:
@@ -175,6 +185,26 @@ func _ir_consertar() -> bool:
 			estado = "consertando"
 			_tempo = 9.0 - Carreira.atributo(dados, "produto") / 25.0)
 	return true
+
+
+## Salão: sem freguês chamando e com mais kit usado do que limpo, alguém da equipe põe a autoclave pra rodar.
+func _ir_esterilizar() -> bool:
+	if not Higiene.tem() or Higiene.usados() < 2 or Higiene.usados() < Higiene.limpos() \
+			or loja.funcionarios_nos.any(func(f): return f != self and is_instance_valid(f) and str(f.get("estado")) in ["indo_lavar", "esterilizando"]):
+		return false
+	for b: BancadaServico in loja.bancadas():
+		if b.estacao() == Higiene.ESTACAO and not b.ocupada():
+			estado = "indo_lavar"
+			_tempo = 0.0
+			_ir(loja.ponto_livre_perto(b.to_global(Vector3(0, 0, 0.85))), func():
+				if not is_instance_valid(b):
+					_largar_tudo()
+					return
+				_olhar(b.global_position)
+				estado = "esterilizando"
+				_tempo = 14.0 - Carreira.atributo(dados, "organizacao") / 20.0)
+			return true
+	return false
 
 
 func _consertou() -> void:

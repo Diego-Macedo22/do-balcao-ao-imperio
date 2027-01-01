@@ -116,6 +116,10 @@ func _process(delta: float) -> void:
 	if meu == VitrineTema.ESTACAO:
 		_mostrar_vitrine()
 		return
+	if meu == Higiene.ESTACAO:
+		Higiene.mostrar(visual)
+		_placa.text = "🧼 %d" % Higiene.usados() if Higiene.usados() > 0 else ""
+		return
 	var faltam := Servicos.encomendas().filter(func(e): return not e["feito"] and Servicos.estacao_de(e["id"]) == meu).size() if not Jogo.demo else 0
 	_placa.text = "🔧 !" if c != null else ("📋 %d" % faltam if faltam > 0 else "")
 

@@ -2,7 +2,7 @@ class_name Servicos
 extends RefCounted
 ## O trabalho de bancada das lojas de prateleira: encomendas do dia, aparelhos que o freguês traz e usados pra comprar.
 ## Cada ramo tem os seus em data/servicos/<ramo>.json: {id: {quem, precisa, paga, item, passos: [[passo, cfg], ...], sorteia}}.
-## quem: "encomenda" (lista da bancada), "cliente" (alguém traz), "ambos", "vitrine" (o palco da loja, VitrineTema) ou "usado" (alguém quer vender). precisa: quantos serviços o
+## quem: "encomenda" (lista da bancada), "cliente" (alguém traz), "ambos", "vitrine" (o palco da loja, VitrineTema), "casa" (trabalho da própria loja: Higiene) ou "usado" (alguém quer vender). precisa: quantos serviços o
 ## jogador já fez nesse ramo pra este aparecer. estacao: o móvel que faz esse serviço (sem a chave, a bancada comum): sem ele montado
 ## na loja o serviço nem é oferecido. A prática em cada um (0 a 4 estrelas) paga mais e deixa o minijogo mais esperto.
 
@@ -200,6 +200,10 @@ static func mini(passo: String) -> MiniOficina:
 		"rasgo": return MiniRemendo.new()
 		"ajuste": return MiniAjuste.new()
 		"avaliar": return MiniAvaliarJoia.new()
+		"hig_lavar": return MiniHigLavar.new()
+		"hig_envelope": return MiniHigEnvelope.new()
+		"hig_autoclave": return MiniHigAutoclave.new()
+		"hig_tira": return MiniHigTira.new()
 	push_error("Servicos: passo desconhecido " + passo)
 	return null
 
