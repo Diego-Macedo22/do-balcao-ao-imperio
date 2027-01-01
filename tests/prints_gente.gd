@@ -29,7 +29,14 @@ func _ready() -> void:
 	var gente := []
 	var t0 := Time.get_ticks_usec()
 	for i in ids.size():
-		var c := Visuais.modelo("personagem", ids[i], "", Vector3(0.6, 1.6, 0.6))
+		var c: Node3D
+		if ids[i].begins_with("+"):  # o jogador com uma peça do guarda-roupa: +terno_marinho ou +macacao+cartola
+			var ap := {"corpo": i % 3, "avental_fora": true}
+			for peca in ids[i].substr(1).split("+"):
+				ap[str(GuardaRoupa.peca(peca)["lugar"])] = peca
+			c = Aparencia.boneco("mina", ap)
+		else:
+			c = Visuais.modelo("personagem", ids[i], "", Vector3(0.6, 1.6, 0.6))
 		add_child(c)
 		gente.append(c)
 		if OS.has_environment("MATERIA"):  # pinta cada peça pelo que o jogo acha que ela é

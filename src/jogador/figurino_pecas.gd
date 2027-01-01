@@ -4,6 +4,12 @@ extends RefCounted
 ## As medidas são do corpo em repouso: chão em y 0, peito até y 0,59 com a frente em z 0,2, cabeça de 0,6 a 1,175 com 0,32 de
 ## meia largura e a frente em z 0,28.
 
+## De que é feita cada peça (Roupa). O que não está aqui é algodão; corrente e medalha trocam pra metal no meio do desenho.
+const DE_QUE := {"moletom": Roupa.MALHA, "time": Roupa.MALHA, "agasalho": Roupa.MALHA, "cachecol": Roupa.MALHA, "gorro": Roupa.MALHA,
+	"faixa": Roupa.MALHA, "terno": Roupa.LA, "smoking": Roupa.LA, "colete": Roupa.LA, "jaqueta": Roupa.LA, "boina": Roupa.LA,
+	"cartola": Roupa.LA, "mago": Roupa.LA, "quepe": Roupa.LA, "capa": Roupa.LA, "bolsa": Roupa.COURO, "oculos": Roupa.LISO,
+	"fones": Roupa.LISO, "fita_metrica": Roupa.LISO, "cracha": Roupa.LISO}
+
 static var _mat: StandardMaterial3D
 static var _malhas := {}
 
@@ -24,13 +30,34 @@ static func criar(id: String, p: Dictionary) -> MeshInstance3D:
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var c: Array = (p.get("c", []) as Array).map(func(h): return Color(str(h)))
 		var camisa := Color(str(p.get("cores", {}).get("camisa", "#FFFFFF")))
+		var feitio := str(p.get("feitio", ""))
+		st.set_uv(Vector2(DE_QUE.get(feitio, Roupa.ALGODAO), 0))  # o UV leva a matéria de cada pedaço até o _acabar
 		_desenhar(st, p, c, camisa)
-		_malhas[id] = st.commit()
+		_malhas[id] = _acabar(st.commit(), str(p.get("lugar", "")) == "roupa")
 	var mi := MeshInstance3D.new()
 	mi.name = "Figurino_" + str(p.get("lugar", "peca"))
 	mi.mesh = _malhas[id]
-	mi.material_override = material()
+	mi.add_to_group(Roupa.GRUPO)
+	mi.material_override = Roupa.material(null) if Roupa.ligada() else null
 	return mi
+
+
+static func _acabar(m: ArrayMesh, no_corpo: bool) -> ArrayMesh:
+	var arr := m.surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+	var c0 := PackedFloat32Array()
+	var c1 := PackedFloat32Array()
+	for i in v.size():
+		c0.append_array([v[i].x, v[i].y, v[i].z, uv[i].x])
+		c1.append_array([1.0, 0.0, 0.6, 0.8 if no_corpo else 0.0])
+	arr[Mesh.ARRAY_CUSTOM0] = c0
+	arr[Mesh.ARRAY_CUSTOM1] = c1
+	arr[Mesh.ARRAY_TEX_UV] = null
+	var r := ArrayMesh.new()
+	r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Roupa.FORMATO)
+	r.surface_set_material(0, material())
+	return r
 
 
 static func _desenhar(st: SurfaceTool, p: Dictionary, c: Array, camisa: Color) -> void:
@@ -121,12 +148,15 @@ static func _desenhar(st: SurfaceTool, p: Dictionary, c: Array, camisa: Color) -
 				_cx(st, s * 0.2, 0.592, 0.0, 0.12, 0.022, 0.16, c[0])
 		"macacao":
 			_casca(st, camisa, 0.33)
+			st.set_uv(Vector2(Roupa.JEANS, 0))
 			_cx(st, 0, 0.32, 0.0, 0.556, 0.1, 0.456, c[0])
 			_cx(st, 0, 0.42, 0.226, 0.3, 0.2, 0.016, c[0])
 			_cx(st, 0, 0.42, 0.237, 0.15, 0.1, 0.01, c[0].lightened(0.12))
 			for s in [-1.0, 1.0]:
 				_cx(st, s * 0.13, 0.55, 0.223, 0.05, 0.1, 0.016, c[0])
+				st.set_uv(Vector2(Roupa.METAL, 0))
 				_cx(st, s * 0.13, 0.5, 0.24, 0.034, 0.034, 0.012, c[1])
+				st.set_uv(Vector2(Roupa.JEANS, 0))
 				_cx(st, s * 0.13, 0.592, 0.0, 0.05, 0.016, 0.44, c[0])
 				_cx(st, s * 0.13, 0.45, -0.224, 0.05, 0.28, 0.016, c[0])
 		"havaiana":
@@ -186,6 +216,7 @@ static func _desenhar(st: SurfaceTool, p: Dictionary, c: Array, camisa: Color) -
 		"medalha":
 			for s in [-1.0, 1.0]:
 				_tira(st, Vector3(s * 0.14, 0.6, 0.2), Vector3(0, 0.42, 0.246), 0.034, c[0])
+			st.set_uv(Vector2(Roupa.METAL, 0))
 			_disco(st, Vector3(0, 0.38, 0.252), 0.062, 0.02, c[1])
 			_estrela(st, Vector3(0, 0.38, 0.268), 0.036, c[1].darkened(0.25))
 		"mochila":
@@ -366,6 +397,7 @@ static func _colete(st: SurfaceTool, cor: Color) -> void:
 
 
 static func _corrente(st: SurfaceTool, cor: Color) -> void:
+	st.set_uv(Vector2(Roupa.METAL, 0))
 	for k in 5:
 		_cx(st, 0.03 + k * 0.02, 0.35 - sin(PI * k / 4.0) * 0.025, 0.245, 0.016, 0.01, 0.008, cor)
 
