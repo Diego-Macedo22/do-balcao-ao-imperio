@@ -7,12 +7,13 @@ static func comandos(loja: Loja) -> Array:
 	return [
 		{"id": "ir", "cat": "mundo", "icone": "icone_mapa", "nome": "lab_ir", "fecha": true, "opcoes": func(): return lugares(loja)},
 		{"id": "loja", "cat": "mundo", "icone": "app_vendas", "nome": "lab_ir_loja", "fecha": true, "acao": func(): levar(loja, Vector3(0, 0.05, loja.retangulo_lote().end.y - 1.5))},
+		{"id": "frete", "cat": "eventos", "icone": "app_vendas", "nome": "lab_frete", "se": loja.frete != null, "fecha": true, "acao": func(): loja.frete.chamar()},
 	]
 
 
 static func levar(loja: Loja, p: Vector3) -> void:
 	if loja.jogador.moto != null:
-		loja.moto.descer()
+		loja.jogador.moto.descer()
 	loja.jogador.velocity = Vector3.ZERO
 	loja.jogador.global_position = p + Vector3(0, 0.3, 0)
 

@@ -58,6 +58,8 @@ func _trocar_corpo() -> bool:
 	if c == _corpo:
 		return _pose != null
 	_soltar()
+	if _corpo != null and is_instance_valid(_corpo):
+		Olho.parar(_corpo)
 	_corpo = c
 	_olhos_fechados = false  # cada corpo tem o seu rosto: refaz no próximo quadro
 	_cabeca = Cara._cabeca(c)
@@ -82,10 +84,14 @@ var _devendo := 0.0  # tempo que passou sem animar (Olho: quem está longe ou at
 
 func _process(delta: float) -> void:
 	_devendo += delta
-	if cliente == null or (Engine.get_process_frames() + cliente.numero) % Olho.ritmo(cliente.global_position) != 0 or not _trocar_corpo():
+	if cliente == null:
+		return
+	var ritmo := Olho.ritmo(cliente.global_position)
+	if (Engine.get_process_frames() + cliente.numero) % ritmo != 0 or not _trocar_corpo():
 		return
 	delta = _devendo
 	_devendo = 0.0
+	Olho.boneco(_corpo, ritmo, delta)
 	_relogio += delta
 	_t += delta
 	_pose.zerar()

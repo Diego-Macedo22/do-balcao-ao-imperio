@@ -180,7 +180,7 @@ func quem_recebe(numero: int) -> Cliente:
 	if m == null:
 		return null
 	for c: Cliente in na_calcada():
-		if c.numero == numero:
+		if c.numero == numero and not na_cozinha().any(func(e): return e.has("festa") and e["cliente"] == c):
 			c.global_position = m.alvo.global_position
 			return c
 	return null
@@ -199,6 +199,8 @@ func cancelar(e: Dictionary) -> void:
 	for l in loja.lanches_prontos.duplicate():
 		if is_instance_valid(l) and int(l.lanche.get("numero", 0)) == p.numero:
 			loja.lanche_pronto_retirado(l)
+	if e.has("festa"):
+		return  # a festa inteira conta como um freguês só (FreteDaCasa)
 	Jogo.registrar_perda()
 	Eventos.avisar(Dados.t("aviso_delivery_cancelado", {"n": p.numero}), "ruim")
 
@@ -214,7 +216,7 @@ func _tirar_da_cozinha(e: Dictionary, estado: String) -> void:
 
 ## Nada pendente: a loja pode fechar o dia.
 func ocioso() -> bool:
-	return motoboys.all(func(m): return m.viagem.is_empty()) and na_cozinha().is_empty()
+	return motoboys.all(func(m): return m.viagem.is_empty()) and na_cozinha().is_empty() and not (loja.frete != null and loja.frete.na_estrada())
 
 
 ## O jogador vai pra outra unidade: quem está na rua entrega e volta; devolve quantos pedidos ficaram na cozinha.
@@ -327,6 +329,8 @@ func sair(lanche: Dictionary, quem: Motoboy = null) -> Dictionary:
 	var nota_melhor := -1.0
 	var numero := int(lanche.get("numero", 0))
 	for e in na_cozinha():
+		if e.has("festa"):
+			continue  # este vai no caminhão (FreteDaCasa)
 		var av: Dictionary = (e["pedido"] as Pedido).avaliar(lanche, ramo, false)
 		var n := float(av["nota"]) + (10.0 if numero != 0 and numero == (e["pedido"] as Pedido).numero else 0.0)
 		if n > nota_melhor:

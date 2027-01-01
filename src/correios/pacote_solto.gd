@@ -16,7 +16,7 @@ static func criar(p_loja: Node, p: Dictionary) -> PacoteSolto:
 	s.loja = p_loja
 	s.id = int(p["id"])
 	s.name = "Pacote%d" % s.id
-	s.collision_layer = 2
+	s.collision_layer = 2 | (Loja.LIMITE_JOGADOR if Volume.eh(p) else 0)  # no sofá a gente esbarra
 	s.collision_mask = 0
 	var m := Correio.medida(p)
 	var cs := CollisionShape3D.new()
@@ -35,7 +35,7 @@ static func criar(p_loja: Node, p: Dictionary) -> PacoteSolto:
 	s.add_child(s._etiqueta)
 	p_loja.add_child(s)
 	s.position = Correio.pos_de(p)
-	s.rotation.y = 0.12 * sin(s.id * 2.7)
+	s.rotation.y = 0.12 * sin(s.id * 2.7) if not Volume.eh(p) else 0.0
 	s.atualizar()
 	return s
 
@@ -49,7 +49,7 @@ func atualizar() -> void:
 	if p.is_empty():
 		return
 	position = Correio.pos_de(p)
-	_etiqueta.text = Correio.codigo(p)
+	_etiqueta.text = Correio.codigo(p) + (" · %.0f kg" % float(p["peso"]) if Volume.eh(p) else "")
 	_etiqueta.modulate = Correio.cor_destino(p["selo"]).lightened(0.55) if str(p["selo"]) != "" else Color("#FFF3DC")
 
 
@@ -59,9 +59,16 @@ func acao(j: Jogador) -> String:
 		return ""
 	if not j.mao_vazia():
 		return "" if j.segura("pacote") else Dados.t("acao_mao_cheia")
+	if Volume.eh(p):
+		return Dados.t("vol_acao_preparar" if p["etapa"] == "recebido" else "vol_acao_pegar", {"o": Correio.conteudo(p)})
 	return Dados.t("cor_acao_pegar", {"o": Correio.resumo(p)})
 
 
 func interagir(j: Jogador) -> void:
-	if j.mao_vazia() and not dados().is_empty():
+	if Volume.eh(dados()) and j.mao_vazia():
+		if dados()["etapa"] == "recebido":
+			loja.preparar_volume(dados())
+		else:
+			loja.pegar_volume(j, dados())
+	elif j.mao_vazia() and not dados().is_empty():
 		loja.pegar_pacote(j, dados())

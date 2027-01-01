@@ -53,6 +53,8 @@ var fogao: Fogao
 var forno_pizza: FornoPizza
 var modo_obra: ModoObra = null  # o modo construção visto de cima (ModoObra)
 var moto: MotoJogador  # a moto do jogador, pra passear pela cidade
+var frete: FreteDaCasa  # o pedido grande que vai de caminhão (null = este negócio não faz)
+var van_correio: Node3D  # carro de carga largado na rua: o trânsito contorna
 var bancada_pizza: BancadaPizza
 var estacao_chef: EstacaoChef
 var estacoes: Dictionary = {}  # id da peça -> EstacaoChef (a do Chef e as das Cozinhas do Mundo)
@@ -153,6 +155,8 @@ func _ready() -> void:
 	moto = MotoJogador.new()
 	moto.loja = self
 	add_child(moto)
+	if FreteDaCasa.serve(self):
+		_montar_frete.call_deferred()
 	jogador = Jogador.new()
 	jogador.name = "Jogador"
 	jogador.loja = self
@@ -724,6 +728,7 @@ func _montar_teto() -> void:
 		luz.omni_attenuation = 1.3
 		luz.light_color = Forro.cor_da_lampada(Jogo.ramo)
 		luz.light_specular = 1.0  # o piso encerado devolve a lâmpada
+		PortalCidade.so_na_loja(luz)
 		lum.add_child(luz)
 		_luzes_teto.append([luz, mi])
 		teto.add_child(lum)
@@ -1906,9 +1911,19 @@ func _montar_rival() -> void:
 	rival.atualizar()
 
 
+func _montar_frete() -> void:
+	if is_queued_for_deletion() or not is_inside_tree():
+		return
+	frete = FreteDaCasa.new()
+	frete.loja = self
+	add_child(frete)
+
+
 func _preparar_dia() -> void:
 	if is_instance_valid(moto):
 		moto.estacionar()  # de manhã a moto está na vaga
+	if frete != null:
+		frete.novo_dia()
 	if delivery != null:
 		delivery.novo_dia()
 	if drive != null:

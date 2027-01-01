@@ -163,7 +163,7 @@ func _chamar_caminhao(ids: Array) -> void:
 	Visuais.aplicar_vidros(no)
 	_motorista(no)
 	add_child(no)
-	no.position = Vector3(-X_INICIO, loja.altura_rua(), Z_RUA)
+	no.position = Vector3(-X_INICIO, loja.altura_rua(), Z_RUA + (1.7 if loja.get("van") != null or loja.frete != null and is_instance_valid(loja.frete.caminhao) else 0.0))  # por fora do carro de carga
 	no.rotation.y = PI
 	var motor := AudioStreamPlayer3D.new()
 	motor.stream = SonsGerados.som("motor")

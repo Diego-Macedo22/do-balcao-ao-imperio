@@ -78,7 +78,7 @@ static func rumo(direcao: Vector3, loja: Loja = null) -> float:
 ## Pra que lado o jogador (ou a moto dele) está virado, no mapa.
 static func rumo_do_jogador(loja: Loja) -> float:
 	var j := loja.jogador
-	var quem: Node3D = loja.moto if j.moto != null else j
+	var quem: Node3D = j.moto if j.moto != null else j
 	return rumo(-quem.global_basis.z, loja)
 
 

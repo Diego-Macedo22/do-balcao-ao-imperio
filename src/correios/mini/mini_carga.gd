@@ -10,6 +10,7 @@ const CASA := 0.084
 const TAM := {"p": Vector2i(1, 1), "m": Vector2i(2, 1), "g": Vector2i(2, 2)}
 const NA_FILA := 0.62  # escala de quem ainda não subiu
 const AREA_MAX := 21
+const PESADO := 40.0  # kg: daqui pra cima, só no piso
 
 
 class Bloco extends RefCounted:
@@ -125,23 +126,54 @@ func _texto(t: String, p: Vector3, tam: int, cor: Color, pai: Node3D = self) -> 
 ## Quem entra no quebra-cabeça: com a prática vêm mais. O resto da van já está amarrado no canto.
 func _escolher_blocos() -> void:
 	var lista := Correio.em("van")
-	lista.sort_custom(func(a, b): return int(a["fragil"]) > int(b["fragil"]) if a["fragil"] != b["fragil"] else str(a["lugar"]) < str(b["lugar"]))
+	lista.sort_custom(func(a, b): return Volume.eh(a) if Volume.eh(a) != Volume.eh(b) else int(a["fragil"]) > int(b["fragil"]) if a["fragil"] != b["fragil"] else str(a["lugar"]) < str(b["lugar"]))
 	var quantos := 5 + mini(int(Correio.estado().get("cargas", 0)) / 2, 4)
 	var rotas := Correio.rotas_da_van()
 	var area := 0
 	for p: Dictionary in lista:
 		var t: Vector2i = tamanho_de(p)
-		if blocos.size() >= quantos or area + t.x * t.y > AREA_MAX:
+		if not Volume.eh(p) and (blocos.size() >= quantos or area + t.x * t.y > AREA_MAX):
 			continue
 		area += t.x * t.y
 		var b := Bloco.new()
 		b.p = p
 		b.t = t
 		b.parada = rotas.find(p["lugar"]) + 1
-		b.fragil = p["fragil"]
+		b.fragil = p["fragil"] and not p.get("engradado", false)  # o engradado aguenta peso em cima
 		blocos.append(b)
+	_paradas_do_bairro()
+	if not _resolver() and blocos.any(func(b): return Volume.eh(b.p)):  # sem jeito de sair tudo na ordem: vale só caber
+		for b in blocos:
+			b.parada = 1
 	while not _resolver() and blocos.size() > 2:  # frágil demais pra tão pouco chão: um deles vai no colo do motorista
-		blocos.erase(blocos.filter(func(b): return b.fragil)[-1] if blocos.any(func(b): return b.fragil) else blocos[-1])
+		var leves := blocos.filter(func(b): return not Volume.eh(b.p))
+		if leves.is_empty():
+			break
+		blocos.erase(leves.filter(func(b): return b.fragil)[-1] if leves.any(func(b): return b.fragil) else leves[-1])
+
+
+## As encomendas grandes vão cada uma pra uma casa: a mais perto sai primeiro.
+func _paradas_do_bairro() -> void:
+	var casas := blocos.filter(func(b): return Volume.eh(b.p))
+	if casas.size() < 2:
+		return
+	casas.sort_custom(func(a, b): return float(a.p.get("longe", 0.0)) < float(b.p.get("longe", 0.0)))
+	for b in blocos:
+		b.parada = casas.find(b) + 1 if b in casas else (1 if str(b.p["lugar"]) == "bairro" else b.parada + casas.size())
+
+
+## Estas encomendas cabem juntas no carro de agora, sem peso em cima do que quebra?
+static func cabem(lista: Array) -> bool:
+	var m := MiniCarga.new()
+	for p: Dictionary in lista:
+		var b := Bloco.new()
+		b.p = p
+		b.t = tamanho_de(p)
+		b.fragil = p["fragil"] and not p.get("engradado", false)
+		m.blocos.append(b)
+	var deu := m._resolver()
+	m.free()
+	return deu
 
 
 ## Acha uma arrumação perfeita: do fundo pra porta, a última parada primeiro, o frágil por cima.
@@ -151,6 +183,8 @@ func _resolver() -> bool:
 	ordem.sort_custom(func(a: Bloco, b: Bloco):
 		if a.parada != b.parada:
 			return a.parada > b.parada
+		if (float(a.p["peso"]) >= PESADO) != (float(b.p["peso"]) >= PESADO):
+			return float(a.p["peso"]) >= PESADO
 		return a.t.x * a.t.y > b.t.x * b.t.y if a.fragil == b.fragil else b.fragil)
 	solucao = []
 	var alturas := PackedInt32Array()
@@ -175,7 +209,7 @@ func _tentar(ordem: Array, i: int, alturas: PackedInt32Array) -> bool:
 		if l + b.t.y > LINHAS:
 			continue
 		b.pos = Vector2i(c, l)
-		var ruim := false
+		var ruim := no_alto(b)
 		for k in i:  # só o que chegou agora pode criar problema
 			var o: Bloco = ordem[k]
 			if (o.fragil and _em_cima(b, o)) or _prende(o, b) or _prende(b, o):
@@ -195,6 +229,8 @@ func _tentar(ordem: Array, i: int, alturas: PackedInt32Array) -> bool:
 
 
 static func tamanho_de(p: Dictionary) -> Vector2i:
+	if Volume.eh(p):
+		return Volume.casas(p)
 	if Correio.gigante(p):
 		return Vector2i(4, 1)
 	return TAM[p["caixa"] if str(p.get("caixa", "")) != "" else p["tam"]]
@@ -213,6 +249,10 @@ func _montar_bloco(b: Bloco) -> void:
 	selo.position = Vector3(-t.x / 2.0 + lado / 2.0 + 0.007, 0.001, -t.z / 2.0 + lado / 2.0 + 0.007)
 	b.no.add_child(selo)
 	_texto(str(b.parada), selo.position + Vector3(0, 0.013, 0), roundi(lado * 920.0), Color.WHITE, b.no).outline_modulate = cor.darkened(0.5)
+	if Volume.eh(b.p):
+		m.mesh.material.albedo_color = Volume.MADEIRA if b.p.get("engradado", false) else Color("#E8C9A0")
+		_texto(Correio.conteudo(b.p), Vector3(0, 0.014, 0.0), 24, Color("#5A3A22"), b.no)
+		_texto("%.0f kg" % float(b.p["peso"]), Vector3(0, 0.014, 0.034), 20, Color("#8A5227"), b.no)
 	if b.fragil:  # a taça de sempre
 		var v := Sprite3D.new()
 		v.texture = Visuais.icone("cor_fragil")
@@ -288,7 +328,7 @@ func soltar() -> void:
 		return
 	b.pos = Vector2i(c, l)
 	b.no.create_tween().tween_property(b.no, "position", _lugar(b), 0.12).set_ease(Tween.EASE_IN)
-	Visuais.tocar("caixa_batendo", -8.0, 1.3 - 0.15 * b.t.x * b.t.y)
+	Visuais.tocar("caixa_batendo", -8.0, maxf(1.3 - 0.15 * b.t.x * b.t.y, 0.6))
 	_conferir()
 
 
@@ -299,6 +339,11 @@ func _em_cima(o: Bloco, b: Bloco) -> bool:
 ## Frágil com peso em cima.
 func esmagado(b: Bloco) -> bool:
 	return b.fragil and b.pos.x >= 0 and blocos.any(func(o): return o != b and _em_cima(o, b))
+
+
+## Peso grande longe do piso: numa curva ele desce sozinho.
+func no_alto(b: Bloco) -> bool:
+	return b.pos.y > 0 and float(b.p["peso"]) >= PESADO
 
 
 ## Parada que vem antes, presa atrás ou embaixo de uma que vem depois.
@@ -312,12 +357,12 @@ func _prende(o: Bloco, b: Bloco) -> bool:
 
 
 func problemas() -> int:
-	return blocos.filter(func(b): return esmagado(b) or preso(b)).size()
+	return blocos.filter(func(b): return esmagado(b) or preso(b) or no_alto(b)).size()
 
 
 func _conferir() -> void:
 	for b in blocos:
-		b.aviso.visible = esmagado(b) or preso(b)
+		b.aviso.visible = esmagado(b) or preso(b) or no_alto(b)
 
 
 func _todos() -> bool:
@@ -329,7 +374,7 @@ func progresso() -> float:
 
 
 func dica() -> String:
-	return Dados.t("mini_cor_carga_dica" if problemas() == 0 else ("cor_carga_esmaga" if blocos.any(esmagado) else "cor_carga_preso"))
+	return Dados.t("mini_cor_carga_dica" if problemas() == 0 else ("cor_carga_esmaga" if blocos.any(esmagado) else ("cor_carga_peso" if blocos.any(no_alto) else "cor_carga_preso")))
 
 
 func texto_confirmar() -> String:
@@ -340,6 +385,8 @@ func confirmar() -> void:
 	if terminou or not _todos():
 		return
 	var n := problemas()
+	for b in blocos:  # é assim que a carga aparece dentro do baú
+		b.p["casa"] = [b.pos.x, b.pos.y]
 	var nota := "perfeito" if n == 0 else ("bom" if n <= 2 else "torto")
 	fez["carga"] = nota
 	fez["esmagados"] = blocos.filter(esmagado).map(func(b): return int(b.p["id"]))

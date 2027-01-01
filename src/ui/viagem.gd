@@ -37,7 +37,7 @@ func _comecar(loja: Loja, id: String, caminho: float) -> void:
 	var pai := loja.get_parent()
 	loja.fechar_tela()
 	if loja.jogador.moto != null:
-		loja.moto.descer()
+		loja.jogador.moto.descer()
 	var ficou := loja.passar_pra_equipe()
 	loja.guardar_soltos()
 	if not Imperio.trocar(id, ficou, caminho):

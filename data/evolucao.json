@@ -40,6 +40,7 @@
 		"arrumar_carga": {"cat": "producao", "xp": 2, "cheio": 40},
 		"despachar": {"cat": "producao", "xp": 4, "cheio": 40},
 		"entrega_carta": {"cat": "producao", "xp": 12, "cheio": 12},
+		"entrega_volume": {"cat": "producao", "xp": 45, "cheio": 8},
 		"servico": {"cat": "producao", "xp": 0},
 
 		"sujeira": {"cat": "limpeza", "xp": 5, "cheio": 14},

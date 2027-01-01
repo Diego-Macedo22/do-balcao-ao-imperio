@@ -100,7 +100,7 @@ func _procurar_trabalho() -> void:
 
 
 func _livre_pra_pegar(p: Dictionary) -> bool:
-	return not p.get("reservado", false) and not p.has("com")
+	return not p.get("reservado", false) and not p.has("com") and not Volume.eh(p)  # os grandes são com o dono
 
 
 ## Junta o pacote do chão (ou do tampo) e leva: o estado dele vira "braco".
@@ -483,6 +483,8 @@ func _ir_malote() -> bool:
 
 
 func _ir_dirigir() -> bool:
+	if not Volume.na_van().is_empty() and Jogo.fase != "fechando":
+		return false  # o dono carregou o caminhão: espera ele
 	estado = "levando_van"
 	_tempo = 0.0
 	_ir(_na_van(), func():

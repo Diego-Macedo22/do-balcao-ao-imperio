@@ -97,18 +97,18 @@ static func liberado(trabalho: String) -> bool:
 # --- Encomendas especiais -----------------------------------------------------------------------------
 
 ## "vivo" (furos na caixa, foge se dormir aqui solto), "gelado" (isopor e gelo, derrete), "gigante" (só cabe na van), "diplomatico" (não se
-## abre nem se encaixota: lacre) ou "" pra encomenda comum.
+## abre nem se encaixota: lacre), "volume" (móvel e aparelho grande: quem cuida é o Volume) ou "" pra encomenda comum.
 static func especial(p: Dictionary) -> String:
 	return str((cfg()["conteudos"].get(str(p.get("cont", "")), {}) as Dictionary).get("especial", ""))
 
 
 static func gigante(p: Dictionary) -> bool:
-	return especial(p) == "gigante"
+	return especial(p) in ["gigante", "volume"]
 
 
 ## Viaja como veio, sem caixa em volta.
 static func sem_caixa(p: Dictionary) -> bool:
-	return especial(p) in ["gigante", "diplomatico"]
+	return especial(p) in ["gigante", "diplomatico", "volume"]
 
 
 ## O que o freguês traz: quase sempre coisa comum; de vez em quando, uma especial das que a casa já aceita.
@@ -116,7 +116,7 @@ static func _o_que_vem(rng: RandomNumberGenerator, comum := false) -> String:
 	var cs: Dictionary = cfg()["conteudos"]
 	var normais := cs.keys().filter(func(c): return not cs[c].has("especial"))
 	if not comum and rng.randf() < num("especial", 0.0):
-		var especiais := cs.keys().filter(func(c): return cs[c].has("especial") and liberado(cs[c]["especial"]))
+		var especiais := cs.keys().filter(func(c): return cs[c].has("especial") and cs[c]["especial"] != "volume" and liberado(cs[c]["especial"]))
 		if not especiais.is_empty():
 			return especiais[rng.randi() % especiais.size()]
 	return normais[rng.randi() % normais.size()]
@@ -316,7 +316,7 @@ static func sortear(rng: RandomNumberGenerator, cont := "", dest := "", comum :=
 	if especial(p) in ["vivo", "gelado", "diplomatico"]:
 		p["expresso"] = true
 	p["preco"] = preco(p)
-	if qualquer and especial(p) != "diplomatico" and liberado("etiqueta") and rng.randf() < num("duvida", 0.3):
+	if qualquer and not especial(p) in ["diplomatico", "volume"] and liberado("etiqueta") and rng.randf() < num("duvida", 0.3):
 		p["duvida"] = true
 		if rng.randf() < num("duvida_erra", 0.65):
 			p["erro"] = ["cidade", "cep", "num", "nome"][mini(rng.randi() % 4, 1 + int(estado().get("conferidos", 0)) / 3)]  # os primeiros são os fáceis de ver
@@ -411,7 +411,7 @@ static func cabe_na_van() -> int:
 static func lugares_na_van() -> int:
 	var n := 0
 	for p in em("van"):
-		n += int(num("ocupa_gigante", 3)) if gigante(p) else 1
+		n += int(num("ocupa_volume" if Volume.eh(p) else "ocupa_gigante", 3)) if gigante(p) else 1
 	return n
 
 
@@ -490,6 +490,9 @@ static func devolver(p: Dictionary, porque: String) -> void:
 
 ## Como esse pacote se sai na viagem: "ok", "quebrou", "derreteu" ou "voltou".
 static func fim_da_viagem(p: Dictionary, rng: RandomNumberGenerator) -> String:
+	if Volume.eh(p):
+		Volume.viagem_sozinha(p, rng)
+		return "quebrou" if Volume.quebrada(p) else "ok"
 	if porque_volta(p) != "":
 		return "voltou" if especial(p) != "gelado" else "derreteu"  # sorvete não aguenta passear
 	var risco := 0.0
@@ -650,7 +653,7 @@ static func recolher(lugar_solto: Vector3) -> void:
 		for k in ["reservado", "com", "dono"]:  # o que era de alguém que não está mais aqui
 			p.erase(k)
 		if p["onde"] in NA_MAO:
-			por(p, "chao", "", lugar_solto + Vector3(0.45 * (int(p["id"]) % 4), 0, 0))
+			por(p, "chao", "", lugar_solto + Vector3(0.45 * (int(p["id"]) % 4), 0, 0) if not Volume.eh(p) else Volume.LUGARES[int(p["id"]) % 3])
 		elif p["onde"] == "malote":
 			por(p, "gaiola", str(p["lugar"]))
 		elif p["onde"] == "bolsa":
@@ -661,6 +664,8 @@ static func recolher(lugar_solto: Vector3) -> void:
 
 ## O pacote como está agora: a coisa solta (bule, gnomo...) ou a caixa fechada, com a etiqueta na cor do carimbo.
 static func visual(p: Dictionary) -> Node3D:
+	if Volume.eh(p):
+		return Volume.visual(p)
 	var raiz := Node3D.new()
 	raiz.name = "Pacote"
 	var mi := MeshInstance3D.new()
@@ -701,6 +706,8 @@ static func cor_da_caixa(p: Dictionary) -> Color:
 
 
 static func medida(p: Dictionary) -> Vector3:
+	if Volume.eh(p):
+		return Volume.medida(p)
 	if sem_caixa(p):
 		return Vector3(0.96, 0.21, 0.21) if gigante(p) else Vector3(0.34, 0.28, 0.14)
 	return MEDIDAS[p["caixa"]] if str(p.get("caixa", "")) != "" else Vector3(0.24, 0.24, 0.22) if p["tam"] != "g" else Vector3(0.36, 0.3, 0.3)

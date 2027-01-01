@@ -401,6 +401,98 @@ lab_cor_chegadas|Encomendas na calçada (+3)|Parcels on the sidewalk (+3)|Paquet
 lab_cor_gaiolas|Encher as gaiolas|Fill the cages|Llenar las jaulas
 lab_cor_tudo|Todas as rotas e aparelhos|All routes and gear|Todas las rutas y aparatos
 lab_cor_voltar|Van de volta agora|Van back now|Furgo de vuelta ya
+cor_cont_sofa|Sofá de três gerações|Three-generation sofa|Sofá de tres generaciones
+cor_cont_geladeira|Geladeira retrô|Retro fridge|Nevera retro
+cor_cont_mesa|Mesa de jantar|Dining table|Mesa de comedor
+cor_cont_piano|Piano de parede|Upright piano|Piano de pared
+cor_cont_bicicleta|Bicicleta com cestinha|Bike with a basket|Bicicleta con cesta
+cor_cont_televisao|Televisão de cinema|Cinema-size TV|Televisor de cine
+cor_cont_escultura|Busto do fundador|Founder's bust|Busto del fundador
+cor_fala_volume|É grande, ficou lá na calçada. Vai pra perto, mas não cabe no meu carro!|It's big, I left it on the sidewalk. It's going nearby, but it won't fit my car!|Es grande, la dejé en la acera. Va cerca, ¡pero no cabe en mi coche!
+mini_cor_avaliar|Avaliar a encomenda|Assess the item|Evaluar el envío
+mini_cor_avaliar_dica|Estique a trena de uma ponta até a outra.|Stretch the tape from one end to the other.|Estira la cinta métrica de punta a punta.
+mini_cor_avaliar_dica2|Procure o brilho: toque em cada lugar que não aguenta pancada.|Look for the glint: tap every spot that can't take a knock.|Busca el brillo: toca cada punto que no aguanta golpes.
+mini_cor_desmontar|Desmontar|Take it apart|Desmontar
+mini_cor_desmontar_dica|Rode o dedo em volta do parafuso até a parte soltar.|Circle around the bolt until the part comes loose.|Gira alrededor del tornillo hasta que la pieza se suelte.
+mini_cor_montar|Montar na casa do freguês|Assemble at the customer's|Montar en casa del cliente
+mini_cor_montar_dica|Cada parte volta pro lugar: rode em volta do parafuso pra apertar.|Each part goes back in place: circle the bolt to tighten it.|Cada pieza vuelve a su sitio: gira alrededor del tornillo para apretar.
+mini_cor_proteger|Proteger|Protect it|Proteger
+mini_cor_proteger_dica|Cantoneira na quina, espuma no que trinca, manta no que risca. A errada escorrega.|Corner guards on corners, foam on what cracks, blanket on what scratches. The wrong one slips off.|Cantonera en la esquina, espuma en lo que se quiebra, manta en lo que se raya. La equivocada resbala.
+mini_cor_cinta|Passar a cinta|Strap it down|Pasar la correa
+mini_cor_cinta_dica|Leve a cinta de baixo até lá em cima.|Bring the strap from the bottom up to the top.|Lleva la correa de abajo hasta arriba.
+mini_cor_cinta_dica2|Segure a catraca e solte no verde. Apertar demais amassa!|Hold the ratchet and let go in the green. Too tight crushes it!|Mantén la carraca y suelta en el verde. ¡Si aprietas de más, se aplasta!
+mini_cor_engradado|Montar o engradado|Build the crate|Montar el cajón
+mini_cor_engradado_dica|Martele o prego quando o anel fechar nele.|Hammer the nail when the ring closes on it.|Martilla el clavo cuando el anillo se cierre.
+vol_fraco_canto|Quina: cantoneira|Corner: corner guard|Esquina: cantonera
+vol_fraco_espuma|Trinca: espuma|Cracks: foam|Se quiebra: espuma
+vol_fraco_manta|Risca: manta|Scratches: blanket|Se raya: manta
+vol_mat_canto|Cantoneira|Corner guard|Cantonera
+vol_mat_espuma|Espuma|Foam|Espuma
+vol_mat_manta|Manta|Blanket|Manta
+vol_ali_aguenta|Ali aguenta|That part's tough|Ahí aguanta
+vol_trena_curta|Até a outra ponta!|All the way to the other end!|¡Hasta la otra punta!
+vol_avaliado|{kg} kg. Já sei como cuidar!|{kg} kg. I know how to handle it!|{kg} kg. ¡Ya sé cómo cuidarlo!
+vol_desmontou|Desmontada!|All apart!|¡Desmontada!
+vol_montou|Firme como nova!|Good as new!|¡Firme como nueva!
+vol_errado_canto|Escorregou: quina pede cantoneira|It slipped: corners need a guard|Resbaló: la esquina pide cantonera
+vol_errado_espuma|Escorregou: isso trinca, pede espuma|It slipped: this cracks, use foam|Resbaló: esto se quiebra, pide espuma
+vol_errado_manta|Escorregou: isso risca, pede manta|It slipped: this scratches, use a blanket|Resbaló: esto se raya, pide manta
+vol_assim_esta_bom|Assim está bom|That'll do|Así está bien
+vol_protegido_perfeito|Pode até cair!|It could survive a fall!|¡Hasta puede caerse!
+vol_protegido_bom|Bem protegida|Well protected|Bien protegida
+vol_protegido_torto|Cuidado nas curvas...|Careful in the turns...|Cuidado en las curvas...
+vol_cinta_escapou|A cinta escapou|The strap slipped|La correa se soltó
+vol_cinta_perfeito|No ponto!|Just right!|¡En su punto!
+vol_cinta_bom|Firme|Firm|Firme
+vol_cinta_frouxa|Frouxa: vai dançar|Loose: it'll dance around|Floja: va a bailar
+vol_cinta_demais|Creck. Apertou demais|Crack. Too tight|Crac. Apretaste de más
+vol_prego_torto|Entortou!|Bent it!|¡Se dobló!
+vol_engradado_perfeito|Obra de marceneiro!|A carpenter's work!|¡Obra de carpintero!
+vol_engradado_bom|Engradado firme|Solid crate|Cajón firme
+vol_engradado_torto|Segura... por enquanto|It holds... for now|Aguanta... por ahora
+vol_acao_preparar|Preparar: {o}|Prepare: {o}|Preparar: {o}
+vol_acao_pegar|Pôr no carrinho: {o}|Put on the cart: {o}|Poner en el carrito: {o}
+vol_acao_largar|Largar o carrinho aqui|Leave it here|Dejarlo aquí
+vol_acao_carregar|Carregar no caminhão|Load the truck|Cargar en el camión
+vol_nao_cabe_junto|Não cabe junto com o que já está lá dentro|It won't fit with what's already in there|No cabe con lo que ya está dentro
+vol_pronta|{o}: pronta pro caminhão|{o}: ready for the truck|{o}: lista para el camión
+vol_chegou_calcada|{o} na calçada: prepare antes de carregar|{o} on the sidewalk: prepare it before loading|{o} en la acera: prepárala antes de cargar
+vol_acao_dirigir|Dirigir|Drive|Conducir
+vol_acao_sair_cabine|Sair da cabine|Leave the cab|Salir de la cabina
+vol_acao_abrir_bau|Abrir o baú|Open the back|Abrir la caja
+vol_acao_fechar_bau|Fechar o baú|Close the back|Cerrar la caja
+vol_acao_descarregar|Descer: {o}|Unload: {o}|Bajar: {o}
+vol_acao_guardar|Pôr de volta no baú|Put it back in the truck|Devolver a la caja
+vol_acao_entregar|Entregar: {o}|Deliver: {o}|Entregar: {o}
+vol_dono_espera|Estacione aqui perto e abra o baú|Park nearby and open the back|Aparca cerca y abre la caja
+vol_dica_dirigir|Siga a seta. Batida e freada estragam a carga!|Follow the arrow. Crashes and hard braking damage the cargo!|Sigue la flecha. ¡Los golpes y frenazos dañan la carga!
+vol_sem_volume|Só o que vai pro bairro dá pra levar dirigindo|Only neighborhood deliveries can be driven|Solo lo del barrio se puede llevar conduciendo
+vol_hud|{n} entrega(s) · carga {p}%|{n} delivery(ies) · cargo {p}%|{n} entrega(s) · carga {p}%
+vol_estrago|A carga bateu! {p}%|The cargo took a hit! {p}%|¡La carga se golpeó! {p}%
+vol_volta|Entregas feitas! Leve o caminhão de volta quando quiser|All delivered! Bring the truck back whenever you like|¡Todo entregado! Devuelve el camión cuando quieras
+vol_guardou|Caminhão na vaga|Truck parked|Camión en su sitio
+vol_na_rua|O caminhão está na rua|The truck is out|El camión está en la calle
+vol_mot_inteiro|chegou inteira|arrived in one piece|llegó entera
+vol_mot_risco|um risquinho|a little scratch|un rasguño
+vol_mot_amassou|amassou na viagem|got dented on the way|se abolló en el viaje
+vol_mot_bem_embalado|embalagem caprichada|great packing|embalaje esmerado
+vol_mot_demorou|demorou na rua|took too long|tardó en la calle
+vol_mot_montou|montou na casa|assembled on site|la montó en casa
+vol_entregue|{o}: {e} · {m}|{o}: {e} · {m}|{o}: {e} · {m}
+vol_fala_5|Que perfeição! Nem um risquinho!|Perfection! Not a scratch!|¡Qué perfección! ¡Ni un rasguño!
+vol_fala_4|Chegou direitinho, obrigado!|It arrived just fine, thanks!|¡Llegó muy bien, gracias!
+vol_fala_3|Hm, dá pra esconder atrás da cortina.|Hm, I can hide that behind the curtain.|Hm, lo escondo detrás de la cortina.
+vol_fala_2|Isso aí já veio assim?|Did it already look like that?|¿Eso ya venía así?
+vol_fala_1|Era isso que eu mandei?!|Is that what I sent?!|¡¿Eso es lo que envié?!
+vol_fala_quebrou|Virou quebra-cabeça! Quero meu dinheiro de volta.|It's a puzzle now! I want my money back.|¡Ahora es un rompecabezas! Quiero mi dinero.
+vol_fala_monta|E quem monta? Pago R$ {v}!|Who's putting it together? I'll pay R$ {v}!|¿Y quién la monta? ¡Pago R$ {v}!
+vol_acao_montar|Montar pro freguês (R$ {v})|Assemble it (R$ {v})|Montarla (R$ {v})
+vol_acao_sem_montar|Deixar desmontada|Leave it unassembled|Dejarla desmontada
+cor_carga_peso|Pesado demais ali em cima: põe no piso.|Too heavy up there: put it on the floor.|Demasiado pesado ahí arriba: al suelo.
+cor_desp_dirigir|Eu dirijo|I'll drive|Conduzco yo
+cor_tut_volume|Encomenda grande na calçada: avalie, proteja, carregue e leve dirigindo.|Big item on the sidewalk: assess, protect, load and drive it there.|Envío grande en la acera: evalúa, protege, carga y llévalo conduciendo.
+lab_vol_chega|Encomenda grande|Big item|Envío grande
+lab_vol_pronta|Caminhão com volumes|Truck with big items|Camión con bultos
 """
 saida = [{}, {}, {}]
 for l in LINHAS.strip().split("\n"):

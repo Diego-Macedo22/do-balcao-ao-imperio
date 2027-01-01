@@ -77,7 +77,7 @@ func intervalo_clientes() -> float:
 
 
 func proximo_dia(balanco: Dictionary) -> void:
-	if jogador.segura("pacote") or jogador.segura("malote"):
+	if jogador.segura("pacote") or jogador.segura("malote") or jogador.segura("volume"):
 		jogador.esvaziar_mao()
 	Correio.recolher(Vector3(-1.2, 0, 0.0))
 	Correio.virar_dia(_rng)
@@ -107,7 +107,7 @@ func _noticias() -> void:
 
 
 func guardar_soltos() -> void:
-	if jogador != null and is_instance_valid(jogador) and (jogador.segura("pacote") or jogador.segura("malote")):
+	if jogador != null and is_instance_valid(jogador) and (jogador.segura("pacote") or jogador.segura("malote") or jogador.segura("volume")):
 		jogador.esvaziar_mao()
 	super()
 	Correio.recolher(ponto_livre_perto(Vector3(-1.2, 0, 0.0)) if nav != null else Vector3(-1.2, 0, 0))
@@ -168,7 +168,7 @@ func _conferir() -> void:
 		var id := int(p["id"])
 		match str(p["onde"]):
 			"mao":
-				if not (jogador.segura("pacote") and int(jogador.segurando["id"]) == id):
+				if not ((jogador.segura("pacote") or jogador.segura("volume")) and int(jogador.segurando["id"]) == id):
 					_largaram(p)
 			"malote":
 				if not (jogador.segura("malote") and (jogador.segurando["ids"] as Array).any(func(k): return int(k) == id)):
@@ -176,7 +176,7 @@ func _conferir() -> void:
 		if Correio.pacote(id).is_empty():
 			continue  # espatifou-se agora mesmo
 		if p["onde"] in Correio.SOLTOS and not p.get("reservado", false):
-			tem[id] = "%s|%s|%s" % [p["caixa"], p["selo"], p.get("voltou", false)]
+			tem[id] = "%s|%s|%s" % [p["caixa"], p["selo"], p.get("voltou", false)] + (Volume.sinal(p) if Volume.eh(p) else "")
 	for id in _soltos.keys():
 		if not tem.has(id) or str(_soltos[id].get_meta("sinal")) != tem[id]:
 			_soltos[id].queue_free()
@@ -191,6 +191,11 @@ func _conferir() -> void:
 
 ## Saiu da mão sem ir pra lugar nenhum: ou está voando, ou caiu, ou foi posto onde o jogador olhava.
 func _largaram(p: Dictionary) -> void:
+	if Volume.eh(p):  # o carrinho fica na frente de quem empurrava
+		var q := jogador.global_position - jogador.global_basis.z * (0.75 + Volume.medida(p).z / 2.0)
+		var y := Chao.altura(get_world_3d().direct_space_state, q, q.y + 0.6, q.y - 1.0)
+		Correio.por(p, "chao", "", Vector3(q.x, q.y if is_nan(y) else y, q.z))
+		return
 	for n in get_children():
 		if n is Projetil and int(n.item.get("id", -1)) == int(p["id"]) and str(n.item.get("tipo", "")) == "pacote" and not n.is_queued_for_deletion():
 			return
@@ -238,6 +243,7 @@ func pegar_pacote(j: Jogador, p: Dictionary) -> void:
 
 ## O visual do que o jogador carrega (o resto da mão é do Jogador).
 func _vestir_mao() -> void:
+	_por_no_carrinho()
 	if jogador == null or not is_instance_valid(jogador) or not (jogador.segura("pacote") or jogador.segura("malote")):
 		return
 	var v: Node3D
@@ -254,6 +260,26 @@ func _vestir_mao() -> void:
 		v.position = Vector3(-0.1, -0.16, -0.1)
 	jogador.mao.add_child(v)
 	Perspectiva.marcar(jogador.mao, 1.2)
+
+
+## Encomenda grande vai no carrinho, empurrada na frente do corpo. Peso de verdade: quanto mais pesada, mais devagar se anda.
+func _por_no_carrinho() -> void:
+	if jogador == null or not is_instance_valid(jogador):
+		return
+	Carrinho.tirar(jogador)
+	if jogador.segura("volume"):
+		var p := Correio.pacote(jogador.segurando["id"])
+		Carrinho.por(jogador, Volume.visual(p), Volume.medida(p), float(p["peso"]))
+
+
+func pegar_volume(j: Jogador, p: Dictionary) -> void:
+	if p.is_empty() or not j.mao_vazia():
+		return
+	p.erase("reservado")
+	Correio.por(p, "mao")
+	j.segurar({"tipo": "volume", "id": int(p["id"])})
+	Visuais.tocar("pegar", 0.0, 0.7)
+	_conferir()
 
 
 func soltar_malote(item: Dictionary) -> void:
@@ -281,6 +307,14 @@ func balcao_de(cx: CaixaRegistradora) -> BalcaoPostal:
 
 
 func por_no_balcao(p: Dictionary, b: BalcaoPostal) -> void:
+	if Volume.eh(p):
+		var q := Volume.vaga()
+		Correio.por(p, "chao", "", q if q.is_finite() else Volume.LUGARES[0] + Vector3(0, 0, 1.7))
+		if not Correio.estado().get("viu_volume", false):  # a primeira explica o caminho todo
+			Correio.estado()["viu_volume"] = true
+			Eventos.avisar(Dados.t("cor_tut_volume"), "info")
+		_conferir()
+		return
 	var v := b.vaga() if is_instance_valid(b) else Vector3.INF
 	if v.is_finite():
 		Correio.por(p, "balcao", "", v)
@@ -303,6 +337,11 @@ func mostrar_peso(b: BalcaoPostal, kg: float) -> void:
 func receber_pacote(c: ClienteCorreios) -> void:
 	var b := balcao_de(c.caixa_dele)
 	if b == null or tem_tela_aberta():
+		return
+	if Volume.eh(c.pacote):  # não passa na balança do balcão: confere a ficha e vai trabalhar lá fora
+		c.ajudou_jogador = true
+		c.pagar(0.7)
+		Eventos.avisar(Dados.t("vol_chegou_calcada", {"o": Correio.conteudo(c.pacote)}), "bom")
 		return
 	c.reservado = true
 	c.mostrar_coisa(false)
@@ -361,6 +400,44 @@ func embalar(j: Jogador, p: Dictionary, m: MesaEmbalar) -> void:
 		elif j.mao_vazia():
 			pegar_pacote(j, p)
 		_conferir()
+	abrir_tela(t)
+
+
+## Avaliar, desmontar, proteger e amarrar uma encomenda grande, ali na calçada, em volta dela.
+func preparar_volume(p: Dictionary) -> void:
+	if tem_tela_aberta() or p.get("reservado", false):
+		return
+	p["reservado"] = true
+	_conferir()
+	var lugar := Node3D.new()
+	add_child(lugar)
+	lugar.global_position = Correio.pos_de(p)
+	var t := TelaCorreio.new()
+	t.loja = self
+	t.movel = lugar
+	t.pacote = p
+	t.passos = Volume.passos(p)
+	var larga := func():
+		p.erase("reservado")
+		_conferir()
+		if is_instance_valid(lugar):
+			get_tree().create_timer(0.5).timeout.connect(lugar.queue_free)  # a câmera ainda está voltando
+	t.ao_sair = larga
+	t.ao_fim = func(fez: Dictionary, notas: Array):
+		for k in ["solto", "postos", "protege", "cinta", "engradado", "espremido"]:
+			if fez.has(k):
+				p[k] = fez[k]
+		p.merge({"etapa": "pronto", "selo": p["destino"], "fita": "bom"}, true)
+		var v := minf(float(fez.get("material", 0.0)), maxf(Jogo.dinheiro, 0.0))
+		if v > 0.0:
+			Jogo.gastar(v, "compras")
+		var n := MiniJogo.media(notas)
+		p["nota"] = clampf(float(p["nota"]) + {"perfeito": 0.9, "bom": 0.4, "torto": -0.5}[n], 1.0, 5.0)
+		Correio.hoje("embalados", 1)
+		Correio.estado()["volumes"] = int(Correio.estado().get("volumes", 0)) + 1
+		Progressao.ganhar("embalar", 1, "", {"perfeito": 34.0, "bom": 26.0, "torto": 12.0}[n])
+		Eventos.avisar(Dados.t("vol_pronta", {"o": Correio.conteudo(p)}), "bom")
+		larga.call()
 	abrir_tela(t)
 
 
@@ -471,6 +548,10 @@ func _novo_cliente() -> void:
 		super()
 		return
 	if motivo == "enviar":
+		if proximo_conteudo == "" and Jogo.tutorial_feito and Volume.cabe_mais() and _rng.randf() < Correio.num("volume", 0.0):
+			proximo_conteudo = Volume.liberados().pick_random()
+		if Volume.todos().has(proximo_conteudo):
+			proximo_destino = "bairro"  # móvel grande é entrega na cidade, de caminhão
 		p = Correio.sortear(_rng, proximo_conteudo, proximo_destino)
 		proximo_conteudo = ""
 		proximo_destino = ""

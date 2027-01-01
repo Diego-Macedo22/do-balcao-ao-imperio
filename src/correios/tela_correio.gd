@@ -24,6 +24,7 @@ static func passos_de(p: Dictionary) -> Array:
 	if str(p.get("caixa", "")) != "":
 		return confere + ["carimbo"]
 	match Correio.especial(p):
+		"volume": return Volume.passos(p)
 		"gigante": return confere + ["carimbo"]
 		"diplomatico": return ["lacre", "carimbo"]
 		"gelado": return ["gelo", "fita"] + confere + carimba
@@ -62,6 +63,15 @@ static func _mini(id: String) -> MiniCorreio:
 		"carga": return MiniCarga.new()
 		"triagem": return MiniTriagem.new()
 		"sensor": return MiniSensor.new()
+		"avaliar": return MiniAvaliar.new()
+		"desmontar": return MiniDesmontar.new()
+		"proteger": return MiniProteger.new()
+		"cinta": return MiniCinta.new()
+		"engradado": return MiniEngradado.new()
+		"montar":
+			var d := MiniDesmontar.new()
+			d.montando = true
+			return d
 	return MiniCarimbo.new()
 
 

@@ -1,10 +1,14 @@
 {
-  "_doc": "Venda de móveis. venda_rapida = fração do preço de compra paga na hora. Na negociação, cada comprador tem um perfil: teto = o máximo que ele paga (fração do preço, sorteado entre min e max, escondido do jogador); abre = a primeira oferta (fração do teto); paciencia = quantas propostas acima do teto ele aguenta; ofende = pedir mais que teto x (1 + ofende) gasta 2 de paciência.",
+  "_doc": "Venda de móveis. venda_rapida = fração do preço de compra paga na hora. Na negociação, cada comprador tem um perfil: teto = o máximo que ele paga (fração do preço, sorteado entre min e max, escondido do jogador); abre = a primeira oferta (fração do teto); paciencia = quantas propostas acima do teto ele aguenta; ofende = pedir mais que teto x (1 + ofende) gasta 2 de paciência; gosta/detesta = o argumento que convence ou irrita. pedido = quanto o teto sobe na venda de produto novo (pedido grande), e o limite dele. persuasao: chance = base + labia x o quanto você já negociou + reputacao x estrelas acima de 3 (gosta soma, detesta tira); ganho = quanto o teto sobe por argumento, até maximo.",
   "venda_rapida": 0.5,
   "perfis": {
-    "pao_duro": {"teto": [0.52, 0.66], "abre": [0.7, 0.8], "paciencia": 3, "ofende": 0.2},
-    "justo": {"teto": [0.62, 0.8], "abre": [0.75, 0.85], "paciencia": 3, "ofende": 0.3},
-    "colecionador": {"teto": [0.75, 0.95], "abre": [0.7, 0.8], "paciencia": 4, "ofende": 0.4}
+    "pao_duro": {"teto": [0.52, 0.66], "abre": [0.7, 0.8], "paciencia": 3, "ofende": 0.2, "gosta": "pressa", "detesta": "carinho"},
+    "justo": {"teto": [0.62, 0.8], "abre": [0.75, 0.85], "paciencia": 3, "ofende": 0.3, "gosta": "estado", "detesta": "pressa"},
+    "colecionador": {"teto": [0.75, 0.95], "abre": [0.7, 0.8], "paciencia": 4, "ofende": 0.4, "gosta": "carinho", "detesta": "pressa"},
+    "apressado": {"teto": [0.66, 0.86], "abre": [0.78, 0.9], "paciencia": 2, "ofende": 0.35, "gosta": "pressa", "detesta": "carinho"},
+    "sentimental": {"teto": [0.6, 0.9], "abre": [0.66, 0.8], "paciencia": 4, "ofende": 0.25, "gosta": "carinho", "detesta": "estado"}
   },
+  "pedido": {"sobe": 0.28, "limite": 1.12},
+  "persuasao": {"base": 0.42, "labia": 0.25, "reputacao": 0.05, "gosta": 0.35, "detesta": 0.35, "ganho": [0.05, 0.09], "maximo": 1.15, "negocios_mestre": 20, "amigo": 2},
   "nomes": ["Seu Jairo", "Dona Cida", "Brenda", "Paulão", "Neusinha", "Wesley", "Dona Zuleide", "Marquinhos", "Tia Rosa", "Edinho"]
 }

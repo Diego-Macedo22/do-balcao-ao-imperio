@@ -13,6 +13,10 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent / "assets" / "modelos"
 VERDE, VERDE_E, CREME, LARANJA = "#159A8C", "#0E6F66", "#FFF3DC", "#F4793B"
 PAPELAO, PAPELAO_E, FITA, MADEIRA, MADEIRA_E = "#C99A63", "#A87A48", "#E8D3A4", "#C08A55", "#8F6038"
+# de que é feita a parte ("mttecido:#cor"): aspereza e metal. O desenho de cada uma é do jogo (Materia.DITAS)
+FEITO = {"mttinta": (0.32, 0.0), "mtmadeira": (0.62, 0.0), "mtverniz": (0.30, 0.0), "mtmetal": (0.34, 0.85), "mtesmaltado": (0.24, 0.24),
+         "mttecido": (0.94, 0.0), "mtcouro": (0.46, 0.0), "mtpedra": (0.55, 0.0), "mtpalha": (0.85, 0.0), "mtborracha": (0.9, 0.0),
+         "mttela": (0.10, 0.0), "mtpapelao": (0.92, 0.0)}
 METAL, ESCURO, BRANCO, AMARELO = "#AEB6BD", "#2E3440", "#FFFFFF", "#F7C548"
 
 
@@ -162,7 +166,7 @@ class Malha:
                     mats[mat] = len(mats)
                     parte, _, cor = mat.rpartition(":")  # "pintura:#fff" ou só a cor
                     vidro = parte.startswith("vidro")
-                    pbr = {"baseColorFactor": lin(cor) + [0.45 if vidro else 1.0], "metallicFactor": 0.0, "roughnessFactor": 0.75}
+                    pbr = {"baseColorFactor": lin(cor) + [0.45 if vidro else 1.0], "metallicFactor": FEITO.get(parte, (0.75, 0.0))[1], "roughnessFactor": FEITO.get(parte, (0.75, 0.0))[0]}
                     m = {"name": parte if vidro else "%s_%s" % (self.nome, parte or "cor%d" % len(mats)), "pbrMetallicRoughness": pbr}
                     if vidro:
                         m["alphaMode"] = "BLEND"
@@ -488,49 +492,271 @@ def esteiras():
     m.salvar(LOJA)
 
 
-def van(nome, comp, alt):
-    """Anda pro +X. As rodas são nós soltos (roda0..3) e giram; a traseira fica aberta pra carregar."""
+def van(nome, comp, alt, larg, cab, c1=VERDE, c2=VERDE_E, faixa=LARANJA, postal=True):
+    """Anda pro +X. As rodas (roda0..3) giram e as duas folhas de trás (porta_e, porta_d) abrem: são nós soltos. O baú é oco, com
+    piso, paredes e luz, porque a carga aparece lá dentro. O motorista vai do lado esquerdo (-Z). Medidas que o jogo usa: data/veiculos_carga.json."""
     m = Malha(nome)
+    c1, c2, faixa = ("mttinta:" + x if ":" not in x else x for x in (c1, c2, faixa))
     x0, x1 = -comp / 2, comp / 2
-    cab = 1.15
     bau = comp - cab
-    cx = x0 + bau / 2
-    m.caixa((comp - 0.1, 0.16, 1.36), (0, 0.40, 0), ESCURO, 0.03)
-    m.caixa((bau, 0.07, 1.46), (cx, 0.50, 0), VERDE_E, 0.02)  # piso
-    m.caixa((bau, 0.06, 1.46), (cx, 0.50 + alt, 0), CREME, 0.025)  # teto
-    for z in (-0.71, 0.71):
-        m.caixa((bau, alt, 0.05), (cx, 0.50 + alt / 2, z), VERDE, 0.02)
-        m.caixa((bau - 0.02, 0.14, 0.02), (cx, 0.74, z + math.copysign(0.03, z)), LARANJA, 0.006)
-        m.caixa((0.74, 0.46, 0.02), (cx, 0.60 + alt * 0.52, z + math.copysign(0.03, z)), CREME, 0.012)
-        for s in (-1, 1):
-            m.caixa((0.43, 0.026, 0.012), (cx + s * 0.175, 0.60 + alt * 0.52 + 0.10, z + math.copysign(0.045, z)), "#D9C7A4", 0.004, (0, 0, s * 31))
-        m.bola(0.05, (cx, 0.60 + alt * 0.52 - 0.02, z + math.copysign(0.045, z)), "#D8433B", (1, 1, 0.4), lados=12, aneis=6)
-    m.caixa((0.05, alt, 1.46), (x0 + bau, 0.50 + alt / 2, 0), VERDE, 0.02)
-    m.caixa((0.62, 0.34, 1.44), (x1 - 0.33, 0.62, 0), VERDE, 0.07)  # frente
-    m.caixa((cab - 0.05, 0.42, 1.44), (x1 - cab / 2 - 0.03, 0.66, 0), VERDE, 0.06)
-    m.caixa((0.66, 0.07, 1.40), (x1 - cab + 0.30, 1.42, 0), CREME, 0.03)
-    for z in (-0.67, 0.67):
-        m.caixa((0.06, 0.62, 0.06), (x1 - 0.50, 1.13, z), CREME, 0.02, (0, 0, 14))
-        m.caixa((0.06, 0.60, 0.06), (x1 - cab + 0.02, 1.13, z), CREME, 0.02)
-        m.caixa((0.50, 0.44, 0.015), (x1 - 0.83, 1.12, z), "vidro:#BFE6EF", 0.004)
-        m.caixa((0.05, 0.10, 0.10), (x1 - 0.42, 1.0, z + math.copysign(0.13, z)), ESCURO, 0.02)
-    m.caixa((0.015, 0.54, 1.28), (x1 - 0.47, 1.14, 0), "vidro:#BFE6EF", 0.004, (0, 0, 14))
-    m.caixa((0.36, 0.40, 0.36), (x1 - 0.90, 0.72, 0.32), "#6B4A34", 0.05)  # banco
-    m.caixa((0.10, 0.42, 0.36), (x1 - 1.06, 1.0, 0.32), "#6B4A34", 0.04)
-    m.tubo(0.13, 0.025, (x1 - 0.60, 0.98, 0.32), ESCURO, (0, 0, 62), lados=14)
-    m.caixa((0.10, 0.14, 1.48), (x1 + 0.0, 0.42, 0), CREME, 0.04)
-    m.caixa((0.02, 0.12, 0.62), (x1 - 0.02, 0.60, 0), ESCURO, 0.006)
-    for z in (-0.54, 0.54):
-        m.tubo(0.085, 0.05, (x1 - 0.015, 0.66, z), "#FFF2B8", (0, 0, 90), lados=14)
-        m.caixa((0.03, 0.14, 0.09), (x0 - 0.005, 0.72, z * 1.22), "#D8433B", 0.01)
-    m.caixa((0.08, 0.12, 1.46), (x0, 0.42, 0), CREME, 0.03)
-    for i, (x, z) in enumerate(((x0 + 0.62, -0.66), (x0 + 0.62, 0.66), (x1 - 0.58, -0.66), (x1 - 0.58, 0.66))):
-        s = math.copysign(1, z)
-        m.no("roda%d" % i, (x, 0.30, z))
-        m.tubo(0.30, 0.20, (0, 0, 0), "#2B2F36", (90, 0, 0), lados=18)
-        m.tubo(0.17, 0.02, (0, 0, s * 0.105), CREME, (90, 0, 0), lados=14)
+    cx, xb = x0 + bau / 2, x0 + bau  # meio do baú e a parede da cabine
+    w = larg / 2
+    piso, topo = 0.56, 0.56 + alt
+    m.caixa((comp - 0.16, 0.16, larg - 0.34), (0, 0.42, 0), ESCURO, 0.03)
+    m.caixa((bau, 0.08, larg), (cx, piso - 0.04, 0), c2, 0.02)
+    m.caixa((bau - 0.08, 0.012, larg - 0.14), (cx, piso + 0.004, 0), "mtmadeira:#B98A55", 0.004)  # piso de madeira
+    for k in range(4):
+        m.bloco((bau - 0.12, 0.006, 0.012), (cx, piso + 0.012, -w * 0.6 + k * w * 0.4), "mtmadeira:#8F6038")
+    m.caixa((bau, 0.08, larg), (cx, topo, 0), CREME, 0.03)
+    m.caixa((0.06, alt, larg - 0.02), (xb - 0.03, piso + alt / 2, 0), c1, 0.02)
+    for s in (-1, 1):
+        z = s * (w - 0.03)
+        m.caixa((bau, alt, 0.06), (cx, piso + alt / 2, z), c1, 0.02)
+        for k in range(int(bau / 0.62)):  # ripas de amarrar, por dentro
+            m.bloco((0.05, alt - 0.1, 0.018), (x0 + 0.36 + k * 0.62, piso + alt / 2, s * (w - 0.068)), "mtmetal:" + METAL)
+        m.caixa((bau - 0.06, 0.13, 0.02), (cx, piso + 0.18, s * (w + 0.006)), faixa, 0.006)
+        m.caixa((bau - 0.06, 0.04, 0.02), (cx, piso + 0.30, s * (w + 0.006)), CREME, 0.006)
+        e = min(alt * 0.44, 0.62)
+        yl = piso + alt * 0.62
+        if postal:  # o envelope da casa
+            m.caixa((e * 1.55, e, 0.022), (cx, yl, s * (w + 0.008)), CREME, 0.012)
+            for t in (-1, 1):
+                m.caixa((e * 0.89, 0.03, 0.012), (cx + t * e * 0.37, yl + e * 0.22, s * (w + 0.022)), "#D9C7A4", 0.004, (0, 0, t * s * 0 + t * 31))
+            m.bola(0.07, (cx, yl - 0.03, s * (w + 0.02)), "#D8433B", (1, 1, 0.4), lados=12, aneis=6)
+        else:  # uma caixa sorrindo
+            m.caixa((e * 1.1, e, 0.022), (cx, yl, s * (w + 0.008)), PAPELAO, 0.02)
+            m.caixa((e * 1.1, e * 0.16, 0.012), (cx, yl + e * 0.18, s * (w + 0.022)), FITA, 0.004)
+            for t in (-1, 1):
+                m.bola(0.035, (cx + t * e * 0.2, yl - e * 0.06, s * (w + 0.02)), ESCURO, (1, 1.2, 0.4), lados=10, aneis=6)
+                m.caixa((e * 0.16, 0.025, 0.012), (cx + t * e * 0.07, yl - e * 0.25, s * (w + 0.022)), ESCURO, 0.006, (0, 0, t * 22))
+    for y in (piso - 0.02, topo - 0.02):  # o batente de trás
+        m.caixa((0.06, 0.09, larg), (x0 + 0.01, y, 0), c2, 0.02)
+    m.caixa((0.30, 0.03, 0.10), (x0 + 0.2, topo - 0.055, 0), "#FFF2B8", 0.01)  # luz do baú
+    # --- cabine
+    ct = min(topo - 0.06, 2.12)  # teto da cabine
+    cc = xb + cab / 2
+    m.caixa((cab - 0.02, 0.10, larg - 0.10), (cc, 0.52, 0), ESCURO, 0.02)  # assoalho
+    for s in (-1, 1):
+        z = s * (w - 0.05)
+        m.caixa((cab - 0.04, 0.60, 0.07), (cc, 0.84, z), c1, 0.03)  # porta
+        m.bloco((0.012, 0.52, 0.012), (xb + 0.09, 0.86, s * (w - 0.012)), c2)
+        m.bloco((0.012, 0.52, 0.012), (x1 - 0.42, 0.86, s * (w - 0.012)), c2)
+        m.caixa((0.14, 0.035, 0.03), (xb + 0.22, 1.02, s * (w - 0.004)), CREME, 0.01)  # maçaneta
+        m.caixa((cab - 0.06, 0.13, 0.02), (cc, 0.66, s * (w - 0.012)), faixa, 0.006)
+        m.caixa((0.07, ct - 1.10, 0.07), (xb + 0.05, (ct + 1.10) / 2, z), c1, 0.02)
+        m.caixa((0.07, ct - 1.06, 0.07), (x1 - 0.17, (ct + 1.10) / 2 - 0.01, z), c1, 0.02, (0, 0, 13))
+        m.caixa((cab - 0.36, ct - 1.16, 0.015), (cc - 0.08, (ct + 1.12) / 2, z), "vidro:#BFE6EF", 0.004)
+        m.caixa((0.06, 0.26, 0.15), (x1 - 0.12, 1.36, s * (w + 0.13)), ESCURO, 0.03)  # retrovisor
+        m.caixa((0.03, 0.03, 0.16), (x1 - 0.14, 1.28, s * (w + 0.05)), ESCURO, 0.01)
+    m.caixa((0.15, 0.62, larg - 0.06), (x1 - 0.10, 0.83, 0), c1, 0.06)  # frente
+    m.caixa((0.30, 0.10, larg - 0.16), (x1 - 0.24, 1.12, 0), ESCURO, 0.03)  # painel
+    m.caixa((0.015, ct - 1.10, larg - 0.18), (x1 - 0.17, (ct + 1.10) / 2, 0), "vidro:#BFE6EF", 0.004, (0, 0, 13))
+    m.caixa((cab - 0.20, 0.09, larg - 0.04), (cc - 0.06, ct, 0), CREME, 0.035)
+    m.caixa((0.16, 0.20, larg * 0.62), (x1 - 0.36, ct + 0.09, 0), c1, 0.05)  # letreirinho em cima
+    m.caixa((0.02, 0.10, larg * 0.50), (x1 - 0.275, ct + 0.09, 0), CREME, 0.006)
+    for z in (-w * 0.45, w * 0.45):
+        m.caixa((0.40, 0.14, 0.44), (xb + 0.33, 0.72, z), "mtcouro:#6B4A34", 0.05)
+        m.caixa((0.12, 0.50, 0.44), (xb + 0.14, 0.99, z), "mtcouro:#6B4A34", 0.05, (0, 0, 6))
+    m.caixa((0.02, 0.14, larg * 0.42), (x1 - 0.022, 0.80, 0), ESCURO, 0.006)  # grade
+    for y in (0.77, 0.83):
+        m.bloco((0.012, 0.012, larg * 0.40), (x1 - 0.008, y, 0), "mtmetal:" + METAL)
+    m.caixa((0.16, 0.17, larg + 0.02), (x1 - 0.02, 0.45, 0), CREME, 0.05)
+    m.caixa((0.02, 0.10, 0.34), (x1 + 0.062, 0.45, 0), BRANCO, 0.006)
+    m.caixa((0.14, 0.14, larg), (x0 + 0.03, 0.43, 0), CREME, 0.04)
+    for s in (-1, 1):
+        m.tubo(0.10, 0.05, (x1 - 0.02, 0.80, s * (w - 0.20)), "#FFF2B8", (0, 0, 90), lados=16)
+        m.caixa((0.03, 0.05, 0.14), (x1 - 0.022, 0.64, s * (w - 0.20)), faixa, 0.01)
+        m.caixa((0.035, 0.09, 0.16), (x0 - 0.045, 0.44, s * (w - 0.16)), "#D8433B", 0.01)
+    r = 0.34
+    xr = (x0 + 0.78, x1 - 0.62)
+    for s in (-1, 1):  # para-lamas
+        for x in xr:
+            m.caixa((0.86, 0.09, 0.14), (x, 0.74, s * (w - 0.02)), c2, 0.035)
+            for t in (-1, 1):
+                m.caixa((0.09, 0.26, 0.14), (x + t * 0.40, 0.62, s * (w - 0.02)), c2, 0.03, (0, 0, t * 12))
+    for s in (-1, 1):  # folhas da traseira: a dobradiça é a origem do nó
+        m.no("porta_e" if s < 0 else "porta_d", (x0 - 0.01, piso, s * (w - 0.02)))
+        m.caixa((0.05, alt - 0.06, w - 0.03), (0, alt / 2, -s * (w - 0.02) / 2), c1, 0.02)
+        m.caixa((0.02, 0.13, w - 0.06), (-0.028, 0.18, -s * (w - 0.02) / 2), faixa, 0.006)
+        m.caixa((0.03, alt * 0.62, 0.035), (-0.035, alt * 0.5, -s * (w - 0.13)), "mtmetal:" + METAL, 0.012)
+        m.caixa((0.05, 0.05, 0.12), (-0.045, alt * 0.45, -s * (w - 0.16)), "mtmetal:" + METAL, 0.014)
+    for i, (x, s) in enumerate(((xr[0], -1), (xr[0], 1), (xr[1], -1), (xr[1], 1))):
+        m.no("roda%d" % i, (x, r, s * (w - 0.10)))
+        m.tubo(r, 0.24, (0, 0, 0), "mtborracha:#2B2F36", (90, 0, 0), lados=20)
+        m.tubo(0.20, 0.02, (0, 0, s * 0.125), CREME, (90, 0, 0), lados=16)
         for k in range(3):
-            m.caixa((0.26, 0.045, 0.02), (0, 0, s * 0.118), LARANJA, 0.006, (0, 0, k * 60))
+            m.caixa((0.31, 0.055, 0.02), (0, 0, s * 0.138), faixa, 0.006, (0, 0, k * 60))
+    m.no("volante", (x1 - 0.40, 1.33, -w * 0.45))  # gira no eixo dele: o jogo inclina
+    m.tubo(0.035, 0.03, (0, 0, 0), ESCURO, lados=10)
+    for k in range(12):
+        a = math.tau * k / 12
+        m.caixa((0.032, 0.032, 0.105), (math.cos(a) * 0.17, 0, math.sin(a) * 0.17), ESCURO, 0.012, (0, -math.degrees(a), 0))
+    for k in range(3):
+        a = math.tau * k / 3 + math.pi
+        m.caixa((0.16, 0.018, 0.03), (math.cos(a) * 0.09, 0, math.sin(a) * 0.09), "mtmetal:" + METAL, 0.006, (0, -math.degrees(a), 0))
+    m.salvar(LOJA)
+
+
+# --- Encomendas grandes ------------------------------------------------------------------------------
+# Cada uma é um móvel de verdade, do tamanho dele. As partes que desmontam são modelos à parte (parte_*): o jogo põe e tira.
+
+MAD, MAD_E, MAD_C = "#B9763F", "#8A5227", "#D9A066"
+
+
+def _roda_bici(m, em, r):
+    for k in range(28):
+        a = math.tau * k / 28
+        m.caixa((0.034, 2 * r * math.tan(math.pi / 28) + 0.012, 0.034), (em[0] + math.cos(a) * r, em[1] + math.sin(a) * r, em[2]), "mtborracha:" + ESCURO, 0.012, (0, 0, math.degrees(a)))
+    for k in range(4):
+        m.bloco((r * 1.9, 0.008, 0.008), em, "mtmetal:" + METAL, (0, 0, k * 45 + 10))
+    m.tubo(0.032, 0.07, em, "mtmetal:" + METAL, (90, 0, 0), lados=10)
+
+
+def volumes():
+    m = Malha("coisa_sofa")  # 1,50 x 0,76 x 0,72
+    c, c2, c3 = "mttecido:#D9695A", "mttecido:#C2513F", "mttecido:#F0A08C"
+    m.caixa((1.42, 0.20, 0.64), (0, 0.21, 0), c2, 0.05)
+    m.caixa((1.36, 0.46, 0.20), (0, 0.52, -0.25), c, 0.09, (-9, 0, 0))
+    for s in (-1, 1):
+        m.caixa((0.19, 0.42, 0.68), (s * 0.655, 0.33, 0.01), c, 0.08)
+        m.caixa((0.58, 0.17, 0.52), (s * 0.285, 0.375, 0.06), c3, 0.07)
+        m.caixa((0.54, 0.36, 0.15), (s * 0.285, 0.58, -0.14), c3, 0.07, (-12, 0, 0))
+        m.bola(0.018, (s * 0.285, 0.59, -0.058), c2, (1, 1, 0.5), lados=10, aneis=6)
+        for z in (-0.25, 0.25):
+            m.tubo(0.026, 0.12, (s * 0.60, 0.06, z), "mtmadeira:" + MAD_E, r2=0.036, lados=12)
+    m.caixa((0.30, 0.28, 0.10), (-0.40, 0.56, 0.02), "mttecido:" + AMARELO, 0.045, (-20, 14, 8))
+    m.salvar(PROD)
+
+    m = Malha("coisa_geladeira")  # 0,64 x 1,40 x 0,62, de quina redonda
+    c, c2 = "mtesmaltado:#9ED6C6", "mtesmaltado:#7CBBA9"
+    m.caixa((0.62, 1.32, 0.54), (0, 0.72, -0.03), c, 0.09)
+    m.caixa((0.60, 0.84, 0.09), (0, 0.50, 0.255), c, 0.045)
+    m.caixa((0.60, 0.40, 0.09), (0, 1.16, 0.255), c, 0.045)
+    m.bloco((0.58, 0.018, 0.05), (0, 0.94, 0.25), c2)
+    for y, a in ((0.62, 0.32), (1.12, 0.20)):
+        m.caixa((0.035, a, 0.035), (-0.23, y, 0.325), "mtmetal:#DDE3E6", 0.016)
+        for t in (-1, 1):
+            m.caixa((0.035, 0.03, 0.05), (-0.23, y + t * (a / 2 - 0.03), 0.305), "mtmetal:" + METAL, 0.01)
+    m.caixa((0.17, 0.045, 0.012), (0.14, 1.28, 0.302), "mtmetal:#DDE3E6", 0.008)
+    for x, y, q in ((0.05, 0.78, "mttinta:#F4793B"), (0.17, 0.72, "mttinta:" + AMARELO), (0.10, 0.62, "mttinta:#D8433B")):  # ímãs
+        m.caixa((0.055, 0.055, 0.014), (x, y, 0.304), q, 0.016, (0, 0, x * 90))
+    for s in (-1, 1):
+        for z in (-0.22, 0.20):
+            m.tubo(0.034, 0.07, (s * 0.24, 0.035, z), "mtborracha:" + ESCURO, lados=10)
+    m.bloco((0.46, 0.9, 0.02), (0, 0.62, -0.305), "mtborracha:" + ESCURO)
+    m.salvar(PROD)
+
+    m = Malha("coisa_mesa")  # só o tampo (1,24 x 0,09 x 0,74): as pernas são parte_perna
+    m.caixa((1.24, 0.05, 0.74), (0, 0.065, 0), "mtmadeira:" + MAD_C, 0.02)
+    for z in (-0.18, 0.06, 0.25):
+        m.bloco((1.18, 0.002, 0.006), (0, 0.091, z), "mtmadeira:" + MAD)
+    m.caixa((1.06, 0.045, 0.56), (0, 0.022, 0), "mtmadeira:" + MAD_E, 0.01)
+    m.salvar(PROD)
+    m = Malha("parte_perna")  # 0,62 de altura, o parafuso em cima
+    m.tubo(0.026, 0.58, (0, 0.29, 0), "mtmadeira:" + MAD, r2=0.044, lados=12)
+    m.caixa((0.11, 0.05, 0.11), (0, 0.60, 0), "mtmadeira:" + MAD_E, 0.015)
+    m.tubo(0.028, 0.02, (0, 0.01, 0), "mtborracha:" + ESCURO, lados=12)
+    m.salvar(PROD)
+
+    m = Malha("coisa_piano")  # de parede: 1,28 x 1,06 x 0,56
+    c, c2 = "mtverniz:#5B3424", "mtverniz:#43251A"
+    m.caixa((1.26, 1.00, 0.30), (0, 0.55, -0.12), c, 0.03)
+    m.caixa((1.30, 0.045, 0.36), (0, 1.05, -0.10), c2, 0.018)
+    m.caixa((1.26, 0.10, 0.28), (0, 0.60, 0.14), c, 0.03)
+    for s in (-1, 1):
+        m.caixa((0.07, 0.56, 0.24), (s * 0.60, 0.30, 0.15), c2, 0.025)
+        m.caixa((0.08, 0.16, 0.28), (s * 0.60, 0.70, 0.13), c2, 0.03)
+        m.caixa((0.40, 0.30, 0.012), (s * 0.30, 0.86, 0.034), c2, 0.02)
+        m.tubo(0.035, 0.05, (s * 0.54, 0.03, 0.18), "mtmetal:" + METAL, (90, 0, 0), lados=10)
+        m.tubo(0.035, 0.05, (s * 0.54, 0.03, -0.18), "mtmetal:" + METAL, (90, 0, 0), lados=10)
+        m.tubo(0.012, 0.12, (s * 0.34, 0.93, 0.08), "mtmetal:" + AMARELO, (70, 0, 0), lados=8)
+    m.caixa((1.10, 0.025, 0.17), (0, 0.662, 0.18), "mttinta:#FFF8EC", 0.006)
+    for k in range(20):
+        m.bloco((0.004, 0.004, 0.168), (-0.522 + k * 0.055, 0.676, 0.18), "#B8AA96")
+        if k % 7 not in (2, 6):
+            m.caixa((0.030, 0.026, 0.10), (-0.522 + k * 0.055, 0.685, 0.145), "mttinta:" + ESCURO, 0.006)
+    m.caixa((0.50, 0.035, 0.05), (0, 0.80, 0.055), c2, 0.01)
+    m.caixa((0.30, 0.22, 0.008), (0, 0.92, 0.060), "#FFF8EC", 0.003, (-8, 0, 0))
+    for s in (-1, 0, 1):
+        m.caixa((0.035, 0.014, 0.10), (s * 0.08, 0.10, 0.07), "mtmetal:" + AMARELO, 0.006)
+    m.salvar(PROD)
+
+    m = Malha("coisa_bicicleta")  # sem a roda da frente e sem os pedais: parte_roda e parte_pedal
+    c = "mttinta:#3D8FD1"
+
+    def cano(a, b, r, cor):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        m.tubo(r, math.hypot(dx, dy), ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, a[2] if len(a) > 2 else 0), cor, (0, 0, math.degrees(math.atan2(dy, dx)) - 90), lados=10)
+    _roda_bici(m, (-0.46, 0.30, 0), 0.28)
+    cano((-0.10, 0.28), (0.30, 0.66), 0.024, c)
+    cano((-0.18, 0.66), (0.29, 0.70), 0.021, c)
+    cano((-0.10, 0.28), (-0.20, 0.72), 0.022, c)
+    for z in (-0.045, 0.045):
+        cano((-0.10, 0.28, z), (-0.46, 0.30, z), 0.014, c)
+        cano((-0.18, 0.64, z), (-0.46, 0.30, z), 0.014, c)
+        cano((0.32, 0.62, z), (0.46, 0.30, z), 0.016, "mtmetal:#DDE3E6")
+    cano((0.27, 0.78), (0.33, 0.60), 0.030, c)
+    m.tubo(0.018, 0.14, (0.262, 0.82, 0), "mtmetal:#DDE3E6", (0, 0, 14), lados=10)
+    m.tubo(0.016, 0.50, (0.25, 0.88, 0), "mtmetal:#DDE3E6", (90, 0, 0), lados=10)
+    for s in (-1, 1):
+        m.tubo(0.024, 0.11, (0.25, 0.88, s * 0.225), "mtborracha:" + ESCURO, (90, 0, 0), lados=10)
+    m.caixa((0.26, 0.06, 0.15), (-0.215, 0.77, 0), "mtcouro:#5A3A28", 0.028, (0, 0, 4))
+    m.tubo(0.075, 0.018, (-0.10, 0.28, 0.03), "mtmetal:#DDE3E6", (90, 0, 0), lados=16)
+    cesto = "mtpalha:#D9A066"  # cestinha de vime, oca, presa no guidão
+    m.caixa((0.28, 0.015, 0.22), (0.45, 0.735, 0), cesto, 0.006)
+    for s in (-1, 1):
+        m.caixa((0.30, 0.15, 0.016), (0.45, 0.80, s * 0.115), cesto, 0.007)
+        m.caixa((0.016, 0.15, 0.24), (0.45 + s * 0.142, 0.80, 0), cesto, 0.007)
+        m.caixa((0.32, 0.022, 0.026), (0.45, 0.878, s * 0.115), "mtcouro:#8A5227", 0.008)
+        m.caixa((0.026, 0.022, 0.25), (0.45 + s * 0.142, 0.878, 0), "mtcouro:#8A5227", 0.008)
+        cano((0.25, 0.86, s * 0.05), (0.33, 0.82, s * 0.05), 0.009, "mtmetal:#DDE3E6")
+    m.salvar(PROD)
+    m = Malha("parte_roda")  # a origem é o eixo
+    _roda_bici(m, (0, 0, 0), 0.28)
+    m.salvar(PROD)
+    m = Malha("parte_pedal")
+    m.caixa((0.022, 0.15, 0.016), (0, -0.065, 0), "mtmetal:#DDE3E6", 0.006)
+    m.caixa((0.085, 0.024, 0.075), (0, -0.14, 0.045), "mtborracha:" + ESCURO, 0.008)
+    m.salvar(PROD)
+
+    m = Malha("coisa_televisao")  # 1,26 x 0,80 x 0,24, com o pé
+    m.caixa((1.26, 0.72, 0.055), (0, 0.44, 0), "mttinta:" + ESCURO, 0.018)
+    m.caixa((1.20, 0.655, 0.008), (0, 0.447, 0.029), "mttela:#22344F", 0.003)
+    for x, a, q in ((-0.34, 0.10, "mttela:#35507A"), (-0.18, 0.045, "mttela:#35507A")):  # o reflexo na tela
+        m.caixa((a, 0.56, 0.002), (x, 0.45, 0.034), q, 0.001, (0, 0, -18))
+    m.caixa((0.60, 0.40, 0.05), (0, 0.42, -0.045), "mttinta:#3A4150", 0.02)
+    m.caixa((0.10, 0.10, 0.05), (0, 0.055, -0.01), "mttinta:" + ESCURO, 0.01)
+    m.caixa((0.56, 0.022, 0.24), (0, 0.012, 0), "mttinta:" + ESCURO, 0.010)
+    m.bola(0.009, (0.57, 0.105, 0.032), "#F4793B", (1, 1, 0.5), lados=8, aneis=5)
+    m.salvar(PROD)
+
+    m = Malha("coisa_escultura")  # o busto do fundador, com base: pesado e frágil
+    g, g2 = "mtpedra:#EFE7DA", "mtpedra:#D8CCB9"
+    m.caixa((0.52, 0.14, 0.52), (0, 0.07, 0), "mtpedra:#8E8A86", 0.02)
+    m.caixa((0.42, 0.30, 0.42), (0, 0.29, 0), g2, 0.03)
+    m.bola(0.24, (0, 0.56, 0), g, (1.15, 0.75, 0.8)); m.tubo(0.085, 0.16, (0, 0.74, 0), g, lados=14)
+    m.bola(0.17, (0, 0.92, 0.01), g, (1, 1.12, 1)); m.bola(0.03, (0, 0.91, 0.18), g, (0.9, 1.1, 1))
+    m.caixa((0.19, 0.045, 0.05), (0, 0.85, 0.165), g2, 0.022); m.tubo(0.20, 0.025, (0, 1.04, 0), g2, lados=18); m.tubo(0.12, 0.13, (0, 1.10, -0.01), g2, lados=18)
+    for s in (-1, 1):
+        m.bola(0.026, (s * 0.065, 0.95, 0.155), g2, lados=10, aneis=6); m.bola(0.035, (s * 0.17, 0.92, 0), g, (0.6, 1, 1), lados=10, aneis=6)
+    m.caixa((0.22, 0.09, 0.012), (0, 0.29, 0.212), "mtmetal:" + AMARELO, 0.008)
+    m.salvar(PROD)
+
+    m = Malha("carrinho_carga")  # plataforma baixa com alça: o que leva a encomenda grande. O puxador fica no +Z
+    m.caixa((1.20, 0.05, 0.66), (0, 0.155, 0), "mttinta:" + LARANJA, 0.02)
+    m.caixa((1.12, 0.012, 0.58), (0, 0.184, 0), "mtborracha:" + ESCURO, 0.004)
+    for x in (-0.46, 0.46):
+        for z in (-0.24, 0.24):
+            m.tubo(0.065, 0.045, (x, 0.065, z), "mtborracha:" + ESCURO, (0, 0, 90), lados=14); m.bloco((0.03, 0.06, 0.08), (x, 0.115, z), "mtmetal:" + METAL)
+        m.tubo(0.018, 0.78, (x * 0.8, 0.55, 0.36), "mtmetal:" + METAL, (10, 0, 0), lados=10)
+    m.tubo(0.022, 0.80, (0, 0.935, 0.43), "mttinta:" + VERDE, (0, 0, 90), lados=12)
+    m.caixa((0.60, 0.10, 0.02), (0, 0.66, 0.385), "mttinta:" + VERDE, 0.01, (10, 0, 0))
+    m.salvar(LOJA)
+    m = Malha("caixa_pecas")  # a bandeja das peças soltas
+    m.caixa((0.62, 0.03, 0.40), (0, 0.015, 0), "mttinta:" + VERDE_E, 0.01)
+    for s in (-1, 1):
+        m.caixa((0.62, 0.12, 0.025), (0, 0.06, s * 0.19), "mttinta:" + VERDE, 0.01); m.caixa((0.025, 0.12, 0.40), (s * 0.30, 0.06, 0), "mttinta:" + VERDE, 0.01)
+    m.caixa((0.16, 0.05, 0.02), (0, 0.06, 0.205), CREME, 0.008)
     m.salvar(LOJA)
 
 
@@ -714,8 +940,10 @@ def papelaria():
 if __name__ == "__main__":
     moveis()
     esteiras()
-    van("van_postal", 3.3, 1.12)
-    van("furgao_postal", 4.1, 1.42)
+    van("van_postal", 4.0, 1.52, 1.72, 1.36)
+    van("furgao_postal", 5.1, 1.80, 1.90, 1.46)
+    van("caminhao_loja", 4.6, 1.62, 1.82, 1.40, P, D, AMARELO, False)
+    volumes()
     pacotes()
     coisas()
     papelaria()

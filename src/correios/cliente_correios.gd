@@ -19,9 +19,20 @@ func trazer(p_motivo: String, p: Dictionary, p_f: Dictionary) -> void:
 	paciencia_max = maxf(paciencia_max, 75.0) * (0.75 if pacote["expresso"] else 1.0)
 	paciencia = paciencia_max
 	if motivo == "enviar":
-		_coisa = Correio.visual(pacote)
+		_coisa = Correio.visual(pacote) if not Volume.eh(pacote) else _prancheta()
 		_corpo.add_child(_coisa)
 		_nos_bracos()
+
+
+## Encomenda grande não entra na loja: ela fica na calçada e o freguês traz só a ficha.
+func _prancheta() -> Node3D:
+	var n := Node3D.new()
+	n.add_child(Forma.caixa(Vector3(0.20, 0.27, 0.012), Color("#9A6B42"), Vector3(0, 0.14, 0), 0.1))
+	n.add_child(Forma.caixa(Vector3(0.17, 0.22, 0.004), Color("#FFF8EE"), Vector3(0, 0.13, 0.008), 0.1))
+	n.add_child(Forma.caixa(Vector3(0.07, 0.03, 0.02), Color("#C9CED4"), Vector3(0, 0.265, 0.006), 0.5))
+	for k in 3:
+		n.add_child(Forma.caixa(Vector3(0.12, 0.008, 0.002), Color("#8A7F74"), Vector3(0, 0.19 - k * 0.04, 0.011), 0.1))
+	return n
 
 
 func _nos_bracos() -> void:

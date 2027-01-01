@@ -8,9 +8,7 @@ var jogador: Jogador
 var negociacao: Negociacao = null
 var _rng := RandomNumberGenerator.new()
 var _area: VBoxContainer
-var _fala: Label
-var _pedido: HSlider
-var _rotulo_pedido: Label
+var _mesa: PainelNegocio
 
 
 func montar() -> void:
@@ -58,85 +56,31 @@ func _montar_negociacao() -> void:
 		_area.add_child(chamar)
 		_area.add_child(Tema.rotulo(Dados.t("venda_dica"), 18, Tema.fraco(0.6)))
 		return
-	var n := negociacao
-	_area.add_child(Tema.rotulo(Dados.t("venda_comprador", {"nome": n.comprador,
-		"perfil": Dados.t("perfil_" + n.perfil)}), 24, Tema.DESTAQUE))
-	_area.add_child(Tema.rotulo(Dados.t("venda_paciencia", {"pontos": "❤".repeat(n.paciencia) if n.paciencia > 0 else "acabou"}), 22))
-	_fala = Tema.rotulo("", 22, Tema.TEXTO)
-	_fala.autowrap_mode = TextServer.AUTOWRAP_WORD
-	_fala.custom_minimum_size = Vector2(760, 0)
-	_area.add_child(_fala)
-	if n.estado != "aberta":
-		return
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 12)
-	_area.add_child(h)
-	_pedido = HSlider.new()
-	_pedido.min_value = n.oferta
-	_pedido.max_value = maxf(n.oferta + 5.0, n.preco * 1.2)
-	_pedido.step = 5.0
-	_pedido.value = minf(_pedido.max_value, n.oferta + (n.preco - n.oferta) * 0.5)
-	_pedido.custom_minimum_size = Vector2(420, 48)
-	_pedido.value_changed.connect(func(_v): _atualizar_pedido())
-	h.add_child(_pedido)
-	_rotulo_pedido = Tema.rotulo("", 24)
-	_rotulo_pedido.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_rotulo_pedido.custom_minimum_size = Vector2(280, 0)
-	h.add_child(_rotulo_pedido)
-	_atualizar_pedido()
-	var botoes := HBoxContainer.new()
-	botoes.add_theme_constant_override("separation", 12)
-	_area.add_child(botoes)
-	var propor := Tema.botao(Dados.t("venda_propor"), _propor, Vector2(260, 60))
-	propor.name = "Propor"
-	botoes.add_child(propor)
-	var aceitar := Tema.botao(Dados.t("venda_aceitar", {"valor": Dados.reais(n.oferta)}), _aceitar, Vector2(300, 60))
-	aceitar.name = "Aceitar"
-	botoes.add_child(aceitar)
-
-
-func _atualizar_pedido() -> void:
-	_rotulo_pedido.text = Dados.t("venda_pedir", {"valor": Dados.reais(_pedido.value)})
+	_mesa = PainelNegocio.criar(negociacao)
+	_mesa.fechou.connect(_fechou)
+	_mesa.desistiu.connect(func():
+		if construcao.objeto != null:
+			construcao.objeto.set_meta("comprador_desistiu", Jogo.dia))
+	_area.add_child(_mesa)
 
 
 func _chamar_comprador() -> void:
 	negociacao = Negociacao.new(construcao.preco_compra(), _rng)
 	_montar_negociacao()
-	_falar("neg_chegou", negociacao.oferta)
 
 
-## Você pede um valor (usado pelos botões e pelos testes).
+## Você pede um valor (usado pelos testes).
 func propor(valor: float) -> Dictionary:
-	var r := negociacao.propor(valor)
-	_resolver(r)
-	return r
-
-
-func _propor() -> void:
-	propor(_pedido.value)
+	return _mesa.propor(valor)
 
 
 func _aceitar() -> void:
-	_resolver(negociacao.aceitar_oferta())
+	_mesa._resolver(negociacao.aceitar_oferta())
 
 
-func _resolver(r: Dictionary) -> void:
-	match str(r["resultado"]):
-		"aceitou":
-			construcao.vender(jogador, float(r["valor"]))
-			Visuais.tocar("vendeu")
-			loja.fechar_tela()
-			return
-		"desistiu":
-			if construcao.objeto != null:
-				construcao.objeto.set_meta("comprador_desistiu", Jogo.dia)
-	_montar_negociacao()
-	_falar(str(r["fala"]), float(r["valor"]))
-
-
-func _falar(chave: String, valor: float) -> void:
-	if _fala != null and chave != "":
-		_fala.text = "%s: \"%s\"" % [negociacao.comprador, Dados.t(chave, {"valor": Dados.reais(valor)})]
+func _fechou(valor: float) -> void:
+	construcao.vender(jogador, valor)
+	loja.fechar_tela()
 
 
 func _vender_rapido() -> void:

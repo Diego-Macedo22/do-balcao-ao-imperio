@@ -30,6 +30,16 @@ static func comandos(loja: Loja) -> Array:
 				var p := Correio.receber(Correio.sortear(l._rng))
 				Correio.embalar(p, p["tam"], p["fragil"], "bom", p["destino"])
 				Correio.por(p, "van", p["destino"])},
+		{"id": "correio_volume", "cat": "eventos", "icone": "pacote_correio", "nome": "lab_vol_chega", "se": se, "fecha": true, "opcoes": func():
+			return Volume.todos().map(func(c): return [Dados.t("cor_cont_" + str(c)), "pacote_correio", func(): l.por_no_balcao(Correio.receber(Correio.sortear(l._rng, str(c), "bairro")), null)])},
+		{"id": "correio_volumes_prontos", "cat": "eventos", "icone": "app_correio", "nome": "lab_vol_pronta", "se": se, "acao": func():
+			for c in ["sofa", "geladeira"]:
+				var p := Correio.receber(Correio.sortear(l._rng, c, "bairro"))
+				p.merge({"etapa": "pronto", "selo": "bairro", "protege": 1.0, "cinta": 1.0, "avaliado": true, "postos": range((Volume.item(p)["pontos"] as Array).size())}, true)
+				if Volume.cabe(p):
+					l.van.carregar({"tipo": "volume", "id": p["id"]})
+				else:
+					l.por_no_balcao(p, null)},
 		{"id": "correio_chegadas", "cat": "eventos", "icone": "setor_embalagens", "nome": "lab_cor_chegadas", "se": se, "acao": func():
 			for i in 3:
 				Correio.por(Correio.chegar(l._rng), "chao", "", Correio.lugar_na_calcada(Correio.em("chao").size()))},

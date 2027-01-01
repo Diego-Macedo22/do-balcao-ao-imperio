@@ -39,7 +39,8 @@ MOVEIS = {  # os móveis do ramo chegam com o setor que eles expõem
 }
 CORREIO = {"ilha": 6, "alem_mar": 10, "digital": 1, "leitor": 2, "carimbeira": 5, "furgao": 4,  # rotas, máquinas e veículo
            "etiqueta": 2, "protecao": 2, "rastrear": 2, "carga": 3,  # trabalhos novos: conferir etiqueta, escolher o enchimento...
-           "vivo": 3, "gelado": 4, "gigante": 5, "diplomatico": 7}  # encomendas especiais
+           "vivo": 3, "gelado": 4, "gigante": 5, "diplomatico": 7,
+           "volume": 2, "volume_fragil": 3, "volume_pesado": 4}  # encomendas especiais
 AMPLIACOES = {"esportes": [2, 4], "tecnologia": [3, 5], "geek": [2, 4], "roupas": [2, 4], "correios": [3, 5], "salao": [2, 4]}
 
 

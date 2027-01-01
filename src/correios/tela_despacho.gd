@@ -8,6 +8,7 @@ var _lista: VBoxContainer
 var _rodape: Label
 var _bt_ir: Button
 var _bt_arrumar: Button
+var _bt_dirigir: Button
 
 
 func montar() -> void:
@@ -26,6 +27,10 @@ func montar() -> void:
 	_bt_arrumar.name = "Arrumar"
 	Tema.pintar_botao(_bt_arrumar, Tema.CREME)
 	h.add_child(_bt_arrumar)
+	_bt_dirigir = Tema.botao(Dados.t("cor_desp_dirigir"), _dirigir, Vector2(220, 72))
+	_bt_dirigir.name = "Dirigir"
+	Tema.pintar_botao(_bt_dirigir, Tema.DESTAQUE)
+	h.add_child(_bt_dirigir)
 	_bt_ir = Tema.botao(Dados.t("cor_desp_ir"), _ir, Vector2(300, 72))
 	_bt_ir.name = "Ir"
 	Tema.pintar_botao(_bt_ir, Tema.SUCESSO)
@@ -67,13 +72,18 @@ func atualizar() -> void:
 	_rodape.text = Dados.t("cor_desp_total", {"n": Correio.na_van(), "c": int(Correio.veiculo()["cabe"]), "kg": "%.0f" % Correio.peso_na_van(), "k": int(Correio.veiculo().get("kg", 60)),
 		"v": Dados.reais(Correio.combustivel() * (Correio.num("combustivel_ordem", 0.75) if arrumada and van.arrumada == "perfeito" else 1.0))})
 	_bt_ir.disabled = Correio.na_van() == 0
-	_bt_arrumar.visible = not arrumada and Correio.na_van() >= 4
+	_bt_arrumar.visible = not arrumada and (Correio.na_van() >= 4 or not Volume.na_van().is_empty())
+	_bt_dirigir.visible = not Correio.em("van", "bairro").is_empty()
 	_encaixar.call_deferred()
 
 
 ## Desce da van e espera a próxima, na gaiola (ou no chão da loja, se a rota não tem gaiola).
 func _fica(d: String) -> void:
 	for p in Correio.em("van", d):
+		if Volume.eh(p):  # o grande não cabe em gaiola: volta pra calçada
+			p.erase("casa")
+			(loja as LojaCorreios).por_no_balcao(p, null)
+			continue
 		Correio.por(p, "gaiola", d)
 	(loja as LojaCorreios)._assentar()
 	Visuais.tocar("repor")
@@ -85,6 +95,13 @@ func _fica(d: String) -> void:
 
 func _arrumar() -> void:
 	(loja as LojaCorreios).arrumar_carga(van)  # abrir a outra tela já fecha esta
+
+
+func _dirigir() -> void:
+	var v := van
+	var j: Jogador = loja.jogador
+	fechar()
+	v.dirigir(j)
 
 
 func _ir() -> void:
