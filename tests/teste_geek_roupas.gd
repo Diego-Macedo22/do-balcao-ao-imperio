@@ -286,7 +286,7 @@ func _computador() -> void:
 func _filial() -> void:
 	var lucro := {}
 	for porte: String in _portes():
-		lucro[porte] = BALANCO.medir(porte, 12, 2)["lucro"]
+		lucro[porte] = BALANCO.medir(porte, 28, 2)["lucro"]  # menos dias que isso, um dia especial a mais ou a menos muda a ordem
 	print("    lucro por dia: ", lucro)
 	var v := lucro.values()
 	checar(v[0] > 60.0 and v[1] > v[0] and v[2] > v[1], "a filial dá lucro, e loja maior rende mais")
