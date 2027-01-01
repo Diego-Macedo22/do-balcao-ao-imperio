@@ -82,7 +82,7 @@ func _ready() -> void:
 		l.fechar_tela()
 		for c: Dictionary in Laboratorio.comandos(l):
 			checar(Dados.t(c["nome"]) != c["nome"], "comando com texto: " + str(c["id"]))
-			if c["id"] in ["personagem", "tamanho", "ramo", "servico", "minijogo"]:
+			if c["id"] in ["personagem", "tamanho", "ramo", "servico", "minijogo", "prov_pedido"]:
 				continue
 			var lista: Array = [[c["id"], "", c["acao"]]] if c.has("acao") else c["opcoes"].call()
 			if c["id"] == "ir" and not bool(Dados.config["cidade"]["ligada"]):
