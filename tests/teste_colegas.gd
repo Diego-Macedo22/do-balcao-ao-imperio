@@ -27,7 +27,7 @@ func _ready() -> void:
 	Dados.config["cartao_receita_nova"] = false
 	Dados.config["cidade"] = {"ligada": _pasta != "", "perto": 170.0}
 	Dados.config["chance_sujeira_por_cliente"] = 0.0
-	var testes: Array[Callable] = [_vagas, _app, _cozinheiros, _acabou_no_meio, _atendentes, _garcons, _zeladores, _entregadores, _filial, _save]
+	var testes: Array[Callable] = [_vagas, _app, _cozinheiros, _acabou_no_meio, _atendentes, _garcons, _garcom_bandejas, _zeladores, _entregadores, _filial, _save]
 	if _pasta != "":
 		testes = [_cozinheiros, _atendentes, _entregadores]
 	elif args.size() > 0:
@@ -219,6 +219,48 @@ func _garcons() -> void:
 			checar(r["juntos"] < 0.02, "sem um dentro do outro (%.1f%%)" % (r["juntos"] * 100.0))
 			checar(Jogo.funcionarios.all(func(f): return int(f.get("tarefas_hoje", 0)) >= 2), "os dois servem")
 	checar(tempos[1] < tempos[0] * 0.7, "dois servem em %.0f s o que um serve em %.0f s" % [tempos[1], tempos[0]])
+
+
+## Um garçom só: com a bandeja tripla leva até três pratos por viagem, e quem desiste no caminho não some com o prato dos outros.
+func _garcom_bandejas() -> void:
+	var tempos: Array[float] = []
+	for bandeja in ["", "bandeja_dupla", "bandeja_tripla"]:
+		_montar(0)
+		if bandeja != "":
+			Jogo.equipamentos.append(bandeja)
+		Jogo.contratar(_pessoa("garcom"))
+		await _quadros(3)
+		var gente: Array = []
+		for i in 6:
+			gente.append(_cliente(i + 1))
+			loja.reservar_assento(gente[-1])
+		loja._atualizar_filas()
+		await _ate(func(): return gente.all(func(c): return c.sentado or c.chegou()), 30.0)
+		for i in 6:
+			loja.deixar_lanche_pronto({"tipo": "lanche", "ingredientes": ["pao", "carne", "queijo", "alface", "tomate"], "pontos_carne": ["ponto"], "numero": i + 1})
+		var g: Ajudante = loja.funcionarios_nos[0]
+		var mais := [0]
+		var r := await _trabalhar(func():
+			mais[0] = maxi(mais[0], g._mais.size())
+			return loja.esperando.is_empty(), 160.0)
+		tempos.append(r["t"])
+		checar(loja.esperando.is_empty() and loja.lanches_prontos.is_empty() and g._mais.is_empty(), "%s: os 6 recebem em %.0f s" % [bandeja if bandeja != "" else "bandeja comum", r["t"]])
+		checar(mais[0] == tempos.size() - 1, "levou %d pratos de uma vez" % (mais[0] + 1))
+	checar(tempos[1] < tempos[0] and tempos[2] < tempos[1], "cada andar economiza caminhada")
+	# no meio da viagem ele para (demissão, curso, soneca): os pratos voltam pra janela
+	_montar(0)
+	Jogo.equipamentos.append("bandeja_tripla")
+	Jogo.contratar(_pessoa("garcom"))
+	await _quadros(3)
+	for i in 3:
+		loja.reservar_assento(_cliente(i + 1))
+	for i in 3:
+		loja.deixar_lanche_pronto({"tipo": "lanche", "ingredientes": ["pao", "carne"], "pontos_carne": ["ponto"], "numero": i + 1})
+	var ga: Ajudante = loja.funcionarios_nos[0]
+	await _trabalhar(func(): return ga._mais.size() == 2, 60.0)
+	checar(ga._mais.size() == 2 and loja.lanches_prontos.is_empty(), "pegou os três")
+	ga._parar_tudo()
+	checar(loja.lanches_prontos.size() == 3 and ga._mais.is_empty(), "parou no caminho: os três pratos voltam pra janela (%d)" % loja.lanches_prontos.size())
 
 
 func _zeladores() -> void:

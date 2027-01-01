@@ -405,6 +405,20 @@
       "efeito": {
         "esfregao": 1
       }
+    },
+    "bandeja_dupla": {
+      "nivel": 5,
+      "preco": 350,
+      "efeito": {
+        "bandejas": 2
+      }
+    },
+    "bandeja_tripla": {
+      "nivel": 10,
+      "preco": 900,
+      "efeito": {
+        "bandejas": 3
+      }
     }
   },
   "moveis": {

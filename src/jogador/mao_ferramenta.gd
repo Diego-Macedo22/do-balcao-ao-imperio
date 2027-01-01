@@ -87,19 +87,23 @@ func _montar(item: Dictionary) -> void:
 	tw.tween_property(self, "position:y", 0.0, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-## Lanches em cima da bandeja (até 3, lado a lado).
+## Lanches em cima da bandeja (três por andar, lado a lado).
 func _por_itens(itens: Array) -> void:
 	var antigo := ferramenta.find_child("Itens", false, false)
 	if antigo != null:
 		antigo.free()
 	ferramenta.add_child(Bandeja.visual_itens(itens))
+	# cada andar a mais desce a mão e encolhe um pouco: a pilha não pode tapar a mira
+	var de_cima := maxi(ceili(itens.size() / float(Bandeja.MAX)) - 1, 0)
+	_base = Transform3D(Basis.from_euler(Vector3(deg_to_rad(10.0), 0, 0)).scaled(Vector3.ONE * (0.8 - 0.07 * de_cima)), Vector3(-0.17, -0.02 - 0.075 * de_cima, -0.04))
+	ferramenta.transform = _base
 
 
 func atualizar_itens(itens: Array) -> void:
 	if tipo == "bandeja" and ferramenta != null:
-		_por_itens(itens)
 		if _tw != null:
 			_tw.kill()  # dois itens seguidos: o pulinho começa de novo (não dá pra emendar num que já está andando)
+		_por_itens(itens)
 		_pulinho()
 
 

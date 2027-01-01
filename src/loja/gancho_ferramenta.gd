@@ -16,16 +16,20 @@ func montar() -> void:
 	add_child(_visual)
 	if id == "bandeja_garcom" and get_parent() is PrateleiraCozinha:
 		# na prateleira: a pilha de bandejas vermelhas de praça de alimentação (a do jogador)
-		for k in 3:
-			var b := LancheVisual.bandeja()
-			b.position = Vector3(0.0, 0.004 + k * (LancheVisual.BANDEJA_TAM.y + 0.004), 0.0)
-			b.rotation.y = (k - 1) * 0.03
-			_visual.add_child(b)
+		var andares := Bandeja.andares()
+		if andares > 1:
+			_visual.add_child(Bandeja.de_andares(andares))
+		else:
+			for k in 3:
+				var b := LancheVisual.bandeja()
+				b.position = Vector3(0.0, 0.004 + k * (LancheVisual.BANDEJA_TAM.y + 0.004), 0.0)
+				b.rotation.y = (k - 1) * 0.03
+				_visual.add_child(b)
 		var forma := CollisionShape3D.new()
 		var caixa := BoxShape3D.new()
-		caixa.size = Vector3(LancheVisual.BANDEJA_TAM.x, 0.12, LancheVisual.BANDEJA_TAM.z)
+		caixa.size = Vector3(LancheVisual.BANDEJA_TAM.x, 0.12 + (andares - 1) * Bandeja.ANDAR, LancheVisual.BANDEJA_TAM.z)
 		forma.shape = caixa
-		forma.position.y = 0.06
+		forma.position.y = caixa.size.y / 2.0
 		add_child(forma)
 		return
 	var altura := float(Ferramentas.MEDIDA.get(id, 0.3))

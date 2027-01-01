@@ -333,13 +333,10 @@ func usar_ferramenta(acao := "") -> float:
 	return ferramenta_mao.usar(acao)
 
 
-# --- Bandeja: até 3 lanches de uma vez ------------------------------------------------
-
-const BANDEJA_MAX := 3
-
+# --- Bandeja: três coisas por andar (Bandeja.maximo) -----------------------------------
 
 func bandeja_com_espaco() -> bool:
-	return segura("bandeja") and (segurando.get("itens", []) as Array).size() < BANDEJA_MAX
+	return segura("bandeja") and (segurando.get("itens", []) as Array).size() < Bandeja.maximo()
 
 
 ## Lanche que chega na mão (janela ou bancada): com a bandeja, vai pra cima dela.

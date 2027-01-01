@@ -13,6 +13,8 @@ const MEDIDA := {
 	"spray_limpeza": 0.27,
 	"pano_limpeza": 0.26,
 	"bandeja_garcom": 0.36,
+	"bandeja_dupla": 0.42,
+	"bandeja_tripla": 0.45,
 	"bloquinho_pedido": 0.14,
 	"taco_beisebol": 0.82,
 	"saco_lixo": 0.5,
@@ -64,6 +66,9 @@ static func eh_ferramenta(tipo: String) -> bool:
 static func modelo(id: String) -> Node3D:
 	var raiz := Node3D.new()
 	raiz.name = id
+	if id in ["bandeja_dupla", "bandeja_tripla"]:
+		raiz.add_child(Bandeja.de_andares(2 if id == "bandeja_dupla" else 3))
+		return raiz
 	var medida := float(MEDIDA.get(id, 0.3))
 	var c := PASTA % id
 	if ResourceLoader.exists(c):

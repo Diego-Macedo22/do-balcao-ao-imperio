@@ -10,6 +10,7 @@ extends Funcionario
 ##   estar na loja (fora de curso) deixa a equipe mais rápida (Carreira.mult_lideranca).
 
 var _lanche: Dictionary = {}  # garçom: o lanche na mão (com o número do pedido)
+var _mais: Array[Dictionary] = []  # garçom com bandeja dupla ou tripla: os próximos pratos da mesma viagem
 var _pronto_alvo: LanchePronto = null
 var _bico := -1  # garçom: bico da máquina enchendo a bebida do pedido
 var _sujeira: Sujeira = null
@@ -352,6 +353,7 @@ func _pegar_da_janela() -> void:
 	if cliente == null:
 		_largar_tudo()
 		return
+	_pegar_mais()
 	_mostrar_na_mao()
 	var m: MaquinaBebida = loja.maquina_do_sabor(cliente.pedido.bebida)
 	if cliente.pedido.bebida != "" and str(_lanche.get("bebida", "")) == "" and is_instance_valid(m):
@@ -360,6 +362,43 @@ func _pegar_da_janela() -> void:
 		_ir(_no_chao(loja.ponto_da_peca(m, "ponto_uso")), Callable())
 	else:
 		_buscar_extra_ou_levar()
+
+
+## Com a bandeja dupla ou a tripla, o garçom leva na mesma viagem outros pratos que já estão completos na janela.
+func _pegar_mais() -> void:
+	if funcao() != "garcom":
+		return
+	var prontos: Array = loja.lanches_prontos.filter(func(l): return is_instance_valid(l) and not is_instance_valid(l.get_meta("garcom", null)))
+	for l: LanchePronto in prontos:
+		if _mais.size() >= Bandeja.andares() - 1:
+			return
+		var c := _fregues_sentado(int(l.lanche.get("numero", 0)))
+		if c == null or c == cliente or c.pedido.bebida != "" and str(l.lanche.get("bebida", "")) == "" \
+				or c.pedido.extra != "" and str(l.lanche.get("extra", "")) == "":
+			continue
+		_mais.append(l.lanche.duplicate())
+		loja.lanche_pronto_retirado(l)
+
+
+## Quem espera o prato `numero` dentro da loja (delivery e drive-thru saem um por vez).
+func _fregues_sentado(numero: int) -> Cliente:
+	for c: Cliente in loja.esperando:
+		if is_instance_valid(c) and c.numero == numero and c.estado == "esperando":
+			return c
+	return null
+
+
+## O próximo prato da bandeja. Quem foi embora no caminho não segura a fila. Falso = bandeja vazia.
+func _proximo_da_bandeja() -> bool:
+	while not _mais.is_empty():
+		var l: Dictionary = _mais.pop_front()
+		cliente = _fregues_sentado(int(l.get("numero", 0)))
+		if cliente != null:
+			_lanche = l
+			_mostrar_na_mao()
+			_levar_ao_cliente()
+			return true
+	return false
 
 
 ## Se o cliente pediu salgado/doce/sorvete e ainda não veio junto, passa na estação antes de levar.
@@ -419,6 +458,7 @@ func _entregar() -> void:
 	_mostrar_na_mao()
 	cliente = null
 	estado = "livre"
+	_proximo_da_bandeja()
 
 
 func _mostrar_na_mao() -> void:
@@ -444,6 +484,14 @@ func _mostrar_na_mao() -> void:
 			exb.scale = Vector3.ONE * 0.5
 			exb.position = Vector3(-0.11, 0, 0.04)
 			_na_mao.add_child(exb)
+		for k in _mais.size():  # os pratos das próximas mesas, um em cada bandeja de cima
+			var andar := Ferramentas.inteira("bandeja_garcom")
+			andar.position.y = (k + 1) * 0.2
+			_na_mao.add_child(andar)
+			var outro := LancheVisual.criar_do(_mais[k])
+			outro.scale = Vector3.ONE * 0.42
+			outro.position.y = (k + 1) * 0.2 + 0.03
+			_na_mao.add_child(outro)
 		_na_mao.position = Vector3(0, 0.035, 0)
 		bandeja.add_child(_na_mao)
 		_na_mao.scale = Vector3.ONE * 0.3
@@ -1097,6 +1145,10 @@ func _largar_tudo() -> void:
 	_caixas.clear()
 	if funcao() == "gerente":
 		_mostrar_caixas()
+	for l in _mais:  # os outros pratos voltam pra janela (se alguém ainda espera)
+		if _fregues_sentado(int(l.get("numero", 0))) != null:
+			loja.deixar_lanche_pronto(l)
+	_mais.clear()
 	_pronto_alvo = null
 	_sujeira = null
 	cliente = null
