@@ -29,6 +29,10 @@ var y := 0.0
 var giro := 0.0
 var fase := 0.0
 var forca := 0.0
+var galope := 0.0  # 0 = passo e trote, 1 = galope
+var vel := 0.0  # m/s do último passo: arranca e para com peso
+var inclina := 0.0  # rad, deita pra dentro da curva
+var _giro_antes := NAN
 var pose := EM_PE
 var pose_alvo := EM_PE
 var peso := 0.0
@@ -46,16 +50,28 @@ func passo_m() -> float:
 func ir(alvo: Vector2, v: float, dt: float) -> float:
 	var d := alvo - pos
 	var l := d.length()
+	v = minf(v, vel + (9.0 if especie == "cachorro" else 16.0) * dt)  # ninguém sai do zero já correndo
+	if l > 0.02:
+		var rumo := atan2(-d.x, -d.y)
+		v *= maxf(0.3, cos(angle_difference(giro, rumo)))  # vira primeiro, depois dispara
+		giro = lerp_angle(giro, rumo, minf(1.0, dt * 9.0))
 	var anda := minf(l, v * dt)
 	if l > 0.02:
 		pos += d / l * anda
-		giro = lerp_angle(giro, atan2(-d.x, -d.y), minf(1.0, dt * 9.0))
 	return anda
 
 
 func animar(dt: float, andou: float) -> void:
-	fase = fposmod(fase + andou / passo_m() * TAU, TAU)
-	forca = move_toward(forca, clampf(andou / maxf(dt, 0.001) / 0.9, 0.0, 1.0), dt * 6.0)
+	vel = andou / maxf(dt, 0.001)
+	var virou := 0.0 if is_nan(_giro_antes) else angle_difference(_giro_antes, giro)
+	_giro_antes = giro
+	galope = move_toward(galope, clampf((vel - 2.2) / 1.2, 0.0, 1.0) if forca >= 1.0 else 0.0, dt * 5.0)
+	inclina = lerpf(inclina, clampf(virou / maxf(dt, 0.001) * vel * 0.03, -0.3, 0.3), 1.0 - exp(-8.0 * dt))
+	if pose == EM_PE:  # virar no lugar também é dar passinho
+		andou += absf(virou) * 0.16 * escala
+	fase = fposmod(fase + andou / (passo_m() * (1.0 + 0.7 * galope)) * TAU, TAU)
+	if galope <= 0.0:  # do galope se cai pro trote antes de parar
+		forca = move_toward(forca, clampf(andou / maxf(dt, 0.001) / 0.9, 0.0, 1.0), dt * 6.0)
 	var alvo := pose_alvo if forca < 0.35 or pose_alvo == EM_PE else EM_PE
 	if pose != alvo:
 		peso = move_toward(peso, 0.0, dt * 4.5)
@@ -66,8 +82,13 @@ func animar(dt: float, andou: float) -> void:
 
 
 func transform() -> Transform3D:
-	return Transform3D(Basis(Vector3.UP, giro).scaled(Vector3.ONE * escala), Vector3(pos.x, y, pos.y))
+	return Transform3D(Basis(Vector3.UP, giro) * jeito(), Vector3(pos.x, y, pos.y))
+
+
+## Tamanho e a deitadinha na curva, sem o giro.
+func jeito() -> Basis:
+	return Basis(Vector3.BACK, inclina).scaled(Vector3.ONE * escala)
 
 
 func dados() -> Color:
-	return Color(fase, forca, float(pose) + clampf(peso, 0.0, 0.98), float(cor))
+	return Color(fase, forca + galope, float(pose) + clampf(peso, 0.0, 0.98), float(cor))

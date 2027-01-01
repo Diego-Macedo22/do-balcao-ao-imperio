@@ -68,6 +68,7 @@ static func material_bicho(rabo: float) -> ShaderMaterial:
 ## Coisas sem braço nem perna (praia): a cor da instância pinta o pano.
 static func material_coisas(cores: Array) -> ShaderMaterial:
 	var m := material_bicho(0.0)
+	m.set_shader_parameter("vivo", false)
 	m.set_shader_parameter("pelos", _cores(cores))
 	return m
 

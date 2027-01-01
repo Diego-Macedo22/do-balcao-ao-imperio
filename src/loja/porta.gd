@@ -26,6 +26,8 @@ var _pano: MultiMeshInstance3D
 var _alvo := 0.0
 var _tw: Tween
 var _treme := 0.0
+var _tempo := 0.0
+var _eco: Tween  # as lâminas ainda chacoalhando depois da batida
 
 
 func _desenho_proprio(_opcoes: Dictionary) -> Node3D:
@@ -135,6 +137,9 @@ func _mexer(alvo: float, ja: bool) -> void:
 		if not ja and alvo == _alvo:
 			return
 		_tw.kill()
+	if _eco != null:
+		_eco.kill()
+		_eco = null
 	_tw = null
 	_alvo = alvo
 	if ja or _pano == null or is_equal_approx(aberta, alvo):
@@ -152,6 +157,8 @@ func _mexer(alvo: float, ja: bool) -> void:
 		_tw.tween_method(_por, 0.0, 0.012, 0.06).set_ease(Tween.EASE_OUT)
 		_tw.tween_method(_por, 0.012, 0.0, 0.08).set_ease(Tween.EASE_IN)
 	_tw.tween_callback(_chegou)
+	if alvo <= 0.5 and not Acesso.calma:
+		_tw.finished.connect(_ecoar)
 
 
 func _chegou() -> void:
@@ -160,6 +167,15 @@ func _chegou() -> void:
 	_por(_alvo)
 	collision_layer = 2 if _alvo > 0.5 else 1 | 2
 	parou.emit()
+
+
+## A pancada sobe pela chapa e morre em meio segundo.
+func _ecoar() -> void:
+	_eco = create_tween()
+	_eco.tween_method(func(k: float):
+		_tempo = (1.0 - k) * 0.5
+		_treme = 0.006 * k * k
+		_por(aberta), 1.0, 0.0, 0.5)
 
 
 func _bater_no_chao() -> void:
@@ -199,7 +215,7 @@ func _por(k: float) -> void:
 	for i in LAMINAS:
 		var de: Vector3 = pts[i]
 		if de.y < GUIA:
-			de.z += sin(i * 2.4 + y * 45.0) * _treme
+			de.z += sin(i * 2.4 + y * 45.0 - _tempo * 70.0) * _treme
 		if vistas == LAMINAS and de.y + PASSO * 0.5 > teto:
 			vistas = i  # o que passa do corte não se vê
 		var sobe := (pts[i + 1] as Vector3 - de).normalized()

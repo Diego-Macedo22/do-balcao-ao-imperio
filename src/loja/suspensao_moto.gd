@@ -18,6 +18,7 @@ const FUNDO := 12.0
 var roda: Array[float] = [0.0, 0.0]  # onde o pneu encosta
 var corpo: Array[float] = [0.0, 0.0]  # onde o corpo da moto está em cima de cada roda
 var chao: Array[float] = [NAN, NAN]  # o chão que cada roda achou no último passo
+var carga: Array[float] = [0.0, 0.0]  # m: o peso que o freio joga na frente e o gás joga atrás
 var _cai: Array[float] = [0.0, 0.0]
 var _vai: Array[float] = [0.0, 0.0]
 
@@ -26,6 +27,7 @@ var _vai: Array[float] = [0.0, 0.0]
 func por_em(y: float) -> void:
 	roda = [y, y]
 	corpo = [y, y]
+	carga = [0.0, 0.0]
 	_cai = [0.0, 0.0]
 	_vai = [0.0, 0.0]
 
@@ -45,6 +47,7 @@ func chao_da_roda(espaco: PhysicsDirectSpaceState3D, lugar: Transform3D, i: int,
 
 ## Um passo parada: gravidade em cada roda, o chão segura, a mola assenta. `lugar` = moto (só o giro em Y e onde está).
 func assentar(espaco: PhysicsDirectSpaceState3D, lugar: Transform3D, fora: Array[RID], delta: float) -> void:
+	carga = [0.0, 0.0]
 	for i in 2:
 		chao[i] = chao_da_roda(espaco, lugar, i, fora)
 		if is_nan(chao[i]):  # o mundo ainda não carregou aqui: espera em vez de cair pra sempre
@@ -72,12 +75,23 @@ func seguir(espaco: PhysicsDirectSpaceState3D, lugar: Transform3D, fora: Array[R
 
 
 func _mola(i: int, delta: float) -> void:
-	_vai[i] += ((roda[i] - corpo[i]) * MOLA - _vai[i] * AMORTECE) * delta
+	_vai[i] += ((roda[i] + carga[i] - corpo[i]) * MOLA - _vai[i] * AMORTECE) * delta
 	corpo[i] += _vai[i] * delta
 	var solto := corpo[i] - roda[i]
 	if solto < CURSO.x or solto > CURSO.y:  # fim do curso: o corpo vai junto
 		corpo[i] = roda[i] + clampf(solto, CURSO.x, CURSO.y)
 		_vai[i] = clampf(_vai[i], -0.6, 0.6)
+
+
+## `acel` em m/s², positivo = ganhando velocidade: freando a frente mergulha, acelerando a traseira senta.
+func transferir(acel: float) -> void:
+	var c := clampf(acel, -13.0, 9.0) * 0.0022
+	carga = [c, -c]
+
+
+## Quanto o corpo mergulha por cima das rodas (rad, positivo = frente pra cima), fora a rampa da rua.
+func mergulho() -> float:
+	return atan2((corpo[0] - roda[0]) - (corpo[1] - roda[1]), EIXOS[1] - EIXOS[0])
 
 
 func no_chao() -> bool:

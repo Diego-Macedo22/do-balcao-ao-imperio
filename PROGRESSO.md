@@ -1,6 +1,6 @@
 # Progresso: Simulator Universe
 
-Última atualização: 01/01/2027, versão 0.19.0 ("Visual e desempenho": biblioteca de matéria, teto e luz por negócio, rua, movimento com peso, menos CPU). Antes dela, 0.18.0 ("Major Update 1": estações de serviço, salão de beleza, Correios com esteiras, quiosque completo, Seu Bigode de volta, areia, mar, desempenho e carregamento). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
+Última atualização: 01/01/2027, versão 0.19.1 (animação da moto, dos bichos e das portas). Antes dela, 0.19.0 ("Visual e desempenho": biblioteca de matéria, teto e luz por negócio, rua, movimento com peso, menos CPU). Antes dela, 0.18.0 ("Major Update 1": estações de serviço, salão de beleza, Correios com esteiras, quiosque completo, Seu Bigode de volta, areia, mar, desempenho e carregamento). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
 
 Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Só o primeiro dia foi visto num celular de verdade, na 0.10.1 (ver "Problemas conhecidos").
 
@@ -27,6 +27,22 @@ Menu → **Demo & Testes** → escolha o negócio (ou "Rede completa"). Dentro d
 
 O Demo & Testes grava em `user://laboratorio.json`, nunca no arquivo da carreira. Os comandos do Mod Menu conferem `Laboratorio.ativo()` na hora de executar, não só na hora de mostrar o botão.
 
+## Moto, bichos e portas (0.19.1)
+
+| Quem | O que mudou | Onde |
+|---|---|---|
+| Moto do jogador | freando a frente mergulha, no gás a traseira senta; motor treme parado; luz de freio; fumaça no escapamento e poeira na freada forte (fora da Baixa); o descanso dobra e desdobra; a perna do piloto desce quando para, e ele olha pra dentro da curva | `suspensao_moto.gd`, `moto_jogador.gd` (`_dar_vida`), `pose_piloto.gd` |
+| Motoboy | sai da vaga e volta numa curva só, virando e deitando a moto (antes ia de lado) | `motoboy.gd` |
+| Cachorro e gato | passo, trote e galope de verdade, pata que sai do chão, arranque com peso, curva deitada, respiração, rabo em onda, olhar em volta | `multidao.gdshader`, `bicho.gd` |
+| Gato | **malha nova em pé**: a antiga já nascia sentada e escorregava pela rua | `fontes_blender/vida/gato.py` |
+| Vira-lata da loja e gato da missão | os mesmos bichos da rua, com as mesmas animações | `bicho_vivo.gd` |
+| Portas de dentro | mola por tipo: vai-e-vem balança até parar, a de girar fecha no braço e encosta no batente, a de correr freia no fim, a segunda folha atrasa um tiquinho | `porta_parede.gd` |
+| Porta de aço | a pancada no chão sobe pelas lâminas | `porta.gd` |
+
+Conferido: bateria 2457/2457, Dia 0 nas três câmeras, `teste_animacao` 46/46 e as outras suítes. `teste_filial_viva` (parte "restaurante": às vezes a filial abre com o relógio parado, 5 de 6 rodadas), `teste_patio` e `teste_primeiro_dia` oscilam **igual na 0.19.0**, rodadas lado a lado; a da filial merece ser investigada.
+
+Conferir: `teste_animacao` (as contas) e `prints_animacao` (as tiras de quadros). Ficaram de fora: as portas do Bigode e a geladeira.
+
 ## Visual e desempenho (0.19.0)
 
 Pedido do Diego de 01/01. Só qualidade do que existe: nenhum negócio nem mecânica nova. **Não foi visto num iPhone nem Android de verdade.**
@@ -38,7 +54,7 @@ Pedido do Diego de 01/01. Só qualidade do que existe: nenhum negócio nem mecâ
 | Materiais | feito | biblioteca de matéria em móvel, piso, parede, vidro, rua, árvore e palha | `src/core/materia.gd` |
 | Luz e sombra | feito | canto escuro pela planta, SSAO, piso que devolve a lâmpada, mais contraste dentro | `src/loja/casca.gdshader` |
 | LOD, HLOD, culling | revisto | já existia e está bom; nada a trocar | `src/loja/cidade.gd` |
-| Movimento | parcial | jogador e freguês com peso, vento nas árvores; a moto, os bichos e as portas ficaram como estavam | `jogador.gd`, `folhagem.gdshader` |
+| Movimento | parcial | jogador e freguês com peso, vento nas árvores; moto, bichos e portas entraram na 0.19.1 | `jogador.gd`, `folhagem.gdshader` |
 | Modelos | parcial | tetos e enfeites novos; os móveis ganharam matéria, não malha nova | — |
 | Atmosfera | parcial | folhas na cidade e areia na praia, Alta e Máxima | `src/loja/ar.gd` |
 

@@ -14,6 +14,7 @@ var moto: MotoJogador = null
 var ligada := false
 var _peso := 0.0
 var _tronco := 0.0
+var _apoia := 0.0  # 1 = parado, pé esquerdo no chão
 var _ultimo := 0
 
 
@@ -52,11 +53,15 @@ func _process_modification() -> void:
 		grau = moto.grau.angulo
 		olhar = clampf(moto.piloto.olhar_moto.x, -1.0, 1.0)
 	_tronco = lerpf(_tronco, 0.30 + 0.10 * maxf(gas, 0.0) - 0.16 * maxf(-gas, 0.0) - 0.60 * grau, 1.0 - exp(-5.0 * dt))
+	var parado := tem and moto.transicao >= 1.0 and absf(moto.velocidade) < 0.7
+	_apoia = lerpf(_apoia, 1.0 if parado else 0.0, 1.0 - exp(-(7.0 if parado else 11.0) * dt))
+	# o corpo mole acompanha a mola da moto: a lombada e a freada passam pelas costas
+	var tranco := clampf(moto.suspensao.mergulho() * -1.6, -0.12, 0.12) if tem else 0.0
 	# espaço do modelo: +Z é a frente e +X a esquerda de quem está sentado; deitar pra direita = girar +Z
 	_por(sk, "root", Quaternion.IDENTITY, k)
-	_por(sk, "torso", Quaternion.from_euler(Vector3(_tronco, 0.0, deita * 0.18)), k)
-	_por(sk, "head", Quaternion.from_euler(Vector3(-_tronco * 0.8 + grau * 0.45, olhar * 0.85, -deita * 0.65)), k)
-	_por(sk, "leg-left", Quaternion.from_euler(Vector3(-PERNA_FRENTE, PERNA_ABRE, 0.0)), k)
+	_por(sk, "torso", Quaternion.from_euler(Vector3(_tronco + tranco, 0.0, deita * 0.18 - 0.07 * _apoia)), k)
+	_por(sk, "head", Quaternion.from_euler(Vector3(-_tronco * 0.8 - tranco * 0.9 + grau * 0.45, olhar * 0.85 - deita * 0.45, -deita * 0.65)), k)
+	_por(sk, "leg-left", Quaternion.from_euler(Vector3(-PERNA_FRENTE, PERNA_ABRE, 0.0).lerp(Vector3(-0.3, 0.1, 0.5), _apoia)), k)
 	_por(sk, "leg-right", Quaternion.from_euler(Vector3(-PERNA_FRENTE, -PERNA_ABRE, 0.0)), k)
 	if not tem:
 		return

@@ -29,6 +29,7 @@ const GUIDAO := ["guidao", "manopla_", "farol", "roda_frente", "paralama_frente"
 const TEMPO_SUBIR := 0.5
 const APOIO := Vector3(0, 0.204, 0.49)  # eixo da roda de trás: o grau gira aqui, e o pneu continua encostado no chão
 const FREIO := "freio_moto"
+const LUZ_ACESA := Color("#FF4A32")
 const DESCANSO := 0.085  # rad: parada, ela deita um tiquinho pra esquerda, em cima do descanso
 const PE_DO_DESCANSO := Vector3(-0.27, 0, 0.1)  # onde o descanso pisa
 const DOBRA_DO_DESCANSO := Vector3(-0.1, 0.2, 0.06)  # onde ele prende na moto
@@ -53,6 +54,13 @@ var _vigia := 0.0  # s até conferir o chão de novo
 var _quieta := 0.0  # s sossegada
 var _voava := false
 var _descanso: MeshInstance3D
+var _pe := 0.0  # 1 = descanso no chão, 0 = recolhido
+var _v_antes := 0.0
+var _acel := 0.0  # m/s², alisada
+var _tremor := 0.0  # fase do motor
+var _luz_freio: MeshInstance3D
+var _fumaca: CPUParticles3D
+var _freou := false
 var _visual: Node3D
 var _apoio: Node3D
 var _escora: Node3D  # a deitadinha de quem está no descanso
@@ -131,6 +139,7 @@ func _ready() -> void:
 		p.position = Vector3(0.245 * (-1.0 if lado == "esquerdo" else 1.0), 1.02, -0.345) - EIXO_GUIDAO
 		_direcao.add_child(p)
 		_punhos[lado] = p
+	_por_fumaca()
 	_maos = MaosGuidao.criar({"esquerdo": _punhos["esquerdo"].position + NA_MANOPLA, "direito": _punhos["direito"].position + NA_MANOPLA})
 	_direcao.add_child(_maos)
 	_maos.visible = false
@@ -139,6 +148,99 @@ func _ready() -> void:
 	grau.perdeu.connect(_perdeu_o_grau)
 	grau.pousou.connect(_pousou_do_grau)
 	estacionar()
+
+
+## A lanterna acesa: só existe depois da primeira freada e só aparece freando (apagada, é a do próprio modelo).
+func _acender_freio(sim: bool) -> void:
+	if _luz_freio == null:
+		if not sim:
+			return
+		var disco := CylinderMesh.new()
+		disco.top_radius = 0.046
+		disco.bottom_radius = 0.046
+		disco.height = 0.02
+		disco.radial_segments = 14
+		disco.rings = 0
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = LUZ_ACESA
+		_luz_freio = MeshInstance3D.new()
+		_luz_freio.name = "LuzFreio"
+		_luz_freio.mesh = disco
+		_luz_freio.material_override = mat
+		_luz_freio.position = Vector3(0, 0.4216, 0.748)
+		_luz_freio.rotation.x = PI / 2.0
+		_luz_freio.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_visual.add_child(_luz_freio)
+	_luz_freio.visible = sim
+
+
+## A fumacinha do escapamento, só com alguém em cima e devagar.
+func _por_fumaca() -> void:
+	if Graficos.qualidade == "desempenho":
+		return
+	_fumaca = CPUParticles3D.new()
+	_fumaca.name = "Fumaca"
+	_fumaca.emitting = false
+	_fumaca.amount = 7
+	_fumaca.lifetime = 0.8
+	_fumaca.direction = Vector3(-0.15, 0.25, 1.0)
+	_fumaca.spread = 12.0
+	_fumaca.initial_velocity_min = 0.35
+	_fumaca.initial_velocity_max = 0.7
+	_fumaca.gravity = Vector3(0, 0.35, 0)
+	_fumaca.scale_amount_min = 0.7
+	_fumaca.scale_amount_max = 1.2
+	var cresce := Curve.new()
+	cresce.max_value = 2.0
+	cresce.add_point(Vector2(0, 0.35))
+	cresce.add_point(Vector2(1, 1.5))
+	_fumaca.scale_amount_curve = cresce
+	var some := Gradient.new()
+	some.set_color(0, Color(0.86, 0.87, 0.9, 0.34))
+	some.set_color(1, Color(0.92, 0.93, 0.95, 0.0))
+	_fumaca.color_ramp = some
+	var bola := GradientTexture2D.new()
+	bola.width = 32
+	bola.height = 32
+	bola.fill = GradientTexture2D.FILL_RADIAL
+	bola.fill_from = Vector2(0.5, 0.5)
+	bola.fill_to = Vector2(0.5, 0.0)
+	var miolo := Gradient.new()
+	miolo.set_color(0, Color.WHITE)
+	miolo.set_color(1, Color(1, 1, 1, 0))
+	bola.gradient = miolo
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_texture = bola
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * 0.13
+	q.material = mat
+	_fumaca.mesh = q
+	_fumaca.position = Vector3(-0.15, 0.19, 0.69)
+	_visual.add_child(_fumaca)
+
+
+## Tudo que é só de ver andando: o peso que vai e volta, o motor tremendo, a luz do freio, a fumaça e o descanso subindo.
+func _dar_vida(j: Jogador, delta: float) -> void:
+	_acel = lerpf(_acel, clampf((velocidade - _v_antes) / maxf(delta, 0.001), -14.0, 14.0), 1.0 - exp(-12.0 * delta))
+	_v_antes = velocidade
+	suspensao.transferir(_acel)
+	_tremor = fposmod(_tremor + delta * (70.0 + 5.0 * absf(velocidade)), TAU)
+	var treme := 0.0 if Acesso.calma else 0.0022 * clampf(1.0 - absf(velocidade) / 5.0, 0.25, 1.0) * (1.0 + 0.5 * maxf(_gas, 0.0))
+	_visual.position = -APOIO + Vector3(cos(_tremor) * treme * 0.4, sin(_tremor) * treme, 0)
+	_acender_freio(freando)
+	if _fumaca != null:
+		_fumaca.emitting = transicao >= 1.0 and absf(velocidade) < 7.0
+	if freando and velocidade > 7.0 and _gas < -0.8 and not _freou and Graficos.qualidade != "desempenho":
+		Efeitos.rajada(loja, j.global_position + j.global_basis.z * 0.85 + Vector3(0, 0.05, 0), Efeitos.COR_POEIRA, 9, 0.1, 1.1, -0.6, 0.5)
+	_freou = freando
+	if _pe > 0.0:
+		_pe = move_toward(_pe, 0.0, delta * 4.5)
+		_por_descanso(j.get_world_3d().direct_space_state)
 
 
 ## Freio de trás no teclado e no controle (no toque, puxar sem vir do gás já freia).
@@ -224,6 +326,12 @@ func _zerar() -> void:
 	grau.zerar()
 	_empina.rotation.x = 0.0
 	_quica = 0.0
+	_v_antes = 0.0
+	_acel = 0.0
+	_visual.position = -APOIO
+	_acender_freio(false)
+	if _fumaca != null:
+		_fumaca.emitting = false
 
 
 func acao(j: Jogador) -> String:
@@ -246,7 +354,6 @@ func subir(j: Jogador) -> void:
 	j.moto = self
 	estado = Estado.PILOTADA
 	collision_layer = 0
-	_descanso.visible = false
 	inclinacao = -_escora.rotation.z  # sai do descanso com a mola da inclinação, sem pulo
 	_escora.rotation.z = 0.0
 	_inclina.rotation.z = -inclinacao
@@ -348,6 +455,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if has_meta("voando"):  # uma vassourada mandou ela pro céu (VooVeiculo): volta sozinha, de paraquedas
 		_descanso.visible = false
+		_pe = 0.0
 		_voava = true
 		return
 	if _voava:
@@ -376,8 +484,9 @@ func _repousar(delta: float) -> void:
 	_escora.rotation.z = lerpf(_escora.rotation.z, DESCANSO, 1.0 - exp(-7.0 * delta))
 	_direcao.rotation.y = lerpf(_direcao.rotation.y, 0.0, 1.0 - exp(-9.0 * delta))
 	_mostrar_apoio(0.0)
+	_pe = move_toward(_pe, 1.0, delta * 5.0)
 	_por_descanso(espaco)
-	_quieta = _quieta + delta if suspensao.sossegada() and is_zero_approx(_embalo) and absf(_escora.rotation.z - DESCANSO) < 0.002 else 0.0
+	_quieta = _quieta + delta if _pe >= 1.0 and suspensao.sossegada() and is_zero_approx(_embalo) and absf(_escora.rotation.z - DESCANSO) < 0.002 else 0.0
 	if _quieta > 0.2:
 		estado = Estado.ESTACIONADA
 		_vigia = 0.0
@@ -437,8 +546,10 @@ func _por_descanso(espaco: PhysicsDirectSpaceState3D) -> void:
 	var y := Chao.altura(espaco, pe, global_position.y + 0.3, global_position.y - 0.5, _fora())
 	pe.y = global_position.y if is_nan(y) else maxf(y, global_position.y - 0.2)
 	var dobra := _escora.global_transform * DOBRA_DO_DESCANSO
+	if _pe < 1.0:  # dobra pra trás, embaixo do assoalho
+		pe = dobra + (pe - dobra).rotated(global_basis.x.normalized(), -1.4 * (1.0 - smoothstep(0.0, 1.0, _pe)))
 	var haste := dobra - pe
-	_descanso.visible = haste.length() > 0.02
+	_descanso.visible = _pe > 0.0 and haste.length() > 0.02
 	if _descanso.visible:
 		var cima := haste.normalized()
 		var lado := cima.cross(global_basis.z).normalized()
@@ -567,7 +678,7 @@ func olho_no_grau() -> Vector3:
 
 ## Quanto a vista empina junto (rad): só uma parte, pra rua não sumir.
 func vista_no_grau() -> float:
-	return grau.angulo * (0.10 if Acesso.calma else 0.17) - (0.0 if Acesso.calma else 0.035 * _quica)
+	return grau.angulo * (0.10 if Acesso.calma else 0.17) - (0.0 if Acesso.calma else 0.035 * _quica - 0.45 * suspensao.mergulho())
 
 
 ## O freio na mão: aí o Espaço não serve pra descer da moto.
@@ -646,6 +757,7 @@ func depois_de_andar(j: Jogador, delta: float) -> void:
 	for r: Node3D in _rodas:
 		girar_roda(r, (_roda_solta if r.get_parent() == _direcao else andou) * delta)
 	_quica = move_toward(_quica, 0.0, delta * 4.0)
+	_dar_vida(j, delta)
 	tempo_recorde = maxf(0.0, tempo_recorde - delta)
 	var fora := _fora()
 	fora.append(j.get_rid())

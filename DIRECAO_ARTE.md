@@ -107,4 +107,7 @@ Render do próprio modelo 3D do jogo, mesma câmera (3/4, 35° de cima), mesma l
 - O jogador arranca em ~0,15 s e freia mais rápido que arranca: peso sem perder a resposta.
 - A vista sobe e desce um tiquinho por passo e deita de leve andando de lado; a mão chega um instante depois do olhar. Tudo por `h_offset`/`v_offset`: **a mira não mexe.** "Menos movimento" desliga tudo.
 - Freguês arranca aos poucos. Não freia na chegada: ao lado da cadeira isso empurrava o jogador.
+- **Porta é mola, não interpolação** (`PortaParede.MOLAS`): cada tipo tem a sua, e parada ela dorme. Tipo novo de porta = uma linha ali.
+- **Moto:** o peso passa pela suspensão (`transferir`), nunca girando o modelo na mão; a vista acompanha menos da metade. "Menos movimento" desliga o tremor do motor e o mergulho da vista.
+- **Bicho:** quatro patas em pé na malha; sentar, deitar e galopar é o shader. `forca` 0–1 é passo e trote, 1–2 é galope.
 - Vento: a copa balança, o tronco não; cada árvore no seu tempo.

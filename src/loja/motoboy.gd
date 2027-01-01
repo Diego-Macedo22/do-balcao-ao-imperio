@@ -5,6 +5,7 @@ extends Node3D
 
 const SAIDA_X := -48.0  # some no fim da quadra, na mão da rua
 const RUA_Z := 13.95  # pelo cantinho, do lado dos carros
+const GUIA_Z := 13.0  # o meio-fio
 const TEMPO_MANOBRA := 2.6
 const DISTANCIA := Vector3(1.9, 0, 0)  # de uma moto pra outra, ao longo da guia
 
@@ -18,6 +19,9 @@ var moto: Node3D
 var _parada: Node3D
 var _andando: Node3D
 var _rodas: Array = []
+var _rota: Curve3D
+var _giro_antes := PI / 2.0
+var _v_antes := 0.0
 var _pos_antes := Vector3.ZERO
 var _tw: Tween
 var _chegando := false  # a moto ainda está voltando pela rua: ele só aparece em pé quando ela para
@@ -128,20 +132,57 @@ func progresso() -> float:
 	return clampf(1.0 - (t - ida) / float(viagem["volta"]), 0.0, 1.0)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not _andando.visible or not moto.visible:
 		return
 	# rodas giram pelo eixo (X local) conforme a distância andada: sem patinar
 	var anda := moto.position.distance_to(_pos_antes)
 	_pos_antes = moto.position
-	if anda > 0.0 and anda <= 5.0:
-		for r in _rodas:
-			MotoJogador.girar_roda(r, anda)
+	if anda <= 0.0 or anda > 5.0:
+		return
+	for r in _rodas:
+		MotoJogador.girar_roda(r, anda)
+	# o corpo: deita na curva, senta no arranque e mergulha na freada
+	var dt := maxf(delta, 0.001)
+	var v := anda / dt
+	var virou := angle_difference(_giro_antes, moto.rotation.y) / dt
+	_giro_antes = moto.rotation.y
+	var k := 1.0 - exp(-9.0 * delta)
+	_andando.rotation.z = lerpf(_andando.rotation.z, clampf(atan(v * virou / 9.8), -0.5, 0.5), k)
+	_andando.rotation.x = lerpf(_andando.rotation.x, clampf((v - _v_antes) / dt * 0.004, -0.05, 0.05), k)
+	_v_antes = v
+
+
+## O caminho da vaga até a rua (ou de volta): uma curva só, sem quina. `reta` = o x da outra ponta.
+func _tracar(reta: float) -> void:
+	var vaga := vaga_moto()
+	var lado := signf(reta - vaga.x)
+	_rota = Curve3D.new()
+	_rota.bake_interval = 0.1
+	_rota.add_point(Vector3(vaga.x, 0, vaga.z), Vector3.ZERO, Vector3(lado * 2.2, 0, 0))
+	_rota.add_point(Vector3(vaga.x + lado * 5.5, 0, RUA_Z), Vector3(-lado * 2.4, 0, 0), Vector3(lado * 2.0, 0, 0))
+	_rota.add_point(Vector3(reta, 0, RUA_Z))
+
+
+## `s` metros pela rota, sempre de frente pra mão da rua (-X).
+func _por_na_rota(s: float) -> void:
+	var p := _rota.sample_baked(s, true)
+	var d := (_rota.sample_baked(minf(s + 0.15, _rota.get_baked_length()), true) - _rota.sample_baked(maxf(s - 0.15, 0.0), true)) * Vector3(1, 0, 1)
+	p.y = lerpf(vaga_moto().y, delivery.loja.altura_rua(), smoothstep(GUIA_Z - 0.15, GUIA_Z + 0.35, p.z))
+	moto.position = p
+	if d.x > 0.0:
+		d = -d
+	if d.length() > 0.01:
+		moto.rotation.y = atan2(-d.x, -d.z)
 
 
 func _na_rua(sim: bool) -> void:
 	_parada.visible = not sim
 	_andando.visible = sim
+	_andando.rotation = Vector3.ZERO
+	moto.rotation.y = PI / 2.0
+	_giro_antes = moto.rotation.y
+	_v_antes = 0.0
 
 
 func animar_saida() -> void:
@@ -152,10 +193,10 @@ func animar_saida() -> void:
 	Visuais.tocar_em("moto_saindo", moto.global_position)
 	if _tw != null:
 		_tw.kill()
-	var y := delivery.loja.altura_rua()
+	_tracar(SAIDA_X)
+	_pos_antes = moto.position
 	_tw = create_tween()
-	_tw.tween_property(moto, "position", Vector3(moto.position.x - 1.5, y, RUA_Z), 0.8)
-	_tw.tween_property(moto, "position", Vector3(SAIDA_X, y, RUA_Z), TEMPO_MANOBRA).set_ease(Tween.EASE_IN)
+	_tw.tween_method(_por_na_rota, 0.0, _rota.get_baked_length(), TEMPO_MANOBRA + 0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	_tw.tween_callback(func():
 		moto.visible = false
 		_na_rua(false))
@@ -171,16 +212,16 @@ func animar_volta() -> void:
 	_chegando = true
 	moto.visible = true
 	_na_rua(true)
-	var y := delivery.loja.altura_rua()
-	moto.position = Vector3(-SAIDA_X, y, RUA_Z)
+	_tracar(-SAIDA_X)
+	_por_na_rota(_rota.get_baked_length())
 	_pos_antes = moto.position
 	Visuais.tocar_em("moto_chegando", to_global(vaga_moto()))
 	_tw = create_tween()
-	_tw.tween_property(moto, "position", Vector3(vaga_moto().x + 1.5, y, RUA_Z), TEMPO_MANOBRA).set_ease(Tween.EASE_OUT)
-	_tw.tween_property(moto, "position", vaga_moto(), 0.8)
+	_tw.tween_method(_por_na_rota, _rota.get_baked_length(), 0.0, TEMPO_MANOBRA + 0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_tw.tween_callback(func():
 		_chegando = false
 		_na_rua(false)
+		moto.position = vaga_moto()
 		Visuais.tocar_em("sino_moto", moto.global_position)
 		atualizar_presenca())
 

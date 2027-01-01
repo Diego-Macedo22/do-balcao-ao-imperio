@@ -5,15 +5,15 @@ const RAPIDEZ := 2.7
 var _dog: Node3D
 var _rota: Array[Vector3] = []
 var _para := 0.0
-var _t := 0.0
+var _bicho: BichoVivo
 var _toque: PontoToque
 
 
 func comecar() -> void:
 	_dog = Node3D.new()
 	add_child(_dog)
-	var m := Visuais._instanciar("res://assets/modelos/mundo/cachorro.glb")
-	_dog.add_child(m)
+	_bicho = BichoVivo.criar("cachorro")
+	_dog.add_child(_bicho)
 	_dog.position = loja.porta_entrada + Vector3(0, 0, 1.0)
 	_toque = PontoToque.criar(_dog, Vector3(1.0, 1.0, 1.2), Vector3(0, 0.4, 0), func(): return Dados.t("mv_ev_cachorro_acao"), _carinho)
 	pino("pino_evento_cachorro", Vector3(0, 0.95, 0), _dog)
@@ -27,10 +27,14 @@ func _correr() -> void:
 
 
 func _process(delta: float) -> void:
-	_t += delta
-	var m := _dog.get_child(0) as Node3D
+	var antes := _dog.position
+	_andar(delta)
+	_bicho.mover(delta, antes.distance_to(_dog.position), _dog.rotation.y)
+
+
+func _andar(delta: float) -> void:
 	if _rota.is_empty():
-		m.position.y = 0.0
+		_bicho.posar(Bicho.BRINCA if _para > 0.5 else Bicho.EM_PE)  # chama pra brincar antes de sair de novo
 		_para -= delta
 		if _para <= 0.0:
 			_para = 1.6
@@ -42,8 +46,7 @@ func _process(delta: float) -> void:
 		return
 	_dog.position += d.normalized() * minf(RAPIDEZ * delta, d.length())
 	_dog.rotation.y = lerp_angle(_dog.rotation.y, atan2(d.x, d.z), minf(1.0, 10.0 * delta))
-	if not Acesso.calma:
-		m.position.y = absf(sin(_t * 11.0)) * 0.09
+	_bicho.posar(Bicho.EM_PE)
 
 
 func _carinho(_j: Jogador) -> void:

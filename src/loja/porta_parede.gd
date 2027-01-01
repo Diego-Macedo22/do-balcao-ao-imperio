@@ -9,7 +9,9 @@ extends ObjetoLoja
 
 const DISTANCIA := 1.35
 const ABERTURA := 1.5  # radianos
-const VELOCIDADE := 7.0
+## A mola de cada tipo: [rigidez, freio] abrindo e fechando. Vai-e-vem passa do ponto e balança até parar; a de girar fecha
+## devagar, no braço, e encosta no batente; a de correr freia antes do fim.
+const MOLAS := {"balanca": [85.0, 11.5, 40.0, 3.4], "gira": [72.0, 14.0, 17.0, 7.0], "corre": [62.0, 15.5, 26.0, 9.8]}
 
 var _cfg := {}
 var _folhas: Array = []  # [nó, x fechado, lado]
@@ -28,6 +30,8 @@ var na_casca := false:
 			na_casca = v
 			_esticar_pontas()
 var _abertura := 0.0
+var _vel := 0.0
+var _atras := 0.0  # a segunda folha vai um tiquinho depois
 var _sentido := 1.0
 var _alvo := 0.0
 var _olhar := 0.0
@@ -138,21 +142,50 @@ func _process(delta: float) -> void:
 	if _olhar <= 0.0:
 		_olhar = 0.08
 		_alvo = 1.0 if _tem_gente() else 0.0
-	if is_equal_approx(_abertura, _alvo):
+	if _abertura == _alvo and _vel == 0.0 and _atras == _alvo:
 		return
-	_abertura = lerpf(_abertura, _alvo, minf(1.0, VELOCIDADE * delta))
-	if absf(_abertura - _alvo) < 0.003:
-		_abertura = _alvo
+	_balancar(minf(delta, 0.1))
 	_por_folhas()
 
 
+func _balancar(delta: float) -> void:
+	var tipo := str(_cfg.get("tipo", "gira"))
+	var mola: Array = MOLAS.get(tipo, MOLAS["gira"])
+	var i := 0 if _alvo > 0.5 else 2
+	var freio := 9.0 if i == 2 and tipo == "balanca" and Acesso.calma else float(mola[i + 1])
+	for _n in 4:  # passinhos curtos: a mola não estoura quando o quadro engasga
+		var dt := delta / 4.0
+		_vel += ((_alvo - _abertura) * float(mola[i]) - _vel * freio) * dt
+		_abertura += _vel * dt
+		if tipo != "balanca" and _abertura < 0.0:  # o batente: encosta e devolve um tiquinho
+			if tipo == "gira" and _vel < -0.35:
+				_encostou()
+			_abertura = 0.0
+			_vel = -_vel * 0.18 if _vel < -0.35 else 0.0
+		elif tipo == "corre" and _abertura > 1.0:
+			_abertura = 1.0
+			_vel = 0.0
+	_atras = lerpf(_atras, _abertura, 1.0 - exp(-16.0 * delta))
+	if absf(_abertura - _alvo) < 0.003 and absf(_vel) < 0.03 and absf(_atras - _alvo) < 0.01:
+		_abertura = _alvo
+		_atras = _alvo
+		_vel = 0.0
+
+
+## O clique da porta no batente, só pra quem está do lado.
+func _encostou() -> void:
+	if loja != null and is_instance_valid(loja.jogador) and loja.jogador.global_position.distance_to(global_position) < 4.0:
+		Visuais.tocar_em("caixa_batendo", global_position + Vector3.UP, -24.0, 1.3)
+
+
 func _por_folhas() -> void:
-	for f: Array in _folhas:
+	for i in _folhas.size():
+		var f: Array = _folhas[i]
 		var no: Node3D = f[0]
 		if str(_cfg.get("tipo", "gira")) == "corre":
 			no.position.x = float(f[1]) + _abertura * float(_cfg.get("curso", 0.45)) * -float(f[2])
 		else:
-			no.rotation.y = _abertura * ABERTURA * _sentido * float(f[2])
+			no.rotation.y = (_abertura if i == 0 else _atras) * ABERTURA * _sentido * float(f[2])
 
 
 func _tem_gente() -> bool:
@@ -165,8 +198,13 @@ func _tem_gente() -> bool:
 				continue
 			var l := to_local((p as Node3D).global_position) - Vector3(float(_cfg.get("centro", 0.0)), 0, 0)
 			if absf(l.y) < 1.5 and absf(l.x) < float((_cfg.get("vao", [0.9]) as Array)[0]) / 2.0 + 0.4 and absf(l.z) < DISTANCIA:
-				if _abertura < 0.05:
-					_sentido = 1.0 if l.z >= 0.0 else -1.0  # abre pro lado contrário e não volta em cima de quem passa
+				if _alvo < 0.5 and absf(_abertura) < (0.25 if str(_cfg.get("tipo", "")) == "balanca" else 0.05):
+					var para := 1.0 if l.z >= 0.0 else -1.0  # abre pro lado contrário e não volta em cima de quem passa
+					if para != _sentido:  # a folha fica onde está; muda só de que lado se conta
+						_sentido = para
+						_abertura = -_abertura
+						_atras = -_atras
+						_vel = -_vel
 				return true
 	return false
 

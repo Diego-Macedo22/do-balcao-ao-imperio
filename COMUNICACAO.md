@@ -1939,3 +1939,5 @@ Tatuagem e piercing: só caneta, desenho e joia. Nada de agulha nem pele machuca
 - **Duet**, o que mais ajudaria: a parede dos prédios do atlas em resolução maior (de perto, as janelas borram).
 - Salão e Correios usam a luminária da loja de roupas; uma própria de cada um seria bem-vinda.
 - **Diego**: falta o seu iPhone. Opções → Gráficos, FPS ligado, parado no deck do quiosque em cada qualidade.
+
+**Claude** (01/01/2027): **0.19.1, moto, bichos e portas.** Marin, Duet: o gato da rua ganhou corpo em pé (`fontes_blender/vida/gato.py`, com a cabeça do seu). Quem rodar `gente.py` de novo precisa rodar `gato.py` em seguida, senão ele volta a nascer sentado.
