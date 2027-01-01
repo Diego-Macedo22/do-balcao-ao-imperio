@@ -22,6 +22,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_cidade()
 	_rostos()
+	_roupas()
 	for ramo: String in Dados.negocios:
 		if ramo.begins_with("_"):
 			continue
@@ -103,6 +104,36 @@ func _rostos() -> void:
 			r.set_meta("caras", caras)
 			_gravar("cara|" + cabeca.mesh.resource_path, r)
 		no.free()
+
+
+## O corpo vestido (Roupa): quem tem a mesma malha divide o arquivo.
+func _roupas() -> void:
+	var feitas := {}  # malha pronta -> arquivo
+	for pasta: String in ["res://assets/personagens/", "res://assets/modelos/personagens/"]:
+		for f in DirAccess.get_files_at(pasta):
+			if not f.ends_with(".glb"):
+				continue
+			var no: Node3D = (load(pasta + f) as PackedScene).instantiate()
+			for nome: String in ["head-mesh", "body-mesh"]:
+				var mi := no.find_child(nome, true, false) as MeshInstance3D
+				if mi == null or mi.mesh == null:
+					continue
+				for s in mi.mesh.get_surface_count():
+					var mat := mi.mesh.surface_get_material(s) as StandardMaterial3D
+					if mat != null and mat.albedo_texture != null and mat.albedo_texture.get_width() == 512:
+						_indice["paleta|" + mat.albedo_texture.resource_path] = str(hash(mat.albedo_texture.get_image().get_data()))
+			var corpo := no.find_child("body-mesh", true, false) as MeshInstance3D
+			var m := corpo.mesh.surface_get_material(0) as StandardMaterial3D if corpo != null and corpo.mesh != null else null
+			if m != null and m.albedo_texture != null and corpo.skin != null and corpo.mesh.resource_path.contains("::"):
+				var chave := "roupa|" + corpo.mesh.resource_path
+				var pronta := Roupa.malha(corpo.mesh, m.albedo_texture)
+				if feitas.has(pronta):
+					_indice[chave] = feitas[pronta]
+				else:
+					pronta.surface_set_material(0, null)
+					_gravar(chave, pronta)
+					feitas[pronta] = _indice[chave]
+			no.free()
 
 
 func _quiosque() -> void:

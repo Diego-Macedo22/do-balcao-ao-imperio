@@ -172,8 +172,9 @@ static func _malha(funcao: String, skin: Skin, sk: Skeleton3D, cor_pano := Color
 	dados[Mesh.ARRAY_INDEX] = ind
 	dados[Mesh.ARRAY_BONES] = ossos
 	dados[Mesh.ARRAY_WEIGHTS] = pesos
+	Roupa.completar(dados, [[0, Roupa.ALGODAO, true]])
 	var malha := ArrayMesh.new()
-	malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados, [], Visuais._lods_mesclados(pecas, ind))
+	malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados, [], Visuais._lods_mesclados(pecas, ind), Roupa.FORMATO)
 	malha.surface_set_material(0, _pano())
 	_malhas[chave] = malha
 	return malha
@@ -233,6 +234,8 @@ static func costurar(corpo: Node3D) -> void:
 		(j[0] as Node).free()
 
 
+const DE_PANO := ["bone", "lenco", "gravata_esq", "gravata_dir"]
+
 static func _com_enfeites(pano: Mesh, juntas: Array) -> ArrayMesh:
 	var dados := pano.surface_get_arrays(0)
 	var pos: PackedVector3Array = dados[Mesh.ARRAY_VERTEX]
@@ -241,6 +244,7 @@ static func _com_enfeites(pano: Mesh, juntas: Array) -> ArrayMesh:
 	var ind: PackedInt32Array = dados[Mesh.ARRAY_INDEX]
 	var ossos: PackedInt32Array = dados[Mesh.ARRAY_BONES]
 	var pesos: PackedFloat32Array = dados[Mesh.ARRAY_WEIGHTS]
+	var partes := [[0, Roupa.ALGODAO, true]]
 	var pecas := [{"vtx": 0, "idx": 0, "n_idx": ind.size(), "lods": Visuais._lods_da_peca(pano, 0, Vector3.ONE)}]
 	for j in juntas:
 		var mesh := (j[0] as MeshInstance3D).mesh
@@ -248,6 +252,7 @@ static func _com_enfeites(pano: Mesh, juntas: Array) -> ArrayMesh:
 		var xf: Transform3D = j[1]
 		var de_normal := xf.basis.inverse().transposed()
 		var base := pos.size()
+		partes.append([base, Roupa.ALGODAO if str((j[0] as Node).name) in DE_PANO else Roupa.LISO, false])
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 		var i0 := ind.size()
@@ -274,7 +279,8 @@ static func _com_enfeites(pano: Mesh, juntas: Array) -> ArrayMesh:
 	dados[Mesh.ARRAY_INDEX] = ind
 	dados[Mesh.ARRAY_BONES] = ossos
 	dados[Mesh.ARRAY_WEIGHTS] = pesos
+	Roupa.completar(dados, partes)
 	var r := ArrayMesh.new()
-	r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados, [], Visuais._lods_mesclados(pecas, ind))
+	r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dados, [], Visuais._lods_mesclados(pecas, ind), Roupa.FORMATO)
 	r.surface_set_material(0, _pano())
 	return r

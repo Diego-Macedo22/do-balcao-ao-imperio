@@ -64,6 +64,7 @@ static func pintar(corpo: Node3D, id: String, ap: Dictionary) -> void:
 			var m := mi.mesh.surface_get_material(s) as StandardMaterial3D
 			if m != null and m.albedo_texture != null and m.albedo_texture.get_width() == 512:
 				mi.set_surface_override_material(s, _material(id, malha, ap, m))
+	Roupa.vestir(corpo)
 
 
 static func _material(id: String, malha: String, ap: Dictionary, base: StandardMaterial3D) -> StandardMaterial3D:

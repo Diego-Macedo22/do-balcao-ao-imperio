@@ -160,6 +160,7 @@ func modelo(categoria: String, id: String, ramo: String, tamanho: Vector3, opcoe
 				# Blender exporta a frente em +Z; no Godot "pra frente" é -Z (look_at, atan2 dos clientes).
 				no.rotation.y = PI
 				no.scale = Vector3.ONE * ESCALA_PERSONAGEM
+				Roupa.vestir(no)
 				animar(no, "parado")
 			if categoria == "produto" or id in SEM_SOMBRA:
 				for g in no.find_children("*", "GeometryInstance3D", true, false):
@@ -911,6 +912,7 @@ func animar(modelo: Node, nome: String, depois: String = "") -> bool:
 			if ap.current_animation == candidato and ap.is_playing():
 				return true
 			ap.play(candidato, 0.15)
+			Roupa.mexer(modelo, nome)
 			if depois != "" and not nome in ANIMACOES_EM_LOOP:
 				var proxima: String = depois
 				ap.animation_finished.connect(func(_n):

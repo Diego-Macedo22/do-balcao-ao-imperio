@@ -316,3 +316,4 @@ static func tingir(corpo: Node3D, id: String) -> void:
 				novo.albedo_texture = ImageTexture.create_from_image(img)
 				_tintas[id] = novo
 			mi.set_surface_override_material(s, _tintas[id])
+	Roupa.vestir(corpo)

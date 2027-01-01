@@ -5,7 +5,8 @@ extends RefCounted
 ## responder: eram 2.678 só pra abrir o quiosque, mais alguns a cada freguês que entrava (o rosto).
 ## - Só vale no jogo exportado: aqui no projeto os modelos mudam e a conta é refeita sempre (pra testar: `-- assados`).
 ## - O que não estiver assado segue o caminho de antes, sem ninguém notar.
-## - Chaves: o caminho do .glb; "<glb>#cidade" (malha da cidade com os níveis de detalhe); "cara|<malha>" (rostos).
+## - Chaves: o caminho do .glb; "<glb>#cidade" (malha da cidade com os níveis de detalhe); "cara|<malha>" (rostos);
+##   "roupa|<malha>" (corpo vestido, ver Roupa) e "paleta|<textura>".
 
 const PASTA := "res://assets/assados/"
 const INDICE := "res://data/assados.json"
@@ -25,6 +26,12 @@ static func arquivo(chave: String) -> String:
 			_indice = d if d is Dictionary else {}
 	var nome := str(_indice.get(chave, ""))
 	return PASTA + nome if nome != "" else ""
+
+
+## Um texto do índice que não é arquivo (ex.: "paleta|<textura>" -> a impressão dela). null = não tem.
+static func dado(chave: String) -> Variant:
+	arquivo("")
+	return _indice.get(chave) if ligado else null
 
 
 static func ler(chave: String) -> Resource:
