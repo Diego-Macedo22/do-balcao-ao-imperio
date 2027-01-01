@@ -1,0 +1,14 @@
+{
+"zuleica": {"modelo": "cliente_normal_4", "temas": ["chamativo", "festa"], "cores": ["vermelho", "amarelo"], "e": ["joia"], "foge": ["minimal"]},
+"otavio": {"modelo": "cliente_normal_9", "temas": ["minimal", "classico"], "cores": ["preto", "branco", "cinza"], "foge": ["chamativo", "fofo"]},
+"bibi": {"modelo": "cliente_normal_23", "temas": ["fofo", "romantico"], "cores": ["rosa", "branco"], "e": ["laco"], "foge": ["punk"]},
+"kaue": {"modelo": "cliente_normal_22", "temas": ["rua", "musica", "jovem"], "cores": ["preto", "verde"], "e": ["bone", "tenis"], "foge": ["formal"]},
+"dalva": {"modelo": "cliente_normal_19", "temas": ["conforto", "classico"], "cores": ["bege", "verde", "azul"], "e": ["la"], "foge": ["rua"]},
+"ravi": {"modelo": "cliente_normal_18", "temas": ["boemio", "artistico", "natureza"], "cores": ["laranja", "marrom", "bege"], "e": ["colar", "flores"], "foge": ["formal"]},
+"helo": {"modelo": "cliente_normal_26", "temas": ["elegante", "trabalho"], "cores": ["azul", "preto"], "e": ["blazer", "relogio", "salto"], "foge": ["praia"]},
+"tonho": {"modelo": "cliente_normal_27", "temas": ["campo", "casual"], "cores": ["vermelho", "azul", "marrom"], "e": ["xadrez", "jeans", "chapeu"], "foge": ["noite"]},
+"nanda": {"modelo": "cliente_normal", "temas": ["esportivo", "conforto"], "cores": ["laranja", "azul"], "e": ["tenis", "treino"], "foge": ["formal"]},
+"priscila": {"modelo": "cliente_normal_5", "temas": ["retro", "danca"], "cores": ["vermelho", "amarelo", "azul"], "e": ["bolinhas", "volumosa", "lenco"], "foge": ["esportivo"]},
+"igor": {"modelo": "cliente_normal_15", "temas": ["gotico", "musica", "misterio"], "cores": ["preto", "roxo"], "e": ["coturno", "couro"], "foge": ["fofo", "praia"]},
+"marilu": {"modelo": "cliente_normal_3", "temas": ["praia", "calor", "romantico"], "cores": ["amarelo", "verde", "branco"], "e": ["flores", "sandalia"], "foge": ["frio"]}
+}
