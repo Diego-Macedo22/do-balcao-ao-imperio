@@ -374,6 +374,11 @@ for k, v in {
 }.items():
     t(k, *v)
 
+# A costura, a joalheria e os encontros geek moram em oficios.py (serviços e estações; os textos deles saem de lá).
+import oficios  # noqa: E402
+
+oficios.juntar(E, sv)
+
 # --- Escrever --------------------------------------------------------------------------------------------------------------------------
 
 

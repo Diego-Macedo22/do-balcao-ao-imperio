@@ -14,7 +14,7 @@ const JEITOS := {
 	"tranquilo": {"minimo": 0.50, "pede": 0.92, "gosta": ["casa", "cuidado"], "detesta": [], "calma": 5},
 	"desconfiado": {"minimo": 0.54, "pede": 0.98, "gosta": ["casa", "pesquisa"], "detesta": ["agora"], "calma": 3},
 	"colecionador": {"minimo": 0.62, "pede": 1.08, "gosta": ["cuidado", "pesquisa"], "detesta": ["casa"], "calma": 4}}
-const ARGUMENTOS := ["defeito", "pesquisa", "cuidado", "agora", "casa"]
+const ARGUMENTOS := ["falso", "defeito", "pesquisa", "cuidado", "agora", "casa"]
 const SABE := ["esperto", "colecionador"]  # estes conhecem o que têm na mão
 const RARO := 1.45
 const CONHECE := {"perfeito": 1.0, "bom": 0.6, "torto": 0.2}
@@ -29,6 +29,8 @@ var clima := 0.5  # 0 azedo, 1 amigo
 var conhece := 0.6
 var raro := false
 var sabe_raro := false
+var falso := false  # a peça não é o que ele diz
+var desconfia := false  # quem compra acha que não é (certo ou errado)
 var argumentos := 0  # defeitos achados que ainda não foram mostrados
 var usados: Array = []
 var ultima := false  # a última palavra dele: agora é pegar ou largar
@@ -70,6 +72,7 @@ func acabou() -> bool:
 func disponiveis() -> Array:
 	return ARGUMENTOS.filter(func(a):
 		match a:
+			"falso": return desconfia and not usados.has(a)
 			"defeito": return argumentos > 0
 			"pesquisa": return not usados.has(a) and conhece >= 0.5
 			"casa": return not usados.has(a) and Jogo.reputacao >= 3.5
@@ -92,6 +95,8 @@ func argumentar(qual: String) -> String:
 			clima = maxf(clima - 0.12, 0.0)
 		return "cola"
 	usados.append(qual)
+	if qual == "falso":
+		return _desmascarar()
 	var j: Dictionary = JEITOS[jeito]
 	if (j["detesta"] as Array).has(qual):
 		clima = maxf(clima - 0.25, 0.0)
@@ -104,6 +109,23 @@ func argumentar(qual: String) -> String:
 		clima = minf(clima + 0.18, 1.0)
 		return "cola"
 	return "nada"
+
+
+## "Isto não é ouro." Se for verdade, o preço desaba (ou ele recolhe a peça e some); se não for, ele se ofende com razão.
+func _desmascarar() -> String:
+	if not falso:
+		clima = maxf(clima - 0.35, 0.0)
+		paciencia = maxi(paciencia - 1, 1)
+		minimo = minf(minimo * 1.06, pede)
+		return "azeda"
+	if jeito == "esperto" and _rng.randf() < 0.5:  # esse sabia
+		foi_embora = true
+		estado = "embora"
+		return "nada"
+	pede = maxf(snappedf(vale * 0.9, 1.0), 2.0)
+	minimo = vale * 0.5
+	argumentos = 0
+	return "cola"
 
 
 func _baixar(p: float, m: float) -> void:

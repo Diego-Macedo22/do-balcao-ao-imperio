@@ -204,6 +204,17 @@ func _jogada(m: MiniOficina) -> void:
 					await q()
 			botao(false)
 			await q(2)
+		"seguir":  # o dedo vai onde o minijogo disser, quadro a quadro: [ponto, apertado?]
+			while vivo():
+				var x: Array = j[1].call()
+				if x.is_empty():
+					break
+				_mover_ja(na_tela(x[0]))
+				if bool(x[1]) != _apertado:
+					botao(not _apertado)
+				await q()
+			if _apertado:
+				botao(false)
 		"opcao":
 			await escolher(int(j[1]))
 			await espera(0.15)

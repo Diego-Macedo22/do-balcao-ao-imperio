@@ -77,6 +77,8 @@ func _lista() -> void:
 			{"setor": Dados.t("setor_" + str(v["setor"])), "n": VitrineTema.faltam(), "p": roundi((VitrineTema.puxa(str(v["setor"])) - 1.0) * 100.0)}), 20, Tema.DESTAQUE))
 		enc = [{"id": VitrineTema.SERVICO, "feito": not v.is_empty() and not Jogo.demo}]
 	_agenda(rol)
+	if minha == "est_joias":
+		Joias.caderno(rol)
 	var dia := EventosRamo.hoje()
 	if not dia.is_empty() and str(dia["estacao"]) == minha:
 		AppKit.cartao(rol, Color("#FFF1C9")).add_child(AppKit.paragrafo("🎉 " + Dados.t("of_evento_paga", {"nome": Dados.t("ev_" + str(dia["id"])), "p": roundi((float(dia["mult"]) - 1.0) * 100.0)}), 20, Tema.DESTAQUE))
@@ -96,7 +98,7 @@ func _lista() -> void:
 	if Servicos.da_estacao(minha).any(PedidoEstilo.eh):
 		_estante(rol, PedidoEstilo.tipo(Servicos.da_estacao(minha).filter(PedidoEstilo.eh)[0]))
 	for u: Dictionary in Servicos.usados():
-		if u["novo"] or minha != _onde_restaura():
+		if u["novo"] or minha != str(u.get("onde", _onde_restaura())):
 			continue
 		var c := AppKit.cartao(rol, Color("#E7F0E2"))
 		var h := AppKit.linha(c, 12)
@@ -266,7 +268,8 @@ func _recado_do_cliente() -> void:
 
 func _restaurar(u: Dictionary) -> void:
 	_usado = u
-	trabalho = {"id": "", "passos": [["esfregar", {"n": 7, "ferramenta": "pano", "cor": "#6B5A48", "base": str(u.get("modelo", "caixa_presente"))}]], "notas": [], "i": 0, "dif": 0.4}
+	trabalho = {"id": "", "passos": [["esfregar", {"n": 7, "ferramenta": "pano", "cor": "#6B5A48", "base": "joia_" + str(u["joia"]["tipo"]) if u.has("joia") else str(u.get("modelo", "caixa_presente")), "txt": "polir" if u.has("joia") else "",
+		"cores": [Joias.MATERIAIS[u["joia"]["material"]]["cor"], Joias.PEDRAS.get(u["joia"]["pedra"], {}).get("cor", "#FFFFFF")] if u.has("joia") else ["#E8E2D6", "#3A3D45"]}]], "notas": [], "i": 0, "dif": 0.4}
 	_jogar()
 
 
@@ -339,9 +342,9 @@ func _passou(nota: String) -> void:
 
 func _process(_delta: float) -> void:
 	var ops: Array = palco.mini.opcoes() if palco != null and is_instance_valid(palco) and is_instance_valid(palco.mini) and palco.mini is MiniOficina else []
-	if ops.size() == _n_op:
+	if ops.hash() == _n_op:
 		return
-	_n_op = ops.size()
+	_n_op = ops.hash()
 	Forma.remover_filhos(_barra)
 	for i in ops.size():
 		var b := Tema.botao(str(ops[i][0]), func(): palco.mini.escolher(i), Vector2(190, 68))
@@ -411,6 +414,9 @@ func _resultado(n: String, paga: float) -> void:
 		_ficha_do_estilo(c, trabalho["estilo"])
 	for i in (0 if trabalho.has("cabelo") or trabalho.has("unhas") or trabalho.has("estilo") else trabalho["passos"].size()):
 		AppKit.par(c, Dados.t("mini_of_" + str(trabalho["passos"][i][0])), Dados.t("mira_" + str(trabalho["notas"][i])), Tema.TEXTO, 19)
+	if _joia().has("joia"):  # quem só avaliou descobre no recibo o que a peça era
+		var j: Dictionary = _joia()["joia"]
+		AppKit.par(c, Dados.t("jo_era"), Joias.descreve(j["tipo"], j["material"], j["pedra"]) + " · R$ " + Dados.reais(Joias.valor(j)), Tema.DESTAQUE, 19)
 	AppKit.par(c, Dados.t("of_recebeu"), "R$ " + Dados.reais(paga), AppKit.VERDE, 24)
 	AppKit.par(c, Dados.t("of_sua_pratica"), _estrelas(Servicos.estrelas(id)), Tema.DESTAQUE, 22)
 	var h := AppKit.linha(conteudo, 12)
@@ -480,6 +486,9 @@ func _estado_do_usado() -> Array:
 
 
 func _negociar() -> void:
+	if _joia().has("joia"):
+		BalcaoCompra.abrir(self, Joias.pechincha(_joia(), Servicos.nota(trabalho), loja._rng))
+		return
 	var s := Servicos.servico(trabalho["id"])
 	var est := _estado_do_usado()
 	# um em cada tantos é uma peça rara, e nem todo dono sabe disso
@@ -487,8 +496,16 @@ func _negociar() -> void:
 	BalcaoCompra.abrir(self, PechinchaUsado.nova(float(s.get("vale", 100)), est[0], est[1], loja._rng, PechinchaUsado.CONHECE[Servicos.nota(trabalho)], raro))
 
 
+## O passo da joalheria deste trabalho ({} = não é joia).
+func _joia() -> Dictionary:
+	return trabalho["passos"][0][1] if not (trabalho.get("passos", []) as Array).is_empty() and trabalho["passos"][0][0] == "avaliar" else {}
+
+
 ## O que o exame mostrou, no cartão azul da pechincha.
 func _por_laudo(a: Control) -> void:
+	if _joia().has("joia"):
+		Joias.por_laudo(a, _joia())
+		return
 	for i in trabalho["passos"].size():
 		AppKit.par(a, Dados.t("mini_of_" + str(trabalho["passos"][i][0])), _laudo(trabalho["passos"][i]), Tema.TEXTO, 17)
 	# quem examinou bem sabe quanto vale; quem passou batido vê uma faixa larga
@@ -526,7 +543,10 @@ func _oferecer() -> void:
 func _fim_negocio(comprou: bool) -> void:
 	if comprou:
 		Jogo.gastar(_oferta)
-		Servicos.guardar_usado("sv_%s_item" % trabalho["id"], _neg.vale)
+		if _joia().has("joia"):
+			Joias.guardar(_joia(), _oferta)
+		else:
+			Servicos.guardar_usado("sv_%s_item" % trabalho["id"], _neg.vale)
 		Servicos.terminar(trabalho)
 		Visuais.tocar("caixa_registradora", -4.0)
 	else:

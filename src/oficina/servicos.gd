@@ -193,6 +193,13 @@ static func mini(passo: String) -> MiniOficina:
 		"sequencia": return MiniSequencia.new()
 		"posicionar": return MiniPosicionar.new()
 		"vitrine": return MiniPalco.new()
+		"corte": return MiniCorte.new()
+		"maquina": return MiniMaquina.new()
+		"botao": return MiniBotao.new()
+		"ziper": return MiniZiper.new()
+		"rasgo": return MiniRemendo.new()
+		"ajuste": return MiniAjuste.new()
+		"avaliar": return MiniAvaliarJoia.new()
 	push_error("Servicos: passo desconhecido " + passo)
 	return null
 

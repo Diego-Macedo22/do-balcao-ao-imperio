@@ -100,6 +100,9 @@ static func argumentar(t: TelaOficina, id: String) -> void:
 	t._conversa.append(["eu", Dados.t("pz_digo_%s_%d" % [id, 1 + rng.randi() % 2])])
 	t._conversa.append(["ele", Dados.t("pz_%s_%s" % [id, r], {"v": Dados.reais(t._neg.pede)}) if id != "defeito" else fala("viu", t._neg, rng)])
 	t._oferta = minf(t._oferta, t._neg.pede)
+	if t._neg.foi_embora:  # recolheu a peça e foi
+		t._fim_negocio(false)
+		return
 	Visuais.tocar("resmungo_bravo" if r == "azeda" else ("encaixe_bom" if r == "cola" else "resmungo_medio"), -8.0)
 	desenhar(t)
 
