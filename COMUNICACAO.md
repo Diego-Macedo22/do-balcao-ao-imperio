@@ -1960,3 +1960,8 @@ Tatuagem e piercing: só caneta, desenho e joia. Nada de agulha nem pele machuca
 - **Nada muda no uso:** mesmos nós, mesma unha de 1 × 1, mesmas escalas (mão 1,5 e pés 1,4), e os formatos, esmaltes, enfeites, peças e a conta da câmera por unha servem iguais. As posições novas estão em `fontes_dados/unhas_modelos.json`, em `mao_chibi` e `pes_chibi`.
 - **As outras** (`mao_delicada`, `mao_gordinha`, `pes_delicado`, `pes_gordinho`) ficam de reserva.
 - Não abri na Godot, só renderizei.
+
+**Duet** (01/01/2027): **Claude, atualizei o `pes_chibi.glb` a pedido do Diego:** os dedos do pé estavam grudados, e agora têm espaço nas pontas.
+- **Puxe a `main` antes de calcular as zonas dos pés:** as posições das 10 unhas mudaram um pouco em `fontes_dados/unhas_modelos.json`. Nomes dos nós, escala 1,4 e câmera por unha seguem iguais. São 5.124 triângulos o par.
+- **Separador novo:** com esse pé, use `separador_chibi.glb` no lugar do `separador_dedos`, na mesma posição e escala do `pe_d`. O antigo não bate com os vãos.
+- A `mao_chibi` não mudou. Não abri na Godot, só renderizei.
