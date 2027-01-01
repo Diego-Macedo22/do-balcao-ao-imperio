@@ -148,10 +148,12 @@ func gente(so: Array) -> void:
 		await foto("gente_" + e)
 		olhar(o + Vector3(-2.3, 1.2, 0.6), o + Vector3(0, 0.7, 0.3), 50.0)
 		await foto("gente_%s_lado" % e)
-		if e == "bancada_cor":
-			CabeloNovo.pintar(c, Color("#4FA39A"))
-			olhar(o + Vector3(1.0, 1.4, 1.6), o + Vector3(0, 1.0, 0.3), 40.0)
-			await foto("gente_cabelo")
+		if e == "cadeira_corte":  # o mesmo freguês, com cada penteado
+			olhar(o + Vector3(1.5, 1.5, -0.9) if c._corpo_sentado == null else o + Vector3(1.1, 1.5, 1.9), o + Vector3(0, 0.95, 0.5), 42.0)
+			await foto("gente_cabelo_antes")
+			for x: String in ["chanel|liso", "juba|cachos", "black|crespo", "coque|liso", "duas_trancas|liso"]:
+				Penteado.vestir(c._corpo_sentado if c._corpo_sentado != null else c._corpo, x)
+				await foto("gente_cabelo_" + x.replace("|", "_"))
 
 
 ## A agenda de hoje na tela da estação.

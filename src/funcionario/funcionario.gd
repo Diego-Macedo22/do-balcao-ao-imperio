@@ -113,7 +113,9 @@ static func montar_corpo(d: Dictionary) -> Node3D:
 			_vestir_bone(corpo, hash(str(d.get("id", d.get("nome", "")))))
 			if Jogo.CORPO_DE.has(str(d["funcao"])):
 				Avental.vestir_cargo(corpo, str(d["funcao"]))
-	if str(d["funcao"]) == "cozinheiro":
+	if Jogo.ramo == "salao":  # no salão o que se mostra é o cabelo
+		Acessorios.por_chapeu(corpo, "")
+	elif str(d["funcao"]) == "cozinheiro":
 		Acessorios.por_chapeu(corpo, "chef")  # o mesmo do vestiário, no lugar dos dois cilindros que vinham no modelo
 	if str(d["funcao"]) in ["cozinheiro", "garcom"]:
 		_colorir_pescoco(corpo, hash(str(d.get("id", d.get("nome", "")))))

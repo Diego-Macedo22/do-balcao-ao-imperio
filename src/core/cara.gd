@@ -42,6 +42,22 @@ static func fechar_olhos(modelo: Node3D, fechados: bool) -> void:
 	_mostrar(cabeca, _humor(cabeca), fechados)
 
 
+## A cabeça de cara normal, mesmo que agora ele esteja piscando ou zangado.
+static func malha_normal(cabeca: MeshInstance3D) -> Mesh:
+	return cabeca.get_meta("malha_normal", cabeca.mesh)
+
+
+## O salão trocou a cabeça (penteado, tinta): ela vira a normal, e a expressão de agora é refeita em cima dela. Os vértices do rosto
+## têm que continuar na mesma ordem.
+static func trocar_cabeca(cabeca: MeshInstance3D, nova: Mesh) -> void:
+	var velha := malha_normal(cabeca)
+	if velha != nova:
+		_lidas[nova] = ler(velha, cabeca.get_active_material(0))
+	cabeca.set_meta("malha_normal", nova)
+	cabeca.mesh = nova
+	_mostrar(cabeca, _humor(cabeca), null)
+
+
 static func _humor(cabeca: MeshInstance3D) -> String:
 	return str(cabeca.get_meta("humor", "normal")) if cabeca != null else "normal"
 
@@ -225,6 +241,9 @@ static func _montar(malha: Mesh, material: Material, humor: String, fechados: bo
 	var nova := ArrayMesh.new()
 	nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, _flags(malha))
 	nova.surface_set_material(0, material)
+	for s in range(1, malha.get_surface_count()):  # o cabelo do salão vem numa superfície só dele
+		nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, malha.surface_get_arrays(s), [], {}, malha.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+		nova.surface_set_material(s, malha.surface_get_material(s))
 	return nova
 
 

@@ -3,6 +3,7 @@
 Aqui o coração é o serviço: cada estação (cadeira, lavatório, maca...) abre os dela, em data/servicos/salao.json; a prateleira ajuda.
 Tatuagem, piercing e estética são de brincadeira: desenho num braço de boneco e joia que gruda por ímã num molde. Marcas inventadas."""
 import json
+import salao_cabelo
 import salao_servicos
 from ramo_varejo import RAIZ, Ramo, espalhar, grade
 
@@ -168,7 +169,8 @@ def servico(id_, estacao_, precisa, paga, passos, item, nome, desc, fala, quem="
     R.texto(f"sv_{id_}_fala", fala)
 
 
-salao_servicos.montar(R, servico, CABELOS)
+salao_cabelo.montar(R, servico)
+salao_servicos.montar(R, servico)
 
 # --- plantas ---------------------------------------------------------------------------------------
 P0 = (3.0, [

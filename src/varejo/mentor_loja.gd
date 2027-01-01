@@ -33,7 +33,7 @@ static func da_foto(p_ramo: String) -> Node3D:
 	var c := corpo(p_ramo)
 	c.rotation.y += PI + 0.5
 	r.add_child(c)
-	r.set_meta("enquadra", AABB(Vector3(-0.32, 0.64, -0.2), Vector3(0.64, 0.7, 0.4)))
+	r.set_meta("enquadra", AABB(Vector3(-0.38, 0.66, -0.2), Vector3(0.76, 0.84, 0.4)))
 	return r
 
 

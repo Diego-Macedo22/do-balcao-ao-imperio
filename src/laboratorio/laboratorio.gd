@@ -12,7 +12,7 @@ extends RefCounted
 ## [[texto, ícone, Callable]]. Se quer que a tela feche ao tocar: "fecha": true. "se": false esconde (ramo errado).
 
 const SAVE := "user://laboratorio.json"
-const CATEGORIAS := [["personagem", "chapeu_chef", "#E07A5F"], ["economia", "moeda", "#3E8A5E"], ["progressao", "estrela", "#D9A021"], ["construcao", "grupo_obra", "#8A5A34"],
+const CATEGORIAS := [["personagem", "ramo_roupas", "#E07A5F"], ["economia", "moeda", "#3E8A5E"], ["progressao", "estrela", "#D9A021"], ["construcao", "grupo_obra", "#8A5A34"],
 	["negocios", "app_vendas", "#2F7FD6"], ["npcs", "conquista_freguesia", "#7B4BB7"], ["eventos", "alerta", "#C0392B"], ["minigames", "acao_mexer", "#0E9AA7"], ["mundo", "icone_mapa", "#4E8F3A"]]
 
 static var save := SAVE  # os testes trocam

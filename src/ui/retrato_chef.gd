@@ -69,6 +69,8 @@ func mostrar(id_chapeu: String) -> void:
 	if id_chapeu == "":
 		return
 	_chapeu_no = RetratoChef.chapeu(id_chapeu)
+	if _chapeu_no == null:
+		return
 	var esq := _corpo.find_children("*", "Skeleton3D", true, false)
 	if not esq.is_empty() and (esq[0] as Skeleton3D).find_bone("head") >= 0:
 		var osso := BoneAttachment3D.new()
@@ -88,14 +90,17 @@ static func escala_do_chapeu(c: Node3D) -> float:
 	return float(c.get_meta("escala", 1.15 if c.has_meta("modelo") else 1.4))
 
 
-## Chapéu feito no código até o Duet mandar os modelos (bone, chef, dourado).
+## Chapéu feito no código até o Duet mandar os modelos (bone, chef, dourado). null = cabeça descoberta: "", "sem" ou um id que
+## não existe (o de chef é só pra quem pede "chef").
 static func chapeu(id: String) -> Node3D:
 	var do_guarda_roupa := GuardaRoupa.chapeu(id)
 	if do_guarda_roupa != null:
 		return do_guarda_roupa
+	var modelo := Visuais.caminho("produto", "chapeu_" + id, "uniforme")
+	if not id in ["bone", "chef", "dourado"] and not ResourceLoader.exists(modelo):
+		return null
 	var raiz := Node3D.new()
 	raiz.name = "Chapeu"
-	var modelo := Visuais.caminho("produto", "chapeu_" + id, "uniforme")
 	if ResourceLoader.exists(modelo):
 		var no := Visuais.modelo("produto", "chapeu_" + id, "uniforme", Vector3(0.3, 0.3, 0.3))
 		# o dourado é metálico: sem reflexo (celular, gl_compatibility) metal fica preto. Brilho vem do specular.

@@ -7,6 +7,7 @@ var bancada: BancadaServico
 var cliente: ClienteServico
 var trabalho: Dictionary = {}
 var palco: PalcoMini
+var cabelo: PalcoCabelo  # o passo "cabelo" tem palco próprio: o freguês na cadeira
 var _ui: Dictionary = {}
 var _camera: Camera3D
 var _barra: HFlowContainer
@@ -177,6 +178,10 @@ func _recado_do_cliente() -> void:
 	c.add_child(AppKit.paragrafo(Dados.t("sv_%s_desc" % id), 18, Tema.fraco(0.85)))
 	if not cliente.quer_vender():
 		c.add_child(AppKit.rot("%s   R$ %s" % [_estrelas(Servicos.estrelas(id)), Dados.reais(Servicos.valor(id))], 20, AppKit.VERDE))
+	if not cliente.cabelo.is_empty():
+		c.add_child(AppKit.rot("⏱ " + Dados.t("cab_tempo", {"n": PedidoCabelo.minutos(cliente.cabelo)}), 18, Tema.fraco(0.8)))
+		if not cliente.cabelo["livre"]:
+			lh.add_child(RetratoCabelo.criar(str(cliente.cabelo["modelo"]), cliente.cabelo["alvo"], Vector2(170, 170)))
 	var h := AppKit.linha(conteudo, 12)
 	AppKit.botao(h, Dados.t("of_aceitar"), func():
 		trabalho = Servicos.criar(id)
@@ -210,6 +215,15 @@ func _seguir() -> void:
 		_acabou()
 		return
 	var p: Array = trabalho["passos"][i]
+	if p[0] == "cabelo":
+		var pedido: Dictionary = cliente.cabelo if cliente != null and is_instance_valid(cliente) and not cliente.cabelo.is_empty() else trabalho.get("cabelo", {})
+		if pedido.is_empty():
+			pedido = PedidoCabelo.avulso(trabalho["id"])
+		trabalho["cabelo"] = pedido
+		cabelo = PalcoCabelo.new()
+		cabelo.iniciar(self, bancada, pedido, _camera if is_instance_valid(_camera) else null, cliente)
+		cabelo.acabou.connect(_passou)
+		return
 	var m := Servicos.mini(p[0])
 	m.passo = "of_" + p[0]
 	m.cfg = p[1]
@@ -251,6 +265,9 @@ func _tirar_palco() -> void:
 	if palco != null and is_instance_valid(palco):
 		palco.sair()
 	palco = null
+	if cabelo != null and is_instance_valid(cabelo):
+		cabelo.sair()
+	cabelo = null
 
 
 func _acabou() -> void:
@@ -271,7 +288,7 @@ func _acabou() -> void:
 		VitrineTema.montar(str(cv["setor"]), cv["itens"], n)
 		Eventos.avisar(Dados.t("vit_pronta", {"setor": Dados.t("setor_" + str(cv["setor"])), "n": VitrineTema.DURA[n]}), "bom")
 	if cliente != null and is_instance_valid(cliente):
-		cliente.servico_pronto(n, paga)
+		cliente.servico_pronto(n, paga, float((trabalho.get("cabelo", {}) as Dictionary).get("satisfacao", -1.0)))
 		cliente = null
 	else:
 		Jogo.receber(paga)
@@ -288,13 +305,36 @@ func _resultado(n: String, paga: float) -> void:
 	var id := str(trabalho["id"])
 	var c := AppKit.cartao(conteudo)
 	c.add_child(AppKit.rot(Servicos.nome(id), 24, Tema.DESTAQUE))
-	for i in trabalho["passos"].size():
+	if trabalho.has("cabelo"):
+		_antes_e_depois(c, trabalho["cabelo"])
+	for i in (0 if trabalho.has("cabelo") else trabalho["passos"].size()):
 		AppKit.par(c, Dados.t("mini_of_" + str(trabalho["passos"][i][0])), Dados.t("mira_" + str(trabalho["notas"][i])), Tema.TEXTO, 19)
 	AppKit.par(c, Dados.t("of_recebeu"), "R$ " + Dados.reais(paga), AppKit.VERDE, 24)
 	AppKit.par(c, Dados.t("of_sua_pratica"), _estrelas(Servicos.estrelas(id)), Tema.DESTAQUE, 22)
 	var h := AppKit.linha(conteudo, 12)
 	AppKit.botao(h, Dados.t("of_outra"), _lista, Tema.CREME, Vector2(300, 66), 22).name = "Outra"
 	AppKit.botao(h, Dados.t("fechar"), fechar, Tema.SUCESSO, Vector2(300, 66), 22).name = "Pronto"
+
+
+## O cabelo que entrou, o que saiu e o que o freguês achou de cada coisa que pediu.
+func _antes_e_depois(c: Control, p: Dictionary) -> void:
+	var h := AppKit.linha(c, 18)
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	for par: Array in [["cab_antes", p["inicio"]], ["cab_depois", p["final"]]]:
+		var v := AppKit.coluna(h, 0)
+		var r := RetratoCabelo.criar(str(p["modelo"]), par[1], Vector2(210, 200), par[0] == "cab_depois")
+		v.add_child(r)
+		var l := AppKit.rot(Dados.t(par[0]), 19, Tema.DESTAQUE)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+	var v := AppKit.coluna(h, 4)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(AppKit.rot("%s %d%%" % [Dados.t("cab_satisfacao"), roundi(float(p["satisfacao"]) * 100.0)], 24, AppKit.VERDE))
+	for q: String in p["notas"]:
+		var x := float(p["notas"][q])
+		if q == "preso" and not PedidoCabelo.lista(p).has("preso"):
+			continue
+		v.add_child(AppKit.rot("%s %s" % ["✔" if x >= 0.86 else ("~" if x >= 0.55 else "✖"), Dados.t("cab_q_" + q)], 18, Tema.TEXTO if x >= 0.55 else Tema.ALERTA))
 
 
 # --- Negociar -------------------------------------------------------------------------------------

@@ -11,8 +11,8 @@ static func comandos(loja: Loja) -> Array:
 		{"id": "maos", "cat": "personagem", "icone": "mao_gesto", "nome": "lab_maos", "acao": func():
 			loja.jogador.esvaziar_mao()
 			loja.jogador.esvaziar_mao_caixas()},
-		{"id": "personagem", "cat": "personagem", "icone": "chapeu_chef", "nome": "lab_personagem", "opcoes": func(): return ["mina", "masculino"].map(func(p):
-			return [Dados.t("personagem_" + p), "chapeu_chef", func():
+		{"id": "personagem", "cat": "personagem", "icone": "ramo_roupas", "nome": "lab_personagem", "opcoes": func(): return ["mina", "masculino"].map(func(p):
+			return [Dados.t("personagem_" + p), "ramo_roupas", func():
 				Jogo.personagem = p
 				Laboratorio.recarregar(loja)])},
 		{"id": "chapeu", "cat": "personagem", "icone": "chapeu_coroa", "nome": "lab_chapeu", "opcoes": func(): return Dados.progressao.get("chapeus", []).map(func(c):

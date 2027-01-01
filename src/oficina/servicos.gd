@@ -74,6 +74,8 @@ static func estrelas(id: String) -> int:
 
 
 static func liberado(id: String) -> bool:
+	if servico(id).get("espera", false):  # pronto, mas fora de cartaz
+		return false
 	return Jogo.demo or feitos_no_ramo() >= int(servico(id).get("precisa", 0))
 
 
@@ -94,7 +96,7 @@ static func estacoes() -> Array:
 
 ## Os serviços que um móvel destrava (pra Obra contar o que a pessoa ganha comprando).
 static func da_estacao(peca: String, ramo := "") -> Array:
-	return do_ramo(ramo).keys().filter(func(id): return str(do_ramo(ramo)[id].get("estacao", "bancada_servico")) == peca)
+	return do_ramo(ramo).keys().filter(func(id): return str(do_ramo(ramo)[id].get("estacao", "bancada_servico")) == peca and not do_ramo(ramo)[id].get("espera", false))
 
 
 static func lista(quem: String) -> Array:
@@ -109,7 +111,7 @@ static func _unidade() -> String:
 ## As encomendas de hoje desta loja: [{id, feito}]. Troca todo dia; no Demo & Testes ficam todas à mão.
 static func encomendas() -> Array:
 	if Jogo.demo:
-		return do_ramo().keys().map(func(id): return {"id": id, "feito": false})
+		return do_ramo().keys().filter(liberado).map(func(id): return {"id": id, "feito": false})
 	var e: Dictionary = estado()["encomendas"]
 	var meu: Dictionary = e.get(_unidade(), {})
 	if int(meu.get("dia", -1)) != Jogo.dia or str(meu.get("ramo", "")) != Jogo.ramo:
@@ -127,14 +129,15 @@ static func encomendas() -> Array:
 	return meu["lista"]
 
 
+static var pedido := {}  # o PedidoCabelo do serviço que está terminando agora, pra quem ouve Eventos.servico_feito
+
+
 # --- Um trabalho ----------------------------------------------------------------------------------
 
 ## Sorteia os detalhes ("$defeito", "$cor"...) e devolve o trabalho pronto pra jogar.
 static func criar(id: String, dificuldade := -1.0) -> Dictionary:  # os passos já saem prontos: nada é sorteado no meio do serviço
 	var s := servico(id)
-	var sorte := {}
-	for k: String in s.get("sorteia", {}):
-		sorte[k] = (s["sorteia"][k] as Array).pick_random()
+	var sorte := sortear(id)
 	var dif := estrelas(id) / 4.0 if dificuldade < 0.0 else dificuldade
 	var passos: Array = []
 	for p: Array in s.get("passos", []):
@@ -142,6 +145,14 @@ static func criar(id: String, dificuldade := -1.0) -> Dictionary:  # os passos j
 		cfg["dif"] = dif
 		passos.append([str(p[0]), cfg])
 	return {"id": id, "passos": passos, "sorte": sorte, "notas": [], "i": 0, "dif": dif, "fala": 1 + randi() % 2}
+
+
+static func sortear(id: String) -> Dictionary:
+	var sorte := {}
+	var o: Dictionary = servico(id).get("sorteia", {})
+	for k: String in o:
+		sorte[k] = (o[k] as Array).pick_random()
+	return sorte
 
 
 static func _trocar(v: Variant, sorte: Dictionary) -> Variant:
@@ -159,10 +170,10 @@ static func _trocar(v: Variant, sorte: Dictionary) -> Variant:
 
 static func mini(passo: String) -> MiniOficina:
 	match passo:
-		"corte": return MiniCorte.new()
-		"lavar": return MiniLavar.new()
-		"modelar": return MiniModelar.new()
 		"joia": return MiniJoia.new()
+		"francesinha": return MiniFrancesinha.new()
+		"gel": return MiniGel.new()
+		"alongar": return MiniAlongar.new()
 		"encher": return MiniEncher.new()
 		"parafusos": return MiniParafusos.new()
 		"pecas": return MiniPecas.new()
@@ -206,7 +217,9 @@ static func terminar(t: Dictionary) -> float:
 	estado()["feitos"][id] = feitos(id) + 1
 	Jogo.contar("servicos")
 	Progressao.ganhar("servico", 1, "", float(servico(id).get("xp", 18)) * {"perfeito": 1.5, "bom": 1.1, "torto": 0.6}[n])
+	pedido = t.get("cabelo", {})
 	Eventos.servico_feito.emit(id, n)
+	pedido = {}
 	if estrelas(id) > antes:
 		Eventos.avisar(Dados.t("of_pratica", {"nome": nome(id), "n": estrelas(id)}), "bom")
 	return paga

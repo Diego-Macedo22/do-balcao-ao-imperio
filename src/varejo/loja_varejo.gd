@@ -17,7 +17,7 @@ func _ready() -> void:
 	(Negocio.atual() as NegocioVarejo).preparar_unidade()
 	Campeonato.atualizar()
 	if Jogo.ramo == "salao":
-		Eventos.servico_feito.connect(func(id: String, nota: String): CabeloNovo.ao_terminar(id, nota, self))
+		Eventos.servico_feito.connect(func(id: String, nota: String): CabeloNovo.ao_terminar(id, nota, self, Servicos.pedido))
 	super()
 
 

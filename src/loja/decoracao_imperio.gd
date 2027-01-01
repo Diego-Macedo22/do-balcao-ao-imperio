@@ -166,6 +166,8 @@ static func _estatua(raiz: Node3D) -> void:
 		_malha(raiz, b, Vector3(0, d[1], 0), d[2])
 	var sexo := "m" if Jogo.personagem == "masculino" else "f"
 	var corpo := Visuais.modelo("personagem", Jogo.modelo_funcionario("cozinheiro", sexo), "", Vector3(0.6, 1.6, 0.6), {"forma": "capsula", "cor": OURO})
+	if Negocio.atual().eh_varejo():  # fora da cozinha, sem o chapéu de cozinheiro que vem no corpo
+		Acessorios.por_chapeu(corpo, "")
 	corpo.rotation.y = 0.0  # de frente pro salão
 	corpo.position.y = 0.7
 	raiz.add_child(corpo)

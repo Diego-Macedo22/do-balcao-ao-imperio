@@ -34,31 +34,10 @@ def _pe():
     return r
 
 
-def montar(R, servico, CABELOS):
-    MECHAS = _zonas("boneco_cabeca", .56, [[x, z, .052, comp, c, .040, g] for x, z, comp, c, g in
-                    ((-.135, .000, .220, 0, -14), (-.090, .030, .240, 1, -8), (-.045, .045, .235, 2, -3), (.045, .045, .235, 0, 3), (.090, .030, .240, 1, 8), (.135, .000, .220, 2, 14))])
+def montar(R, servico):
     PELES = ["#F3C7A4", "#D9986C", "#A5694A", "#7A4A34"]
     ESMALTES = [["#C8433B", "#F2B33D", "#FFF3E6"], ["#7A2A3F", "#D9A441", "#A9D8C2"], ["#3D6E8C", "#E8896B", "#FFF3E6"], ["#4F9379", "#F2B33D", "#C8433B"], ["#8E5BA6", "#8FD3DE", "#FFF3E6"]]
-    CABELO = {"cabelo": CABELOS}
 
-    # --- penteadeira
-    servico("corte_cabelo", "cadeira_corte", 0, 42, [["corte", {"linha": "$linha", "cabelo": "$cabelo"}]], None,
-            ("Corte de cabelo", "Haircut", "Corte de pelo"), ("Apare até a linha pedida. Curto demais não volta.", "Trim to the line. Too short won't come back.", "Corta hasta la línea. De más no vuelve."),
-            ("Só as pontinhas. Pontinhas mesmo, tá?", "Just the tips. And I mean the tips.", "Solo las puntas. Las puntas de verdad, ¿sí?"), sorteia={**CABELO, "linha": ["reta", "curva", "bico", "diagonal"]})
-    servico("penteado", "cadeira_corte", 2, 48, [["modelar", {"jeito": "$jeito", "cabelo": "$cabelo"}]], None,
-            ("Escova e penteado", "Blow-dry and style", "Brushing y peinado"), ("Desça a escova no ritmo: nem correndo, nem parada.", "Slide the brush steadily: not rushing, not stopping.", "Baja el cepillo a ritmo: ni corriendo ni quieto."),
-            ("Tenho uma festa e o vento ganhou de mim.", "I've got a party and the wind beat me.", "Tengo una fiesta y el viento me ganó."), sorteia={**CABELO, "jeito": ["liso", "ondas", "cachos"]})
-    servico("corte_e_escova", "cadeira_corte", 6, 86, [["corte", {"linha": "$linha", "cabelo": "$cabelo"}], ["modelar", {"jeito": "$jeito", "cabelo": "$cabelo"}]], None,
-            ("Corte e escova", "Cut and blow-dry", "Corte y brushing"), ("O pacote completo da penteadeira.", "The full styling station package.", "El paquete completo del tocador."),
-            ("Quero sair daqui irreconhecível. De um jeito bom!", "I want to leave unrecognizable. In a good way!", "Quiero salir irreconocible. ¡Para bien!"),
-            sorteia={**CABELO, "linha": ["curva", "bico", "diagonal"], "jeito": ["liso", "ondas", "cachos"]})
-    # --- lavatório
-    servico("lavar_cabelo", "lavatorio", 0, 30, [["lavar", {"cabelo": "$cabelo"}]], None,
-            ("Lavar o cabelo", "Hair wash", "Lavado de pelo"), ("Espuma em tudo e enxágue sem molhar o rosto.", "Foam everywhere, then rinse without splashing the face.", "Espuma por todos lados y enjuague sin mojar la cara."),
-            ("Se eu dormir na cuba, me acorda no fim.", "If I fall asleep at the basin, wake me at the end.", "Si me duermo en el lavacabezas, despiértame al final."), sorteia=CABELO)
-    servico("hidratacao", "lavatorio", 3, 56, [["lavar", {"cabelo": "$cabelo", "creme": True, "txt": "creme"}], ["modelar", {"jeito": "$jeito", "cabelo": "$cabelo", "mechas": 4}]], None,
-            ("Hidratação", "Deep conditioning", "Hidratación"), ("Massageie o creme, tire tudo e finalize na escova.", "Massage the cream in, rinse it out and finish with the brush.", "Masajea la crema, enjuaga y termina con el cepillo."),
-            ("Meu cabelo está mais seco que piada de tio.", "My hair is drier than a dad joke.", "Mi pelo está más seco que chiste de tío."), sorteia={**CABELO, "jeito": ["liso", "ondas"]})
     # --- mesa de manicure
     servico("manicure", "mesa_manicure", 0, 34, [["esfregar", {"base": "boneco_mao", "cores": ["$pele", "#FFF3E6"], "largura": 0.36, "n": 5, "cor": "#B9A48C", "txt": "mao"}],
             ["pintar", {"base": "boneco_mao", "largura": .52, "macio": True, "cores": ["$pele", "$pele"], "txt": "unhas", "fundo": "#F6E3D2", "paleta": "$esmalte", "zonas": _unhas([0] * 5)}]], None,
@@ -68,20 +47,25 @@ def montar(R, servico, CABELOS):
             ("Unhas decoradas", "Nail art", "Uñas decoradas"), ("Cada unha de uma cor e um desenho no destaque.", "Each nail its own color, plus a drawing on the star nail.", "Cada uña de un color y un dibujo en la principal."),
             ("Quero unha que chame mais atenção que eu.", "I want nails that get more attention than me.", "Quiero uñas que llamen más la atención que yo."),
             sorteia={"pele": PELES, "esmalte": ESMALTES, "desenho": ["estrela", "coracao", "folha"], "cor": ["#C8433B", "#7A2A3F", "#3D6E8C", "#4F9379"]})
-    # --- secadores de capacete
-    servico("cachos_capacete", "secador_capacete", 3, 64, [["ponto", {"n": 3, "ferramenta": "vapor", "txt": "capacete", "base": "boneco_bobes", "cores": ["$cabelo", "#F4BE98"], "largura": 0.34}], ["modelar", {"jeito": "cachos", "cabelo": "$cabelo", "mechas": 4}]], None,
-            ("Cachos de capacete", "Hood dryer curls", "Rizos de casco"), ("Acerte o calor dos bobes e solte os cachos.", "Get the curler heat right, then release the curls.", "Acierta el calor de los ruleros y suelta los rizos."),
-            ("Quero o cabelo da minha avó na foto de 1970.", "I want my grandma's hair from that 1970 photo.", "Quiero el pelo de mi abuela en la foto de 1970."), sorteia=CABELO)
-    # --- laboratório da cor
-    servico("coloracao", "bancada_cor", 5, 88, [["pintar", {"base": "boneco_cabeca", "largura": .56, "macio": True, "cores": ["#D9986C", "$cabelo"], "zonas": MECHAS, "txt": "mechas", "fundo": "$cabelo", "paleta": "$tinta"}], ["lavar", {"cabelo": "$cabelo", "n": 9}]], None,
-            ("Coloração", "Hair coloring", "Coloración"), ("Cada mecha na cor marcada, depois enxágue.", "Each strand in its marked color, then rinse.", "Cada mechón en su color y luego enjuague."),
-            ("Me separei do chefe. Quero mudar a cor.", "I broke up with my boss. Time for a new color.", "Rompí con mi jefe. Quiero cambiar de color."),
-            sorteia={"cabelo": ["#4A3428", "#2B2730", "#5B3A29"], "tinta": [["#A3542E", "#D9A441", "#7A2A3F"], ["#8A4F2E", "#E59E74", "#C98F3C"], ["#7A2A3F", "#C8433B", "#E8896B"]]})
-    servico("mechas_fantasia", "bancada_cor", 9, 124, [["pintar", {"base": "boneco_cabeca", "largura": .56, "macio": True, "cores": ["#A5694A", "#E8D3A8"], "zonas": MECHAS, "txt": "mechas", "fundo": "#E8D3A8", "paleta": "$tinta"}], ["ponto", {"n": 2, "ferramenta": "vapor", "txt": "tinta", "base": "boneco_bobes", "cores": ["#E8D3A8", "$cor"], "largura": 0.34}], ["modelar", {"jeito": "$jeito", "cabelo": "$cor"}]], None,
-            ("Mechas de fantasia", "Fantasy highlights", "Mechas de fantasía"), ("Pinte, espere a tinta pegar e modele.", "Paint, let the dye set and style.", "Pinta, deja que el tinte agarre y peina."),
-            ("Quero parecer uma sereia que paga boleto.", "I want to look like a mermaid who pays bills.", "Quiero parecer una sirena que paga cuentas."),
-            sorteia={"jeito": ["ondas", "cachos"], "cor": ["#4FA39A", "#8E5BA6", "#5B7BD0", "#E8806A"], "tinta": [["#4FA39A", "#8E5BA6", "#8FD3DE"], ["#5B7BD0", "#E8806A", "#F2B33D"]]})
-    # --- tronos de pedicure
+    # em espera (espera=True: prontos, mas ninguém pede): falta uma mão que combine com os personagens
+    MAO = ["esfregar", {"base": "boneco_mao", "cores": ["$pele", "#FFF3E6"], "largura": 0.36, "n": 4, "cor": "#B9A48C", "txt": "mao"}]
+    GEIS = ["#C8433B", "#7A2A3F", "#E8896B", "#8E5BA6", "#3D6E8C", "#4F9379", "#E87FA6", "#33303A"]
+    servico("francesinha", "mesa_manicure", 2, 48, [MAO, ["francesinha", {"pele": "$pele", "estilo": "$estilo", "cor": "$cor", "forma": "$forma"}]], None,
+            ("Francesinha", "French tips", "Manicura francesa"), ("Um traço só em cada unha, em cima do sorriso.", "One single stroke per nail, right on the smile line.", "Un solo trazo por uña, sobre la sonrisa."),
+            ("Clássica, igual ao meu café: simples e no ponto.", "Classic, like my coffee: simple and just right.", "Clásica, como mi café: simple y en su punto."),
+            espera=True, sorteia={"pele": PELES, "estilo": ["classica", "fininha", "meia_lua"], "cor": ["#FFFFFF", "#FFFFFF", "#D9A441", "#C8433B", "#4FA39A"], "forma": ["quadrada", "redonda"]})
+    servico("unha_gel", "mesa_manicure", 5, 70, [MAO, ["gel", {"pele": "$pele", "cor": "$cor", "forma": "$forma"}]], None,
+            ("Unha de gel", "Gel nails", "Uñas de gel"), ("Cubra sem escorrer e endureça na luzinha.", "Cover without spilling, then cure under the lamp.", "Cubre sin que escurra y endurece con la lámpara."),
+            ("Preciso de uma unha que sobreviva à louça do domingo.", "I need nails that survive Sunday's dishes.", "Necesito uñas que sobrevivan a los platos del domingo."),
+            espera=True, sorteia={"pele": PELES, "cor": GEIS, "forma": ["redonda", "amendoada", "quadrada"]})
+    servico("alongamento", "mesa_manicure", 7, 94, [["alongar", {"pele": "$pele", "cor": "$cor", "forma": "$forma"}], ["gel", {"pele": "$pele", "cor": "$cor", "forma": "$forma", "comp": 0.170}]], None,
+            ("Alongamento de unha", "Nail extensions", "Extensión de uñas"), ("Ponta do tamanho certo, lixa até a linha e gel por cima.", "Right-size tip, file to the line, gel on top.", "Punta del tamaño justo, lima hasta la línea y gel encima."),
+            ("Quero abrir latinha só no olhar. Com a unha, nem pensar.", "I want to open cans with a glare. Not with these nails.", "Quiero abrir latas con la mirada. Con las uñas, ni loca."),
+            espera=True, sorteia={"pele": PELES, "cor": GEIS, "forma": ["quadrada", "amendoada", "bailarina", "stiletto"]})
+    servico("unha_de_noiva", "mesa_manicure", 11, 138, [["alongar", {"pele": "$pele", "cor": "#F3C3B4", "forma": "$forma"}], ["gel", {"pele": "$pele", "cor": "#F3B8AC", "forma": "$forma", "comp": 0.150}], ["francesinha", {"pele": "$pele", "fundo": "#F3B8AC", "cor": "$cor", "estilo": "$estilo", "forma": "$forma"}]], None,
+            ("Unha de noiva", "Bridal nails", "Uñas de novia"), ("Alongamento, gel e francesinha: a mão inteira pra foto.", "Extensions, gel and French tips: a hand ready for photos.", "Extensión, gel y francesa: la mano lista para la foto."),
+            ("Vão fotografar a aliança. A unha tem que merecer.", "They'll photograph the ring. The nails must deserve it.", "Van a fotografiar el anillo. Las uñas tienen que merecerlo."),
+            espera=True, sorteia={"pele": PELES, "estilo": ["classica", "fininha"], "cor": ["#FFFFFF", "#FFFFFF", "#D9A441"], "forma": ["amendoada", "bailarina", "quadrada"]})
     servico("pedicure", "trono_pedicure", 5, 58, [["esfregar", {"base": "boneco_pes", "cores": ["$pele", "#FFF3E6"], "largura": 0.34, "n": 6, "ferramenta": "escova", "cor": "#A08B73", "txt": "pe"}],
             ["pintar", {"base": "boneco_pes", "largura": .50, "macio": True, "cores": ["$pele", "$pele"], "txt": "unhas", "fundo": "#F6E3D2", "paleta": "$esmalte", "zonas": _zonas("boneco_pes", .50, _pe())}]], None,
             ("Pedicure", "Pedicure", "Pedicura"), ("Escova nos pés e uma cor em cada um.", "Scrub the feet, then one color each.", "Cepillo en los pies y un color en cada uno."),
@@ -126,24 +110,21 @@ def montar(R, servico, CABELOS):
 
     # textos dos passos: mini_of_<passo>[_<txt>] e _dica
     for k, v, d in [
-        ("corte", ("Cortar na linha", "Cut to the line", "Cortar en la línea"), ("Passe a tesoura de um lado ao outro, em cima da linha amarela.", "Sweep the scissors across, right on the yellow line.", "Pasa la tijera de lado a lado, sobre la línea amarilla.")),
-        ("lavar", ("Fazer espuma", "Lather up", "Hacer espuma"), ("Esfregue o cabelo todo, sem espuma no rosto.", "Scrub all the hair, no foam on the face.", "Frota todo el pelo, sin espuma en la cara.")),
-        ("lavar_creme", ("Passar o creme", "Work in the cream", "Aplicar la crema"), ("Massageie o cabelo todo, sem encostar no rosto.", "Massage all the hair without touching the face.", "Masajea todo el pelo, sin tocar la cara.")),
-        ("lavar_enxague", ("Enxaguar", "Rinse", "Enjuagar"), ("Segure o chuveirinho em cima da espuma.", "Hold the shower head over the foam.", "Mantén la ducha sobre la espuma.")),
-        ("modelar", ("Escovar", "Blow-dry", "Cepillar"), ("Desça pela mecha sem correr. Mantenha o calor no verde.", "Slide down the strand without rushing. Keep the heat in the green.", "Baja por el mechón sin correr. Mantén el calor en el verde.")),
+        ("francesinha", ("Fazer a francesinha", "Paint the French tips", "Hacer la francesa"), ("Comece no anel e vá até o outro lado num traço só.", "Start at the ring and cross to the other side in one stroke.", "Empieza en el anillo y cruza al otro lado en un solo trazo.")),
+        ("gel", ("Aplicar o gel", "Apply the gel", "Aplicar el gel"), ("Segure em cima da unha e solte no verde.", "Hold over the nail and release in the green.", "Mantén sobre la uña y suelta en el verde.")),
+        ("gel_luz", ("Endurecer na luz", "Cure the gel", "Endurecer con luz"), ("Segure a luzinha em cima de cada unha até brilhar.", "Hold the lamp over each nail until it shines.", "Mantén la lámpara sobre cada uña hasta que brille.")),
+        ("alongar", ("Encaixar a ponta", "Fit the tip", "Encajar la punta"), ("Arraste a ponta da largura certa até a unha do anel.", "Drag the tip with the right width to the ringed nail.", "Arrastra la punta del ancho justo a la uña del anillo.")),
+        ("alongar_lixa", ("Lixar até a linha", "File to the line", "Limar hasta la línea"), ("Lixe pra lá e pra cá e solte na linha amarela.", "File side to side and let go at the yellow line.", "Lima de lado a lado y suelta en la línea amarilla.")),
         ("joia", ("Encaixar a joia", "Snap the jewel on", "Encajar la joya"), ("Arraste a joia igual à do cartão até o ponto que brilha.", "Drag the jewel that matches the card to the glowing spot.", "Arrastra la joya igual a la tarjeta hasta el punto que brilla.")),
         ("esfregar_mao", ("Preparar a mão", "Prep the hand", "Preparar la mano"), ("Passe o pano até sumir tudo.", "Wipe until it's all gone.", "Pasa el paño hasta que no quede nada.")),
         ("esfregar_pe", ("Escovar os pés", "Scrub the feet", "Cepillar los pies"), ("Escove até ficar lisinho.", "Scrub until smooth.", "Cepilla hasta que quede suave.")),
         ("esfregar_espuma", ("Tirar a espuma", "Wipe the foam", "Quitar la espuma"), ("Passe o pano macio até secar.", "Use the soft cloth until dry.", "Pasa el paño suave hasta secar.")),
         ("esfregar_rosto", ("Limpar o rosto", "Clean the face", "Limpiar la cara"), ("Movimentos leves, no rosto todo.", "Light strokes, all over the face.", "Movimientos suaves, por toda la cara.")),
         ("pintar_unhas", ("Passar o esmalte", "Apply the polish", "Aplicar el esmalte"), ("Molhe o pincel no vidro e pinte cada unha com o número dela.", "Dip the brush and paint each nail with its number.", "Moja el pincel y pinta cada uña con su número.")),
-        ("pintar_mechas", ("Aplicar a tinta", "Apply the dye", "Aplicar el tinte"), ("Cada mecha tem o número da cor dela.", "Each strand shows its color number.", "Cada mechón tiene el número de su color.")),
         ("pintar_mascara", ("Passar a argila", "Apply the clay", "Aplicar la arcilla"), ("Cada parte do rosto pede uma argila.", "Each part of the face wants its own clay.", "Cada parte de la cara pide su arcilla.")),
         ("pintar_flor", ("Colorir a flor", "Color the flower", "Colorear la flor"), ("Uma cor pra cada número.", "One color per number.", "Un color para cada número.")),
         ("traco_tatuagem", ("Desenhar no braço", "Draw on the arm", "Dibujar en el brazo"), ("Comece no círculo e siga o risco sem escapar.", "Start at the circle and follow the line.", "Empieza en el círculo y sigue el trazo sin salirte.")),
         ("traco_unha", ("Desenhar na unha", "Draw on the nail", "Dibujar en la uña"), ("Siga o risco com o pincel fino.", "Follow the line with the fine brush.", "Sigue el trazo con el pincel fino.")),
-        ("ponto_capacete", ("Calor do capacete", "Hood heat", "Calor del casco"), ("Segure e solte no verde.", "Hold, then release in the green.", "Mantén y suelta en el verde.")),
-        ("ponto_tinta", ("Tempo da tinta", "Dye timing", "Tiempo del tinte"), ("Segure o vapor e solte no verde.", "Hold the steam, release in the green.", "Mantén el vapor y suelta en el verde.")),
         ("ponto_agua", ("Água no ponto", "Water just right", "Agua en su punto"), ("Segure pra aquecer e solte no verde.", "Hold to heat, release in the green.", "Mantén para calentar y suelta en el verde.")),
         ("ponto_pedras", ("Aquecer as pedras", "Warm the stones", "Calentar las piedras"), ("Segure e solte no verde: morna, nunca pelando.", "Hold, release in the green: warm, never scalding.", "Mantén y suelta en el verde: tibias, nunca hirviendo.")),
         ("ponto_vapor", ("Vapor no rosto", "Facial steam", "Vapor en la cara"), ("Segure e solte no verde.", "Hold, then release in the green.", "Mantén y suelta en el verde.")),
@@ -151,8 +132,11 @@ def montar(R, servico, CABELOS):
     ]:
         R.texto("mini_of_" + k, v)
         R.texto(f"mini_of_{k}_dica", d)
-    R.texto("of_curto", ("Ficou curto!", "Too short!", "¡Quedó corto!"))
-    R.texto("of_enxague", ("Agora o enxágue!", "Now rinse!", "¡Ahora a enjuagar!"))
     R.texto("of_no_olho", ("No olho não!", "Not the eyes!", "¡En el ojo no!"))
+    R.texto("of_comece_no_anel", ("Comece no anel", "Start at the ring", "Empieza en el anillo"))
+    R.texto("of_traco_parou", ("Parou no meio!", "Stopped halfway!", "¡Paró a la mitad!"))
+    R.texto("of_escorreu", ("Escorreu!", "It spilled!", "¡Se escurrió!"))
+    R.texto("of_esquentou", ("Esquentou demais!", "Too hot!", "¡Se calentó demasiado!"))
+    R.texto("of_nao_serve", ("Não é desse tamanho!", "Wrong size!", "¡Ese tamaño no es!"))
     R.texto("of_joia_errada", ("Não é essa!", "Not that one!", "¡Esa no es!"))
     R.texto("of_quase", ("Quase!", "Almost!", "¡Casi!"))

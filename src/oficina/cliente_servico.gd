@@ -6,6 +6,7 @@ extends ClienteVarejo
 var servico := ""
 var bancada: BancadaServico
 var banqueta := -1  # qual lugar da bancada é dele
+var cabelo: Dictionary = {}  # o PedidoCabelo dele, se veio pelo cabelo
 var marcado: Dictionary = {}  # o horário dele na AgendaSalao ({} = veio sem marcar)
 
 
@@ -13,6 +14,25 @@ func trazer(p_servico: String, p_bancada: BancadaServico, p_f: Dictionary) -> vo
 	servico = p_servico
 	bancada = p_bancada
 	comecar(p_f)
+	if PedidoCabelo.eh(servico) and _modelo_id.begins_with("cliente_"):  # já entra com o cabelo que quer mudar
+		cabelo = PedidoCabelo.novo(servico, _corpo, _modelo_id)
+		usar_cabelo(cabelo["inicio"])
+
+
+## Põe este cabelo nele, em pé e sentado.
+func usar_cabelo(c: CabeloVivo) -> void:
+	set_meta("cabelo", c)
+	c.vestir(_corpo)
+	if _corpo_sentado != null:
+		c.vestir(_corpo_sentado)
+
+
+func _mostrar_sentado(sim: bool) -> bool:
+	var novo := _corpo_sentado == null
+	var deu := super(sim)
+	if novo and _corpo_sentado != null and has_meta("cabelo"):
+		(get_meta("cabelo") as CabeloVivo).vestir(_corpo_sentado)
+	return deu
 
 
 func quer_vender() -> bool:
@@ -79,7 +99,7 @@ func _process(delta: float) -> void:
 func _atualizar_paciencia(delta: float) -> void:
 	if estado != "esperando_servico" or reservado or not chegou():
 		return
-	paciencia -= delta * 0.5
+	paciencia -= delta * (0.2 if PalcoCabelo.aberto else 0.5)  # cabelo demora: quem espera vê o outro ficar bonito
 	if paciencia < 0.0 and not Cara.esta_zangado(_corpo):
 		Cara.zangar(_corpo, true)
 		resmungar("bravo")
@@ -109,14 +129,19 @@ func interagir(j: Jogador) -> void:
 		bancada.abrir(self)
 
 
-## Serviço entregue: paga na hora e deixa a nota.
-func servico_pronto(nota_mini: String, paga: float) -> void:
+## Serviço entregue: paga na hora e deixa a nota. `gostou` (0 a 1) é o quanto o cabelo ficou como ele queria (-1 = serviço sem isso).
+func servico_pronto(nota_mini: String, paga: float, gostou := -1.0) -> void:
 	reservado = false
 	paga += AgendaSalao.fez(marcado, nota_mini, paga)
-	var gorjeta := snappedf(paga * (0.15 if nota_mini == "perfeito" else 0.0) * maxf(nota_espera(), 0.0), 0.5)
+	var mao := 0.15 if nota_mini == "perfeito" else 0.0
+	var base: float = {"perfeito": 4.9, "bom": 4.1, "torto": 2.8}[nota_mini]
+	if gostou >= 0.0:
+		mao = 0.25 * smoothstep(0.75, 0.97, gostou)
+		base = lerpf(1.8, 5.0, smoothstep(0.25, 0.93, gostou))
+	var gorjeta := snappedf(paga * mao * maxf(nota_espera(), 0.0), 0.5)
 	loja.guardar_dinheiro(paga + gorjeta, 0.0)
 	Mercadoria.hoje()["clientes"] = int(Mercadoria.hoje()["clientes"]) + 1
-	_despedir({"perfeito": 4.9, "bom": 4.1, "torto": 2.8}[nota_mini])
+	_despedir(base)
 
 
 func negocio_fechado(nota_dele: float) -> void:

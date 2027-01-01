@@ -359,6 +359,15 @@ func mostrar_tickets(visivel: bool) -> void:
 		_caixa_xp.visible = visivel
 
 
+## O cabeleireiro usa o canto do dia e do dinheiro pra foto do pedido.
+func mostrar_topo(visivel: bool) -> void:
+	var n: Node = _topo_grade
+	while n != null and n.get_parent() != self and not n is PanelContainer:
+		n = n.get_parent()
+	if n is CanvasItem:
+		(n as CanvasItem).visible = visivel
+
+
 ## Ícone + texto numa linha do cartão de cima; devolve o texto.
 func _linha_icone(pai: Control, icone: String, fonte: int) -> Label:
 	var h := HBoxContainer.new()

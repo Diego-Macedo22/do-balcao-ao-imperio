@@ -2,13 +2,13 @@ extends "res://tests/caso.gd"
 ## O salão de beleza inteiro: catálogo, estações, minijogos próprios, um dia de trabalho do começo ao fim e o save.
 ## godot --headless --fixed-fps 60 res://tests/teste_salao.tscn [-- <prova>]
 
-const MEUS := ["corte", "lavar", "modelar", "joia"]
+const MEUS := ["joia", "francesinha", "gel", "alongar"]
 
 var robo: RoboOficina
 
 
 func provas() -> Array:
-	return [_catalogo, _plantas, _mao_ruim, _cadeiras, _comprar_e_atender, _movimento, _cabelo, _agenda, _salvar]
+	return [_catalogo, _plantas, _mao_ruim, _cadeiras, _comprar_e_atender, _movimento, _pedidos, _corte, _ferramentas, _cabelo, _agenda, _salvar]
 
 
 func _loja(nivel := 25) -> LojaVarejo:
@@ -72,30 +72,35 @@ func _mao_ruim() -> void:
 		var tela := await _um_passo(b, passo)
 		var m := tela.palco.mini as MiniOficina
 		match passo:
-			"corte":  # corta tudo no meio da mecha
-				var c := m.centro()
-				await robo.arrastar(c + Vector3(-0.24, 0, 0.05), c + Vector3(0.24, 0, 0.05), 20)
-				checar(m.erros >= 5, "corte: curto demais conta erro (%d)" % m.erros)
-			"lavar":
-				await robo.ir(m.centro() + Vector3(0, 0, 0.108))
-				robo.botao(true)
-				await robo.espera(1.5)
-				robo.botao(false)
-				checar(m.erros >= 1 and m.progresso() < 0.1, "lavar: espuma no rosto não vale")
-			"modelar":  # desce voando
-				await robo.arrastar(m.ponto(0, 0.0), m.ponto(0, 1.05), 5)
-				var notas: Array = m._m[0]["notas"]
-				checar(notas.size() < MiniModelar.GOMOS or notas.any(func(x): return x < 1.0), "modelar: correndo a mecha não fica boa (%d gomos)" % notas.size())
-				await robo.ir(m.ponto(m._vez, float(m._m[m._vez]["i"]) / MiniModelar.GOMOS))
-				robo.botao(true)
-				await robo.espera(4.0)
-				robo.botao(false)
-				checar(m.erros >= 1, "modelar: parado queima")
 			"joia":
 				var errada: Dictionary = m._band.filter(func(x): return not is_same(x, m._pedido))[0]
 				await robo.arrastar(errada["casa"], m._alvo(0), 12)
 				await robo.espera(0.4)
 				checar(m.erros == 1 and m._vez == 0, "joia: a errada volta pra bandeja")
+			"francesinha":
+				var c0: Vector3 = m.ponto(0, -1.0)
+				await robo.arrastar(c0, m.ponto(0, 0.0), 10)
+				checar(m.erros == 1 and m._vez == 0, "francesinha: traço pela metade não vale")
+				await robo.arrastar(c0, c0 + Vector3(0.11, 0, 0), 14)
+				checar(m._vez == 0 or m._notas[0] < 0.8, "francesinha: risco reto não é sorriso %s" % [m._notas])
+			"gel":
+				await robo.ir(m.meio(0))
+				robo.botao(true)
+				await robo.espera(2.6)
+				robo.botao(false)
+				checar(m.erros == 1, "gel: demais escorre")
+			"alongar":
+				await robo.arrastar(m._band[(int(m._tam[0]) + 1) % 3]["casa"], m.alvo_da_vez(), 12)
+				checar(m.erros == 1 and not m._posta, "alongar: ponta de outro tamanho não cola")
+				await robo.arrastar(m._band[m._tam[0]]["casa"], m.alvo_da_vez(), 12)
+				var b0: Vector3 = m.beirada()
+				await robo.ir(b0)
+				robo.botao(true)
+				for k in 50:
+					if m._vez == 0:
+						await robo.ir(m.beirada() + Vector3(0.05 if k % 2 == 0 else -0.05, 0, 0), 4)
+				robo.botao(false)
+				checar(m.erros == 2 and m._vez == 1, "alongar: lixou demais, ficou curta (%d)" % m.erros)
 		l.fechar_tela()
 		await robo.q(4)
 
@@ -206,41 +211,263 @@ func _movimento() -> void:
 		tipos[s] = true
 	checar(com > 150 and com < 230, "%d de 300 vêm por serviço" % com)
 	checar(tipos.size() >= 12, "%d pedidos diferentes" % (tipos.size() - 1))
-	var jeitos := {}
-	for k in 40:
-		jeitos[str(Servicos.criar("corte_cabelo", 0.0)["sorte"])] = true
-	checar(jeitos.size() >= 8, "corte: %d combinações de linha e cabelo" % jeitos.size())
 
 
-## Pintou, sai de cabelo novo: todo freguês da cidade tem um quadrado de cabelo que não é a pele, em pé e sentado.
+func _corpo(modelo: String, tipo := "personagem") -> Node3D:
+	var c := Visuais.modelo(tipo, modelo, "", Vector3(0.6, 1.6, 0.6))
+	add_child(c)
+	return c
+
+
+static func _modelos() -> Array:
+	return range(1, 31).map(func(k): return "cliente_normal" + ("" if k == 1 else "_%d" % k)) + ["cliente_apressado", "cliente_exigente"]
+
+
+## Todo serviço de cabelo pede coisa possível, pra homem e pra mulher, e quem chega nunca chega pronto.
+func _pedidos() -> void:
+	Jogo.novo_jogo("mina", false, "salao")
+	var ids := Servicos.do_ramo("salao").keys().filter(PedidoCabelo.eh)
+	checar(ids.size() == 17, "%d serviços de cabelo" % ids.size())
+	checar(_modelos().filter(PedidoCabelo.masculino).size() == 17, "17 fregueses pedem corte masculino")
+	var ruins := []
+	var vistos := {}
+	var pior := 0
+	var corpos := {false: _corpo("cliente_normal_4"), true: _corpo("cliente_normal_18")}
+	for id: String in ids:
+		for masc: bool in [false, true]:
+			for k in 12:
+				var t := Time.get_ticks_usec()
+				var p := PedidoCabelo.novo(id, corpos[masc], "cliente_normal_18" if masc else "cliente_normal_4", k)
+				pior = maxi(pior, Time.get_ticks_usec() - t)
+				var e := str(p["estilo"]).split("|")
+				vistos[e[0]] = true
+				if not Penteado.CORTES.has(e[0]) or not Penteado.TEXTURAS.has(e[1]):
+					ruins.append("%s: %s não existe" % [id, p["estilo"]])
+				for q: String in PedidoCabelo.lista(p) if not p["livre"] else []:
+					if PedidoCabelo.desejo(p, q).begins_with("cab_") or PedidoCabelo.desejo(p, q) == "":
+						ruins.append("%s: %s sem texto" % [id, q])
+				var chegou := PedidoCabelo.satisfacao(p["inicio"], p)
+				if chegou > 0.84 or (PedidoCabelo.falta(p["inicio"], p).is_empty() and not p["livre"]):
+					ruins.append("%s %s %s: já chega pronto (%.2f)" % [id, p["estilo"], "m" if masc else "f", chegou])
+				if not p["livre"]:
+					var feito := PedidoCabelo.satisfacao(p["alvo"], p)
+					if feito < 0.97 or not PedidoCabelo.falta(p["alvo"], p).is_empty():
+						ruins.append("%s %s %s: o pedido não passa na própria nota (%.2f %s)" % [id, p["estilo"], "m" if masc else "f", feito, PedidoCabelo.falta(p["alvo"], p).get("passo", "")])
+	checar(ruins.is_empty(), "todo pedido existe, tem texto, pede mudança e vale nota cheia quando feito %s" % [ruins.slice(0, 8)])
+	checar(vistos.size() >= 24, "%d cortes e penteados pedidos (o sorteio mais caro: %.1f ms)" % [vistos.size(), pior / 1000.0])
+	checar(PedidoCabelo.nivel() == 0, "quem nunca cortou recebe o tutorial inteiro")
+	for par: Array in [[3, 1], [8, 2], [18, 3]]:
+		Servicos.estado()["feitos"]["corte_cabelo"] = par[0]
+		checar(PedidoCabelo.nivel() == par[1], "com %d cabelos feitos a ajuda cai pro degrau %d" % par)
+	checar(not Servicos.liberado("unha_gel") and not Servicos.da_estacao("mesa_manicure", "salao").has("unha_gel"), "unhas novas em espera: ninguém pede nem promete")
+
+
+func _cadeira(id: String, modelo: String, semente: int, feitos := 0) -> Array:
+	var l := await _loja()
+	l.process_mode = Node.PROCESS_MODE_DISABLED
+	Servicos.estado()["feitos"] = {"corte_cabelo": feitos}
+	var b := l.bancada_servico(id)
+	if b == null:
+		b = l.bancada_servico("corte_cabelo")
+	b.process_mode = Node.PROCESS_MODE_ALWAYS
+	var corpo := _corpo(modelo)
+	var p := PedidoCabelo.novo(id, corpo, modelo, semente)
+	corpo.free()
+	var t := b.abrir(null, {"id": id, "passos": [["cabelo", {}]], "notas": [], "i": 0, "dif": 0.0, "cabelo": p})
+	t.process_mode = Node.PROCESS_MODE_ALWAYS
+	robo.tela = t
+	await robo.q(3)
+	return [l, t, RoboCabelo.new(robo, t.cabelo)]
+
+
+## Um serviço inteiro com o mouse: o freguês de verdade na cadeira, guiado pelo que falta, até o resultado e de volta pra loja.
+func _corte() -> void:
+	for caso: Array in [["corte_cabelo", "cliente_normal_4", 2, 0], ["corte_ousado", "cliente_normal_18", 5, 9], ["mechas_fantasia", "cliente_normal_6", 1, 4]]:
+		var r := await _cadeira(caso[0], caso[1], caso[2], caso[3])
+		var l: LojaVarejo = r[0]
+		var t: TelaOficina = r[1]
+		var p: PalcoCabelo = t.cabelo
+		checar(p._corpo.find_child("head-mesh", true, false) != null and p._corpo.find_child("CapaSalao", true, false) != null and p._fios.mesh == p.cabelo.malha, "%s: corpo inteiro, de capa, com o cabelo dele" % caso[0])
+		var f0 := Engine.get_process_frames()
+		var ok := await (r[2] as RoboCabelo).atender()
+		var s := p.satisfacao()
+		checar(ok and s >= 0.87, "%s: atendido em %.0f s com %.0f%% (%s)" % [caso[0], (Engine.get_process_frames() - f0) / 60.0, s * 100.0, r[2].passos])
+		if not ok:
+			l.fechar_tela()
+			continue
+		await (r[2] as RoboCabelo).clicar(p._bt_pronto)
+		await robo.espera(4.5)
+		checar(t.cabelo == null and t.painel_visivel() and t.find_children("*", "RetratoCabelo", true, false).size() == 2, "%s: resultado com antes e depois" % caso[0])
+		var feito: int = Servicos.feitos(caso[0])
+		checar(feito == 1 + (caso[3] if caso[0] == "corte_cabelo" else 0) and not PalcoCabelo.aberto, "%s: contou a prática" % caso[0])
+		l.fechar_tela()
+		await robo.q(3)
+
+
+## Cada ferramenta faz o que promete em qualquer ordem, e errar tem conserto.
+func _ferramentas() -> void:
+	var r := await _cadeira("surpreenda", "cliente_normal_4", 3, 30)
+	var t: TelaOficina = r[1]
+	var p: PalcoCabelo = t.cabelo
+	var c := p.cabelo
+	var rc: RoboCabelo = r[2]
+	await robo.espera(1.3)
+	checar(not p._pontos.visible or p._pontos.multimesh.visible_instance_count == 0, "mestre não vê linha pontilhada")
+	var varrer := func(f: String, op: int, y: float):
+		p.escolher(f)
+		if op >= 0:
+			p.opcao(op)
+		p._projetar()
+		var m := p._cam.unproject_position(p._fios.to_global(Vector3(0, y, 0)))
+		await rc.mover(m + Vector2(-p._px * 0.25, 0))
+		robo.botao(true)
+		await rc.mover(m + Vector2(p._px * 0.25, 0), 50)
+		robo.botao(false)
+		await robo.q(3)
+	await varrer.call("xampu", -1, 0.50)
+	checar(c.media(c.espuma) > 0.04, "xampu faz espuma onde passa (%.2f)" % c.media(c.espuma))
+	var espuma := c.media(c.espuma)
+	await varrer.call("ducha", -1, 0.50)
+	checar(c.media(c.espuma) < espuma and c.media(c.agua) > 0.03, "a ducha tira a espuma e molha")
+	var cor := c.cor_media()
+	await varrer.call("spray", 9, 0.50)
+	checar(CabeloVivo.distancia(c.cor_media(), cor) < 0.10, "cabelo molhado não pega tinta")
+	var agua := c.media(c.agua)
+	await varrer.call("secador", 0, 0.50)
+	await varrer.call("secador", 0, 0.50)
+	checar(c.media(c.agua) < agua, "o secador seca")
+	c.agua.fill(0.0)
+	await varrer.call("spray", 9, 0.50)
+	checar(CabeloVivo.distancia(c.cor_media(), cor) > 0.02, "seco, pega")
+	p.escolher("elastico")
+	p.opcao(0)
+	checar(c.preso == "coque", "prende em coque")
+	p.opcao(CabeloVivo.PRESOS.size())
+	checar(c.preso == "", "e solta")
+	p.escolher("pente")
+	await rc.girar(1.0)
+	checar(absf(p.giro) > 0.3, "o botão gira a cadeira (%.2f)" % p.giro)
+	var g := p.giro
+	await rc.mover(Vector2(120, 490))
+	robo.botao(true)
+	await rc.mover(Vector2(290, 490), 20)
+	robo.botao(false)
+	checar(p.giro > g + 0.5, "arrastar fora do cabelo também")
+	p.giro = PI
+	await robo.q(20)
+	var comp := 0.0
+	for k in CabeloVivo.C:
+		comp += c.comp[k]
+	await varrer.call("tesoura", 0, -0.06)
+	var depois := 0.0
+	for k in CabeloVivo.C:
+		depois += c.comp[k]
+	checar(depois > comp + 0.05 and not p._mechas.is_empty(), "a tesoura corta onde passa e a mecha cai (%.2f)" % (depois - comp))
+	await varrer.call("tonico", -1, 0.02)
+	await varrer.call("tonico", -1, 0.02)
+	var volta := 0.0
+	for k in CabeloVivo.C:
+		volta += c.comp[k]
+	checar(volta < depois - 0.02, "cortou demais? o tônico faz crescer")
+	await varrer.call("maquina", 0, 0.25)
+	checar(Array(c.alt).any(func(x): return x < 0.006), "a máquina raspa")
+	checar(p.satisfacao() < 0.9, "bagunça pela metade não é nota máxima (%.2f)" % p.satisfacao())
+	p._pronto()
+	checar(p._avisou == (p.satisfacao() < 0.72), "tentar entregar pela metade: ele avisa o que falta antes")
+	r[0].fechar_tela()
+	await robo.q(3)
+	checar(not PalcoCabelo.aberto and r[0].pecas.all(func(x): return not is_instance_valid(x) or x.visible), "sair no meio devolve a loja")
+
+
+## O cabelo do salão serve em todo freguês da cidade, em pé e sentado, pisca, zanga e sai andando com ele.
 func _cabelo() -> void:
 	var ruins := []
 	var custo := 0
 	var n := 0
-	for k in range(1, 31):
-		var id := "cliente_normal" + ("" if k == 1 else "_%d" % k)
+	for id: String in _modelos():
 		for tipo in ["personagem", "personagem_sentado"]:
 			if not ResourceLoader.exists(Visuais.caminho(tipo, id)):
 				continue
-			var corpo := Visuais.modelo(tipo, id, "", Vector3(0.6, 1.6, 0.6))
-			add_child(corpo)
+			var corpo := _corpo(id, tipo)
+			var cores := Penteado.cores_de(corpo)
 			n += 1
 			var t := Time.get_ticks_usec()
-			if not CabeloNovo._pintar_corpo(corpo, Color("#8E5BA6")):
-				ruins.append("%s %s" % [tipo, id])
+			var deu := not cores.is_empty() and Penteado.vestir(corpo, "chanel|liso")
 			custo = maxi(custo, Time.get_ticks_usec() - t)
-			corpo.queue_free()
-	checar(ruins.is_empty() and n >= 30, "%d bonecos pintam o cabelo (o pior levou %.1f ms) %s" % [n, custo / 1000.0, ruins])
+			var cab := corpo.find_child("head-mesh", true, false) as MeshInstance3D
+			var fios := corpo.find_child("Fios", true, false) as MeshInstance3D
+			if not deu or fios == null or fios.mesh == null or fios.mesh.get_surface_count() == 0:
+				ruins.append("%s %s" % [tipo, id])
+				corpo.free()
+				continue
+			var careca := cab.mesh.get_aabb().end.y
+			Cara.zangar(corpo, true)
+			Cara.fechar_olhos(corpo, true)
+			Cara.fechar_olhos(corpo, false)
+			Cara.zangar(corpo, false)
+			if absf(cab.mesh.get_aabb().end.y - careca) > 0.001 or CabeloVivo.do_corpo(corpo) == null:
+				ruins.append("o cabelo velho voltou em %s %s" % [tipo, id])
+			if not Penteado.vestir(corpo, "moicano|crespo") or corpo.find_children("Fios", "", true, false).size() != 1:
+				ruins.append("trocar de cabelo %s %s" % [tipo, id])
+			corpo.free()
+	checar(ruins.is_empty() and n == 64, "%d bonecos usam os cabelos do salão (o mais lento: %.1f ms) %s" % [n, custo / 1000.0, ruins])
 	var l := await _loja()
+	Jogo.funcionarios.clear()
+	Servicos.estado()["feitos"]["corte_cabelo"] = 9
 	l.abrir_loja()
 	l._proximo_cliente = 9999.0
 	CmdOficina.chamar(l, "corte_cabelo")
 	var c := l.clientes[-1] as ClienteServico
-	c.servico = "coloracao"
-	c.reservado = true
-	CabeloNovo.ao_terminar("coloracao", "perfeito", l)
-	var mi := c._corpo.find_child("head-mesh", true, false) as MeshInstance3D
-	checar(mi.get_surface_override_material(0) != null, "quem fez coloração troca de cor (%s)" % c._modelo_id)
+	checar(not c.cabelo.is_empty() and CabeloVivo.do_corpo(c._corpo) == c.cabelo["inicio"], "quem vem cortar já entra com o cabelo crescido (%s)" % c._modelo_id)
+	for k in 2400:
+		await robo.q()
+		if c.estado == "esperando_servico" and c.chegou() and c.sentado:
+			break
+	checar(c._corpo_sentado != null and CabeloVivo.do_corpo(c._corpo_sentado) == c.cabelo["inicio"], "e senta com ele")
+	l.jogador.esvaziar_mao()
+	c.interagir(l.jogador)
+	var t := l._tela_aberta as TelaOficina
+	checar(t.find_children("*", "RetratoCabelo", true, false).size() == 1, "o recado mostra a foto do que ele quer")
+	(t.find_child("Aceitar", true, false) as Button).pressed.emit()
+	await robo.q(3)
+	checar(t.cabelo != null and is_same(t.cabelo.pedido, c.cabelo), "é ele na cadeira, com o pedido dele")
+	robo.tela = t
+	var rc := RoboCabelo.new(robo, t.cabelo)
+	checar(await rc.atender(), "atendido")
+	var p := t.cabelo
+	var ficou := p.cabelo
+	l.recolher_dinheiro_restante()
+	var caixa := Jogo.dinheiro
+	await rc.clicar(p._bt_pronto)
+	await robo.espera(4.5)
+	checar(CabeloVivo.do_corpo(c._corpo) == ficou and CabeloVivo.do_corpo(c._corpo_sentado) == ficou, "ele sai com o cabelo exatamente como ficou na cadeira")
+	l.fechar_tela()
+	await robo.espera(0.5)
+	l.recolher_dinheiro_restante()
+	checar(Jogo.dinheiro > caixa + 45.0 and float((Jogo.registro["clientes"] as Array)[-1]["nota"]) >= 4.5, "gostou: pagou R$ %.0f com gorjeta e deu nota %.1f" % [Jogo.dinheiro - caixa, float((Jogo.registro["clientes"] as Array)[-1]["nota"])])
+	# quem não gostou diz isso na nota
+	var notas := {}
+	for gostou in [0.3, 0.97]:
+		CmdOficina.chamar(l, "corte_cabelo")
+		var d := l.clientes[-1] as ClienteServico
+		d.servico_pronto("torto" if gostou < 0.5 else "perfeito", 40.0, gostou)
+		notas[gostou] = float((Jogo.registro["clientes"] as Array)[-1]["nota"])
+	checar(notas[0.3] < 2.8 and notas[0.97] > notas[0.3] + 1.5, "a nota segue o quanto gostou %s" % [notas])
+	# a equipe também entrega o que foi pedido
+	Jogo.layout["pecas"] = (Dados.layout_inicial("salao")["plantas"][2] as Array).duplicate(true)
+	Jogo.layout["ampliacao"] = 2
+	l.queue_free()
+	await robo.q(3)
+	l = Negocio.nova_loja() as LojaVarejo
+	add_child(l)
+	await robo.q(20)
+	l._proximo_cliente = 9999.0
+	CmdOficina.chamar(l, "coloracao")
+	var e := l.clientes[-1] as ClienteServico
+	e.reservado = true
+	CabeloNovo.ao_terminar("coloracao", "bom", l)
+	var dele := CabeloVivo.do_corpo(e._corpo)
+	checar(CabeloVivo.distancia(dele.cor_media(), Color(PedidoCabelo.TINTAS[e.cabelo["tinta"]])) < 0.12, "funcionário faz a cor pedida (%s)" % e.cabelo["tinta"])
 
 
 ## Hora marcada: marca na tela, a pessoa chega na hora, paga mais; quem fica na mão reclama; o save guarda.

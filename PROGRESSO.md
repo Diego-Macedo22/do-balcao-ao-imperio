@@ -1,6 +1,6 @@
 # Progresso: Simulator Universe
 
-Última atualização: 01/01/2027, versão 0.19.1 (animação da moto, dos bichos e das portas). Antes dela, 0.19.0 ("Visual e desempenho": biblioteca de matéria, teto e luz por negócio, rua, movimento com peso, menos CPU). Antes dela, 0.18.0 ("Major Update 1": estações de serviço, salão de beleza, Correios com esteiras, quiosque completo, Seu Bigode de volta, areia, mar, desempenho e carregamento). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
+Última atualização: 01/01/2027, versão 0.19.2 (cabeleireiro em 3D, com cabelo de fios, e fim do chapéu de chef fora da cozinha). Antes dela, 0.19.1 (animação da moto, dos bichos e das portas). Antes dela, 0.19.0 ("Visual e desempenho": biblioteca de matéria, teto e luz por negócio, rua, movimento com peso, menos CPU). Antes dela, 0.18.0 ("Major Update 1": estações de serviço, salão de beleza, Correios com esteiras, quiosque completo, Seu Bigode de volta, areia, mar, desempenho e carregamento). Tudo em `main`. Este arquivo é o ponto de retomada: quem continuar começa por aqui.
 
 Legenda: **I** implementado, **T** passou em teste automático, **V** visto rodando (vídeo ou foto do jogo). Só o primeiro dia foi visto num celular de verdade, na 0.10.1 (ver "Problemas conhecidos").
 
@@ -26,6 +26,19 @@ Menu → **Demo & Testes** → escolha o negócio (ou "Rede completa"). Dentro d
 | Começo da carreira | Menu → Novo jogo |
 
 O Demo & Testes grava em `user://laboratorio.json`, nunca no arquivo da carreira. Os comandos do Mod Menu conferem `Laboratorio.ativo()` na hora de executar, não só na hora de mostrar o botão.
+
+## Cabeleireiro em 3D (0.19.2)
+| O quê | Estado |
+|---|---|
+| Cabeleireiro: freguês de verdade na cadeira que gira, 11 ferramentas em qualquer ordem, tutorial que some com a prática (`palco_cabelo.gd`) | I T V |
+| Cabelo com fios, volume e balanço: liso, ondas, cachos, crespo e trancinhas (`fios.gdshader`); versão simples no gráfico Baixo | I T V |
+| 37 cortes × 5 texturas, femininos e masculinos; máquina com 5 pentes, 3 degradês e pezinho | I T V |
+| 17 serviços de cabelo; satisfação vira nota, gorjeta e reputação; antes e depois no fim | I T V |
+| Chapéu de cozinheiro só em ramo de comida: Dona Ivete, equipe do salão, estátua, ajuda (`teste_chapeus`) | I T V |
+| Consertado: a tinta em quem tem cabelo preto estragava os olhos na primeira piscada (`Cara.trocar_cabeca`) | I T |
+
+Os minijogos antigos de cabelo (corte, modelar, lavar, trança, babyliss, prender) saíram. Detalhes: `SALAO.md`. Ver em Demo & Testes → Salão.
+**Nada disto foi visto num celular.**
 
 ## Moto, bichos e portas (0.19.1)
 

@@ -173,6 +173,8 @@ func _ready() -> void:
 	atendimento.loja = self
 	add_child(atendimento)
 	await respiro(0.92)
+	FotoFuncionario.fotos.clear()  # a mesma pessoa e a estátua mudam de chapéu de um ramo pro outro: foto nova em cada loja
+	Vitrine.fotos.erase("estatua_ouro")
 	for f in Jogo.funcionarios:
 		_criar_funcionario(f)
 		await respiro(0.94)

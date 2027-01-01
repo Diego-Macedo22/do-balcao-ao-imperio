@@ -9,6 +9,7 @@ extends TelaBase
 const ASSUNTOS := [["controles", "camera_primeira"], ["atender", "bloquinho"], ["fogo", "acao_chapa"], ["montar", "hamburguer"], ["estacoes", "chapeu_chef"],
 	["minijogos", "acao_mexer"], ["bebida", "refrigerante"], ["limpeza", "vassoura"], ["estoque", "estoque_cheio"], ["obra", "paleta"],
 	["crescer", "estrela_xp"], ["cidade", "icone_mapa"]]
+const SO_COZINHA := ["estacoes"]  # o chapéu de chef e os pratos do mundo não dizem nada pra quem não cozinha
 const LINHAS := [["oque", "novo"], ["onde", "seta_baixo"], ["como", "mao_gesto"], ["certo", "certo"]]
 
 static var abertas := 0  # quantas vezes foi aberta (a dica que fala dela confere)
@@ -38,6 +39,8 @@ func montar() -> void:
 	lista.add_theme_constant_override("v_separation", 8)
 	h.add_child(lista)
 	for a in ASSUNTOS:
+		if a[0] in SO_COZINHA and Negocio.atual().eh_varejo():
+			continue
 		var b := Tema.botao(Dados.t("ajuda_" + a[0]), _mostrar.bind(a[0]), Vector2(232, 66))
 		b.name = "Assunto_" + a[0]
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -74,7 +77,7 @@ func montar() -> void:
 	ok.name = "Voltar"
 	Tema.pintar_botao(ok, Tema.DESTAQUE)
 	pe.add_child(ok)
-	_mostrar(_ultimo)
+	_mostrar(_ultimo if _botoes.has(_ultimo) else "atender")
 
 
 func _mostrar(id: String) -> void:
