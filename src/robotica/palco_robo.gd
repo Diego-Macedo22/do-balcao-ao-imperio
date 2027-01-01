@@ -130,7 +130,7 @@ func _luzes() -> void:
 	var sol := DirectionalLight3D.new()
 	sol.rotation = Vector3(-1.05, -0.5, 0)
 	sol.light_color = Color("#FFF2DE") if not secreto else Color("#C9B6FF")
-	sol.light_energy = 0.58 if not secreto else 0.45
+	sol.light_energy = 0.46 if not secreto else 0.45
 	sol.shadow_enabled = bool(Graficos.perfil()["sombra"])
 	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sol.directional_shadow_max_distance = 24.0
@@ -142,7 +142,7 @@ func _luzes() -> void:
 	amb.environment.background_color = Color("#BFE3EE") if not secreto else Color("#120E22")
 	amb.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	amb.environment.ambient_light_color = Color("#FFF1E4") if not secreto else Color("#8A7BD0")
-	amb.environment.ambient_light_energy = 0.42 if not secreto else 0.55
+	amb.environment.ambient_light_energy = 0.33 if not secreto else 0.55
 	_mundo.add_child(amb)
 	if secreto:
 		for x: float in [-1.0, 1.0]:
@@ -253,31 +253,48 @@ func _muros(m: Vector2) -> void:
 func _pista() -> void:
 	var r := prova.rota
 	var n := r.size()
-	for faixa: Array in [[ProvaRobo.PISTA_LARGA + 0.07, Color("#F5F5F5"), 0.004], [ProvaRobo.PISTA_LARGA, Color("#565D6B") if not secreto else Color("#3B3560"), 0.010], [0.018, Color("#FFD23F"), 0.014]]:
+	for faixa: Array in [[ProvaRobo.PISTA_LARGA + 0.07, Color("#F5F5F5"), 0.004], [ProvaRobo.PISTA_LARGA, Color("#565D6B") if not secreto else Color("#232030"), 0.010], [0.018, Color("#FFD23F"), 0.014]]:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 		st.set_normal(Vector3.UP)
 		for k in n + 1:
 			var i := k % n
 			var d := (r[(i + 2) % n] - r[(i + n - 2) % n]).normalized().orthogonal()
-			st.add_vertex(_p3(r[i] + d * float(faixa[0]), faixa[2]))
 			st.add_vertex(_p3(r[i] - d * float(faixa[0]), faixa[2]))
+			st.add_vertex(_p3(r[i] + d * float(faixa[0]), faixa[2]))
 		var mi := MeshInstance3D.new()
 		mi.mesh = st.commit()
 		var mat := (Forma.material(faixa[1], 0.15) as StandardMaterial3D).duplicate() as StandardMaterial3D
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mi.material_override = mat
+		mi.material_override = mat  # só a face de cima: por dentro da curva a fita se dobra e o avesso não pode aparecer
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_mundo.add_child(mi)
-	for k in range(0, n, 6):
-		var i := k % n
-		var d := (r[(i + 2) % n] - r[(i + n - 2) % n]).normalized()
-		for s: float in [-1.0, 1.0]:
-			var onde := r[i] + d.orthogonal() * s * (ProvaRobo.PISTA_LARGA + 0.035)
-			if Array(r).any(func(q: Vector2): return q.distance_to(onde) < ProvaRobo.PISTA_LARGA - 0.02):  # por dentro da curva fechada a beira se cruza
-				continue
-			var z := _chapa(Vector2(0.3, 0.07), Color("#D9382E"), onde, 0.008)
-			z.rotation.y = -d.angle()
+	# a zebra acompanha a beira: um gomo vermelho, um branco, medidos na própria beira (por dentro da curva ela é mais curta)
+	var zebra := SurfaceTool.new()
+	zebra.begin(Mesh.PRIMITIVE_TRIANGLES)
+	zebra.set_normal(Vector3.UP)
+	for s: float in [-1.0, 1.0]:
+		var andou := 0.0
+		var beira := func(k: int, l: float) -> Vector2:
+			var i := k % n
+			return r[i] + (r[(i + 2) % n] - r[(i + n - 2) % n]).normalized().orthogonal() * s * l
+		for k in n:
+			var p0: Vector2 = beira.call(k, ProvaRobo.PISTA_LARGA)
+			var p1: Vector2 = beira.call(k + 1, ProvaRobo.PISTA_LARGA)
+			if (p1 - p0).dot(r[(k + 1) % n] - r[k]) <= 0.0 or Array(r).any(func(q: Vector2): return q.distance_to(p0) < ProvaRobo.PISTA_LARGA - 0.02):
+				continue  # por dentro da curva fechada a beira se cruza
+			andou += p0.distance_to(p1)
+			if int(andou / 0.3) % 2 == 0:
+				var q0: Vector2 = beira.call(k, ProvaRobo.PISTA_LARGA + 0.07)
+				var q1: Vector2 = beira.call(k + 1, ProvaRobo.PISTA_LARGA + 0.07)
+				for v: Vector2 in ([p0, p1, q0, p1, q1, q0] if s < 0.0 else [p0, q0, p1, p1, q0, q1]):  # a face de cima, dos dois lados
+					zebra.add_vertex(_p3(v, 0.0085))
+	var zm := MeshInstance3D.new()
+	zm.mesh = zebra.commit()
+	var vermelho := (Forma.material(Color("#D9382E"), 0.15) as StandardMaterial3D).duplicate() as StandardMaterial3D
+	vermelho.cull_mode = BaseMaterial3D.CULL_DISABLED
+	zm.material_override = vermelho
+	zm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_mundo.add_child(zm)
 	var d0 := (r[3] - r[1]).normalized()
 	for a in 2:
 		for b in 8:
