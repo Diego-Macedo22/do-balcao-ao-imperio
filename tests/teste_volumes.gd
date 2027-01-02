@@ -81,18 +81,25 @@ func _no_mundo(p: Dictionary) -> PacoteSolto:
 	return loja._soltos.get(int(p["id"]))
 
 
+func _medir(p: Dictionary) -> AABB:
+	var modelo := Volume.visual(p)
+	var caixa := Forma.medida(modelo)
+	modelo.free()
+	return caixa
+
+
 func _regras() -> void:
 	await _abrir()
-	checar(Volume.todos().size() == 16, "dezesseis encomendas grandes")
+	checar(Volume.todos().size() == 29, "vinte e nove encomendas grandes")
 	var vistos := {}
 	for c: String in Volume.todos():
 		var p := Correio.sortear(loja._rng, c, "bairro")
 		vistos[str(Volume.medida(p))] = true
-		var cx := Forma.medida(Volume.visual(p))
+		var cx := _medir(p)
 		var m := Volume.medida(p)
 		checar((cx.size - m).abs().x < 0.12 and (cx.size - m).abs().y < 0.12 and (cx.size - m).abs().z < 0.16 and absf(cx.position.y) < 0.02, "%s: o modelo tem a medida que o jogo usa (%s x %s) e pisa no chão" % [c, cx.size.snappedf(0.01), m])
 		checar(float(p["preco"]) > 30.0 and Correio.gigante(p) and Correio.sem_caixa(p), "%s: %.0f kg, frete R$ %.2f" % [c, p["peso"], p["preco"]])
-	checar(vistos.size() == 16, "cada uma com a sua medida")
+	checar(vistos.size() == Volume.todos().size(), "cada uma com a sua medida")
 	var fragil := {"cont": "geladeira", "fragil": true, "protege": 0.0, "cinta": 0.3}
 	var boa := {"cont": "geladeira", "fragil": true, "protege": 1.0, "cinta": 1.0}
 	Volume.sacudir(fragil, 1.0)
@@ -109,10 +116,16 @@ func _materiais() -> void:
 		"colchao": Materia.TECIDO, "cama": Materia.MADEIRA, "guarda_roupa": Materia.MADEIRA, "lavadora": Materia.METAL, "fogao": Materia.METAL, "pebolim": Materia.MADEIRA,
 		"aquario": Materia.PEDRA, "contrabaixo": Materia.MADEIRA, "carrossel": Materia.TINTA}
 	for cont: String in quer:
-		var tem := _materias(Volume.parte("coisa_" + cont).mesh)
+		var parte := Volume.parte("coisa_" + cont)
+		var tem := _materias(parte.mesh)
+		parte.free()
 		checar(tem.has(quer[cont]) and (cont in ["mesa", "piano", "sofa", "aquario"] or quer[cont] == Materia.MADEIRA or not tem.has(Materia.MADEIRA)), "%s: matérias %s" % [cont, tem.keys()])
-	checar(_materias((Volume.cinta(Vector3.ONE, 0.0).get_child(0) as MeshInstance3D).mesh).keys() == [Materia.TECIDO, Materia.METAL], "cinta de pano com catraca de metal")
-	checar(not _materias((Volume.protecao(["canto", 0, 0, 0, 0.1, 0.1, 0.1]).get_child(0) as MeshInstance3D).mesh).has(Materia.MADEIRA), "cantoneira de papelão não vira madeira")
+	var cinta := Volume.cinta(Vector3.ONE, 0.0)
+	checar(_materias((cinta.get_child(0) as MeshInstance3D).mesh).keys() == [Materia.TECIDO, Materia.METAL], "cinta de pano com catraca de metal")
+	cinta.free()
+	var canto := Volume.protecao(["canto", 0, 0, 0, 0.1, 0.1, 0.1])
+	checar(not _materias((canto.get_child(0) as MeshInstance3D).mesh).has(Materia.MADEIRA), "cantoneira de papelão não vira madeira")
+	canto.free()
 
 
 func _materias(m: Mesh) -> Dictionary:
@@ -152,9 +165,10 @@ func _no_bau() -> void:
 				Correio.tirar(p)
 	checar(n > 50 and ruins.is_empty(), "%d arrumações de duas grandes dentro do baú %s" % [n, ruins])
 	# duas grandes e as caixas pequenas em volta: cada caixa apoiada em alguma coisa, dentro do baú
+	loja._rng.seed = 306006
 	var lista := [_pronta("sofa"), _pronta("geladeira")]
 	for i in 8:
-		var q := Correio.receber(Correio.sortear(loja._rng, "", "bairro", true))
+		var q := Correio.receber(Correio.sortear(loja._rng, "globo" if i < 5 else "", "bairro", true))
 		Correio.embalar(q, q["tam"], true, "bom", "bairro")
 		lista.append(q)
 	var bau: Array = Volume.carro("van_postal")["bau"]
@@ -244,6 +258,9 @@ func _carregar() -> void:
 	var j := loja.jogador
 	var sofa := _pronta("sofa")
 	await esperar(0.1)
+	var acima := sofa.duplicate()
+	acima["peso"] = float(Correio.veiculo()["kg"]) + 0.1
+	checar(not Volume.cabe(acima) and not Correio.ha_lugar(acima), "rejeita excesso antes de entrar no baú")
 	var anda := j.turbo
 	_no_mundo(sofa).interagir(j)
 	checar(j.segura("volume") and Carrinho.tem(j) and j.turbo < anda, "vai no carrinho, e anda mais devagar (%.2f)" % j.turbo)
@@ -313,6 +330,7 @@ func _dirigir() -> void:
 	checar(loja.van.acao(j) == Dados.t("vol_acao_dirigir"), "na porta da cabine: " + loja.van.acao(j))
 	loja.van.interagir(j)
 	var c := loja.van.caminhao
+	checar(c._trecho["aceleracao"] < c.corpo.ficha()["aceleracao"] and c._trecho["freio"] < CaminhaoJogador.dirigir_cfg()["freio"], "peso do sofá altera arrancada e distância de frenagem")
 	checar(j.moto == c and not loja.van.visible and c.piloto == j, "entrou na cabine; o carro parado saiu de cena")
 	checar(loja.entrega_local._gente.size() == 1, "um dono esperando no endereço")
 	await esperar(0.7)
@@ -462,7 +480,7 @@ func _salvar() -> void:
 	var y := Correio.pacote(b["id"])
 	checar(x["onde"] == "van" and is_equal_approx(float(x["dano"]), 0.125) and x["solto"] and str(x["end"]) == str(copia["end"]) and int(x["casa"][0]) == 2, "a mesa volta no caminhão: desmontada, com o estrago, o endereço e a arrumação")
 	checar(y["etapa"] == "recebido" and y["onde"] == "chao", "o piano volta pra calçada, por preparar")
-	checar(Volume.sinal(x) == Volume.sinal(copia) or Forma.medida(Volume.visual(x)).size.distance_to(Forma.medida(Volume.visual(copia)).size) < 0.01, "e com a mesma cara")
+	checar(Volume.sinal(x) == Volume.sinal(copia) or _medir(x).size.distance_to(_medir(copia).size) < 0.01, "e com a mesma cara")
 	# despacho automático passa pela mesma conta de estrago
 	Correio.despachar(true)
 	checar(x["etapa"] == "viagem", "despachada sem o jogador")

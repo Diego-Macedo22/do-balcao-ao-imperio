@@ -142,7 +142,7 @@ func acao(j: Jogador) -> String:
 	if j.segura("pacote"):
 		if str(Correio.pacote(j.segurando["id"]).get("etapa", "")) != "pronto":
 			return "!" + Dados.t("cor_nao_pronto")
-		return Dados.t("cor_acao_carregar") if Correio.cabe_na_van() > 0 else "!" + Dados.t("cor_van_cheia")
+		return Dados.t("cor_acao_carregar") if Correio.ha_lugar(Correio.pacote(j.segurando["id"])) else "!" + Dados.t("cor_van_cheia")
 	if j.segura("malote"):
 		return Dados.t("cor_acao_carregar_malote", {"d": Correio.nome_destino(j.segurando["destino"])}) if Correio.cabe_na_van() > 0 else "!" + Dados.t("cor_van_cheia")
 	if j.mao_vazia():
@@ -217,7 +217,7 @@ func carregar(item: Dictionary) -> void:
 			var p := Correio.pacote(id)
 			if p.is_empty():
 				continue
-			if Correio.cabe_na_van() > 0:
+			if Correio.ha_lugar(p):
 				Correio.por(p, "van", str(item["destino"]))
 			else:
 				Correio.por(p, "gaiola", str(item["destino"]))
@@ -252,7 +252,10 @@ func voar(f: Vector3, l: Dictionary) -> void:
 
 
 func aceita_arremesso(item: Dictionary) -> bool:
-	return parada() and Correio.cabe_na_van() > 0 and str(item.get("tipo", "")) == "pacote" and str(Correio.pacote(item.get("id", 0)).get("etapa", "")) == "pronto"
+	if not parada() or item.get("tipo") != "pacote":
+		return false
+	var p := Correio.pacote(item.get("id", 0))
+	return p.get("etapa") == "pronto" and Correio.ha_lugar(p)
 
 
 func ponto_de_encaixe(_item: Dictionary) -> Vector3:

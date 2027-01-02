@@ -407,11 +407,20 @@ static func cabe_na_van() -> int:
 	return maxi(int(veiculo()["cabe"]) - lugares_na_van(), 0) if peso_na_van() < float(veiculo().get("kg", 9999.0)) else 0
 
 
+static func _lugares(p: Dictionary) -> int:
+	return int(num("ocupa_volume" if Volume.eh(p) else "ocupa_gigante", 3)) if gigante(p) else 1
+
+
+## Inclua a peça candidata tanto no peso quanto no espaço necessário.
+static func ha_lugar(p: Dictionary) -> bool:
+	return not p.is_empty() and cabe_na_van() >= _lugares(p) and peso_na_van() + float(p["peso"]) <= float(veiculo().get("kg", 9999.0))
+
+
 ## O gigante ocupa por três.
 static func lugares_na_van() -> int:
 	var n := 0
 	for p in em("van"):
-		n += int(num("ocupa_volume" if Volume.eh(p) else "ocupa_gigante", 3)) if gigante(p) else 1
+		n += _lugares(p)
 	return n
 
 

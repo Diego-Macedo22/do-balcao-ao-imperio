@@ -14,6 +14,8 @@ var corpo: CorpoCarga
 var acao_bau: Callable  # (Jogador) -> String: o que dá pra fazer na traseira
 var usar_bau: Callable  # (Jogador)
 var pode_dirigir: Callable  # () -> String ("" = pode)
+var ocupacao: Callable  # carga atual como fração do limite, consultada a cada saída
+var _trecho := {}
 var _modelo := "van_postal"
 var _cores := [Color("#E4572E"), Color("#A83A1E")]
 var _roda_volante: Node3D
@@ -38,7 +40,11 @@ static func dirigir_cfg() -> Dictionary:
 
 
 func _cfg_carro() -> Dictionary:
-	return dirigir_cfg().merged(corpo.ficha())
+	var cfg := dirigir_cfg().merged(corpo.ficha())
+	var carga := clampf(float(ocupacao.call()), 0.0, 1.0) if ocupacao.is_valid() else 0.0
+	cfg["aceleracao"] *= 1.0 - carga * 0.22
+	cfg["freio"] *= 1.0 - carga * 0.18
+	return cfg
 
 
 func _ready() -> void:
@@ -65,6 +71,7 @@ func _ready() -> void:
 	corpo.remove_child(_roda_volante)
 	var pivo := Node3D.new()
 	pivo.position = onde
+	pivo.scale = Vector3.ONE * Volume.ESCALA_CARRO
 	pivo.rotation.x = 0.85
 	_visual.add_child(pivo)
 	_direcao = Node3D.new()
@@ -133,6 +140,7 @@ func _exit_tree() -> void:
 
 
 func subir(j: Jogador) -> void:
+	_trecho = _cfg_carro()  # a carga só muda fora da cabine
 	piloto = j
 	j.moto = self
 	estado = Estado.PILOTADA
@@ -258,7 +266,7 @@ func _physics_process(_delta: float) -> void:
 # --- Dirigir --------------------------------------------------------------------------------------
 
 func pilotar(j: Jogador, entrada: Vector2, delta: float) -> void:
-	var c := _cfg_carro()
+	var c := _trecho
 	if transicao < 1.0 or j.bloqueado:
 		entrada = Vector2.ZERO
 	var v_max := float(c["velocidade_max"])
@@ -340,7 +348,7 @@ func depois_de_andar(j: Jogador, delta: float) -> void:
 	var lateral := velocidade * _giro
 	var mole := maxf(-_acel * signf(velocidade) - 6.0, 0.0) * 0.16 + maxf(absf(lateral) - 3.7, 0.0) * 0.22
 	if mole > 0.0:
-		tranco.emit(mole * delta, false)
+		tranco.emit(mole * delta * (1.0 - Jogo.efeito("amortecimento", 0.0)), false)
 	corpo.rodar(andou * delta)
 	corpo.estercar(guidao)
 	_direcao.rotation.y = -guidao * 2.2

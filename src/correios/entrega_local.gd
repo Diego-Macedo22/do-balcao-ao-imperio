@@ -172,6 +172,7 @@ func comecar(c: CaminhaoJogador, nota: String) -> void:
 	for p: Dictionary in Correio.em("van", "bairro"):
 		enderecar(p)
 	c.corpo.mostrar(Correio.em("van"))
+	c.ocupacao = func(): return Correio.peso_na_van() / float(Correio.veiculo()["kg"])
 	c.acao_bau = _acao_bau
 	c.usar_bau = _usar_bau
 	c.tranco.connect(_sacudiu)

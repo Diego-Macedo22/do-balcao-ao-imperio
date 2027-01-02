@@ -305,10 +305,10 @@ func _levar_pra_casa() -> void:
 	var g: GaiolaDestino = loja.gaiola_de(str(_pac["selo"]))
 	if g == null or g.cabe() <= 0 or Correio.gigante(_pac):
 		g = null
-		if loja.van.parada() and Correio.cabe_na_van() > 0:  # rota sem gaiola: direto pra van
+		if loja.van.parada() and Correio.ha_lugar(_pac):  # rota sem gaiola: direto pra van
 			estado = "levando_van"
 			_ir(_na_van(), func():
-				if not _pac.is_empty() and loja.van.parada() and Correio.cabe_na_van() > 0:
+				if not _pac.is_empty() and loja.van.parada() and Correio.ha_lugar(_pac):
 					var id := int(_pac["id"])
 					loja.van.carregar({"tipo": "pacote", "id": id})
 					_terminou("guardar")

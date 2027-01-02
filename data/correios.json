@@ -278,6 +278,110 @@
       "especial": "volume",
       "pede": "volume_pesado",
       "extra": 0.55
+    },
+    "poltrona": {
+      "tam": "g",
+      "peso": [18.0, 27.0],
+      "fragil": false,
+      "especial": "volume",
+      "pede": "volume",
+      "extra": 1.03
+    },
+    "cadeira": {
+      "tam": "g",
+      "peso": [7.0, 10.0],
+      "fragil": false,
+      "especial": "volume",
+      "pede": "volume",
+      "extra": 1.53
+    },
+    "escrivaninha": {
+      "tam": "g",
+      "peso": [31.0, 42.0],
+      "fragil": false,
+      "especial": "volume",
+      "pede": "volume",
+      "extra": 0.83
+    },
+    "estante": {
+      "tam": "g",
+      "peso": [28.0, 36.0],
+      "fragil": false,
+      "especial": "volume",
+      "pede": "volume",
+      "extra": 0.86
+    },
+    "freezer": {
+      "tam": "g",
+      "peso": [52.0, 68.0],
+      "fragil": true,
+      "especial": "volume",
+      "pede": "volume_fragil",
+      "extra": 0.83
+    },
+    "secadora": {
+      "tam": "g",
+      "peso": [41.0, 55.0],
+      "fragil": true,
+      "especial": "volume",
+      "pede": "volume_fragil",
+      "extra": 0.77
+    },
+    "ar_portatil": {
+      "tam": "g",
+      "peso": [23.0, 32.0],
+      "fragil": true,
+      "especial": "volume",
+      "pede": "volume_fragil",
+      "extra": 1.1
+    },
+    "microondas": {
+      "tam": "g",
+      "peso": [14.0, 19.0],
+      "fragil": true,
+      "especial": "volume",
+      "pede": "volume_fragil",
+      "extra": 1.47
+    },
+    "aspirador": {
+      "tam": "g",
+      "peso": [8.0, 12.0],
+      "fragil": false,
+      "especial": "volume",
+      "pede": "volume",
+      "extra": 1.45
+    },
+    "ergometrica": {
+      "tam": "g",
+      "peso": [32.0, 48.0],
+      "fragil": false,
+      "especial": "volume",
+      "pede": "volume_pesado",
+      "extra": 0.84
+    },
+    "computador": {
+      "tam": "g",
+      "peso": [16.0, 24.0],
+      "fragil": true,
+      "especial": "volume",
+      "pede": "volume_fragil",
+      "extra": 1.51
+    },
+    "impressora": {
+      "tam": "g",
+      "peso": [28.0, 35.0],
+      "fragil": true,
+      "especial": "volume",
+      "pede": "volume_pesado",
+      "extra": 1.32
+    },
+    "cafeteira": {
+      "tam": "g",
+      "peso": [49.0, 62.0],
+      "fragil": true,
+      "especial": "volume",
+      "pede": "volume_pesado",
+      "extra": 1.03
     }
   },
   "protecoes": {

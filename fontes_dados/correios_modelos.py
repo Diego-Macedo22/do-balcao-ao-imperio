@@ -760,6 +760,191 @@ def volumes():
     m.salvar(LOJA)
 
 
+def volumes3():
+    """Móveis de escritório, eletrodomésticos e equipamentos de trabalho."""
+    madeira, mel = "mtmadeira:#824331", "mtverniz:#D29255"
+    azul, celeste = "mttecido:#2A546B", "mttecido:#458697"
+    aco, pneu, visor = "mtmetal:#C3CBD0", "mtborracha:#313241", "mttela:#244557"
+    marfim, verde = "mtesmaltado:#FFEFDA", "mtesmaltado:#34998B"
+    coral, ouro = "mttinta:#E9694F", "mtmetal:#F3B751"
+    frente = (90, 0, 0)
+
+    def pes(m, x, z, altura, cor):
+        for i in (-1, 1):
+            for j in (-1, 1):
+                m.tubo(0.024, altura, (i*x, altura/2, j*z), cor, r2=0.036, lados=10)
+
+    def grade(m, n, x, y, z, largura, passo):
+        for k in range(n):
+            m.bloco((largura, passo*0.45, 0.008), (x, y+k*passo, z), pneu)
+
+    m = Malha("coisa_poltrona")
+    pes(m, 0.29, 0.26, 0.14, ouro)
+    m.caixa((0.80, 0.23, 0.72), (0, 0.24, 0), azul, 0.09)
+    m.caixa((0.60, 0.18, 0.54), (0, 0.39, 0.095), celeste, 0.08)
+    m.caixa((0.74, 0.71, 0.18), (0, 0.60, -0.24), celeste, 0.085, (-12, 0, 0))
+    for s in (-1, 1):
+        m.caixa((0.18, 0.40, 0.69), (s*0.34, 0.43, 0), azul, 0.08)
+        m.caixa((0.13, 0.32, 0.31), (s*0.316, 0.76, -0.16), azul, 0.06, (-12, s*10, 0))
+        for y in (0.61, 0.79):
+            m.bola(0.023, (s*0.105, y, -0.14-(y-0.61)*0.21), ouro, (1, 1, 0.5), lados=8, aneis=6)
+    m.salvar(PROD)
+
+    m = Malha("coisa_cadeira")
+    pes(m, 0.195, 0.19, 0.43, madeira)
+    m.caixa((0.50, 0.065, 0.50), (0, 0.45, 0), mel)
+    m.caixa((0.48, 0.075, 0.45), (0, 0.50, 0.025), "mttecido:#E79139", 0.037)
+    for s in (-1, 1):
+        m.tubo(0.022, 0.46, (s*0.195, 0.67, -0.215), madeira, (-6, 0, 0))
+        m.tubo(0.018, 0.39, (s*0.195, 0.185, 0), mel, frente)
+    for x in range(-2, 3):
+        m.tubo(0.012, 0.35, (x*0.058, 0.65, -0.218), mel, (-6, 0, 0), lados=8)
+    m.caixa((0.50, 0.125, 0.067), (0, 0.86, -0.24), mel)
+    m.salvar(PROD)
+
+    m = Malha("coisa_escrivaninha")  # duas gavetas e passa-cabos de latão
+    m.caixa((1.38, 0.056, 0.66), (0, 0.143, 0), madeira)
+    m.caixa((1.25, 0.122, 0.57), (0, 0.061, 0), mel)
+    for s in (-1, 1):
+        m.caixa((0.604, 0.096, 0.034), (s*0.31, 0.06, 0.29), verde, 0.01)
+        m.tubo(0.022, 0.023, (s*0.31, 0.06, 0.316), ouro, frente)
+        m.tubo(0.037, 0.005, (s*0.54, 0.172, -0.23), ouro)
+        m.tubo(0.024, 0.007, (s*0.54, 0.172, -0.23), pneu)
+    m.salvar(PROD)
+
+    m = Malha("coisa_estante")
+    m.caixa((0.87, 1.27, 0.026), (0, 0.66, -0.167), madeira)
+    for s in (-1, 1):
+        m.caixa((0.048, 1.31, 0.36), (s*0.424, 0.655, 0), madeira)
+    for y in (0.06, 0.37, 0.68, 0.99, 1.30):
+        m.caixa((0.92 if y == 1.30 else 0.81, 0.044, 0.37), (0, y, 0), mel, 0.011)
+    for s in (-1, 1):
+        m.caixa((0.39, 0.27, 0.028), (s*0.199, 0.215, 0.178), verde, 0.01)
+        m.tubo(0.024, 0.028, (s*0.06, 0.27, 0.20), ouro, frente)
+    m.salvar(PROD)
+
+    m = Malha("coisa_freezer")
+    pes(m, 0.455, 0.25, 0.075, pneu)
+    m.caixa((1.09, 0.70, 0.61), (0, 0.42, 0), marfim, 0.05)
+    m.caixa((1.06, 0.025, 0.59), (0, 0.77, 0), pneu)
+    m.caixa((1.12, 0.10, 0.63), (0, 0.83, 0), verde, 0.043)
+    m.caixa((0.31, 0.036, 0.062), (0, 0.815, 0.323), aco)
+    grade(m, 6, 0.35, 0.14, 0.305, 0.23, 0.023)
+    m.tubo(0.033, 0.019, (-0.39, 0.15, 0.31), aco, frente)
+    for s in (-1, 1):
+        m.caixa((0.14, 0.13, 0.035), (s*0.36, 0.76, -0.31), aco)
+    m.salvar(PROD)
+
+    m = Malha("coisa_secadora")
+    pes(m, 0.255, 0.235, 0.05, pneu)
+    m.caixa((0.68, 0.94, 0.57), (0, 0.51, -0.034), "mtesmaltado:#DB7855", 0.055)
+    m.caixa((0.63, 0.135, 0.04), (0, 0.88, 0.25), marfim, 0.019)
+    m.caixa((0.24, 0.08, 0.026), (-0.13, 0.88, 0.27), visor)
+    for x in (0.10, 0.225):
+        m.tubo(0.046, 0.04, (x, 0.88, 0.276), aco, frente)
+        m.bloco((0.008, 0.025, 0.006), (x, 0.902, 0.297), pneu)
+    for r, z, mat in ((0.259, 0.259, pneu), (0.24, 0.279, aco), (0.203, 0.299, visor)):
+        m.tubo(r, 0.025, (0, 0.50, z), mat, frente, lados=28)
+    grade(m, 4, 0, 0.105, 0.251, 0.47, 0.024)
+    m.salvar(PROD)
+
+    m = Malha("coisa_ar_portatil")
+    for s in (-1, 1):
+        for z in (-0.126, 0.126):
+            m.tubo(0.04, 0.045, (s*0.177, 0.04, z), pneu, (0, 0, 90))
+    m.caixa((0.49, 0.77, 0.40), (0, 0.445, 0), marfim, 0.085)
+    m.caixa((0.40, 0.205, 0.033), (0, 0.64, 0.196), verde)
+    grade(m, 5, 0, 0.58, 0.213, 0.34, 0.03)
+    m.caixa((0.21, 0.024, 0.09), (0, 0.83, 0.07), visor)
+    m.tubo(0.031, 0.021, (0.105, 0.15, 0.20), aco, frente)
+    m.tubo(0.104, 0.04, (0, 0.52, -0.207), pneu, frente)
+    m.salvar(PROD)
+
+    m = Malha("coisa_microondas")
+    pes(m, 0.238, 0.169, 0.035, pneu)
+    m.caixa((0.62, 0.34, 0.425), (0, 0.205, -0.023), verde, 0.045)
+    m.caixa((0.475, 0.308, 0.047), (-0.064, 0.204, 0.194), aco)
+    m.caixa((0.391, 0.244, 0.012), (-0.082, 0.204, 0.219), visor)
+    m.caixa((0.03, 0.235, 0.031), (0.145, 0.204, 0.229), marfim)
+    m.caixa((0.095, 0.054, 0.02), (0.23, 0.305, 0.193), visor)
+    for y in (0.114, 0.212):
+        m.tubo(0.035, 0.034, (0.23, y, 0.207), marfim, frente)
+    grade(m, 6, 0.17, 0.103, -0.236, 0.13, 0.033)
+    m.salvar(PROD)
+
+    m = Malha("coisa_aspirador")
+    m.caixa((0.39, 0.12, 0.32), (0, 0.06, 0.028), coral, 0.048)
+    for s in (-1, 1):
+        m.tubo(0.083, 0.052, (s*0.16, 0.083, -0.108), pneu, (0, 0, 90))
+    m.tubo(0.037, 0.95, (0, 0.575, -0.089), aco, (-9, 0, 0))
+    m.tubo(0.131, 0.43, (0, 0.425, 0.029), visor, (-9, 0, 0), 0.10)
+    for y, z in ((0.225, 0.06), (0.642, -0.007)):
+        m.tubo(0.135, 0.069, (0, y, z), coral, (-9, 0, 0))
+    m.caixa((0.069, 0.072, 0.218), (0, 1.055, -0.093), pneu)
+    m.salvar(PROD)
+
+    m = Malha("coisa_ergometrica")
+    for s in (-1, 1):
+        m.tubo(0.042, 0.50, (s*0.43, 0.042, 0), pneu, frente)
+        m.caixa((0.065, 0.92, 0.07), (s*0.325, 0.49, 0), aco, giro=(0, 0, s*14))
+    m.caixa((0.92, 0.084, 0.088), (0, 0.10, 0), pneu)
+    m.caixa((0.53, 0.085, 0.08), (0, 0.55, 0), coral)
+    for r, z, mat in ((0.265, 0.11, pneu), (0.213, 0.132, coral), (0.085, 0.169, aco)):
+        m.tubo(r, z, (0.135, 0.355, 0), mat, frente, lados=24)
+    for s in (-1, 1):
+        m.caixa((0.029, 0.155, 0.035), (0.135, 0.355+s*0.07, s*0.09), aco)
+        m.caixa((0.096, 0.031, 0.14), (0.135, 0.355+s*0.14, s*0.15), pneu)
+    m.caixa((0.28, 0.105, 0.224), (-0.24, 0.956, 0), pneu, 0.05)
+    m.tubo(0.028, 0.524, (0.21, 0.94, 0), pneu, frente)
+    m.caixa((0.14, 0.046, 0.16), (0.211, 0.988, 0), visor, giro=(0, 0, 25))
+    m.salvar(PROD)
+
+    m = Malha("coisa_computador")
+    m.caixa((0.225, 0.467, 0.45), (0.343, 0.2335, -0.03), pneu)
+    for y in (0.122, 0.322):
+        m.tubo(0.086, 0.015, (0.343, y, 0.196), verde, frente)
+        m.tubo(0.057, 0.018, (0.343, y, 0.198), visor, frente)
+    m.caixa((0.30, 0.035, 0.205), (-0.141, 0.0175, -0.122), aco)
+    m.tubo(0.04, 0.262, (-0.141, 0.146, -0.152), aco)
+    m.caixa((0.621, 0.375, 0.055), (-0.141, 0.321, -0.094), pneu)
+    m.caixa((0.59, 0.332, 0.01), (-0.141, 0.326, -0.064), visor)
+    m.caixa((0.44, 0.032, 0.154), (-0.219, 0.016, 0.155), pneu)
+    for k in range(4):
+        m.bloco((0.392, 0.01, 0.022), (-0.219, 0.034, 0.102+k*0.032), aco)
+    m.bola(0.043, (0.097, 0.029, 0.146), verde, (1, 0.67, 1.48))
+    m.salvar(PROD)
+
+    m = Malha("coisa_impressora")
+    m.caixa((0.61, 0.315, 0.46), (0, 0.1575, -0.041), marfim, 0.046)
+    m.caixa((0.52, 0.209, 0.413), (0, 0.379, -0.034), pneu)
+    m.caixa((0.64, 0.109, 0.52), (0, 0.509, -0.016), verde, 0.04)
+    m.caixa((0.60, 0.042, 0.46), (0, 0.582, -0.019), marfim)
+    m.caixa((0.28, 0.126, 0.053), (0.115, 0.473, 0.251), aco)
+    m.caixa((0.205, 0.091, 0.016), (0.115, 0.473, 0.278), visor)
+    for y in (0.092, 0.218):
+        m.caixa((0.52, 0.112, 0.041), (0, y, 0.192), aco)
+        m.caixa((0.17, 0.036, 0.014), (0, y, 0.214), pneu)
+    m.salvar(PROD)
+
+    m = Malha("coisa_cafeteira")
+    pes(m, 0.315, 0.193, 0.07, pneu)
+    m.caixa((0.74, 0.094, 0.51), (0, 0.10, 0), aco)
+    m.caixa((0.71, 0.405, 0.209), (0, 0.321, -0.142), coral, 0.04)
+    m.caixa((0.78, 0.181, 0.452), (0, 0.494, -0.016), coral, 0.063)
+    m.tubo(0.057, 0.037, (0, 0.493, 0.212), ouro, frente)
+    m.tubo(0.046, 0.038, (0, 0.493, 0.218), marfim, frente)
+    m.bloco((0.008, 0.045, 0.005), (0.008, 0.505, 0.238), pneu, (0, 0, -35))
+    for s in (-1, 1):
+        m.tubo(0.069, 0.093, (s*0.164, 0.376, 0.092), aco)
+        m.tubo(0.021, 0.233, (s*0.164, 0.349, 0.181), pneu, frente)
+        m.tubo(0.012, 0.227, (s*0.293, 0.311, 0.081), aco, (0, 0, -s*17))
+        for x in range(3):
+            m.tubo(0.019, 0.023, (s*(0.11+x*0.06), 0.50, 0.213), ouro, frente)
+    for x in range(-8, 9):
+        m.bloco((0.016, 0.005, 0.237), (x*0.036, 0.148, 0.094), pneu)
+    m.salvar(PROD)
+
+
 def volumes2():
     """As outras encomendas grandes (medidas em volumes.py)."""
     pinho, vinho = "mtmadeira:#C98F58", "mtverniz:#8A3B32"
@@ -1170,6 +1355,7 @@ if __name__ == "__main__":
     van("caminhao_loja", 4.6, 1.62, 1.82, 1.40, P, D, AMARELO, False)
     volumes()
     volumes2()
+    volumes3()
     pacotes()
     coisas()
     papelaria()

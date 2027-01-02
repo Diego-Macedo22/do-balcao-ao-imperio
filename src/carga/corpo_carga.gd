@@ -51,14 +51,14 @@ func _montar(c1: Color, c2: Color) -> void:
 		fora.free()
 		r = junta
 		add_child(r)
-		r.transform = xf
+		r.transform = xf.scaled(Vector3.ONE * Volume.ESCALA_CARRO)
 		if nome.begins_with("roda"):
 			var eixo := Node3D.new()  # o pivô esterça, a roda gira dentro dele
-			eixo.position = xf.origin
+			eixo.position = r.position
 			add_child(eixo)
 			remove_child(r)
 			eixo.add_child(r)
-			r.transform = Transform3D(xf.basis, Vector3.ZERO)
+			r.transform = Transform3D(r.basis, Vector3.ZERO)
 			_rodas.append(r)
 		elif nome.begins_with("porta"):
 			_portas.append(r)
@@ -67,6 +67,7 @@ func _montar(c1: Color, c2: Color) -> void:
 	var casca := MeshInstance3D.new()
 	casca.mesh = Visuais._mesclar(cru, LISO)["mesh"]
 	cru.free()
+	casca.scale = Vector3.ONE * Volume.ESCALA_CARRO
 	add_child(casca)
 	_carga = MeshInstance3D.new()
 	add_child(_carga)
@@ -81,7 +82,7 @@ func medida() -> Vector3:
 
 
 func rodar(metros: float) -> void:
-	_rolou = wrapf(_rolou - metros / RAIO, -PI, PI)
+	_rolou = wrapf(_rolou - metros / (RAIO * Volume.ESCALA_CARRO), -PI, PI)
 	for r in _rodas:
 		r.rotation.z = _rolou
 

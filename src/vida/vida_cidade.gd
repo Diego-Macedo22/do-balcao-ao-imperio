@@ -277,7 +277,17 @@ func _olhar_em_volta() -> void:
 	if is_instance_valid(loja.moto) and (j == null or j.moto == null) and loja.moto.is_inside_tree():
 		_obstaculo(inv, loja.moto.global_position, 0.7)
 	var van: Variant = loja.get("van_correio")
-	if van is Node3D and is_instance_valid(van) and (van as Node3D).visible:
+	# Siga o eixo real do caminhão, mesmo antes da primeira entrada e durante uma curva.
+	var caminhao := van as CaminhaoJogador
+	if is_instance_valid(j) and j.moto is CaminhaoJogador:
+		caminhao = j.moto
+	elif loja.frete != null and is_instance_valid(loja.frete.caminhao):
+		caminhao = loja.frete.caminhao
+	if is_instance_valid(caminhao) and caminhao.visible:
+		var t := caminhao.corpo.medida()
+		for lado in [-1.0, 0.0, 1.0]:
+			_obstaculo(inv, caminhao.to_global(Vector3(0, 0, lado * (t.x - t.z) / 2.0)), t.z / 2.0)
+	if van is Node3D and is_instance_valid(van) and van != caminhao and (van as Node3D).visible:
 		for dx: float in [-1.3, 0.0, 1.3]:
 			_obstaculo(inv, (van as Node3D).global_position + Vector3(dx, 0, 0), 0.75)
 	for k: Dictionary in loja.entregas.caminhoes:

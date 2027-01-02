@@ -417,6 +417,19 @@ cor_cont_guarda_roupa|Guarda-roupa da bisa|Great-grandma's wardrobe|Ropero de la
 cor_cont_aquario|Aquário com castelo|Aquarium with a castle|Acuario con castillo
 cor_cont_contrabaixo|Contrabaixo de orquestra|Orchestra double bass|Contrabajo de orquesta
 cor_cont_carrossel|Cavalinho de carrossel|Carousel horse|Caballito de carrusel
+cor_cont_poltrona|Poltrona de leitura|Reading armchair|Sillón de lectura
+cor_cont_cadeira|Cadeira de jantar|Dining chair|Silla de comedor
+cor_cont_escrivaninha|Escrivaninha de duas gavetas|Two-drawer desk|Escritorio de dos cajones
+cor_cont_estante|Estante com armário|Bookcase with cabinet|Estantería con armario
+cor_cont_freezer|Freezer horizontal|Chest freezer|Congelador horizontal
+cor_cont_secadora|Secadora de roupas|Tumble dryer|Secadora de ropa
+cor_cont_ar_portatil|Ar-condicionado portátil|Portable air conditioner|Aire acondicionado portátil
+cor_cont_microondas|Micro-ondas retrô|Retro microwave|Microondas retro
+cor_cont_aspirador|Aspirador vertical|Upright vacuum|Aspiradora vertical
+cor_cont_ergometrica|Bicicleta ergométrica|Exercise bike|Bicicleta estática
+cor_cont_computador|Computador completo|Desktop computer set|Ordenador de sobremesa completo
+cor_cont_impressora|Impressora multifuncional|All-in-one printer|Impresora multifunción
+cor_cont_cafeteira|Máquina de café da padaria|Bakery espresso machine|Cafetera de la panadería
 cor_fala_volume|É grande, ficou lá na calçada. Vai pra perto, mas não cabe no meu carro!|It's big, I left it on the sidewalk. It's going nearby, but it won't fit my car!|Es grande, la dejé en la acera. Va cerca, ¡pero no cabe en mi coche!
 mini_cor_avaliar|Avaliar a encomenda|Assess the item|Evaluar el envío
 mini_cor_avaliar_dica|Estique a trena de uma ponta até a outra.|Stretch the tape from one end to the other.|Estira la cinta métrica de punta a punta.

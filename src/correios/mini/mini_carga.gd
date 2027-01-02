@@ -142,14 +142,20 @@ func _escolher_blocos() -> void:
 		b.fragil = p["fragil"] and not p.get("engradado", false)  # o engradado aguenta peso em cima
 		blocos.append(b)
 	_paradas_do_bairro()
-	if not _resolver() and blocos.any(func(b): return Volume.eh(b.p)):  # sem jeito de sair tudo na ordem: vale só caber
+	if _resolver():
+		return
+	if blocos.any(func(b): return Volume.eh(b.p)):  # sem jeito de sair tudo na ordem: vale só caber
 		for b in blocos:
 			b.parada = 1
-	while not _resolver() and blocos.size() > 2:  # frágil demais pra tão pouco chão: um deles vai no colo do motorista
+		if _resolver():
+			return
+	while blocos.size() > 2:  # frágil demais pra tão pouco chão: um deles vai no colo do motorista
 		var leves := blocos.filter(func(b): return not Volume.eh(b.p))
 		if leves.is_empty():
 			break
 		blocos.erase(leves.filter(func(b): return b.fragil)[-1] if leves.any(func(b): return b.fragil) else leves[-1])
+		if _resolver():
+			return
 
 
 ## As encomendas grandes vão cada uma pra uma casa: a mais perto sai primeiro.

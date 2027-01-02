@@ -36,8 +36,19 @@ static func item(p: Dictionary) -> Dictionary:
 	return cfg()["volumes"].get(str(p.get("cont", "")), {})
 
 
+# As fichas descrevem o GLB em metros. Escale só o veículo, nunca a encomenda.
+const ESCALA_CARRO := 1.06
+static var _carros := {}
+
+
 static func carro(modelo: String) -> Dictionary:
-	return cfg()["carros"][modelo]
+	if not _carros.has(modelo):
+		var ficha: Dictionary = cfg()["carros"][modelo].duplicate(true)
+		for campo in ["corpo", "bau", "banco", "olho", "volante", "eixos"]:
+			for i in ficha[campo].size():
+				ficha[campo][i] *= ESCALA_CARRO
+		_carros[modelo] = ficha
+	return _carros[modelo]
 
 
 static func dano_num(k: String) -> float:
@@ -179,9 +190,9 @@ static func casas(p: Dictionary) -> Vector2i:
 ## Dá pra pôr `p` com as outras grandes que já estão lá dentro?
 static func cabe(p: Dictionary) -> bool:
 	var grandes := na_van()
-	if grandes.size() >= int(Correio.veiculo().get("volumes", 2)) or Correio.peso_na_van() + float(p["peso"]) > float(Correio.veiculo().get("kg", 9999.0)):
+	if grandes.size() >= int(Correio.veiculo().get("volumes", 2)) or not Correio.ha_lugar(p):
 		return false
-	return MiniCarga.cabem(grandes + [p]) and entram(grandes + [p], str(Correio.veiculo()["modelo"]))
+	return MiniCarga.cabem(grandes + [p]) and entram(Correio.em("van") + [p], str(Correio.veiculo()["modelo"]))
 
 
 ## As grandes que foram postas no chão dividem o comprimento: cada uma perto da casa dela, sem uma tomar o lugar da outra.
@@ -222,7 +233,7 @@ static func entram(lista: Array, modelo: String) -> bool:
 
 ## Onde cada coisa fica de verdade dentro do baú (espaço do modelo): o que foi arrumado à mão primeiro, o resto encaixado do fundo pra
 ## porta. O chão do baú é uma régua fina com a altura do que já tem em cada ponto: nada flutua, nada entra no outro.
-static func arrumacao(lista: Array, modelo: String) -> Array:
+static func arrumacao(lista: Array, modelo: String, compacta := false) -> Array:
 	var b: Array = carro(modelo)["bau"]
 	var casa := COLUNAS * FINO
 	var px := (float(b[1]) - float(b[0]) - 0.04) / casa
@@ -230,7 +241,16 @@ static func arrumacao(lista: Array, modelo: String) -> Array:
 	var alto := PackedFloat32Array()
 	alto.resize(casa * LARGO)
 	var ordem := range(lista.size())
-	ordem.sort_custom(func(i, k): return _vez(lista[i]) < _vez(lista[k]))
+	# Em caso de transbordo tente encaixar as caixas largas antes das pequenas,
+	# preservando a posição dos móveis. Não gaste essa busca na carga comum.
+	if compacta:
+		var prioridade := []
+		for p: Dictionary in lista:
+			var medida_caixa := Correio.medida(p)
+			prioridade.append(_vez(p) if eh(p) else 40.0 - medida_caixa.x * medida_caixa.z)
+		ordem.sort_custom(func(i, k): return prioridade[i] < prioridade[k])
+	else:
+		ordem.sort_custom(func(i, k): return _vez(lista[i]) < _vez(lista[k]))
 	var r := []
 	r.resize(lista.size())
 	var chao := _lado_a_lado(lista, px)
@@ -244,9 +264,9 @@ static func arrumacao(lista: Array, modelo: String) -> Array:
 		if p.has("casa"):
 			quer = clampi(roundi((float(p["casa"][0]) + casas(p).x / 2.0) * FINO - n / 2.0) if grande else int(p["casa"][0]) * FINO, 0, casa - n)
 		quer = int(chao.get(i, quer))
-		var puxa := 0.05 if p.has("casa") else 0.002
+		var puxa := 0.05 if p.has("casa") and (grande or not compacta) else 0.002
 		var melhor := [INF, 0, 0, 0.0]  # nota (menor é melhor), coluna, fileira, altura
-		for c in range(casa - n, -1, -1 if grande else -FINO / 2):
+		for c in range(casa - n, -1, -1 if grande or compacta else -FINO / 2):
 			for f in ([(LARGO - w) / 2] if grande else range(0, LARGO - w + 1)):
 				var longe := absf(c - quer) * puxa + absf(f - (LARGO - w) / 2.0) * 0.001
 				if longe >= melhor[0]:
@@ -259,6 +279,8 @@ static func arrumacao(lista: Array, modelo: String) -> Array:
 				var nota := y + longe + (100.0 + y if y + m.y > float(b[3]) + 0.005 or apoio < y - 0.01 else 0.0)
 				if nota < melhor[0] - 0.0005:
 					melhor = [nota, c, f, y]
+		if not grande and not compacta and melhor[0] >= 100.0:
+			return arrumacao(lista, modelo, true)
 		for k in n:
 			for g in w:
 				var t := m.y + 0.005
