@@ -115,3 +115,13 @@ Neste jogo quem espera demais não vai embora: fica zangado e a nota de espera c
 As aulas terminam com cerca de 40% do dia usado, então sobra mais de metade pra praticar.
 
 Partes do teste: `-- contas`, `-- telas`, `-- novato`, `-- experiente`. Use `--fixed-fps 30` pra rodar rápido.
+
+## Entrada na loja • 02/01/2027
+
+O Dia 1 abre na câmera inclinada depois que o ramo posiciona o avatar, inclusive na transição da reforma. Na lanchonete, a câmera olha pelo corredor entre balcão e cozinha. X ou o botão dos olhos volta à primeira pessoa. C alterna entre inclinada e planta.
+
+A opção de toque fica no topo da coluna de opções da pausa. O save mantém os valores anteriores de `controles_toque` (−1 automático, 0 teclado, 1 toque). No automático, Android e iOS usam toque. Na Web, o ponteiro principal distingue um computador com mouse de uma tela operada por toque. A marca `mobile` do preset Web continua destinada aos gráficos.
+
+Professor e TutorialVarejo usam a mesma dica curta de movimento e interação. Depois dos primeiros passos, volta o texto de cada ramo. A família explica a anotação, a coleta do dinheiro e o depósito no caixa conforme o controle ativo. Na espera da carne, a chapa conserva a prioridade normal de mira para o aviso aparecer.
+
+Para conferir, use `tests/teste_entrada.tscn` (preferência, save antigo, alternância e cartão), `tests/teste_inicio.tscn` (ramos e câmera) e `tests/teste_primeiro_dia.tscn -- novato dias=1` (aula e caixa). No navegador, teste uma carreira sem save e escolha **Já funcionando**. Confira se andar muda o cartão e se X ou o botão dos olhos muda a vista.
