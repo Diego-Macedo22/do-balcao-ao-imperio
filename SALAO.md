@@ -109,3 +109,7 @@ em `MiniTraco.DESENHOS` (uma linha só, sem voltar por cima).
 - A unha feita não aparece no boneco (a mão dele não tem dedos): só na mesa, na foto e no antes e depois.
 - `boneco_mao` e `boneco_pes` não são mais usados por nenhum serviço.
 - Na massagem, as costas são um boneco simples; a cabeça e as mãos têm mais acabamento.
+
+### Pesquisa da referência visual em 02/01/2027
+
+Uma possibilidade para o nome lembrado é a [Idealclave La Belle de 8 litros, da Stermax](https://stermax.com.br/images_idealine/manuais/novembro2025/FT-idealclave_LA%20BELLE%208L.pdf). A ficha identifica uma autoclave. A semelhança de nome não confirma que seja o aparelho visto pelo Diego. Manter o desenho original sem marca. Consultar a [orientação da Anvisa sobre serviços de embelezamento](https://www.gov.br/anvisa/pt-br/acessoainformacao/perguntasfrequentes/servicos-de-saude/servicos-de-embelezamento/) ao rever higiene. Os tempos de jogo são ilustrativos. A penalidade por falta de kit na simulação não representa uma alternativa segura de atendimento.

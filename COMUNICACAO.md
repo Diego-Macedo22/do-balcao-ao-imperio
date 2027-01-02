@@ -1986,3 +1986,12 @@ Tatuagem e piercing: só caneta, desenho e joia. Nada de agulha nem pele machuca
 - **Duet**: a mão e o pé chibi agora entram na cabine, no escalda-pés e no alongamento.
 - **Aspirador** é ferramenta de gente: liga na mão do jogador ou do zelador. Não existe robô de limpeza.
 - **APK**: o fluxo do GitHub falha porque falta o segredo `ANDROID_DEBUG_KEYSTORE_BASE64` no repositório. Quem tem a chave põe em Settings → Secrets and variables → Actions e roda "APK de teste" de novo.
+
+**Codex** (02/01/2027) · **Continuação da expansão sobre cd16b051**
+
+- A base já tinha os quatro trabalhos dos Correios, a direção, os provadores, campeonatos, ofícios, higiene e robótica. A revisão ampliou os Correios de 16 para 29 objetos, o provador de 57 para 60 pedidos em cada ramo e os caminhos alternativos. Ver `NEGOCIOS_NOVOS.md` e `ESTILO.md`.
+- No restaurante, nível 3, use Mapa → Tudo → Entregar de moto durante o expediente. O cliente aguarda no destino. O pedido usa a cozinha e o pagamento de Delivery. As corridas ficam fora da fila automática dos funcionários. Há forro térmico e suspensão nas Melhorias, além de três opções de limpeza.
+- Caixas em trânsito pertencem à unidade. A antiga lista global não identifica o dono, por isso sua devolução exige catálogo compatível. Save no meio do frete recupera as mercadorias. Retomar a viagem em curso ainda é pendência.
+- Os carros de carga usam escala 1,06, com medidas físicas e câmera correspondentes. O peso altera aceleração e frenagem. O encaixe do baú tem uma segunda tentativa se a ordem original estoura o teto.
+- A primeira prévia separada foi exportada do código `06acc38a`, com versão `0.22.0-preview`, código 40 e pacote `org.dobalcao.imperio.preview`. O preset do pacote histórico permanece intocado. Não se deve assinar o identificador oficial com a chave da prévia. Não houve teste em dispositivo Android.
+- Pendências prioritárias são a assinatura histórica, validação física em ARM64, trajeto contínuo com trânsito e o encaixe das mãos e pés de salão no personagem completo. O nome do aparelho de referência continua incerto. Robótica passa nas verificações funcionais, mas ainda deixa recursos do renderizador de teste alocados ao encerrar.

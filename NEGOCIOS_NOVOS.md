@@ -70,3 +70,8 @@ Nada disso foi medido em celular.
 ## O que era pendente e entrou na 0.21.0
 
 Negociação na compra, costura, joias e campeonatos geek (`OFICIOS.md`), cosplay por pistas (`ESTILO.md`) e robôs (`ROBOTICA.md`).
+
+### Referências de projeto
+
+- [U-Haul, organização e direção com carga](https://www.uhaul.com/Tips/how-to-pack-load-and-drive-a-29-foot-u-haul-truck-41409/) e [FedEx, proteção de objetos para transporte](https://images.fedex.com/content/dam/fedex/us-united-states/services/HowToPack_fxcom.pdf). As medidas, o dano e os limites do jogo foram adaptados à cidade fictícia.
+- [World Cosplay Summit, regulamento e critérios](https://wcc.worldcosplaysummit.jp/en/championship/rule/) e [Emily Post, trajes por ocasião](https://emilypost.com/advice/attire-guide-dress-codes-from-casual-to-white-tie). As histórias, paletas, interpretações e notas são originais do jogo.
