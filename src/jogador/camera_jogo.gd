@@ -111,7 +111,7 @@ func trocar(novo: String, imediata := false) -> void:
 		giro = snappedf(jogador.rotation.y, PI / 2.0)
 		if imediata and Jogo.ramo == "lanchonete":
 			# De lado, a divisória da cozinha não cobre o avatar entre a chapa e o balcão.
-			giro = PI / 2.0
+			giro = deg_to_rad(103.0)  # evita o alinhamento que ocultava o piso no WebGL
 		_foco = _ponto_do_foco()
 		_montar_corpo()
 		if _corpo != null:
