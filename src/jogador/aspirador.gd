@@ -42,15 +42,19 @@ func po() -> int:
 	return int(item.get("po", 0))
 
 
+static func capacidade() -> int:
+	return CABE * 2 if Ferramentas.tem("aspirador_pro") else CABE
+
+
 func cheio() -> bool:
-	return po() >= CABE
+	return po() >= capacidade()
 
 
 ## O texto do botão de ação quando não há nada na mira.
 func acao() -> String:
 	if cheio():
 		return "!" + Dados.t("asp_cheio")
-	return Dados.t("asp_desligar" if ligado else "asp_ligar") + ("" if po() == 0 else "  %d/%d" % [po(), CABE])
+	return Dados.t("asp_desligar" if ligado else "asp_ligar") + ("" if po() == 0 else "  %d/%d" % [po(), capacidade()])
 
 
 func alternar() -> void:
@@ -89,11 +93,12 @@ func _process(delta: float) -> void:
 	if not Acesso.calma:
 		_modelo.position.y = sin(_t * 70.0) * 0.0012  # o motor treme de leve
 	var onde := boca()
+	var alcance := ALCANCE * 1.5 if Ferramentas.tem("aspirador_pro") else ALCANCE
 	for s: Sujeira in j.loja.sujeiras.duplicate():
 		if not is_instance_valid(s) or s.eh_mancha():
 			continue
 		var d := s.global_position - onde
-		if absf(d.y) > 0.6 or Vector2(d.x, d.z).length() > ALCANCE:
+		if absf(d.y) > 0.6 or Vector2(d.x, d.z).length() > alcance:
 			continue
 		if s.sugar(delta / TEMPO, onde):
 			item["po"] = po() + 1
@@ -122,7 +127,7 @@ static func mostrar_po(modelo: Node3D, n: int) -> void:
 	var p := Ferramentas.peca(modelo, "po")
 	if p != null:
 		p.visible = n > 0
-		p.scale = Vector3(1.0, maxf(1.25 * n / CABE, 0.01), 1.0)
+		p.scale = Vector3(1.0, maxf(1.25 * n / capacidade(), 0.01), 1.0)
 
 
 ## A boca fica rente ao chão quando o cabo inclina `graus`.

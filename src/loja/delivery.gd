@@ -13,6 +13,8 @@ const PARADA_MOTO := Vector3(5.6, 0, 11.7)  # na calçada, do lado da porta, de 
 const LUGAR_ENTREGADOR := Vector3(4.2, 0, 10.6)
 
 var loja: Loja
+var pessoal := {}
+var _destinatario: Node3D
 var pedidos: Array = []  # ver _novo_pedido
 var _proximo := 20.0
 var _rng := RandomNumberGenerator.new()
@@ -106,7 +108,113 @@ func enderecos() -> Array:
 
 # --- Pedidos ---------------------------------------------------------------------------------
 
+## Uma corrida por vez, aceita no mapa. É o mesmo ticket da cozinha, reservado para a moto do dono.
+func pode_assumir() -> bool:
+	return pessoal.is_empty() and Jogo.fase == "aberta" and Jogo.tutorial_feito and Jogo.nivel_aqui() >= 3 \
+		and Negocio.atual() is NegocioRestaurante and is_instance_valid(loja.cidade) and is_instance_valid(loja.moto) \
+		and not loja.voce_longe() and not loja.receitas_pra_pedir().is_empty()
+
+
+func assumir() -> void:
+	if not pode_assumir():
+		return
+	var locais := enderecos().filter(func(e): return (e["pos"] as Vector3).length() > 45.0)
+	locais.sort_custom(func(a, b): return (a["pos"] as Vector3).length_squared() < (b["pos"] as Vector3).length_squared())
+	if locais.is_empty():
+		return
+	pessoal = novo_pedido(locais[_rng.randi() % mini(locais.size(), 10)])
+	if pessoal.is_empty():
+		return
+	pessoal["pessoal"] = true
+	pessoal["cozinha"] = float(pessoal["cozinha"]) + 60.0
+	Eventos.avisar(Dados.t("rota_cozinha", {"n": pessoal["pedido"].numero}), "bom")
+
+
+func cabe_na_moto(j: Jogador) -> bool:
+	if pessoal.get("estado") != "cozinha":
+		return false
+	var numero := int(pessoal["pedido"].numero)
+	return (j.segura("lanche") and int(j.segurando.get("numero", 0)) == numero) or (j.segura("bandeja") and not j.lanche_da_bandeja(numero, false).is_empty())
+
+
+func carregar_moto(j: Jogador) -> void:
+	if not cabe_na_moto(j):
+		return
+	var p: Pedido = pessoal["pedido"]
+	var prato := j.esvaziar_mao() if j.segura("lanche") else j.lanche_da_bandeja(p.numero, true)
+	pessoal["lanche"] = prato
+	pessoal["avaliacao"] = p.avaliar(prato, Dados.ramo(Jogo.ramo), false)
+	pessoal["saiu"] = loja.tempo_dia
+	pessoal["ida"] = 0.0
+	pessoal["rodou"] = 0.0
+	_tirar_da_cozinha(pessoal, "rua")
+	loja.moto._vestir()
+	var pos: Vector3 = pessoal["endereco"]["pos"]
+	_destinatario = EntregaLocal.dono(self, pos, p.numero, _acao_pessoal, _receber_pessoal)
+	var mapa := MapaCidade.para_o_mapa(pos, loja)
+	pessoal["ref"] = "ponto:%.1f,%.1f" % [mapa.x, mapa.y]
+	seguir_pessoal()
+	Visuais.tocar("pegar")
+	Eventos.avisar(Dados.t("rota_levar", {"e": p.delivery}), "bom")
+
+
+func seguir_pessoal() -> void:
+	if pessoal.has("ref") and is_instance_valid(loja.guia):
+		loja.guia.definir(str(pessoal["ref"]), false)
+
+
+func _acao_pessoal() -> String:
+	if pessoal.get("estado") != "rua" or not is_instance_valid(_destinatario):
+		return ""
+	if loja.jogador.moto != null or loja.moto.global_position.distance_to(_destinatario.global_position) > 10.0:
+		return "!" + Dados.t("rota_estacionar")
+	return Dados.t("fre_entregar")
+
+
+func _receber_pessoal(j: Jogador) -> void:
+	if _acao_pessoal() != Dados.t("fre_entregar") or j.global_position.distance_to(_destinatario.global_position) > 4.0:
+		return
+	var e := pessoal
+	e["estado"] = "feito"
+	e["ida"] = float(e["rodou"])
+	_chegou(null, e)
+	var pg: Dictionary = e["pagamento"]
+	var valor := float(pg["valor"]) if pg["paga"] else 0.0
+	var gorjeta := float(pg["gorjeta"]) if pg["paga"] else 0.0
+	if valor > 0.0:
+		Jogo.receber(valor, "vendas")
+	if gorjeta > 0.0:
+		Jogo.receber(gorjeta, "gorjetas")
+	var estrelas := clampi(roundi(e["nota"]), 0, 5)
+	Eventos.avisar(Dados.t("fre_recebeu", {"v": Dados.reais(valor), "g": Dados.reais(gorjeta), "e": "★".repeat(estrelas) + "☆".repeat(5 - estrelas)}), "bom" if estrelas >= 3 else "ruim")
+	if estrelas >= 4:
+		Efeitos.coracoes(loja, _destinatario.global_position + Vector3.UP * 2.0)
+	Visuais.tocar("moedas" if valor > 0 else "anotar")
+	_limpar_pessoal()
+
+
+func _limpar_pessoal() -> void:
+	if is_instance_valid(loja.guia) and loja.guia.estado()["destino"] == pessoal.get("ref", "-"):
+		loja.guia.cancelar()
+	if is_instance_valid(_destinatario):
+		_destinatario.queue_free()
+		_destinatario = null
+	pessoal = {}
+	loja.moto._vestir()
+	Eventos.pedidos_mudaram.emit()
+
+
+## Minutos na estrada afetam o prato, independentemente da pontualidade.
+static func frescor(segundos: float) -> float:
+	var protegido := Jogo.efeito("isolamento", 1.0)
+	return 1.0 - clampf((segundos / protegido - 45.0) / 600.0, 0.0, 0.28)
+
+
 func _process(delta: float) -> void:
+	if pessoal.get("estado") == "rua":
+		pessoal["rodou"] = float(pessoal.get("rodou", 0.0)) + delta
+		if pessoal["rodou"] >= 480.0:
+			cancelar(pessoal)
 	for m: Motoboy in motoboys.duplicate():
 		if not m.viagem.is_empty():
 			_andar(m, delta)
@@ -138,7 +246,7 @@ func na_cozinha() -> Array:
 
 ## Os que vão de moto (a festa vai no caminhão).
 func pra_moto() -> Array:
-	return na_cozinha().filter(func(e): return not e.has("festa"))
+	return na_cozinha().filter(func(e): return not e.has("festa") and not e.has("pessoal"))
 
 
 # --- A equipe faz e leva -------------------------------------------------------------------------
@@ -190,7 +298,7 @@ func quem_recebe(numero: int) -> Cliente:
 	if m == null:
 		return null
 	for c: Cliente in na_calcada():
-		if c.numero == numero and not na_cozinha().any(func(e): return e.has("festa") and e["cliente"] == c):
+		if c.numero == numero and not na_cozinha().any(func(e): return (e.has("festa") or e.has("pessoal")) and e["cliente"] == c):
 			c.global_position = m.alvo.global_position
 			return c
 	return null
@@ -204,6 +312,8 @@ func sem_entregador() -> bool:
 ## Não vai dar pra entregar: o cliente de casa desiste, e conta como um freguês perdido.
 func cancelar(e: Dictionary) -> void:
 	var p: Pedido = e["pedido"]
+	if e.has("pessoal") and is_same(e, pessoal):
+		_limpar_pessoal()
 	_tirar_da_cozinha(e, "feito")
 	pedidos.erase(e)
 	for l in loja.lanches_prontos.duplicate():
@@ -226,7 +336,7 @@ func _tirar_da_cozinha(e: Dictionary, estado: String) -> void:
 
 ## Nada pendente: a loja pode fechar o dia.
 func ocioso() -> bool:
-	return motoboys.all(func(m): return m.viagem.is_empty() and m.carga.is_empty()) and na_cozinha().is_empty() and not (loja.frete != null and loja.frete.na_estrada())
+	return pessoal.is_empty() and motoboys.all(func(m): return m.viagem.is_empty() and m.carga.is_empty()) and na_cozinha().is_empty() and not (loja.frete != null and loja.frete.na_estrada())
 
 
 ## O jogador vai pra outra unidade: quem está na rua entrega e volta; devolve quantos pedidos ficaram na cozinha.
@@ -244,6 +354,8 @@ func encerrar_viagens() -> int:
 
 ## Dia novo: a lista do dia anterior some (o dia só fecha com tudo entregue).
 func novo_dia() -> void:
+	if not pessoal.is_empty():
+		cancelar(pessoal)
 	pedidos = pedidos.filter(func(e): return e["estado"] != "feito")
 	_proximo = float(cfg().get("primeiro", 20.0))
 
@@ -298,7 +410,7 @@ func restante(e: Dictionary) -> float:
 
 func acao_entregador(j: Jogador, quem: Motoboy = null) -> String:
 	if j.segura("lanche") or not _lanche_da_bandeja(j, false).is_empty():
-		if na_cozinha().is_empty():
+		if pra_moto().is_empty() or cabe_na_moto(j):
 			return Dados.t("acao_delivery_sem_pedido")
 		return Dados.t("acao_delivery_entregar")
 	if j.mao_vazia():
@@ -311,8 +423,8 @@ func acao_entregador(j: Jogador, quem: Motoboy = null) -> String:
 ## `quem`: o entregador com quem ele falou (null = o primeiro livre).
 func interagir_entregador(j: Jogador, quem: Motoboy = null) -> void:
 	var da_bandeja := _lanche_da_bandeja(j, false)
-	if (j.segura("lanche") or not da_bandeja.is_empty()) and not na_cozinha().is_empty():
-		if motoboy_livre() == null:
+	if (j.segura("lanche") or not da_bandeja.is_empty()) and not pra_moto().is_empty():
+		if cabe_na_moto(j) or motoboy_livre() == null:
 			return  # todos na rua: o lanche fica na mão
 		var lanche := j.esvaziar_mao() if da_bandeja.is_empty() else _lanche_da_bandeja(j, true)
 		sair(lanche, quem)
@@ -325,7 +437,7 @@ func interagir_entregador(j: Jogador, quem: Motoboy = null) -> void:
 
 ## Lanche de delivery na bandeja (o primeiro que for de algum pedido pendente).
 func _lanche_da_bandeja(j: Jogador, tirar: bool) -> Dictionary:
-	for e in na_cozinha():
+	for e in pra_moto():
 		var l := j.lanche_da_bandeja(int(e["pedido"].numero), tirar)
 		if not l.is_empty():
 			return l
@@ -339,6 +451,8 @@ func abrir_mapa() -> void:
 ## O lanche vai pro pedido que ele mais acerta (empate: o mais antigo) e a moto sai. Com lugar sobrando no baú e outro pedido na
 ## cozinha, o entregador espera um pouco pelo próximo.
 func sair(lanche: Dictionary, quem: Motoboy = null) -> Dictionary:
+	if not pessoal.is_empty() and int(lanche.get("numero", 0)) == int(pessoal["pedido"].numero):
+		return {}
 	if quem == null or not quem.livre():
 		quem = motoboy_livre()
 	if quem == null:
@@ -347,9 +461,7 @@ func sair(lanche: Dictionary, quem: Motoboy = null) -> Dictionary:
 	var melhor: Dictionary = {}
 	var nota_melhor := -1.0
 	var numero := int(lanche.get("numero", 0))
-	for e in na_cozinha():
-		if e.has("festa"):
-			continue  # este vai no caminhão (FreteDaCasa)
+	for e in pra_moto():
 		var av: Dictionary = (e["pedido"] as Pedido).avaliar(lanche, ramo, false)
 		var n := float(av["nota"]) + (10.0 if numero != 0 and numero == (e["pedido"] as Pedido).numero else 0.0)
 		if n > nota_melhor:
@@ -460,15 +572,16 @@ func _chegou(m: Motoboy, e: Dictionary) -> void:
 	var espera := 1.0 if total <= p else clampf(1.0 - (total - p) / (0.5 * p), 0.0, 1.0)
 	var av: Dictionary = e["avaliacao"]
 	av["espera"] = espera
-	if e.has("de"):  # segunda ou terceira parada: quem diz se chegou cedo é o relógio, não a sorte do trecho
+	if e.has("de") or m == null:  # nas rotas com paradas e na moto do jogador vale o relógio
 		e["resultado"] = "atrasou" if espera < 1.0 else ("antes" if total < p * 0.9 else "prazo")
 	var antes := float(cfg().get("bonus_antes", 1.3)) if str(e["resultado"]) == "antes" else 1.0
-	var trait_mult := Carreira.trait_mult(m.dados, "gorjeta_mult") * Carreira.mult_gorjeta(m.dados)
+	var trait_mult := 1.0 if m == null else Carreira.trait_mult(m.dados, "gorjeta_mult") * Carreira.mult_gorjeta(m.dados)
+	var sabor := float(av["nota"]) * frescor(float(e.get("ate", e["ida"])))
 	e["pagamento"] = Pedido.calcular_pagamento((e["pedido"] as Pedido).preco(e["lanche"], Dados.ramo(Jogo.ramo)),
-		float(av["nota"]), espera, antes * trait_mult * Embalagens.mult_gorjeta(e["pedido"], e["lanche"]) * Jogo.efeito("gorjeta_mult", 1.0))
-	var nota := Pedido.nota_final(float(av["nota"]), espera)
+		sabor, espera, antes * trait_mult * Embalagens.mult_gorjeta(e["pedido"], e["lanche"]) * Jogo.efeito("gorjeta_mult", 1.0))
+	var nota := Pedido.nota_final(sabor, espera)
 	e["nota"] = nota
-	var do_jogador := bool((e["lanche"] as Dictionary).get("do_jogador", false))
+	var do_jogador := m == null or bool((e["lanche"] as Dictionary).get("do_jogador", false))
 	Jogo.registrar_atendimento(nota, do_jogador)
 	if do_jogador:
 		Progressao.prato_entregue(Ritmo.complexidade(e["pedido"]), nota)

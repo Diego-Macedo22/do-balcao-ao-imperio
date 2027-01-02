@@ -7,7 +7,7 @@ var loja: Loja
 
 
 func provas() -> Array:
-	return [_negociar, _mesa, _festa, _caixas, _sem_entregar, _salvar]
+	return [_negociar, _mesa, _festa, _caixas, _sem_entregar, _salvar, _parcial, _unidades, _moto_pessoal, _isolamento]
 
 
 func _abrir(ramo: String) -> void:
@@ -249,7 +249,7 @@ func _caixas() -> void:
 	var antes := Jogo.dinheiro
 	await _dirigir_e_entregar()
 	checar(Jogo.dinheiro > antes and float(f.ultima["nota"]) < 4.6, "recebe menos pela carga batida: nota %s, R$ %.2f" % [f.ultima["nota"], f.ultima["valor"]])
-	checar(not Jogo.extra("frete").has("fora"), "o estoque fecha")
+	checar(not Jogo.mercadoria.has("frete_em_transito"), "o estoque fecha")
 
 
 func _sem_entregar() -> void:
@@ -286,3 +286,135 @@ func _salvar() -> void:
 	add_child(loja)
 	await esperar(0.5)
 	checar(Mercadoria.na_reserva(id) == antes, "e o que estava no baú voltou pro estoque (%d)" % Mercadoria.na_reserva(id))
+
+
+func _parcial() -> void:
+	await _abrir("lanchonete")
+	var j := loja.jogador
+	var f := loja.frete
+	checar(f.chamar(), "frete de festa")
+	var e: Dictionary = f.pedido["entregas"][0]
+	j.segurar(_prato(e["pedido"]))
+	_na_traseira(f.caminhao)
+	f.caminhao.interagir(j)
+	await _dirigir_e_entregar()
+	await esperar(0.2)
+	checar(loja.delivery.na_cozinha().is_empty(), "sem pedidos órfãos")
+	f.caminhao.tranco.emit(1.0, true)
+	checar(f.pedido.is_empty(), "não reabrir frete com tranco")
+	await esperar(0.1)
+
+func _unidades() -> void:
+	await _abrir("geek")
+	var origem := Imperio.atual()
+	var id: String = Mercadoria.produtos()[0]
+	Mercadoria.por(Mercadoria.chave(id, 0, str((Mercadoria.tamanhos(id).keys() + ["U"])[0])), 60)
+	var antes := Mercadoria.na_reserva(id)
+	checar(loja.frete.chamar(), "pedido de caixas")
+	_na_traseira(loja.frete.caminhao)
+	loja.frete.combinar(loja.frete.valor_cheio())
+	for i in 3:
+		loja.frete.caminhao.interagir(loja.jogador)
+	checar(Mercadoria.na_reserva(id) == antes - 3, "3 no baú")
+	var legado := Mercadoria.chave(id, 0, str((Mercadoria.tamanhos(id).keys() + ["U"])[0]))
+	var v := Viagem.ir(loja, Imperio.MATRIZ)
+	checar(v != null, "viagem permitida")
+	if v == null:
+		return
+	loja = await v.chegou
+	await esperar(0.5)
+	checar(Mercadoria.na_reserva(id) == 0, "matriz não recebe caixas da filial")
+	Jogo.extra("frete")["fora"] = [legado]
+	FreteDaCasa._devolver_estoque()
+	checar(Mercadoria.na_reserva(id) == 0 and Jogo.extra("frete").has("fora"), "carga legada aguarda uma unidade do ramo certo")
+	v = Viagem.ir(loja, origem)
+	checar(v != null, "volta à filial")
+	if v == null:
+		return
+	loja = await v.chegou
+	await esperar(0.5)
+	FreteDaCasa._devolver_estoque()
+	checar(Mercadoria.na_reserva(id) == antes + 1 and not Jogo.extra("frete").has("fora"), "a filial recupera a carga e a caixa legada uma única vez")
+
+
+func _moto_pessoal() -> void:
+	await _abrir("lanchonete")
+	Jogo.fase = "aberta"
+	var j := loja.jogador
+	var d := loja.delivery
+	checar(not d.ativo() and d.pode_assumir(), "corrida disponível mesmo sem motoboy")
+	TelaMapa.filtro = ""
+	var t := TelaMapa.abrir(loja)
+	await esperar(0.5)
+	var b := t.find_child("AssumirEntrega", true, false) as Button
+	checar(b != null, "o mapa oferece a corrida")
+	if b == null:
+		t.fechar()
+		return
+	await _clicar(b)
+	await esperar(0.5)
+	var e := d.pessoal
+	checar(not e.is_empty() and not d.pode_assumir(), "um ticket por vez")
+	if e.is_empty():
+		return
+	var p: Pedido = e["pedido"]
+	checar(p in loja.tickets and d.pra_moto().is_empty(), "ticket na cozinha fora da fila dos motoboys")
+	var prato := _prato(p)
+	prato["numero"] = -1
+	j.segurar(prato)
+	loja.moto.interagir(j)
+	checar(j.segura("lanche") and d.pessoal["estado"] == "cozinha", "não toma o prato de outra mesa")
+	j.esvaziar_mao()
+	j.segurar(_prato(p))
+	j.global_position = loja.moto.global_position + Vector3.RIGHT
+	checar(loja.moto.acao(j) == Dados.t("rota_guardar"), "pode guardar o prato")
+	loja.moto.interagir(j)
+	checar(j.mao_vazia() and not p in loja.tickets and not d.ocioso(), "moto carregada, entrega ainda em aberto")
+	checar(loja.moto._visual.has_node("Melhorias/mochila_termica"), "bolsa no bagageiro")
+	checar(d._acao_pessoal().begins_with("!"), "não entrega com a moto longe")
+	loja.moto.interagir(j)
+	await esperar(0.7)
+	checar(j.moto == loja.moto and d.pessoal.has("ref"), "sobe na moto com rota")
+	var de := j.global_position
+	Input.action_press("mover_frente")
+	await esperar(1.3)
+	Input.action_release("mover_frente")
+	checar(j.global_position.distance_to(de) > 0.5, "anda com a bolsa presa")
+	loja.moto.velocidade = 0.0
+	j.global_position = d._destinatario.global_position + Vector3(2.2, 0.1, 0)
+	await esperar(0.2)
+	loja.moto.interagir(j)
+	await esperar(0.3)
+	j.global_position = d._destinatario.global_position + Vector3.RIGHT
+	checar(d._acao_pessoal() == Dados.t("fre_entregar"), "estacionou perto")
+	var antes := Jogo.dinheiro
+	var xp := Jogo.xp
+	d._receber_pessoal(j)
+	checar(d.pessoal.is_empty() and d.ocioso() and e["estado"] == "feito", "moto livre e atendimento encerrado")
+	checar(Jogo.dinheiro > antes and Jogo.xp > xp, "venda e XP")
+	var saldo := Jogo.dinheiro
+	d._receber_pessoal(j)
+	checar(saldo == Jogo.dinheiro, "não paga duas vezes")
+	j.global_position = Vector3(0, 0.1, 0)
+	d.assumir()
+	checar(not d.pessoal.is_empty(), "segunda corrida")
+	if d.pessoal.is_empty():
+		return
+	j.segurar(_prato(d.pessoal["pedido"]))
+	d.carregar_moto(j)
+	d.pessoal["rodou"] = 481.0
+	await esperar(0.1)
+	checar(d.ocioso() and d.pessoal.is_empty() and saldo == Jogo.dinheiro, "corrida abandonada libera o fechamento sem pagar")
+
+
+func _isolamento() -> void:
+	await _abrir("lanchonete")
+	Jogo.nivel = 30
+	Jogo.xp = Jogo.xp_do_nivel(30)
+	var antes := Delivery.frescor(85.0)
+	checar(antes < 1.0 and Delivery.frescor(30.0) == 1.0, "o tempo no baú afeta o sabor")
+	checar(Jogo.desbloquear("equipamento", "forro_termico") and Delivery.frescor(85.0) == 1.0, "o forro conserva o prato")
+	checar(Jogo.desbloquear("equipamento", "suspensao_carga"), "compra os amortecedores")
+	Jogo.salvar()
+	Jogo.equipamentos.clear()
+	checar(Jogo.carregar() and Jogo.efeito("amortecimento", 0.0) == 0.45 and Delivery.frescor(85.0) == 1.0, "equipamentos persistem")

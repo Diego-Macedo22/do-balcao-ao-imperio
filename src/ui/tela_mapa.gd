@@ -141,6 +141,22 @@ func _mostrar_lista() -> void:
 		c.queue_free()
 	if loja == null:
 		return
+	var d := loja.delivery
+	if d != null and filtro == "":
+		if d.pode_assumir():
+			AppKit.botao(_lista, Dados.t("rota_aceitar"), func():
+				d.assumir()
+				fechar(), Tema.SUCESSO.darkened(0.15), Vector2(0, 54), 17).name = "AssumirEntrega"
+		elif d.pessoal.get("estado") == "rua":
+			var e := d.pessoal
+			var rodou := float(e["rodou"])
+			var prazo := Delivery.prazo(e) - (float(e["saiu"]) - float(e["criado"])) - rodou
+			_lista.add_child(AppKit.paragrafo(Dados.t("rota_estado", {"e": e["endereco"]["nome"], "s": ceili(prazo), "p": roundi(Delivery.frescor(rodou) * 100.0)}), 17))
+			AppKit.botao(_lista, Dados.t("rota_voltar"), func():
+				d.seguir_pessoal()
+				fechar(), Tema.SUCESSO.darkened(0.15), Vector2(0, 54), 17)
+		elif not d.pessoal.is_empty():
+			_lista.add_child(AppKit.paragrafo(Dados.t("rota_cozinha", {"n": d.pessoal["pedido"].numero}), 17))
 	var eu := loja.jogador.global_position
 	var lista := vista.lugares.filter(func(l: Dictionary) -> bool: return l["cat"] == filtro if filtro != "" else int(l["peso"]) >= 2)
 	lista.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return eu.distance_squared_to(a["pos"]) < eu.distance_squared_to(b["pos"]))

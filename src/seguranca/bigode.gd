@@ -463,7 +463,7 @@ func _vestir() -> void:
 					Figurino.oculos(cabeca, Color("#C9A24A"), true)
 				"fiscal":
 					Figurino.chapeu(cabeca, Color("#26324A"), 0.5, 0.2)
-					var p := Visuais.modelo("prop", "bloquinho_pedido", "", Vector3(0.2, 0.26, 0.04), {"cor": Color("#F1EFEA")})
+					var p := Ferramentas.modelo("bloquinho_pedido")
 					p.position = Vector3(0.3, 0.5, -0.36)
 					_roupa.add_child(p)
 

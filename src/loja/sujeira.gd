@@ -53,7 +53,7 @@ func eh_mancha() -> bool:
 
 
 func golpes_vassoura() -> int:
-	return 2 if Ferramentas.tem("pa_lixo") else VASSOURADAS
+	return VASSOURADAS - int(Ferramentas.tem("pa_lixo")) - int(Jogo.efeito("varrida", 0.0))
 
 
 func acao(j: Jogador) -> String:
@@ -84,7 +84,7 @@ func _esfregao(j: Jogador) -> void:
 	_esfregando = false
 	if loja.sujeiras.has(self):
 		loja.sujeira_limpa(self, j, "esfregada")
-		loja.por_placa_molhado(global_position, 6.0, j)
+		loja.por_placa_molhado(global_position, 6.0 * Jogo.efeito("secagem", 1.0), j)
 
 
 func interagir(j: Jogador) -> void:

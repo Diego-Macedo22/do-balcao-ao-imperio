@@ -631,7 +631,7 @@ func _comecar_a_varrer() -> void:
 	if _sujeira.eh_mancha():
 		# placa de piso molhado do lado, balde no chão e o esfregão nas duas mãos
 		estado = "esfregando"
-		_tempo = _tempo_de("tempo_varrer", 1.6) * 2.2
+		_tempo = _tempo_de("tempo_varrer", 1.6) * 2.2 * (0.75 if Ferramentas.tem("mop_microfibra") else 1.0)
 		_por_na_mao("direito", "esfregao")
 		_por_na_mao("esquerdo", "")
 		_placa = loja.por_placa_molhado(_sujeira.global_position, 0.0, self)
@@ -646,11 +646,13 @@ func _comecar_a_varrer() -> void:
 	estado = "varrendo"
 	_tempo = _tempo_de("tempo_varrer", 1.6)
 	if Ferramentas.tem("aspirador") and not loja.suporte_vassoura_sem("aspirador"):  # se você não está com ele, o zelador usa
-		_tempo *= 0.6
+		_tempo *= 0.42 if Ferramentas.tem("aspirador_pro") else 0.6
 		_por_na_mao("direito", "aspirador")
 		_por_na_mao("esquerdo", "")
 		Visuais.tocar("liquidificador", -14.0, 1.5)
 		return
+	if Ferramentas.tem("vassoura_larga"):
+		_tempo *= 0.8
 	_por_na_mao("direito", "vassoura")
 	_por_na_mao("esquerdo", "pa_lixo")
 	Visuais.tocar("vassoura")

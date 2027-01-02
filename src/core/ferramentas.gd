@@ -10,6 +10,9 @@ const PASTA := "res://assets/modelos/ferramentas/%s.glb"
 const MEDIDA := {
 	"vassoura": 1.15,
 	"aspirador": 1.08,
+	"aspirador_pro": 1.08,
+	"vassoura_larga": 1.15,
+	"mop_microfibra": 1.20,
 	"pa_lixo": 0.62,
 	"spray_limpeza": 0.27,
 	"pano_limpeza": 0.26,
@@ -26,6 +29,8 @@ const MEDIDA := {
 	"moto_bau_grande": 0.55,
 	"moto_gps": 0.18,
 	"moto_motor": 0.36,
+	"forro_termico": 0.36,
+	"suspensao_carga": 0.42,
 }
 
 ## Ferramenta do painel → tipo do item na mão do jogador.
@@ -79,14 +84,21 @@ static func modelo(id: String) -> Node3D:
 		raiz.add_child(MelhoriasMoto.peca(id))
 		return raiz
 	var medida := float(MEDIDA.get(id, 0.3))
-	var c := PASTA % id
+	var base := str({"aspirador_pro": "aspirador", "vassoura_larga": "vassoura", "mop_microfibra": "balde_esfregao"}.get(id, id))
+	var c := PASTA % base
 	if ResourceLoader.exists(c):
 		var cena := (load(c) as PackedScene).instantiate() as Node3D
 		var caixa := _caixa(cena)
 		var maior := maxf(caixa.size.x, maxf(caixa.size.y, caixa.size.z))
 		cena.scale = Vector3.ONE * (medida / maxf(maior, 0.001))
 		raiz.add_child(cena)
-		if id == "aspirador":
+		if base == "vassoura" and (id == "vassoura_larga" or tem("vassoura_larga")):
+			cena.scale.x *= 1.35
+		if base == "aspirador":
+			if id == "aspirador_pro" or tem("aspirador_pro"):
+				var boca := peca(cena, "cabeca")
+				if boca != null:
+					boca.scale.x *= 1.45
 			Visuais.aplicar_vidros(cena)
 			Aspirador.mostrar_po(cena, 0)
 	else:
@@ -102,17 +114,18 @@ static var _inteiras := {}
 
 ## A ferramenta numa malha só, pra quem não mexe nas partes dela (equipe): o bloquinho são nove peças.
 static func inteira(id: String) -> Node3D:
-	if not _inteiras.has(id):
+	var chave := id + str(tem("aspirador_pro") if id == "aspirador" else id == "vassoura" and tem("vassoura_larga"))
+	if not _inteiras.has(chave):
 		var m := modelo(id)
 		if id == "aspirador":
 			Aspirador.deitar(m, 38.0)  # o zelador anda com o cabo inclinado
-		_inteiras[id] = Visuais._mesclar(m)["mesh"]
+		_inteiras[chave] = Visuais._mesclar(m)["mesh"]
 		m.free()
 	var raiz := Node3D.new()
 	raiz.name = id
 	var mi := MeshInstance3D.new()
 	mi.name = "Mesh"
-	mi.mesh = _inteiras[id]
+	mi.mesh = _inteiras[chave]
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	raiz.add_child(mi)
 	return raiz

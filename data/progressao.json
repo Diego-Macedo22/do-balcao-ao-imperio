@@ -406,6 +406,21 @@
         "esfregao": 1
       }
     },
+    "vassoura_larga": {
+      "nivel": 3,
+      "preco": 160,
+      "efeito": {"varrida": 1}
+    },
+    "mop_microfibra": {
+      "nivel": 5,
+      "preco": 290,
+      "efeito": {"secagem": 0.5}
+    },
+    "aspirador_pro": {
+      "nivel": 10,
+      "preco": 980,
+      "efeito": {"aspirador": 2}
+    },
     "aspirador": {
       "nivel": 6,
       "preco": 420,
@@ -419,6 +434,20 @@
       "preco": 520,
       "efeito": {
         "entregas_viagem": 2
+      }
+    },
+    "forro_termico": {
+      "nivel": 5,
+      "preco": 320,
+      "efeito": {
+        "isolamento": 2.0
+      }
+    },
+    "suspensao_carga": {
+      "nivel": 8,
+      "preco": 680,
+      "efeito": {
+        "amortecimento": 0.45
       }
     },
     "moto_gps": {

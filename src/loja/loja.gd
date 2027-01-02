@@ -2088,6 +2088,8 @@ func passar_pra_equipe() -> Dictionary:
 					lanche_pronto_retirado(l)
 					c.receber_lanche(l.lanche, float(l.lanche.get("gorjeta_mult", 1.0)))
 					break
+	if delivery != null and delivery.pessoal.get("estado") == "rua":
+		delivery.cancelar(delivery.pessoal)
 	var pendentes := delivery.encerrar_viagens() if delivery != null else 0
 	if drive != null:
 		pendentes += drive.limpar()
@@ -2343,7 +2345,8 @@ func _fim_do_expediente(delta: float) -> void:
 		_parado_ha = 0.0
 		if delivery != null and delivery.sem_entregador():
 			for e: Dictionary in delivery.na_cozinha():
-				delivery.cancelar(e)
+				if not e.has("pessoal") and not e.has("festa"):
+					delivery.cancelar(e)
 		return
 	if so_falta_a_moto():
 		delivery.encerrar_viagens()
@@ -2392,6 +2395,8 @@ func fechar_assim_mesmo() -> void:
 	for c: CarroDrive in drive.pendentes():
 		drive.desistir(c)
 	if delivery != null:
+		if delivery.pessoal.get("estado") == "rua":
+			delivery.cancelar(delivery.pessoal)
 		for e: Dictionary in delivery.na_cozinha():
 			delivery.cancelar(e)
 

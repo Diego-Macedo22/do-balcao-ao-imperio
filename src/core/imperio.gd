@@ -387,6 +387,7 @@ static func trocar(id: String, ficou := {}, caminho := 0.0) -> bool:
 		Eventos.avisar(motivo, "ruim")
 		return false
 	var hora := Jogo.fracao_dia
+	FreteDaCasa._devolver_estoque()  # antes de guardar a unidade de origem
 	DiaUnidade.deixar(atual(), hora, int(ficou.get("pendentes", 0)), int(ficou.get("sujeira", 0)))
 	unidade(atual())["estado"] = _tirar()
 	var na_fila := 0

@@ -3,7 +3,7 @@ extends RefCounted
 ## As melhorias da moto que se vê na moto: baú duplo ou grande no bagageiro, celular no guidão e o escapamento do motor preparado.
 ## Comprar nas Melhorias muda na hora as motos dos entregadores e a do jogador. Medidas no espaço do modelo (a frente é o -Z).
 
-const IDS := ["moto_bau", "moto_bau_grande", "moto_gps", "moto_motor"]
+const IDS := ["moto_bau", "moto_bau_grande", "moto_gps", "moto_motor", "forro_termico", "suspensao_carga"]
 const NO_BAGAGEIRO := Vector3(0, 0.645, 0.64)
 const NO_GUIDAO := Vector3(0.0, 1.05, -0.37)
 const NO_ESCAPE := Vector3(-0.17, 0.2, 0.5)
@@ -56,6 +56,20 @@ static func peca(id: String) -> Node3D:
 	var r := Node3D.new()
 	r.name = id
 	match id:
+		"mochila_termica":
+			_bau(r, Vector3(0.38, 0.23, 0.34), 1)
+		"forro_termico":
+			_caixa(r, Vector3(0.36, 0.02, 0.30), Vector3.ZERO, METAL)
+			for lado in [-1.0, 1.0]:
+				_caixa(r, Vector3(0.02, 0.18, 0.30), Vector3(lado * 0.17, 0.09, 0), METAL)
+				_caixa(r, Vector3(0.32, 0.18, 0.02), Vector3(0, 0.09, lado * 0.14), METAL)
+				_caixa(r, Vector3(0.36, 0.018, 0.022), Vector3(0, 0.18, lado * 0.14), Color("#22868D"))
+		"suspensao_carga":
+			_tubo(r, 0.026, 0.42, Vector3.ZERO, METAL)
+			for i in 8:
+				_tubo(r, 0.057, 0.018, Vector3(0, 0, -0.14 + i * 0.04), LARANJA)
+			for lado in [-1.0, 1.0]:
+				_tubo(r, 0.065, 0.025, Vector3(0, 0, lado * 0.17), ESCURO)
 		"moto_bau":
 			_bau(r, Vector3(0.40, 0.34, 0.36), 2)
 		"moto_bau_grande":
@@ -83,7 +97,7 @@ static func peca(id: String) -> Node3D:
 static func _bau(r: Node3D, t: Vector3, andares: int) -> void:
 	_caixa(r, Vector3(t.x * 0.8, 0.02, t.z * 0.8), Vector3(0, 0.01, 0), ESCURO)
 	_caixa(r, Vector3(t.x, t.y, t.z), Vector3(0, 0.02 + t.y / 2.0, 0), LARANJA)
-	_caixa(r, Vector3(t.x + 0.02, 0.035, t.z + 0.02), Vector3(0, 0.03 + t.y, 0), ESCURO)
+	_caixa(r, Vector3(t.x + 0.02, 0.035, t.z + 0.02), Vector3(0, 0.03 + t.y, 0), Color("#22868D") if Jogo.tem("equipamento", "forro_termico") else ESCURO)
 	for i in andares:
 		var alto := t.y / andares
 		var y := 0.02 + alto * (i + 0.5)

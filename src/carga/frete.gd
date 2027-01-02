@@ -5,9 +5,9 @@ extends Node3D
 ##   de ir pro entregador. Nota, preço e gorjeta são os do Pedido.
 ## - Loja de prateleira: alguém leva várias caixas do que está no estoque da casa.
 ## Um por dia, no máximo. Batida estraga, demora desconta, e sair sem tudo também vale: paga só o que chegou.
-## O que já saiu do estoque fica em Jogo.extra("frete"): se o dia acaba antes da entrega, volta.
+## O que já saiu do estoque fica na mercadoria da unidade: se o dia acaba antes da entrega, volta.
 
-const VAGAS := [Vector3(5.6, 0, 14.85), Vector3(-6.5, 0, 14.85), Vector3(9.5, 0, 14.85), Vector3(-10.5, 0, 14.85)]
+const VAGAS := [Vector3(-6.5, 0, 14.85), Vector3(5.6, 0, 14.85), Vector3(9.5, 0, 14.85), Vector3(-10.5, 0, 14.85)]
 const CHANCE := 0.5
 const NIVEL := 3
 const TITULO := {"festa": "fre_festa", "caixas": "fre_caixas"}
@@ -76,7 +76,7 @@ func _process(delta: float) -> void:
 
 ## Um pedido grande agora (o Mod Menu e os testes chamam direto). false = não tem o que vender.
 func chamar() -> bool:
-	if not pedido.is_empty():
+	if not pedido.is_empty() or (is_instance_valid(caminhao) and caminhao.piloto != null):
 		return false
 	var lista: Array = loja.delivery.enderecos().filter(func(e): return (e["pos"] as Vector3).length() > 60.0)
 	lista.sort_custom(func(a, b): return (a["pos"] as Vector3).length() < (b["pos"] as Vector3).length())
@@ -100,7 +100,12 @@ func chamar() -> bool:
 		if (novo["entregas"] as Array).is_empty():
 			return false
 	pedido = novo
-	_chegar_caminhao()
+	if not _chegar_caminhao():
+		for e: Dictionary in pedido.get("entregas", []):
+			loja.delivery.cancelar(e)
+		pedido = {}
+		_espera = 12.0
+		return false
 	Eventos.avisar(Dados.t(TITULO[pedido["tipo"]] + "_aviso", {"n": total(), "e": pedido["endereco"]["nome"]}), "bom")
 	Visuais.tocar("buzina", -8.0)
 	return true
@@ -134,23 +139,37 @@ func na_estrada() -> bool:
 	return not pedido.is_empty() and prontos() > 0 and float(pedido["relogio"]) < 900.0
 
 
-func _chegar_caminhao() -> void:
+func _chegar_caminhao() -> bool:
+	if is_instance_valid(caminhao):
+		caminhao.collision_layer = 0
+		caminhao.queue_free()
 	var cor: Color = Negocio.atual().cor() if Negocio.atual().has_method("cor") else Color("#E4572E")
 	caminhao = CaminhaoJogador.criar(loja, "caminhao_loja", cor, cor.darkened(0.3))
 	loja.add_child(caminhao)
 	var q := PhysicsShapeQueryParameters3D.new()
-	q.shape = caminhao._forma_rodando
+	# Tenta uma saída livre em frente à cabine. Em rua cheia, espera a vaga sem atravessar o trânsito.
+	var caixa := caminhao._forma_rodando.duplicate() as BoxShape3D
+	q.shape = caixa
 	q.collision_mask = 1
 	q.exclude = [caminhao.get_rid()]
 	var giro := Basis(Vector3.UP, -PI / 2.0)
-	var onde: Vector3 = VAGAS[0]
-	for v: Vector3 in VAGAS:
-		q.transform = Transform3D(giro, v + Vector3(0, 1.2, 0))
-		if get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
-			onde = v
+	var onde := Vector3.INF
+	for folga: float in [5.0, 0.0]:
+		caixa.size.z = caminhao._forma_rodando.size.z + folga
+		for v: Vector3 in VAGAS:
+			q.transform = Transform3D(giro, v + Vector3(folga / 2.0, loja.altura_rua() + caminhao._forma.position.y, 0))
+			if get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+				onde = v
+				break
+		if onde.is_finite():
 			break
+	if not onde.is_finite():
+		caminhao.queue_free()
+		caminhao = null
+		return false
 	caminhao.global_transform = Transform3D(giro, onde + Vector3(0, loja.altura_rua(), 0))
 	caminhao.assentar()
+	caminhao.ocupacao = func(): return prontos() * (2.0 if pedido.get("tipo") == "festa" else 12.0) / 240.0
 	caminhao.acao_bau = _acao_bau
 	caminhao.usar_bau = _usar_bau
 	caminhao.pode_dirigir = func(): return "" if prontos() > 0 or pedido.is_empty() else Dados.t("fre_vazio")
@@ -166,6 +185,7 @@ func _chegar_caminhao() -> void:
 	if loja.guia != null:
 		var m := MapaCidade.para_o_mapa(pedido["endereco"]["pos"], loja)
 		pedido["ref"] = "ponto:%.1f,%.1f" % [m.x, m.y]
+	return true
 
 
 ## As caixas que já estão no baú, em fileiras, sempre assentadas.
@@ -301,6 +321,7 @@ func _por_prato(j: Jogador) -> void:
 	e["lanche"] = j.esvaziar_mao() if j.segura("lanche") else j.lanche_da_bandeja(int(e["pedido"].numero), true)
 	e["avaliacao"] = m[1]
 	e["no_bau"] = true
+	e["carregado"] = pedido["relogio"]
 	loja.delivery._tirar_da_cozinha(e, "rua")
 	_pos_mais_um()
 
@@ -318,10 +339,7 @@ func _por_caixa() -> void:
 	for k: String in (Mercadoria.estado()["reserva"] as Dictionary).keys():
 		if str(Mercadoria.abrir(k)[0]) == id and Mercadoria.tirar(k):
 			x[2] = int(x[2]) + 1
-			var g := Jogo.extra("frete")
-			if not g.has("fora"):
-				g["fora"] = []
-			(g["fora"] as Array).append(k)
+			(Jogo.mercadoria.get_or_add("frete_em_transito", []) as Array).append(k)
 			_pos_mais_um()
 			return
 
@@ -337,6 +355,8 @@ func _pos_mais_um() -> void:
 
 
 func _sacudiu(f: float, batida: bool) -> void:
+	if prontos() <= int(pedido.get("no_carrinho", 0)) or pedido.get("feito", false):
+		return
 	var antes := float(pedido.get("dano", 0.0))
 	pedido["dano"] = clampf(antes + 0.10 * f, 0.0, 1.0)
 	if batida and prontos() > 0:
@@ -367,6 +387,7 @@ func _acao_dono() -> String:
 func _entregar() -> void:
 	if not loja.jogador.segura("frete"):
 		return
+	var falta := 1.0 if prontos() < total() else 0.0
 	var dano := float(pedido["dano"])
 	var longe := (pedido["endereco"]["pos"] as Vector3).length()
 	var folga := 260.0 if str(pedido["tipo"]) == "festa" else 150.0
@@ -377,11 +398,14 @@ func _entregar() -> void:
 	if str(pedido["tipo"]) == "festa":
 		for e: Dictionary in pedido["entregas"]:
 			if not e.has("no_bau"):
+				if e["estado"] == "cozinha":
+					loja.delivery.cancelar(e)
 				continue
 			var p: Pedido = e["pedido"]
-			var do_prato := maxf(float(e["avaliacao"]["nota"]) * (1.0 - 0.8 * dano), 0.0)
+			var sabor := Delivery.frescor(float(pedido["relogio"]) - float(e["carregado"]))
+			var do_prato := maxf(float(e["avaliacao"]["nota"]) * sabor * (1.0 - 0.8 * dano), 0.0)
 			var pg := Pedido.calcular_pagamento(p.preco(e["lanche"], Dados.ramo(Jogo.ramo)), do_prato, espera, 1.3 * Embalagens.mult_gorjeta(p, e["lanche"]))
-			var n := Pedido.nota_final(do_prato, espera)
+			var n := maxf(Pedido.nota_final(do_prato, espera) - falta, 0.5)
 			nota += n / prontos()
 			if bool(pg["paga"]):
 				valor += float(pg["valor"])
@@ -395,7 +419,7 @@ func _entregar() -> void:
 			Embalagens.recebeu(p, e["lanche"], str(pedido["endereco"]["nome"]))
 			e["estado"] = "feito"
 	else:
-		nota = clampf(4.8 - dano * 4.2 - (1.0 - espera), 0.5, 5.0)
+		nota = clampf(4.8 - falta - dano * 4.2 - (1.0 - espera), 0.5, 5.0)
 		for x: Array in pedido["itens"]:
 			for i in int(x[2]):
 				var v := snappedf(Mercadoria.preco(str(x[0])) * float(pedido.get("fator", 1.0)) * (1.0 - 0.6 * dano), 0.5)
@@ -403,12 +427,10 @@ func _entregar() -> void:
 				valor += v
 		gorjeta = snappedf((4.0 + longe * 0.03) * clampf((nota - 2.0) / 3.0, 0.0, 1.0), 0.5)
 		Jogo.registrar_atendimento(nota, true)
-	if prontos() < total():
-		nota = maxf(nota - 1.0, 0.5)
 	Jogo.receber(valor, "vendas")
 	if gorjeta > 0.0:
 		Jogo.receber(gorjeta, "gorjetas")
-	Jogo.extra("frete").erase("fora")
+	Jogo.mercadoria.erase("frete_em_transito")
 	Progressao.ganhar("entrega_volume", 1, "", 14.0 + 8.0 * nota)
 	ultima = {"nota": snappedf(nota, 0.1), "valor": valor, "gorjeta": gorjeta, "inteira": dano < 0.06}
 	pedido["feito"] = true
@@ -462,6 +484,14 @@ func _encerrar(no_meio: bool) -> void:
 
 
 static func _devolver_estoque() -> void:
-	for k in Jogo.extra("frete").get("fora", []):
+	var fora: Array = Jogo.mercadoria.get("frete_em_transito", [])
+	Jogo.mercadoria.erase("frete_em_transito")
+	for k in fora:
 		Mercadoria.por(str(k))
-	Jogo.extra("frete").erase("fora")
+	# Saves antigos não guardavam a filial. Nunca coloque produtos de outro ramo nesta reserva.
+	var antigo := Jogo.extra("frete")
+	var legado: Array = antigo.get("fora", [])
+	if not legado.is_empty() and legado.all(func(k): return Mercadoria.abrir(str(k))[0] in Mercadoria.dados().get("produtos", {})):
+		antigo.erase("fora")
+		for k in legado:
+			Mercadoria.por(str(k))

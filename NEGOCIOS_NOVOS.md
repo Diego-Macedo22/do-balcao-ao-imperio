@@ -2,13 +2,13 @@
 
 ## O que existe
 
-**Correios: dezesseis encomendas grandes.** Sofá, geladeira, mesa, bicicleta, televisão, piano, escultura, cama, colchão, guarda-roupa, lavadora, fogão, pebolim, aquário, contrabaixo e cavalo de carrossel. Cada uma tem modelo, medida, peso, fragilidade e material próprios (tecido, esmalte, madeira, verniz, vime, pedra, vidro). Chegam na calçada do lado da loja a partir do nível 2; as frágeis no 3 e as pesadas no 4.
+**Correios: 29 encomendas grandes.** Sofá, geladeira, mesa, bicicleta, televisão, piano, escultura, cama, colchão, guarda-roupa, lavadora, fogão, pebolim, aquário, contrabaixo, cavalo de carrossel, poltrona, cadeira, escrivaninha, estante, freezer, secadora, ar-condicionado portátil, micro-ondas, aspirador, bicicleta ergométrica, computador, impressora e cafeteira. Cada uma tem modelo, medida, peso, fragilidade e material próprios (tecido, esmalte, madeira, verniz, vime, pedra, vidro). Chegam na calçada do lado da loja a partir do nível 2; as frágeis no 3 e as pesadas no 4.
 
 | Passo | O que o jogador faz | Onde |
 |---|---|---|
 | Avaliar | Passa a trena e acha os pontos fracos | `src/correios/mini/mini_avaliar.gd` |
-| Preparar | Só algumas: escoar a água (lavadora, aquário) ou travar portas, gavetas e tampas que batem (guarda-roupa, fogão) | `mini_escoar.gd`, `mini_travar.gd` |
-| Desmontar | Gira os parafusos (pernas da mesa, roda e pedais, cabeceira e peseira da cama, pés do pebolim) | `mini_desmontar.gd` |
+| Preparar | Só algumas: escoar a água (lavadora, aquário, freezer) ou travar portas, gavetas e tampas que batem (guarda-roupa, fogão) | `mini_escoar.gd`, `mini_travar.gd` |
+| Desmontar | Gira os parafusos (pernas da mesa e da escrivaninha, roda e pedais, cabeceira e peseira da cama, pés do pebolim) | `mini_desmontar.gd` |
 | Proteger | Cantoneira na quina, espuma no que trinca, manta no que risca | `mini_proteger.gd` |
 | Fechar | Cada uma do seu jeito: cinta, engradado (prega as tábuas no tempo certo), filme (enrola de ponta a ponta sem rasgar) ou saco a vácuo (murcha o colchão e ele ocupa menos baú) | `mini_cinta.gd`, `mini_engradado.gd`, `mini_filme.gd`, `mini_vacuo.gd` |
 | Carregar | Leva no carrinho e arruma o baú por peso, fragilidade e ordem de parada | `mini_carga.gd` |
@@ -22,6 +22,14 @@ A nota junta estado da carga, embalagem, demora e montagem. Ela decide gorjeta, 
 - Loja de prateleira: caixas do que há de sobra no estoque. Antes de carregar, o freguês negocia o preço.
 - Não vale para quiosque nem salão.
 - Se o dia vira sem entrega, conta um freguês perdido e o estoque volta. O pedido em aberto não é salvo; o estoque que já estava no baú, sim.
+
+A carga em trânsito fica em `Jogo.mercadoria` da unidade e volta à reserva antes de trocar de endereço. No formato anterior o campo global `frete.fora` não identificava a origem. O jogo espera uma unidade que venda todos os produtos legados. Se duas unidades do mesmo ramo vendem os mesmos itens, não há como distinguir a origem daquele save.
+
+**Direção e carga**. A escala linear dos três veículos de carga aumentou 6%. A ficha em metros acompanha a carroceria, o banco, os eixos e o baú. O trânsito considera o comprimento e o ângulo do caminhão. A partida recalcula a aceleração e a frenagem conforme a carga. Se uma caixa ultrapassaria o teto, o encaixe tenta preencher os espaços com as caixas largas primeiro. O malote devolve à gaiola o que excede o limite.
+
+**Restaurante, nível 3**. Com a loja aberta, perto do balcão, abra o mapa e selecione Tudo → Entregar de moto. Prepare o ticket numerado e interaja com a moto pessoal. O pedido fica reservado mesmo com motoboy disponível. Estacione a até 10 m do cliente, desça e fale com ele. O mapa permite retomar o guia e mostra o prazo e o sabor. A corrida dá baixa e paga uma vez. O pedido em andamento expira após 480 segundos de rua e não é retomado ao recarregar o jogo.
+
+**Melhorias**. O forro térmico (nível 5, R$ 320) dobra de 45 para 90 segundos o tempo antes de perder sabor na entrega. A suspensão (nível 8, R$ 680) reduz em 45% os solavancos de curvas e freadas. Colisões continuam custando caro. A vassoura larga (nível 3, R$ 160) economiza uma passada, a microfibra (nível 5, R$ 290) reduz o tempo de piso molhado e o aspirador profissional (nível 10, R$ 980) substitui o básico no mesmo gancho. O profissional leva 12 resíduos secos e alcança 1,35 m. O zelador também aproveita os três equipamentos.
 
 **Negociação** (`src/core/negociacao.gd`, tela em `src/ui/painel_negocio.gd`). Vale na venda de móvel e no preço do pedido grande de caixas.
 - Cinco jeitos de ser: pão-duro, justo, colecionador, com pressa e sentimental. Cada um tem teto escondido, paciência e um argumento que convence e outro que irrita.

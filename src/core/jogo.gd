@@ -646,6 +646,8 @@ static func item_progressao(tipo: String, id: String) -> Dictionary:
 
 
 func tem(tipo: String, id: String) -> bool:
+	if tipo == "equipamento" and id == "aspirador" and equipamentos.has("aspirador_pro"):
+		return true  # usa o mesmo gancho e substitui o básico
 	return (liberados if tipo == "ingrediente" else equipamentos).has(id)
 
 

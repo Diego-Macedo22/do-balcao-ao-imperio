@@ -58,7 +58,7 @@ func acao(j: Jogador) -> String:
 		var n := int(j.segurando.get("po", 0))
 		if n == 0:
 			return ""
-		return "!" + Dados.t("acao_lixeira_cheia") if cheia() else Dados.t("asp_esvaziar", {"n": n, "t": Aspirador.CABE})
+		return "!" + Dados.t("acao_lixeira_cheia") if cheia() else Dados.t("asp_esvaziar", {"n": n, "t": Aspirador.capacidade()})
 	if cheia():
 		if j.mao_vazia():
 			return Dados.t("acao_tirar_saco")

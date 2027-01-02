@@ -4,7 +4,7 @@ extends "res://tests/caso.gd"
 
 
 func provas() -> Array:
-	return [_bandejas, _aspirador, _zelador_aspira, _motos]
+	return [_bandejas, _aspirador, _zelador_aspira, _motos, _profissional]
 
 
 func _bandejas() -> void:
@@ -271,3 +271,30 @@ func _motos() -> void:
 	Jogo.equipamentos.clear()
 	Jogo.carregar()
 	checar(Motoboy.cabe() == 3, "o save guarda o baú")
+
+
+func _profissional() -> void:
+	var loja := await nova_loja("lanchonete", 20)
+	Jogo.nivel = 30
+	Jogo.xp = Jogo.xp_do_nivel(30)
+	Jogo.dinheiro = 5000.0
+	var j := loja.jogador
+	var s := _suja(loja, "sujeira", j.global_position)
+	var antes := s.golpes_vassoura()
+	for id in ["vassoura_larga", "mop_microfibra", "aspirador_pro"]:
+		checar(Jogo.desbloquear("equipamento", id), "compra " + id)
+		var m := Ferramentas.modelo(id)
+		checar(m.get_child_count() > 0, "modelo " + id)
+		m.free()
+	checar(s.golpes_vassoura() == antes - 1, "uma passada a menos")
+	checar(Jogo.efeito("secagem", 1.0) == 0.5, "seca em metade do tempo")
+	checar(Jogo.tem("equipamento", "aspirador") and not Jogo.desbloquear("equipamento", "aspirador"), "o profissional substitui o básico")
+	loja.suporte_vassoura.pegar(j, "aspirador")
+	var a := Aspirador.do_jogador(j)
+	checar(a != null and a.capacidade() == 12, "copo de 12 resíduos")
+	s.global_position = a.boca() + Vector3.RIGHT * 1.2
+	var outra := _suja(loja, "sujeira", a.boca() - Vector3.RIGHT * 1.2)
+	var molhada := _suja(loja, "mancha", a.boca())
+	a.ligar(true)
+	await esperar(1.0)
+	checar(a.po() == 2 and s not in loja.sujeiras and outra not in loja.sujeiras and molhada in loja.sujeiras, "puxa os dois resíduos a 1,2 m e preserva a mancha")

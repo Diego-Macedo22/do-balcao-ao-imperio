@@ -152,10 +152,13 @@ func _ready() -> void:
 	estacionar()
 
 
-## As melhorias compradas aparecem na sua moto também (o baú é dos entregadores).
+## O baú de entrega acompanha o pedido na moto.
 func _vestir() -> void:
 	if _visual != null and _direcao != null:
-		MelhoriasMoto.vestir(_visual, false, _direcao, EIXO_GUIDAO)
+		var levando: bool = loja is Loja and loja.delivery != null and loja.delivery.pessoal.get("estado") == "rua"
+		MelhoriasMoto.vestir(_visual, levando, _direcao, EIXO_GUIDAO)
+		if levando and not Jogo.tem("equipamento", "moto_bau") and not Jogo.tem("equipamento", "moto_bau_grande"):
+			MelhoriasMoto._por(_visual.get_node("Melhorias"), "mochila_termica", MelhoriasMoto.NO_BAGAGEIRO)
 
 
 ## Velocidade máxima, em m/s: o motor preparado dá metade do ganho das entregas (na rua, mais que isso não faz curva).
@@ -350,6 +353,8 @@ func _zerar() -> void:
 func acao(j: Jogador) -> String:
 	if piloto == j:
 		return Dados.t("acao_descer_moto") if absf(velocidade) < 3.0 else ""  # andando não desce (e a tela fica limpa)
+	if loja is Loja and loja.delivery != null and loja.delivery.cabe_na_moto(j):
+		return Dados.t("rota_guardar")
 	if not j.mao_vazia():
 		return "!" + Dados.t("aviso_moto_mao")
 	return Dados.t("acao_subir_moto")
@@ -358,6 +363,8 @@ func acao(j: Jogador) -> String:
 func interagir(j: Jogador) -> void:
 	if piloto == j:
 		descer()
+	elif loja is Loja and loja.delivery != null and loja.delivery.cabe_na_moto(j):
+		loja.delivery.carregar_moto(j)
 	elif j.mao_vazia():
 		subir(j)
 
