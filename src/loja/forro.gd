@@ -206,3 +206,74 @@ static func fio_de_luz() -> StandardMaterial3D:
 		_fio.albedo_color = Color(1.2, 1.2, 1.2)
 		_fio.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return _fio
+
+
+## Se a caixa inteira da malha, projetada na direção do sol, fica atrás do forro opaco,
+## ela nunca é o primeiro obstáculo no mapa de sombras. Mantém o desenho e a sombra de contato.
+## Os vãos no forro de escadas e elevadores deixam passar luz.
+class OclusaoSolar extends Node:
+	var loja: Loja
+	var aberturas: Array[Rect2] = []
+	var _inclinacao := Vector2.INF
+	var _quantidade := -1
+	var _malhas: Array[MeshInstance3D] = []
+	var _ocultas: Array[MeshInstance3D] = []
+
+	func _ready() -> void:
+		RenderingServer.frame_pre_draw.connect(_antes_do_quadro)
+
+	func _exit_tree() -> void:
+		if RenderingServer.frame_pre_draw.is_connected(_antes_do_quadro):
+			RenderingServer.frame_pre_draw.disconnect(_antes_do_quadro)
+		_restaurar()
+
+	func _restaurar() -> void:
+		for m in _ocultas:
+			if is_instance_valid(m):
+				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		_ocultas.clear()
+
+	func _antes_do_quadro() -> void:
+		var sol := loja.ceu._luz
+		if loja.modo_obra != null or not (get_parent() as Node3D).is_visible_in_tree() or not sol.shadow_enabled:
+			if _quantidade >= 0:
+				_restaurar()
+				_quantidade = -1
+			return
+		var dir := sol.global_basis.z
+		var inclinacao := Vector2(dir.x, dir.z) / maxf(dir.y, 0.01)
+		var mudou := loja.pecas.size() != _quantidade
+		# Uma folga de 20 cm cobre o passo de 0,04 (deslocamento máximo de 13 cm).
+		if not mudou and inclinacao.distance_squared_to(_inclinacao) < 0.0016:
+			return
+		_restaurar()
+		_inclinacao = inclinacao
+		if mudou:
+			_quantidade = loja.pecas.size()
+			_malhas.clear()
+			for o in loja.pecas:
+				if not is_instance_valid(o) or not is_instance_valid(o.visual) or o.id_peca in Loja.CASCA:
+					continue
+				for m: MeshInstance3D in o.visual.find_children("*", "MeshInstance3D", true, false):
+					if m.skin == null and m.mesh != null and m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+						_malhas.append(m)
+		var area := loja.retangulo_lote().grow(-0.2)
+		for m in _malhas:
+			if not is_instance_valid(m) or not m.is_inside_tree() or m.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+				continue
+			var caixa := m.global_transform * m.get_aabb()
+			if caixa.position.y < -0.2 or caixa.end.y > Forro.ALTURA - 0.1:
+				continue
+			var base := Rect2(caixa.position.x, caixa.position.z, caixa.size.x, caixa.size.z)
+			var ponta := base
+			base.position += inclinacao * (Forro.ALTURA + 0.06 - caixa.position.y)
+			ponta.position += inclinacao * (Forro.ALTURA - caixa.end.y)
+			if area.encloses(base) and area.encloses(ponta) and not _no_vao(base.merge(ponta)):
+				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				_ocultas.append(m)
+
+	func _no_vao(projecao: Rect2) -> bool:
+		for vao in aberturas:
+			if vao.intersects(projecao):
+				return true
+		return false

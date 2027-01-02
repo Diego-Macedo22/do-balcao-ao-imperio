@@ -904,7 +904,14 @@ func refazer_teto() -> void:
 
 func _montar_forro(area: Rect2) -> void:
 	Casca.sala(area)
-	teto.add_child(Forro.montar(area, _celulas_vao(), Jogo.ramo))  # o vão da escada fica aberto
+	var vaos := _celulas_vao()
+	var forro := Forro.montar(area, vaos, Jogo.ramo)
+	teto.add_child(forro)
+	var oclusao := Forro.OclusaoSolar.new()
+	oclusao.loja = self
+	for celula: Vector2i in vaos:
+		oclusao.aberturas.append(Rect2(area.position + Vector2(celula), Vector2.ONE).grow(0.2))
+	forro.add_child(oclusao)
 
 
 func _atualizar_teto() -> void:
