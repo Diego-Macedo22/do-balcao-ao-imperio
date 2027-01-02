@@ -214,6 +214,8 @@ func _ready() -> void:
 	if ModoTeste.ligado():
 		add_child(ModoTeste.new().iniciar(self))
 	_depois_de_montar()
+	if Jogo.dia == 1:
+		camera_jogo.trocar(CameraJogo.INCLINADA, true)
 	pronta = true
 	montada.emit()
 
@@ -323,7 +325,8 @@ func concluir_dia_zero() -> void:
 		Jogo.concluir_dia_zero()
 		refazer_fachada()
 		acender_luzes(true)
-		_preparar_dia(),
+		_preparar_dia()
+		camera_jogo.trocar(CameraJogo.INCLINADA, true),
 		[], _comecar_tutorial)
 
 

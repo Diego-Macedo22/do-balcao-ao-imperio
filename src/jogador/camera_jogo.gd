@@ -99,7 +99,7 @@ func alternar() -> void:
 	trocar(CIMA if modo == INCLINADA else INCLINADA)
 
 
-func trocar(novo: String) -> void:
+func trocar(novo: String, imediata := false) -> void:
 	if novo == modo or _pausada or (novo != PRIMEIRA and not VISTAS.has(novo)):
 		return
 	var atual := cam if cam.current else jogador.camera
@@ -122,7 +122,13 @@ func trocar(novo: String) -> void:
 		_corpo.visible = de_cima()
 	loja.ceu.olho = _foco if de_cima() else Vector3.INF
 	_conferir = 0.0
-	Visuais.tocar("camera_troca")
+	if imediata and de_cima():
+		_t = 1.0
+		_fov = float(VISTAS[modo]["fov"])
+		cam.fov = _fov
+		cam.global_transform = _pose(modo)
+	else:
+		Visuais.tocar("camera_troca")
 	mudou.emit(modo)
 
 

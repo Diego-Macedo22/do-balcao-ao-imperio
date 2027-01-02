@@ -91,6 +91,11 @@ func _carreira(ramo: String, preparo: String) -> void:
 		checar(Jogo.dia == 0 and l.fachada == null, "Dia 0: ponto abandonado, sem letreiro")
 	else:
 		checar(l.fachada != null and (l.fachada.find_child("Nome", true, false) as Label3D).text.to_lower() == nome.to_lower(), ramo + ": o nome está na frente da loja")
+		checar(l.camera_jogo.modo == CameraJogo.INCLINADA and l.camera_jogo.mandando(), ramo + ": vista inicial")
+		checar(l.camera_jogo._corpo != null and l.camera_jogo._corpo.is_visible_in_tree(), ramo + ": avatar visível")
+		l.camera_jogo.trocar(CameraJogo.PRIMEIRA)
+		await q(36)
+		checar(l.jogador.camera.current, ramo + ": primeira pessoa livre")
 	if Negocio.de(ramo).eh_varejo():
 		await _varejo(l as LojaVarejo, preparo)
 	remove_child(l)
