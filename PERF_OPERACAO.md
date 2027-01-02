@@ -1,0 +1,9 @@
+# Operação Performance — ponto de partida 99e5f9b
+
+Godot 4.8 6b1d9928d, Linux x86-64, cgroup 2 CPUs, 8 GiB, áudio Dummy. Importação + 496 modelos assados (19,7 MB em 6,9 s). Antes de editar, reproduzidos no OpenGL Compatibility Mesa llvmpipe, Xvfb 640×360, sem VSync, e no headless em processos separados.
+
+1. Crítico, renderização. medir_desempenho -- cheia, Alta, balcão, 307 chamadas, 295.548 primitivas, 567 objetos, vídeo 143 MB, memória do motor 440 MB. Há passes de sombra, MSAA, luzes e pós-processamento. O contador inclui outros passes e interface. Não isola GPU, overdraw nem triângulos únicos. Tempo de carga inicial de 23,2 s sob concorrência e compilação a frio, sem extrapolação para aparelhos.
+2. Crítico, cadência. Graficos._por_ritmo aplica 30 no Baixa e 60 nos demais. A obra sobrescreve 30. Web móvel inicia no Médio. Não há outro limitador JS no projeto. VSync, rAF e energia do Safari não foram medidos. Física já independente. DetalheAdaptativo já ajusta resolução e distância com histerese.
+3. Alta, CPU. medir_engasgos -- lanchonete maxima quem, fixed-fps 60, 2399 quadros, atribuição manual de _process. VidaCidade 399 µs, AnimadorCliente 140, Cliente 87, Loja 78, Funcionario 76, HUD 42. Pico de 5 ms no ajudante. Não somar o total do modo quem, que exclui chamadas manuais. A rua já distribui AI por distância, mas Multidao percorre inclusive lotes vazios e cria dois arrays por quadro. A cidade já usa setores, portal e instâncias. Evitar segundo gerenciador.
+4. Alta, ciclo de vida. Toque e pátio reproduziram captura liberada, inclusive o teste de pátio na espera da ré. RID ao sair não prova vazamento. Sem telemetria de GC individual.
+5. Média, materiais e Web. 19/19 imports de pisos sem mipmaps. Carga observa só mutações futuras do aviso. Sem WebGL o aviso pode preceder a montagem. Shader e custo real de transferência precisam de dispositivo.
