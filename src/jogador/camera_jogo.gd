@@ -440,7 +440,8 @@ func _cortar(o: ObjetoLoja, alvo: float, delta: float) -> void:
 	if o is Porta:
 		var p := o as Porta
 		p.teto = alvo  # as lâminas, uma a uma: elas andam
-		_cortar_no(p.trilhos, Porta.ALTO, alvo, delta)
+		if p.trilhos != null:  # a placa do quiosque não tem trilhos
+			_cortar_no(p.trilhos, Porta.ALTO, alvo, delta)
 		return
 	if not _tapa(o) or o.id_peca in DA_FRENTE:
 		# solto no ar (viga, letreiro, quadro, luminária): some inteiro, não vira um pedaço boiando
