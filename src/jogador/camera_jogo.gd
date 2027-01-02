@@ -109,6 +109,9 @@ func trocar(novo: String, imediata := false) -> void:
 	if modo == PRIMEIRA:
 		# a frente de quem estava olhando vira o "pra cima" da tela: ninguém perde o rumo
 		giro = snappedf(jogador.rotation.y, PI / 2.0)
+		if imediata and Jogo.ramo == "lanchonete":
+			# De lado, a divisória da cozinha não cobre o avatar entre a chapa e o balcão.
+			giro = PI / 2.0
 		_foco = _ponto_do_foco()
 		_montar_corpo()
 		if _corpo != null:
