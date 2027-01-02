@@ -190,3 +190,7 @@ transparência nem leitura da tela, que é o que custa caro no celular. O horizo
 - `tests/medir_quadro.tscn`, `medir_tremor.tscn` (pixels que piscam), `medir_carga.tscn`, `medir_vida.tscn`.
 - `tests/medir_web.tscn`: exportada como cena principal, mede dentro do navegador.
 - No iPhone: Opções → Gráficos em cada qualidade, parado no deck do quiosque e olhando pro mar, com o FPS ligado.
+
+## Checkpoint de desempenho d514858f
+
+[Diagnóstico, validações e pendências](PERF_OPERACAO.md) · [Comparação de sombras por vista](PERF_RENDER.md).

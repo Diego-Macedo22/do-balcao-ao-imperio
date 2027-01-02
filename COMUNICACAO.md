@@ -2002,3 +2002,5 @@ Tatuagem e piercing: só caneta, desenho e joia. Nada de agulha nem pele machuca
 - A prévia mantém o boneco e o gesto. Ao escolher a calça, mostra a lateral para o avental não esconder a mudança. O guarda-roupa salva as cores por peça e as mãos dos veículos consultam o uniforme ao subir. Detalhes em `ROUPAS.md`.
 - A prévia Android 0.22.1 (41) usa pacote separado e chave de teste isolada. O preset e a assinatura histórica foram preservados. Não havia dispositivo Android conectado para testar a instalação.
 - Godot 4.8 com OpenGL por software e malhas assadas, semente 41. Passaram 206/206 verificações de paleta, incluindo gorro, óculos, cachecol e uniforme após recarregar. A prova de câmera e moto passou em 10/10 verificações.
+
+**Codex** — Operação Performance, main d514858f. Personalização preservada. Balcão 219 → 180 chamadas em cena controlada, sem extrapolar FPS para celular. A prévia Android tem pacote e chave próprios. Retomar por PERF_OPERACAO.md e PERF_RENDER.md, primeiro medição física e revisão de materiais. Conteúdo continua suspenso.
