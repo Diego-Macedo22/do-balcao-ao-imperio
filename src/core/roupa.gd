@@ -42,9 +42,9 @@ static func vestir(no: Node3D) -> void:
 		_aplicar(av)
 	if corpo == null or corpo.mesh == null or corpo.skin == null:
 		return
+	corpo.add_to_group(GRUPO)
 	if not corpo.has_meta("malha_crua"):
 		corpo.set_meta("malha_crua", corpo.mesh)
-		corpo.add_to_group(GRUPO)
 	_aplicar(corpo)
 
 
@@ -59,6 +59,14 @@ static func _aplicar(corpo: MeshInstance3D) -> void:
 	if not ligada() or base == null or base.albedo_texture == null:
 		corpo.mesh = crua
 		corpo.material_override = null
+		return
+	if corpo.has_meta("vestida"):
+		corpo.mesh = corpo.get_meta("vestida")
+		if not corpo.has_meta("tecido"):
+			var tecido := material(null).duplicate() as ShaderMaterial
+			tecido.set_shader_parameter("paleta", base.albedo_texture)
+			corpo.set_meta("tecido", tecido)
+		corpo.material_override = corpo.get_meta("tecido")
 		return
 	var m := malha(crua, base.albedo_texture)
 	if m == null:
@@ -294,7 +302,7 @@ static func _pano_de(c: Color, embaixo: bool) -> int:
 	return MALHA if c.s > 0.45 else ALGODAO
 
 
-static func _fazer(crua: Mesh, tex: Texture2D) -> ArrayMesh:
+static func _fazer(crua: Mesh, tex: Texture2D, uv_jogador := PackedVector2Array()) -> ArrayMesh:
 	var arr := crua.surface_get_arrays(0)
 	var ov: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var on: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
@@ -311,6 +319,8 @@ static func _fazer(crua: Mesh, tex: Texture2D) -> ArrayMesh:
 	var de_peca: PackedInt32Array = sep[0]
 	var lista: Array = sep[1]
 	_o_que_e(lista, img)
+	if not uv_jogador.is_empty():
+		ouv = uv_jogador
 	# 1. solda: no que arredonda, um vértice por lugar; no que é firme, a quina do modelo continua
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()

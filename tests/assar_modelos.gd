@@ -125,6 +125,10 @@ func _roupas() -> void:
 			var corpo := no.find_child("body-mesh", true, false) as MeshInstance3D
 			var m := corpo.mesh.surface_get_material(0) as StandardMaterial3D if corpo != null and corpo.mesh != null else null
 			if m != null and m.albedo_texture != null and corpo.skin != null and corpo.mesh.resource_path.contains("::"):
+				if Aparencia.PARTES.has(f.get_basename()):
+					var jogador: ArrayMesh = Aparencia._preparar(corpo.mesh)[1]
+					jogador.surface_set_material(0, null)
+					_gravar("jogador|" + corpo.mesh.resource_path, jogador)
 				var chave := "roupa|" + corpo.mesh.resource_path
 				var pronta := Roupa.malha(corpo.mesh, m.albedo_texture)
 				if feitas.has(pronta):

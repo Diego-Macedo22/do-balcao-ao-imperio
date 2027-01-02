@@ -140,6 +140,7 @@ func _exit_tree() -> void:
 
 
 func subir(j: Jogador) -> void:
+	_maos.atualizar_roupa()
 	_trecho = _cfg_carro()  # a carga só muda fora da cabine
 	piloto = j
 	j.moto = self

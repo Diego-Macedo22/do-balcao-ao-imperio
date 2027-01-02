@@ -160,7 +160,8 @@ func modelo(categoria: String, id: String, ramo: String, tamanho: Vector3, opcoe
 				# Blender exporta a frente em +Z; no Godot "pra frente" é -Z (look_at, atan2 dos clientes).
 				no.rotation.y = PI
 				no.scale = Vector3.ONE * ESCALA_PERSONAGEM
-				Roupa.vestir(no)
+				if not opcoes.get("personalizar", false):
+					Roupa.vestir(no)
 				animar(no, "parado")
 			if categoria == "produto" or id in SEM_SOMBRA:
 				for g in no.find_children("*", "GeometryInstance3D", true, false):

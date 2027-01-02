@@ -23,6 +23,7 @@ var _pontos: HBoxContainer
 var _titulo: Label
 var _bt_ir: Button
 var _boneco: Node3D
+var _angulo_anterior := INF
 var _cena: Node3D  # a loja no palco
 var _gira := 0.0
 var _noite := false
@@ -37,6 +38,7 @@ func _ready() -> void:
 	add_child(palco)
 	palco.ao_girar = func(r: float):
 		if passo == 0 and _boneco != null:
+			_angulo_anterior = INF
 			_boneco.rotation.y += r
 		else:
 			_gira = clampf(_gira - r * 0.5, -0.7, 0.7)
@@ -149,17 +151,30 @@ func _passo_pessoa(v: VBoxContainer) -> void:
 		_vestir("feliz"))
 	for p: String in Aparencia.ORDEM:
 		PainelIdentidade.amostras(r, "inicio_cor_" + p, Aparencia.CORES[p], str(aparencia.get(p, "")), func(x):
+			_mostrar_peca(p)
 			aparencia[p] = x
-			_vestir("feliz"))
+			Aparencia.pintar(_boneco, Aparencia.corpo_id(personagem, aparencia), aparencia))
 	var b := AppKit.botao(v, Dados.t("ident_sortear"), func():
 		aparencia = Aparencia.sortear()
 		mostrar(0), Tema.CREME, Vector2(0, 50), 19)
 	b.name = "Sortear"
 
 
+# O avental longo cobre toda a calça de frente. Preserve o giro manual do jogador.
+func _mostrar_peca(parte: String) -> void:
+	if parte == "calca":
+		if cos(_boneco.rotation.y) > 0.25:
+			_angulo_anterior = _boneco.rotation.y
+			_boneco.rotation.y = 1.8
+	elif _angulo_anterior != INF:
+		_boneco.rotation.y = _angulo_anterior
+		_angulo_anterior = INF
+
+
 func _vestir(gesto := "parado") -> void:
 	var giro := 0.0
 	if _boneco != null and is_instance_valid(_boneco):
+		_mostrar_peca("")
 		giro = _boneco.rotation.y
 		_boneco.free()
 	_boneco = Aparencia.boneco(personagem, aparencia)
@@ -254,15 +269,17 @@ func _passo_preparo(v: VBoxContainer) -> void:
 # --- Palco ----------------------------------------------------------------------------------------
 
 func _arrumar_palco() -> void:
-	if _boneco == null or not is_instance_valid(_boneco):
+	if passo != 0 and not is_instance_valid(_boneco):
 		_vestir()
-	_boneco.position = Vector3.ZERO if passo == 0 else Vector3(-2.45, 0, 2.4)
+
 	if passo == 0:
 		_vestir("feliz")
 		if _cena != null:
 			_cena.free()
 			_cena = null
 	else:
+		_angulo_anterior = INF
+		_boneco.position = Vector3(-2.45, 0, 2.4)
 		_boneco.rotation.y = 0.35
 		_fachada()
 	_noite = _noite and passo >= 2

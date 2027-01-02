@@ -302,7 +302,7 @@ func trocar_de_roupa() -> void:
 ## O do guarda-roupa. Sem escolher nenhum, o chapéu do uniforme só na cozinha, de avental e se ele não foi tirado.
 func _por_chapeu() -> void:
 	if Jogo.chapeu != "" or (Jogo.ramo == "lanchonete" and not Jogo.aparencia.get("avental_fora", false) and not Jogo.aparencia.get("sem_chapeu", false)):
-		Acessorios.por_chapeu(_corpo, Jogo.chapeu)
+		Acessorios.por_chapeu(_corpo, Jogo.chapeu, GuardaRoupa.tinta_da_peca(Jogo.aparencia, Jogo.chapeu))
 
 
 ## Proporcional às portas a pé; na moto, do tamanho que alcança o guidão.

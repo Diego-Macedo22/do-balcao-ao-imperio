@@ -114,8 +114,7 @@ static func _corpo(corpo: Node3D, mi: MeshInstance3D, look: Dictionary) -> void:
 	mi.mesh = n[0]
 	mi.skin = n[1]
 	mi.material_override = null
-	mi.set_surface_override_material(0, Aparencia._material(NEUTRO[fem], "body", pintura(look, str(corpo.get_meta("traje_pele"))), n[2]))
-	mi.set_meta("malha_crua", n[0])
+	Aparencia.pintar_malha(mi, NEUTRO[fem], "body", pintura(look, str(corpo.get_meta("traje_pele"))), n[0])
 	mi.add_to_group(Roupa.GRUPO)
 	Roupa.vestir(corpo)
 

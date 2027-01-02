@@ -7,7 +7,7 @@ signal trocou
 
 const ABAS := ["roupa", "chapeu", "rosto", "extra", "cores"]
 const COLUNAS := 4
-const CORES_DE := ["avental", "camisa", "calca", "cabelo"]
+const CORES_DE := ["avental", "camisa", "calca", "sapato", "cabelo"]
 
 var aba := "roupa"
 var _retrato: RetratoChef
@@ -202,23 +202,30 @@ func _mostrar_cores() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	_rolo.add_child(v)
-	for parte: String in CORES_DE:
-		v.add_child(Tema.rotulo(Dados.t("roupa_cor_" + parte), 20, Tema.TEXTO))
+	var partes := CORES_DE.duplicate()
+	for lugar in ["chapeu", "rosto", "extra"]:
+		if GuardaRoupa.peca(GuardaRoupa.atual(lugar)).has("feitio"):
+			partes.append(lugar)
+	var cores := GuardaRoupa.cores_da_roupa(Jogo.aparencia)
+	for parte: String in partes:
+		var acessorio := not CORES_DE.has(parte)
+		var atual := GuardaRoupa.tinta_da_peca(Jogo.aparencia, GuardaRoupa.atual(parte)) if acessorio else str(cores.get(parte, ""))
+		v.add_child(Tema.rotulo(Dados.t(("roupa_aba_" if acessorio else "roupa_cor_") + parte), 20, Tema.TEXTO))
 		var f := HBoxContainer.new()
 		f.add_theme_constant_override("separation", 8)
 		v.add_child(f)
-		for h: String in Aparencia.CORES[parte]:
+		for h: String in Aparencia.CORES["camisa" if acessorio else parte]:
 			var b := Button.new()
 			b.custom_minimum_size = Vector2(60, 54)
 			var sb := StyleBoxFlat.new()
 			sb.bg_color = Color(h)
 			sb.set_corner_radius_all(14)
-			sb.set_border_width_all(5 if str(Jogo.aparencia.get(parte, "")) == h else 2)
-			sb.border_color = Tema.DESTAQUE if str(Jogo.aparencia.get(parte, "")) == h else Color(0, 0, 0, 0.25)
+			sb.set_border_width_all(5 if atual == h else 2)
+			sb.border_color = Tema.DESTAQUE if atual == h else Color(0, 0, 0, 0.25)
 			for e in ["normal", "hover", "pressed", "focus"]:
 				b.add_theme_stylebox_override(e, sb)
 			b.pressed.connect(func():
-				Jogo.aparencia[parte] = h
+				GuardaRoupa.escolher_cor(parte, h)
 				_vestiu()
 				mostrar("cores"))
 			f.add_child(b)

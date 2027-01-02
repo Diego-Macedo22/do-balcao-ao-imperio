@@ -147,7 +147,7 @@ static func vestir(corpo: Node3D, ap: Dictionary) -> void:
 		var p := peca(id)
 		if p.is_empty() or str(p["lugar"]) != lugar:
 			continue
-		var no := FigurinoPecas.criar(id, p)
+		var no := FigurinoPecas.criar(id, p, tinta_da_peca(ap, id))
 		Acessorios.pendurar(corpo, sks[0], no, "head" if lugar == "rosto" else "torso", Transform3D.IDENTITY)
 	if ap.has("roupa") or ap.get("avental_fora", false):  # lenço e gravatinha são do uniforme com avental
 		for n in Avental.ENFEITES:
@@ -156,23 +156,45 @@ static func vestir(corpo: Node3D, ap: Dictionary) -> void:
 				no.visible = false
 
 
+# Cada peça guarda só as escolhas explícitas. Saves antigos usam a cor de catálogo.
+static func tinta_da_peca(ap: Dictionary, id: String) -> String:
+	var parte := "camisa" if peca(id).get("lugar") == "roupa" else "tinta"
+	return str(ap.get("tintas", {}).get(id, {}).get(parte, ""))
+
+
+static func escolher_cor(parte: String, cor: String) -> void:
+	var id := ""
+	if parte in ["camisa", "calca", "sapato"]:
+		id = atual("roupa")
+	elif parte in ["rosto", "extra", "chapeu"]:
+		id = atual(parte)
+		parte = "tinta"
+	if id == "":
+		Jogo.aparencia[parte] = cor
+	else:
+		var tintas: Dictionary = Jogo.aparencia.get_or_add("tintas", {})
+		var cores: Dictionary = tintas.get_or_add(id, {})
+		cores[parte] = cor
+
+
 static func cores_da_roupa(ap: Dictionary) -> Dictionary:
 	var p := peca(str(ap.get("roupa", "")))
 	if p.is_empty():
 		return ap
 	var r := ap.duplicate()
 	r.merge(p.get("cores", {}), true)
+	r.merge(ap.get("tintas", {}).get(ap["roupa"], {}), true)
 	return r
 
 
 ## Chapéu do guarda-roupa desenhado aqui (os outros são modelos prontos: RetratoChef.chapeu). null = não é.
-static func chapeu(id: String) -> Node3D:
+static func chapeu(id: String, tinta := "") -> Node3D:
 	var p := peca(id)
 	if not p.has("feitio"):
 		return null
 	var raiz := Node3D.new()
 	raiz.name = "Chapeu"
-	raiz.add_child(FigurinoPecas.criar(id, p))
+	raiz.add_child(FigurinoPecas.criar(id, p, tinta))
 	raiz.set_meta("escala", 0.68)
 	return raiz
 

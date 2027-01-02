@@ -10,6 +10,7 @@ const CORES := {
 	"feminino": {"pele": Color("#F0BE9B"), "manga": Color("#F4C95D"), "barra": Color("#FFF1D6")},
 	"masculino": {"pele": Color("#E2A27C"), "manga": Color("#F4C95D"), "barra": Color("#FFF1D6")}}
 
+var _cores := {}
 var _bracos := {}  # lado -> MeshInstance3D
 static var _material: StandardMaterial3D
 
@@ -18,11 +19,8 @@ static var _material: StandardMaterial3D
 static func criar(punhos: Dictionary) -> MaosGuidao:
 	var m := MaosGuidao.new()
 	m.name = "Maos"
-	var cor: Dictionary = (CORES["masculino" if Jogo.personagem == "masculino" else "feminino"] as Dictionary).duplicate()
-	if Jogo.aparencia.has("pele"):
-		cor["pele"] = Color(str(Jogo.aparencia["pele"]))
-	if Jogo.aparencia.has("camisa"):
-		cor["manga"] = Color(str(Jogo.aparencia["camisa"]))
+	var cor := _cores_atuais()
+	m._cores = cor
 	for lado in punhos:
 		var s := -1.0 if lado == "esquerdo" else 1.0
 		var mao := m._peca(_malha_mao(s, cor["pele"]), "Mao_" + lado, m)
@@ -32,6 +30,30 @@ static func criar(punhos: Dictionary) -> MaosGuidao:
 		braco.position = PUNHO
 		m._bracos[lado] = braco
 	return m
+
+
+static func _cores_atuais() -> Dictionary:
+	var cor: Dictionary = (CORES["masculino" if Jogo.personagem == "masculino" else "feminino"] as Dictionary).duplicate()
+	var ap := GuardaRoupa.cores_da_roupa(Jogo.aparencia)
+	if ap.has("pele"):
+		cor["pele"] = Color(str(ap["pele"]))
+	if ap.has("camisa"):
+		cor["manga"] = Color(str(ap["camisa"]))
+	return cor
+
+
+# O veículo já pode estar estacionado há várias trocas de roupa.
+func atualizar_roupa() -> void:
+	var cor := _cores_atuais()
+	if cor == _cores:
+		return
+	for lado in _bracos:
+		var braco: MeshInstance3D = _bracos[lado]
+		if cor.pele != _cores.pele:
+			var mao := braco.get_parent() as MeshInstance3D
+			mao.mesh = _malha_mao(-1.0 if lado == "esquerdo" else 1.0, cor.pele)
+		braco.mesh = _malha_braco(cor)
+	_cores = cor
 
 
 func _peca(malha: ArrayMesh, nome: String, pai: Node3D) -> MeshInstance3D:

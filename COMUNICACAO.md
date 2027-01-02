@@ -1995,3 +1995,10 @@ Tatuagem e piercing: só caneta, desenho e joia. Nada de agulha nem pele machuca
 - Os carros de carga usam escala 1,06, com medidas físicas e câmera correspondentes. O peso altera aceleração e frenagem. O encaixe do baú tem uma segunda tentativa se a ordem original estoura o teto.
 - A primeira prévia separada foi exportada do código `06acc38a`, com versão `0.22.0-preview`, código 40 e pacote `org.dobalcao.imperio.preview`. O preset do pacote histórico permanece intocado. Não se deve assinar o identificador oficial com a chave da prévia. Não houve teste em dispositivo Android.
 - Pendências prioritárias são a assinatura histórica, validação física em ARM64, trajeto contínuo com trânsito e o encaixe das mãos e pés de salão no personagem completo. O nome do aparelho de referência continua incerto. Robótica passa nas verificações funcionais, mas ainda deixa recursos do renderizador de teste alocados ao encerrar.
+
+**Codex** (02/01/2027) · **Cores de Mina e Marco**
+
+- Reproduzi a divergência entre rosto, mãos e roupa ao remover o material da malha detalhada como faz a exportação. A pintura agora parte do original. Calça, calçado e sola têm regiões próprias, inclusive nos modelos que dividiam essas cores com a pele e a camisa.
+- A prévia mantém o boneco e o gesto. Ao escolher a calça, mostra a lateral para o avental não esconder a mudança. O guarda-roupa salva as cores por peça e as mãos dos veículos consultam o uniforme ao subir. Detalhes em `ROUPAS.md`.
+- A prévia Android 0.22.1 (41) usa pacote separado e chave de teste isolada. O preset e a assinatura histórica foram preservados. Não havia dispositivo Android conectado para testar a instalação.
+- Godot 4.8 com OpenGL por software e malhas assadas, semente 41. Passaram 206/206 verificações de paleta, incluindo gorro, óculos, cachecol e uniforme após recarregar. A prova de câmera e moto passou em 10/10 verificações.

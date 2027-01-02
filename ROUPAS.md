@@ -38,3 +38,12 @@ Cada peça do corpo tem o material dela: pano é pano, couro é couro, metal é 
 - Não é simulação de pano: dobra e balanço são calculados no shader, a saia não colide com a perna.
 - Cabeça, cabelo e rosto continuam como eram, a pedido do Diego (a textura é da roupa).
 - Não foi medido em celular.
+
+## Personalização de Mina e Marco
+
+A criação, o retrato e a partida usam `Aparencia.boneco`. A paleta de origem dos seis modelos vem de `funcionario_cozinheiro_colormap.png`, com importação sem compressão de GPU. Ao adicionar outro corpo, confira a paleta e as ilhas UV antes de incluir o mapeamento em `Aparencia.PARTES`.
+
+- A primeira linha da paleta reserva as casas 0 a 3 para olhos, calçados, calça e sola. `_preparar` identifica peças pela geometria do modelo em repouso, copia o degradê e desloca os UVs. O shader ainda recebe a classificação do tecido original.
+- A exportação grava uma malha detalhada por corpo em `jogador|<caminho>`. Essa malha não contém material. A pintura parte do material original e atualiza uma textura própria por malha visível. O perfil de desempenho usa os mesmos UVs na malha simples.
+- A roupa básica continua em `Jogo.aparencia`. A chave opcional `tintas` guarda as alterações por identificador de peça. A escolha explícita do conjunto tem prioridade sobre as cores do catálogo e não muda a roupa básica. Acessórios com `feitio` usam a primeira cor do desenho. Os chapéus de modelo pronto mantêm os acabamentos de fábrica.
+- Para validar a exportação, execute `godot --headless res://tests/assar_modelos.tscn` e depois `godot --rendering-method gl_compatibility res://tests/teste_paleta.tscn -- assados fotos` com um display. A segunda cena compara o quadro do palco 3D após cada ação e grava capturas em `user://`. Para câmera e veículo, use `godot --headless --fixed-fps 60 res://tests/teste_moto_chao.tscn -- _aparencia semente=41`.

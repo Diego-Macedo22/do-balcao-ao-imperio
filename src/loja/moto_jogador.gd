@@ -370,6 +370,7 @@ func interagir(j: Jogador) -> void:
 
 
 func subir(j: Jogador) -> void:
+	_maos.atualizar_roupa()
 	piloto = j
 	j.moto = self
 	estado = Estado.PILOTADA

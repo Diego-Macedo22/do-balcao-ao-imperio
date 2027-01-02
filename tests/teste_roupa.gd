@@ -74,8 +74,12 @@ func _ready() -> void:
 	Graficos.definir("normal", false)
 	checar(corpo.material_override is ShaderMaterial, "e de volta")
 	# duas pessoas com a mesma malha e paleta dividem tudo
-	var x := Visuais.modelo("personagem", "cliente_normal_6", "", Vector3.ONE).find_child("body-mesh", true, false) as MeshInstance3D
-	var y := Visuais.modelo("personagem", "cliente_normal_2", "", Vector3.ONE).find_child("body-mesh", true, false) as MeshInstance3D
+	var a := Visuais.modelo("personagem", "cliente_normal_6", "", Vector3.ONE)
+	var x := a.find_child("body-mesh", true, false) as MeshInstance3D
+	var outro := Visuais.modelo("personagem", "cliente_normal_2", "", Vector3.ONE)
+	var y := outro.find_child("body-mesh", true, false) as MeshInstance3D
 	checar(x.material_override == y.material_override, "um material só pra todo mundo da mesma paleta")
+	a.free()
+	outro.free()
 	print("teste_roupa: %d certas, %d falhas" % [_ok, _ruim])
 	get_tree().quit(1 if _ruim > 0 else 0)

@@ -8,21 +8,24 @@ const CORPOS := {
 	"masculino": ["funcionario_cozinheiro_m", "funcionario_garcom", "funcionario_atendente_m"]}
 ## Quadrados da paleta (coluna de 8, linha de 4) que pintam cada parte, por malha.
 const PARTES := {
-	"funcionario_cozinheiro": {"body": {"camisa": [[7, 3]], "calca": [[3, 3]], "sapato": [[2, 3]], "pele": [[2, 2]]}, "head": {"pele": [[2, 2]], "cabelo": [[3, 3]]}},
-	"funcionario_garcom_f": {"body": {"camisa": [[1, 3], [7, 3]], "sapato": [[3, 3]], "pele": [[2, 2]]}, "head": {"pele": [[2, 2]], "cabelo": [[0, 2]]}},
-	"funcionario_atendente": {"body": {"camisa": [[0, 3]], "calca": [[2, 1]], "sapato": [[3, 3]], "pele": [[2, 2]]}, "head": {"pele": [[2, 2]], "cabelo": [[0, 2]]}},
-	"funcionario_cozinheiro_m": {"body": {"camisa": [[7, 2]], "calca": [[0, 1]], "sapato": [[0, 2]], "pele": [[2, 2]]}, "head": {"pele": [[2, 2]], "cabelo": [[0, 2], [1, 2]]}},
-	"funcionario_garcom": {"body": {"camisa": [[0, 1]], "calca": [[3, 3]], "sapato": [[1, 3]], "pele": [[2, 2]]}, "head": {"camisa": [[0, 1]], "pele": [[2, 2]], "cabelo": [[0, 2]]}},
-	"funcionario_atendente_m": {"body": {"camisa": [[4, 2]], "calca": [[0, 1]], "sapato": [[0, 3]], "pele": [[1, 2]]}, "head": {"pele": [[1, 2]], "cabelo": [[3, 3]]}}}
+	"funcionario_cozinheiro": {"body": {"camisa": [[7, 3]], "calca": [[2, 0]], "sapato": [[1, 0]], "pele": [[2, 2]]}, "head": {"pele": [[2, 2]], "cabelo": [[3, 3]]}},
+	"funcionario_garcom_f": {"body": {"camisa": [[1, 3], [7, 3]], "calca": [[2, 0]], "sapato": [[1, 0]], "pele": [[2, 2]]}, "head": {"pele": [[2, 2]], "cabelo": [[0, 2]]}},
+	"funcionario_atendente": {"body": {"camisa": [[0, 3]], "calca": [[2, 0]], "sapato": [[1, 0]], "pele": [[2, 2]]}, "head": {"pele": [[2, 2]], "cabelo": [[0, 2]]}},
+	"funcionario_cozinheiro_m": {"body": {"camisa": [[7, 2]], "calca": [[2, 0]], "sapato": [[1, 0]], "pele": [[2, 2]]}, "head": {"pele": [[2, 2]], "cabelo": [[0, 2], [1, 2]]}},
+	"funcionario_garcom": {"body": {"camisa": [[0, 1]], "calca": [[2, 0]], "sapato": [[1, 0]], "pele": [[2, 2]]}, "head": {"camisa": [[0, 1]], "pele": [[2, 2]], "cabelo": [[0, 2]]}},
+	"funcionario_atendente_m": {"body": {"camisa": [[4, 2]], "calca": [[2, 0]], "sapato": [[1, 0]], "pele": [[1, 2]]}, "head": {"pele": [[1, 2]], "cabelo": [[3, 3]]}}}
 const CORES := {
 	"pele": ["#F7D3B5", "#EEB993", "#D9986C", "#B5714A", "#8A5138", "#5E3626"],
 	"cabelo": ["#2B2730", "#5B3A29", "#A3542E", "#E07B3C", "#F0C45A", "#C9C6CF", "#D9698A", "#5B6BD0", "#3E9A78"],
 	"camisa": ["#FFFFFF", "#E4572E", "#F2B33D", "#3E9A78", "#2F7FD6", "#6A4BD8", "#D9698A", "#3A3D4A"],
 	"calca": ["#3A3D4A", "#4A62B8", "#7A5A40", "#C9B48A", "#6A4BD8", "#8A2F3A"],
+	"sapato": ["#FAF5EB", "#352E31", "#975538", "#AF3143", "#305D91", "#43AC81"],
 	"avental": ["#FFF1D6", "#FFFFFF", "#D9512F", "#2F7FD6", "#3E8A5E", "#1E1E24", "#D9698A", "#F2B33D"]}
-const ORDEM := ["pele", "cabelo", "camisa", "calca", "avental"]
+const ORDEM := ["pele", "cabelo", "camisa", "calca", "sapato", "avental"]
 
-static var _prontos := {}  # chave -> [material do corpo, material da cabeça]
+# A mesma paleta dos seis GLBs, importada sem compressão de GPU (inclusive no Android).
+const PALETA := preload("res://assets/personagens/funcionario_cozinheiro_colormap.png")
+static var _bases := {}  # malha original -> [malha simples, malha detalhada, imagem com as peças separadas]
 static var _nuas := {}  # malha da cabeça -> a mesma sem o boné
 static var _cabecas := {}  # malha da cabeça -> malha com os olhos num quadrado só deles
 
@@ -35,7 +38,7 @@ static func corpo_id(personagem: String, ap: Dictionary) -> String:
 ## O boneco do jogador, vestido. `personagem` "mina" ou "masculino".
 static func boneco(personagem := Jogo.personagem, ap: Dictionary = Jogo.aparencia) -> Node3D:
 	var id := corpo_id(personagem, ap)
-	var no := Visuais.modelo("personagem", id, "", Vector3(0.5, 1.4, 0.5), {"forma": "capsula", "cor": Color("#E4572E")})
+	var no := Visuais.modelo("personagem", id, "", Vector3(0.5, 1.4, 0.5), {"personalizar": true, "forma": "capsula", "cor": Color("#E4572E")})
 	pintar(no, id, GuardaRoupa.cores_da_roupa(ap))
 	GuardaRoupa.vestir(no, ap)
 	return no
@@ -48,37 +51,110 @@ static func pintar(corpo: Node3D, id: String, ap: Dictionary) -> void:
 		if no != null:
 			no.visible = false
 	var av := corpo.find_child("Avental", true, false) as Node3D
-	if av != null and ap.get("avental_fora", false):
-		av.visible = false
-	elif ap.has("avental"):
-		Avental.trocar_cor(corpo, id.trim_prefix("funcionario_").get_slice("_", 0), Color(str(ap["avental"])))
+	if av != null:
+		av.visible = not ap.get("avental_fora", false)
+		var cor := str(ap.get("avental", ""))
+		if cor != av.get_meta("tinta", ""):
+			av.set_meta("tinta", cor)
+			Avental.trocar_cor(corpo, id.trim_prefix("funcionario_").get_slice("_", 0), Color(cor) if cor != "" else Color.TRANSPARENT)
 	if not PARTES.has(id):
 		return
 	for malha: String in ["body", "head"]:
 		var mi := corpo.find_child(malha + "-mesh", true, false) as MeshInstance3D
 		if mi == null or mi.mesh == null:
 			continue
-		if malha == "head":
-			mi.mesh = _sem_bone(_olhos_a_parte(mi.mesh)) if id == "funcionario_garcom" else _olhos_a_parte(mi.mesh)
-		for s in mi.mesh.get_surface_count():
-			var m := mi.mesh.surface_get_material(s) as StandardMaterial3D
-			if m != null and m.albedo_texture != null and m.albedo_texture.get_width() == 512:
-				mi.set_surface_override_material(s, _material(id, malha, ap, m))
+		var cores := {}
+		for parte: String in PARTES[id][malha]:
+			if ap.has(parte):
+				cores[parte] = ap[parte]
+		if not mi.has_meta("cores") or mi.get_meta("cores") != cores:
+			pintar_malha(mi, id, malha, cores, mi.get_meta("original", mi.mesh))
+			mi.set_meta("cores", cores)
 	Roupa.vestir(corpo)
 
 
-static func _material(id: String, malha: String, ap: Dictionary, base: StandardMaterial3D) -> StandardMaterial3D:
-	var partes: Dictionary = PARTES[id][malha]
-	var chave := id + malha
-	for p: String in partes:
-		chave += "|" + str(ap.get(p, ""))
-	if _prontos.has(chave):
-		return _prontos[chave]
-	var img := base.albedo_texture.get_image().duplicate() as Image
-	if img.is_compressed():
-		img.decompress()
-	img.clear_mipmaps()
-	img.convert(Image.FORMAT_RGB8)
+static func pintar_malha(mi: MeshInstance3D, id: String, malha: String, ap: Dictionary, original: Mesh) -> void:
+	# O modelo assado perde o material de propósito. A referência é sempre a malha original.
+	mi.set_meta("original", original)
+	var base := original.surface_get_material(0) as StandardMaterial3D
+	if base == null:
+		return
+	var img: Image
+	if malha == "head":
+		mi.mesh = _sem_bone(_olhos_a_parte(original)) if id == "funcionario_garcom" else _olhos_a_parte(original)
+		img = _imagem()
+	else:
+		if not _bases.has(original):
+			_bases[original] = _preparar(original)
+		var dados: Array = _bases[original]
+		mi.set_meta("malha_crua", dados[0])
+		mi.set_meta("vestida", dados[1])
+		img = dados[2].duplicate()
+	var m: StandardMaterial3D
+	if not mi.has_meta("pintura"):
+		m = base.duplicate()
+		mi.set_meta("pintura", m)
+	else:
+		m = mi.get_meta("pintura")
+	mi.set_surface_override_material(0, m)
+	_pintar_imagem(img, PARTES[id][malha], ap)
+	if m.albedo_texture is ImageTexture and m.albedo_texture != base.albedo_texture:
+		(m.albedo_texture as ImageTexture).update(img)
+	else:
+		m.albedo_texture = ImageTexture.create_from_image(img)
+
+
+static var _fonte: Image
+
+
+static func _imagem() -> Image:
+	if _fonte == null:
+		_fonte = PALETA.get_image()
+		_fonte.clear_mipmaps()
+		_fonte.convert(Image.FORMAT_RGB8)
+	return _fonte.duplicate()
+
+
+# Calçado e calça dividem quadrados com camisa, pele e cinto. Copiar o degradê para
+# casas livres e deslocar os UVs da peça inteira, antes da subdivisão e dos LODs.
+static func _preparar(original: Mesh) -> Array:
+	var arr := original.surface_get_arrays(0)
+	var sep := Roupa.pecas(arr)
+	var img := _imagem()
+	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+	var deslocamentos := {}
+	for i in sep[1].size():
+		var p: Dictionary = sep[1][i]
+		var c: AABB = p.caixa
+		if c.end.y > 0.36 or (c.position.x <= 0 and c.end.x >= 0):
+			continue
+		var destino := 0
+		if p.tri == 25:
+			destino = 3  # a sola também pode compartilhar a cor da pele
+		elif p.tri in [29, 54]:
+			destino = 1
+		elif p.tri in [28, 38]:
+			destino = 2
+		else:
+			continue
+		var origem := Vector2i(int(p.q) % 8, int(p.q) / 8)
+		var alvo := Vector2i(destino, 0)
+		var tamanho := Vector2i(64, 128)
+		img.blit_rect(img, Rect2i(origem * tamanho, tamanho), alvo * tamanho)
+		deslocamentos[i] = Vector2(alvo - origem) / Vector2(8, 4)
+	for i in uv.size():
+		uv[i] += deslocamentos.get(sep[0][i], Vector2.ZERO)
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	var simples := ArrayMesh.new()
+	simples.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	simples.surface_set_material(0, original.surface_get_material(0))
+	var detalhada := ModelosProntos.ler("jogador|" + original.resource_path) as ArrayMesh
+	if detalhada == null:
+		detalhada = Roupa._fazer(original, PALETA, uv)
+	return [simples, detalhada, img]
+
+
+static func _pintar_imagem(img: Image, partes: Dictionary, ap: Dictionary) -> void:
 	var lx := img.get_width() / 8
 	var ly := img.get_height() / 4
 	img.fill_rect(Rect2i(0, 0, lx, ly), Color("#2E2A33"))  # os olhos
@@ -87,10 +163,6 @@ static func _material(id: String, malha: String, ap: Dictionary, base: StandardM
 			continue
 		for q: Array in partes[p]:
 			_repintar(img, Rect2i(int(q[0]) * lx, int(q[1]) * ly, lx, ly), Color(str(ap[p])))
-	var m := base.duplicate() as StandardMaterial3D
-	m.albedo_texture = ImageTexture.create_from_image(img)
-	_prontos[chave] = m
-	return m
 
 
 ## Troca a cor do quadrado guardando o degradê dele (a coluna da direita escurece pra baixo).

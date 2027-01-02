@@ -54,10 +54,10 @@ func vestir(personagem: String, aparencia: Dictionary, chapeu_id := "", gesto :=
 	_corpo.rotation.y = giro
 	_palco.add_child(_corpo)
 	Visuais.animar(_corpo, gesto, "parado")
-	mostrar(chapeu_id)
+	mostrar(chapeu_id, GuardaRoupa.tinta_da_peca(aparencia, chapeu_id))
 
 
-func mostrar(id_chapeu: String) -> void:
+func mostrar(id_chapeu: String, tinta := "") -> void:
 	if _chapeu_no != null:
 		_chapeu_no.queue_free()
 		_chapeu_no = null
@@ -68,7 +68,7 @@ func mostrar(id_chapeu: String) -> void:
 		(n as Node3D).visible = false
 	if id_chapeu == "":
 		return
-	_chapeu_no = RetratoChef.chapeu(id_chapeu)
+	_chapeu_no = RetratoChef.chapeu(id_chapeu, tinta)
 	if _chapeu_no == null:
 		return
 	var esq := _corpo.find_children("*", "Skeleton3D", true, false)
@@ -92,8 +92,8 @@ static func escala_do_chapeu(c: Node3D) -> float:
 
 ## Chapéu feito no código até o Duet mandar os modelos (bone, chef, dourado). null = cabeça descoberta: "", "sem" ou um id que
 ## não existe (o de chef é só pra quem pede "chef").
-static func chapeu(id: String) -> Node3D:
-	var do_guarda_roupa := GuardaRoupa.chapeu(id)
+static func chapeu(id: String, tinta := "") -> Node3D:
+	var do_guarda_roupa := GuardaRoupa.chapeu(id, tinta)
 	if do_guarda_roupa != null:
 		return do_guarda_roupa
 	var modelo := Visuais.caminho("produto", "chapeu_" + id, "uniforme")

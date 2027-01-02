@@ -24,19 +24,25 @@ static func material() -> StandardMaterial3D:
 
 
 ## A peça pronta pra pendurar. Roupa e extra vão no osso "torso", chapéu e óculos no "head".
-static func criar(id: String, p: Dictionary) -> MeshInstance3D:
-	if not _malhas.has(id):
+static func criar(id: String, p: Dictionary, tinta := "") -> MeshInstance3D:
+	var chave := id + "|" + tinta
+	if not _malhas.has(chave):
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var c: Array = (p.get("c", []) as Array).map(func(h): return Color(str(h)))
-		var camisa := Color(str(p.get("cores", {}).get("camisa", "#FFFFFF")))
+		var camisa := Color(str(p.get("cores", {}).get("camisa", "#FFF6E3")))
+		if tinta != "":
+			if p["lugar"] == "roupa":
+				camisa = Color(tinta)
+			elif not c.is_empty():
+				c[0] = Color(tinta)
 		var feitio := str(p.get("feitio", ""))
 		st.set_uv(Vector2(DE_QUE.get(feitio, Roupa.ALGODAO), 0))  # o UV leva a matéria de cada pedaço até o _acabar
 		_desenhar(st, p, c, camisa)
-		_malhas[id] = _acabar(st.commit(), str(p.get("lugar", "")) == "roupa")
+		_malhas[chave] = _acabar(st.commit(), str(p.get("lugar", "")) == "roupa")
 	var mi := MeshInstance3D.new()
 	mi.name = "Figurino_" + str(p.get("lugar", "peca"))
-	mi.mesh = _malhas[id]
+	mi.mesh = _malhas[chave]
 	mi.add_to_group(Roupa.GRUPO)
 	mi.material_override = Roupa.material(null) if Roupa.ligada() else null
 	return mi
@@ -63,7 +69,7 @@ static func _acabar(m: ArrayMesh, no_corpo: bool) -> ArrayMesh:
 static func _desenhar(st: SurfaceTool, p: Dictionary, c: Array, camisa: Color) -> void:
 	match str(p.get("feitio", "")):
 		"camiseta":
-			_casca(st, Color("#FFF6E3"), 0.3)
+			_casca(st, camisa, 0.3)
 			_estrela(st, Vector3(0, 0.44, 0.222), 0.085, c[0])
 		"polo":
 			_casca(st, camisa, 0.3)

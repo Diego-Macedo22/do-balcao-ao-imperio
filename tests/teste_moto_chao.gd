@@ -10,7 +10,7 @@ var _peca: StaticBody3D
 
 
 func provas() -> Array:
-	return [_na_rua, _acelerando, _andando, _rampas, _calcada, _parede, _caindo, _repetindo, _dia_novo]
+	return [_aparencia, _na_rua, _acelerando, _andando, _rampas, _calcada, _parede, _caindo, _repetindo, _dia_novo]
 
 
 func passos(n: int) -> void:
@@ -219,3 +219,28 @@ func _dia_novo() -> void:
 	l.moto.estacionar()
 	checar(l.jogador.moto == null, "o dia novo tira o jogador de cima")
 	await _pousou("de volta na vaga")
+
+
+func _aparencia() -> void:
+	await _abrir()
+	Jogo.aparencia = {"camisa": "#FFFFFF", "pele": "#5E3626"}
+	GuardaRoupa.usar("roupa", "polo_loja")
+	GuardaRoupa.escolher_cor("camisa", "#E4572E")
+	l.camera_jogo.trocar("inclinada")
+	l.camera_jogo.trocar_de_roupa()
+	var corpo := l.camera_jogo._corpo
+	var mi := corpo.find_child("body-mesh", true, false) as MeshInstance3D
+	var material := mi.get_active_material(0)
+	for modo in ["cima", "primeira", "inclinada"]:
+		l.camera_jogo.trocar(modo)
+		checar(mi.get_active_material(0) == material, "mesma roupa na câmera " + modo)
+	await _montar_em(Vector3(12, 0, 21))
+	checar(l.moto._maos._cores.manga == Color("#E4572E") and l.moto._maos._cores.pele == Color("#5E3626"), "manga e pele no guidão")
+	l.moto.descer()
+	await _pousou("após trocar de roupa")
+	checar(mi.get_active_material(0) == material, "roupa preservada ao sair")
+	GuardaRoupa.usar("roupa", "")
+	checar(GuardaRoupa.cores_da_roupa(Jogo.aparencia).camisa == "#FFFFFF", "camisa original")
+	Jogo.salvar()
+	Jogo.aparencia = {}
+	checar(Jogo.carregar() and GuardaRoupa.usar("roupa", "polo_loja") and GuardaRoupa.cores_da_roupa(Jogo.aparencia).camisa == "#E4572E", "polo personalizada volta do save")
