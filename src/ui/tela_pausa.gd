@@ -46,6 +46,7 @@ func montar() -> void:
 	var bt_opcoes := _botao(ir, Dados.t("pausa_opcoes"), func(): loja.abrir_tela(_novas_opcoes()))
 	bt_opcoes.name = "Opcoes"
 	Tema.por_icone(bt_opcoes, "camera_primeira", 44)
+	_bt_toque = _botao(opcoes, "", _on_toque)
 	if OS.is_debug_build():  # ferramenta de quem faz o jogo, não de quem joga
 		_botao(opcoes, Dados.t("pausa_visuais"), _on_visuais)
 	_botao(ir, Dados.t("pausa_menu"), _on_menu)
@@ -62,7 +63,6 @@ func montar() -> void:
 		Graficos.definir_vida(VidaCidade.DENSIDADES[(VidaCidade.DENSIDADES.find(Graficos.vida) + 1) % VidaCidade.DENSIDADES.size()])
 		_atualizar())
 	_bt_vida.name = "DensidadeDaCidade"
-	_bt_toque = _botao(opcoes, "", _on_toque)
 	_bt_dicas = _botao(opcoes, "", func():
 		Jogo.dicas_ligadas = not Jogo.dicas_ligadas
 		_atualizar())
@@ -141,6 +141,8 @@ func _on_desempenho() -> void:
 
 func _on_toque() -> void:
 	Jogo.controles_toque = 0 if Jogo.usar_toque() else 1
+	if is_instance_valid(loja.tutorial):
+		loja.tutorial._escrever()
 	_atualizar()
 
 

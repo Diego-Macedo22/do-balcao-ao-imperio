@@ -18,6 +18,7 @@ var funcionarios: Array = []  # [{nome, trait, funcao, salario}]
 var ingredientes_entrega: Array = []  # caixas de ingrediente compradas e ainda não guardadas (na calçada)
 var encomendas: Array = []  # ids de móveis comprados e ainda não montados (a caminho ou na caixa)
 var layout: Dictionary = {}  # peças da loja; vazio = layout inicial do ramo (data/layouts)
+var _toque_automatico := false
 var controles_toque: int = -1  # -1 automático, 0 desligado, 1 ligado
 var mostrar_desempenho: bool = false  # FPS, triângulos e draw calls na tela (não é salvo)
 var xp: int = 0  # desta unidade: só soma (Progressao)
@@ -64,6 +65,10 @@ var banco: Dictionary = {}  # conta da empresa, empréstimos, score e aplicaçã
 
 
 func _ready() -> void:
+	# Em híbridos, a presença de uma tela tátil não diz qual é o ponteiro principal.
+	_toque_automatico = OS.has_feature("mobile") or OS.has_feature("web_ios") or OS.has_feature("web_android")
+	if OS.has_feature("web") and not _toque_automatico:
+		_toque_automatico = JavaScriptBridge.eval("window.matchMedia('(pointer: coarse)').matches") == true
 	Controles.configurar()
 	Eventos.aconteceu.connect(RedeVaral.ouviu)  # a rede do bairro comenta o que acontece
 	iniciar_dia()
@@ -1162,7 +1167,7 @@ func carregar() -> bool:
 
 func usar_toque() -> bool:
 	if controles_toque == -1:
-		return DisplayServer.is_touchscreen_available() or OS.has_feature("mobile")
+		return _toque_automatico
 	return controles_toque == 1
 
 
