@@ -47,8 +47,8 @@ def sai(nome, banco, campos, prefixo, ramo):
     return dados
 
 
-cos = sai("cosplay", COSPLAY, ("fala", "dica", "quem", "obra"), "cos_", "c")
-mod = sai("moda", MODA, ("fala", "dica", "nome"), "mod_", "m")
+cos = sai("cosplay", COSPLAY, ("fala", "dica", "quem", "obra", "dica_alt"), "cos_", "c")
+mod = sai("moda", MODA, ("fala", "dica", "nome", "dica_alt"), "mod_", "m")
 gente = {}
 for id, (g, nome, *frases) in GENTE.items():
     gente[id] = g

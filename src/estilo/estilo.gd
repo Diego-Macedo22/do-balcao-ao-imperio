@@ -172,21 +172,68 @@ static func cumpre(m: Dictionary, id: String) -> bool:
 	return range((peca(id)["tons"] as Array).size()).any(func(t): return _marca_ok(m, {lugar: {"id": id, "tom": t}}))
 
 
+static func _serve(m: Dictionary, d: Dictionary) -> bool:
+	if d.is_empty() or (m.has("onde") and not (m["onde"] as Array).has(d["lugar"])):
+		return false
+	if m.has("e") and not (m["e"] as Array).any(func(k): return (d["e"] as Array).has(k)):
+		return false
+	return not m.has("tema") or (m["tema"] as Array).any(func(k): return int((d["temas"] as Dictionary).get(k, 0)) >= 2)
+
+
+static func _cor_ok(m: Dictionary, tom: Array) -> bool:
+	return not m.has("cor") or (m["cor"] as Array).has(familia(str(tom[0])))
+
+
 static func _marca_ok(m: Dictionary, look: Dictionary) -> bool:
-	for lugar: String in look:
-		if m.has("onde") and not (m["onde"] as Array).has(lugar):
-			continue
-		var d := peca(str(look[lugar]["id"]))
-		if d.is_empty():
-			continue
-		if m.has("e") and not (m["e"] as Array).any(func(k): return (d["e"] as Array).has(k)):
-			continue
-		if m.has("tema") and not (m["tema"] as Array).any(func(k): return int((d["temas"] as Dictionary).get(k, 0)) >= 2):
-			continue
-		if m.has("cor") and not (m["cor"] as Array).has(familia(str(cores(look[lugar])[0]))):
-			continue
-		return true
+	for x: Dictionary in look.values():
+		if _serve(m, peca(str(x["id"]))) and _cor_ok(m, cores(x)):
+			return true
 	return false
+
+
+## Cada bit é uma pista. Uma peça pode satisfazer várias de uma vez, mas só num tom.
+## Guardamos combinações de pistas, não todas as combinações de roupas (até 5 pistas no catálogo).
+static func cabe_conjunto(marcas: Array, ids: Array) -> bool:
+	var por_lugar := {}
+	for id: String in ids:
+		var d := peca(id)
+		var comuns := 0
+		var coloridas := []
+		for i in marcas.size():
+			if _serve(marcas[i], d):
+				if marcas[i].has("cor"):
+					coloridas.append(i)
+				else:
+					comuns |= 1 << i
+		if comuns == 0 and coloridas.is_empty():
+			continue
+		var lugar := "inteiro" if d.get("inteiro", false) else str(d["lugar"])
+		if not por_lugar.has(lugar):
+			por_lugar[lugar] = {}
+		for tom: Array in d["tons"]:
+			var mascara := comuns
+			for i: int in coloridas:
+				if _cor_ok(marcas[i], tom):
+					mascara |= 1 << i
+			por_lugar[lugar][mascara] = true
+			if coloridas.is_empty():
+				break
+	# Vestido/macacão é uma alternativa à combinação de calça e blusa.
+	var alcanca := {0: true}
+	for lugar: String in ["pernas", "tronco"]:
+		_ampliar(alcanca, por_lugar.get(lugar, {}))
+	alcanca.merge(por_lugar.get("inteiro", {}))
+	for lugar: String in por_lugar:
+		if lugar not in ["tronco", "pernas", "inteiro"]:
+			_ampliar(alcanca, por_lugar[lugar])
+	return alcanca.has((1 << marcas.size()) - 1)
+
+
+static func _ampliar(alcanca: Dictionary, opcoes: Dictionary) -> void:
+	# keys() fixa o estado anterior, impedindo duas peças no mesmo lugar.
+	for antes: int in alcanca.keys():
+		for pistas: int in opcoes:
+			alcanca[antes | pistas] = true
 
 
 ## A nota de um conjunto pra um pedido: {tema, pistas, cores, conjunto, gosto, criatividade, satisfacao, jeito, marcas}. O pedido pode ter

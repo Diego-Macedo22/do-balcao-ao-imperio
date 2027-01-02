@@ -73,10 +73,13 @@ static func _possiveis(t: String, tudo := false) -> Dictionary:
 		var r := {}
 		var b := banco(t)
 		for q: String in b:
-			for jeito: Dictionary in [b[q]] + (b[q].get("alt", []) as Array):
-				if (jeito["marcas"] as Array).all(func(m): return ids.any(func(i): return Estilo.cumpre(m, i))):
-					r[q] = true
-					break
+			var jeitos := [b[q]] + (b[q].get("alt", []) as Array)
+			var cabem := []
+			for i in jeitos.size():
+				if Estilo.cabe_conjunto(jeitos[i]["marcas"], ids):
+					cabem.append(i)
+			if not cabem.is_empty():
+				r[q] = cabem
 		_da_vez[k] = r
 	return _da_vez[k]
 
@@ -102,7 +105,7 @@ static func pesos(t: String, min_rar := 0) -> Dictionary:
 			continue
 		var d: Dictionary = b[q]
 		var rar := int(d["rar"])
-		var p: float = RARIDADE[rar] * (1.0 + 0.04 * Estilo.feitos(t) * rar if rar > 0 else 1.0)
+		var p: float = RARIDADE[rar] * (1.0 + 0.04 * mini(Estilo.feitos(t), 30) * rar if rar > 0 else 1.0)
 		if moda_de_agora.has(d["tribo"]):
 			p *= 2.2
 		if dia_grande and rar >= 1:
@@ -213,10 +216,16 @@ static func cores_ditas(l: Array) -> String:
 
 ## A resposta da pergunta n (0: uma dica, 1: as cores, 2: o que ainda falta).
 static func resposta(p: Dictionary, n: int) -> String:
+	if n >= 2:
+		return falta(p)
+	# Com o provador vazio, sugira só um caminho viável. Depois, siga a leitura do jogador.
+	var cabem: Array = _possiveis(p["tipo"]).get(p["qual"], [0])
+	var k := int(Estilo.avaliar(p["look"], p)["jeito"]) if not p["look"].is_empty() else 0
+	var jeito := _jeito(p, k if k in cabem else int(cabem[0]))
 	match n:
-		0: return chave(p, "dica")
+		0: return chave(p, str(jeito.get("dica", "dica")))
 		1:
-			var r := Dados.t("prov_r_cores", {"cores": cores_ditas(p["cores"])})
+			var r := Dados.t("prov_r_cores", {"cores": cores_ditas(jeito["cores"])})
 			if not (p.get("evita", []) as Array).is_empty():
 				r += " " + Dados.t("prov_r_evita", {"cores": cores_ditas(p["evita"])})
 			return r

@@ -5,7 +5,7 @@ from estilo_cosplay import marcas, quer
 MODA = {}
 
 
-def M(id, dif, rar, tribo, q, cores, ms, pt, en, es, alt=(), foge="", evita="", sil="", simples=False):
+def M(id, dif, rar, tribo, q, cores, ms, pt, en, es, alt=(), dica_alt=(), foge="", evita="", sil="", simples=False):
     assert id not in MODA, id
     d = {"dif": dif, "rar": rar, "tribo": tribo, "quer": quer(q), "cores": cores.split(), "marcas": marcas(ms)}
     if alt: d["alt"] = [{"quer": quer(a[0]), "cores": a[1].split(), "marcas": marcas(a[2])} for a in alt]
@@ -13,6 +13,10 @@ def M(id, dif, rar, tribo, q, cores, ms, pt, en, es, alt=(), foge="", evita="", 
         if v: d[k] = v.split()
     if simples: d["simples"] = True
     assert len(pt) == len(en) == len(es) == 3, id
+    if dica_alt:
+        assert len(alt) == 1 and len(dica_alt) == 3
+        d["alt"][0]["dica"] = "dica_alt"
+        pt, en, es = [v + (r,) for v, r in zip((pt, en, es), dica_alt)]
     MODA[id] = (d, pt, en, es)
 
 
@@ -52,7 +56,9 @@ M("primeiro_emprego", 1, 0, "trabalho", "trabalho3 classico2 formal1 jovem1", "a
 M("entrevista", 2, 0, "trabalho", "trabalho2 formal2 classico1", "azul preto branco cinza", "e=blazer,terno,camisa | e=relogio,bolsa,gravata | onde=pes;e=sapato",
   ("Três entrevistas essa semana e a mesma roupa em todas. Ela precisa dizer 'contrate' por mim.", "Nada que faça barulho quando eu cruzar as pernas.", "Entrevista decisiva"),
   ("Three interviews this week and the same outfit for all. It needs to say 'hire me' on my behalf.", "Nothing that makes noise when I cross my legs.", "The decisive interview"),
-  ("Tres entrevistas esta semana y la misma ropa en todas. Tiene que decir 'contrátame' por mí.", "Nada que haga ruido al cruzar las piernas.", "Entrevista decisiva"), foge="rua praia chamativo")
+  ("Tres entrevistas esta semana y la misma ropa en todas. Tiene que decir 'contrátame' por mí.", "Nada que haga ruido al cruzar las piernas.", "Entrevista decisiva"),
+  alt=[("minimal3 trabalho2 elegante2", "preto cinza bege", "onde=tronco;e=vestido | e=bolsa | onde=pes;e=sapato")],
+  dica_alt=("Uma peça só, bolsa pro currículo e sapato discreto também resolvem.", "A one-piece outfit, a bag for my résumé and quiet shoes work too.", "También vale una sola prenda, bolso para el currículo y zapatos discretos."), foge="rua praia chamativo")
 M("chefe_nova", 2, 1, "trabalho", "elegante3 trabalho2", "preto branco vermelho azul", "e=blazer,justa | onde=pes;e=salto,sapato | e=relogio,joia,bolsa",
   ("Fui promovida. Agora mando em gente que me ensinou a usar a impressora. Preciso entrar na sala e a sala entender.", "Uma cor firme, um corte reto. Quem manda não precisa gritar.", "A nova chefe"),
   ("I got promoted. Now I manage people who taught me to use the printer. I need to walk in and have the room get it.", "One firm color, one straight cut. Whoever's in charge doesn't need to shout.", "The new boss"),
@@ -78,15 +84,21 @@ M("chef_visita", 2, 1, "trabalho", "classico1 elegante1 trabalho1 conforto1", "b
 M("casamento_dia", 2, 0, "festa", "romantico3 festa1 classico1", "azul verde amarelo rosa", "onde=tronco;e=vestido,camisa,blazer | e=flores,laco,chapeu | onde=pes",
   ("Casamento no sítio, às dez da manhã, com vaca olhando. Sou convidada, não sou a noiva: nada de roubar a cena.", "Então branco, nem pensar. Flor pode.", "Casamento no sítio"),
   ("Wedding on a farm, ten in the morning, cows watching. I'm a guest, not the bride: no stealing the show.", "So white is out of the question. Flowers are fine.", "Farm wedding"),
-  ("Boda en la finca, a las diez de la mañana, con vacas mirando. Soy invitada, no la novia: nada de robarme la escena.", "Así que blanco, ni pensarlo. Flores sí.", "Boda en la finca"), evita="branco preto")
+  ("Boda en la finca, a las diez de la mañana, con vacas mirando. Soy invitada, no la novia: nada de robarme la escena.", "Así que blanco, ni pensarlo. Flores sí.", "Boda en la finca"),
+  alt=[("campo3 romantico2 boemio2", "verde rosa amarelo", "e=blusa | e=saia | e=sandalia | e=palha,flores")],
+  dica_alt=("Posso ir de saia e sandália. Só preciso de um detalhe campestre.", "A skirt and sandals work. Just add a countryside touch.", "Puedo llevar falda y sandalias. Solo falta un toque campestre."), evita="branco preto")
 M("casamento_noite", 3, 1, "festa", "elegante3 festa2 noite2 formal1", "azul verde vermelho preto amarelo", "e=longa,terno | e=salto,sapato | e=joia,bolsa | e=luvas,joia,brilho",
   ("Sou madrinha, é à noite, tem escada de mármore e fotógrafo na escada. Você entendeu.", "A roupa desce a escada um segundo depois de mim.", "Madrinha de gala"),
   ("I'm in the wedding party, it's at night, there's a marble staircase and a photographer on it. You get it.", "The outfit comes down the stairs one second after me.", "Gala wedding party"),
-  ("Soy madrina, es de noche, hay escalera de mármol y fotógrafo en la escalera. Ya me entendiste.", "La ropa baja la escalera un segundo después que yo.", "Madrina de gala"), foge="casual rua", evita="branco", sil="longa")
+  ("Soy madrina, es de noche, hay escalera de mármol y fotógrafo en la escalera. Ya me entendiste.", "La ropa baja la escalera un segundo después que yo.", "Madrina de gala"),
+  alt=[("formal3 elegante3 classico2", "preto azul cinza", "e=smoking | e=calca;onde=pernas | e=joia | onde=pes;e=sapato")],
+  dica_alt=("Se for de alfaiataria de gala, quero uma joia para pegar a luz do flash.", "With evening tailoring I want one jewel to catch the flash.", "Con traje de gala quiero una joya que atrape el flash."), foge="casual rua", evita="branco", sil="longa")
 M("formatura", 2, 0, "festa", "festa2 formal2 elegante2", "azul preto vermelho amarelo", "onde=tronco;tema=festa,formal | onde=pes;e=sapato,salto | e=joia,gravata",
   ("Oito anos pra fazer uma faculdade de quatro. Hoje eu subo naquele palco e quero ser visto da última fileira.", "Festa, sim. Mas tem diploma: respeito.", "Formatura, finalmente"),
   ("Eight years for a four-year degree. Today I walk that stage and I want to be seen from the last row.", "A party, yes. But there's a diploma: show respect.", "Graduation, at last"),
-  ("Ocho años para una carrera de cuatro. Hoy subo a ese escenario y quiero que me vean desde la última fila.", "Fiesta, sí. Pero hay diploma: respeto.", "Graduación, por fin"), foge="praia esportivo")
+  ("Ocho años para una carrera de cuatro. Hoy subo a ese escenario y quiero que me vean desde la última fila.", "Fiesta, sí. Pero hay diploma: respeto.", "Graduación, por fin"),
+  alt=[("trabalho3 elegante2 formal2", "azul branco cinza", "e=blazer | e=calca,saia | e=relogio | e=sapato")],
+  dica_alt=("O primeiro dia da minha profissão merece um bom blazer. E pontualidade!", "The first day of my career deserves a good blazer. And punctuality!", "Mi primer día de profesión merece una buena americana. ¡Y puntualidad!"), foge="praia esportivo")
 M("quinze_anos", 2, 1, "festa", "danca2 festa2 romantico2 fofo1", "rosa roxo branco azul", "e=volumosa;onde=tronco,pernas | e=laco;onde=pes | e=presilha,laco,flores",
   ("Festa de quinze anos com valsa ensaiada. Se eu rodar, a saia tem que rodar também.", "Cor de sobremesa. Sapato que aguente a coreografia.", "Valsa dos quinze"),
   ("Fifteenth birthday with a rehearsed waltz. If I spin, the skirt has to spin too.", "Dessert colors. Shoes that survive the choreography.", "Fifteenth birthday waltz"),
@@ -106,7 +118,9 @@ M("baile_mascaras", 3, 2, "festa", "festa2 misterio3 elegante2 noite1", "preto v
 M("tapete_vermelho", 3, 3, "festa", "festa3 elegante3 chamativo2 noite1", "vermelho amarelo verde preto", "e=brilho;onde=tronco,cabeca,detalhe,pes | e=longa,terno | e=luvas,bolsa | onde=pes;e=salto,sapato | onde=cabelo",
   ("Meu curta-metragem foi indicado. O tapete tem nove metros e eu pretendo usar os nove.", "É estreia. Se as luzes não brigarem pela roupa, ela está errada.", "Tapete vermelho"),
   ("My short film got nominated. The carpet is nine meters long and I intend to use all nine.", "It's a premiere. If the lights don't fight over the outfit, it's the wrong one.", "Red carpet"),
-  ("Nominaron mi cortometraje. La alfombra tiene nueve metros y pienso usar los nueve.", "Es un estreno. Si las luces no se pelean por la ropa, no es la correcta.", "Alfombra roja"), foge="casual campo")
+  ("Nominaron mi cortometraje. La alfombra tiene nueve metros y pienso usar los nueve.", "Es un estreno. Si las luces no se pelean por la ropa, no es la correcta.", "Alfombra roja"),
+  alt=[("formal3 classico2 elegante3", "preto branco amarelo", "e=smoking | e=calca | e=joia | onde=pes;e=sapato | onde=cabelo")],
+  dica_alt=("Um smoking impecável deixa todo o brilho por conta das joias.", "A sharp tux leaves the sparkle to the jewelry.", "Con un esmoquin impecable las joyas ponen el brillo."), foge="casual campo")
 M("jantar_sogros", 2, 0, "encontro", "classico3 romantico1 conforto1 elegante1", "azul bege verde branco", "e=camisa,blusa,cardiga,la,casaco | onde=pes;e=sapato | e=relogio,colar,laco",
   ("Jantar com os pais dela. O pai é militar, a mãe é dentista. Vão reparar em tudo, inclusive no meu siso.", "Pareça alguém que devolve ferramenta emprestada.", "Jantar com os sogros"),
   ("Dinner with her parents. Dad's in the military, mom's a dentist. They'll notice everything, wisdom teeth included.", "Look like someone who returns borrowed tools.", "Dinner with the in-laws"),
@@ -132,7 +146,9 @@ M("bodas_ouro", 2, 1, "encontro", "classico3 elegante2 romantico1", "amarelo bra
 M("piquenique", 1, 0, "encontro", "campo2 romantico2 casual1 calor1", "verde amarelo vermelho branco", "e=vestido,xadrez,macacao,listras | e=palha,lenco,flores,sacola,bolsa | onde=pes",
   ("Piquenique no gramado. Eu levo o bolo, ele leva as formigas.", "Vai ter grama, sol e uma toalha quadriculada.", "Piquenique no gramado"),
   ("Picnic on the lawn. I bring the cake, he brings the ants.", "There'll be grass, sun and a checkered cloth.", "Picnic on the lawn"),
-  ("Picnic en el césped. Yo llevo la tarta, él lleva las hormigas.", "Habrá césped, sol y un mantel a cuadros.", "Picnic en el césped"), foge="noite formal")
+  ("Picnic en el césped. Yo llevo la tarta, él lleva las hormigas.", "Habrá césped, sol y un mantel a cuadros.", "Picnic en el césped"),
+  alt=[("boemio3 calor2 romantico2", "bege verde rosa", "e=blusa | e=saia,shorts | e=sandalia | e=palha")],
+  dica_alt=("Se o sol apertar, prefiro palha na cabeça e os pés frescos.", "If the sun gets fierce, give me a straw hat and cool feet.", "Si aprieta el sol, prefiero sombrero de paja y pies frescos."), foge="noite formal")
 
 # ------------------------------------------------------------------ praia, calor, viagem
 M("praia_sabado", 1, 0, "praia", "praia3 calor2 casual1", "amarelo azul laranja branco", "e=shorts,vestido,regata,listras | onde=pes;e=sandalia | e=escuro,palha,sacola,chapeu",
@@ -154,7 +170,9 @@ M("mochilao", 1, 0, "viagem", "aventura2 conforto2 casual1", "verde bege marrom 
 M("aeroporto", 1, 0, "viagem", "conforto3 casual2", "cinza azul preto bege", "onde=tronco;tema=conforto | onde=pes;e=tenis,sapato,sandalia | e=bolsa,mochila,fones,escuro",
   ("Onze horas de voo, no assento do meio, entre dois homens de ombro largo.", "Quero dormir em pé na fila e ainda ficar bem na foto do passaporte.", "Voo de onze horas"),
   ("Eleven hours of flight, middle seat, between two broad-shouldered men.", "I want to sleep standing in line and still look good at passport control.", "Eleven-hour flight"),
-  ("Once horas de vuelo, en el asiento del medio, entre dos hombres de hombros anchos.", "Quiero dormir de pie en la fila y aun así salir bien en migración.", "Vuelo de once horas"), foge="formal festa")
+  ("Once horas de vuelo, en el asiento del medio, entre dos hombres de hombros anchos.", "Quiero dormir de pie en la fila y aun así salir bien en migración.", "Vuelo de once horas"),
+  alt=[("esportivo3 rua2 conforto2", "preto azul branco", "e=treino;onde=tronco,pernas | e=tenis | e=fones")],
+  dica_alt=("Também topo roupa de treino. Se o bebê chorar, aumento o volume.", "Workout clothes work too. If the baby cries I turn up the volume.", "También me vale ropa de entrenar. Si llora el bebé, subo el volumen."), foge="formal festa")
 M("turista_foto", 2, 1, "viagem", "aventura1 artistico1 praia1 casual2", "amarelo branco azul laranja", "e=camera | e=chapeu,bone | onde=pes;tema=conforto,casual,praia | e=bolsa,sacola,flores",
   ("Vou posar na frente de tudo: estátua, ponte, pombo. Quero ser reconhecido como turista a cem metros.", "Uma coisa no pescoço, uma na cabeça e zero vergonha.", "Turista profissional"),
   ("I'll pose in front of everything: statue, bridge, pigeon. I want to be spotted as a tourist from a hundred meters.", "Something around the neck, something on the head and zero shame.", "Professional tourist"),
@@ -182,7 +200,9 @@ M("fogueira_junina", 2, 1, "campo", "campo3 festa1 danca1", "vermelho amarelo az
 M("show_rock", 1, 0, "rua", "musica3 rua2", "preto vermelho", "cor=preto;onde=tronco,pernas,pes | e=jeans,couro,jaqueta | onde=pes;e=bota,coturno,tenis",
   ("Show da banda que eu ouço desde os treze. Vou pra grade. Sobreviver é opcional.", "Nada de branco, nada que eu chore se rasgar.", "Show na grade"),
   ("Concert of the band I've listened to since I was thirteen. Front row. Surviving is optional.", "Nothing white, nothing I'd cry over if it rips.", "Front-row concert"),
-  ("Concierto de la banda que escucho desde los trece. Voy a la primera fila. Sobrevivir es opcional.", "Nada blanco, nada que me haga llorar si se rompe.", "Concierto en primera fila"), foge="romantico formal", evita="branco rosa")
+  ("Concierto de la banda que escucho desde los trece. Voy a la primera fila. Sobrevivir es opcional.", "Nada blanco, nada que me haga llorar si se rompe.", "Concierto en primera fila"),
+  alt=[("gotico3 noite2 musica2", "preto roxo vermelho", "onde=tronco;cor=preto | e=saia,vestido | e=coturno | e=colar,luvas")],
+  dica_alt=("Uma saia escura e sola pesada aguentam qualquer refrão.", "A dark skirt and heavy soles can handle any chorus.", "Una falda oscura y suelas gruesas aguantan cualquier estribillo."), foge="romantico formal", evita="branco rosa")
 M("batalha_rima", 2, 1, "rua", "rua3 musica2 jovem1", "preto verde laranja amarelo", "e=bone,gorro,bandana | onde=pes;e=tenis | e=moletom,jaqueta,camiseta | e=joia,colar,fones,escuro",
   ("Hoje eu subo na caixa de som e rimo com o nome do adversário. Ele se chama Wellington. Já estou nervoso.", "Largo, na cabeça alguma coisa, no pé algo que bata no chão.", "Batalha de rima"),
   ("Tonight I get on the speaker and rhyme with my opponent's name. His name is Wellington. I'm already nervous.", "Loose, something on the head, something on the feet that hits the ground.", "Rap battle"),
@@ -212,7 +232,9 @@ M("feira_arte", 1, 0, "arte", "artistico2 boemio2 campo1", "laranja marrom verde
 M("vernissage", 2, 1, "arte", "artistico3 minimal2 elegante1", "preto branco", "cor=preto;onde=tronco,pernas | e=oculos,boina | onde=pes;e=sapato,bota,salto",
   ("Abertura de exposição. Vou ficar quarenta minutos na frente de um quadro todo azul, dizendo 'hum'.", "Quem entende de arte se veste de sombra e põe uma coisa redonda.", "Abertura de exposição"),
   ("Gallery opening. I'll spend forty minutes in front of an all-blue painting saying 'hmm'.", "People who get art dress like a shadow and add something round.", "Gallery opening"),
-  ("Inauguración de exposición. Pasaré cuarenta minutos ante un cuadro todo azul diciendo 'mmm'.", "Quien entiende de arte se viste de sombra y se pone algo redondo.", "Inauguración de arte"), foge="esportivo campo", simples=True)
+  ("Inauguración de exposición. Pasaré cuarenta minutos ante un cuadro todo azul diciendo 'mmm'.", "Quien entiende de arte se viste de sombra y se pone algo redondo.", "Inauguración de arte"),
+  alt=[("boemio3 artistico3 retro1", "preto bege marrom", "e=longa,solta | e=chapeu | e=bolsa | onde=tronco,pernas;cor=preto")],
+  dica_alt=("Se eu parecer artista, melhor. Aba redonda e espaço pro catálogo.", "Even better if I look like an artist. A round brim and room for a catalog.", "Mejor si parezco artista. Ala redonda y sitio para el catálogo."), foge="esportivo campo", simples=True)
 M("sarau", 2, 1, "arte", "boemio3 artistico2 romantico1", "marrom vermelho roxo verde", "e=longa,colete,larga | e=boina,flores,chapeu,ondulado,cacheado | e=livro,colar,pulseira",
   ("Vou ler meus poemas em público. São todos sobre a minha samambaia. Quero que levem a sério.", "Algo solto, algo na cabeça e o caderno na mão.", "Noite de poesia"),
   ("I'm reading my poems in public. They're all about my fern. I want to be taken seriously.", "Something loose, something on the head and the notebook in hand.", "Poetry night"),
@@ -230,7 +252,9 @@ M("rodeio", 2, 2, "campo", "campo3 chamativo1 festa2", "marrom vermelho azul bra
 M("baile_retro", 2, 1, "danca", "retro3 danca2 festa1", "vermelho preto amarelo branco", "e=bolinhas,volumosa,colete | e=lenco,laco,franja,topete | onde=pes;tema=retro,danca",
   ("Baile dos anos dourados no clube. A orquestra tem média de idade de oitenta e dois anos e não perdoa erro.", "Rodado, pintadinho, cabelo armado. Ou colete e topete.", "Baile dos anos dourados"),
   ("Golden-oldies dance at the club. The orchestra's average age is eighty-two and it forgives nothing.", "Full skirt, polka dots, big hair. Or a waistcoat and a quiff.", "Golden-oldies dance"),
-  ("Baile de los años dorados en el club. La orquesta promedia ochenta y dos años y no perdona.", "Con vuelo, de lunares, pelo armado. O chaleco y tupé.", "Baile de los años dorados"), foge="esportivo")
+  ("Baile de los años dorados en el club. La orquesta promedia ochenta y dos años y no perdona.", "Con vuelo, de lunares, pelo armado. O chaleco y tupé.", "Baile de los años dorados"),
+  alt=[("classico3 danca2 retro2", "preto branco cinza", "e=colete | e=topete | e=calca | onde=pes;e=sapato")],
+  dica_alt=("Quero o cabelo tão alinhado quanto os botões do colete.", "I want my hair as neat as the buttons on my vest.", "Quiero el pelo tan impecable como los botones del chaleco."), foge="esportivo")
 M("aula_danca", 1, 0, "danca", "danca3 conforto1 romantico1", "vermelho preto rosa", "onde=pes;tema=danca | e=saia,vestido,calca | e=pulseira,faixa,flores",
   ("Primeira aula de dança de salão. Tenho dois pés esquerdos e um vizinho que se inscreveu junto.", "Barra que gira e sapato que escorrega um pouquinho.", "Aula de dança de salão"),
   ("First ballroom class. I have two left feet and a neighbor who signed up too.", "A hem that twirls and shoes that slide a little.", "Ballroom class"),
@@ -272,7 +296,9 @@ M("magico_festa", 2, 2, "palco", "festa2 elegante1 circo1 magia1", "preto vermel
 M("cantora_bar", 2, 1, "palco", "musica3 noite2 elegante1", "vermelho preto amarelo", "e=microfone,brilho,joia | e=vestido,couro,jaqueta | onde=pes;e=salto,bota,coturno | onde=cabelo",
   ("Canto no bar às sextas. Doze pessoas, três estão dormindo. Eu me visto pras outras nove.", "Quando o holofote bater, alguma coisa em mim tem que responder.", "Sexta no bar"),
   ("I sing at the bar on Fridays. Twelve people, three are asleep. I dress for the other nine.", "When the spotlight hits, something on me has to answer.", "Friday at the bar"),
-  ("Canto en el bar los viernes. Doce personas, tres dormidas. Me visto para las otras nueve.", "Cuando me dé el foco, algo en mí tiene que responder.", "Viernes en el bar"), foge="campo")
+  ("Canto en el bar los viernes. Doce personas, tres dormidas. Me visto para las otras nueve.", "Cuando me dé el foco, algo en mí tiene que responder.", "Viernes en el bar"),
+  alt=[("festa3 musica2 chamativo2", "roxo amarelo vermelho", "e=brilho,joia | e=larga;onde=pernas | e=salto | e=microfone,luvas")],
+  dica_alt=("Pantalona por cima do salto e um ponto de luz, que tal?", "Wide pants over heels and a little sparkle, maybe?", "¿Pantalones anchos sobre tacones y un punto de luz?"), foge="campo")
 M("espia_hotel", 3, 2, "palco", "espiao3 elegante2 formal1 misterio1", "preto branco cinza azul", "e=terno,longa,justa | e=escuro | e=bolsa,relogio | onde=pes;e=sapato,salto",
   ("Não posso dizer pra que é. Vai ter um hotel, um piano e uma mala igual à de outra pessoa.", "Se alguém perguntar, você nunca me vestiu.", "Assunto confidencial"),
   ("I can't say what it's for. There'll be a hotel, a piano and a case identical to someone else's.", "If anyone asks, you never dressed me.", "Confidential matter"),
@@ -284,8 +310,29 @@ M("influencer", 3, 2, "palco", "chamativo3 jovem2 rua2", "rosa amarelo roxo azul
 M("desfile_estreia", 3, 3, "palco", "elegante3 artistico2 chamativo2", "preto branco vermelho", "e=longa,larga,volumosa | onde=cabelo | e=joia,luvas | onde=pes;e=salto,bota | onde=cabeca",
   ("Uma marca pequena me chamou pra abrir o desfile. Trinta passos, sem sorrir. Me faça parecer uma ideia.", "Silhueta primeiro. Uma cor manda, as outras obedecem.", "Abertura do desfile"),
   ("A small label asked me to open their show. Thirty steps, no smiling. Make me look like an idea.", "Silhouette first. One color rules, the others obey.", "Opening the show"),
-  ("Una marca pequeña me llamó para abrir el desfile. Treinta pasos, sin sonreír. Hazme parecer una idea.", "Silueta primero. Un color manda, los demás obedecen.", "Apertura del desfile"), foge="casual conforto")
+  ("Una marca pequeña me llamó para abrir el desfile. Treinta pasos, sin sonreír. Hazme parecer una idea.", "Silueta primero. Un color manda, los demás obedecen.", "Apertura del desfile"),
+  alt=[("minimal3 artistico3 formal2", "preto branco cinza", "e=blazer | e=calca,saia;onde=pernas | e=oculos | e=sapato | onde=cabelo")],
+  dica_alt=("Podemos brincar com linhas retas, armações e alfaiataria.", "We can play with clean lines, frames and tailoring.", "Podemos jugar con líneas rectas, monturas y sastrería."), foge="casual conforto")
 M("foto_familia", 2, 1, "dia", "classico2 conforto1 casual1 romantico1", "bege branco azul", "onde=tronco;cor=branco,azul,bege | onde=pes;e=sapato | e=vestido,camisa,la,blusa",
   ("Foto de família com vinte e três pessoas e uma paleta que minha prima mandou em planilha.", "Tons clarinhos. Se eu for de vermelho, ela me corta.", "Foto de família"),
   ("Family photo with twenty-three people and a color palette my cousin sent in a spreadsheet.", "Soft light tones. If I wear red, she'll crop me out.", "Family photo"),
   ("Foto familiar con veintitrés personas y una paleta que mi prima envió en una planilla.", "Tonos claritos. Si voy de rojo, me recorta.", "Foto familiar"), evita="vermelho preto", simples=True)
+
+M("remo_amanhecer", 2, 1, "esporte", "esportivo3 praia2 conforto1", "azul branco verde", "e=remo | e=regata,treino;onde=tronco | e=shorts | e=bone",
+  ("Minha primeira regata é às seis. O sol vai bater de frente na água e preciso girar os ombros sem prender nada.", "Quero os braços livres e uma aba sobre os olhos.", "Estreia no remo"),
+  ("My first regatta starts at six. The sun will bounce off the water and my shoulders need room to turn.", "Bare arms and a brim over my eyes, please.", "First regatta"),
+  ("Mi primera regata empieza a las seis. El sol se reflejará en el agua y necesito poder girar los hombros.", "Brazos libres y una visera sobre los ojos.", "Estreno en remo"),
+  alt=[("praia3 esportivo2", "azul amarelo", "e=remo | e=oculos | e=bandana | e=shorts")],
+  dica_alt=("Também levo óculos e amarro o cabelo com um lenço.", "I can also wear shades and tie my hair with a scarf.", "También llevo gafas y me ato el pelo con un pañuelo."))
+M("turno_neve", 2, 1, "frio", "frio3 trabalho2 conforto1", "cinza azul preto", "e=casaco | e=gorro | e=camera | e=bota",
+  ("Vou fotografar uma chuva de meteoros para o jornal. São cinco horas parada no alto de um morro gelado.", "A câmera vai no pescoço. Quero a cabeça e os pés aquecidos.", "Plantão de meteoros"),
+  ("I'm photographing a meteor shower for the paper. Five hours standing still on a freezing hill.", "The camera hangs around my neck. Keep my head and feet warm.", "Meteor watch"),
+  ("Voy a fotografiar una lluvia de meteoros para el diario. Cinco horas de pie en una colina helada.", "Cámara al cuello, cabeza y pies bien abrigados.", "Guardia de meteoros"),
+  alt=[("frio3 aventura1", "marrom branco", "e=casaco | e=cachecol | e=mochila | e=coturno,bota")],
+  dica_alt=("Se guardar a câmera na mochila, sobra espaço para o cachecol.", "A backpack for the camera leaves room for a scarf.", "Con la cámara en la mochila me cabe una bufanda."))
+M("traducao_palco", 3, 2, "palco", "trabalho3 minimal2 elegante1", "preto azul cinza", "e=blazer,terno | e=calca | e=cracha | e=sapato,mocassim",
+  ("Vou interpretar em língua de sinais ao lado da orquestra. Minhas mãos precisam aparecer bem contra a roupa, mesmo na última fila.", "Uma base lisa e escura. Deixo meu passe preso na lapela.", "Concerto acessível"),
+  ("I'm signing beside the orchestra. Even the back row needs to see my hands clearly against my outfit.", "A plain dark base. My pass clips to my lapel.", "Accessible concert"),
+  ("Interpretaré en lengua de signos junto a la orquesta. Hasta la última fila debe distinguir mis manos sobre la ropa.", "Un fondo liso y oscuro. Llevo el pase en la solapa.", "Concierto accesible"),
+  alt=[("elegante3 minimal2", "preto azul", "e=vestido | e=cracha | e=sapato,mocassim")],
+  dica_alt=("Um vestido discreto funciona se eu puder prender a identificação.", "A simple dress works if I can clip on my pass.", "Un vestido sobrio sirve si puedo sujetar mi identificación."), evita="branco", foge="chamativo", simples=True)

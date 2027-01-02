@@ -15,11 +15,15 @@ Ideia 34% · pistas 26% · conjunto (vestido por inteiro, silhueta, sem arco-ír
 
 ## Conteúdo
 - **219 peças** em 10 lugares, com 704 variações de cor, em 14 coleções (duas básicas de graça; as outras abrem por nível, prática e dinheiro).
-- **57 pedidos de cosplay** com personagem e obra inventados para o jogo, e **57 ocasiões de moda**. 12 fregueses fixos têm gosto próprio por cima da ocasião.
-- Com o acervo básico já dá pra atender 29 cosplays e 38 ocasiões.
+- **60 pedidos de cosplay** com personagem e obra inventados para o jogo, e **60 ocasiões de moda**. 12 fregueses fixos têm gosto próprio por cima da ocasião.
+- Com o acervo básico já dá pra atender 31 cosplays e 37 ocasiões antes dos filtros de raridade.
 
 ## Como varia sem repetir (`src/estilo/pedido_estilo.gd`)
 Raridade × progresso × febre da semana × dia especial × novidade × assunto. Um pedido atendido descansa 20 clientes (ou 60% dos possíveis, o que for menor), e só sai pedido que o acervo consegue cumprir. Medido em 300 sorteios por `tests/teste_estilo` (parte `sorteio`).
+
+O bônus por prática se estabiliza no atendimento 30. O sorteio só aceita pedidos com pelo menos uma leitura viável nas coleções disponíveis. Cada tom da peça gera uma máscara das pistas que satisfaz. O teste combina uma máscara por lugar e trata roupa inteira como alternativa a blusa e calça. Assim um único vestido pode cumprir duas pistas, mas dois casacos incompatíveis não servem juntos.
+
+Há leituras alternativas explícitas em 19 pedidos geek e 15 de moda. Em 15 de cada categoria há também uma segunda dica escrita nos três idiomas. As respostas acompanham a leitura mais bem avaliada no espelho se ela couber no acervo. O novo conteúdo inclui a faroleira que guia sonhos, o arquivo de nomes perdidos, a narração de campeonato, a estreia no remo, um plantão fotográfico de madrugada e a interpretação de um concerto em língua de sinais.
 
 ## O que fica guardado
 `Jogo.extra("estilo")`: coleções, prática, álbum (melhor conjunto de cada pedido), fregueses e histórico. Save antigo começa com o acervo básico. A cada 10 páginas do álbum vem um presente.

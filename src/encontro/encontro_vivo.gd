@@ -459,6 +459,7 @@ func resolvido(x: MesaEncontro, quanto: float, lado := 0) -> void:
 
 ## O dono não apareceu: eles se viram, com cara feia.
 func _sem_ninguem(x: MesaEncontro) -> void:
+	_proximo = maxf(_proximo, 14.0)  # deixa a rodada seguir antes de pedir ajuda de novo
 	var tipo := str(x.momento["tipo"])
 	momentos += 1
 	animo = clampf(animo - 8.0, 0.0, 100.0)

@@ -35,6 +35,10 @@ func _ready() -> void:
 
 
 func _dados() -> void:
+	checar(not Estilo.cabe_conjunto([{"e": ["terno"]}, {"e": ["camiseta"]}], ["tr_terno", "tr_lisa"]), "uma peça por lugar")
+	checar(not Estilo.cabe_conjunto([{"e": ["vestido"]}, {"e": ["calca"]}], ["tr_evento", "pn_jeans"]), "vestido exclui calça")
+	checar(Estilo.cabe_conjunto([{"e": ["vestido"]}, {"e": ["brilho"]}], ["tr_evento"]), "duas pistas na mesma peça")
+	checar(not Estilo.cabe_conjunto([{"cor": ["preto"]}, {"cor": ["branco"]}], ["tr_lisa"]), "não usa dois tons da mesma peça")
 	checar(Estilo.dados()["pecas"].size() >= 200, "acervo de 200 peças")
 	for id: String in Estilo.dados()["pecas"]:
 		checar(Dados.textos.has("tj_" + id), "nome de " + id)
@@ -43,7 +47,8 @@ func _dados() -> void:
 		no.free()
 	for t in ["cosplay", "moda"]:
 		var b := PedidoEstilo.banco(t)
-		checar(b.size() >= 50, t + ": pelo menos 50 pedidos")
+		checar(b.size() >= 60, t + ": pelo menos 60 pedidos")
+		var completos := Estilo.acervo(t, "", true)
 		var falas := {}
 		var jeitos := {}
 		for q: String in b:
@@ -52,6 +57,11 @@ func _dados() -> void:
 			falas[PedidoEstilo.chave({"tipo": t, "qual": q}, "fala")] = true
 			jeitos[str([b[q]["quer"], b[q]["marcas"], b[q]["cores"]])] = true
 			checar(PedidoEstilo.possivel(q, t, true), "%s dá pra montar" % q)
+			for jeito: Dictionary in [b[q]] + (b[q].get("alt", []) as Array):
+				if jeito.has("dica"):
+					var chave := ("cos_" if t == "cosplay" else "mod_") + q + "_dica_alt"
+					checar(Dados.textos.has(chave), "pista alternativa " + q)
+				checar(Estilo.cabe_conjunto(jeito["marcas"], completos), q + ": pistas compatíveis " + str(jeito["marcas"]))
 			if t == "cosplay":  # a fala não entrega o nome
 				var nome := PedidoEstilo.chave({"tipo": t, "qual": q}, "quem")
 				checar(not PedidoEstilo.chave({"tipo": t, "qual": q}, "fala").contains(nome), "%s não diz o nome" % q)
@@ -121,6 +131,9 @@ func _sorteio() -> void:
 				e["album"][t + ":" + q] = {"n": int(e["album"].get(t + ":" + q, {"n": 0})["n"]) + 1}
 				if not cheio:
 					e["feitos"][t] = k
+			var pesos := PedidoEstilo.pesos(t)
+			e["feitos"][t] = 100000
+			checar(pesos == PedidoEstilo.pesos(t), t + ": o peso por prática estabiliza")
 			var podia := PedidoEstilo._possiveis(t).size()
 			print("  %s %s: %d de %d pedidos em 300, volta mais curta %d, raridades %s, mesma tribo seguida %d" % [t, "completo" if cheio else "básico", vistos.size(), podia, menor, rar, tribo_seguida])
 			checar(podia >= (50 if cheio else 14), "%s: pedidos que bastem (%d)" % [t, podia])

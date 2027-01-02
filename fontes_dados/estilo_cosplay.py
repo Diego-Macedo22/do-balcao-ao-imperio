@@ -20,7 +20,7 @@ def quer(s):
     return {x[:-1]: int(x[-1]) for x in s.split()}
 
 
-def C(id, dif, rar, tribo, q, cores, ms, pt, en, es, alt=(), foge="", evita="", sil="", simples=False, gosta=None):
+def C(id, dif, rar, tribo, q, cores, ms, pt, en, es, alt=(), dica_alt=(), foge="", evita="", sil="", simples=False, gosta=None):
     assert id not in COSPLAY, id
     d = {"dif": dif, "rar": rar, "tribo": tribo, "quer": quer(q), "cores": cores.split(), "marcas": marcas(ms)}
     if alt: d["alt"] = [{"quer": quer(a[0]), "cores": a[1].split(), "marcas": marcas(a[2])} for a in alt]
@@ -29,6 +29,10 @@ def C(id, dif, rar, tribo, q, cores, ms, pt, en, es, alt=(), foge="", evita="", 
     if simples: d["simples"] = True
     if gosta: d["gosta"] = gosta
     assert len(pt) == len(en) == len(es) == 4, id
+    if dica_alt:
+        assert len(alt) == 1 and len(dica_alt) == 3
+        d["alt"][0]["dica"] = "dica_alt"
+        pt, en, es = [v + (r,) for v, r in zip((pt, en, es), dica_alt)]
     COSPLAY[id] = (d, pt, en, es)
 
 
@@ -60,7 +64,9 @@ C("heroina_mascarada", 2, 1, "misterio", "ladrao3 heroi1 elegante2 misterio1", "
 C("correio_telhado", 1, 0, "ninja", "ninja3 luta1", "verde azul amarelo", "e=placa | tema=ninja;onde=tronco | tema=ninja;onde=pernas,pes",
   ("Leva carta, sopa e recado de amor sem pisar no chão uma única vez. Na vila, todo mundo deixa a janela aberta pra ela.", "Na testa vai a plaquinha de metal de quem trabalha no correio.", "Tomi Pé-de-Pipa", "Correio dos Telhados"),
   ("She delivers letters, soup and love notes without touching the ground once. Everyone in the village leaves a window open for her.", "On the forehead goes the little metal plate of the postal crew.", "Tomi Kitefoot", "Rooftop Mail"),
-  ("Lleva cartas, sopa y recados de amor sin pisar el suelo ni una vez. En la villa todos le dejan la ventana abierta.", "En la frente va la plaquita de metal de quien trabaja en el correo.", "Tomi Pie de Cometa", "Correo de los Tejados"))
+  ("Lleva cartas, sopa y recados de amor sin pisar el suelo ni una vez. En la villa todos le dejan la ventana abierta.", "En la frente va la plaquita de metal de quien trabaja en el correo.", "Tomi Pie de Cometa", "Correo de los Tejados"),
+  alt=[("aventura3 ninja2 rua1", "verde marrom azul", "e=placa | e=mochila,bolsa | onde=pes;e=tenis,bota")],
+  dica_alt=("Quando acaba o turno ela corre por esporte. A correspondência vai nas costas.", "She runs for fun after work. The mail rides on her back.", "Fuera de turno corre por gusto. Lleva el correo a la espalda."))
 C("sombra_telhado", 1, 0, "ninja", "ninja3 misterio2", "preto vermelho", "onde=rosto;e=mascara | e=cachecol | onde=tronco;cor=preto,azul",
   ("Você só percebe que ela passou porque o pano vermelho ainda está balançando no ar.", "Do nariz pra baixo, ninguém sabe como é.", "Shade", "Silêncio nos Telhados"),
   ("You only notice she went by because the red cloth is still waving in the air.", "From the nose down, nobody knows what she looks like.", "Shade", "Silence on the Rooftops"),
@@ -99,7 +105,9 @@ C("guardia_lua", 1, 0, "magia", "magia3 escolar1 fofo2", "verde branco amarelo a
 C("curandeiro_estrada", 1, 0, "magia", "curandeiro3 magia2", "branco vermelho amarelo", "e=tunica | e=cajado,frascos | cor=branco;onde=tronco",
   ("No grupo de aventura tem sempre um que fica atrás, de branco, gritando 'bebe água!'. Quero ser essa pessoa.", "Sem ela, o resto do time não passa da primeira caverna.", "Irmã Folga", "Cinco Aventureiros e um Burro"),
   ("In every adventuring party there's one who stays in the back, in white, yelling 'drink water!'. I want to be that one.", "Without them, the rest of the team wouldn't get past the first cave.", "Sister Dayoff", "Five Adventurers and a Donkey"),
-  ("En todo grupo de aventura hay uno que va detrás, de blanco, gritando '¡bebe agua!'. Quiero ser esa persona.", "Sin ella, el resto del equipo no pasa de la primera cueva.", "Hermana Descanso", "Cinco Aventureros y un Burro"), foge="sombrio vilao")
+  ("En todo grupo de aventura hay uno que va detrás, de blanco, gritando '¡bebe agua!'. Quiero ser esa persona.", "Sin ella, el resto del equipo no pasa de la primera cueva.", "Hermana Descanso", "Cinco Aventureros y un Burro"),
+  alt=[("cientista3 curandeiro2 aventura1", "branco azul verde", "e=jaleco;cor=branco | e=frascos | e=oculos,livro")],
+  dica_alt=("Na versão de laboratório, ela anota a receita e leva os remédios consigo.", "In the lab version she writes down recipes and carries remedies.", "En la versión de laboratorio anota recetas y lleva los remedios encima."), foge="sombrio vilao")
 C("mago_gelo", 2, 1, "magia", "magia3 bruxaria1", "azul branco cinza", "e=cajado,varinha;cor=branco,azul,marrom | e=longa | onde=cabelo;e=longo",
   ("Espirrou e congelou o lago. Desde então anda com o guarda-chuva da calma: frio, comprido, sem um fio de cor quente.", "Se encostar no cajado, vai sentir o inverno.", "Boreu, o Resfriado", "Crônicas do Espirro Glacial"),
   ("Sneezed and froze the lake. Since then, calm as can be: cold, flowing, not a thread of warm color.", "Touch the staff and you'll feel winter.", "Boreus the Sniffly", "Chronicles of the Glacial Sneeze"),
@@ -107,7 +115,9 @@ C("mago_gelo", 2, 1, "magia", "magia3 bruxaria1", "azul branco cinza", "e=cajado
 C("fada_horta", 2, 1, "natureza", "fada3 natureza2 magia1", "verde rosa", "e=asas | e=flores | e=sandalia,laco,varinha",
   ("Ela cuida da couve da vizinha de madrugada. Se a folha brilhar, é porque ela passou.", "Tem o tamanho de uma colher, voa torto e cheira a flor.", "Salsinha", "O Jardim às Três da Manhã"),
   ("She tends the neighbor's kale before dawn. If a leaf glows, she's been there.", "She's the size of a spoon, flies crooked and smells of flowers.", "Parsley", "The Garden at 3 A.M."),
-  ("Cuida la col de la vecina de madrugada. Si la hoja brilla, es que pasó por ahí.", "Es del tamaño de una cuchara, vuela torcido y huele a flores.", "Perejilita", "El Jardín a las Tres de la Mañana"), foge="sombrio punk")
+  ("Cuida la col de la vecina de madrugada. Si la hoja brilla, es que pasó por ahí.", "Es del tamaño de una cuchara, vuela torcido y huele a flores.", "Perejilita", "El Jardín a las Tres de la Mañana"),
+  alt=[("natureza3 animal2 fada2", "verde amarelo branco", "e=asas | e=flores | e=orelhas,antenas")],
+  dica_alt=("De dia ela se disfarça de bichinho entre as pétalas.", "By day she hides among petals disguised as a critter.", "De día se disfraza de bichito entre pétalos."), foge="sombrio punk")
 C("menina_dos_doces", 2, 1, "magia", "magia2 fofo3 idol1", "rosa branco azul", "e=laco | e=vestido,saia | e=varinha,coelho,orelhas",
   ("Ela combate o mau humor com açúcar. O golpe final se chama Confeito Infinito.", "Rosa até na sombra. E tem laço onde couber laço.", "Praliné Encantada", "Confeitaria Mágica 7"),
   ("She fights bad moods with sugar. Her final move is called Infinite Sprinkles.", "Pink even in the shade. And bows wherever a bow fits.", "Enchanted Praline", "Magic Bakery 7"),
@@ -129,7 +139,9 @@ C("campea_dourada", 2, 2, "medieval", "cavaleiro3 angelical2 heroi1", "amarelo b
 C("rei_sem_trono", 2, 1, "medieval", "realeza3 medieval2", "vermelho amarelo roxo", "e=coroa | e=capa,longa | e=joia,espada,luvas",
   ("Vendeu o castelo pra pagar a festa da princesa. Guardou só o que cabia na cabeça e o que arrasta no chão.", "Ele ainda espera que todo mundo se curve na padaria.", "Dom Falido II", "O Rei do Aluguel"),
   ("Sold the castle to pay for the princess's party. Kept only what fits on the head and what drags on the floor.", "He still expects everyone to bow at the bakery.", "Lord Broke II", "The King of Rent"),
-  ("Vendió el castillo para pagar la fiesta de la princesa. Se quedó solo con lo que cabe en la cabeza y lo que arrastra por el suelo.", "Todavía espera que todos se inclinen en la panadería.", "Don Quebrado II", "El Rey del Alquiler"), sil="longa")
+  ("Vendió el castillo para pagar la fiesta de la princesa. Se quedó solo con lo que cabe en la cabeza y lo que arrastra por el suelo.", "Todavía espera que todos se inclinen en la panadería.", "Don Quebrado II", "El Rey del Alquiler"),
+  alt=[("sombrio3 realeza2 vilao2", "preto roxo vermelho", "e=coroa | e=capa,longa | e=mascara,venda,tapaolho")],
+  dica_alt=("Depois da falência, passou a esconder o rosto dos credores.", "After going broke he hid his face from creditors.", "Al arruinarse empezó a ocultar la cara de los acreedores."), sil="longa")
 C("princesa_fugitiva", 2, 1, "medieval", "realeza2 aventura2 fada1", "azul rosa amarelo branco", "e=vestido | e=bota;onde=pes | e=tiara,coroa,tranca,espada",
   ("Ela fugiu do próprio baile pela janela. De vestido, sim. De sapatinho, não: dá pra correr?", "Da barra pra cima é palácio; da barra pra baixo é estrada.", "Isolda Janela", "Adeus, Valsa"),
   ("She escaped her own ball through the window. In a gown, yes. In dainty shoes, no: how would she run?", "From the hem up it's palace; from the hem down it's road.", "Isolde Window", "Farewell, Waltz"),
@@ -141,7 +153,9 @@ C("arqueira_bosque", 2, 1, "aventura", "cacador3 natureza2 aventura2", "verde ma
 C("explorador_mapa", 1, 0, "aventura", "aventura3", "marrom bege verde", "e=mochila,cinto,bolsa | onde=pes;e=bota | e=chapeu,bandana,bone,testeira",
   ("Ele leu o mapa de cabeça pra baixo e descobriu uma cidade perdida. Chamam isso de talento.", "Tudo nele tem bolso. Até os bolsos.", "Doutor Norte-Sul", "O Mapa Virado"),
   ("He read the map upside down and discovered a lost city. They call it talent.", "Everything on him has pockets. Even the pockets.", "Doctor North-South", "The Upside-Down Map"),
-  ("Leyó el mapa al revés y descubrió una ciudad perdida. A eso lo llaman talento.", "Todo en él tiene bolsillos. Hasta los bolsillos.", "Doctor Norte-Sur", "El Mapa al Revés"))
+  ("Leyó el mapa al revés y descubrió una ciudad perdida. A eso lo llaman talento.", "Todo en él tiene bolsillos. Hasta los bolsillos.", "Doctor Norte-Sur", "El Mapa al Revés"),
+  alt=[("steampunk3 mecanico2 aventura2", "marrom amarelo cinza", "e=oculos | e=ferramenta,cinto | e=bolsos")],
+  dica_alt=("Na cidade perdida ele conserta relógios. Guarda as molas na calça.", "He repairs clocks in the lost city. Springs go in his pockets.", "Arregla relojes en la ciudad perdida. Guarda los resortes en los bolsillos."))
 C("barbara_cafe", 3, 1, "medieval", "barbaro3 luta2 medieval1", "marrom vermelho bege", "e=chifres,elmo | e=saiote,couro | e=pintura,espada | e=colar,tranca",
   ("Ela derruba porta com grito. Só não fala nada antes do café: aí é melhor ninguém falar também.", "Couro, osso e uma coisa na cabeça que nenhum boi devolve.", "Helga Antes-das-Dez", "A Horda Matinal"),
   ("She knocks down doors with a shout. Just don't speak before her coffee: better nobody does.", "Leather, bone and something on her head no ox wants back.", "Helga Before-Ten", "The Morning Horde"),
@@ -155,7 +169,9 @@ C("cacadora_monstros", 3, 2, "aventura", "cacador3 sombrio2 aventura1", "preto m
 C("capita_sem_mar", 1, 0, "pirata", "pirata3 aventura1", "vermelho preto marrom", "e=bandana,pena | e=tapaolho,faixa | onde=pes;e=bota",
   ("O navio dela encalhou numa praça e ela nunca contou pra tripulação. Continua dando ordem pro vento.", "Se um olho descansa, o outro procura tesouro.", "Capitã Seca", "Mar de Cimento"),
   ("Her ship ran aground in a town square and she never told the crew. She still gives orders to the wind.", "While one eye rests, the other looks for treasure.", "Captain Dryland", "Sea of Concrete"),
-  ("Su barco encalló en una plaza y nunca se lo contó a la tripulación. Sigue dando órdenes al viento.", "Mientras un ojo descansa, el otro busca tesoro.", "Capitana Seca", "Mar de Cemento"))
+  ("Su barco encalló en una plaza y nunca se lo contó a la tripulación. Sigue dando órdenes al viento.", "Mientras un ojo descansa, el otro busca tesoro.", "Capitana Seca", "Mar de Cemento"),
+  alt=[("capitao3 militar2 pirata2", "azul branco vermelho", "e=quepe | e=tapaolho | onde=tronco;e=uniforme,casaco")],
+  dica_alt=("Em dia de parada ela se veste de almirante. O olho ainda descansa.", "On parade day she dresses as an admiral. One eye still rests.", "En el desfile viste de almirante. Un ojo sigue descansando."))
 C("almirante_maldito", 3, 2, "pirata", "pirata3 capitao2 sombrio1", "preto vermelho amarelo", "e=casaco;e=longa | e=pena,chapeu | e=espada,medalhao | onde=pes;e=fivela,bota",
   ("Ele afundou com o navio e subiu com o navio. Os botões dourados ainda pingam.", "Casaco comprido de gola alta. O chapéu tem três pontas, uma pra cada naufrágio.", "Almirante Maré Morta", "O Navio que Voltou"),
   ("He went down with the ship and came back up with the ship. The golden buttons still drip.", "Long high-collared coat. The hat has three points, one for each shipwreck.", "Admiral Deadtide", "The Ship That Came Back"),
@@ -177,11 +193,15 @@ C("robo_sentimental", 3, 2, "espaco", "robo3 mecha2 espacial1", "branco azul cin
 C("entregador_orbita", 2, 1, "espaco", "espacial3 aventura1 tecnologia1", "branco laranja vermelho azul", "e=mochila | onde=pes;tema=espacial,cyber | e=visor,quepe,antenas",
   ("Entrega pizza entre luas. Se passar de trinta minutos-luz, é de graça.", "Nas costas não vai bolsa térmica: vai o motor.", "Cometa Express", "Trinta Minutos-Luz"),
   ("Delivers pizza between moons. Over thirty light-minutes, it's free.", "It isn't a thermal bag on the back: it's the engine.", "Comet Express", "Thirty Light-Minutes"),
-  ("Reparte pizza entre lunas. Si pasa de treinta minutos-luz, es gratis.", "En la espalda no va bolsa térmica: va el motor.", "Cometa Express", "Treinta Minutos-Luz"))
+  ("Reparte pizza entre lunas. Si pasa de treinta minutos-luz, es gratis.", "En la espalda no va bolsa térmica: va el motor.", "Cometa Express", "Treinta Minutos-Luz"),
+  alt=[("cyber3 rua2 tecnologia2", "preto azul roxo", "e=mochila | onde=pernas;e=tecnologia | e=visor,fones")],
+  dica_alt=("No turno da noite a calça acende. É pra não bater nos satélites.", "On night shifts his pants light up to warn satellites.", "En el turno de noche le brillan los pantalones para avisar a los satélites."))
 C("hacker_neon", 2, 1, "cyber", "cyber3 tecnologia1 rua1", "preto azul", "e=visor,mascara | tema=cyber;onde=pernas,pes | e=reto,tranca,moicano",
   ("Ela invadiu a prefeitura pra consertar o semáforo. A cidade chove luz e ela usa a luz como casaco.", "Tudo escuro, e riscos que acendem.", "N3bula", "Semáforo Fantasma"),
   ("She hacked city hall to fix the traffic light. The city rains light and she wears it like a coat.", "All dark, with lines that glow.", "N3bula", "Ghost Traffic Light"),
-  ("Hackeó el ayuntamiento para arreglar el semáforo. La ciudad llueve luz y ella se la pone de abrigo.", "Todo oscuro, y rayas que se encienden.", "N3bula", "Semáforo Fantasma"), evita="rosa marrom")
+  ("Hackeó el ayuntamiento para arreglar el semáforo. La ciudad llueve luz y ella se la pone de abrigo.", "Todo oscuro, y rayas que se encienden.", "N3bula", "Semáforo Fantasma"),
+  alt=[("gamer3 cyber2 jovem1", "azul roxo preto", "e=fones | e=controle | e=tecnologia;onde=pes,pernas")],
+  dica_alt=("No fliperama ninguém sabe quem ela é. Só reconhecem o brilho quando joga.", "At the arcade only the glow gives her away when she plays.", "En el salón recreativo solo la delata el brillo cuando juega."), evita="rosa marrom")
 C("guerreira_sucata", 3, 1, "cyber", "sobrevivente3 punk2 aventura1", "preto marrom laranja cinza", "e=tachas,rasgada | e=mascara,pintura | e=coturno,bota | e=ferramenta,mochila,moicano",
   ("O mundo acabou numa terça. Na quarta ela já tinha moto, apelido e uma regra: água não se empresta.", "Poeira, tacha e uma coisa pra respirar.", "Ferrugem", "Depois de Terça"),
   ("The world ended on a Tuesday. By Wednesday she had a bike, a nickname and one rule: water isn't lent.", "Dust, studs and something to breathe through.", "Rust", "After Tuesday"),
@@ -215,13 +235,17 @@ C("cozinheira_guerra", 2, 1, "escola", "cozinha3 fofo1 luta1", "preto branco ver
 C("mecanica_dragao", 3, 1, "steam", "mecanico3 steampunk2 aventura1", "marrom laranja azul vermelho", "e=ferramenta,cinto | e=macacao,corpete,couro | e=luvas,mascara,bandana,oculos",
   ("O dragão dela solta fumaça preta: é filtro. Ela troca o óleo e canta pra ele dormir.", "Graxa na bochecha e a maior chave que você já viu.", "Nina Rosca", "Oficina de Dragões"),
   ("Her dragon puffs black smoke: it's the filter. She changes its oil and sings it to sleep.", "Grease on the cheek and the biggest wrench you've ever seen.", "Nina Thread", "Dragon Garage"),
-  ("Su dragón echa humo negro: es el filtro. Le cambia el aceite y le canta para dormir.", "Grasa en la mejilla y la llave más grande que hayas visto.", "Nina Rosca", "Taller de Dragones"))
+  ("Su dragón echa humo negro: es el filtro. Le cambia el aceite y le canta para dormir.", "Grasa en la mejilla y la llave más grande que hayas visto.", "Nina Rosca", "Taller de Dragones"),
+  alt=[("cientista3 mecanico2 tecnologia2", "branco cinza azul", "e=jaleco | e=ferramenta | e=oculos,visor | e=luvas")],
+  dica_alt=("Ela mede a fumaça de jaleco. A chave continua à mão.", "She tests smoke in a lab coat, wrench at the ready.", "Analiza el humo con bata y llave en mano."))
 
 # ------------------------------------------------------------------ palco
 C("idol_galactica", 2, 1, "palco", "idol3 musica2", "rosa branco amarelo azul", "e=microfone | e=brilho;onde=tronco,rosto | e=marias,laco,presilha,orelhas | e=saia,vestido",
   ("Cinquenta mil pessoas, uma nota só e ela tropeça na primeira música. Todo show. É o charme.", "Tem brilho no rosto e o refrão na mão.", "Pipoca Solar", "Turnê do Tropeço"),
   ("Fifty thousand people, a single note and she trips on the first song. Every show. It's her charm.", "Glitter on her face and the chorus in her hand.", "Solar Popcorn", "The Stumble Tour"),
-  ("Cincuenta mil personas, una sola nota y tropieza en la primera canción. En cada concierto. Es su encanto.", "Brillo en la cara y el estribillo en la mano.", "Palomita Solar", "Gira del Tropezón"), foge="sombrio")
+  ("Cincuenta mil personas, una sola nota y tropieza en la primera canción. En cada concierto. Es su encanto.", "Brillo en la cara y el estribillo en la mano.", "Palomita Solar", "Gira del Tropezón"),
+  alt=[("punk3 musica3 idol1", "roxo preto rosa", "e=microfone | e=brilho;onde=rosto | onde=tronco;e=couro,tachas | onde=pes;e=bota")],
+  dica_alt=("No bis ela troca a saia por couro e pisa forte. O glitter fica.", "For the encore she swaps her skirt for leather and stomps. The glitter stays.", "Para el bis cambia la falda por cuero y pisa fuerte. La purpurina se queda."), foge="sombrio")
 C("roqueiro_vampiro", 3, 2, "palco", "gotico3 musica2 sombrio2", "preto vermelho roxo", "e=capa,longa,jaqueta | onde=cabelo;e=longo | e=coturno | e=microfone,colar,joia",
   ("Só faz show depois que o sol se põe, e não é por causa da luz do palco. Detesta alho e playback.", "Preto sobre preto, com um fio de vermelho.", "Vlad Distorção", "Turnê Sem Espelhos"),
   ("Only plays after sunset, and it isn't because of the stage lights. Hates garlic and lip-sync.", "Black on black, with a thread of red.", "Vlad Distortion", "Tour Without Mirrors"),
@@ -251,7 +275,9 @@ C("lobo_aniversario", 2, 1, "animal", "animal2 cacador2 natureza1 rua1", "cinza 
 C("feiticeira_pantano", 2, 1, "noite", "bruxaria3 sombrio1 natureza1", "verde preto roxo", "e=longa | e=frascos,cajado,lanterna,livro | e=pontudo,capuz,chifres",
   ("Vende poção no pântano. Fiado só pra sapo.", "Ela chacoalha quando anda: são os vidrinhos.", "Tia Brejo", "Mercadinho do Pântano"),
   ("Sells potions in the swamp. Credit only for frogs.", "She rattles when she walks: it's the little bottles.", "Auntie Bog", "Swamp Mini-Mart"),
-  ("Vende pociones en el pantano. Fiado solo a los sapos.", "Tintinea al caminar: son los frasquitos.", "Tía Ciénaga", "Tiendita del Pantano"), foge="idol")
+  ("Vende pociones en el pantano. Fiado solo a los sapos.", "Tintinea al caminar: son los frasquitos.", "Tía Ciénaga", "Tiendita del Pantano"),
+  alt=[("natureza3 curandeiro2 magia2", "verde branco marrom", "e=frascos | e=flores | e=tranca,solta")],
+  dica_alt=("Pra colher ervas, ela prende flores no cabelo e leva as poções.", "She gathers herbs with flowers in her hair and potions in tow.", "Recoge hierbas con flores en el pelo y pociones a mano."), foge="idol")
 
 # ------------------------------------------------------------------ mistério e vapor
 C("detetive_bolo", 2, 1, "misterio", "detetive3 retro1", "marrom bege", "e=chapeu;tema=detetive | e=longa,colete | e=oculos,livro,bolsa",
@@ -261,7 +287,9 @@ C("detetive_bolo", 2, 1, "misterio", "detetive3 retro1", "marrom bege", "e=chape
 C("inventora_vapor", 3, 2, "steam", "steampunk3 cientista1 retro1", "marrom amarelo bege", "e=corpete,colete | e=oculos;onde=rosto | e=alto,boina | e=ferramenta,cinto,medalhao,fivela",
   ("A invenção dela faz café, toca valsa e explode. Nessa ordem, quase sempre.", "Latão, couro e um relógio que anda pra trás.", "Condessa Caldeira", "Valsa a Vapor"),
   ("Her invention brews coffee, plays a waltz and explodes. In that order, mostly.", "Brass, leather and a watch that runs backwards.", "Countess Boiler", "Steam Waltz"),
-  ("Su invento hace café, toca un vals y explota. Casi siempre en ese orden.", "Latón, cuero y un reloj que anda hacia atrás.", "Condesa Caldera", "Vals a Vapor"))
+  ("Su invento hace café, toca un vals y explota. Casi siempre en ese orden.", "Latón, cuero y un reloj que anda hacia atrás.", "Condesa Caldera", "Vals a Vapor"),
+  alt=[("mecanico3 steampunk3 aventura1", "marrom cinza laranja", "e=macacao | e=oculos | e=ferramenta | e=luvas,cinto")],
+  dica_alt=("Depois da explosão, é hora do macacão e das ferramentas.", "After the explosion come the overalls and tools.", "Tras la explosión toca ponerse el mono y sacar las herramientas."))
 C("apresentador_circo", 2, 1, "steam", "circo3 chamativo1 festa1", "vermelho amarelo preto", "e=alto | e=casaco,colete | e=gravata,luvas,laco",
   ("Respeitável público! Ele engoliu uma espada, duas moscas e a própria vergonha.", "Precisa de um chapéu onde caiba um coelho.", "Mestre Gargalhão", "O Circo que Não Ia Embora"),
   ("Ladies and gentlemen! He swallowed a sword, two flies and his own shame.", "Needs a hat big enough for a rabbit.", "Master Guffaw", "The Circus That Wouldn't Leave"),
@@ -286,3 +314,22 @@ C("espirito_cerejeira", 3, 3, "lendario", "oriental3 natureza2 fada1 elegante1",
   ("Aparece uma semana por ano, quando a árvore decide. Quem a vê esquece o que ia dizer.", "Ela tem a cor das pétalas e o cuidado de quem pode voar com um sopro.", "Hanami", "Sete Dias de Pétala"),
   ("She appears one week a year, when the tree decides. Whoever sees her forgets what they were about to say.", "She has the color of petals and the care of someone a breath could carry away.", "Hanami", "Seven Days of Petals"),
   ("Aparece una semana al año, cuando el árbol decide. Quien la ve olvida lo que iba a decir.", "Tiene el color de los pétalos y el cuidado de quien podría volar con un soplo.", "Hanami", "Siete Días de Pétalos"), foge="punk", evita="preto")
+
+C("faroleira", 2, 1, "aventura", "aventura3 misterio2 pirata1", "azul amarelo marrom", "e=lanterna | e=casaco,colete | e=bota,coturno | e=capuz,chapeu",
+  ("Na ilha onde nasci, a maré leva as lembranças. De noite eu guio os barcos de quem quer voltar a sonhar.", "Seguro a luz numa mão e me cubro da chuva de sal.", "Luma dos Recifes", "Maré de Vidro"),
+  ("The tide takes memories on my island. At night I guide boats full of people who want to dream again.", "I hold the light in one hand and shelter from the salt rain.", "Luma of the Reefs", "Glass Tide"),
+  ("En mi isla la marea se lleva los recuerdos. De noche guío las barcas de quienes quieren volver a soñar.", "Llevo la luz en una mano y me cubro de la lluvia de sal.", "Luma de los Arrecifes", "Marea de Vidrio"),
+  alt=[("magia3 misterio2", "roxo azul branco", "e=cajado,varinha | e=capa | e=capuz,pontudo")],
+  dica_alt=("Quando o óleo acaba, conjuro um facho com a ponta do cajado.", "When the oil runs out, I cast light from my staff.", "Si se acaba el aceite, invoco la luz con mi bastón."))
+C("arquivo", 3, 2, "cyber", "cyber3 tecnologia2 detetive1", "preto azul roxo", "e=visor | e=livro | e=tecnologia;onde=tronco | e=luvas",
+  ("A cidade apagou os nomes de todo mundo. Sobrou um único registro de papel e só eu consigo ler as letras invisíveis.", "Preciso filtrar a luz e não deixar digitais no arquivo.", "Íris Cifra", "Rua Sem Nome"),
+  ("The city erased every name. One paper record remains and only I can read its invisible letters.", "I filter light and leave no fingerprints on the archive.", "Iris Cipher", "Nameless Street"),
+  ("La ciudad borró todos los nombres. Solo queda un registro en papel y solo yo leo sus letras invisibles.", "Filtro la luz y no dejo huellas en el archivo.", "Iris Cifra", "Calle sin Nombre"),
+  alt=[("detetive3 misterio2", "marrom preto", "e=oculos | e=livro | e=casaco | e=luvas")],
+  dica_alt=("Na parte antiga da cidade uso lentes comuns e sobretudo.", "In the old town I wear ordinary glasses and an overcoat.", "En el casco antiguo llevo gafas normales y abrigo."))
+C("radio_copa", 1, 0, "gamer", "gamer3 musica1 jovem2", "vermelho azul branco", "e=fones | e=microfone | e=tenis",
+  ("Passo a final inteira falando sem respirar. Quando o placar vira no último segundo, até quem está em casa levanta do sofá.", "Escuto a produção no ouvido e narro de pé.", "Jota Replay", "Copa Pixel de Rua"),
+  ("I talk nonstop through the final. A last-second comeback gets everyone at home off the couch.", "I hear the producer in my ear and call the game standing up.", "Jay Replay", "Street Pixel Cup"),
+  ("Narro la final sin respirar. Si cambia el marcador en el último segundo, todo el mundo se levanta del sofá.", "Escucho a producción por los auriculares y narro de pie.", "Jota Replay", "Copa Píxel Callejera"),
+  alt=[("gamer3 rua2", "preto verde", "e=controle | e=fones | e=moletom,camiseta")],
+  dica_alt=("Às vezes demonstro a jogada com o controle na mão.", "Sometimes I demonstrate the play with a controller.", "A veces demuestro la jugada con el mando."))

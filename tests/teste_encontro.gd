@@ -205,7 +205,9 @@ func _dia(tipo: String, extra := {}) -> Dictionary:
 	var acabou: Array = [null]
 	var fases := {}
 	var mais_sentados := [0]
-	await ate(func():
+	# O relógio do encontro anda em tempo de jogo, inclusive num CI com CPU compartilhada.
+	var limite := Engine.get_physics_frames() + 300 * Engine.physics_ticks_per_second
+	while Engine.get_physics_frames() < limite:
 		var vv := EncontroVivo.atual(l)
 		if vv != null:
 			fases[vv.fase] = true
@@ -214,7 +216,9 @@ func _dia(tipo: String, extra := {}) -> Dictionary:
 		elif l._tela_aberta is TelaEncontro:
 			acabou[0] = (l._tela_aberta as TelaEncontro).resultado
 		l._proximo_cliente = 9999.0
-		return acabou[0] != null, 95.0)
+		if acabou[0] != null:
+			break
+		await get_tree().physics_frame
 	await esperar(0.3)
 	checar(acabou[0] != null, "chegou ao fim (fases %s)" % [fases.keys()])
 	if acabou[0] == null:
