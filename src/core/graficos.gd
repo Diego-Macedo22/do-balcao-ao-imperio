@@ -28,6 +28,18 @@ signal vida_mudou  # a densidade da cidade (VidaCidade)
 signal detalhe_mudou(fator: float)  # o DetalheAdaptativo mexeu nas distâncias
 
 const QUALIDADES := ["desempenho", "normal", "ultra", "maxima"]
+# Os quatro perfis base continuam sendo as chaves dos sistemas de roupa, praia e cidade.
+const MODOS := ["auto", "minima", "desempenho", "normal", "ultra", "maxima"]
+const AJUSTES := {
+	"fps": [0, 30, 60], "escala": [0, 60, 75, 90, 100],
+	"anisotropia": [-1, 0, 1, 2, 3], "distancia": [0, 60, 80, 100, 120],
+	"sombra": [-1, 0, 1024, 2048, 4096], "luzes": [-1, 0, 1],
+	"particulas": [-1, 25, 50, 100], "lod": [0, 0.5, 1, 2, 3],
+	"msaa": [-1, 0, 1, 2],
+}
+var modo := "auto"
+var ajustes := {}
+
 const CAMINHO := "user://graficos.cfg"
 
 const PERFIS := {
@@ -89,12 +101,17 @@ var _relogio := 0  # µs do quadro anterior (0 = não estava medindo)
 func _ready() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(CAMINHO) == OK:
-		qualidade = str(cfg.get_value("graficos", "qualidade", padrao()))
+		modo = str(cfg.get_value("graficos", "qualidade", "auto"))
 		vida = str(cfg.get_value("graficos", "vida", "auto"))
-	else:
-		qualidade = padrao()
-	if not PERFIS.has(qualidade):
-		qualidade = padrao()
+		for k: String in AJUSTES:
+			var valor: Variant = cfg.get_value("ajustes", k, AJUSTES[k][0])
+			if valor in AJUSTES[k]:
+				ajustes[k] = valor
+	if modo not in MODOS:
+		modo = "auto"
+	if vida not in VidaCidade.DENSIDADES:
+		vida = "auto"
+	qualidade = _base(modo)
 	get_tree().node_added.connect(_no_novo)
 	detalhe.ligado = DisplayServer.get_name() != "headless"
 	get_tree().root.size_changed.connect(_por_escala)
@@ -138,12 +155,60 @@ static func padrao() -> String:
 	return "desempenho" if OS.has_feature("mobile") else "ultra"
 
 
+func _base(q: String) -> String:
+	if q == "auto":
+		return padrao()
+	return "desempenho" if q == "minima" else q
+
+
+func valor_de(k: String) -> Variant:
+	return ajustes.get(k, AJUSTES[k][0])
+
+
+func girar(k: String, salvar := true) -> void:
+	var lista: Array = AJUSTES[k]
+	ajustes[k] = lista[(lista.find(valor_de(k)) + 1) % lista.size()]
+	if salvar:
+		var cfg := ConfigFile.new()
+		cfg.load(CAMINHO)
+		cfg.set_value("ajustes", k, ajustes[k])
+		cfg.save(CAMINHO)
+	definir(modo, false)
+
+
 func perfil() -> Dictionary:
 	if _perfil_de != qualidade:
 		_perfil_de = qualidade
 		_perfil = (PERFIS[qualidade] as Dictionary).duplicate()
 		if _celular:
 			_perfil.merge(CELULAR[qualidade], true)
+		if modo == "minima":
+			_perfil.merge({"escala_3d": 0.6, "lod": 3.0, "particulas": 0.2, "cidade_perto": 180.0,
+				"cidade_detalhe": 75.0, "cidade_miudo": 16.0}, true)
+			if _celular:
+				_perfil["mpx"] = 0.65
+		for k: String in AJUSTES:
+			var v: Variant = valor_de(k)
+			if v == AJUSTES[k][0]:
+				continue
+			match k:
+				"escala":
+					_perfil.erase("mpx")
+					_perfil["escala_3d"] = float(v) / 100.0
+				"distancia":
+					for campo in ["cidade_perto", "cidade_detalhe", "cidade_miudo"]:
+						_perfil[campo] *= float(v) / 100.0
+				"sombra":
+					_perfil["sombra"] = v > 0
+					if v > 0:
+						_perfil["sombra_atlas"] = v
+				"luzes":
+					_perfil["luzes"] = bool(v)
+					_perfil["ambiente"] = 1.0 if v else 1.3
+				"particulas": _perfil[k] = float(v) / 100.0
+				_: _perfil[k] = v
+		if modo == "auto" and valor_de("fps") == 0:
+			_perfil["fps"] = 60
 	return _perfil
 
 
@@ -174,18 +239,20 @@ func _por_escala() -> void:
 
 
 func definir(q: String, salvar := true) -> void:
-	if not PERFIS.has(q):
+	if q not in MODOS:
 		return
-	qualidade = q
+	modo = q
+	qualidade = _base(q)
+	_perfil_de = ""
 	if salvar:
 		var cfg := ConfigFile.new()
 		cfg.load(CAMINHO)
 		cfg.set_value("graficos", "qualidade", q)
 		cfg.save(CAMINHO)
 	_aplicar_global()
-	for no in get_tree().root.find_children("*", "", true, false):
+	for no in get_tree().get_nodes_in_group(&"graficos_ajustaveis"):
 		_ajustar(no)
-	mudou.emit(q)
+	mudou.emit(qualidade)
 
 
 ## A próxima da lista (o botão do menu vai girando: baixa, média, alta, máxima, baixa...).
@@ -203,11 +270,11 @@ func definir_vida(d: String, salvar := true) -> void:
 
 
 func proxima() -> String:
-	return QUALIDADES[(QUALIDADES.find(qualidade) + 1) % QUALIDADES.size()]
+	return MODOS[(MODOS.find(modo) + 1) % MODOS.size()]
 
 
 func nome(q := "") -> String:
-	return Dados.t("graficos_" + (q if q != "" else qualidade))
+	return Dados.t("graficos_" + (q if q != "" else modo))
 
 
 ## Erro (m) do nível de detalhe travado nas paredes/pisos repetidos (MultiMesh).
@@ -283,12 +350,13 @@ func soltar_ritmo(sim: bool) -> void:
 
 
 func _por_ritmo() -> void:
-	Engine.max_fps = maxi(int(perfil()["fps"]), 60 if _solto else 0)
+	Engine.max_fps = maxi(int(perfil()["fps"]), 60 if _solto and valor_de("fps") == 0 else 0)
 
 
 func _no_novo(no: Node) -> void:
 	# quem cria o nó costuma acertar as propriedades logo depois do add_child: espera o fim do quadro
 	if no is Light3D or no is CPUParticles3D or no is GPUParticles3D or no is SubViewport:
+		no.add_to_group(&"graficos_ajustaveis")
 		_ajustar.call_deferred(no)
 
 

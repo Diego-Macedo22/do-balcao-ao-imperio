@@ -67,6 +67,7 @@ func montar() -> void:
 		Jogo.dicas_ligadas = not Jogo.dicas_ligadas
 		_atualizar())
 	_bt_desempenho = _botao(opcoes, "", _on_desempenho)
+	_bt_desempenho.name = "Medidor"
 	_bt_comida = _botao(opcoes, "", _on_comida)
 	var aviso := Tema.rotulo(Dados.t("pausa_aviso_save"), 18, Tema.fraco(0.7))
 	aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -111,7 +112,7 @@ func _volume(canal: String) -> Control:
 func _atualizar() -> void:
 	_bt_dicas.text = Dados.t("pausa_dicas_sim" if Jogo.dicas_ligadas else "pausa_dicas_nao")
 	_bt_graficos.text = Dados.t("pausa_graficos", {"qual": Graficos.nome()})
-	_dica_graficos.text = Dados.t("graficos_dica_" + Graficos.qualidade)
+	_dica_graficos.text = Dados.t("graficos_dica_" + Graficos.modo)
 	_bt_vida.text = Dados.t("pausa_vida", {"qual": Dados.t("vida_dens_" + Graficos.vida)})
 	_bt_toque.text = Dados.t("pausa_toque", {"estado": Dados.t("ligado") if Jogo.usar_toque() else Dados.t("desligado")})
 	_bt_desempenho.text = Dados.t("pausa_desempenho", {"estado": Dados.t("ligado") if Jogo.mostrar_desempenho else Dados.t("desligado")})

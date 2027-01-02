@@ -23,6 +23,8 @@ var _fase: Label
 var _avisos: VBoxContainer
 var _toque: ControlesToque
 var _dica_teclado: Label
+const Medidor := preload("res://src/ui/medidor_quadro.gd")
+var _medidor: Medidor
 var _desempenho: Label
 var _nivel: Label
 var _barra_xp: ProgressBar
@@ -144,7 +146,8 @@ func _ready() -> void:
 	_desempenho = Tema.rotulo("", 18, Tema.SUCESSO)
 	_desempenho.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_desempenho.add_theme_constant_override("outline_size", 6)
-	_ancorar(_desempenho, Control.PRESET_TOP_LEFT, Rect2(260, 28, 300, 80))
+	_ancorar(_desempenho, Control.PRESET_TOP_LEFT, Rect2(260, 96, 530, 175))
+	_desempenho.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_desempenho)
 
 	_balao = BalaoCozinha.new()
@@ -402,7 +405,21 @@ func _em_casa() -> bool:
 	return is_instance_valid(loja) and is_instance_valid(loja.casas) and loja.casas.dentro()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_medidor = null
+
+
 func _process(_delta: float) -> void:
+	if Jogo.mostrar_desempenho:
+		if _medidor == null:
+			_medidor = Medidor.new()
+			_desempenho.text = ""
+			_desempenho.show()
+		_medidor.medir(_desempenho, loja)
+	elif _desempenho.visible:
+		_desempenho.hide()
+		_medidor = null
 	if _pedidos_velhos:
 		_atualizar_tickets()
 	var tinha := botao_obra != null and botao_obra.visible
@@ -456,11 +473,6 @@ func _atualizar_topo() -> void:
 	if espera != _falta_meta.visible:  # a barra cheia fica dourada, com o recado dentro
 		_falta_meta.visible = espera
 		_barra_xp.add_theme_stylebox_override("fill", _cheio_espera if espera else _cheio)
-	_desempenho.visible = Jogo.mostrar_desempenho
-	if Jogo.mostrar_desempenho:
-		_desempenho.text = Dados.t("hud_desempenho") % [Engine.get_frames_per_second(),
-			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
-			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)]
 
 
 func _atualizar_acao() -> void:

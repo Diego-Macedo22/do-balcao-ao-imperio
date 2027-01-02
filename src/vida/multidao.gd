@@ -16,6 +16,10 @@ const SEM_FIM := AABB(Vector3(-4000, -200, -4000), Vector3(8000, 600, 8000))
 const ENTRAM_NA_LOJA := ["cachorro", "gato", "guia"]  # vão com o dono até a mesa
 
 var _lotes := {}
+# Reutiliza as duas filas. Só os modelos desenhados neste quadro ou no anterior precisam de trabalho.
+var _anteriores: Array[Lote] = []
+var _ativos: Array[Lote] = []
+var capacidade := 0
 var desenhados := 0  # instâncias no último quadro (pro teste e pra medir)
 var malhas_usadas := 0  # draw calls no último quadro
 
@@ -48,6 +52,7 @@ func criar(chave: String, malha: Mesh, material: Material, cap: int, longe := fa
 	l.no = no
 	l.cap = cap
 	_lotes[chave] = l
+	capacidade += cap
 
 
 func tem(chave: String) -> bool:
@@ -55,7 +60,11 @@ func tem(chave: String) -> bool:
 
 
 func comecar() -> void:
-	for l: Lote in _lotes.values():
+	var tmp := _anteriores
+	_anteriores = _ativos
+	_ativos = tmp
+	_ativos.clear()
+	for l in _anteriores:
 		l.n = 0
 
 
@@ -63,6 +72,8 @@ func por(chave: String, t: Transform3D, dados: Color) -> void:
 	var l: Lote = _lotes[chave]
 	if l.n >= l.cap:
 		return
+	if l.n == 0:
+		_ativos.append(l)
 	RenderingServer.multimesh_instance_set_transform(l.mm, l.n, t)
 	RenderingServer.multimesh_instance_set_custom_data(l.mm, l.n, dados)
 	l.n += 1
@@ -70,14 +81,15 @@ func por(chave: String, t: Transform3D, dados: Color) -> void:
 
 func fechar() -> void:
 	desenhados = 0
-	malhas_usadas = 0
-	for l: Lote in _lotes.values():
-		if l.no.visible != (l.n > 0):
-			l.no.visible = l.n > 0
-		if l.n > 0:
-			RenderingServer.multimesh_set_visible_instances(l.mm, l.n)
-			desenhados += l.n
-			malhas_usadas += 1
+	malhas_usadas = _ativos.size()
+	for l in _anteriores:
+		if l.n == 0:
+			l.no.visible = false
+	for l in _ativos:
+		if not l.no.visible:
+			l.no.visible = true
+		RenderingServer.multimesh_set_visible_instances(l.mm, l.n)
+		desenhados += l.n
 
 
 func quantos(chave: String) -> int:

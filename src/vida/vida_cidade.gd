@@ -36,6 +36,7 @@ var obstaculos: Array[Vector3] = []  # x, z, raio: o que um carro tem que respei
 var no_patio: Array[Vector3] = []  # x, z, raio: gente a pé no caminho de quem manobra (e o carro do drive-thru)
 var obstaculos_a_pe: Array[Vector3] = []  # o que atrapalha na calçada da loja
 var estacionados: Array = []  # [vaga (x, z, giro), modelo, cor, chave]
+var descartados := 0
 var custo_us := 0.0  # média móvel do que a vida custa por quadro (µs)
 
 var _nivel: Dictionary = NIVEL["media"]
@@ -330,7 +331,10 @@ func _obstaculo(inv: Transform3D, p: Vector3, raio: float) -> void:
 ## Aparece na tela? (cone da câmera no chão; parede não conta)
 func na_vista(q: Vector2, folga := 2.0) -> bool:
 	var d := q - olho
-	var l := d.length()
+	return _no_cone(d, d.length(), folga)
+
+
+func _no_cone(d: Vector2, l: float, folga: float) -> bool:
 	return l < folga + 3.0 or d.dot(_cam_frente) + folga > l * _cam_cos
 
 
@@ -499,6 +503,7 @@ func _ver_calcada_da_loja() -> void:
 # --- Desenhar ----------------------------------------------------------------------------------------------------------
 
 func desenhar() -> void:
+	descartados = 0
 	multidao.comecar()
 	var perto_c := float(_nivel["perto_c"])
 	var vista := float(_nivel["vista"])
@@ -507,7 +512,8 @@ func desenhar() -> void:
 	for c in transito.carros:
 		var q := c.meio()
 		var d := q.distance_to(olho)
-		if d > vista + 40.0 or not na_vista(q, 3.0):
+		if d > vista + 40.0 or not _no_cone(q - olho, d, 3.0):
+			descartados += 1
 			continue
 		var t := c.transform(calma)
 		_por_carro("carro_" + c.modelo, t, c.dados(de_noite), d < perto_c, c.modelo in ["van", "bau"])
@@ -520,7 +526,8 @@ func desenhar() -> void:
 		var v: Vector3 = e[0]
 		var q := Vector2(v.x, v.y)
 		var d := q.distance_to(olho)
-		if not na_vista(q, 3.0):
+		if not _no_cone(q - olho, d, 3.0):
+			descartados += 1
 			continue
 		var t := Transform3D(Basis(Vector3.UP, v.z), Vector3(v.x, 0.0, v.y))
 		if not petelecos.is_empty() and petelecos.has(v):
@@ -536,7 +543,8 @@ func desenhar() -> void:
 		if b.estado == Bicho.FORA:
 			continue
 		var d := b.pos.distance_to(olho)
-		if d > vista * 0.55 or not na_vista(b.pos, 1.0):
+		if d > vista * 0.55 or not _no_cone(b.pos - olho, d, 1.0):
+			descartados += 1
 			continue
 		var t := b.transform()
 		multidao.por(b.especie, t, b.dados())
@@ -568,7 +576,8 @@ func por_pessoa(p: Pessoa) -> void:
 	if not sem_gente.is_empty() and Geometry2D.get_closest_point_to_segment(p.pos, sem_gente[0], sem_gente[1]).distance_to(p.pos) < 1.25:
 		return
 	var d := p.pos.distance_to(olho)
-	if d > float(_nivel["vista"]) * 0.8 or not na_vista(p.pos, 1.0):
+	if d > float(_nivel["vista"]) * 0.8 or not _no_cone(p.pos - olho, d, 1.0):
+		descartados += 1
 		return
 	var perto := d < float(_nivel["perto_g"])
 	var t := p.transform()

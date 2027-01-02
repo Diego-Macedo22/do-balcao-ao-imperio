@@ -260,11 +260,13 @@ func _visita() -> void:
 	checar(pt.ocupadas() == 1 and pt.livres() == pt.total() - 1, "%d ocupada de %d" % [pt.ocupadas(), pt.total()])
 	var cheia := c.paciencia
 	var salto := [0.0, c.global_position]
+	var observado := weakref(c) as WeakRef
 	var anda := func() -> void:
 		olha.call()
-		if is_instance_valid(c):
-			salto[0] = maxf(salto[0], c.global_position.distance_to(salto[1]))
-			salto[1] = c.global_position
+		var atual := observado.get_ref() as Cliente
+		if atual != null:
+			salto[0] = maxf(salto[0], atual.global_position.distance_to(salto[1]))
+			salto[1] = atual.global_position
 	checar(await _viver(func() -> bool: return c in loja.fila_pedido, 45.0, anda), "andou até a fila de sempre (%s)" % c.global_position.snapped(Vector3.ONE * 0.1))
 	checar(cheia - c.paciencia < 0.3 and salto[0] < 0.6, "sem gastar paciência no caminho e sem pular (%.2f m)" % salto[0])
 	loja.fila_pedido.erase(c)

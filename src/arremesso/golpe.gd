@@ -15,9 +15,11 @@ static func dar(j: Jogador) -> void:
 		return
 	j.usar_ferramenta()
 	Visuais.tocar("whoosh", -3.0, 0.9)
+	var alvo := weakref(j) as WeakRef
 	j.get_tree().create_timer(float(c["golpe"])).timeout.connect(func():
-		if is_instance_valid(j) and j.segura(tipo):
-			acertar(j, tipo, c))
+		var atual := alvo.get_ref() as Jogador
+		if atual != null and atual.is_inside_tree() and atual.segura(tipo):
+			acertar(atual, tipo, c))
 
 
 static func frente(j: Jogador) -> Vector3:

@@ -7,6 +7,7 @@ signal fechou  # o menu do começo se refaz no idioma novo
 
 const LARGURA := 520.0
 
+var _video := false
 var _voltar_pausa := false
 
 
@@ -48,27 +49,35 @@ func _preencher() -> void:
 	var colunas := HBoxContainer.new()
 	colunas.add_theme_constant_override("separation", 32)
 	conteudo.add_child(colunas)
-	var ver := _coluna(colunas, "opcoes_ver")
-	_escolha(ver, "texto", ["opcoes_normal", "opcoes_grande", "opcoes_maior"])
-	_liga(ver, "contraste")
-	_liga(ver, "cores")
-	_liga(ver, "calma")
-	var ouvir := _coluna(colunas, "opcoes_controlar")
-	_liga(ouvir, "legendas")
-	_barra_olhar(ouvir)
-	_escolha(ouvir, "botoes", ["opcoes_normal", "opcoes_grande"])
-	_escolha(ouvir, "confusao", ["opcoes_normal", "opcoes_pouca", "opcoes_nenhuma"])
-	if Bebidas.versao_com_alcool():
-		_liga(ouvir, "alcool")
-	if loja != null:  # o ritmo é desta carreira
-		escolha_do_ritmo(ouvir, Ritmo.modo(), func(m: String):
-			Ritmo.definir_modo(m)
-			_refazer())
+	if _video:
+		_painel_video(colunas)
+	else:
+		var ver := _coluna(colunas, "opcoes_ver")
+		_escolha(ver, "texto", ["opcoes_normal", "opcoes_grande", "opcoes_maior"])
+		_liga(ver, "contraste")
+		_liga(ver, "cores")
+		_liga(ver, "calma")
+		var ouvir := _coluna(colunas, "opcoes_controlar")
+		_liga(ouvir, "legendas")
+		_barra_olhar(ouvir)
+		_escolha(ouvir, "botoes", ["opcoes_normal", "opcoes_grande"])
+		_escolha(ouvir, "confusao", ["opcoes_normal", "opcoes_pouca", "opcoes_nenhuma"])
+		if Bebidas.versao_com_alcool():
+			_liga(ouvir, "alcool")
+		if loja != null:  # o ritmo é desta carreira
+			escolha_do_ritmo(ouvir, Ritmo.modo(), func(m: String):
+				Ritmo.definir_modo(m)
+				_refazer())
 	var pe := HBoxContainer.new()
 	pe.alignment = BoxContainer.ALIGNMENT_CENTER
 	pe.add_theme_constant_override("separation", 16)
 	conteudo.add_child(pe)
-	var padrao := Tema.botao(Dados.t("opcoes_padrao"), Acesso.restaurar, Vector2(300, 60))
+	var alternar := Tema.botao(Dados.t("opcoes_titulo" if _video else "perf_video"), func():
+		_video = not _video
+		_refazer(), Vector2(300, 60))
+	alternar.name = "Video"
+	pe.add_child(alternar)
+	var padrao := Tema.botao(Dados.t("opcoes_padrao"), _restaurar_video if _video else Acesso.restaurar, Vector2(300, 60))
 	padrao.name = "Padrao"
 	pe.add_child(padrao)
 	var ok := Tema.botao(Dados.t("menu_voltar"), _on_fechar, Vector2(300, 60))
@@ -211,3 +220,52 @@ func _exit_tree() -> void:
 		fechou.emit()
 	elif not loja.tem_tela_aberta() or loja._tela_aberta == self:
 		get_tree().paused = false
+
+
+func _restaurar_video() -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(Graficos.CAMINHO)
+	if cfg.has_section("ajustes"):
+		cfg.erase_section("ajustes")
+	cfg.save(Graficos.CAMINHO)
+	Graficos.ajustes.clear()
+	Graficos.definir("auto")
+	Graficos.definir_vida("auto")
+	_refazer()
+
+
+func _painel_video(colunas: HBoxContainer) -> void:
+	var esq := _coluna(colunas, "perf_video")
+	var dir := _coluna(colunas, "perf_detalhes")
+	var perfil := Tema.botao(Dados.t("pausa_graficos", {"qual": Graficos.nome()}), func():
+		Graficos.definir(Graficos.proxima())
+		_refazer(), Vector2(LARGURA, 60))
+	perfil.name = "Perfil"
+	esq.add_child(perfil)
+	var i := 0
+	for k: String in Graficos.AJUSTES:
+		var v: Variant = Graficos.valor_de(k)
+		var texto := str(v)
+		if v == Graficos.AJUSTES[k][0]:
+			texto = Dados.t("graficos_auto")
+		elif k in ["msaa", "anisotropia"]:
+			texto = ["—", "2×", "4×", "8×"][v]
+		elif k == "luzes" or (k == "sombra" and v == 0):
+			texto = Dados.t("ligado" if v else "desligado")
+		elif k in ["escala", "distancia", "particulas"]:
+			texto += "%"
+		var botao := Tema.botao(Dados.t("perf_" + k) + " · " + texto, _girar_video.bind(k), Vector2(LARGURA, 60))
+		botao.name = "Video_" + k
+		(esq if i < 4 else dir).add_child(botao)
+		i += 1
+	var vida := Tema.botao(Dados.t("pausa_vida", {"qual": Dados.t("vida_dens_" + Graficos.vida)}), func():
+		var lista := VidaCidade.DENSIDADES
+		Graficos.definir_vida(lista[(lista.find(Graficos.vida) + 1) % lista.size()])
+		_refazer(), Vector2(LARGURA, 60))
+	vida.name = "Vida"
+	esq.add_child(vida)
+
+
+func _girar_video(k: String) -> void:
+	Graficos.girar(k)
+	_refazer()
