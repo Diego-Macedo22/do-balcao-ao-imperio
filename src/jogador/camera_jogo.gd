@@ -559,7 +559,10 @@ func alvo_perto() -> Node:
 		var meio := ((corpo.global_position - p) * Vector3(1, 0, 1)).normalized()
 		var nota := d - 0.75 * frente.dot(v.normalized() if d > 0.05 else meio) - 0.25 * frente.dot(meio)
 		if texto.begins_with("!"):
-			nota += 1.0
+			# Durante a primeira aula, não esconder o aviso da chapa atrás de uma ação vizinha.
+			var prof := loja.professor()
+			if no != loja.chapa or prof == null or prof.id_passo() not in ["esperar", "esperar_2"]:
+				nota += 1.0
 		if no == jogador.alvo:
 			nota -= 0.18  # não fica pulando entre dois vizinhos
 		if no is Sujeira or no is Abandono:

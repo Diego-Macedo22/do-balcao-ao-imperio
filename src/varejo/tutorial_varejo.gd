@@ -20,6 +20,7 @@ var _nome: Label
 var _abriu_bancada := false
 var _atendeu := false
 var _vistos := {}
+var _ensinando_controles := true
 var _expostas_antes := -1
 var _repos := 0
 var _anunciado := ""
@@ -143,7 +144,9 @@ func _escrever() -> void:
 			_icone.texture = Vitrine.fotos["mentor:" + Jogo.ramo]
 	if id == "v_ver" and not festa:
 		var agora := _por_ver()
-		if agora != "":
+		if _ensinando_controles:
+			_texto.text = Dados.t("prof_andar_toque" if Jogo.usar_toque() else "prof_andar")
+		elif agora != "":
 			_texto.text = Dados.t("tut_ver_" + agora)
 	_ajudar.visible = not festa and id in ["v_moveis", "v_comprar"]
 	_ajudar.text = Dados.t("tut_v_ajudar")
@@ -243,6 +246,11 @@ func _process(delta: float) -> void:
 	if id in ["v_moveis", "v_comprar"]:
 		_abriu_computador = false  # passear no computador nesta hora não conta pro passo dele
 	if id == "v_ver" and _festa <= 0.0:
+		if _t == 0.0:  # o ramo posiciona o jogador depois de montar o cartão
+			_inicio = l.jogador.global_position
+		if _ensinando_controles and l.jogador.global_position.distance_to(_inicio) >= 0.8:
+			_ensinando_controles = false
+			_escrever()
 		var agora := _por_ver()
 		var o := _peca(agora)
 		if o != null and Vector2(o.global_position.x - l.jogador.global_position.x, o.global_position.z - l.jogador.global_position.z).length() < PERTO + maxf(o.tamanho.x, o.tamanho.z) / 2.0:
