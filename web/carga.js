@@ -15,7 +15,7 @@
   var baixados = 0, aBaixar = 0, prontos = 0, total = 0, guardado = false, caiu = false;
 
   // --- A tela ---
-  var tela, barra, texto, dica;
+  var tela, barra, texto, dica, falhou = false;
   function montar() {
     if (tela || !document.body) return;
     var e = document.createElement("style");
@@ -37,18 +37,39 @@
     var r = setInterval(troca, 6000);
     var some = new MutationObserver(function () {
       if (document.getElementById("status")) return;
-      some.disconnect(); clearInterval(r);
+      some.disconnect(); erros.disconnect(); clearInterval(r);
       tela.style.opacity = 0;
       setTimeout(function () { tela.remove(); }, 550);
     });
     some.observe(document.body, { childList: true });
-    var aviso = document.getElementById("status-notice");  // erro do motor: a tela sai da frente dele
-    if (aviso) new MutationObserver(function () { if (aviso.textContent) tela.style.display = "none"; }).observe(aviso, { childList: true });
+    // A inicialização do motor pode terminar antes de DOMContentLoaded.
+    var mensagens = L === T.en ? ["WebGL 2 unavailable. Enable hardware acceleration or try another browser.", "Could not start the game.", "Try again"] :
+      L === T.es ? ["WebGL 2 no disponible. Activa la aceleración gráfica o prueba otro navegador.", "No se pudo iniciar el juego.", "Reintentar"] :
+      ["WebGL 2 indisponível. Ative a aceleração gráfica ou tente outro navegador.", "Não foi possível iniciar o jogo.", "Tentar novamente"];
+    var erros = new MutationObserver(conferir);
+    function conferir() {
+      var aviso = document.getElementById("status-notice");
+      var motivo = aviso && aviso.textContent.trim();
+      if (!motivo || falhou) return;
+      falhou = true;
+      erros.disconnect(); some.disconnect(); clearInterval(r);
+      barra.parentNode.hidden = true;
+      texto.setAttribute("role", "alert");
+      texto.textContent = mensagens[/webgl/i.test(motivo) ? 0 : 1];
+      dica.textContent = motivo;
+      var botao = document.createElement("button");
+      botao.textContent = mensagens[2];
+      botao.style.cssText = "font:inherit;padding:12px 20px;border:0;border-radius:10px;background:#ff9a5c;color:#27170f";
+      botao.onclick = function () { window.location.reload(); };
+      dica.parentNode.appendChild(botao);
+    }
+    erros.observe(document.body, { childList: true, subtree: true, characterData: true });
+    conferir();
     pintar();
   }
   function mb(x) { return (x / 1e6).toFixed(x < 1e7 ? 1 : 0); }
   function pintar() {
-    if (!tela) return;
+    if (!tela || falhou) return;
     var fim = total > 0 && prontos >= total;
     barra.parentNode.className = fim ? "t abre" : "t";
     barra.style.width = (total ? 100 * prontos / total : 2) + "%";

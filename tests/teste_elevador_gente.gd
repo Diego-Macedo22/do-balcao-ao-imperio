@@ -79,7 +79,7 @@ func _um_cliente() -> void:
 	c.avaliacao = {"nota": 5.0, "nota_final": 5.0}
 	c.pagamento = {"paga": true, "valor": 10.0, "gorjeta": 2.0}
 	loja.lanche_entregue(c, true, {"tipo": "lanche", "ingredientes": ["pao", "carne", "queijo"]})
-	r = await _seguir([c], func(): return not is_instance_valid(c))
+	r = await _seguir([c], _saiu.bind(weakref(c)))
 	checar(not is_instance_valid(c), "comeu, desceu de elevador e foi embora")
 	_bem_comportado(r, "cliente descendo")
 
@@ -164,7 +164,8 @@ func _com_o_jogador() -> void:
 	await _quadros(60)
 	j.mover_toque = Vector2.ZERO
 	checar(not el.dentro(j.global_position) and j.global_position.y > A * 1.9, "e sai andando, sem ninguém na frente (%s)" % j.global_position)
-	await _ate(func(): return not is_instance_valid(c) and sobe.sentado, 60.0)
+	var ref := weakref(c) as WeakRef
+	await _ate(func() -> bool: return ref.get_ref() == null and sobe.sentado, 60.0)
 	checar(not is_instance_valid(c), "o do 2º andar desceu e foi embora")
 	checar(sobe.sentado, "o do térreo subiu e sentou")
 	# de volta: o jogador chama lá de cima e a cabine vem, mesmo com gente usando
@@ -191,7 +192,7 @@ func _desistencias() -> void:
 	checar(RegrasObra.motivo_uso(loja, el) == "obra_uso_elevador", "com gente esperando, não dá pra mexer nele")
 	loja.liberar_assento(c)
 	c.sair()  # desistiu na fila
-	await _ate(func(): return not is_instance_valid(c), 30.0)
+	await _ate(_saiu.bind(weakref(c)), 30.0)
 	checar(not is_instance_valid(c) and not el.em_uso(), "quem desiste na fila vai embora a pé e solta o elevador")
 	# muda de ideia dentro da cabine, andando
 	c = _cliente(51)
@@ -203,7 +204,7 @@ func _desistencias() -> void:
 	loja.layout_mudou()
 	loja.liberar_assento(c)
 	c.sair()
-	var r := await _seguir([c], func(): return not is_instance_valid(c))
+	var r := await _seguir([c], _saiu.bind(weakref(c)))
 	checar(not is_instance_valid(c), "mudou de ideia no meio da subida: desce e vai embora")
 	_bem_comportado(r, "mudou de ideia")
 	# some de dentro da cabine
@@ -440,3 +441,7 @@ func _foto(nome: String, de: Vector3, pra: Vector3) -> void:
 func _quadros(n: int) -> void:
 	for i in n:
 		await get_tree().physics_frame
+
+
+func _saiu(ref: WeakRef) -> bool:
+	return ref.get_ref() == null

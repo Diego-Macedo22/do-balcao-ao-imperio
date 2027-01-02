@@ -40,10 +40,15 @@ func _na_frente() -> bool:
 
 
 func _tabua(z: float, giro: float) -> Node3D:
+	var t := desenho(z, giro)
+	visual.add_child(t)
+	return t
+
+
+static func desenho(z := 0.0, giro := 0.0) -> Node3D:
 	var eixo := Node3D.new()
 	eixo.position = Vector3(0, 0.2, z)
 	eixo.rotation.y = giro
-	visual.add_child(eixo)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	Fachada._caixa(st, Vector3.ZERO, Vector3(LARG, 0.32, 0.025), Color("#FFF7E8"))
@@ -73,10 +78,11 @@ func _tabua(z: float, giro: float) -> Node3D:
 	l.position.z = 0.019
 	l.width = 460
 	eixo.add_child(l)
+	_escrever(eixo)
 	return eixo
 
 
-func aberta() -> bool:
+static func aberta() -> bool:
 	return Jogo.fase == "aberta"
 
 
@@ -104,7 +110,7 @@ func _mostrar(girar: bool) -> void:
 			_escrever(t)
 
 
-func _escrever(t: Node3D) -> void:
+static func _escrever(t: Node3D) -> void:
 	var l: Label3D = t.get_node("Letra")
 	l.text = Dados.t("placa_aberto" if aberta() else "placa_fechado")
 	l.modulate = Color("#2E8B57") if aberta() else Color("#C8402F")

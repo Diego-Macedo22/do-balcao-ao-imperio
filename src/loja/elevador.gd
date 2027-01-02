@@ -58,25 +58,11 @@ func ajustar() -> void:
 	var alto := a * (paradas - 1) + 2.55
 	var lx := tamanho.x
 	var lz := tamanho.z
-	var ferro := _mat(FERRO)
-	var vidro := _mat(VIDRO)
 	# três lados de vidro com colunas de ferro; a frente (+Z) tem as portas
 	for p in [[Vector3(0.06, alto, lz), Vector3(-lx / 2.0 + 0.03, alto / 2.0, 0)], [Vector3(0.06, alto, lz), Vector3(lx / 2.0 - 0.03, alto / 2.0, 0)],
 			[Vector3(lx, alto, 0.06), Vector3(0, alto / 2.0, -lz / 2.0 + 0.03)]]:
 		_parede(self, p[0], p[1])
-	_trechos.clear()
-	for k in paradas:  # o desenho vem por andar: nas câmeras de cima, o que passa do andar do jogador some
-		var t := Node3D.new()
-		t.position.y = a * k
-		visual.add_child(t)
-		_trechos.append(t)
-		var h := a if k < paradas - 1 else 2.55
-		for s in [-1.0, 1.0]:
-			_bloco(t, Vector3(0.06, h, lz), Vector3(s * (lx / 2.0 - 0.03), h / 2.0, 0), vidro)
-			for z in [-1.0, 1.0]:
-				_bloco(t, Vector3(0.1, h, 0.1), Vector3(s * (lx / 2.0 - 0.05), h / 2.0, z * (lz / 2.0 - 0.05)), ferro)
-		_bloco(t, Vector3(lx, h, 0.06), Vector3(0, h / 2.0, -lz / 2.0 + 0.03), vidro)
-	_bloco(_trechos[-1], Vector3(lx, 0.14, lz), Vector3(0, 2.6, 0), ferro)
+	_desenhar_caixa(visual, tamanho, paradas, _trechos)
 	for k in paradas:
 		_montar_porta(k, a * k)
 	_montar_cabine()
@@ -89,30 +75,11 @@ func _montar_porta(k: int, y: float) -> void:
 	no.name = "Porta%d" % k
 	no.position = Vector3(0, y, z)
 	add_child(no)
-	var ferro := _mat(FERRO)
-	for x in [-0.8, 0.8]:
-		_bloco(no, Vector3(0.4, 2.55, 0.08), Vector3(x, 1.275, 0), ferro)
-	_bloco(no, Vector3(1.3, 0.4, 0.1), Vector3(0, 2.35, 0), ferro)
-	if k > 0:  # entre um andar e outro, a frente é fechada
-		_bloco(no, Vector3(tamanho.x, Loja.ALTURA_ANDAR - 2.55, 0.08), Vector3(0, -(Loja.ALTURA_ANDAR - 2.55) / 2.0, 0), ferro)
+	var folhas := _desenhar_porta(no, tamanho, k)
+	if k > 0:
 		_parede(self, Vector3(tamanho.x, 0.63, 0.08), Vector3(0, y - 0.32, z))
 	for x in [-0.8, 0.8]:
 		_parede(self, Vector3(0.4, 2.55, 0.08), Vector3(x, y + 1.275, z))
-	var l := Label3D.new()
-	l.text = str(k + 1)
-	l.font = Tema.fonte(true)
-	l.font_size = 64
-	l.pixel_size = 0.0042
-	l.position = Vector3(0, 2.35, 0.06)
-	l.modulate = LATAO
-	no.add_child(l)
-	var folhas: Array = []
-	for lado in [-1.0, 1.0]:
-		var f := Node3D.new()
-		no.add_child(f)
-		_bloco(f, Vector3(0.6, 2.15, 0.05), Vector3(lado * 0.3, 1.075, 0), _mat(LATAO.lerp(Color.WHITE, 0.25)))
-		_bloco(f, Vector3(0.34, 1.3, 0.06), Vector3(lado * 0.3, 1.25, 0), _mat(VIDRO.lerp(Color.WHITE, 0.1)))
-		folhas.append(f)
 	var corpo := StaticBody3D.new()
 	corpo.collision_mask = 0
 	no.add_child(corpo)
@@ -138,13 +105,7 @@ func _montar_cabine() -> void:
 	var lx := tamanho.x - 0.24
 	var lz := tamanho.z - 0.3
 	_parede(_cabine, Vector3(lx, 0.1, lz), Vector3(0, -0.02, 0))
-	_bloco(_cabine, Vector3(lx, 0.06, lz), Vector3(0, 0.0, 0), _mat(Color("#A8693A")))
-	_bloco(_cabine, Vector3(lx, 0.06, lz), Vector3(0, 2.38, 0), _mat(Color("#F3EBDD")))
-	_bloco(_cabine, Vector3(0.7, 0.03, 0.7), Vector3(0, 2.34, 0), _mat(Color("#FFF1C9"), 1.2))
-	_bloco(_cabine, Vector3(lx, 0.05, 0.05), Vector3(0, 0.95, -lz / 2.0 + 0.04), _mat(LATAO))
-	for x in [-1.0, 1.0]:
-		_bloco(_cabine, Vector3(0.05, 0.05, lz), Vector3(x * (lx / 2.0 - 0.04), 0.95, 0), _mat(LATAO))
-	_bloco(_cabine, Vector3(0.04, 0.5, 0.26), Vector3(lx / 2.0 - 0.05, 1.3, 0.35), _mat(FERRO))
+	_desenhar_cabine(_cabine, lx, lz)
 	var p := TerrenosCidade.Ponto.new()
 	p.name = "Painel"
 	_cabine.add_child(p)
@@ -583,3 +544,73 @@ static func _bloco(pai: Node3D, t: Vector3, pos: Vector3, mat: Material) -> Mesh
 	mi.position = pos
 	pai.add_child(mi)
 	return mi
+
+
+## As mesmas peças visuais da loja, sem corpos de física, interações nem chamadas de andar.
+static func previa(medida: Vector3) -> Node3D:
+	var raiz := Node3D.new()
+	var andares: Array[Node3D] = []
+	_desenhar_caixa(raiz, medida, 2, andares)
+	for k in 2:
+		var porta := Node3D.new()
+		raiz.add_child(porta)
+		porta.position = Vector3(0, Loja.ALTURA_ANDAR * k, medida.z / 2.0 - 0.05)
+		_desenhar_porta(porta, medida, k)
+	_desenhar_cabine(raiz, medida.x - 0.24, medida.z - 0.3)
+	return raiz
+
+
+static func _desenhar_caixa(pai: Node3D, medida: Vector3, total: int, trechos: Array) -> void:
+	var a := Loja.ALTURA_ANDAR
+	var lx := medida.x
+	var lz := medida.z
+	var ferro := _mat(FERRO)
+	var vidro := _mat(VIDRO)
+	trechos.clear()
+	for k in total:  # o desenho vem por andar: nas câmeras de cima, o que passa do andar do jogador some
+		var t := Node3D.new()
+		t.position.y = a * k
+		pai.add_child(t)
+		trechos.append(t)
+		var h := a if k < total - 1 else 2.55
+		for s in [-1.0, 1.0]:
+			_bloco(t, Vector3(0.06, h, lz), Vector3(s * (lx / 2.0 - 0.03), h / 2.0, 0), vidro)
+			for z in [-1.0, 1.0]:
+				_bloco(t, Vector3(0.1, h, 0.1), Vector3(s * (lx / 2.0 - 0.05), h / 2.0, z * (lz / 2.0 - 0.05)), ferro)
+		_bloco(t, Vector3(lx, h, 0.06), Vector3(0, h / 2.0, -lz / 2.0 + 0.03), vidro)
+	_bloco(trechos[-1], Vector3(lx, 0.14, lz), Vector3(0, 2.6, 0), ferro)
+
+
+static func _desenhar_porta(no: Node3D, medida: Vector3, k: int) -> Array:
+	var ferro := _mat(FERRO)
+	for x in [-0.8, 0.8]:
+		_bloco(no, Vector3(0.4, 2.55, 0.08), Vector3(x, 1.275, 0), ferro)
+	_bloco(no, Vector3(1.3, 0.4, 0.1), Vector3(0, 2.35, 0), ferro)
+	if k > 0:  # entre um andar e outro, a frente é fechada
+		_bloco(no, Vector3(medida.x, Loja.ALTURA_ANDAR - 2.55, 0.08), Vector3(0, -(Loja.ALTURA_ANDAR - 2.55) / 2.0, 0), ferro)
+	var l := Label3D.new()
+	l.text = str(k + 1)
+	l.font = Tema.fonte(true)
+	l.font_size = 64
+	l.pixel_size = 0.0042
+	l.position = Vector3(0, 2.35, 0.06)
+	l.modulate = LATAO
+	no.add_child(l)
+	var folhas: Array = []
+	for lado in [-1.0, 1.0]:
+		var f := Node3D.new()
+		no.add_child(f)
+		_bloco(f, Vector3(0.6, 2.15, 0.05), Vector3(lado * 0.3, 1.075, 0), _mat(LATAO.lerp(Color.WHITE, 0.25)))
+		_bloco(f, Vector3(0.34, 1.3, 0.06), Vector3(lado * 0.3, 1.25, 0), _mat(VIDRO.lerp(Color.WHITE, 0.1)))
+		folhas.append(f)
+	return folhas
+
+
+static func _desenhar_cabine(pai: Node3D, lx: float, lz: float) -> void:
+	_bloco(pai, Vector3(lx, 0.06, lz), Vector3(0, 0.0, 0), _mat(Color("#A8693A")))
+	_bloco(pai, Vector3(lx, 0.06, lz), Vector3(0, 2.38, 0), _mat(Color("#F3EBDD")))
+	_bloco(pai, Vector3(0.7, 0.03, 0.7), Vector3(0, 2.34, 0), _mat(Color("#FFF1C9"), 1.2))
+	_bloco(pai, Vector3(lx, 0.05, 0.05), Vector3(0, 0.95, -lz / 2.0 + 0.04), _mat(LATAO))
+	for x in [-1.0, 1.0]:
+		_bloco(pai, Vector3(0.05, 0.05, lz), Vector3(x * (lx / 2.0 - 0.04), 0.95, 0), _mat(LATAO))
+	_bloco(pai, Vector3(0.04, 0.5, 0.26), Vector3(lx / 2.0 - 0.05, 1.3, 0.35), _mat(FERRO))

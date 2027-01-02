@@ -6,6 +6,14 @@ extends SubViewport
 
 ## Fotos já tiradas: id -> Texture2D. Fica entre aberturas do computador (tirar foto custa).
 static var fotos: Dictionary = {}
+const LIMITE_FOTOS := 192  # cerca de 64 MiB em RGBA8 com mipmaps de 256²
+
+
+static func guardar(id: String, tex: Texture2D) -> void:
+	# Os cartões abertos continuam donos das suas texturas até a tela fechar.
+	if fotos.size() >= LIMITE_FOTOS and not fotos.has(id):
+		fotos.erase(fotos.keys()[0])
+	fotos[id] = tex
 
 const DIRECAO := Vector3(0.95, 0.75, 1.25)  # de frente-direita, um pouco de cima (frente da peça = +z)
 const FOV := 24.0
@@ -94,6 +102,11 @@ static func modelo_peca(id: String) -> Node3D:
 	var cat := Dados.peca(id)
 	var t: Array = cat.get("tamanho", [1, 1, 1])
 	var tamanho := Vector3(float(t[0]), float(t[1]), float(t[2]))
+	match id:
+		"escada": return Escada._desenho(tamanho.x, tamanho.y, tamanho.z, atan2(tamanho.y, tamanho.z), Vector2(tamanho.y, tamanho.z).length())
+		"elevador": return Elevador.previa(tamanho)
+		"placa_funcionamento": return PlacaFuncionamento.desenho()
+		"lixeira_praia": return ModelosPraia.peca(id)
 	var opcoes := {}
 	if cat.has("cor"):
 		opcoes["cor"] = Color(str(cat["cor"]))
@@ -213,6 +226,6 @@ func _tirar_proxima() -> void:
 			continue  # sem placa de vídeo (testes headless): fica o ícone padrão
 		img.generate_mipmaps()
 		var tex := ImageTexture.create_from_image(img)
-		fotos[id] = tex
+		guardar(id, tex)
 		foto_pronta.emit(id, tex)
 	_tirando = false

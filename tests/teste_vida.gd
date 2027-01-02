@@ -339,7 +339,7 @@ func _fregueses() -> void:
 	c.sair()
 	var modelo := c.modelo_id()
 	antes = vida.povo.gente.size()
-	checar(await _viver(func() -> bool: return not is_instance_valid(c), 40.0), "foi embora")
+	checar(await _viver(_saiu.bind(weakref(c)), 40.0), "foi embora")
 	checar(vida.fregueses.chegaram["voltaram"] == 1 and vida.povo.gente.any(func(x: Pessoa) -> bool: return x.modelo == modelo and x.pos.distance_to(vida.no_mapa(loja.nascer)) < 3.0), "e voltou a ser gente da rua")
 	# um conhecido do bairro: sem versão de rua, vem do fim da calçada e vai embora andando
 	var fixo: Dictionary = Bairro.fixo("bruno")
@@ -350,7 +350,7 @@ func _fregueses() -> void:
 	loja.fila_pedido.erase(d)
 	d.sair()
 	checar(await _viver(func() -> bool: return d.estado == "embora", 40.0) and not d in loja.clientes, "a loja se despede dele na calçada")
-	checar(await _viver(func() -> bool: return not is_instance_valid(d), 40.0), "e ele some lá longe")
+	checar(await _viver(_saiu.bind(weakref(d)), 40.0), "e ele some lá longe")
 	# uma turma chega inteira
 	loja.chegar_turma(3)
 	var t: Array = loja.clientes.duplicate()
@@ -384,7 +384,7 @@ func _pet_na_loja() -> void:
 	checar(w.z > loja.retangulo_lote().end.y and b.pose in [Bicho.SENTADO, Bicho.DEITADO] and b.pos.distance_to(vida.no_mapa(loja.porta_entrada)) < 4.0, "sem cantinho pet, espera sentado do lado da porta")
 	loja.fila_pedido.erase(c)
 	c.sair()
-	await _viver(func() -> bool: return not is_instance_valid(c), 40.0)
+	await _viver(_saiu.bind(weakref(c)), 40.0)
 	checar(b.dono != null and b.dono.pet == b and b.cliente == null, "e vai embora com o dono")
 	await _viver(func() -> bool: return false, 5.0)
 	checar(b.pos.distance_to(b.dono.pos) < 2.5, "do lado dele (%.1f m)" % b.pos.distance_to(b.dono.pos))
@@ -546,3 +546,7 @@ func _orla_demorada() -> void:
 	print("     ", r["parado"], " s; andou %.1f m/s" % (r["andou"] / maxf(r["passos"], 1) * 30.0))
 	checar(r["batidas"] == 0 and r["fora"] == 0, "sem batida e sem calçada")
 	checar(r["parado"] < 45.0, "ninguém fica preso (%.0f s)" % r["parado"])
+
+
+func _saiu(ref: WeakRef) -> bool:
+	return ref.get_ref() == null
