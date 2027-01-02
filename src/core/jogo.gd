@@ -65,13 +65,17 @@ var banco: Dictionary = {}  # conta da empresa, empréstimos, score e aplicaçã
 
 
 func _ready() -> void:
-	# Em híbridos, a presença de uma tela tátil não diz qual é o ponteiro principal.
-	_toque_automatico = OS.has_feature("mobile") or OS.has_feature("web_ios") or OS.has_feature("web_android")
-	if OS.has_feature("web") and not _toque_automatico:
-		_toque_automatico = JavaScriptBridge.eval("window.matchMedia('(pointer: coarse)').matches") == true
 	Controles.configurar()
 	Eventos.aconteceu.connect(RedeVaral.ouviu)  # a rede do bairro comenta o que acontece
 	iniciar_dia()
+	# O preset Web usa "mobile" para gráficos até no PC. Em híbridos vale o ponteiro principal.
+	if OS.has_feature("web"):
+		var janela = JavaScriptBridge.get_interface("window")
+		_toque_automatico = OS.has_feature("web_ios") or OS.has_feature("web_android")
+		if janela != null and not _toque_automatico:
+			_toque_automatico = janela.matchMedia("(pointer: coarse)").matches
+	else:
+		_toque_automatico = OS.has_feature("mobile")
 
 
 ## com_dia_zero: o jogo novo começa no Dia 0 (loja abandonada pra limpar e mobiliar; ver DiaZero).
