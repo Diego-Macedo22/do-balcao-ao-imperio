@@ -8,9 +8,45 @@ const COR := Color(0.16, 0.09, 0.05)  # marrom quente, nunca preto
 const ALTURA := 0.012  # acima do piso (e das áreas de piso da obra, que sobem 3 mm cada)
 const GRUPO := "sombra_contato"
 
+const PRANCHAS := "pranchas_sombra"
+var _prancha: Prancha
+var _indice := -1
+
 var base := Vector2.ONE  # tamanho do miolo (m)
 var borda := 0.16  # em quantos metros some pra fora
 var forca := 0.42  # 0 a 1
+
+
+## Uma vaga por sombra visível no mesmo mundo. Não percorre as peças imóveis a cada quadro.
+func _enter_tree() -> void:
+	set_notify_transform(true)
+	for p: Prancha in get_tree().get_nodes_in_group(PRANCHAS):
+		if p.get_world_3d() == get_world_3d():
+			_prancha = p
+			_atualizar()
+			break
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_prancha):
+		_prancha.retirar(self)
+	_prancha = null
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED:
+		_atualizar()
+	elif what == NOTIFICATION_TRANSFORM_CHANGED and _indice >= 0 and is_instance_valid(_prancha):
+		_prancha.posicionar(self)
+
+
+func _atualizar() -> void:
+	if not is_instance_valid(_prancha):
+		return
+	if is_visible_in_tree():
+		_prancha.incluir(self)
+	else:
+		_prancha.retirar(self)
 
 
 ## Sombra de um retângulo `base` (m), que some em `borda` metros pra fora. `forca` de 0 a 1.
@@ -44,7 +80,7 @@ static func da_peca(tamanho: Vector3, opcoes: Dictionary) -> SombraContato:
 
 ## Desenha todas as sombras da loja numa MultiMesh. A conta da borda macia fica no shader.
 class Prancha extends MultiMeshInstance3D:
-	const FOLGA := 32  # cresce de tanto em tanto: não refaz o buffer a cada móvel
+	var _ativas: Array[SombraContato] = []
 
 	func _ready() -> void:
 		name = "SombrasDeContato"
@@ -61,30 +97,50 @@ class Prancha extends MultiMeshInstance3D:
 		multimesh.mesh = q
 		cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		custom_aabb = AABB(Vector3(-40, -1, -40), Vector3(80, 20, 80))
-
-	var _ultimas: Array[Transform3D] = []  # o que já está no buffer: sombra parada não é mandada de novo pra GPU
-
-	func _process(_delta: float) -> void:
-		var n := 0
-		var mundo := get_world_3d()
+		add_to_group(PRANCHAS)
 		for s: SombraContato in get_tree().get_nodes_in_group(SombraContato.GRUPO):
-			if not s.is_visible_in_tree() or s.get_world_3d() != mundo:
-				continue
-			if n >= multimesh.instance_count:
-				multimesh.instance_count = n + FOLGA  # apaga o que havia: recomeça no próximo quadro
-				multimesh.visible_instance_count = 0
-				_ultimas.clear()
-				return
-			var tam := s.base + Vector2.ONE * s.borda * 2.0
-			var t := s.global_transform
-			var xf := Transform3D(t.basis * Basis.from_scale(Vector3(tam.x, 1, tam.y)), t.origin)
-			if n >= _ultimas.size() or _ultimas[n] != xf:
-				multimesh.set_instance_transform(n, xf)
-				multimesh.set_instance_custom_data(n, Color(tam.x, tam.y, s.borda, s.forca))
-				if n >= _ultimas.size():
-					_ultimas.append(xf)
-				else:
-					_ultimas[n] = xf
-			n += 1
-		if multimesh.visible_instance_count != n:
-			multimesh.visible_instance_count = n
+			if not is_instance_valid(s._prancha) and s.get_world_3d() == get_world_3d():
+				s._prancha = self
+				s._atualizar()
+
+	func _exit_tree() -> void:
+		for s in _ativas:
+			s._indice = -1
+			s._prancha = null
+		_ativas.clear()
+		request_ready()
+
+	func incluir(s: SombraContato) -> void:
+		if s._indice >= 0:
+			return
+		s._indice = _ativas.size()
+		_ativas.append(s)
+		if _ativas.size() > multimesh.instance_count:
+			# Redimensionar apaga o buffer. Reenvia já, sem deixar o chão sem sombras por um quadro.
+			multimesh.instance_count = maxi(32, multimesh.instance_count * 2)
+			for outra in _ativas:
+				_gravar(outra)
+		else:
+			_gravar(s)
+		multimesh.visible_instance_count = _ativas.size()
+
+	func retirar(s: SombraContato) -> void:
+		if s._indice < 0:
+			return
+		var ultima: SombraContato = _ativas.pop_back()
+		if ultima != s:
+			ultima._indice = s._indice
+			_ativas[s._indice] = ultima
+			_gravar(ultima)
+		s._indice = -1
+		multimesh.visible_instance_count = _ativas.size()
+
+	func _gravar(s: SombraContato) -> void:
+		posicionar(s)
+		var tam := s.base + Vector2.ONE * s.borda * 2.0
+		multimesh.set_instance_custom_data(s._indice, Color(tam.x, tam.y, s.borda, s.forca))
+
+	func posicionar(s: SombraContato) -> void:
+		var tam := s.base + Vector2.ONE * s.borda * 2.0
+		var t := s.global_transform
+		multimesh.set_instance_transform(s._indice, Transform3D(t.basis * Basis.from_scale(Vector3(tam.x, 1, tam.y)), t.origin))
